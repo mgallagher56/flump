@@ -303,6 +303,22 @@ describe("NetWorthHistory", () => {
     expect(screen.queryByText("£0")).toBeNull();
   });
 
+  it("every account has a figure but no check-in: says the balances are saved", async () => {
+    await history(
+      fakeApi(
+        routes(
+          household([
+            { name: "Current account", type: "Current", balance: 900, oct: 800, nov: 900 },
+          ]),
+        ),
+      ),
+    );
+    expect(await screen.findByTestId("history-hero-check-in")).toHaveTextContent(
+      "November balances saved. Check-in not done",
+    );
+    expect(screen.getByTestId("history-check-in")).toHaveTextContent("Start monthly check-in");
+  });
+
   it("checked in this month: no prompt, and the next check-in date", async () => {
     await history(
       fakeApi(

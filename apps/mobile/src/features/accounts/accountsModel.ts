@@ -366,8 +366,10 @@ export interface NetWorthHistory {
   currentMonth: string;
   /** The current month, named ("November"). */
   currentMonthName: string;
-  /** This month's check-in is completed (web's `currentMonthRecorded`). */
+  /** This month's check-in is completed (web's `checkedIn`). */
   checkedIn: boolean;
+  /** This month counts as recorded: checked in, or every open account has a figure. */
+  currentMonthRecorded: boolean;
   /** What the figure leaves out, as one sentence's items (web's `basisText` input). */
   leftOut: ReadonlyArray<NetWorthLeftOut>;
   latestRecorded: NetWorthPoint | null;
@@ -414,13 +416,16 @@ export function buildNetWorthHistory(input: {
   const checkedIn = !!input.latestCompletedMonth && input.latestCompletedMonth >= currentMonth;
   const series = holdPendingMonth(
     selectSavedNetWorthSeries(accounts, details, currentMonth, basis),
-    currentMonth,
-    checkedIn,
+    { accounts, details, currentMonth, checkedIn },
   );
   const recorded = series.filter((p) => !p.allCarried);
   const latestRecorded = recorded.at(-1) ?? null;
   const previousRecorded = recorded.at(-2) ?? null;
-  const { comparison, currentMonth: current } = selectRecordedMonthComparison(series, currentMonth);
+  const {
+    comparison,
+    currentMonth: current,
+    currentMonthRecorded,
+  } = selectRecordedMonthComparison(series, currentMonth);
   const sourceAt = (accountId: string, month: string): string | null => {
     const [y, m] = month.split("-").map(Number);
     const row = details.find(
@@ -465,6 +470,7 @@ export function buildNetWorthHistory(input: {
     currentMonth,
     currentMonthName: current.name,
     checkedIn,
+    currentMonthRecorded,
     leftOut,
     latestRecorded,
     previousRecorded,

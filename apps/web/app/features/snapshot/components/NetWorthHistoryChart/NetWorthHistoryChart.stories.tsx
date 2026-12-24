@@ -32,12 +32,12 @@ export const TrendWithGap: Story = {
   args: {
     points: toChartPoints(trend.series),
     recordedMonths: trend.recordedMonths,
-    summary: "Net worth each month since July 2026. Filled dots mark months with a check-in.",
+    summary: "Net worth each month since July 2026. Filled dots mark recorded months.",
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByTestId("net-worth-history-legend")).toBeNull();
-    await expect(canvas.getAllByText(/Filled dots mark months with a check-in/)[0]).toBeDefined();
+    await expect(canvas.getAllByText(/Filled dots mark recorded months/)[0]).toBeDefined();
   },
 };
 

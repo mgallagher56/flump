@@ -445,7 +445,7 @@ Component: `AccountDetailContainer`. Status: Usable.
 Component: `SnapshotHistoryPage`. Status: Usable.
 
 Historical net worth and per-account monthly balances computed under the user's `NetWorthBasis`, plus the monthly check-in sheet (`?checkIn=1`) with **"Month in brief"** (`CheckInSummary`) and next check-in date from `checkInDay`. An account closed since keeps its months up to the one it closed in.
-The current month counts as recorded only once its check-in is completed; until then its balances show as an open dot, marked as not recorded, and the changes compare the month before.
+The current month counts as recorded once its check-in is completed or every open account has a figure for it (`holdPendingMonth`); until then its balances show as an open dot, marked as not recorded, and the changes compare the month before. With every figure in but no check-in, the page says "December balances saved. Check-in not done".
 **Download spreadsheet** and **Add earlier months** share a row under the chart, and **Where your money is held** follows without a button.
 **Add earlier months** starts each empty field empty, with the last figure given beside it, and saves only what was typed or already recorded. It stays open after a save and moves to the month before (or after, when working forwards) until **Done**. A bank-connected account can be filled in for the months before the first one its bank recorded.
 One "Show details" holds the changes by account, debts over time, and recorded net worth against the estimate.
@@ -457,10 +457,10 @@ For household members when the household switch is on, `HouseholdViewSwitch` tog
 Component: `YourYearPage`. Closed until the `yourYear` rollout flag is on; the one way in is **See your history year by year** on Net worth history.
 
 - A year picker (every year with a recorded month, this one "so far"), kept in the address as `?year=2025`.
-- The change in net worth over the year, from the last month recorded before it to the last recorded in it, with its working. It always shows. The current month counts only once its check-in is completed, as on Net worth history.
-- Net worth by month, where the money is held and debts over time, from three recorded months: Net worth history's own charts over one year's months. What you own and owe is one small line chart for each kind of account or debt, on its own scale, with its latest and first amounts; a dot marks each month with a check-in when some have none.
+- The change in net worth over the year, from the last month recorded before it to the last recorded in it, with its working. It always shows. The current month counts once its check-in is completed or every open account has a figure for it, as on Net worth history.
+- Net worth by month, where the money is held and debts over time, from three recorded months: Net worth history's own charts over one year's months. What you own and owe is one small line chart for each kind of account or debt, on its own scale, with its latest and first amounts; a dot marks each recorded month when some have none.
 - **Show each account**: each account at the start and end of the year, and its effect on net worth.
-- Closed accounts count in the months before they closed. One is listed for the year it closed in, down to £0, and in no year after; when it closed in the current month, the £0 counts once that month's check-in is completed.
+- Closed accounts count in the months before they closed. One is listed for the year it closed in, down to £0, and in no year after; when it closed in the current month, the £0 counts once that month is recorded (its check-in is finished, or every open account has a figure).
 - Your years side by side: from three recorded years a bar for each with its amount above it, in order (two are given in words), with a table of net worth, change and last month recorded.
 - **Choose what shows here** hides or shows each part. The choice is on the profile, so the phone app shows the same parts.
 

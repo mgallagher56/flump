@@ -104,23 +104,28 @@ describe("YourYear", () => {
     ).toBeOnTheScreen();
   });
 
-  it("counts this month only once its check-in is done, as net worth history does", async () => {
-    // November's balances are saved too, the same as October's.
+  it("counts this month once its check-in is done or every account has a figure", async () => {
+    // November's balances are saved too, the same as October's, but for the first account's.
     const h = twoYears();
     const november = h.details
       .filter((d) => d.year === 2026 && d.month === 10)
       .map((d) => ({ ...d, id: d.id + 1000, month: 11 }));
-    const saved = { ...h, details: [...h.details, ...november] };
-    // The check-in is not completed: the year still runs to October.
+    const saved = { ...h, details: [...h.details, ...november.slice(1)] };
+    // One account has no figure and the check-in is not completed: the year still runs to October.
     await open(saved);
     expect(await screen.findByLabelText(/^Net worth change in 2026 so far/)).toHaveTextContent(
       /August 2025 to October 2026/,
     );
     await screen.unmount();
-    await open({ ...saved, checkIns: { ...h.checkIns, latestCompletedMonth: "2026-11" } });
-    expect(await screen.findByLabelText(/^Net worth change in 2026 so far/)).toHaveTextContent(
-      /August 2025 to November 2026/,
-    );
+    const done = { ...h.checkIns, latestCompletedMonth: "2026-11" };
+    const every = { ...h, details: [...h.details, ...november] };
+    for (const counted of [{ ...saved, checkIns: done }, every]) {
+      await open(counted);
+      expect(await screen.findByLabelText(/^Net worth change in 2026 so far/)).toHaveTextContent(
+        /August 2025 to November 2026/,
+      );
+      await screen.unmount();
+    }
   });
 
   it("shows the year picked: its change, charts, accounts and the years in order", async () => {
@@ -133,7 +138,7 @@ describe("YourYear", () => {
       await screen.findByLabelText("Net worth change in 2025, plus £7,725, May to August 2025."),
     ).toBeOnTheScreen();
     expect(screen.getByTestId("your-year-chart").props.accessibilityLabel).toBe(
-      "Net worth by month. Your net worth each month, May 2025 to December 2025. Filled dots mark months with a check-in. The open dot is a month with no check-in.",
+      "Net worth by month. Your net worth each month, May 2025 to December 2025. Filled dots mark recorded months. The open dot is a month with no check-in.",
     );
     expect(screen.getByTestId("your-year-own")).toBeOnTheScreen();
     expect(screen.getByTestId("your-year-owe")).toBeOnTheScreen();

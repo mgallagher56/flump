@@ -25,7 +25,7 @@ const meta: Meta<typeof MonthPanels> = {
   },
   render: (args) => (
     <ChartFigure
-      summary="Example amounts each month. Filled dots mark months with a check-in."
+      summary="Example amounts each month. Filled dots mark recorded months."
       title="Example by month"
     >
       <MonthPanels {...args} />

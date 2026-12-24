@@ -319,6 +319,38 @@ describe("net worth history (acceptance 2)", () => {
     expect(hist.comparison?.netWorthChange).toBe(100);
   });
 
+  it("every open account has a figure: this month counts, with the check-in still to do", () => {
+    const current = {
+      name: "Current account",
+      type: "Current",
+      balance: 2100,
+      sep: 1800,
+      oct: 2000,
+      nov: 2100,
+    } as const;
+    const mortgage = {
+      name: "Mortgage",
+      type: "Mortgage",
+      balance: -149_500,
+      oct: -150_000,
+    } as const;
+    const all = history(household([current, { ...mortgage, nov: -149_500 }]));
+    // As on web: (2,100 - 149,500) - (2,000 - 150,000) = 600.
+    expect(all.comparison?.netWorthChange).toBe(600);
+    expect([all.currentMonthRecorded, all.checkedIn, all.endCarried, all.nextCheckIn]).toEqual([
+      true,
+      false,
+      false,
+      null,
+    ]);
+    const one = history(household([current, mortgage]));
+    expect([one.currentMonthRecorded, one.endCarried, one.comparison?.month.key]).toEqual([
+      false,
+      true,
+      "2026-10",
+    ]);
+  });
+
   it("checked in this month: the next check-in date; the series ends recorded", () => {
     const hist = history(
       household([{ name: "Current account", type: "Current", balance: 900, oct: 800, nov: 900 }]),

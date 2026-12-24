@@ -35,7 +35,7 @@ describe("what you own over time", () => {
         "2026-11",
       ),
     ).toBe(
-      "The largest share is in pensions (60%). Filled dots mark months with a check-in. The open dot is this month's saved balances, not yet recorded.",
+      "The largest share is in pensions (60%). Filled dots mark recorded months. The open dot is this month's saved balances, not yet recorded.",
     );
     expect(holdingsSummary(holdings([month("2026-11", false, true)], null), "2026-11")).toBe(
       "What you own by group, month by month. This month includes saved balances, not yet recorded.",

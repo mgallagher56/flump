@@ -136,7 +136,7 @@ describe("chartSummary", () => {
         [point("2026-08", 1000), point("2026-09", 1000, true), point("2026-10", 1000)],
         "2026-11",
       ),
-    ).toBe("No change since August 2026. Filled dots mark months with a check-in.");
+    ).toBe("No change since August 2026. Filled dots mark recorded months.");
   });
 });
 
@@ -290,11 +290,33 @@ describe("SnapshotHistoryPage", () => {
       ],
       lastCheckInMonth: "2026-10",
     });
-    // September to October: 2,000 - 1,800. November's 2,100 is not one side of the change.
+    // The mortgage has no November figure. September to October: 2,000 - 1,800. November's 2,100 is not one side of the change.
     expect(screen.getByTestId("hero-figure").textContent).toContain("+£200");
     expect(screen.getByTestId("hero-figure").textContent).toContain("September to October 2026.");
     expect(screen.getByRole("link", { name: "November check-in not done yet" })).toBeDefined();
     expect(screen.queryByText(/Next check-in/)).toBeNull();
+  });
+
+  it("counts this month once every open account has a figure, and still asks for the check-in", () => {
+    renderPage({
+      accountDetails: [
+        row(CURRENT, 2026, 9, 1800),
+        row(CURRENT, 2026, 10, 2000),
+        row(MORTGAGE, 2026, 10, -150_000),
+        row(CURRENT, 2026, 11, 2100),
+        row(MORTGAGE, 2026, 11, -149_500),
+      ],
+      lastCheckInMonth: "2026-10",
+    });
+    const hero = screen.getByTestId("hero-figure");
+    // (2,100 - 149,500) - (2,000 - 150,000) = 600.
+    expect(hero.textContent).toContain("+£600");
+    expect(hero.textContent).toContain("October to November 2026.");
+    expect(
+      screen.getByRole("link", { name: "November balances saved. Check-in not done" }),
+    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "Start monthly check-in" })).toBeDefined();
+    expect(screen.queryByText(/Next check-in|The open dot/)).toBeNull();
   });
 
   it("with one month recorded and this month not recorded, shows no change and no prompt", () => {
@@ -359,7 +381,7 @@ describe("SnapshotHistoryPage", () => {
     // November is this month's saved balances.
     expect(
       screen.getByText(
-        "Down £100 since July 2026. Filled dots mark months with a check-in. The open dot is this month's saved balances, not yet recorded.",
+        "Down £100 since July 2026. Filled dots mark recorded months. The open dot is this month's saved balances, not yet recorded.",
       ),
     ).toBeDefined();
     expect(screen.queryByText(/The chart appears after/)).toBeNull();

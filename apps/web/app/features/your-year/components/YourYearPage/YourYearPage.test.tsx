@@ -150,9 +150,9 @@ describe("YourYearPage", () => {
     expect(within(table).queryByRole("button")).toBeNull();
   });
 
-  it("counts this month only once its check-in is done, as net worth history does", () => {
+  it("counts this month once its check-in is done or every account has a figure", () => {
     const page = {
-      accounts: SAVINGS,
+      accounts: [...SAVINGS, { id: "c", name: "Cash", type: "Current" }],
       accountDetails: [saved(2024, 12, 400), saved(2025, 6, 650), saved(2025, 8, 700)],
       currentMonth: "2025-08",
       year: null,
@@ -162,7 +162,11 @@ describe("YourYearPage", () => {
     expect(screen.getByTestId("hero-figure").textContent).toContain("+£250");
     unmount();
     // The check-in is done: 700 - 400 = 300.
-    renderPage({ ...page, checkedIn: true });
+    const done = renderPage({ ...page, checkedIn: true });
+    expect(screen.getByTestId("hero-figure").textContent).toContain("+£300");
+    done.unmount();
+    // Every open account has an August figure.
+    renderPage({ ...page, accounts: SAVINGS, checkedIn: false });
     expect(screen.getByTestId("hero-figure").textContent).toContain("+£300");
   });
 

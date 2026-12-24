@@ -215,18 +215,20 @@ function splitMonth(point: NetWorthPoint, types: Map<string, string | null>): Mo
   let heldCarried = false;
   let owedCarried = false;
   for (const a of point.accounts) {
+    // An account standing at zero hides no amount, so it never makes the month look unrecorded.
+    const carried = a.carried && a.value !== 0;
     const type = types.get(a.accountId.toLowerCase());
     if (a.isLiability) {
       owed[owedGroup(type)] += Math.abs(a.value);
-      owedCarried ||= a.carried;
+      owedCarried ||= carried;
       continue;
     }
     if (a.value >= 0) {
       held[heldGroup(type)] += a.value;
-      heldCarried ||= a.carried;
+      heldCarried ||= carried;
     } else {
       owed.debts += -a.value;
-      owedCarried ||= a.carried;
+      owedCarried ||= carried;
       belowZero = true;
     }
   }

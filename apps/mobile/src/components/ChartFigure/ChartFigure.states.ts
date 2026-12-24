@@ -26,7 +26,7 @@ export const chartFigureStates = {
   },
   withGap: {
     title: "Net worth over time",
-    summary: "Up £500 since August 2026. Filled dots mark months with a check-in.",
+    summary: "Up £500 since August 2026. Filled dots mark recorded months.",
     endLabel: "£1,500",
     ends: ["Aug", "Nov"],
     points: [

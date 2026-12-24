@@ -34,7 +34,7 @@ export const WithGapAndSavedBalances: Story = {
   globals: { theme: "light" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getAllByText(/Filled dots mark months with a check-in\./)[0]).toBeDefined();
+    await expect(canvas.getAllByText(/Filled dots mark recorded months\./)[0]).toBeDefined();
     await userEvent.click(canvas.getByRole("button", { name: "Show data: what you own by month" }));
     await expect(
       canvas.getByRole("table", { name: "What you own by month and group" }),

@@ -41,7 +41,7 @@ export interface RecordedMonthComparison {
 
 export interface RecordedMonthComparisonResult {
   currentMonth: ComparedMonth;
-  /** The current month has at least one recorded balance (the monthly check-in is done). */
+  /** The current month has at least one recorded balance (its check-in is finished, or every open account has a figure). */
   currentMonthRecorded: boolean;
   /** Months up to and including the current month with a recorded balance. */
   recordedMonths: number;

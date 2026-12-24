@@ -208,8 +208,7 @@ export function selectSnapshotForecast(input: SnapshotForecastInput): SnapshotFo
   const { accounts, details, currentMonth, basis, leftOut } = input;
   const series = holdPendingMonth(
     selectRecordedNetWorthSeries(accounts, details, currentMonth, basis),
-    currentMonth,
-    input.checkedIn ?? true,
+    { accounts, details, currentMonth, checkedIn: input.checkedIn ?? true },
   );
   const upToNow = series.filter((p) => monthsBetween(p.month, currentMonth) >= 0);
   const recorded = upToNow.filter((p) => !p.allCarried).map((p) => p.month);

@@ -309,7 +309,7 @@ function Loaded({
       )}
       {comparison && !history.checkedIn ? (
         <Button
-          label={notRecordedPrompt(history.currentMonthName)}
+          label={notRecordedPrompt(history.currentMonthName, history.currentMonthRecorded)}
           variant="link"
           accessibilityRole="link"
           testID="history-hero-check-in"

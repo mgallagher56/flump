@@ -137,8 +137,8 @@ export interface SnapshotHistory {
  * Builds the whole history view from saved data. The series runs to the current month, so a month
  * with no check-in yet shows as carried forward. In the current month every account without a
  * recorded row shows its saved balance (`account.balance`, D22), so the last point equals the net
- * worth on every other page. The month counts as recorded only once its check-in is completed
- * (`checkedIn`), whatever balances were saved on their own meanwhile.
+ * worth on every other page. The month counts as recorded once its check-in is completed
+ * (`checkedIn`) or every open account has a figure for it (`holdPendingMonth`).
  */
 export function buildSnapshotHistory(
   accounts: ReadonlyArray<SnapshotAccountInput>,
@@ -150,11 +150,12 @@ export function buildSnapshotHistory(
   const names = new Map(
     (accounts ?? []).filter((a) => a.id).map((a) => [String(a.id).toLowerCase(), a.name ?? ""]),
   );
-  const series = holdPendingMonth(
-    selectSavedNetWorthSeries(accounts, details, current, basis),
-    current,
+  const series = holdPendingMonth(selectSavedNetWorthSeries(accounts, details, current, basis), {
+    accounts,
+    details,
+    currentMonth: current,
     checkedIn,
-  );
+  });
   const recordedMonths = series.filter((p) => !p.allCarried).length;
   const stage: HistoryStage =
     recordedMonths === 0

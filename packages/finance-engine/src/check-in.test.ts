@@ -95,30 +95,126 @@ describe("month keys", () => {
   });
 });
 
-const CURRENT_ONLY = [{ id: "a", name: "Current", type: "Current", balance: 300 }];
-const recorded = (m: number, value: number) => ({ accountId: "a", year: 2026, month: m, value });
-const pendingSeries = (rows: Array<ReturnType<typeof recorded>>) =>
-  selectSavedNetWorthSeries(CURRENT_ONLY, rows, "2026-12", DEFAULT_NET_WORTH_BASIS);
-const carried = (points: ReturnType<typeof holdPendingMonth>) =>
-  points.map((p) => [p.month, p.netWorth, p.allCarried]);
+const figureAccount = (n: number): CheckInAccountInput => ({
+  id: `a${n}`,
+  name: `Account ${n}`,
+  type: "Current",
+  balance: 100,
+});
+const FIGURE_ACCOUNTS = Array.from({ length: 22 }, (_, i) => figureAccount(i + 1));
+const figure = (accountId: string, month: number, value: number, source = "manual") => ({
+  accountId,
+  year: 2026,
+  month,
+  value,
+  source,
+});
+const monthRows = (month: number, count: number, source?: string) =>
+  FIGURE_ACCOUNTS.slice(0, count).map((a) => figure(String(a.id), month, 100, source));
+/** Each month's net worth and whether it is held as not recorded, for December 2026. */
+const held = (
+  heldAccounts: ReadonlyArray<CheckInAccountInput>,
+  heldDetails: ReadonlyArray<AccountDetailInput>,
+  checkedIn = false,
+) =>
+  holdPendingMonth(
+    selectSavedNetWorthSeries(heldAccounts, heldDetails, "2026-12", DEFAULT_NET_WORTH_BASIS),
+    { accounts: heldAccounts, details: heldDetails, currentMonth: "2026-12", checkedIn },
+  ).map((p) => [p.month, p.netWorth, p.allCarried]);
+const decemberHeld = (...args: Parameters<typeof held>) => held(...args).at(-1)?.[2];
 
-describe("holdPendingMonth: this month is recorded once its check-in is done", () => {
-  it("holds only the current month, and keeps its figure", () => {
-    const rows = pendingSeries([recorded(11, 200), recorded(12, 300)]);
-    expect(carried(holdPendingMonth(rows, "2026-12", false))).toEqual([
-      ["2026-11", 200, false],
-      ["2026-12", 300, true],
+describe("holdPendingMonth: this month is recorded once checked in or every account has a figure", () => {
+  const a1 = figureAccount(1);
+  const a2 = figureAccount(2);
+
+  it("counts 22 of 22 accounts as recorded and 21 of 22 as not, figures unchanged", () => {
+    const november = monthRows(11, 22);
+    // 22 accounts of 100 each: 2,200 in both months.
+    expect(held(FIGURE_ACCOUNTS, [...november, ...monthRows(12, 22)])).toEqual([
+      ["2026-11", 2200, false],
+      ["2026-12", 2200, false],
     ]);
-    expect(carried(holdPendingMonth(rows, "2026-12", true))).toEqual([
-      ["2026-11", 200, false],
-      ["2026-12", 300, false],
+    expect(held(FIGURE_ACCOUNTS, [...november, ...monthRows(12, 21)])).toEqual([
+      ["2026-11", 2200, false],
+      ["2026-12", 2200, true],
     ]);
   });
 
-  it("leaves a first month recorded when no earlier month is", () => {
-    expect(carried(holdPendingMonth(pendingSeries([recorded(12, 300)]), "2026-12", false))).toEqual(
-      [["2026-12", 300, false]],
+  it("counts a finished check-in whatever is missing", () => {
+    expect(decemberHeld(FIGURE_ACCOUNTS, [...monthRows(11, 22), ...monthRows(12, 1)], true)).toBe(
+      false,
     );
+  });
+
+  it("does not count one edited balance, or a month with no figure at all", () => {
+    expect(decemberHeld(FIGURE_ACCOUNTS, [...monthRows(11, 22), ...monthRows(12, 1)])).toBe(true);
+    expect(decemberHeld(FIGURE_ACCOUNTS, monthRows(11, 22))).toBe(true);
+  });
+
+  it("leaves a first month recorded when no earlier month is", () => {
+    expect(held(FIGURE_ACCOUNTS, monthRows(12, 1)).map((p) => p[2])).toEqual([false]);
+  });
+
+  it("does not wait for an account that is and was at zero, but does for one that had money", () => {
+    const zero = { ...a2, balance: 0 };
+    const rows = [figure("a1", 11, 100), figure("a1", 12, 100)];
+    expect(decemberHeld([a1, zero], [...rows, figure("a2", 11, 0)])).toBe(false);
+    expect(decemberHeld([a1, zero], [...rows, figure("a2", 10, 0), figure("a2", 11, 50)])).toBe(
+      true,
+    );
+    expect(decemberHeld([a1, a2], [...rows, figure("a2", 11, 0)])).toBe(true);
+  });
+
+  it("reads the last figure by date, whatever order the rows come in", () => {
+    const zero = { ...a2, balance: 0 };
+    const rows = [figure("a1", 11, 100), figure("a1", 12, 100)];
+    expect(decemberHeld([a1, zero], [...rows, figure("a2", 11, 0), figure("a2", 10, 50)])).toBe(
+      false,
+    );
+  });
+
+  it("waits for an account whose balance was never set", () => {
+    const unset = { ...a2, balance: null };
+    expect(decemberHeld([a1, unset], [figure("a1", 11, 100), figure("a1", 12, 100)])).toBe(true);
+  });
+
+  it("counts figures from a bank, an import and adding the account", () => {
+    const november = monthRows(11, 22);
+    for (const source of ["connected", "agent", "backfill"]) {
+      expect(decemberHeld(FIGURE_ACCOUNTS, [...november, ...monthRows(12, 22, source)])).toBe(
+        false,
+      );
+    }
+  });
+
+  it("leaves closed accounts out", () => {
+    const closed = { ...a2, closedOn: "2026-11-20" };
+    const rows = [figure("a1", 11, 100), figure("a2", 10, 100), figure("a1", 12, 100)];
+    expect(decemberHeld([a1, closed], rows)).toBe(false);
+    expect(decemberHeld([a1, a2], rows)).toBe(true);
+    // Only the closed account has a figure this month: nothing open is recorded.
+    const closedNow = { ...a1, closedOn: "2026-12-10" };
+    expect(decemberHeld([closedNow], [figure("a1", 11, 100), figure("a1", 12, 0)])).toBe(true);
+  });
+
+  it("counts an account added this month through the figure it was added with", () => {
+    const rows = [figure("a1", 11, 100), figure("a1", 12, 100)];
+    expect(decemberHeld([a1, a2], [...rows, figure("a2", 12, 100, "backfill")])).toBe(false);
+    expect(decemberHeld([a1, a2], rows)).toBe(true);
+    expect(decemberHeld([a1, a2], [figure("a1", 11, 100), figure("a2", 12, 100, "backfill")])).toBe(
+      true,
+    );
+  });
+
+  it("matches ids in either case and either field, and skips a row with no usable value", () => {
+    const upper = { ...a1, id: "A1" };
+    const november = figure("a1", 11, 100);
+    expect(
+      decemberHeld([upper], [november, { account_id: "a1", year: "2026", month: "12", value: 9 }]),
+    ).toBe(false);
+    expect(
+      decemberHeld([upper], [november, { accountId: "a1", year: 2026, month: 12, value: "" }]),
+    ).toBe(true);
   });
 });
 

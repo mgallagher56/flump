@@ -40,7 +40,7 @@ describe("DebtsOverTimeSection", () => {
     // The change: 121,700 - 119,700 = 2,000.
     expect(
       screen.getAllByText(
-        "What you owe went down by £2,000 since August 2026. Filled dots mark months with a check-in.",
+        "What you owe went down by £2,000 since August 2026. Filled dots mark recorded months.",
       ).length,
     ).toBeGreaterThan(0);
     expect(document.getElementById("debts-total")?.textContent).toBe("£119,700");
@@ -60,7 +60,7 @@ describe("DebtsOverTimeSection", () => {
     // August: 1,200 + 100,000 = 101,200. October: 700 + 99,000 = 99,700; change 1,500.
     expect(
       screen.getAllByText(
-        "What you owe went down by £1,500 since August 2026. Filled dots mark months with a check-in.",
+        "What you owe went down by £1,500 since August 2026. Filled dots mark recorded months.",
       ).length,
     ).toBeGreaterThan(0);
     expect(document.getElementById("debts-total")?.textContent).toBe("£99,700");

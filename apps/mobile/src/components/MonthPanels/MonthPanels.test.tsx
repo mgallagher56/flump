@@ -25,7 +25,7 @@ describe("MonthPanels", () => {
     await draw(monthPanelsStates.holdings);
     const image = screen.getByRole("image");
     expect(image.props.accessibilityLabel).toBe(
-      "What you own by month. The largest share is in pensions (60%). Filled dots mark months with a check-in. Pensions, £6,000 from £6,000. Savings, £3,000 from £2,000. Everything else, £1,000 from £1,000",
+      "What you own by month. The largest share is in pensions (60%). Filled dots mark recorded months. Pensions, £6,000 from £6,000. Savings, £3,000 from £2,000. Everything else, £1,000 from £1,000",
     );
   });
 
