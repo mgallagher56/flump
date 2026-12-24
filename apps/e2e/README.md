@@ -99,8 +99,9 @@ savings account and a credit card on the state the journey left and checks the n
 deletes nothing and spends no reset.
 
 `tests/new-user-then-loads-with-ai.spec.ts` runs last in the project. It clears the user again (one
-reset) and fills Flump as a connected AI app does: four reviews staged through the real `/mcp`
-endpoint (`support/mcp.ts`), each opened from the Imports list and saved at 1,000 px wide. The app
+reset) and fills Flump as a connected AI app does: five reviews staged through the real `/mcp`
+endpoint (`support/mcp.ts`), each opened from the Imports list and saved at 1,000 px wide. The last
+one marks an invoice as paid, so it is ticked and its warning confirmed first. The app
 then reads the figures back, and Home must open rather than set-up.
 
 Each smoke project sends its own client address as `X-Forwarded-For` (`support/client-address.ts`),
@@ -117,7 +118,7 @@ Against a database you keep, a full smoke run makes about seven resets and delet
 renter switch, this project's two, the move to Ireland and two account deletes). On an empty
 database, as on CI, it makes the six that `MAX_DESTRUCTIVE_PER_RUN` allows. So drop and create the
 `flump_e2e` database before a full run again, or its teardown fails the run at seven. To skip the journey while working on
-another spec, run `bunx playwright test --project=chromium`. To run only the journey, run
+another spec, run `bunx playwright test --project=chromium`. To run only this project, run
 `bunx playwright test --project=new-user --no-deps`.
 
 ### The journeys outside the UK

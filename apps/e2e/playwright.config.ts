@@ -135,7 +135,8 @@ export default defineConfig({
             dependencies: ["chromium"],
           },
           // The suite has one user. The journey clears it, so the project runs alone, after the persona
-          // and link specs, one file at a time in name order: the journey, then the spec that builds on it.
+          // and link specs, one file at a time in name order: the journey, the spec that
+          // builds on it, then the load through an AI app, which clears the user again.
           {
             name: "new-user",
             use: {

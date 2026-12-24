@@ -307,6 +307,7 @@ test("someone new fills Flump through an AI app, saves each review, and Home ope
           lineCount: 2,
           totalGbp: 720,
           dueDate,
+          paidDate: null,
         }),
         expect.objectContaining({
           invoiceNumber: "OLD-17",
@@ -314,6 +315,7 @@ test("someone new fills Flump through an AI app, saves each review, and Home ope
           lineCount: 2,
           totalGbp: 190,
           dueDate,
+          paidDate: INVOICE_DAY,
         }),
       ]),
     );
