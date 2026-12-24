@@ -20,7 +20,7 @@ import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { View } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { useLargeText } from "../../theme/useTextScale";
+import { useLargeText, useTextScale } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { CurrencyFields } from "../CurrencyFields/CurrencyFields";
 import type { LoadDayRates } from "../CurrencyFields/useDayRates";
@@ -109,7 +109,8 @@ export function SplitCostForm({
   testID = "split-cost-form",
 }: SplitCostFormProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const textScale = useTextScale();
+  const styles = useMemo(() => createStyles(theme, textScale), [theme, textScale]);
   const stacked = useLargeText();
   const [cost] = useState(latestCost);
   const [what, setWhat] = useState(cost?.what ?? "");
@@ -268,7 +269,21 @@ export function SplitCostForm({
       );
     return method === "shares" ? (
       <>
-        {figure}
+        {stacked ? (
+          figure
+        ) : (
+          <View style={styles.figureWithPercentage}>
+            <Text
+              tabular
+              style={styles.widestFigure}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              {money(amount ?? 0)}
+            </Text>
+            {figure}
+          </View>
+        )}
         <View style={stacked ? styles.inputStacked : styles.percentage}>
           <WholeNumberInput
             value={percentageOf.get(person.id) ?? null}
@@ -351,8 +366,21 @@ export function SplitCostForm({
         {people.map((person) => {
           const draft = draftFor(person);
           return (
-            <View key={person.id} style={stacked ? styles.personStacked : styles.person}>
-              <View style={stacked ? styles.nameStacked : styles.name}>
+            <View
+              key={person.id}
+              style={
+                stacked
+                  ? styles.personStacked
+                  : [styles.person, method === "shares" && styles.personWithPercentage]
+              }
+            >
+              <View
+                style={
+                  stacked
+                    ? styles.nameStacked
+                    : [styles.name, method === "shares" && styles.nameWithPercentage]
+                }
+              >
                 <TickBox
                   label={splitPersonName(person)}
                   checked={draft.included}
