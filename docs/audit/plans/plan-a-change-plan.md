@@ -48,7 +48,7 @@ A figure that is not known reads "Not set", never £0.
 
 ## Advice policy ruling (fable-decider, 24 December 2026)
 
-Every item above is allowed on these conditions:
+The owner approved these conditions on 24 December 2026. They are in `docs/compliance/advice-boundary-policy.md` as v1.7. Every item above is allowed on them:
 
 1. The savings balance shows on both sides, in the same words and order. It never shows below £0. No red, no warning, and none of "run out", "overdraft", "borrow", "only" or "low". Nothing says where extra money would come from.
 2. "If my income stopped" fills nothing in. No "months of cover" or "runway", no breathing room figure, and no link to a help page.
