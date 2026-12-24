@@ -74,6 +74,7 @@ interface FakeCall {
   body: unknown;
   /** Present only when the call sent `If-Match` (S9's profile saves). */
   ifMatch?: string;
+  ifNoneMatch?: "*";
   /** Present only when the call named its own `Idempotency-Key` (S8's account adds). */
   idempotencyKey?: string;
   /** Present only when the call sent raw bytes (a receipt upload): their type and headers. */
@@ -213,6 +214,7 @@ export function fakeApi(routes: Record<string, FakeRoute>) {
         schema?: { parse(u: unknown): unknown } | null;
         allowEmpty?: boolean;
         ifMatch?: string;
+        ifNoneMatch?: "*";
         idempotencyKey?: string | false;
         upload?: {
           contentType: string;
@@ -227,6 +229,7 @@ export function fakeApi(routes: Record<string, FakeRoute>) {
         path,
         body: options.body,
         ...(options.ifMatch && { ifMatch: options.ifMatch }),
+        ...(options.ifNoneMatch && { ifNoneMatch: options.ifNoneMatch }),
         ...(options.idempotencyKey && {
           idempotencyKey: options.idempotencyKey,
         }),

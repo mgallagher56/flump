@@ -6,13 +6,13 @@
 import { isSetUpDue } from "@flump/api-contract";
 import { getUkCalendarDate, netWorthBasisFromProfile } from "@flump/finance-engine/check-in";
 import type {
-  AccountDetailInput,
   CheckInAccountInput,
   CheckInMonth,
   NetWorthBasis,
 } from "@flump/finance-engine/check-in";
 import { useMemo, useState } from "react";
 import { useCheckInQueries } from "../../data/checkIn";
+import type { AccountDetails } from "../../data/checkIn";
 import { classifyApiError } from "../../data/problems";
 import type { ApiProblem } from "../../data/problems";
 
@@ -22,7 +22,7 @@ export interface CheckInInputs {
   /** Today in Europe/London, "YYYY-MM-DD". */
   today: string;
   accounts: ReadonlyArray<CheckInAccountInput>;
-  details: ReadonlyArray<AccountDetailInput>;
+  details: AccountDetails;
   basis: NetWorthBasis;
   checkInDay: number | null;
   latestCompletedMonth: CheckInMonth | null;

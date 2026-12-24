@@ -11,7 +11,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { AppBudgetEntry } from "./budget";
 import type { CacheStore } from "./cacheStore";
 import type { AppAccountDetailList } from "./checkIn";
-import { checkInEdit, landSnapshot, monthVersion } from "./checkInEdit";
+import { checkInEdit, landSnapshot, monthVersion, snapshotCondition } from "./checkInEdit";
 import { fail, fakeApi, testQueryClient } from "./fakeApi";
 import type { FakeRoute } from "./fakeApi";
 import {
@@ -2201,6 +2201,12 @@ describe("monthly check-ins (11 December 2026)", () => {
     });
   });
 
+  it("a save names the versions read, says when it read none, and says neither of figures with no version", () => {
+    expect(snapshotCondition(`"${V1}"`, false)).toEqual({ ifMatch: `"${V1}"` });
+    expect(snapshotCondition(null, true)).toEqual({ ifNoneMatch: "*" });
+    expect(snapshotCondition(null, false)).toEqual({});
+  });
+
   it("a month with no figure read has no version", () => {
     const { queryClient } = seeded();
     queryClient.setQueryData(queryKeys.accountDetails(), [row(ISA, 10, 15_500)]);
@@ -2423,7 +2429,7 @@ describe("monthly check-ins (11 December 2026)", () => {
     });
   });
 
-  it("kept with no version, a month with no figure anywhere: a first save, sent with no If-Match", async () => {
+  it("kept with no version, a month with no figure anywhere: a first save, which says it read none", async () => {
     const { outbox, api, queryClient } = seeded(flumpMonth([row(CURRENT, 10, 1100)]));
     queryClient.setQueryData(queryKeys.accountDetails(), []);
     await outbox.update(
@@ -2436,8 +2442,38 @@ describe("monthly check-ins (11 December 2026)", () => {
     );
     await outbox.flush();
     expect(api.calls.map((call) => call.method)).toEqual(["GET", "GET", "PUT"]);
+    expect(api.calls[2]).toMatchObject({ ifNoneMatch: "*" });
     expect(api.calls[2]?.ifMatch).toBeUndefined();
     expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it("recorded elsewhere between that read and the save: refused, and it asks", async () => {
+    let recorded = false;
+    const rows = () => (recorded ? [row(CURRENT, 11, 1300, V2)] : []);
+    const { outbox, api, queryClient } = seeded((calls) => ({
+      ...flumpMonth([])(calls),
+      "GET /account-details": rows,
+      [PUT]: () => {
+        recorded = true;
+        return fail("client", 412, "precondition_failed");
+      },
+    }));
+    queryClient.setQueryData(queryKeys.accountDetails(), []);
+    await outbox.update(
+      checkInEdit(
+        queryClient,
+        MONTH,
+        answer([{ accountId: CURRENT, value: 1500, source: "manual" }]),
+        STEPS,
+      ),
+    );
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PUT")).toHaveLength(1);
+    expect(outbox.getState().edits[0]?.check).toEqual({
+      reason: "clash",
+      theirs: { [CURRENT]: 1300 },
+      version: `"${V2}"`,
+    });
   });
 
   it("a kept version that is no list of Flump's ETags is read as none: the month is read and merged, never written blind", async () => {

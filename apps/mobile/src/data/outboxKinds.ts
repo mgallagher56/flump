@@ -21,7 +21,13 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { patchAccount } from "./accountWrites";
 import { AppBudgetEntryList, createBudgetEntry, updateBudgetEntry } from "./budget";
 import type { AppBudgetEntry } from "./budget";
-import { AppAccountDetailList, AppAccountList, AppCheckIns, putSnapshot } from "./checkIn";
+import {
+  AppAccountDetailList,
+  AppAccountList,
+  AppCheckIns,
+  invalidateBalances,
+  putSnapshot,
+} from "./checkIn";
 import {
   CHECK_IN_KEYS,
   checkInMonthOf,
@@ -36,6 +42,8 @@ import {
   monthVersion,
   showBalanceMonth,
   showCheckIn,
+  replacesNone,
+  snapshotCondition,
   snapshotIfMatch,
   snapshotRequest,
   withoutDeleted,
@@ -569,25 +577,26 @@ const workLogUpdate: EditKindSpec = {
 };
 
 /** Once a check-in is with Flump: the months, balances and check-in months are read again. */
-async function checkInLanded(queryClient: QueryClient) {
-  await Promise.all(
-    CHECK_IN_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey, exact: true })),
-  );
-}
+const checkInLanded = (queryClient: QueryClient) => invalidateBalances(queryClient);
 
 /**
  * A monthly check-in (`PUT /snapshots/:month`, `checkInEdit.ts`): one per month, each account's
- * figure a field, sent with the `If-Match` list of the month's rows this phone had read, and merged
- * account by account on a 412.
+ * figure a field, sent with the versions of the month's rows this phone had read (or that it read
+ * none), and merged account by account on a 412.
  */
 const checkInSave: EditKindSpec = {
   mode: "update",
   keys: CHECK_IN_KEYS,
-  // With no If-Match the PUT writes over whatever is saved for the month, unchecked.
+  // With no version kept, the month is read before the PUT, which then says what was read.
   firstSaveUnchecked: true,
   async send(api, edit): Promise<Sent> {
     const month = checkInMonthOf(edit.target) ?? "";
-    await putSnapshot(api, month, snapshotRequest(edit.body), snapshotIfMatch(edit.version));
+    await putSnapshot(
+      api,
+      month,
+      snapshotRequest(edit.body),
+      snapshotCondition(edit.version, replacesNone(edit)),
+    );
     return { id: null, version: null, land: checkInLanded };
   },
   // A kept version that is no list of Flump's ETags is sent as none: so it is read first.

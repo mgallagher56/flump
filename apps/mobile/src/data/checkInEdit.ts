@@ -22,7 +22,12 @@ import type { UpsertSnapshotResponse } from "@flump/api-contract";
 import { getUkCalendarDate, isDebtAccountType } from "@flump/finance-engine/check-in";
 import type { CheckInStep, SnapshotPayload } from "@flump/finance-engine/check-in";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import type { AppAccountDetailList, AppAccountList, AppCheckIns } from "./checkIn";
+import type {
+  AppAccountDetailList,
+  AppAccountList,
+  AppCheckIns,
+  SnapshotCondition,
+} from "./checkIn";
 import { rowValueName } from "./outbox";
 import type { EditFields, FieldValue, QueuedEdit, WrittenValue } from "./outbox";
 import { queryKeys } from "./queryKeys";
@@ -91,7 +96,10 @@ export function monthVersion(rows: Details | undefined, month: string): string |
 }
 
 /** Each account's figure for the month as `rows` hold it. */
-export function monthFigures(rows: Details | undefined, month: string): EditFields {
+export function monthFigures(
+  rows: ReadonlyArray<Pick<Details[number], "accountId" | "year" | "month" | "value">> | undefined,
+  month: string,
+): EditFields {
   const figures: Record<string, FieldValue> = {};
   for (const row of (rows ?? []).filter(inMonth(month))) {
     const value = Number(row.value);
@@ -136,8 +144,8 @@ export function checkInEdit(
   month: string,
   payload: SnapshotPayload,
   steps: ReadonlyArray<StepSign>,
+  rows: Details | undefined = queryClient.getQueryData<Details>(detailsKey),
 ): Omit<QueuedEdit, "queuedAt" | "id"> {
-  const rows = queryClient.getQueryData<Details>(detailsKey);
   const saved = monthFigures(rows, month);
   const body: Record<string, FieldValue> = {};
   const base: Record<string, FieldValue> = {};
@@ -192,6 +200,51 @@ export function snapshotRequest(body: EditFields) {
  */
 export function snapshotIfMatch(version: string | null | undefined): string | undefined {
   return typeof version === "string" && parseEtagList(version) ? version : undefined;
+}
+
+export function snapshotCondition(
+  version: string | null | undefined,
+  noneRead: boolean,
+): SnapshotCondition {
+  const ifMatch = snapshotIfMatch(version);
+  if (ifMatch) {
+    return { ifMatch };
+  }
+  return noneRead ? { ifNoneMatch: "*" } : {};
+}
+
+export function monthAsRead(
+  rows: Details | undefined,
+  month: string,
+  accountIds: ReadonlySet<string>,
+) {
+  const own = (rows ?? []).filter((row) => accountIds.has(row.accountId) && inMonth(month)(row));
+  return {
+    figures: monthFigures(own, month),
+    unversioned: own.some((row) => !row.updatedAt),
+    condition: snapshotCondition(
+      monthVersion(own, month),
+      rows !== undefined && own.length === 0 && accountIds.size > 0,
+    ),
+  };
+}
+
+export function changedUnseen(
+  edit: Pick<QueuedEdit, "body">,
+  read: EditFields,
+  shown: (accountId: string) => FieldValue | undefined,
+): boolean {
+  return Object.keys(edit.body)
+    .filter(isAccountField)
+    .some((id) => {
+      const figure = read[id] ?? null;
+      return figure !== (shown(id) ?? null) && figure !== edit.body[id];
+    });
+}
+
+export function replacesNone(edit: Pick<QueuedEdit, "body" | "base">): boolean {
+  const accounts = Object.keys(edit.body).filter(isAccountField);
+  return accounts.length > 0 && accounts.every((id) => edit.base?.[id] === null);
 }
 
 /**
@@ -314,6 +367,7 @@ function writeFigures(
           next.push({
             ...row,
             value: figure.value,
+            updatedAt: undefined,
             ...(figure.source && { source: figure.source }),
           });
         }
