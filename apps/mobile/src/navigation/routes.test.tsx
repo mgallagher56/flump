@@ -68,6 +68,7 @@ import { fingerOn } from "../testing/drag";
 import { fakeWidgetFigures } from "../testing/fakeWidgetFigures";
 import { stringProp } from "../testing/hostTree";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
+import { linkedPath } from "./nativeIntent";
 import { clearPayRiseHandOver, openPayRiseFromPay } from "./payRiseHandOver";
 
 /**
@@ -242,6 +243,17 @@ async function includeChildBenefit() {
 }
 
 const tab = (name: string) => screen.getByRole("tab", { name });
+
+/** A `flump://` link pressed with the app open and no sheet up, as Expo Router's listener opens it. */
+async function openLink(url: string) {
+  const path = linkedPath(url);
+  await act(async () => {
+    if (path !== null) {
+      const asLink: object = { __internal__popToNavigator: true };
+      appRouter.navigate(path, asLink);
+    }
+  });
+}
 
 /** A route in the router's state, as far as these tests read it. */
 interface RouteNode {
@@ -1790,6 +1802,48 @@ describe("the signed-in routes", () => {
       await act(async () => appRouter.back());
       expect(router.getPathname()).toBe("/");
       expect(tab("Home").props.accessibilityState).toMatchObject({ selected: true });
+    });
+
+    it.each([
+      ["debt", "/settings"],
+      ["mortgage", "/settings"],
+      ["debt", "/accounts/history"],
+    ] as const)(
+      "flump://%s pressed on %s opens over it in one step, never through an empty tab",
+      async (key, from) => {
+        const { router } = await openApp("/");
+        await screen.findByTestId("home");
+        await act(async () => appRouter.push(from));
+        const before = appStack(router);
+        await openLink(`flump://${key}`);
+        expect(router.getPathname()).toBe(`/page/${key}`);
+        // The page it was pressed on is still beneath: it was never swapped for the tab.
+        expect(appStack(router)).toEqual([...before, "page/[key]"]);
+        await act(async () => appRouter.back());
+        expect(router.getPathname()).toBe(from);
+      },
+    );
+
+    it("flump://debt pressed on another page off the bar opens over it", async () => {
+      const { router } = await openApp("/");
+      await screen.findByTestId("home");
+      await act(async () => appRouter.push("/page/mortgage"));
+      await openLink("flump://debt");
+      expect(router.getPathname()).toBe("/page/debt");
+      expect(appStack(router)).toEqual(["(tabs)", "page/[key]", "page/[key]"]);
+      await act(async () => appRouter.back());
+      expect(router.getPathname()).toBe("/page/mortgage");
+    });
+
+    it("flump://debt with Debt on the bar still goes to its tab", async () => {
+      const h = household();
+      h.profile.phoneTabs = ["debt", "pension", "mortgage"];
+      const { router } = await openApp("/", { status: "signedIn" }, h);
+      await screen.findByTestId("tab-debt");
+      await act(async () => appRouter.push("/settings"));
+      await openLink("flump://debt");
+      expect(router.getPathname()).toBe("/debt");
+      expect(appStack(router)).toEqual(["(tabs)"]);
     });
 
     it("flump://tax with Self Assessment switched off opens /page/tax, as /page/tax does", async () => {

@@ -3,6 +3,7 @@ import type { Href } from "expo-router";
 import { closeOpenSheets } from "../components/SheetModal/openSheets";
 import { loadSiteConfig } from "../config";
 import { deviceSplitLink } from "../device/splitLink";
+import { offBarPagePath } from "./linkedTab";
 import { quickActionPath } from "./quickActions";
 
 /**
@@ -23,6 +24,8 @@ import { quickActionPath } from "./quickActions";
  *
  * The home screen widgets (F4): `flump://quick/<key>` opens that quick action's form, after sign-in
  * and the app lock like every other link. A key this build does not know opens Home.
+ *
+ * A page off the tab bar opens at `/page/<key>` from its short address too (`offBarPagePath`).
  *
  * A Group expenses share link (`https://<web app>/split/<secret>`, or `flump://split/<secret>`)
  * opens `/split` alone: the secret goes to the phone's secure store (`device/splitLink.ts`), so no
@@ -98,7 +101,7 @@ export function redirectSystemPath({
   if (quick !== undefined) {
     return isQuickActionKey(quick) ? quickActionPath(quick) : "/";
   }
-  return path;
+  return offBarPagePath(path) ?? path;
 }
 
 /**
