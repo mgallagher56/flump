@@ -48,11 +48,13 @@ export function samePersonSignedIn(client: QueryClient): () => boolean {
 
 export const idsOf = (rows: Rows): Set<string> => new Set(rows.map((row) => row.id));
 
-export function explainNewRecord({ adds, copy }: Unanswered, id: string): void {
-  for (const held of adds.values()) {
-    held.idsBefore.add(id);
+export function explainNewRecords({ adds, copy }: Unanswered, ids: ReadonlyArray<string>): void {
+  for (const id of ids) {
+    for (const held of adds.values()) {
+      held.idsBefore.add(id);
+    }
+    copy?.idsBefore.add(id);
   }
-  copy?.idsBefore.add(id);
 }
 
 export function keyFor(keys: Map<string, string>, body: object) {
@@ -78,17 +80,20 @@ export function leftToCopy(
   request: CopyTaxYearRequest,
   choice: CopyYearChoice,
   rows: Rows,
-): { left: CopyTaxYearRequest; unsure: boolean } {
-  const landed = new Map<string, number>();
+): { left: CopyTaxYearRequest; unsure: boolean; landedIds: Array<string> } {
+  const landed = new Map<string, Array<string>>();
+  const landedIds: Array<string> = [];
   for (const row of rows) {
     if (!held.idsBefore.has(row.id)) {
-      landed.set(valuesOf(row), (landed.get(valuesOf(row)) ?? 0) + 1);
+      landed.set(valuesOf(row), [...(landed.get(valuesOf(row)) ?? []), row.id]);
     }
   }
   const records = request.records.filter((record) => {
-    const there = landed.get(valuesOf(record)) ?? 0;
-    landed.set(valuesOf(record), Math.max(0, there - 1));
-    return there === 0;
+    const id = landed.get(valuesOf(record))?.pop();
+    if (id !== undefined) {
+      landedIds.push(id);
+    }
+    return id === undefined;
   });
   const endsUnwanted =
     !choice.endEarlier &&
@@ -101,6 +106,7 @@ export function leftToCopy(
     unsure:
       endsUnwanted ||
       (otherRecords && rows.some((row) => !held.idsBefore.has(row.id))) ||
-      [...landed.values()].some((n) => n > 0),
+      [...landed.values()].some((ids) => ids.length > 0),
+    landedIds,
   };
 }

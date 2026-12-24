@@ -42,7 +42,7 @@ import type { ReadyReceipt } from "./receiptFiles";
 import { uploadReceiptTo } from "./receiptUpload";
 import type { ReceiptUploadProblem } from "./receiptUpload";
 import {
-  explainNewRecord,
+  explainNewRecords,
   idsOf,
   keyFor,
   leftToCopy,
@@ -385,6 +385,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
           );
           if (landed) {
             adds.delete(figure);
+            explainNewRecords(unanswered, [landed.id]);
             return figureOf(landed) === figure && Number(landed.amount) === values.amount
               ? { result: "saved", id: landed.id }
               : { result: "failed", alreadyAdded: true };
@@ -412,7 +413,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         if (idempotencyKey === undefined) {
           adds.delete(figure);
         }
-        explainNewRecord(unanswered, created.id);
+        explainNewRecords(unanswered, [created.id]);
         // A retry of an add that landed answers with the same record: it replaces, never doubles.
         await setRows(stillSignedIn, (rows) => [
           ...rows.filter((row) => row.id !== created.id),
@@ -510,9 +511,15 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       try {
         let toSend = request;
         if (before) {
-          const { left, unsure } = leftToCopy(copy, request, choice, await readAgainOrFail());
+          const { left, unsure, landedIds } = leftToCopy(
+            copy,
+            request,
+            choice,
+            await readAgainOrFail(),
+          );
           if (unsure) {
             unanswered.copy = null;
+            explainNewRecords(unanswered, landedIds);
             return { result: "already-copied", done };
           }
           toSend = left;
@@ -538,6 +545,9 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       }
       if (result === "saved") {
         unanswered.copy = null;
+        if (now) {
+          explainNewRecords(unanswered, leftToCopy(copy, request, choice, now).landedIds);
+        }
       }
       return { result, done };
     },

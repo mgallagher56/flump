@@ -33,9 +33,12 @@ const monthsOf = (accountId: string) =>
   }));
 
 function flump(start: ReadonlyArray<TaxRecordDto>, overrides: Record<string, FakeRoute> = {}) {
-  const server = { rows: [...start], losing: 0, listDown: false };
+  const server = { rows: [...start], losing: 0, refusing: false, listDown: false };
   const answered = new Map<string, TaxRecordDto | Array<TaxRecordDto>>();
   const once = (work: () => TaxRecordDto | Array<TaxRecordDto>) => {
+    if (server.refusing) {
+      return fail("unavailable", 503);
+    }
     const key = String(api.calls.at(-1)?.idempotencyKey);
     if (!answered.has(key)) {
       answered.set(key, work());
@@ -226,9 +229,9 @@ describe("a copy whose answer was lost", () => {
 const SECOND = taxRecord({ id: IDS.expense, name: "Second", date: "2025-04-06" });
 const copySheetOfTwo = async () => {
   const { api, server } = flump([LAST_YEAR, SECOND]);
-  await open(api);
+  const { readEverything } = await open(api);
   await openCopy();
-  return { api, server };
+  return { api, server, readEverything };
 };
 const loseIt = async (server: ReturnType<typeof flump>["server"]) => {
   server.losing = 1;
@@ -303,10 +306,13 @@ describe("a copy that landed unseen, with something changed before the retry", (
   });
 
   it("still says so when a retry in between failed too", async () => {
-    const { server } = await copySheetOfTwo();
+    const { server, readEverything } = await copySheetOfTwo();
     await loseIt(server);
     server.rows = server.rows.filter((r) => r.name !== "Second" || r.date === "2025-04-06");
-    await loseIt(server);
+    await readEverything();
+    server.refusing = true;
+    await press("copy-tax-year-copy");
+    server.refusing = false;
     await press("copy-tax-year-end-earlier");
     await press("copy-tax-year-copy");
     expect(screen.getByTestId("copy-tax-year-error")).toHaveTextContent(
@@ -419,6 +425,34 @@ describe("a figure whose answer was lost", () => {
     await press(addOf(FLAT_A));
     expect(added(server.rows, FLAT_A)).toBe(1);
     expect(added(server.rows, FLAT_B)).toBe(1);
+  });
+
+  it.each([
+    ["the one that landed goes first", FLAT_B],
+    ["the one that never landed goes first", FLAT_A],
+  ])("is added once beside another lost one of the same name: %s", async (_name, first) => {
+    const { api, server } = flump(TRADING, {
+      "GET /accounts": () => [mortgage(FLAT_A, "Flat"), mortgage(FLAT_B, "Flat")],
+    });
+    await open(api);
+    await screen.findByTestId(addOf(FLAT_A));
+    server.listDown = true;
+    server.refusing = true;
+    await press(addOf(FLAT_A));
+    server.refusing = false;
+    server.losing = 1;
+    await press(addOf(FLAT_B));
+    await listGivesUp();
+    server.listDown = false;
+    await press(addOf(first));
+    for (const id of [FLAT_A, FLAT_B]) {
+      if (screen.queryByTestId(addOf(id))) {
+        await press(addOf(id));
+      }
+    }
+    expect(added(server.rows, FLAT_A)).toBe(1);
+    expect(added(server.rows, FLAT_B)).toBe(1);
+    expect(screen.queryByText(RECORD_FORM.alreadyAdded)).toBeNull();
   });
 
   it("is not added beside the first when that was moved to another tax year since", async () => {
