@@ -3,19 +3,15 @@ import {
   DeleteTaxRecordResponse,
   DRIVE_FILE_ID_PATTERN,
   MAX_BULK_TAX_RECORDS,
-  TaxRecordListResponse,
   TaxRecordResponse,
   UpdateAccountResponse,
   UpdateProfileResponse,
 } from "@flump/api-contract";
-import { copiedPart } from "@flump/copy/taxYearTools";
-import { bulkTaxRecordRequests } from "@flump/finance-engine";
 import type { ActionFunctionArgs } from "react-router";
 import { data } from "react-router";
 import { isPlusRefusal } from "~/features/plus/plusPrompt";
 import { isDriveReceiptsOn } from "~/features/tax/driveReceipts";
 import { backendFetch } from "~/services/backend-client.server";
-import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, PROFILE_VERSION_FIELD, versionEtag } from "~/services/conflict";
 import { receiptFileFrom, receiptUpload, receiptUploadError } from "~/services/receipts.server";
 import { loadRootFeatures } from "~/services/root-features.server";
@@ -23,6 +19,7 @@ import { actionErrorResponse } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 import { roundTo2dp } from "~/utils/roundTo2dp";
 import { addTaxRecord, taxRecordBody } from "./addTaxRecord.server";
+import { copyTaxRecords } from "./copyTaxRecords.server";
 import { RATE_PERIODS_INTENT } from "./ratePeriodsIntent";
 
 /*
@@ -199,41 +196,9 @@ export const taxAction = async (args: ActionFunctionArgs) => {
         body: { ratePeriods },
       });
     } else if (intent === "bulk-create-transactions") {
-      const recordsJson = formData.get("records");
-      const capPreviousJson = formData.get("capPreviousRecordIds");
-
-      const records: unknown = recordsJson ? JSON.parse(String(recordsJson)) : [];
-      const capPreviousRecordIds: unknown = capPreviousJson
-        ? JSON.parse(String(capPreviousJson))
-        : [];
-      if (!Array.isArray(records) || !Array.isArray(capPreviousRecordIds)) {
-        throw new SyntaxError("records and capPreviousRecordIds must be arrays");
-      }
-
-      // Sent in order: every record is added before any earlier one is ended.
-      const bodies = bulkTaxRecordRequests({ records, capPreviousRecordIds }, MAX_BULK_TAX_RECORDS);
-      let created = 0;
-      for (const body of bodies) {
-        try {
-          await backendFetch(`/tax-records/bulk`, {
-            schema: TaxRecordListResponse,
-            accessToken: token,
-            method: "POST",
-            body,
-          });
-        } catch (error) {
-          if (created === 0 || !(error instanceof BackendError)) {
-            throw error;
-          }
-          return data(
-            {
-              success: false as const,
-              error: copiedPart(created, records.length),
-            },
-            { status: error.status ?? 502 },
-          );
-        }
-        created += body.records.length;
+      const notCopied = await copyTaxRecords({ formData, token });
+      if (notCopied) {
+        return data(notCopied.notSaved, { status: notCopied.status });
       }
     }
     return data({ success: true });

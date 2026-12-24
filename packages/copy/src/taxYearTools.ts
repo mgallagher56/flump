@@ -139,6 +139,9 @@ export const COPY_TAX_YEAR = {
   nothingChosen: "Select at least one record to copy.",
   cancel: "Cancel",
   copy: "Copy records",
+  /** Web. */
+  savedEarlier:
+    "An earlier copy did go through, in full or in part, so we have not copied these again. Close this and check your records before you copy anything else.",
   /** Phone. */
   failed:
     "We could not copy those records. Check your records before you try again, so none are added twice.",
@@ -174,9 +177,17 @@ const count = new Intl.NumberFormat("en-GB");
 export const selectedToCopy = (selected: number, total: number, taxYear: string) =>
   `${count.format(selected)} of ${count.format(total)} records selected to copy into ${taxYear}.`;
 
-/** A long copy that stopped part way. */
+/** Phone. A long copy that stopped part way. */
 export const copiedPart = (copied: number, total: number) =>
   `We copied ${copied} of ${total} records. Check your records before you try again, so none are added twice.`;
+
+/** Web. A long copy that stopped part way: the same copy sent again adds only what is missing. */
+export const finishCopying = (copied: number, total: number) =>
+  `We copied ${count.format(copied)} of ${count.format(total)} records. To finish, choose ${COPY_TAX_YEAR.copy} again without changing anything. None will be added twice.`;
+
+/** Web. As `finishCopying`, when the rest was refused for what it holds. */
+export const restNotCopied = (copied: number, total: number) =>
+  `We copied ${count.format(copied)} of ${count.format(total)} records, but could not save the rest. Check their names and amounts, then choose ${COPY_TAX_YEAR.copy} again. None will be added twice.`;
 
 /** Phone. What the page says after a copy. */
 export const recordsCopied = (n: number, taxYear: string) =>

@@ -17,6 +17,7 @@ import {
   copyTaxYearRows,
   getCurrentUKTaxYear,
   getPreviousTaxYear,
+  rememberedAddKey,
 } from "@flump/finance-engine";
 import type { CopyTaxYearRow, TaxRecord, TaxSource } from "@flump/finance-engine";
 import { Copy } from "@flump/icons/web";
@@ -39,11 +40,14 @@ import {
   VisuallyHidden,
 } from "@repo/ui";
 import { ArrowRight } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
+import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { useAlertInView } from "~/hooks/useAlertInView";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
+import { isSavedEarlier } from "~/services/not-saved";
+import { newRequestId } from "~/utils/newRequestId";
 import { oneOf } from "~/utils/optionValue";
 import { FREQUENCY_LABEL, SOURCE_LABEL } from "../../tax-labels";
 import * as s from "./CopyTaxYearModal.styles";
@@ -56,6 +60,8 @@ const SOURCE_TONE = {
   savings: "neutral",
   paye: "info",
 } as const;
+
+const copyKey = rememberedAddKey();
 
 export interface CopyTaxYearModalProps {
   open: boolean;
@@ -166,6 +172,32 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
     });
   };
 
+  const sentKey = useRef<string | undefined>(undefined);
+  const tries = useRef<ReadonlyArray<string>>([]);
+  const close = () => {
+    tries.current = [];
+    onClose();
+  };
+  const copyOutcome = useFetcherOutcome(fetcher, {
+    onSuccess: () => {
+      copyKey.used(sentKey.current);
+      close();
+    },
+    onFailure: (answer) => {
+      if (isSavedEarlier(answer)) {
+        copyKey.used(sentKey.current);
+      }
+    },
+  });
+  const copyBlocked = copyOutcome.status === "failed" && isSavedEarlier(fetcher.data);
+  const handleClose = () => {
+    if (copyOutcome.pending) {
+      return;
+    }
+    copyOutcome.dismiss();
+    close();
+  };
+
   // Submit bulk create
   // Copy stays on, as in every pop-up (RC-12): with nothing selected, pressing it says so.
   const nothingChosen = useAlertInView("copy-nothing-chosen");
@@ -184,16 +216,24 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
       return;
     }
 
+    const requestId = copyKey.current(newRequestId);
+    const thisTry = JSON.stringify(request);
+    const earlierTries = tries.current;
+    const sameAsEveryTry =
+      earlierTries.length > 0 && earlierTries.every((earlier) => earlier === thisTry);
+    sentKey.current = requestId;
+    tries.current = [...earlierTries, thisTry];
+    copyOutcome.begin();
     void fetcher.submit(
       {
         intent: "bulk-create-transactions",
         records: JSON.stringify(request.records),
         capPreviousRecordIds: JSON.stringify(request.capPreviousRecordIds),
+        requestId,
+        ...(sameAsEveryTry && { sameAsEveryTry: "1" }),
       },
       { method: "POST" },
     );
-
-    onClose();
   };
 
   const selectedCount = candidateRecords.filter((r) => rowStates[r.id]?.selected).length;
@@ -234,7 +274,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
       open={open}
       onOpenChange={(val) => {
         if (!val) {
-          onClose();
+          handleClose();
         }
       }}
       title={COPY_TAX_YEAR.title}
@@ -460,13 +500,15 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
             {COPY_TAX_YEAR.nothingChosen}
           </InlineAlert>
         ) : null}
+        {copyOutcome.error ? <InlineAlert tone="danger">{copyOutcome.error}</InlineAlert> : null}
         <FormActions>
-          <Button type="button" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" onClick={handleClose}>
             {COPY_TAX_YEAR.cancel}
           </Button>
           <Button
             type="button"
             variant="primary"
+            disabled={copyBlocked}
             pending={fetcher.state !== "idle"}
             onClick={handleSubmit}
           >
