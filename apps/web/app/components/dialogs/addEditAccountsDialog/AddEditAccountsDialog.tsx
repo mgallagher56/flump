@@ -1119,7 +1119,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                   ) : null}
                   {fieldSet.monthlyContribution ? (
                     <FormField
-                      hint={pastPot ? PAST_POT_MONTHLY : undefined}
+                      hint={pastPot ? PAST_POT_MONTHLY : fieldSet.monthlyContribution.hint}
                       label={fieldSet.monthlyContribution.label}
                     >
                       {(field) => (

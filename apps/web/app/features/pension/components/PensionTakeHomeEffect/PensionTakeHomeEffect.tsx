@@ -1,4 +1,4 @@
-import { TAKE_HOME } from "@flump/copy/pension";
+import { methodNote, reliefSentence, TAKE_HOME } from "@flump/copy/pension";
 import { potChangeBasis, potChangeLabel, potChangeValue } from "@flump/copy/pensionPot";
 import { getUkTaxYearContext } from "@flump/finance-engine";
 import type {
@@ -143,7 +143,7 @@ export const PensionTakeHomeEffect: FC<PensionTakeHomeEffectProps> = ({ effect }
           figure={null}
           id="pension-take-home-result"
           label={TAKE_HOME.outcomeLabel}
-          note={TAKE_HOME.noChange}
+          note={effect.cappedNote ?? TAKE_HOME.noChange}
         />
       </div>
     );
@@ -153,12 +153,6 @@ export const PensionTakeHomeEffect: FC<PensionTakeHomeEffectProps> = ({ effect }
   const { before } = result;
   const { takeHomeMonthly, pensionMonthly, potChange, reliefMonthly } = figures;
   const rows = COMPONENT_ROWS.filter(({ key }) => figures.rowKeys.includes(key));
-  const methodNote =
-    figures.method === "assumed"
-      ? TAKE_HOME.methodAssumed
-      : figures.method === "net-pay"
-        ? TAKE_HOME.methodNetPay
-        : TAKE_HOME.methodSalarySacrifice;
 
   return (
     <div
@@ -189,15 +183,16 @@ export const PensionTakeHomeEffect: FC<PensionTakeHomeEffectProps> = ({ effect }
             </StatusBadge>
             {/* How the change is paid sits behind the "i" (owner item 23), not as a paragraph. */}
             <InfoTip id="pension-take-home-method" term={TAKE_HOME.methodTerm}>
-              {methodNote}
+              {methodNote(figures.method)}
             </InfoTip>
           </>
         }
         note={[
-          `${TAKE_HOME.reliefLabel}: ${money(reliefMonthly)} ${TAKE_HOME.perMonth}.`,
+          reliefSentence(reliefMonthly, figures.method),
           potChangeBasis,
           // What the change leaves out (a plan with no published threshold) is said beside it.
           ...effect.notes,
+          ...(effect.cappedNote ? [effect.cappedNote] : []),
         ].join(" ")}
         row={[
           {

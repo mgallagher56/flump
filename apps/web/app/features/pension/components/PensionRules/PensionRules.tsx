@@ -12,6 +12,8 @@ export interface PensionRulesProps {
   methodSet: boolean;
   isSalarySacrifice: boolean;
   passEmployerNi: boolean;
+  /** Self-employed: no lines about an employer. */
+  paysOwnPension?: boolean;
 }
 
 /**
@@ -24,6 +26,7 @@ export const PensionRules: FC<PensionRulesProps> = ({
   methodSet,
   isSalarySacrifice,
   passEmployerNi,
+  paysOwnPension = false,
 }) => {
   // The lines and the year's figures in them are the engine's (E12 S12), for today's tax year.
   // Today is read once, when the panel first renders.
@@ -35,9 +38,10 @@ export const PensionRules: FC<PensionRulesProps> = ({
         methodSet,
         isSalarySacrifice,
         passEmployerNi,
+        paysOwnPension,
         today,
       }),
-    [annualPaidIn, methodSet, isSalarySacrifice, passEmployerNi, today],
+    [annualPaidIn, methodSet, isSalarySacrifice, passEmployerNi, paysOwnPension, today],
   );
   return (
     <CollapsibleDrawer title={RULES.title} variant="quiet">

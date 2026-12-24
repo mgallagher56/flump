@@ -312,6 +312,9 @@ describe("AccountForm: add", () => {
       expect(shown("account-form-overdraft-rate")).toBe(set.overdraft !== null);
       expect(shown("account-form-repaid")).toBe(set.mortgageFields);
       expect(shown("account-form-years")).toBe(set.mortgageFields);
+      if (set.monthlyContribution?.hint) {
+        expect(screen.getByText(set.monthlyContribution.hint)).toBeOnTheScreen();
+      }
       if (set.interestRate) {
         expect(screen.getByLabelText(set.interestRate.label)).toBeOnTheScreen();
       }

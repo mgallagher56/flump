@@ -1,4 +1,4 @@
-import { selectContributionChange } from "@flump/finance-engine";
+import { selectContributionChange, selectOwnContributionChange } from "@flump/finance-engine";
 import type { ProfileFacts } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
@@ -35,6 +35,17 @@ export const NetPay: Story = {
     effect: selectContributionChange(
       { ...FACTS, annualSalary: 110_000, taxRegion: "SCOTLAND", isSalarySacrifice: false },
       2400,
+    ),
+  },
+};
+
+/** Self-employed: £200 to £400 a month from their own bank account. */
+export const OwnPayments: Story = {
+  args: {
+    effect: selectOwnContributionChange(
+      { ...FACTS, employmentType: "self-employed", studentLoanPlans: [] },
+      200,
+      400,
     ),
   },
 };

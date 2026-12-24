@@ -1,6 +1,8 @@
 import {
   asAtTaxYear,
   CHANGE_ROWS,
+  methodNote,
+  OWN_PENSION,
   pounds,
   reliefSentence,
   signedMonthly,
@@ -19,6 +21,7 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
+import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { FormField } from "../FormField/FormField";
 import { InfoTip } from "../InfoTip/InfoTip";
 import { PercentInput } from "../PercentInput/PercentInput";
@@ -30,12 +33,20 @@ import { unreadableError, useUnreadable } from "../ToolInputs/ToolInputs";
 import { createStyles } from "./ContributionWhatIf.styles";
 
 export interface ContributionWhatIfProps {
-  /** The typed contribution, a percentage of salary, or null while blank. */
-  percent: number | null;
-  onPercentChange: (percent: number | null, text: string) => void;
-  /** What is wrong with what was typed (outside half steps up to the ceiling), or null. */
+  /**
+   * What the input takes: a percentage of salary, or for a self-employed person the pounds a month
+   * they pay into their own pension. Defaults to "percent".
+   */
+  unit?: "percent" | "pounds";
+  /** The typed contribution in that unit, or null while blank or unreadable. */
+  contribution: number | null;
+  onContributionChange: (contribution: number | null, text: string) => void;
+  /** What is wrong with what was typed (outside what the input takes), or null. */
   inputError?: string | null;
-  /** The engine's helper under the input: the pounds a month, then "Edited. Not saved.". */
+  /**
+   * The engine's helper under the input: the pounds a month, then "Edited. Not saved.". Left out
+   * while the input holds no figure it can take.
+   */
   inputHelper?: string;
   /** The engine's `selectContributionChange` for the illustrated contribution. */
   change: ContributionChange;
@@ -63,10 +74,13 @@ const ROW_ORDER: ReadonlyArray<ContributionChangeRowKey> = [
  * behind "Show details". On a wide page the input sits in 4 twelfths beside the outcome, as web's
  * (`controlsSpan={4}`). Every figure is the engine's, passed in. Only the Pension screen uses it:
  * Retirement (S21) has its own what-if (`RetirementWhatIf`). Typing here saves and sends nothing.
+ * While the input holds something it cannot take, its error stands alone: an outcome beside it
+ * would be for a figure the person never meant.
  */
 export function ContributionWhatIf({
-  percent,
-  onPercentChange,
+  unit = "percent",
+  contribution,
+  onContributionChange,
   inputError = null,
   inputHelper,
   change,
@@ -74,7 +88,18 @@ export function ContributionWhatIf({
   profileLink,
   testID = "contribution-what-if",
 }: ContributionWhatIfProps) {
-  const unreadable = useUnreadable({ percent });
+  const unreadable = useUnreadable({ contribution }, { blankWhileUnread: true });
+  const inPounds = unit === "pounds";
+  const inputLabel = inPounds ? OWN_PENSION.input : ZONE.input;
+  const error = unreadable.has("contribution")
+    ? unreadableError(inPounds ? "money" : "percent", 1)
+    : inputError;
+  const input = {
+    value: contribution,
+    onValueChange: unreadable.read("contribution", onContributionChange),
+    accessibilityLabel: inputLabel,
+    testID: `${testID}-input`,
+  };
   // Web's `PensionContributionScenario` split: the contribution in 4 twelfths beside the take-home
   // outcome in 8 on a wide page; stacked 12 apart, as before, anywhere else. One tree throughout.
   return (
@@ -82,30 +107,22 @@ export function ContributionWhatIf({
       controls={
         <>
           <Text textStyle="body.sm" color="secondary">
-            {ZONE.inputHint}
+            {inPounds ? OWN_PENSION.inputHint : ZONE.inputHint}
           </Text>
-          <FormField
-            label={ZONE.input}
-            hint={inputHelper}
-            error={unreadable.has("percent") ? unreadableError("percent", 1) : inputError}
-          >
-            <PercentInput
-              value={percent}
-              decimals={1}
-              onValueChange={unreadable.read("percent", onPercentChange)}
-              accessibilityLabel={ZONE.input}
-              testID={`${testID}-input`}
-            />
+          <FormField label={inputLabel} hint={inputHelper} error={error}>
+            {inPounds ? <CurrencyInput {...input} /> : <PercentInput {...input} decimals={1} />}
           </FormField>
         </>
       }
       results={
-        <Outcome
-          change={change}
-          ratesContext={ratesContext}
-          profileLink={profileLink}
-          testID={`${testID}-result`}
-        />
+        error ? null : (
+          <Outcome
+            change={change}
+            ratesContext={ratesContext}
+            profileLink={profileLink}
+            testID={`${testID}-result`}
+          />
+        )
       }
       controlsSpan={4}
       gap="3"
@@ -158,22 +175,21 @@ function Outcome({
         </Text>
         <Text testID={`${testID}-no-change`}>{TAKE_HOME.noChangeValue}</Text>
         <Text textStyle="body.sm" color="secondary">
-          {TAKE_HOME.noChange}
+          {change.cappedNote ?? TAKE_HOME.noChange}
         </Text>
       </Card>
     );
   }
   const { before } = result;
-  const methodNote =
-    figures.method === "assumed"
-      ? TAKE_HOME.methodAssumed
-      : figures.method === "net-pay"
-        ? TAKE_HOME.methodNetPay
-        : TAKE_HOME.methodSalarySacrifice;
   const rows = ROW_ORDER.filter((key) => figures.rowKeys.includes(key));
   const takeHome = signedMonthly(figures.takeHomeMonthly);
   const reaches = signedMonthly(figures.pensionMonthly);
-  const note = [reliefSentence(figures.reliefMonthly), potChangeBasis, ...change.notes].join(" ");
+  const note = [
+    reliefSentence(figures.reliefMonthly, figures.method),
+    potChangeBasis,
+    ...change.notes,
+    ...(change.cappedNote ? [change.cappedNote] : []),
+  ].join(" ");
   return (
     <View style={styles.outcome} testID={testID}>
       <TaxRatesStatusBanner
@@ -227,7 +243,11 @@ function Outcome({
           {note}
         </Text>
         {/* How the change is paid sits behind the "i", as web's (owner item 23). */}
-        <InfoTip term={TAKE_HOME.methodTerm} body={methodNote} testID={`${testID}-method`}>
+        <InfoTip
+          term={TAKE_HOME.methodTerm}
+          body={methodNote(figures.method)}
+          testID={`${testID}-method`}
+        >
           <Text textStyle="body.sm" color="secondary">
             {TAKE_HOME.methodTerm}
           </Text>

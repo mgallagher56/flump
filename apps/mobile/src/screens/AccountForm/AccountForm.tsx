@@ -599,7 +599,11 @@ function Fields({
         {fieldSet.monthlyContribution ? (
           <FormField
             label={fieldSet.monthlyContribution.label}
-            hint={fieldSet.potStatus && !values.isCurrent ? PAST_POT_MONTHLY : undefined}
+            hint={
+              fieldSet.potStatus && !values.isCurrent
+                ? PAST_POT_MONTHLY
+                : fieldSet.monthlyContribution.hint
+            }
             error={errors.monthlyContribution}
           >
             <CurrencyInput

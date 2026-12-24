@@ -15,6 +15,7 @@ export const createStyles = (theme: Theme) =>
       justifyContent: "space-between",
       gap: theme.spacing["3"],
     },
+    link: { alignSelf: "flex-start" },
     factsTitle: { flexShrink: 1 },
     form: { gap: theme.spacing["4"], paddingTop: theme.spacing["2"] },
     // The fields and the switches one under another, 16 apart: the form's own gap.

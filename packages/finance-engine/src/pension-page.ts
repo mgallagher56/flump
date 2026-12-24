@@ -12,7 +12,11 @@ import { moneyFormat } from "@flump/format";
  * no tax vector catalogue (ruling 1).
  */
 
-import { contributionPercentText, MAX_CONTRIBUTION_PERCENT } from "./contribution-phrases.js";
+import {
+  CONTRIBUTION_EDITED_TEXT,
+  contributionPercentText,
+  MAX_CONTRIBUTION_PERCENT,
+} from "./contribution-phrases.js";
 import type { FigureWorking } from "./figure-working.js";
 import { futureValue } from "./forecast.js";
 import type { ProfileFacts, StoredProfile } from "./picture/input.js";
@@ -30,7 +34,13 @@ import { scenarioWithPublishedRates } from "./uk-take-home-core.js";
 import type { UkTakeHomeOptions } from "./uk-take-home-core.js";
 import { getUkTaxYearContext } from "./uk-tax-year-calendar.js";
 import type { UkTaxYearContext } from "./uk-tax-year-calendar.js";
-import { getUkTaxYearRules, resolveUkTaxYear, scottishRatesRefusal } from "./uk-tax-year.js";
+import {
+  getUkTaxYearRules,
+  PENSION_RELIEF_BASIC_AMOUNT_GBP,
+  reliefAtSourceGrossUp,
+  resolveUkTaxYear,
+  scottishRatesRefusal,
+} from "./uk-tax-year.js";
 import type { UkTaxYearRules } from "./uk-tax-year.js";
 import { calculate100kTaxTrap, isInTaxTrapAlertBand } from "./uk-tax.js";
 import { whatIfSacrificeChange } from "./uk-what-if.js";
@@ -280,6 +290,8 @@ export function selectPensionTaxTrap(input: {
   annualSalary: number;
   employeePercent: number;
   isSalarySacrifice: boolean;
+  /** Paid into the pots themselves in a year, with any top-up. It lowers adjusted net income too. */
+  potPaymentsYearly?: number;
   today: Date;
 }): PensionTaxTrap {
   const knownRegion =
@@ -298,6 +310,7 @@ export function selectPensionTaxTrap(input: {
     input.isSalarySacrifice,
     scottishRefused ? "ENGLAND_NI_WALES" : (knownRegion ?? "ENGLAND_NI_WALES"),
     taxYear,
+    input.potPaymentsYearly,
   );
   const line = wholePounds(taperStartOf(rules));
   return {
@@ -316,6 +329,13 @@ export const taxTrapContributionSentence = (
   formatPounds: (value: number) => string,
 ): string =>
   `In this estimate, an extra contribution of ${formatPounds(amount)} a year brings it back to that line.`;
+
+/** The same for a self-employed person, whose payment gets the provider's top-up. */
+export const ownTaxTrapContributionSentence = (
+  amount: number,
+  formatPounds: (value: number) => string,
+): string =>
+  `In this estimate, an extra ${formatPounds(amount)} a year into your pension brings it back to that line. That counts the provider's top-up.`;
 
 /**
  * "Model this contribution": the rate that brings adjusted net income back to the taper start,
@@ -351,6 +371,8 @@ export function pensionRulesLines(input: {
   methodSet: boolean;
   isSalarySacrifice: boolean;
   passEmployerNi: boolean;
+  /** Self-employed: the lines about an employer give way to the limit on tax relief. */
+  paysOwnPension?: boolean;
   today: Date;
 }): Array<string> {
   const rules = getUkTaxYearRules(resolveUkTaxYear(undefined, input.today));
@@ -368,6 +390,14 @@ export function pensionRulesLines(input: {
   }
   lines.push(
     `The full new State Pension is ${rulePounds(rules.statePension.fullNewAnnual)} a year.`,
+  );
+  if (input.paysOwnPension === true) {
+    lines.push(
+      `Tax relief is given on pension payments up to your earnings for the year, or up to ${rulePounds(PENSION_RELIEF_BASIC_AMOUNT_GBP)} if that is more. Both limits count the provider's top-up.`,
+    );
+    return lines;
+  }
+  lines.push(
     `The auto-enrolment minimum is ${AUTO_ENROLMENT_MINIMUM_PERCENT}% of the pay that counts for your pension. At least ${AUTO_ENROLMENT_EMPLOYER_MINIMUM_PERCENT}% of that comes from your employer.`,
     !input.methodSet
       ? "Contribution method: not set in your details."
@@ -466,9 +496,14 @@ const ROW_ORDER: ReadonlyArray<ContributionChangeRowKey> = [
 
 /**
  * Which note says how the change is paid: salary sacrifice assumed (no method saved), from pay
- * before Income Tax (net pay), or by salary sacrifice like the saved contribution (any other).
+ * before Income Tax (net pay), from the person's own bank account with the provider's top-up
+ * (relief at source, self-employed), or by salary sacrifice like the saved contribution (any other).
  */
-export type ContributionChangeMethod = "assumed" | "net-pay" | "salary-sacrifice";
+export type ContributionChangeMethod =
+  | "assumed"
+  | "net-pay"
+  | "relief-at-source"
+  | "salary-sacrifice";
 
 export interface ContributionChangeFigures {
   /** The change in take-home pay a month (negative when it falls). */
@@ -498,6 +533,8 @@ export interface ContributionChange {
   refusalNotice: string | null;
   /** What the result leaves out (a student loan plan with no published threshold). */
   notes: ReadonlyArray<string>;
+  /** Payments above the income are left out: said even when that leaves no change to show. */
+  cappedNote?: string;
   /** A tax figure is shown that rests on something not yet signed off: the notice's lead. */
   isUnverified: boolean;
   /** The shown figures, or null without a result. */
@@ -513,8 +550,15 @@ export function selectContributionChange(
   deltaYear: number,
   opts: UkTakeHomeOptions = {},
 ): ContributionChange {
-  const { scenario, missing } = incomeScenarioFromFacts(facts);
-  const rounded = Math.round(deltaYear);
+  return contributionChangeOf(incomeScenarioFromFacts(facts), Math.round(deltaYear), opts);
+}
+
+/** The effect of a change in the yearly payment on one income. */
+function contributionChangeOf(
+  { scenario, missing }: ReturnType<typeof incomeScenarioFromFacts>,
+  rounded: number,
+  opts: UkTakeHomeOptions,
+): ContributionChange {
   const methodAssumed = scenario.pension === undefined;
   const checked = scenarioWithPublishedRates(scenario, opts);
   if (checked.status === "refused") {
@@ -582,13 +626,100 @@ function contributionChangeFigures(
     potChange: contributionPotChange(pensionMonthly),
     reliefMonthly: Math.max(0, Math.abs(pensionMonthly) - Math.abs(takeHomeMonthly)),
     rowKeys: ROW_ORDER.filter((key) => result.components[key] !== 0),
-    method: methodAssumed
-      ? "assumed"
-      : result.after.pensionMethod === "net-pay"
-        ? "net-pay"
-        : "salary-sacrifice",
+    method: methodAssumed ? "assumed" : (result.after.pensionMethod ?? "salary-sacrifice"),
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// The self-employed view: payments into the person's own pots, with no employer and no rate
+
+/** A payment above the year's income: the core leaves the rest out, so the outcome says so. */
+const CAPPED_AT_INCOME_NOTE =
+  "Payments above your income, with the top-up, are left out of this estimate.";
+
+export interface OwnContribution {
+  /** What the person pays a month now, before the top-up: the seed of the what-if's input. */
+  savedMonthly: number;
+  /** The most the input offers: the annual allowance a month, or the saved amount if higher. */
+  maxMonthly: number;
+}
+
+/**
+ * What a self-employed person pays a month before the provider's top-up. A pot holds the full
+ * amount going in, so the basic rate comes off it (FA 2004 s.192(1)).
+ */
+export function selectOwnContribution(potPayments: number, today: Date): OwnContribution {
+  const rules = getUkTaxYearRules(resolveUkTaxYear(undefined, today));
+  const beforeTopUp = (withTopUp: number) =>
+    roundTo2dp(Math.max(0, withTopUp) / reliefAtSourceGrossUp(rules));
+  const savedMonthly = beforeTopUp(potPayments);
+  return {
+    savedMonthly,
+    maxMonthly: Math.max(beforeTopUp(rules.pensionAnnualAllowance / 12), savedMonthly),
+  };
+}
+
+/** A yearly amount with the top-up, as whole pounds to pay a month before it, rounded up. */
+export function ownMonthlyPaymentFor(withTopUpYearly: number, today: Date): number {
+  const rules = getUkTaxYearRules(resolveUkTaxYear(undefined, today));
+  return Math.ceil(roundTo2dp(Math.max(0, withTopUpYearly) / reliefAtSourceGrossUp(rules) / 12));
+}
+
+/**
+ * The effect of a self-employed person paying `monthly` into their own pension in place of
+ * `savedMonthly`, both before the top-up. The provider adds the basic rate and any relief above it
+ * comes off the tax bill; Class 4 National Insurance does not change.
+ */
+export function selectOwnContributionChange(
+  facts: ProfileFacts,
+  savedMonthly: number,
+  monthly: number,
+  opts: UkTakeHomeOptions = {},
+): ContributionChange {
+  const { scenario, missing } = incomeScenarioFromFacts(facts);
+  // Relief stops at the year's income, so a payment above it is left out of both sides: taken from
+  // one side only, a cut from above the limit would read as money that was never relieved.
+  const rules = getUkTaxYearRules(resolveUkTaxYear(undefined, opts.now));
+  const limit = roundTo2dp((facts.annualSalary ?? 0) / reliefAtSourceGrossUp(rules));
+  const before = roundTo2dp(savedMonthly * 12);
+  const after = roundTo2dp(monthly * 12);
+  const change = contributionChangeOf(
+    {
+      scenario: {
+        ...scenario,
+        selfEmployed: true,
+        pension: { method: "relief-at-source", amount: Math.min(before, limit) },
+      },
+      missing: missing.filter((fact) => fact === "annualSalary"),
+    },
+    roundTo2dp(Math.min(after, limit) - Math.min(before, limit)),
+    opts,
+  );
+  const capped = change.missing.length === 0 && Math.max(before, after) > limit;
+  return capped ? { ...change, cappedNote: CAPPED_AT_INCOME_NOTE } : change;
+}
+
+/**
+ * The closed zone's one line for a self-employed person, as `pensionZoneSummary` for a rate. With
+ * no payment on a pot it never says they pay £0: Flump does not know that.
+ */
+export const ownPensionZoneSummary = (savedMonthly: number, monthly: number): string => {
+  if (monthly === savedMonthly) {
+    return savedMonthly > 0
+      ? `Starting from the ${rulePounds(savedMonthly)} a month you pay in now before the top-up is added.`
+      : "Starting from no monthly payment set on your pots.";
+  }
+  const instead = savedMonthly > 0 ? ` instead of ${rulePounds(savedMonthly)}` : "";
+  return `Your illustration: you pay in ${rulePounds(monthly)} a month${instead}.`;
+};
+
+/** The helper under the input: "£500 a month with the top-up. Edited. Not saved." */
+export const ownContributionHelper = (monthly: number, edited: boolean, today: Date): string => {
+  const rules = getUkTaxYearRules(resolveUkTaxYear(undefined, today));
+  const withTopUp = roundTo2dp(monthly * reliefAtSourceGrossUp(rules));
+  const hint = `Before the provider's top-up. That makes ${rulePounds(withTopUp)} a month with it.`;
+  return edited ? `${hint} ${CONTRIBUTION_EDITED_TEXT}` : hint;
+};
 
 // ---------------------------------------------------------------------------------------------
 // The page
@@ -623,6 +754,11 @@ export interface PensionPageFigures<A extends RawAccount> {
   paysFromSalary: boolean;
   /** With a salary, an unset rate: the prompt asks for the rates. */
   ratesNotSet: boolean;
+  /**
+   * Self-employed: only the payments on the pots count, since there is no employer and no pay to
+   * take a rate from. Null for everyone else.
+   */
+  ownContribution: OwnContribution | null;
   /** Paid in a year at the saved figures, or null when unknown. */
   annualPaidIn: number | null;
   rulesLines: Array<string>;
@@ -643,8 +779,12 @@ export function selectPensionPage<A extends RawAccount>(
     input.fallbackProfile,
     facts,
   );
+  // Owner decision D-8-A: the profile's rates are the workplace scheme's, so a self-employed
+  // person's page reads the amounts on the pots and no rate.
+  const paysOwnPension = facts.employmentType === "self-employed";
+  const readsRates = facts.hasSalary && !paysOwnPension;
   const goingIn = selectPensionMonthlyGoingIn({
-    annualSalary: facts.hasSalary ? facts.annualSalary : null,
+    annualSalary: readsRates ? facts.annualSalary : null,
     employeePercent: facts.savedEmployeePercent,
     employerPercent: facts.savedEmployerPercent,
     isSalarySacrifice: facts.isSalarySacrifice,
@@ -664,23 +804,25 @@ export function selectPensionPage<A extends RawAccount>(
     monthlyTotal: goingIn.monthlyTotal,
     monthlyWorking: goingIn.working,
     isEmpty: pots.length === 0 && !facts.hasSalary,
-    includesPotPayments: facts.hasSalary && potPayments > 0,
-    paysFromSalary:
-      facts.hasSalary && facts.employeePercent + (facts.savedEmployerPercent ?? 0) > 0,
-    ratesNotSet: facts.hasSalary && facts.ratesNotSet,
+    includesPotPayments: readsRates && potPayments > 0,
+    paysFromSalary: readsRates && facts.employeePercent + (facts.savedEmployerPercent ?? 0) > 0,
+    ratesNotSet: readsRates && facts.ratesNotSet,
+    ownContribution: paysOwnPension ? selectOwnContribution(potPayments, input.today) : null,
     annualPaidIn,
     rulesLines: pensionRulesLines({
       annualPaidIn,
       methodSet: facts.methodSet,
       isSalarySacrifice: facts.isSalarySacrifice,
       passEmployerNi: facts.isSalarySacrificeEmployerNi,
+      paysOwnPension,
       today: input.today,
     }),
     taxTrap: selectPensionTaxTrap({
       taxRegion: savedFacts.taxRegion,
       annualSalary: facts.annualSalary,
-      employeePercent: facts.employeePercent,
+      employeePercent: paysOwnPension ? 0 : facts.employeePercent,
       isSalarySacrifice: facts.isSalarySacrifice,
+      potPaymentsYearly: potPayments * 12,
       today: input.today,
     }),
   };

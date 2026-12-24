@@ -41,6 +41,17 @@ describe("calculate100kTaxTrap", () => {
     const t = calculate100kTaxTrap(52_000, 5, undefined, "ENGLAND_NI_WALES", "2025/26");
     expect(t.effectiveMarginalRatePct).toBe(28);
   });
+
+  it("the person's own payments lower adjusted net income and never the pay NI is taken on", () => {
+    // 110,000 with 6,000 paid in: 104,000 (ITA 2007 s.58), 4,000 over the line. NI is still on
+    // 110,000, over the 50,270 limit.
+    const t = calculate100kTaxTrap(110_000, 0, true, "ENGLAND_NI_WALES", "2025/26", 6000);
+    expect(t.contributionRequiredToEscapeGbp).toBe(4000);
+    // 52,000 with 2,600 paid in: basic rate 20% on 49,400 less the allowance, but NI pay stays
+    // 52,000, over the limit, at 2%: 22.
+    const nearLimit = calculate100kTaxTrap(52_000, 0, true, "ENGLAND_NI_WALES", "2025/26", 2600);
+    expect(nearLimit.effectiveMarginalRatePct).toBe(22);
+  });
 });
 
 describe("calculateEwniIncomeTax", () => {

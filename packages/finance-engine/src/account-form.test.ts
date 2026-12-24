@@ -1210,7 +1210,10 @@ describe("the field set of every type (each label as web shows it)", () => {
       {
         ...none,
         interestRate: { label: "Assumed growth a year (optional)" },
-        monthlyContribution: { label: "Extra paid in each month (optional)" },
+        monthlyContribution: {
+          label: "Extra paid in each month (optional)",
+          hint: "Enter the full amount going in each month and include any top-up from the provider. If you pay £80 and the provider adds £20, enter £100.",
+        },
         // Web's Pension dialog's "Pot status" (E12 S12 ruling 2).
         potStatus: {
           legend: "Pot status",

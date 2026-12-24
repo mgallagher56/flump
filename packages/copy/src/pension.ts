@@ -199,13 +199,66 @@ export const asAtTaxYear = (year: string) => `As at tax year ${year}`;
 /** "-£58 a month". */
 export const signedMonthly = (value: number) => `${signedPounds(value)} ${TAKE_HOME.perMonth}`;
 
+/** The ways a what-if's change is paid, as the engine names them. */
+type ChangeMethod = "assumed" | "net-pay" | "relief-at-source" | "salary-sacrifice";
+
 /** "Covered by tax and National Insurance relief: £39 a month." */
-export const reliefSentence = (relief: number) =>
-  `${TAKE_HOME.reliefLabel}: ${pounds(relief)} ${TAKE_HOME.perMonth}.`;
+export const reliefSentence = (relief: number, method?: ChangeMethod) =>
+  `${method === "relief-at-source" ? OWN_PENSION.reliefLabel : TAKE_HOME.reliefLabel}: ${pounds(relief)} ${TAKE_HOME.perMonth}.`;
+
+/** How the change is paid, behind the "i". */
+export const methodNote = (method: ChangeMethod): string => {
+  switch (method) {
+    case "assumed":
+      return TAKE_HOME.methodAssumed;
+    case "net-pay":
+      return TAKE_HOME.methodNetPay;
+    case "relief-at-source":
+      return OWN_PENSION.method;
+    case "salary-sacrifice":
+      return TAKE_HOME.methodSalarySacrifice;
+  }
+};
 
 /** Read out once the outcome changes: "Change in take-home pay, -£58 a month". Phone. */
 export const takeHomeAnnouncement = (monthly: number) =>
   `${TAKE_HOME.outcomeLabel}, ${signedMonthly(monthly)}`;
+
+/**
+ * What a self-employed person's page says in place of the salary, rates and employer words: only
+ * the payments on their pots go in, and the provider's top-up is the tax relief.
+ */
+export const OWN_PENSION = {
+  caption: "Payments into your pots",
+  paymentsPrompt: "Enter what goes into a pot each month to see it here",
+  goToPots: "Go to your pots",
+  description: "What is paid into each pot.",
+  facts: "Your income",
+  income: "Income before tax",
+  editIncome: "Edit in Profile",
+  /** Phone: opens Income's Edit pay details sheet. */
+  editIncomePhone: "Edit your income",
+  recordPayments:
+    "On the Self Assessment page, record what you pay into your pension before the top-up. Your tax estimate then shows any extra tax relief.",
+  openSelfAssessment: "Open Self Assessment",
+  noIncomeBefore: "Add your income in",
+  noIncome: `Add your income in ${PROFILE} ${NO_SALARY_AFTER}`,
+  input: "You pay in each month",
+  show: "Show estimate: change what you pay in",
+  /** Phone: the typed input's prompt. */
+  inputHint: "Type an amount in whole pounds. A ballpark figure is fine.",
+  reliefLabel: "Covered by the provider's top-up and any extra tax relief",
+  method:
+    "Assumes you pay from your own bank account and the provider adds basic rate tax relief. Any relief above the basic rate comes through Self Assessment and is already in this estimate.",
+} as const;
+
+/** Said when the profile holds a rate the page does not use. */
+export const ownPercentLeftOut = (percent: number) =>
+  `The ${percent}% contribution in your profile is left out here. It still counts in your take-home pay estimate.`;
+
+/** Phone: a typed amount the input cannot take. */
+export const ownInputError = (max: number) =>
+  `Enter an amount from ${pounds(0)} to ${pounds(max)}.`;
 
 /** The £100,000 line; its sentences are the engine's. */
 export const TRAP = {

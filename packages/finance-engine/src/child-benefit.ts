@@ -123,11 +123,23 @@ export function estimateChildBenefit(input: {
 
 /**
  * The income the section starts from: the person's adjusted net income from their saved pay, down
- * to whole pounds, or null when the saved facts cannot give one (no salary, self-employed, a
- * missing pension answer). Dropping the pence never changes the charge: it moves only at whole
- * pounds.
+ * to whole pounds, or null when the saved facts cannot give one (no salary, a missing pension
+ * answer). Dropping the pence never changes the charge: it moves only at whole pounds. A
+ * self-employed person's saved facts hold no pension payments (those are on their pots), so theirs
+ * is the saved income as it stands and the page says so (`childBenefitIncomeLeavesOutPension`).
  */
 export function childBenefitStartingIncome(facts: ProfileFacts, taxYear: UkTaxYear): number | null {
-  const income = savedAdjustedNetIncome(facts, taxYear);
+  const income = childBenefitIncomeLeavesOutPension(facts)
+    ? facts.annualSalary
+    : savedAdjustedNetIncome(facts, taxYear);
   return income === null ? null : Math.floor(income);
+}
+
+/** True when the starting income has no pension payments taken off, so the page must say it. */
+export function childBenefitIncomeLeavesOutPension(facts: ProfileFacts): boolean {
+  return (
+    facts.employmentType === "self-employed" &&
+    facts.annualSalary !== null &&
+    facts.annualSalary > 0
+  );
 }

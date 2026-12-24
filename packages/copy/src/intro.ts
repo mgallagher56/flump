@@ -247,7 +247,7 @@ export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
     heading: "How Pension works",
     points: [
       "See every pension pot you have and what it's worth",
-      "See what you and your employer pay in each month",
+      "See what goes into your pots each month",
       "Try a contribution change to see how it affects your take-home pay",
     ],
   },

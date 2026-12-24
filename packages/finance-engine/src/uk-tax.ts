@@ -282,12 +282,16 @@ export function calculate100kTaxTrap(
   isSalarySacrifice = true,
   region: UkTaxRegion = "ENGLAND_NI_WALES",
   taxYear: string = defaultTrapTaxYear(),
+  ownPensionPayments = 0,
 ): TaxTrapAnalysis {
   const pensionDeduction = grossIncome * (pensionContributionPct / 100);
-  const adjustedNetIncome = Math.max(0, grossIncome - pensionDeduction);
+  const payAfterPension = Math.max(0, grossIncome - pensionDeduction);
+  // Paid from the person's own money, with the top-up: it lowers adjusted net income (ITA 2007
+  // s.58) but never the pay National Insurance is worked out on.
+  const adjustedNetIncome = Math.max(0, payAfterPension - Math.max(0, ownPensionPayments));
   // E25-T4: honour the flag (it describes the existing contribution). Salary sacrifice lowers NI pay
   // too; a net-pay pension does not. The NI part of the estimate is still for reducing pay by sacrifice.
-  const niPay = isSalarySacrifice ? adjustedNetIncome : Math.max(0, grossIncome);
+  const niPay = isSalarySacrifice ? payAfterPension : Math.max(0, grossIncome);
   return analyzeTaxTrap(adjustedNetIncome, region, taxYear, { niPay });
 }
 

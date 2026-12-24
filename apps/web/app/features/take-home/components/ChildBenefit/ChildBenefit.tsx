@@ -46,6 +46,8 @@ export interface ChildBenefitProps {
   savedChildren: number;
   /** The person's own adjusted net income from their saved pay, or null when it is not known. */
   startingIncome: number | null;
+  /** Self-employed: that income has no pension payments taken off, and the note says so. */
+  startsBeforePension?: boolean;
   /**
    * Whose saved income is higher in the household (E34 C6), null when there is no answer, or
    * "checking" until it is known: the charge waits for it, as it could be the other member's.
@@ -72,6 +74,7 @@ export interface ChildBenefitProps {
 export const ChildBenefit: FC<ChildBenefitProps> = ({
   savedChildren,
   startingIncome,
+  startsBeforePension = false,
   householdHigherIncome,
   onOpened,
   taxYear,
@@ -124,7 +127,9 @@ export const ChildBenefit: FC<ChildBenefitProps> = ({
         ? CHILD_BENEFIT.incomeChecking
         : startsFrom === null
           ? null
-          : CHILD_BENEFIT.incomeFromPay;
+          : startsBeforePension
+            ? CHILD_BENEFIT.incomeBeforePension
+            : CHILD_BENEFIT.incomeFromPay;
   // The notes above already say what is missing while they show.
   const incomeNeeded = estimate?.charge === null && incomeNote === null;
 

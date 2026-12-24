@@ -1,4 +1,4 @@
-import { inPots, PENSION, SUMMARY } from "@flump/copy/pension";
+import { inPots, OWN_PENSION, PENSION, SUMMARY } from "@flump/copy/pension";
 import type { FigureWorking } from "@flump/finance-engine";
 import { FigureWorkingGroup, HeroFigure, KpiCard, KpiStrip } from "@repo/ui";
 import type { FC, ReactNode } from "react";
@@ -19,6 +19,8 @@ export interface PensionSummaryProps {
    * unknown, and the prompt asks for the rates rather than the salary.
    */
   ratesNotSet?: boolean;
+  /** Self-employed: only payments into pots go in, so the prompt asks for one of those. */
+  paysOwnPension?: boolean;
   /** Opens the add-pot dialog, shown in the hero when there are no pots. */
   onAddPot: () => void;
   /** Engine-built workings for total in pots and going in each month (W5 / G15). */
@@ -49,19 +51,40 @@ export const PensionSummary: FC<PensionSummaryProps> = ({
   monthlyTotal,
   includesPotPayments = false,
   ratesNotSet = false,
+  paysOwnPension = false,
   onAddPot,
   workings,
 }) => {
   const hasPots = potsCount > 0;
+  const addPot = (
+    <button className={promptLink} type="button" onClick={onAddPot}>
+      {PENSION.addPot}
+    </button>
+  );
+  const prompt = paysOwnPension
+    ? {
+        title: OWN_PENSION.paymentsPrompt,
+        action: hasPots ? promptTo(OWN_PENSION.goToPots, PENSION_DETAILS_PATH) : addPot,
+      }
+    : ratesNotSet
+      ? {
+          title: SUMMARY.ratesPrompt,
+          action: promptTo(SUMMARY.addRates, PENSION_DETAILS_PATH),
+        }
+      : {
+          title: SUMMARY.salaryPrompt,
+          action: promptTo(SUMMARY.updateDetails, PROFILE_PATH),
+        };
+  const caption = paysOwnPension
+    ? OWN_PENSION.caption
+    : includesPotPayments
+      ? SUMMARY.captionWithPots
+      : SUMMARY.caption;
   return (
     // The hero and KPI workings are one Tab stop; the arrow keys move between them.
     <FigureWorkingGroup label="How your pension figures are worked out">
       <HeroFigure
-        emptyAction={
-          <button className={promptLink} type="button" onClick={onAddPot}>
-            {PENSION.addPot}
-          </button>
-        }
+        emptyAction={addPot}
         emptyPrompt={SUMMARY.heroEmptyPrompt}
         frameValue={(value) => <SharedFigure name="pension-total">{value}</SharedFigure>}
         label={SUMMARY.total}
@@ -73,34 +96,18 @@ export const PensionSummary: FC<PensionSummaryProps> = ({
         workingId="pension-total-working"
       />
       <KpiStrip
-        emptyPrompt={
-          ratesNotSet
-            ? {
-                title: SUMMARY.ratesPrompt,
-                action: promptTo(SUMMARY.addRates, PENSION_DETAILS_PATH),
-              }
-            : {
-                title: SUMMARY.salaryPrompt,
-                action: promptTo(SUMMARY.updateDetails, PROFILE_PATH),
-              }
-        }
+        emptyPrompt={prompt}
         items={[
           <KpiCard
             emptyAction={
-              ratesNotSet
-                ? promptTo(SUMMARY.addRates, PENSION_DETAILS_PATH)
+              paysOwnPension || ratesNotSet
+                ? prompt.action
                 : promptTo("Add your salary", PROFILE_PATH)
             }
             id="pension-monthly-going-in"
             key="monthly"
             label={SUMMARY.goingIn}
-            subtext={
-              monthlyTotal === null
-                ? undefined
-                : includesPotPayments
-                  ? SUMMARY.captionWithPots
-                  : SUMMARY.caption
-            }
+            subtext={monthlyTotal === null ? undefined : caption}
             value={monthlyTotal}
             valueFormat={{ fractionDigits: 0 }}
             working={workings?.monthlyTotal ?? undefined}

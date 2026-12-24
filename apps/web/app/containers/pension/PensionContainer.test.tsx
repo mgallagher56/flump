@@ -1055,3 +1055,72 @@ describe("PensionContainer", () => {
     });
   });
 });
+
+/** The page for a self-employed person with one SIPP. */
+const showSelfEmployed = (
+  annualSalary: number | null,
+  monthlyContribution: number,
+  percent = 0,
+) => {
+  testProfileData = {
+    annualSalary,
+    employmentType: "self-employed",
+    taxRegion: "ENGLAND",
+    pensionPercent: percent,
+    setupChecklistCompletedSteps: ["pension"],
+  };
+  testLoaderData = {
+    accounts: [{ id: "s1", name: "SIPP", type: "Pension", balance: 30_000, monthlyContribution }],
+    accountDetails: [],
+    userProfile: testProfileData,
+  };
+  return render(<PensionContainer />);
+};
+
+/** Decision 2026-12-24-pension-page-self-employed: amounts on the pots, and no employer. */
+describe("PensionContainer, self-employed", () => {
+  beforeEach(() => {
+    mockHash = "";
+  });
+
+  it("shows what goes into the pots and says nothing about an employer or a rate", () => {
+    const { container } = showSelfEmployed(60_000, 250);
+    expect(screen.getAllByText("Payments into your pots").length).toBeGreaterThan(0);
+    expect(container.textContent).toContain("£250");
+    expect(container.textContent).not.toMatch(/employer|salary sacrifice/i);
+    expect(screen.queryByText("Salary and contributions")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Your income" })).toBeDefined();
+  });
+
+  it("no payment on a pot: asks for one, never for rates", () => {
+    showSelfEmployed(60_000, 0);
+    expect(
+      screen.getAllByText("Enter what goes into a pot each month to see it here").length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "Go to your pots" }).length).toBeGreaterThan(0);
+  });
+
+  it("the add form does not mention contributions from a salary", async () => {
+    showSelfEmployed(60_000, 250);
+    fireEvent.click(screen.getAllByRole("button", { name: "Add pension pot" })[0]);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("If you pay £80 and the provider adds £20, enter £100.");
+    expect(dialog.textContent).not.toContain("contributions from salary");
+  });
+
+  it("a rate in the profile is left out, and the page says so", () => {
+    showSelfEmployed(60_000, 250, 5);
+    expect(screen.getByText(/The 5% contribution in your profile is left out here/)).toBeDefined();
+  });
+
+  it("£110,000 with £500 a month: Model this contribution fills in £667", () => {
+    // 110,000 - 6,000 = 104,000: 4,000 more with the top-up is 3,200 paid, 267 a month, on top of
+    // the 400 paid now.
+    showSelfEmployed(110_000, 500);
+    expect(
+      screen.getByText(/an extra £4,000 a year into your pension brings it back to that line/),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Model this contribution" }));
+    expect(screen.getByLabelText<HTMLInputElement>("You pay in each month").value).toBe("667");
+  });
+});

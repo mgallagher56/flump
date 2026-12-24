@@ -3,7 +3,9 @@ app: web
 route: /app/pension
 title: Your pension
 auth: required
-purpose: View total pension pot value and what goes in each month, edit workplace pension rates and how they are paid, add a pension pot, open a pot's page from its row (where it is edited or deleted), see what is paid straight into each pot, read UK pension rules, model how changing contribution percentages affects take-home pay and the pot after 10 years in today's money, see a Personal Allowance taper note when it applies, and open the retirement plan.
+purpose: |-
+  View total pension pot value and what goes in each month, edit workplace pension rates and how they are paid, add a pension pot, open a pot's page from its row (where it is edited or deleted), see what is paid straight into each pot, read UK pension rules, model how changing contribution percentages affects take-home pay and the pot after 10 years in today's money, see a Personal Allowance taper note when it applies, and open the retirement plan.
+  A self-employed person sees payments into their own pots in place of an employer and rates.
 route_file: apps/web/app/routes/app.pension.tsx
 
 sections:
@@ -36,6 +38,26 @@ sections:
       - account-rate
       - account-monthly-amount
 
+  - id: own-pension-details
+    component: apps/web/app/features/pension/components/OwnPensionDetails/OwnPensionDetails.tsx
+    facts_read:
+      - salary
+      - pension-rates
+      - account-name
+      - account-balance
+      - account-monthly-amount
+
+  - id: own-scenario-zone
+    component: apps/web/app/features/pension/components/OwnContributionScenario/OwnContributionScenario.tsx
+    facts_read:
+      - salary
+      - tax-region
+      - student-loan-plan
+      - account-monthly-amount
+    figures_shown:
+      - pension-going-in
+      - take-home
+
   - id: pots-list
     component: apps/web/app/features/pension/components/PensionAccountsList/PensionAccountsList.tsx
     facts_read:
@@ -67,6 +89,7 @@ sections:
       - salary
       - pension-rates
       - tax-region
+      - account-monthly-amount
 
   - id: pot-dialog
     component: apps/web/app/features/pension/components/AddPensionAccountDialog/AddPensionAccountDialog.tsx

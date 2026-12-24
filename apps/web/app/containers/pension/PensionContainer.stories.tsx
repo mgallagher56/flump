@@ -107,6 +107,33 @@ export const TaxBand: Story = {
   },
 };
 
+/** A self-employed person paying £250 a month, with the top-up, into a SIPP. */
+export const SelfEmployed: Story = {
+  parameters: {
+    router: {
+      loaderData: loaderData([{ ...workplacePot, name: "SIPP", monthlyContribution: 250 }], {
+        annualSalary: 60_000,
+        employmentType: "self-employed",
+        birthYear: onboarded.birthYear,
+      }),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect((await canvas.findAllByText("Payments into your pots")).length).toBeGreaterThan(0);
+    await expect(canvas.queryAllByText(/employer/i)).toHaveLength(0);
+    // The projection notice mounts with the zone, as in Filled.
+    for (const button of await canvas.findAllByRole("button", {
+      name: "Show estimate: change what you pay in",
+    })) {
+      await userEvent.click(button);
+    }
+    for (const root of themes(canvasElement)) {
+      expectPageRules(root, { maxFigures: 12, projectionNotices: 1 });
+    }
+  },
+};
+
 export const ScenarioZone: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

@@ -5,6 +5,7 @@
  * Moved from `apps/web` with no change to what is sent (`accountFormSave.characterisation.test`).
  */
 
+import { formatCurrency } from "@flump/format";
 import { isOwedAccountType } from "./account-balance.js";
 import { categorizeAccountType, takesChildMoney } from "./account-category.js";
 import { isOverdrawableAccountType } from "./account-type-change.js";
@@ -179,7 +180,7 @@ export interface AccountFieldSet {
   /** The interest rate or growth field, with the label for this type, or null. */
   interestRate: { label: string; hint?: string } | null;
   /** The monthly amount (saved, paid in or paid off), with the label for this type, or null. */
-  monthlyContribution: { label: string } | null;
+  monthlyContribution: { label: string; hint?: string } | null;
   /** Credit limit and the 0% interest end date (Credit Card). */
   creditFields: boolean;
   /**
@@ -268,7 +269,13 @@ const BY_TYPE: Record<string, Omit<AccountFieldSet, "joint" | "childMoney">> = {
   }),
   Pension: base({
     interestRate: { label: "Assumed growth a year (optional)" },
-    monthlyContribution: { label: "Extra paid in each month (optional)" },
+    monthlyContribution: {
+      label: "Extra paid in each month (optional)",
+      // A getter, so the currency is read when the form is drawn.
+      get hint() {
+        return `Enter the full amount going in each month and include any top-up from the provider. If you pay ${formatCurrency(80)} and the provider adds ${formatCurrency(20)}, enter ${formatCurrency(100)}.`;
+      },
+    },
     potStatus: { legend: "Pot status", options: POT_STATUS_OPTIONS },
   }),
   Property: base({

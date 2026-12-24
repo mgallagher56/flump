@@ -1,6 +1,8 @@
 import {
   contributionInputError,
   inPots,
+  OWN_PENSION,
+  ownInputError,
   PENSION,
   RETIREMENT,
   SUMMARY,
@@ -15,9 +17,14 @@ import {
   contributionInputMax,
   contributionMonthlyFromPercent,
   contributionSliderHelper,
+  ownContributionHelper,
+  ownMonthlyPaymentFor,
+  ownPensionZoneSummary,
+  ownTaxTrapContributionSentence,
   pensionDetailsSaveBody,
   pensionZoneSummary,
   selectContributionChange,
+  selectOwnContributionChange,
   taxTrapContributionSentence,
   trapContributionPercent,
 } from "@flump/finance-engine/pension";
@@ -37,6 +44,7 @@ import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { InfoTip } from "../../components/InfoTip/InfoTip";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { formatWholePounds } from "../../components/Money/Money";
+import { OwnPensionDetails } from "../../components/OwnPensionDetails/OwnPensionDetails";
 import { PensionDetails } from "../../components/PensionDetails/PensionDetails";
 import { PensionRules } from "../../components/PensionRules/PensionRules";
 import { PotList } from "../../components/PotList/PotList";
@@ -75,6 +83,8 @@ export interface PensionProps {
   onEditPot: (id: string) => void;
   /** Opens the app's Retirement plan page (S21). */
   onOpenRetirement: () => void;
+  /** Opens Self Assessment, where a self-employed person records what they paid. */
+  onOpenSelfAssessment: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -95,6 +105,7 @@ export function Pension({
   onAddPot,
   onEditPot,
   onOpenRetirement,
+  onOpenSelfAssessment,
   now = () => new Date(),
 }: PensionProps) {
   const data = usePensionData(now);
@@ -136,6 +147,7 @@ export function Pension({
         onAddPot={onAddPot}
         onEditPot={onEditPot}
         onOpenRetirement={onOpenRetirement}
+        onOpenSelfAssessment={onOpenSelfAssessment}
       />
     </Screen>
   );
@@ -146,6 +158,7 @@ interface ReadyProps {
   onAddPot: () => void;
   onEditPot: (id: string) => void;
   onOpenRetirement: () => void;
+  onOpenSelfAssessment: () => void;
 }
 
 function Body({
@@ -179,15 +192,27 @@ function Body({
       />
     ) : null;
   }
-  return <Ready page={data.page} lines={data.lines} today={data.today} {...props} />;
+  // A typed figure is a percentage or pounds: a change of employment type starts the page again, so
+  // one is never read as the other.
+  return (
+    <Ready
+      key={data.page.ownContribution ? "own-pots" : "rates"}
+      page={data.page}
+      lines={data.lines}
+      today={data.today}
+      {...props}
+    />
+  );
 }
 
 /** What the person typed into the what-if, on screen only: never saved, never sent. */
 interface ScenarioEdit {
-  /** The contribution illustrated: the last figure the input could take. */
-  percent: number;
-  /** What the input holds: null while blank or unreadable. */
+  /**
+   * What the input holds, a percentage of salary or a self-employed person's pounds a month: null
+   * while blank or unreadable.
+   */
   typed: number | null;
+  /** Why the input cannot take it, or null. */
   error: string | null;
 }
 
@@ -205,6 +230,7 @@ function Ready({
   onAddPot,
   onEditPot,
   onOpenRetirement,
+  onOpenSelfAssessment,
 }: { page: PensionPage; lines: AccountLines | null; today: Date } & ReadyProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -225,47 +251,55 @@ function Ready({
   const [editingDetails, setEditingDetails] = useState(false);
   const [zoneOpen, setZoneOpen] = useState(false);
   const [edit, setEdit] = useState<ScenarioEdit | null>(null);
-  const { facts, taxTrap } = page;
+  const { facts, taxTrap, ownContribution: own } = page;
   const { annualSalary, hasSalary, employeePercent } = facts;
 
-  // The zone's figures are its own: the saved contribution until the person types.
-  const scenarioPercent = edit?.percent ?? employeePercent;
-  const isModified = scenarioPercent !== employeePercent;
-  const max = contributionInputMax(employeePercent);
+  // The zone's figures are for what the input holds now, or the saved contribution. Never for the
+  // last figure it could take: typing 5000 passes through 500, which nobody meant.
+  const saved = own ? own.savedMonthly : employeePercent;
+  const shown = edit ? edit.typed : saved;
+  const usable = edit?.error ? null : shown;
+  const illustrated = usable ?? saved;
+  const isModified = illustrated !== saved;
+  const max = own ? own.maxMonthly : contributionInputMax(employeePercent);
   const change = useMemo(
     () =>
-      selectContributionChange(
-        page.takeHomeFacts,
-        contributionChangeYearly(annualSalary, scenarioPercent, employeePercent),
-        { now: today },
-      ),
-    [page.takeHomeFacts, annualSalary, scenarioPercent, employeePercent, today],
+      own
+        ? selectOwnContributionChange(page.takeHomeFacts, own.savedMonthly, illustrated, {
+            now: today,
+          })
+        : selectContributionChange(
+            page.takeHomeFacts,
+            contributionChangeYearly(annualSalary, illustrated, employeePercent),
+            { now: today },
+          ),
+    [page.takeHomeFacts, own, annualSalary, illustrated, employeePercent, today],
   );
   const showsTax = hasSalary && change.isUnverified;
   const noticeLead = showsTax || taxTrap.showTrapNote ? TAKE_HOME.unverifiedLead : undefined;
   const announcement =
     isModified && change.figures ? takeHomeAnnouncement(change.figures.takeHomeMonthly) : "";
 
-  const onPercentChange = (typed: number | null) => {
+  const onContributionChange = (typed: number | null) => {
     if (typed === null) {
-      setEdit({ percent: scenarioPercent, typed: null, error: null });
+      setEdit({ typed: null, error: null });
       return;
     }
-    const fits = typed >= 0 && typed <= max && Number.isInteger(typed * 2);
-    setEdit({
-      percent: fits ? typed : scenarioPercent,
-      typed,
-      error: fits ? null : contributionInputError(max),
-    });
+    const inRange = typed >= 0 && typed <= max;
+    const fits = own ? inRange : inRange && Number.isInteger(typed * 2);
+    const problem = own ? ownInputError(max) : contributionInputError(max);
+    setEdit({ typed, error: fits ? null : problem });
   };
 
   // "Model this contribution": seeds the input only; nothing is saved (advice boundary R5).
   const modelTrapContribution = (required: number) => {
-    const percent = trapContributionPercent(employeePercent, annualSalary, required);
-    if (percent === null) {
+    const contribution = own
+      ? Math.min(own.savedMonthly + ownMonthlyPaymentFor(required, today), own.maxMonthly)
+      : trapContributionPercent(employeePercent, annualSalary, required);
+    if (contribution === null) {
       return;
     }
-    setEdit({ percent, typed: percent, error: null });
+    setEdit({ typed: contribution, error: null });
     setZoneOpen(true);
   };
 
@@ -300,12 +334,47 @@ function Ready({
         ]
       : [],
   );
-  const zoneSummary = hasSalary
-    ? pensionZoneSummary(annualSalary, employeePercent, scenarioPercent, isModified)
-    : ZONE.noSalary;
-  const zoneBasis = hasSalary
-    ? pensionZoneSummary(annualSalary, employeePercent, employeePercent, false)
-    : ZONE.noSalary;
+  const noIncome = own ? OWN_PENSION.noIncome : ZONE.noSalary;
+  const summaryOf = (contribution: number) =>
+    own
+      ? ownPensionZoneSummary(own.savedMonthly, contribution)
+      : pensionZoneSummary(
+          annualSalary,
+          employeePercent,
+          contribution,
+          contribution !== employeePercent,
+        );
+  const zoneSummary = hasSalary ? summaryOf(illustrated) : noIncome;
+  const zoneBasis = hasSalary ? summaryOf(saved) : noIncome;
+  const goingInCaption = own
+    ? OWN_PENSION.caption
+    : page.includesPotPayments
+      ? SUMMARY.captionWithPots
+      : SUMMARY.caption;
+  const potList = (
+    <PotList
+      pots={pots}
+      paysFromSalary={page.paysFromSalary}
+      onEdit={offline ? undefined : onEditPot}
+    />
+  );
+  // What is missing for "Going in each month": a payment on a pot, the rates or the salary.
+  const goingInPrompt = own
+    ? OWN_PENSION.paymentsPrompt
+    : page.ratesNotSet
+      ? SUMMARY.ratesPrompt
+      : SUMMARY.salaryPrompt;
+  const addPotAction =
+    offline || hasPots
+      ? undefined
+      : { label: PENSION.addPot, onPress: onAddPot, testID: "pension-figures-prompt" };
+  const detailsAction = openDetailsForm
+    ? {
+        label: page.ratesNotSet ? SUMMARY.addRates : SUMMARY.updateDetails,
+        onPress: openDetailsForm,
+        testID: "pension-figures-prompt",
+      }
+    : undefined;
 
   return (
     <>
@@ -332,44 +401,43 @@ function Ready({
                   key: "going-in",
                   label: SUMMARY.goingIn,
                   value: page.monthlyTotal,
-                  caption: page.includesPotPayments ? SUMMARY.captionWithPots : SUMMARY.caption,
+                  caption: goingInCaption,
                   working: page.monthlyWorking,
                 },
               ]
         }
-        emptyPrompt={page.ratesNotSet ? SUMMARY.ratesPrompt : SUMMARY.salaryPrompt}
-        emptyAction={
-          openDetailsForm
-            ? {
-                label: page.ratesNotSet ? SUMMARY.addRates : SUMMARY.updateDetails,
-                onPress: openDetailsForm,
-                testID: "pension-figures-prompt",
-              }
-            : undefined
-        }
+        emptyPrompt={goingInPrompt}
+        emptyAction={own ? addPotAction : detailsAction}
         testID="pension-figures"
       />
       {lines ? <AccountLineChart domain="pension" lines={lines} /> : null}
-      <PensionDetails
-        hasSalary={hasSalary}
-        annualSalary={annualSalary}
-        employeePercent={facts.savedEmployeePercent}
-        employerPercent={facts.savedEmployerPercent}
-        isSalarySacrifice={facts.isSalarySacrifice}
-        isSalarySacrificeEmployerNi={facts.isSalarySacrificeEmployerNi}
-        methodSet={facts.methodSet}
-        editing={editingDetails && !detailsBlocked}
-        onEditingChange={setEditingDetails}
-        onSave={detailsBlocked ? undefined : onSave}
-        savesLater={savesLater}
-        checkSalary={checkSalary}
-      >
-        <PotList
-          pots={pots}
-          paysFromSalary={page.paysFromSalary}
-          onEdit={offline ? undefined : onEditPot}
-        />
-      </PensionDetails>
+      {own ? (
+        <OwnPensionDetails
+          income={hasSalary ? annualSalary : null}
+          savedPercent={employeePercent}
+          onEditIncome={onOpenPayDetails}
+          onOpenSelfAssessment={onOpenSelfAssessment}
+        >
+          {potList}
+        </OwnPensionDetails>
+      ) : (
+        <PensionDetails
+          hasSalary={hasSalary}
+          annualSalary={annualSalary}
+          employeePercent={facts.savedEmployeePercent}
+          employerPercent={facts.savedEmployerPercent}
+          isSalarySacrifice={facts.isSalarySacrifice}
+          isSalarySacrificeEmployerNi={facts.isSalarySacrificeEmployerNi}
+          methodSet={facts.methodSet}
+          editing={editingDetails && !detailsBlocked}
+          onEditingChange={setEditingDetails}
+          onSave={detailsBlocked ? undefined : onSave}
+          savesLater={savesLater}
+          checkSalary={checkSalary}
+        >
+          {potList}
+        </PensionDetails>
+      )}
       {hasSalary ? (
         <ScenarioZone
           title={ZONE.title}
@@ -377,7 +445,7 @@ function Ready({
           collapsible
           open={zoneOpen}
           onOpenChange={setZoneOpen}
-          showLabel={ZONE.show}
+          showLabel={own ? OWN_PENSION.show : ZONE.show}
           basis={zoneBasis}
           summary={zoneSummary}
           isModified={isModified || edit !== null}
@@ -388,14 +456,21 @@ function Ready({
           testID="pension-what-if-zone"
         >
           <ContributionWhatIf
-            percent={edit ? edit.typed : employeePercent}
-            onPercentChange={onPercentChange}
+            unit={own ? "pounds" : "percent"}
+            contribution={shown}
+            onContributionChange={onContributionChange}
             inputError={edit?.error ?? null}
-            inputHelper={contributionSliderHelper(
-              contributionMonthlyFromPercent(scenarioPercent, { annualSalary }),
-              edit !== null,
-              formatWholePounds,
-            )}
+            inputHelper={
+              usable === null
+                ? undefined
+                : own
+                  ? ownContributionHelper(usable, edit !== null, today)
+                  : contributionSliderHelper(
+                      contributionMonthlyFromPercent(usable, { annualSalary }),
+                      edit !== null,
+                      formatWholePounds,
+                    )
+            }
             change={change}
             ratesContext={page.ratesContext}
             profileLink={{
@@ -410,19 +485,19 @@ function Ready({
         <ScenarioZone
           title={ZONE.title}
           intro={ZONE.intro}
-          basis={ZONE.noSalary}
+          basis={noIncome}
           noticeLead={taxTrap.showTrapNote ? TAKE_HOME.unverifiedLead : undefined}
           noticeAbove={Boolean(lines?.year.estimate)}
           testID="pension-what-if-zone"
         >
-          {openDetailsForm ? (
+          {own || openDetailsForm ? (
             <Button
-              label={SUMMARY.updateDetails}
+              label={own ? OWN_PENSION.editIncomePhone : SUMMARY.updateDetails}
               variant="link"
               size="sm"
               style={styles.action}
               testID="pension-what-if-add-salary"
-              onPress={openDetailsForm}
+              onPress={own ? onOpenPayDetails : openDetailsForm}
             />
           ) : null}
         </ScenarioZone>
@@ -460,7 +535,7 @@ function Ready({
           {taxTrap.analysis.isInTaxTrap ? (
             <>
               <Text tabular testID="pension-trap-contribution">
-                {taxTrapContributionSentence(
+                {(own ? ownTaxTrapContributionSentence : taxTrapContributionSentence)(
                   taxTrap.analysis.contributionRequiredToEscapeGbp,
                   formatWholePounds,
                 )}

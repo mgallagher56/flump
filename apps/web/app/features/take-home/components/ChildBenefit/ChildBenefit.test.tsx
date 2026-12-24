@@ -76,6 +76,13 @@ describe("<ChildBenefit />", () => {
     );
   });
 
+  it("self-employed: says the starting income has no pension payments taken off", () => {
+    show({ savedChildren: 2, startingIncome: 70_000, startsBeforePension: true });
+    expect(screen.getByTestId("child-benefit-income-note").textContent).toBe(
+      "This starts from your saved income before any pension payments. Take off what goes into your pension in a year and include the top-up. Add other taxable income, such as interest or rent.",
+    );
+  });
+
   it("follows the income typed, says None below the charge, and drops the saved-pay note", () => {
     show({ savedChildren: 1, startingIncome: 70_000 });
     fireEvent.change(incomeField(), { target: { value: "59999" } });

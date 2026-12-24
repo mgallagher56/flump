@@ -14,6 +14,7 @@ import {
 } from "@flump/copy/pay";
 import { SAVE } from "@flump/copy/settings";
 import {
+  childBenefitIncomeLeavesOutPension,
   childBenefitStartingIncome,
   heldPay,
   DEFAULT_PAY_CHANGE,
@@ -367,6 +368,7 @@ function ChildBenefitSection({
     <ChildBenefit
       savedChildren={savedChildren}
       startingIncome={startingIncome}
+      startsBeforePension={childBenefitIncomeLeavesOutPension(page.facts)}
       householdHigherIncome={checking ? "checking" : household.higherIncome}
       onOpened={onOpened}
       taxYear={page.taxYear}
