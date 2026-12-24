@@ -385,6 +385,16 @@ The owner asked on 24 December 2026 for the notice and the cookies page to cover
 
 Signed by an independent Fable decider on 24 December 2026, signed with changes (all applied verbatim), on the condition that the versions are released by 29 December 2026. The retirement copy wording was signed separately by an independent Fable decider the same day, with changes (applied verbatim). The owner approved the words on 24 December 2026 at 6:55 PM, from a card. The retirement copy wording was written after that card was posted, so it was put to the owner on its own card, and approved at 6:57 PM. Not legal advice; Fable is not a solicitor.
 
+### Round 39: plainer sentences on the three pages (same versions)
+
+Lines that read as clipped notes are now whole sentences. They go out in the versions of round 38, so those version lines and change summaries do not mention them.
+
+- **Privacy notice 0.20:** the lawful basis for buying Flump Plus, the line above the list of companies, and the record of agreed versions.
+- **Terms 0.11:** what happens to the account when somebody else's plan ends.
+- **Cookies page 0.9:** the kind of each item loses a comma, the new `flump_household_invite` included, and four lifetimes are whole sentences.
+
+An independent Fable decider checked on 24 December 2026 that each line keeps its meaning and that nobody needs an email about it. The owner approved the lines the same day at 9:38 PM ("Approve all of it"). Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

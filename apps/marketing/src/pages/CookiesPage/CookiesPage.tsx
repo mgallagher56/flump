@@ -28,26 +28,26 @@ interface StoredItem {
 export const NEEDED_ITEMS: Array<StoredItem> = [
   {
     name: "__Host-wos-session",
-    kind: "Cookie, set by the Flump app",
+    kind: "Cookie set by the Flump app",
     purpose: "Keeps you signed in. It is sealed, and scripts on the page cannot read it.",
-    lifetime: "Up to 14 days after you last used Flump, and removed when you sign out.",
+    lifetime: "It lasts up to 14 days after you last used Flump and is removed when you sign out.",
   },
   {
     name: "flump_has_session",
-    kind: "Cookie, set by the Flump app",
+    kind: "Cookie set by the Flump app",
     purpose: "Holds the number 1 to show that you may be signed in. It holds nothing about you.",
-    lifetime: "Up to 14 days after you last used Flump, and removed when you sign out.",
+    lifetime: "It lasts up to 14 days after you last used Flump and is removed when you sign out.",
   },
   {
     name: "flump_sign_in",
-    kind: "Cookie, set by the Flump app",
+    kind: "Cookie set by the Flump app",
     purpose:
       "Keeps your place between asking for a sign-in code and typing it: your email address, which code is yours and the page to go to next. It is signed, and scripts on the page cannot read it. Your browser shows __Host- in front of its name.",
-    lifetime: "10 minutes, or until you have signed in.",
+    lifetime: "It lasts 10 minutes or until you have signed in.",
   },
   {
     name: "flump_sign_in_device",
-    kind: "Cookie, set by the Flump app",
+    kind: "Cookie set by the Flump app",
     purpose:
       "Shows that this browser has signed in to your account before, so that a stranger who asks for codes with your email address cannot stop you signing in. It holds your email address, sealed so that only Flump's servers can read it. It signs nobody in. Your browser shows __Host- in front of its name.",
     lifetime:
@@ -55,21 +55,21 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
   },
   {
     name: "flump_sign_in_again",
-    kind: "Cookie, set by the Flump app",
+    kind: "Cookie set by the Flump app",
     purpose:
       'Remembers which page to bring you back to when you press "Sign in again". It holds the address of one of a few pages in the Flump app and nothing else, and scripts on the page cannot read it.',
-    lifetime: "10 minutes, or until you are back at sign-in.",
+    lifetime: "It lasts 10 minutes or until you are back at sign-in.",
   },
   {
     name: "flump_household_invite",
-    kind: "Cookie, set by the Flump app",
+    kind: "Cookie set by the Flump app",
     purpose:
       "Holds the code from a link to join somebody's household while you sign in, so you can join. Set only when you open one. Scripts on the page cannot read it.",
     lifetime: "1 hour, or until you join or the link cannot be used, if that is sooner.",
   },
   {
     name: "flump_split_link",
-    kind: "Cookie, set by the Flump app",
+    kind: "Cookie set by the Flump app",
     purpose:
       "Holds the code from the last expense group link you opened, so you can look at the group again. Set only when you open one. Scripts on the page cannot read it.",
     lifetime:
@@ -77,33 +77,33 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
   },
   {
     name: "flump_plus_invite",
-    kind: "Cookie, set by the Flump app",
+    kind: "Cookie set by the Flump app",
     purpose:
       "Holds the link to somebody's plan for two while you sign in, so the page can show what the link offers. Needed for the link to work.",
     lifetime: "1 hour, or until you accept or the link cannot be used, if that is sooner.",
   },
   {
     name: THEME_STORAGE_KEY,
-    kind: "Local storage, on this site and in the Flump app",
+    kind: "Local storage on this site and in the Flump app",
     purpose: "Remembers that you chose the light or the dark theme. Set only when you choose one.",
     lifetime: 'Until you choose "System theme" again, which removes it.',
   },
   {
     name: MOTION_STORAGE_KEY,
-    kind: "Local storage, on this site and in the Flump app",
+    kind: "Local storage on this site and in the Flump app",
     purpose:
       'Remembers that you pressed "Reduce motion" on this site or "Pause motion" in the Flump app, so the motion you stopped stays stopped on later pages and visits. The site and the app each keep their own. Set only when you press one.',
     lifetime: "Until you press the same button again, which removes it.",
   },
   {
     name: OPTIONAL_STORAGE_KEY,
-    kind: "Local storage, on this site and in the Flump app",
+    kind: "Local storage on this site and in the Flump app",
     purpose: "Remembers that you switched off the optional notes below. Set only when you do.",
     lifetime: "Until you switch them back on, which removes it.",
   },
   {
     name: VISIT_COUNTING_STORAGE_KEY,
-    kind: "Local storage, on this site and in the Flump app",
+    kind: "Local storage on this site and in the Flump app",
     purpose: `Remembers that you pressed "${VISIT_COUNT_LABEL}" on this site or switched off "Count my visits" in the Flump app, so your visits are not counted. The site and the app each keep their own. Set only when you do.`,
     lifetime: "Until you press the same button again or switch counting back on, which removes it.",
   },
@@ -125,26 +125,26 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
 export const OPTIONAL_ITEMS: Array<StoredItem> = [
   {
     name: "flump-marketing-scroll",
-    kind: "Session storage, on this site",
+    kind: "Session storage on this site",
     purpose:
       "Remembers how far down each page you were, so going back returns you to the same place.",
     lifetime: "Until you close the tab.",
   },
   {
     name: "flump.scene-settled.*",
-    kind: "Session storage, on this site and in the Flump app",
+    kind: "Session storage on this site and in the Flump app",
     purpose: "Remembers which illustrations have already moved into place, so they do not replay.",
     lifetime: "Until you close the tab.",
   },
   {
     name: "flump.setup-step-count",
-    kind: "Session storage, in the Flump app",
+    kind: "Session storage in the Flump app",
     purpose: "Remembers how many setup steps were done, so the progress ring fills only once.",
     lifetime: "Until you close the tab.",
   },
   {
     name: "flump.section-open",
-    kind: "Local storage, in the Flump app",
+    kind: "Local storage in the Flump app",
     purpose:
       "Remembers which page sections you opened or closed, so they stay that way when you come back. It holds section names only, never your figures. Set only when you open or close one.",
     lifetime:

@@ -179,7 +179,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
           "Flump Plus ends for the other person when it ends for you, including if you get a refund. It also ends for them at once if you delete your account. If you change to a plan for one, the change starts at the end of the time you have paid for, and their Flump Plus ends then.",
           "If you have a plan for one that you bought on the web, you can move to a plan for two. You pay for the change on the day you move. Stripe shows you the exact amount before you confirm.",
           "You can change your mind within 14 days of moving and get a full refund of what you paid to move. You then go back to your plan for one, and Flump Plus from your plan ends for the other person.",
-          "If your Flump Plus comes from somebody else's plan, it stops when theirs does: when they stop paying, get a refund, change to a plan for one or delete their account. If they remove you, you keep it for 14 days, and your Settings show the date. Your account and what you have saved stay, on the free plan. You can buy your own Flump Plus at any time.",
+          "If your Flump Plus comes from somebody else's plan, it stops when theirs does: when they stop paying, get a refund, change to a plan for one or delete their account. If they remove you, you keep it for 14 days, and your Settings show the date. You keep your account and what you have saved, and you move to the free plan. You can buy your own Flump Plus at any time.",
         ),
       ],
     },

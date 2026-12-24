@@ -155,7 +155,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "A record of sensitive actions on your account, such as creating or removing an AI connection, changing your sign-in email, joining or leaving a household, or deleting data. A record of permissions you gave and withdrew. The day you last used Flump. Counters that limit how many requests an account or an internet address can make, and how many confirm emails our website form sends to one email address. For that form, the counters hold one-way codes, not the addresses. Lawful basis: our legitimate interest in keeping Flump secure and stopping misuse.",
         ),
         p(
-          "Which version of the terms you agreed to, which version of this notice we showed you, and when. We keep this until your account is deleted. Lawful basis: our legitimate interest in keeping a record of the agreement between us.",
+          "We record which version of the terms you agreed to, which version of this notice we showed you, and when. We keep this until your account is deleted. Lawful basis: our legitimate interest in keeping a record of the agreement between us.",
         ),
         heading("Server logs and error reports"),
         p(
@@ -180,7 +180,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "We keep the reference Stripe gives you as its customer. For each plan you have had, we keep whether it is monthly or annual, and Stripe's reference for it. We also keep whether it is on, the date it is paid until and why it ended, if it has. If we give you Flump Plus ourselves, we keep that too. We also keep a log of the payment messages Stripe and RevenueCat send us: each message's reference, its type and when it came. The log holds no details about you. Lawful basis: our contract with you.",
         ),
         p(
-          `If you buy Flump Plus in our phone app, you pay through the App Store or Google Play. We hear about the purchase from RevenueCat, a service that checks store purchases for us. Our phone app gives RevenueCat a reference to your Flump account when you choose "See plans" or "Restore purchases" in Settings, under "Security", whether or not you buy. That lets a purchase be matched to your account. Until then, our phone app does not give RevenueCat your account reference. For each purchase we keep the same details as for a Stripe plan, with the store's reference in place of Stripe's. Lawful basis: our contract with you, and the steps you ask us to take before you buy.`,
+          `If you buy Flump Plus in our phone app, you pay through the App Store or Google Play. We hear about the purchase from RevenueCat, a service that checks store purchases for us. Our phone app gives RevenueCat a reference to your Flump account when you choose "See plans" or "Restore purchases" in Settings, under "Security", whether or not you buy. That lets a purchase be matched to your account. Until then, our phone app does not give RevenueCat your account reference. For each purchase we keep the same details as for a Stripe plan, with the store's reference in place of Stripe's. Lawful basis: our contract with you and the steps you ask us to take before you buy.`,
         ),
         p(
           "Flump Plus for two lets one person pay for another. If you pay for two, or somebody else pays for you, we keep which account pays for which, the date the second person joined and, if it has been set, the date their place ends. We also keep whether a plan is for one person or two. The plan does not tell either of you who the other is. The person who pays can see that somebody has joined, the date they joined, the date their place ends and whether the place is free. The second person can see that somebody else pays, and the date their Flump Plus is paid until or ends. If you make a link to your plan, we keep a scrambled copy that cannot be turned back into the link, and the date it stops working. Lawful basis: our contract with each of you.",
@@ -278,7 +278,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         p(
           "**People in your expense groups.** If you use Group expenses, the other people in a group see what is in it, as set out above. So does anyone who has its link while the link is on.",
         ),
-        p("These companies process data for us, under a contract with each:"),
+        p("These companies process data for us under a contract we have with each one:"),
         list(
           "**Railway** (Railway Corporation, a US company) runs our servers and database, so it holds everything described above except your password.",
           "**WorkOS** (WorkOS, Inc., a US company) runs sign-in, so it holds your email address, name, password in scrambled form and sign-in sessions.",

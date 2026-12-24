@@ -245,7 +245,7 @@ describe("CookiesPage", () => {
 
   it("names both motion buttons on the motion row, in the Flump app too, with the change dated", () => {
     const motion = NEEDED_ITEMS.find((i) => i.name === "flump-motion");
-    expect(motion?.kind).toBe("Local storage, on this site and in the Flump app");
+    expect(motion?.kind).toBe("Local storage on this site and in the Flump app");
     expect(motion?.purpose).toContain('"Reduce motion" on this site');
     expect(motion?.purpose).toContain('"Pause motion" in the Flump app');
     expect(motion?.lifetime).toContain("press the same button again");
