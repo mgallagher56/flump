@@ -3,8 +3,8 @@ import { takeMigrationLock } from "../config/migration-lock";
 
 const YEAR_START_MONTH_CONSTRAINT = "CHK_user_profiles_year_start_month";
 
-export class AddProfileYearStartMonth1798600000000 implements MigrationInterface {
-  name = "AddProfileYearStartMonth1798600000000";
+export class AddProfileYearStartMonth1798620000000 implements MigrationInterface {
+  name = "AddProfileYearStartMonth1798620000000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);

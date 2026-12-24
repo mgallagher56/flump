@@ -76,7 +76,7 @@ import {
   PLUS_FOR_TWO_DOWN_REFUSAL,
 } from "./AddPlusForTwo1798475400000";
 import { AddProfileFacts1794355723000 } from "./AddProfileFacts1794355723000";
-import { AddProfileYearStartMonth1798600000000 } from "./AddProfileYearStartMonth1798600000000";
+import { AddProfileYearStartMonth1798620000000 } from "./AddProfileYearStartMonth1798620000000";
 import { AddRateLimitBuckets1794632012000 } from "./AddRateLimitBuckets1794632012000";
 import {
   AddReceiptReads1798431000000,
@@ -2264,12 +2264,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     ]);
   };
 
-  describe("AddProfileYearStartMonth1798600000000 (the month the person's year starts)", () => {
+  describe("AddProfileYearStartMonth1798620000000 (the month the person's year starts)", () => {
     it("leaves existing profiles with none, and keeps the twelve months only", async () => {
       await ds.runMigrations();
-      await runMigrationDown(new AddProfileYearStartMonth1798600000000());
+      await runMigrationDown(new AddProfileYearStartMonth1798620000000());
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('existing')");
-      await runUpInTransaction(new AddProfileYearStartMonth1798600000000());
+      await runUpInTransaction(new AddProfileYearStartMonth1798620000000());
       await saveYearStart("january", 1);
       await saveYearStart("december", 12);
       expect(
@@ -2287,11 +2287,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
     it("down drops the column, and up is idempotent before and after", async () => {
       await ds.runMigrations();
-      await runUpInTransaction(new AddProfileYearStartMonth1798600000000());
+      await runUpInTransaction(new AddProfileYearStartMonth1798620000000());
       expect(await yearStartColumn()).toEqual([{ is_nullable: "YES" }]);
-      await runMigrationDown(new AddProfileYearStartMonth1798600000000());
+      await runMigrationDown(new AddProfileYearStartMonth1798620000000());
       expect(await yearStartColumn()).toEqual([]);
-      await runUpInTransaction(new AddProfileYearStartMonth1798600000000());
+      await runUpInTransaction(new AddProfileYearStartMonth1798620000000());
       expect(await yearStartColumn()).toEqual([{ is_nullable: "YES" }]);
     });
   });
