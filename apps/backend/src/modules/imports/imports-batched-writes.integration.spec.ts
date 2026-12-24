@@ -167,7 +167,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         const before = await profileOf(OWNER_ID);
         const staged = await stageOne(svc, 40, "set-up-by-import");
         expect((await profileOf(OWNER_ID)).done).toBe(false);
-        await svc.commit(OWNER_ID, staged.batchId, {}, NOW);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1 }, NOW);
         expect(await profileOf(OWNER_ID)).toEqual({ done: true, updatedAt: before.updatedAt });
         expect((await profileOf("someone-else")).done).toBe(false);
       });
@@ -179,7 +179,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await insertManual(accountId, 10, 40);
         // The same figure is already saved, so nothing is written.
         const staged = await stageOne(svc, 40, "nothing-new");
-        await svc.commit(OWNER_ID, staged.batchId, { accountMap: { pot: accountId } }, NOW);
+        await svc.commit(
+          OWNER_ID,
+          staged.batchId,
+          { version: 1, accountMap: { pot: accountId } },
+          NOW,
+        );
         expect((await profileOf(OWNER_ID)).done).toBe(false);
       });
     });

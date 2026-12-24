@@ -36,6 +36,8 @@ import {
   REF,
   StageImportInput,
   STILL_ARRIVING_MS,
+  ARRIVAL_LIMIT_MS,
+  IMPORT_EXPIRY_MS,
 } from "./imports.types";
 
 /** Row shape of the existing-cells query, as `pg` returns it (int4 as number, text casts as string). */
@@ -312,8 +314,12 @@ export const isStillArriving = (batch: ImportBatch, now: Date): boolean =>
   batch.payload.moreUntil !== undefined &&
   now.getTime() < Date.parse(batch.payload.moreUntil);
 
-export const moreUntil = (more: boolean | undefined, now: Date) =>
-  more === true ? { moreUntil: new Date(now.getTime() + STILL_ARRIVING_MS).toISOString() } : {};
+export const moreUntil = (more: boolean | undefined, expiresAt: Date, now: Date) => {
+  const limit = expiresAt.getTime() - IMPORT_EXPIRY_MS + ARRIVAL_LIMIT_MS;
+  return more === true
+    ? { moreUntil: new Date(Math.min(now.getTime() + STILL_ARRIVING_MS, limit)).toISOString() }
+    : {};
+};
 
 export function assertSeenWhole(batch: ImportBatch, version: number | undefined, now: Date): void {
   if (isStillArriving(batch, now)) {

@@ -32,7 +32,7 @@ export const moreSchema = z
   .boolean()
   .optional()
   .describe(
-    "Send true when more calls follow for this batch, and leave it out on the last one. The user cannot save the batch until the last call, or until 10 minutes after the latest call that sent true",
+    "Send true when more calls follow for this batch, and leave it out on the last one. The user cannot save the batch until the last call, or until 10 minutes after the latest call that sent true (an hour after the first call at most)",
   );
 
 /**

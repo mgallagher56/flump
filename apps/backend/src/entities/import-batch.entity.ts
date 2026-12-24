@@ -163,7 +163,7 @@ export interface RevertData {
  * and the change-set commit, so all three clear exactly the same keys. `changes` is set only where
  * the key exists (create_missing false), so accounts and balances batches keep their shape.
  */
-export const BLANK_STAGED_PAYLOAD_SQL = `"payload" = jsonb_set(jsonb_set(jsonb_set("payload", '{accounts}', '[]'), '{balances}', '[]'), '{changes}', '[]', false)`;
+export const BLANK_STAGED_PAYLOAD_SQL = `"payload" = jsonb_set(jsonb_set(jsonb_set("payload", '{accounts}', '[]'), '{balances}', '[]'), '{changes}', '[]', false) - 'moreUntil'`;
 
 /**
  * A staged spreadsheet import (E17 re-plan sections 6 and 7). Staging touches nothing live; a

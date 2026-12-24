@@ -62,6 +62,7 @@ export const MAX_IMPORT_ACCOUNTS = 200;
 export const MAX_OPEN_BATCHES = 3;
 export const IMPORT_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 export const STILL_ARRIVING_MS = 10 * 60 * 1000;
+export const ARRIVAL_LIMIT_MS = 60 * 60 * 1000;
 export const MAX_ERRORS_LISTED = 100;
 /** A committed change set can be undone for 30 days from its commit (owner ruling, 10 Dec 2026). */
 export const CHANGE_UNDO_MS = 30 * 24 * 60 * 60 * 1000;

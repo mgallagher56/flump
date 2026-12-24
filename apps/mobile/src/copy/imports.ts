@@ -138,15 +138,17 @@ export const commitButtonLabel = (n: number) =>
 
 export const COMMIT_ERROR =
   "The import could not be saved. Nothing has changed. Try again in a moment.";
+export const IMPORT_ARRIVED =
+  "More of this import has arrived. Check the new rows and figures before you save.";
 export const IMPORT_CHANGED =
-  "More of this import arrived after you opened it, so nothing was saved. Check the new rows, then save again.";
+  "More of this import arrived after you opened it, so nothing was saved. Check the new rows and figures, then save again.";
 export const IMPORT_STILL_ARRIVING =
   "This import is still arriving, so nothing was saved. Try again in a few minutes.";
 /** The import adds a mortgage while the Mortgage area is off for the person. */
 export const COMMIT_MORTGAGE_CLOSED =
   "This import adds a mortgage, and mortgages are not open to you in Flump yet. Nothing has changed. To save the rest, match it to a mortgage you already have here.";
 export const PREVIEW_ERROR =
-  "The changes could not be loaded for this choice of accounts. Try again in a moment.";
+  "The changes could not be loaded for this choice of accounts. Choose the account again, or open this import again.";
 export const REVERT_ERROR =
   "The import could not be undone. Nothing has changed. Try again in a moment.";
 
@@ -671,6 +673,9 @@ export const CHANGES_COMMIT_ERROR =
   "The changes could not be saved, so your records are as they were. Try again in a moment.";
 export const CHANGES_ARRIVED =
   "More changes arrived after you opened this page, so nothing was saved. Check them, then save again.";
+/** Follows CHANGES_ARRIVED when a ticked draft lost its tick. */
+export const DRAFTS_UNTICKED =
+  "A draft you had ticked needs another change that is not ticked, so it is no longer ticked.";
 export const CHANGES_STILL_ARRIVING =
   "These changes are still arriving, so nothing was saved. Try again in a few minutes.";
 export const CHANGES_PREVIEW_ERROR =

@@ -188,6 +188,26 @@ export function overwriteKeys(
   return keys;
 }
 
+/** The ticks still true of `after`: a tick goes when the row's figures are not the ones ticked. */
+export function keepOverwriteTicks(
+  before: ReadonlyArray<PreviewRow>,
+  after: ReadonlyArray<PreviewRow>,
+  ticked: ReadonlySet<string>,
+): Set<string> {
+  const shown = new Map(before.map((r) => [r.key, r]));
+  const same = after.filter((r) => {
+    const was = shown.get(r.key);
+    return was !== undefined && was.value === r.value && (was.prior ?? null) === (r.prior ?? null);
+  });
+  return new Set(overwriteKeys(same, ticked));
+}
+
+/** Whether `preview` was worked out with this account map, so a save does what it shows. */
+export const isPreviewOf = (preview: ImportPreview, map: AccountMap): boolean =>
+  preview.accounts.every(
+    (a) => Object.hasOwn(map, a.ref) && map[a.ref] === (a.mappedAccountId ?? null),
+  );
+
 export interface MonthGroup {
   month: string;
   rows: Array<PreviewRow>;

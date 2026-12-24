@@ -4,6 +4,8 @@ import {
   groupByMonth,
   addsMortgage,
   initialAccountMap,
+  isPreviewOf,
+  keepOverwriteTicks,
   mapAfterArrival,
   monthRange,
   overwriteKeys,
@@ -15,7 +17,7 @@ import type {
   ImportPreview,
   PreviewRow,
 } from "@flump/finance-engine/imports";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, View } from "react-native";
 import { AccountMappingPanel } from "../../components/AccountMappingPanel/AccountMappingPanel";
 import { Button } from "../../components/Button/Button";
@@ -31,6 +33,7 @@ import { Text } from "../../components/Text/Text";
 import { TickBox } from "../../components/TickBox/TickBox";
 import {
   COMMIT_ERROR,
+  IMPORT_ARRIVED,
   IMPORT_CHANGED,
   IMPORT_STILL_ARRIVING,
   COMMIT_MORTGAGE_CLOSED,
@@ -110,16 +113,24 @@ export function BalancesReview({
   const [undoing, setUndoing] = useState(false);
   const [undoError, setUndoError] = useState<string | null>(null);
   const [acted, setActed] = useState(false);
-  const firstMap = useRef(true);
+  const previewRef = useRef(preview);
   const actionsRef = useRef(actions);
   useEffect(() => {
     actionsRef.current = actions;
   }, [actions]);
 
-  // Run the dry run again whenever the account map changes (not first: the loader ran it).
+  const showPreview = useCallback((shown: ImportPreview, next: ImportPreview) => {
+    previewRef.current = next;
+    setPreview(next);
+    setMap((prev) => mapAfterArrival(next.accounts, prev));
+    setTicked((prev) => keepOverwriteTicks(shown.rows, next.rows, prev));
+  }, []);
+
+  // Run the dry run again whenever the preview on screen was not worked out with this account map.
   useEffect(() => {
-    if (firstMap.current) {
-      firstMap.current = false;
+    const shown = previewRef.current;
+    if (shown === null || isPreviewOf(shown, map)) {
+      setLoading(false);
       return;
     }
     const controller = new AbortController();
@@ -127,10 +138,13 @@ export function BalancesReview({
     actionsRef.current
       .preview(map, controller.signal)
       .then((next) => {
-        setPreview(next);
-        setMap((prev) => mapAfterArrival(next.accounts, prev));
-        const flagged = new Set(next.rows.filter((r) => r.needsTick).map((r) => r.key));
-        setTicked((prev) => new Set([...prev].filter((k) => flagged.has(k))));
+        if (controller.signal.aborted) {
+          return;
+        }
+        showPreview(shown, next);
+        if (next.version !== shown.version) {
+          setError(IMPORT_ARRIVED);
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted) {
@@ -143,8 +157,9 @@ export function BalancesReview({
         }
       });
     return () => controller.abort();
-  }, [map]);
+  }, [map, showPreview]);
 
+  const isCurrent = preview !== null && isPreviewOf(preview, map);
   const plan = useMemo(
     () => (preview ? commitPlan(preview.rows, ticked) : null),
     [preview, ticked],
@@ -173,12 +188,9 @@ export function BalancesReview({
     return list;
   }, [preview]);
 
-  const showArrived = async () => {
+  const showArrived = async (shown: ImportPreview) => {
     try {
-      const next = await actions.preview(map);
-      setPreview(next);
-      setTicked((prev) => new Set(overwriteKeys(next.rows, prev)));
-      setMap(mapAfterArrival(next.accounts, map));
+      showPreview(shown, await actions.preview(map));
       setError(IMPORT_CHANGED);
     } catch {
       setError(PREVIEW_ERROR);
@@ -201,7 +213,7 @@ export function BalancesReview({
         return;
       }
       if (refusal === "import_changed") {
-        await showArrived();
+        await showArrived(preview);
         return;
       }
       setError(
@@ -437,7 +449,7 @@ export function BalancesReview({
         label={commitButtonLabel(writes)}
         pendingLabel={REVIEW.saving}
         pending={committing}
-        disabled={loading || committing || writes === 0}
+        disabled={loading || committing || writes === 0 || !isCurrent}
         onCommit={() => void onCommit()}
       />
     </Screen>

@@ -1,3 +1,4 @@
+import { PreviewImportRequest } from "@flump/api-contract";
 import type { ImportBatch, ImportPreview } from "@flump/finance-engine/imports";
 import {
   BUSINESS_DETAILS_PREVIEW,
@@ -13,6 +14,7 @@ import {
   EXISTING_ACCOUNTS,
   EXPIRED_BATCH,
   PREVIEW,
+  previewFor,
   REVERTED_BATCH,
   STAGED_BATCH,
 } from "@flump/finance-engine/imports-fixtures";
@@ -58,6 +60,9 @@ const finishClosing = async (testID: string) => {
   });
 };
 
+const answerFor = (preview: ImportPreview, body: unknown) =>
+  previewFor(preview, PreviewImportRequest.parse(body).accountMap);
+
 type Routes = Parameters<typeof fakeApi>[0];
 
 /** The reads and writes of one import, each answered as the backend would. */
@@ -80,7 +85,8 @@ function importRoutes(
   return {
     [`GET /imports/${id}`]: () => onTheWire(batch),
     "GET /accounts": () => EXISTING_ACCOUNTS,
-    [`POST /imports/${id}/preview`]: previewAnswer ?? (() => preview),
+    [`POST /imports/${id}/preview`]:
+      previewAnswer ?? ((body) => preview && answerFor(preview, body)),
     [`POST /imports/${id}/commit`]: commit ?? (() => fail("client", 500)),
     [`POST /imports/${id}/revert`]: revert ?? (() => fail("client", 500)),
   };
@@ -244,7 +250,7 @@ describe("ImportReview, accounts and balances", () => {
   it.each([
     [
       "import_changed",
-      "More of this import arrived after you opened it, so nothing was saved. Check the new rows, then save again.",
+      "More of this import arrived after you opened it, so nothing was saved. Check the new rows and figures, then save again.",
       3,
     ],
     [
@@ -259,6 +265,40 @@ describe("ImportReview, accounts and balances", () => {
     await waitFor(() => expect(screen.getByText(words)).toBeOnTheScreen());
     await waitFor(() => expect(posts(api, "/preview").length).toBeGreaterThanOrEqual(previews));
     expect(screen.getByText(words)).toBeOnTheScreen();
+  });
+
+  it("a changed match that brings in rows that arrived says so, and drops a tick whose figure moved", async () => {
+    const user = userEvent.setup();
+    const grown = {
+      ...PREVIEW,
+      version: 4,
+      rows: PREVIEW.rows.map((r) => (r.needsTick ? { ...r, value: r.value + 5000 } : r)),
+    };
+    let previews = 0;
+    const { api } = await openBalances({
+      commit: () => onTheWire(COMMITTED_BATCH),
+      previewAnswer: (body) => {
+        previews += 1;
+        return answerFor(previews <= 2 ? PREVIEW : grown, body);
+      },
+    });
+    await user.press(screen.getByRole("checkbox"));
+    await user.press(screen.getByTestId("account-mapping-isa"));
+    await user.press(screen.getByTestId(`account-mapping-isa-option-${CURRENT}`));
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          "More of this import has arrived. Check the new rows and figures before you save.",
+        ),
+      ).toBeOnTheScreen(),
+    );
+    await user.press(screen.getByRole("button", { name: "Save 4 monthly balances" }));
+    await waitFor(() => expect(posts(api, "/commit")).toHaveLength(1));
+    expect(posts(api, "/commit")[0]).toEqual({
+      version: 4,
+      accountMap: { saver: SAVER, isa: CURRENT },
+      overwriteManual: [],
+    });
   });
 
   it("commits with no overwrite keys when nothing flagged is ticked", async () => {

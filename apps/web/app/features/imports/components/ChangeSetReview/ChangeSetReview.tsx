@@ -31,6 +31,7 @@ import {
   CHANGES_ARRIVED,
   CHANGES_COMMIT_ERROR,
   CHANGES_STILL_ARRIVING,
+  DRAFTS_UNTICKED,
   CHANGES_EXPIRED_BODY,
   CHANGES_EXPIRED_TITLE,
   CHANGES_PREVIEW_ERROR,
@@ -188,9 +189,15 @@ export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
         const nextChanges = next.changes ?? [];
         if (refusal === "import_changed") {
           setPreview(next);
-          setTicked(ticksAfterArrival(changes, nextChanges, ticked));
+          const kept = ticksAfterArrival(changes, nextChanges, ticked);
+          const sent = new Set(tickedRefs(changes, ticked));
+          setTicked(kept);
           setChanged(changedSince(changes, nextChanges));
-          setNotice(CHANGES_ARRIVED);
+          setNotice(
+            untickedForRequired(nextChanges, sent, kept).length > 0
+              ? `${CHANGES_ARRIVED} ${DRAFTS_UNTICKED}`
+              : CHANGES_ARRIVED,
+          );
           setNoticeKey((key) => key + 1);
           return;
         }

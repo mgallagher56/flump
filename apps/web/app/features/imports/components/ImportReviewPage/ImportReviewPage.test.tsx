@@ -6,6 +6,7 @@ import {
   EXISTING_ACCOUNTS,
   EXPIRED_BATCH,
   PREVIEW,
+  previewFor,
   REVERTED_BATCH,
   STAGED_BATCH,
 } from "@flump/finance-engine/imports-fixtures";
@@ -23,7 +24,7 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 const NOW = new Date("2026-11-14T10:00:00Z");
 
 const makeActions = (over: Partial<ImportActions> = {}): ImportActions => ({
-  preview: vi.fn(async () => PREVIEW),
+  preview: vi.fn(async (map) => previewFor(PREVIEW, map)),
   commit: vi.fn(async () => COMMITTED_BATCH),
   previewChanges: vi.fn(async () => CHANGE_PREVIEW),
   commitChanges: vi.fn(async () => CHANGE_COMMITTED_BATCH),
@@ -206,12 +207,12 @@ describe("ImportReviewPage", () => {
     };
     const actions = makeActions({
       commit: vi.fn().mockRejectedValueOnce(err).mockResolvedValue(COMMITTED_BATCH),
-      preview: vi.fn(async () => grown),
+      preview: vi.fn(async (map) => previewFor(grown, map)),
     });
     renderPage({ actions });
     await user.click(screen.getByTestId("import-commit"));
     const words =
-      "More of this import arrived after you opened it, so nothing was saved. Check the new rows, then save again.";
+      "More of this import arrived after you opened it, so nothing was saved. Check the new rows and figures, then save again.";
     expect((await screen.findByTestId("import-error")).textContent).toContain(words);
     const map = { saver: EXISTING_ACCOUNTS[1]?.id, isa: null, late: current };
     await waitFor(() => expect(actions.preview).toHaveBeenLastCalledWith(map, expect.anything()));
@@ -235,5 +236,54 @@ describe("ImportReviewPage", () => {
       "This import is still arriving, so nothing was saved. Try again in a few minutes.",
     );
     expect(actions.preview).not.toHaveBeenCalled();
+  });
+
+  it("says when a changed match brings in rows that arrived, and drops a tick whose figure moved", async () => {
+    const user = userEvent.setup();
+    const grown = {
+      ...PREVIEW,
+      version: 4,
+      rows: PREVIEW.rows.map((r) => (r.needsTick ? { ...r, value: r.value + 5000 } : r)),
+    };
+    const actions = renderPage({
+      actions: makeActions({ preview: vi.fn(async (map) => previewFor(grown, map)) }),
+    });
+    await user.click(screen.getByRole("checkbox"));
+    await user.selectOptions(screen.getByTestId("import-map-isa"), EXISTING_ACCOUNTS[0]?.id);
+    expect((await screen.findByTestId("import-error")).textContent).toContain(
+      "More of this import has arrived. Check the new rows and figures before you save.",
+    );
+    expect(screen.getByRole<HTMLInputElement>("checkbox").checked).toBe(false);
+    await user.click(screen.getByTestId("import-commit"));
+    expect(actions.commit).toHaveBeenLastCalledWith(expect.anything(), [], 4);
+  });
+
+  it("cannot be saved when the changes for a new match could not be loaded", async () => {
+    const user = userEvent.setup();
+    renderPage({ actions: makeActions({ preview: vi.fn().mockRejectedValue(new Error("x")) }) });
+    await user.selectOptions(screen.getByTestId("import-map-isa"), EXISTING_ACCOUNTS[0]?.id);
+    await screen.findByTestId("import-error");
+    expect(screen.getByTestId<HTMLButtonElement>("import-commit").disabled).toBe(true);
+  });
+
+  it("checks again on opening when the first check missed an account that had just arrived", async () => {
+    const late = {
+      ref: "late",
+      name: "Current account",
+      type: "Current",
+      mappedAccountId: null,
+      suggestedAccountId: EXISTING_ACCOUNTS[0]?.id,
+    };
+    const raced = { ...PREVIEW, accounts: [...PREVIEW.accounts, late] };
+    const actions = renderPage({
+      initialPreview: raced,
+      actions: makeActions({ preview: vi.fn(async (map) => previewFor(raced, map)) }),
+    });
+    await waitFor(() =>
+      expect(actions.preview).toHaveBeenCalledWith(
+        expect.objectContaining({ late: EXISTING_ACCOUNTS[0]?.id }),
+        expect.anything(),
+      ),
+    );
   });
 });

@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { EXISTING_ACCOUNTS, PREVIEW_ACCOUNTS, PREVIEW_ROWS } from "./fixtures.js";
+import {
+  EXISTING_ACCOUNTS,
+  PREVIEW,
+  PREVIEW_ACCOUNTS,
+  PREVIEW_ROWS,
+  previewFor,
+} from "./fixtures.js";
 import {
   commitPlan,
   daysLeft,
@@ -8,10 +14,13 @@ import {
   addsMortgage,
   initialAccountMap,
   mapAfterArrival,
+  isPreviewOf,
+  keepOverwriteTicks,
   monthRange,
   overwriteKeys,
   takenAccountIds,
 } from "./review.js";
+import type { PreviewRow } from "./review.js";
 
 const saverAccount = EXISTING_ACCOUNTS[1];
 if (saverAccount === undefined) {
@@ -47,6 +56,23 @@ describe("import review model", () => {
     });
     const same = { saver: SAVER, isa: null };
     expect(mapAfterArrival(PREVIEW_ACCOUNTS, same)).toBe(same);
+  });
+
+  it("keeps an overwrite tick only while the row's figures are the ones ticked", () => {
+    const flagged = PREVIEW_ROWS.filter((r) => r.needsTick);
+    const ticked = new Set(flagged.map((r) => r.key));
+    const moved = (by: Partial<PreviewRow>) => flagged.map((r) => ({ ...r, ...by }));
+    expect(keepOverwriteTicks(flagged, flagged, ticked)).toEqual(ticked);
+    expect(keepOverwriteTicks(flagged, moved({ value: 1 }), ticked).size).toBe(0);
+    expect(keepOverwriteTicks(flagged, moved({ prior: 1 }), ticked).size).toBe(0);
+    expect(keepOverwriteTicks([], flagged, ticked).size).toBe(0);
+  });
+
+  it("knows whether a preview was worked out with the account map", () => {
+    const map = { saver: SAVER, isa: null };
+    expect(isPreviewOf(previewFor(PREVIEW, map), map)).toBe(true);
+    expect(isPreviewOf(previewFor(PREVIEW, map), { saver: null, isa: null })).toBe(false);
+    expect(isPreviewOf(previewFor(PREVIEW, map), { saver: SAVER })).toBe(false);
   });
 
   it("adds a mortgage only for one that no saved account is chosen for", () => {

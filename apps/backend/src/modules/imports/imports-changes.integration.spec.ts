@@ -222,7 +222,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         return rows[0]?.done;
       };
       const { design, staged } = await stageMixed(now);
-      await svc.commit(OWNER_ID, staged.batchId, { rows: ["edit-1"] }, now);
+      await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["edit-1"] }, now);
       expect(await setUpDone()).toBe(false);
 
       const adding = await svc.stageChanges(
@@ -245,7 +245,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
         now,
       );
-      await svc.commit(OWNER_ID, adding.batchId, { rows: ["add-2"] }, now);
+      await svc.commit(OWNER_ID, adding.batchId, { version: 1, rows: ["add-2"] }, now);
       expect(await setUpDone()).toBe(true);
       expect(await entry(design.id)).toMatchObject({ hours: 2.25 });
     });

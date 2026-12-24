@@ -256,11 +256,12 @@ export class ImportsService {
         throw new BadRequestException(`At most ${MAX_IMPORT_ROWS} rows per import`);
       }
 
+      const expiresAt = batch?.expiresAt ?? new Date(now.getTime() + IMPORT_EXPIRY_MS);
       const payload: ImportPayload = {
         accounts: [...accountByRef.values()],
         balances: [...balanceByKey.values()],
         chunkKeys: batch ? [...batch.payload.chunkKeys, key] : [],
-        ...moreUntil(input.more, now),
+        ...moreUntil(input.more, expiresAt, now),
       };
       // Nothing is mapped to an existing account until review, so new, overwrite, unchanged and
       // skipped are unknown (null) until commit.
@@ -292,7 +293,7 @@ export class ImportsService {
             revertData: null,
             committedAt: null,
             revertedAt: null,
-            expiresAt: new Date(now.getTime() + IMPORT_EXPIRY_MS),
+            expiresAt,
           }),
         );
       }
@@ -379,11 +380,12 @@ export class ImportsService {
         throw new BadRequestException(`At most ${MAX_IMPORT_ROWS} rows per import`);
       }
 
+      const expiresAt = batch?.expiresAt ?? new Date(now.getTime() + IMPORT_EXPIRY_MS);
       const payload: ImportPayload = {
         accounts: [],
         balances: [],
         chunkKeys: batch ? [...batch.payload.chunkKeys, key] : [],
-        ...moreUntil(more, now),
+        ...moreUntil(more, expiresAt, now),
         mode: "changes",
         changes: all,
       };
@@ -423,7 +425,7 @@ export class ImportsService {
             revertData: null,
             committedAt: null,
             revertedAt: null,
-            expiresAt: new Date(now.getTime() + IMPORT_EXPIRY_MS),
+            expiresAt,
           }),
         );
       }

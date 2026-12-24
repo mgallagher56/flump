@@ -373,7 +373,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
         now,
       );
-      await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+      await svc.commit(
+        OWNER_ID,
+        staged.batchId,
+        { version: 1, rows: ["d"], confirmDeletes: true },
+        now,
+      );
       await ds.query(`UPDATE invoices SET status = 'issued', paid_date = NULL WHERE id = $1`, [
         must(invoice).id,
       ]);
@@ -399,7 +404,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
         now,
       );
-      await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+      await svc.commit(
+        OWNER_ID,
+        staged.batchId,
+        { version: 1, rows: ["d"], confirmDeletes: true },
+        now,
+      );
       await ds.query(
         `UPDATE invoices SET subtotal = 400, total = 400, issued_at = now() + interval '1 minute' WHERE user_id = $1`,
         [OWNER_ID],
@@ -426,7 +436,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         },
         now,
       );
-      await svc.commit(OWNER_ID, staged.batchId, { rows: ["d"], confirmDeletes: true }, now);
+      await svc.commit(
+        OWNER_ID,
+        staged.batchId,
+        { version: 1, rows: ["d"], confirmDeletes: true },
+        now,
+      );
       await ds.query(`UPDATE invoices SET paid_date = '2026-04-05' WHERE user_id = $1`, [OWNER_ID]);
 
       const reverted = await svc.revert(OWNER_ID, staged.batchId, now);

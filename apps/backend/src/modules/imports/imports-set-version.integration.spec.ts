@@ -206,5 +206,51 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await svc.commit(OWNER_ID, first.batchId, { version }, minutesLater(10));
       expect(await saved()).toEqual([1000]);
     });
+
+    it("stops waiting an hour after the set was started, however often more is promised", async () => {
+      const first = await svc.stage(
+        OWNER_ID,
+        { idempotencyKey: "version-first", more: true, accounts: [isa], balances: [month(1000)] },
+        NOW,
+      );
+      for (const minutes of [9, 55]) {
+        await svc.stage(
+          OWNER_ID,
+          {
+            batchId: first.batchId,
+            idempotencyKey: `version-at-${minutes}`,
+            more: true,
+            accounts: [],
+            balances: [month(minutes)],
+          },
+          minutesLater(minutes),
+        );
+      }
+      const at = async (when: Date) => (await svc.get(OWNER_ID, first.batchId, when)).stillArriving;
+      expect(await at(minutesLater(60, -1))).toBe(true);
+      expect(await at(minutesLater(60))).toBe(false);
+    });
+
+    it.each(["expired", "saved"])("keeps no arrival time on a set once it is %s", async (end) => {
+      const { batchId } = await svc.stageChanges(
+        OWNER_ID,
+        { idempotencyKey: "version-first", more: true, changes: [work("a")] },
+        NOW,
+      );
+      if (end === "expired") {
+        await svc.get(OWNER_ID, batchId, minutesLater(8 * 24 * 60));
+      } else {
+        await svc.commit(
+          OWNER_ID,
+          batchId,
+          { version: await versionShown(batchId), rows: ["a"] },
+          minutesLater(10),
+        );
+      }
+      const left = await ds.query<Array<{ status: string; kept: boolean }>>(
+        `SELECT status, payload ? 'moreUntil' AS kept FROM import_batches`,
+      );
+      expect(left).toEqual([{ status: end === "saved" ? "committed" : "expired", kept: false }]);
+    });
   },
 );
