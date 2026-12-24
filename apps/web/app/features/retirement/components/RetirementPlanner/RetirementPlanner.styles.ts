@@ -220,3 +220,8 @@ export const mutedNote = cva({
 export const planDetailsSummaryText = cva({
   base: { fontVariantNumeric: "tabular-nums" },
 });
+
+/** Holds the chart's place while its code loads: the title, its sentence, the key and the plot. */
+export const chartPlaceholder = cva({
+  base: { height: { base: "300px", md: "380px" }, width: "100%" },
+});

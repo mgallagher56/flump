@@ -61,6 +61,7 @@ import {
   ScenarioZone,
   SegmentedControl,
   SimulatorSplitLayout,
+  Skeleton,
   SliderField,
   Th,
   useRememberedOpen,
@@ -68,7 +69,7 @@ import {
   VisuallyHidden,
   WholeNumberInput,
 } from "@repo/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { HouseholdRetirementView } from "~/features/household/components/HouseholdRetirementView/HouseholdRetirementView";
@@ -82,7 +83,6 @@ import { londonDate } from "~/features/snapshot/snapshotModel";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { wholePoundsText } from "~/utils/roundEstimate";
-import { RetirementPotChart } from "../RetirementPotChart/RetirementPotChart";
 import { SelfEmployedPensions } from "../SelfEmployedPensions/SelfEmployedPensions";
 import { UnusedPensionSavings } from "../UnusedPensionSavings/UnusedPensionSavings";
 import { WorkplaceSalaryNotSet } from "../WorkplaceSalaryNotSet/WorkplaceSalaryNotSet";
@@ -91,6 +91,7 @@ import {
   budgetLineItem,
   budgetLineName,
   budgetLinesList,
+  chartPlaceholder,
   checkboxRow,
   controlsCard,
   fieldGrid,
@@ -112,6 +113,17 @@ import {
   targetChoice,
   yearSchedule,
 } from "./RetirementPlanner.styles";
+
+/* The chart library loads after the page, inside the page's weight budget (W1 G11). If its file
+   can't be fetched, the page goes without the chart. */
+const RetirementPotChart = lazy(async () => {
+  try {
+    const module = await import("../RetirementPotChart/RetirementPotChart");
+    return { default: module.RetirementPotChart };
+  } catch {
+    return { default: () => null };
+  }
+});
 
 export interface RetirementPlannerProps {
   /** The saved data for the shared engine builder (no what-if overrides). */
@@ -1059,10 +1071,14 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
 
                     {/* Drawn from three years to retirement: fewer points make no useful chart. */}
                     {scenarioResult && view.showChart && (
-                      <RetirementPotChart
-                        points={scenarioResult.accumulation}
-                        growthCase={selectedCase}
-                      />
+                      <Suspense
+                        fallback={<Skeleton className={chartPlaceholder()} shape="block" />}
+                      >
+                        <RetirementPotChart
+                          points={scenarioResult.accumulation}
+                          growthCase={selectedCase}
+                        />
+                      </Suspense>
                     )}
 
                     {page.countedLine && (

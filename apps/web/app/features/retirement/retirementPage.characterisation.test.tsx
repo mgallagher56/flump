@@ -1,7 +1,7 @@
 import { budgetEntryFromRow } from "@flump/finance-engine";
 import type { RetirementSavedPlanInput } from "@flump/finance-engine";
 import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { RetirementPlanner } from "./components/RetirementPlanner/RetirementPlanner";
@@ -307,7 +307,7 @@ const tryClick = (name: RegExp) => {
   }
 };
 
-function renderFixture(key: FixtureName, props: Partial<RetirementPlannerProps> = {}) {
+async function renderFixture(key: FixtureName, props: Partial<RetirementPlannerProps> = {}) {
   const fixture = FIXTURES[key];
   const planArgs = retirementArgsFromLoader(fixture.data, fixture.now);
   const result = render(
@@ -328,6 +328,10 @@ function renderFixture(key: FixtureName, props: Partial<RetirementPlannerProps> 
     fireEvent.click(details);
   }
   tryClick(/^Show estimate: change your plan$/);
+  // The chart loads when it is first shown (PRODUCTION-PLAN W1): the page is read with it drawn.
+  await act(async () => {
+    await import("./components/RetirementPotChart/RetirementPotChart");
+  });
   tryClick(/^About Estimated yearly income/);
   tryClick(/Assumptions, pots and year by year/);
   tryClick(/^Show all \d+ years$/);
@@ -382,15 +386,15 @@ describe("the Retirement plan page as web shows it before the engine move", () =
   });
 
   for (const key of FIXTURE_NAMES) {
-    it(`${key}: every line of the page`, () => {
-      renderFixture(key);
+    it(`${key}: every line of the page`, async () => {
+      await renderFixture(key);
       // The whole document: the hero's explain sentence opens in a popover outside the page.
       pin(`${key}.page`, pageLines(document.body));
     });
   }
 
-  it("owner: the what-if after each input moves", () => {
-    renderFixture("owner");
+  it("owner: the what-if after each input moves", async () => {
+    await renderFixture("owner");
     const lines: Record<string, Array<string>> = {};
     fireEvent.change(screen.getByRole("slider", { name: "Retirement age" }), {
       target: { value: "66" },
@@ -417,10 +421,10 @@ describe("the Retirement plan page as web shows it before the engine move", () =
     pin("owner.whatIf", lines);
   });
 
-  it("renterRefused and salaryNotSet: the extra monthly contribution moves the result", () => {
+  it("renterRefused and salaryNotSet: the extra monthly contribution moves the result", async () => {
     const lines: Record<string, Array<string>> = {};
     for (const key of ["renterRefused", "salaryNotSet"] as const) {
-      const { unmount } = renderFixture(key);
+      const { unmount } = await renderFixture(key);
       fireEvent.change(screen.getByRole("slider", { name: "Extra monthly contribution" }), {
         target: { value: "350" },
       });
@@ -431,8 +435,8 @@ describe("the Retirement plan page as web shows it before the engine move", () =
     pin("extra.whatIf", lines);
   });
 
-  it("pensionOnly: a change that rounds to £0 is hidden, and a lump sum shows its figure", () => {
-    renderFixture("pensionOnly");
+  it("pensionOnly: a change that rounds to £0 is hidden, and a lump sum shows its figure", async () => {
+    await renderFixture("pensionOnly");
     const lines: Record<string, Array<string>> = {};
     fireEvent.change(screen.getByRole("slider", { name: "How long should your money last?" }), {
       target: { value: "81" },
@@ -448,9 +452,9 @@ describe("the Retirement plan page as web shows it before the engine move", () =
     pin("pensionOnly.whatIf", lines);
   });
 
-  it("owner: what Save sends, and each of the four checks", () => {
+  it("owner: what Save sends, and each of the four checks", async () => {
     const onSavePlan = vi.fn();
-    renderFixture("owner", { etag: '"2026-11-16T10:00:00.000Z"', onSavePlan });
+    await renderFixture("owner", { etag: '"2026-11-16T10:00:00.000Z"', onSavePlan });
     const alerts: Array<string | null> = [];
     save();
     fireEvent.click(screen.getByLabelText("Stocks ISA"));
@@ -486,9 +490,9 @@ describe("the Retirement plan page as web shows it before the engine move", () =
     });
   });
 
-  it("the save message: success only while the form is unchanged and no error shows", () => {
+  it("the save message: success only while the form is unchanged and no error shows", async () => {
     const shown: Array<Array<string>> = [];
-    const { unmount } = renderFixture("owner", { saveSuccess: "Retirement plan saved." });
+    const { unmount } = await renderFixture("owner", { saveSuccess: "Retirement plan saved." });
     shown.push(statusOf());
     fireEvent.change(
       screen.getByRole("textbox", { name: "How long should your money last? Until age" }),
@@ -498,7 +502,7 @@ describe("the Retirement plan page as web shows it before the engine move", () =
     );
     shown.push(statusOf());
     unmount();
-    const second = renderFixture("owner", {
+    const second = await renderFixture("owner", {
       saveSuccess: "Retirement plan saved.",
       saveError: "Could not save.",
     });

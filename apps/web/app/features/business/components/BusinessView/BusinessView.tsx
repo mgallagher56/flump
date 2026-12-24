@@ -44,11 +44,16 @@ import type { FC } from "react";
 import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
 import type { SaveState } from "~/hooks/useIntentSave";
 import type { BusinessSave } from "../../business";
-import { BusinessCostDialog } from "../BusinessCostDialog/BusinessCostDialog";
 import { BusinessNameDialog } from "../BusinessNameDialog/BusinessNameDialog";
 import { BusinessPayments } from "../BusinessPayments/BusinessPayments";
 import { BusinessRepayDialog } from "../BusinessRepayDialog/BusinessRepayDialog";
 import { rowButton, rowLine } from "./BusinessView.styles";
+
+/** Loaded on first open: its fields stay out of the page's first load. */
+const BusinessCostDialog = lazy(async () => {
+  const dialog = await import("../BusinessCostDialog/BusinessCostDialog");
+  return { default: dialog.BusinessCostDialog };
+});
 
 /** Loaded on first open: its receipt part stays out of the page's first load. */
 const BusinessPaymentDialog = lazy(async () => {
@@ -363,22 +368,26 @@ export const BusinessView: FC<BusinessViewProps> = ({
           })
         }
       />
-      <BusinessCostDialog
-        cost={costForm?.kind === "cost" ? costForm.cost : "new"}
-        currency={currency}
-        formKey={costForm?.form ?? ""}
-        open={open?.kind === "cost" || open?.kind === "new-cost"}
-        state={stateIn}
-        onCancel={close}
-        onDelete={() => latestCost && setOpen({ kind: "delete-cost", cost: latestCost })}
-        onSave={(payload) => {
-          if (open?.kind === "cost") {
-            send({ intent: "update-cost", id: open.cost.id, payload, version: open.version });
-          } else if (open?.kind === "new-cost") {
-            send({ intent: "add-cost", id: addKeys["add-cost"], payload });
-          }
-        }}
-      />
+      {costForm ? (
+        <Suspense fallback={null}>
+          <BusinessCostDialog
+            cost={costForm.kind === "cost" ? costForm.cost : "new"}
+            currency={currency}
+            formKey={costForm.form}
+            open={open?.kind === "cost" || open?.kind === "new-cost"}
+            state={stateIn}
+            onCancel={close}
+            onDelete={() => latestCost && setOpen({ kind: "delete-cost", cost: latestCost })}
+            onSave={(payload) => {
+              if (open?.kind === "cost") {
+                send({ intent: "update-cost", id: open.cost.id, payload, version: open.version });
+              } else if (open?.kind === "new-cost") {
+                send({ intent: "add-cost", id: addKeys["add-cost"], payload });
+              }
+            }}
+          />
+        </Suspense>
+      ) : null}
       <ConfirmDialog
         confirmLabel={BUSINESS_CONFIRM.delete}
         description={BUSINESS_CONFIRM.deleteDescription}
