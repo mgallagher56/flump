@@ -149,8 +149,8 @@ describe("what an agent may propose for a budget line", () => {
     expect(CreateBudgetEntryChangeRequest.parse(line)).toEqual({ ...line, name: "Rent" });
     expect(takes(CreateBudgetEntryChangeRequest, { ...line, name: "   " })).toBe(false);
     expect(takes(CreateBudgetEntryChangeRequest, { category: "Housing", amount: 900 })).toBe(false);
-    expect(takes(CreateBudgetEntryChangeRequest, { ...line, name: "n".repeat(120) })).toBe(true);
-    expect(takes(CreateBudgetEntryChangeRequest, { ...line, name: "n".repeat(121) })).toBe(false);
+    expect(takes(CreateBudgetEntryChangeRequest, { ...line, name: "n".repeat(64) })).toBe(true);
+    expect(takes(CreateBudgetEntryChangeRequest, { ...line, name: "n".repeat(65) })).toBe(false);
   });
 
   it("links to take-home pay or housing, never to an account", () => {
