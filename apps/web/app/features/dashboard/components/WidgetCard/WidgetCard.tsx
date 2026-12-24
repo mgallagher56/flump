@@ -1,5 +1,5 @@
 import { HOME_CARD_NOT_SET } from "@flump/copy/homeCards";
-import { HOME_LINE_BADGE } from "@flump/copy/homeLines";
+import { HOME_LINE_BADGE, withLineNotes } from "@flump/copy/homeLines";
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine";
 import type { IconComponent } from "@flump/icons/web";
 import { FigureWorking, Icon, IconTile, StatusBadge, usePointerLight } from "@repo/ui";
@@ -55,15 +55,6 @@ export interface WidgetCardProps {
   workingId?: FigureWorkingId;
 }
 
-const withGraphNotes = (
-  working: FigureWorkingModel,
-  notes: ReadonlyArray<string>,
-): FigureWorkingModel => ({
-  ...working,
-  notes: [...(working.notes ?? []), ...notes],
-  ...(working.layoutNotes ? { layoutNotes: [...working.layoutNotes, ...notes] } : null),
-});
-
 /**
  * One dashboard section card (E16 P1.8): icon tile, one figure, one line of text, a small graph
  * where Flump has the months to draw, and one link, in its section's colour.
@@ -115,7 +106,7 @@ export const WidgetCard: FC<WidgetCardProps> = ({
             <span className={widgetWorkingWrap()}>
               <FigureWorking
                 id={workingId ?? `${cardId}-working`}
-                working={graph ? withGraphNotes(working, graph.notes) : working}
+                working={graph ? withLineNotes(working, graph.notes) : working}
               />
             </span>
           ) : null}

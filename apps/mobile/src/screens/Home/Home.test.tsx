@@ -6,7 +6,8 @@ import {
 } from "@flump/finance-engine/imports-fixtures";
 import { light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo, Dimensions, Linking, StyleSheet } from "react-native";
+import { AccessibilityInfo, AppState, Dimensions, Linking, StyleSheet } from "react-native";
+import type { AppStateStatus } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { useAccountWrites } from "../../data/accountWrites";
@@ -28,6 +29,7 @@ import { gridLines } from "../../testing/pageGrid";
 import { refreshControl } from "../../testing/refresh";
 import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
 import { textStyle, viewStyle } from "../../testing/styles";
+import { HideAmountsChoiceContext } from "../../theme/hideAmounts";
 import { Home } from "./Home";
 
 /** Today 2026-11 (NOW): two accounts recorded in September, October and November. */
@@ -1241,6 +1243,118 @@ describe("Home's section cards", () => {
     expect(gridLines("home-sections").map((line) => line.length)).toEqual([2, 2]);
     await layOut(390);
     expect(gridLines("home-sections")).toEqual([]);
+  });
+
+  it("draws a graph on a card with months or an estimate, and says what the estimate assumes", async () => {
+    const seeds = [
+      {
+        ...RENTER[1],
+        nov: 3200,
+        interestRate: 0,
+        monthlyContribution: 150,
+      },
+      { name: "Old pot", type: "Pension", balance: 9000 },
+    ] as const;
+    await home(fakeApi(chosen(household(seeds), ["savings", "pension"])));
+    const savings = await screen.findByTestId("home-card-savings");
+    // 3,200 and 12 payments of 150.
+    expect(within(savings).getByTestId("home-card-savings-line")).toHaveTextContent(
+      "£5,000 in Nov 2027",
+    );
+    expect(within(savings).getByText("Estimate")).toBeOnTheScreen();
+    expect(within(savings).getByTestId("home-card-savings-graph").props.accessibilityLabel).toBe(
+      "Savings and investments from £3,050 in October 2026 to £3,200 now. Estimate: £5,000 in November 2027.",
+    );
+    expect(screen.getByTestId("home-projection-notice")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId("home-card-savings-working-trigger"));
+    expect(screen.getByTestId("home-card-savings-working-body")).toHaveTextContent(
+      /keep saving £150 a month/,
+    );
+    // Nothing recorded or paid in: no graph, and how to get one.
+    expect(screen.queryByTestId("home-card-pension-graph")).toBeNull();
+    expect(screen.getByTestId("home-card-pension-line")).toHaveTextContent(
+      "Add what is paid in each month to see an estimate.",
+    );
+  });
+
+  it("reads pay, debts, closed accounts and the check-in into the graphs", async () => {
+    const seeds = [
+      { name: "Pot", type: "Pension", balance: 10_000, sep: 9600, oct: 9800, nov: 10_000 },
+      { name: "Old pot", type: "Pension", balance: 0, sep: 500, closedOn: "2026-10-31" },
+      {
+        name: "Card",
+        type: "Credit Card",
+        balance: -1200,
+        interestRate: 0,
+        monthlyContribution: 50,
+      },
+    ] as const;
+    const h = household(seeds, { latestCompletedMonth: MONTH, latestStartedMonth: MONTH });
+    const pay = {
+      annualSalary: 30_000,
+      employmentType: "employed",
+      pensionPercent: 5,
+      pensionEmployerPercent: 3,
+    };
+    await home(fakeApi(chosen(h, ["debt", "pension"], {}, pay)));
+    // 8% of 30,000 is 200 a month: 10,000 and 2,400. September counts the pot closed since.
+    expect((await screen.findByTestId("home-card-pension-graph")).props.accessibilityLabel).toBe(
+      "Pension pots from £10,100 in September 2026 to £10,000 now. Estimate: £12,400 in November 2027.",
+    );
+    // 1,200 less 12 payments of 50.
+    expect(screen.getByTestId("home-card-debt-line")).toHaveTextContent("£600 left in Nov 2027");
+    const dot = screen.getByTestId("home-card-pension-graph-now", HIDDEN).props;
+    expect(dot.fill).toEqual(dot.stroke);
+  });
+
+  it("moves the graphs on when the month turns over with Home open", async () => {
+    const seeds = [{ ...RENTER[1], nov: 3200, interestRate: 0, monthlyContribution: 150 }];
+    const fronted: Array<(state: AppStateStatus) => void> = [];
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_event, listener) => {
+      fronted.push(listener);
+      return { remove: () => undefined };
+    });
+    let now = new Date("2026-11-30T12:00:00Z");
+    await home(fakeApi(chosen(household(seeds), ["savings"])), () => now);
+    expect(await screen.findByTestId("home-card-savings-line")).toHaveTextContent(/Nov 2027/);
+    now = new Date("2026-12-01T12:00:00Z");
+    await act(async () => {
+      for (const tell of fronted) {
+        tell("active");
+      }
+    });
+    expect(screen.getByTestId("home-card-savings-line")).toHaveTextContent(/Dec 2027/);
+  });
+
+  it("with amounts hidden: no graph and no estimate", async () => {
+    const seeds = [{ ...RENTER[1], nov: 3200, monthlyContribution: 150 }];
+    const { ui } = withApi(
+      <HideAmountsChoiceContext.Provider value={{ on: true, setOn: jest.fn() }}>
+        <Home
+          onSignOut={jest.fn()}
+          onOpenCheckIn={jest.fn()}
+          onOpenHistory={jest.fn()}
+          onOpenAccounts={jest.fn()}
+          onAddAccount={jest.fn()}
+          onAddEstimate={jest.fn()}
+          onAddBudget={jest.fn()}
+          onOpenCard={jest.fn()}
+          onOpenSetupStep={jest.fn()}
+          onFinishSetup={jest.fn()}
+          onOpenImports={jest.fn()}
+          onOpenConnectAi={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          now={NOW}
+        />
+      </HideAmountsChoiceContext.Provider>,
+      fakeApi(chosen(household(seeds), ["savings"])).client,
+    );
+    await render(ui);
+    const card = await screen.findByTestId("home-card-savings");
+    expect(within(card).queryByTestId("home-card-savings-graph")).toBeNull();
+    expect(within(card).queryByText("Estimate")).toBeNull();
+    expect(within(card).queryByText(/£\d/)).toBeNull();
+    expect(screen.queryByTestId("home-projection-notice")).toBeNull();
   });
 
   it("provisional rates: the notice above the hero", async () => {

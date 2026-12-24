@@ -1,4 +1,4 @@
-import type { HomeCardLine, HomeCardLineKey } from "@flump/finance-engine";
+import type { FigureWorking, HomeCardLine, HomeCardLineKey } from "@flump/finance-engine";
 import { formatCompactCurrency, formatCurrency, formatMonthYear } from "@flump/format";
 
 export const FITTED_SCALE = "The scale does not start at zero.";
@@ -124,3 +124,13 @@ export const HOME_LINE_PROMPTS = {
 } as const;
 
 export const HOME_LINE_BADGE = "Estimate";
+
+/** A card's working with what its graph's estimate assumes added at the end. */
+export const withLineNotes = (
+  working: FigureWorking,
+  notes: ReadonlyArray<string>,
+): FigureWorking => ({
+  ...working,
+  notes: [...(working.notes ?? []), ...notes],
+  ...(working.layoutNotes ? { layoutNotes: [...working.layoutNotes, ...notes] } : null),
+});

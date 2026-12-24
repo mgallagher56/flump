@@ -101,7 +101,9 @@ const StripProfile = UserProfileResponse.pick({
   taxRegion: true,
   studentLoanPlans: true,
   pensionPercent: true,
+  pensionEmployerPercent: true,
   isSalarySacrifice: true,
+  isSalarySacrificeEmployerNi: true,
   monthlyTakeHome: true,
   housingStatus: true,
   monthlyHousingCost: true,
@@ -120,7 +122,7 @@ export function parseStripProfile(profile: unknown): StripProfile | null {
 }
 
 /**
- * The facts the Budget tab's figures are worked out from: the strip's ten, the person's own
+ * The facts the Budget tab's figures are worked out from: the strip's, the person's own
  * categories, what Breathing room counts and whether entries can be shared, each optional, other fields ignored. From the same cached
  * profile answer, so there is still one request.
  */

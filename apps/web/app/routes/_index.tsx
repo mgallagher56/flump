@@ -1,4 +1,3 @@
-import { usesUkRules } from "@flump/api-contract";
 import {
   accountCategory,
   budgetRefusalNotice,
@@ -9,11 +8,10 @@ import {
   profileFactsFromProfile,
   recordedTotalsForTaxYear,
   selectCheckInPartDone,
-  selectHomeCardLines,
+  selectHomeCardLinesFromRows,
   selectNetWorthTrend,
   selectTakeHome,
   withClosedAccounts,
-  workplacePensionMonthly,
 } from "@flump/finance-engine";
 import type {
   TaxRecord as EngineTaxRecord,
@@ -216,16 +214,15 @@ export const loader = async (args: LoaderFunctionArgs) => {
 
   const profile: Partial<UserProfileData> | null | undefined = userProfile;
   const cardLines = homeCardLineViews(
-    selectHomeCardLines({
-      accounts: withClosedAccounts({ accounts, closedAccounts }),
+    selectHomeCardLinesFromRows({
+      accounts,
+      closedAccounts,
       details,
+      profile,
       currentMonth,
-      checkedIn: latestCheckInMonth === currentMonth,
+      latestCheckInMonth,
       debts: picture.debtSummary?.debtFreeDate ? picture.debtSummary.debts : [],
       asOf: new Date(),
-      workplacePensionMonthly: usesUkRules(profile?.country)
-        ? workplacePensionMonthly(profile, new Date())
-        : 0,
     }),
   );
 

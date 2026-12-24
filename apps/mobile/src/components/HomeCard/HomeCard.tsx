@@ -37,6 +37,7 @@ export interface HomeCardProps {
   working?: FigureWorking | null;
   estimate?: { label: string; sentence: string };
   line: string;
+  lineBadge?: string;
   link: { label: string; onPress: () => void };
   children?: ReactNode;
   testID: string;
@@ -51,6 +52,7 @@ export function HomeCard({
   working = null,
   estimate,
   line,
+  lineBadge,
   link,
   children,
   testID,
@@ -152,9 +154,18 @@ export function HomeCard({
               {explained.panel}
             </View>
           ) : null}
-          <Text textStyle="body.sm" color="muted" testID={`${testID}-line`}>
-            {line}
-          </Text>
+          <View style={styles.line}>
+            {lineBadge ? <StatusBadge label={lineBadge} /> : null}
+            <Text
+              textStyle="body.sm"
+              color={lineBadge ? "secondary" : "muted"}
+              tabular={lineBadge !== undefined}
+              style={styles.lineText}
+              testID={`${testID}-line`}
+            >
+              {line}
+            </Text>
+          </View>
         </View>
         {children ? <View style={styles.graph}>{children}</View> : null}
         <Button

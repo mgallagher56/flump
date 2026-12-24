@@ -877,6 +877,7 @@ Screen: `Home`.
 
 One notice (an AI app waiting for approval, with none an import waiting for review, or with neither the monthly check-in row when one is due), the rates notice when one is due and the setup checklist, then the net worth hero with its change and trend bars, a link to net worth history, a link to Your accounts and a pencil that changes what counts in net worth in place.
 The same section cards as the website follow (Budget, Cards and loans, Savings, Pension, Mortgage and Self Assessment), shown, hidden and reordered in "Choose what shows here", with the choice shared with the website.
+Cards and loans, Mortgage, Savings and Pension draw the website's small graph, with its estimate. With Hide amounts on, there is no graph and none of its estimate.
 The Log work row (opening Work log and invoicing at its add sheet) comes last, for anyone self-employed or with Self Assessment on.
 A new account goes to onboarding first.
 

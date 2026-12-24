@@ -3942,6 +3942,11 @@ figures:
           path: apps/web/app/features/dashboard/components/HomeLineGraph/HomeLineGraph.tsx,
           note: "worked out on each visit and not stored; the debt estimate uses the debt-free date's minimum payments",
         }
+      - {
+          surface: mobile-home,
+          path: apps/mobile/src/features/home/useHomeCardLines.ts,
+          note: "the same graph on the phone; none with Hide amounts on",
+        }
     links: []
     verdict: holds
 

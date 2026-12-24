@@ -59,12 +59,13 @@ Assign a colour to an entity once (for example by its position in a stable, sort
 
 ### Home card graphs
 
-`HomeLineGraph` draws the Cards and loans, Mortgage, Savings and Pension figures by month (owner, 24 Dec 2026). The points come from `selectHomeCardLines` and the words from `homeLineWords`, so the phone can draw the same.
+`HomeLineGraph` draws the Cards and loans, Mortgage, Savings and Pension figures by month (owner, 24 Dec 2026). The points come from `selectHomeCardLinesFromRows` and the words from `homeLineWords`, on the website and the phone alike.
 
 - **Line.** Up to 12 recorded months, solid, then an estimate for the next 12, dotted, in the card's area colour. The dot is now, and is open until this month's check-in is done. With no history the estimate stands alone.
 - **Scale.** Cards and loans starts at £0. The others span at least 25% of their largest amount, so a rise of pennies is a level line.
 - **Ends.** The first and last amounts, shortened ("£140k", "£1.2m"), sit above their months. "Now" shows only where it fits, and the first month drops out on the narrowest cards.
 - **Place.** Beside the text and the link on a wide card, two fifths of its width or more. On a narrow card, between the text and the link. Cards side by side share their rows, so their graphs sit level and match in height.
+- **Phone app.** Always between the text and the link, and taller on a wider card. With Hide amounts on, no graph.
 - **Exempt from rule C1.** It has no `ChartFigure` title or data table: the card's figure and estimate are its caption, `role="img"` carries the same in words, and the info button states what the estimate assumes. The full charts are on each area's page.
 
 ### Balance lines on Savings, Pension, Cards and loans, and Mortgage

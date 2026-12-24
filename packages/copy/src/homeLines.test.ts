@@ -1,6 +1,6 @@
 import type { HomeCardLine } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
-import { homeLineWords } from "./homeLines.js";
+import { homeLineWords, withLineNotes } from "./homeLines.js";
 
 const point = (month: string, value: number) => ({ month, value, x: 0, y: 0 });
 
@@ -110,5 +110,22 @@ describe("the words for a Home card's graph", () => {
     [2, "Your interest-only mortgages stay at today's balance."],
   ])("%i interest-only", (interestOnly, sentence) => {
     expect(homeLineWords("mortgage", { ...LINE, interestOnly }).notes[3]).toBe(sentence);
+  });
+});
+
+describe("withLineNotes", () => {
+  const working = {
+    kind: "sum",
+    figureLabel: "savings",
+    parts: [],
+    total: 1,
+    resultLabel: "savings",
+  } as const;
+
+  it("adds the graph's notes after the working's own", () => {
+    expect(withLineNotes({ ...working, parts: [] }, ["Two."]).notes).toEqual(["Two."]);
+    expect(
+      withLineNotes({ ...working, parts: [], notes: ["One."], layoutNotes: ["1."] }, ["Two."]),
+    ).toMatchObject({ notes: ["One.", "Two."], layoutNotes: ["1.", "Two."] });
   });
 });
