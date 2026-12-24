@@ -109,7 +109,7 @@ describe("the list and the signs", () => {
         { kind: "invoice", count: 10 },
         { kind: "work_log", count: 1 },
       ]),
-    ).toBe("10 draft invoices and 1 work log entry");
+    ).toBe("10 invoices and 1 work log entry");
     expect(changeKindsLine([{ kind: "not_a_kind", count: 2 }])).toBe("2 records");
     expect(changeKindsLine([])).toBeNull();
     expect(changeKindsLine(undefined)).toBeNull();

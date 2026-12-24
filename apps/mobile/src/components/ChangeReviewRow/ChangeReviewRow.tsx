@@ -49,7 +49,8 @@ const ACTION_TONE: Record<ChangeAction, StatusBadgeTone> = {
 
 /**
  * One staged change of a change set, as a row of web's review: a tick box named by the action and
- * the title ("Delete: Gym"), the notes that apply to it (a possible duplicate, the business
+ * the title ("Delete: Gym"), the notes that apply to it (a possible duplicate, an invoice's
+ * own number, an invoice to issue or mark as paid, the business
  * details warning, what looks like bank details, what it needs or what needs it), its date and
  * amount, whatever else it holds, and what will happen to it. An edit says what each value was. A
  * change that cannot be saved (a conflict or a blocked one) is off, with the plain reason as its

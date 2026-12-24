@@ -74,15 +74,16 @@ const isImportConflict = (error: unknown) =>
  */
 const commitButton = () => document.getElementById("import-commit");
 
+type Warning = keyof CommitConfirmations;
+
 /**
  * The review, commit and undo flow for a change set (adds, edits and deletes prepared by an AI
  * connection). Nothing is written until the user confirms. The ticked changes that need a warning
  * go through each one in turn: the business details, the invoices to issue or mark as paid, then
- * the deletes. The commit sends a warning's flag only once that warning was confirmed. A commit refused because a record changed writes nothing: the
- * page checks the changes again and marks the ones that changed.
+ * the deletes. The commit sends a warning's flag only once that warning was confirmed. A commit
+ * refused because a record changed writes nothing: the page checks the changes again and marks the
+ * ones that changed.
  */
-type Warning = keyof CommitConfirmations;
-
 export const ChangeSetReview: FC<ChangeSetReviewProps> = ({
   batch: loadedBatch,
   initialPreview,

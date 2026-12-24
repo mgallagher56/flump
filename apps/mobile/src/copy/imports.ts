@@ -11,7 +11,7 @@ import { PAY_FREQUENCY_OPTIONS } from "@flump/copy/pay";
  * Facts and estimates, never advice: what a save will do, never whether to save.
  */
 import { TYPE_LABEL } from "@flump/copy/accounts";
-import { KIND_NOUN, REVIEW_TABLE, reviewAmount } from "@flump/copy/importReview";
+import { deletedNoun, REVIEW_TABLE, reviewAmount } from "@flump/copy/importReview";
 import {
   categoryShortLabel,
   FREQUENCY_OPTIONS as TAX_FREQUENCY_OPTIONS,
@@ -650,7 +650,7 @@ export const CHANGES_REVERT_ERROR =
   "The changes could not be undone, so your records are as they are now. Try again in a moment.";
 
 export function deleteDialogTitle(n: number, kinds: ReadonlyArray<string>): string {
-  const noun = kinds.length === 1 ? (KIND_NOUN.get(kinds[0] ?? "") ?? RECORD_NOUN) : RECORD_NOUN;
+  const noun = kinds.length === 1 ? deletedNoun(kinds[0] ?? "") : RECORD_NOUN;
   return `Delete ${formatCount(n)} ${n === 1 ? noun.one : noun.other}?`;
 }
 

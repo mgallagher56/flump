@@ -518,6 +518,7 @@ export const changePreview = (changes: Array<ChangeRow>): ImportPreview => ({
 export const CHANGE_PREVIEW = changePreview(CHANGE_ROWS);
 
 export const FIRST_LOAD_PREVIEW = changePreview(FIRST_LOAD_ROWS);
+
 const invoiceStatusRow = (
   ref: string,
   title: string,

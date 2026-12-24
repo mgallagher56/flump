@@ -1,4 +1,4 @@
-import { KIND_NOUN } from "@flump/copy/importReview";
+import { deletedNoun } from "@flump/copy/importReview";
 import { INVOICE_STATUS_LABELS } from "@flump/copy/invoicing";
 import {
   ACCOUNT_SUBTYPE_LABEL,
@@ -580,7 +580,7 @@ export const CHANGES_REVERT_ERROR =
   "The changes could not be undone, so your records are as they are now. Try again in a moment.";
 
 export function deleteDialogTitle(n: number, kinds: ReadonlyArray<string>): string {
-  const noun = kinds.length === 1 ? (KIND_NOUN.get(kinds[0] ?? "") ?? RECORD_NOUN) : RECORD_NOUN;
+  const noun = kinds.length === 1 ? deletedNoun(kinds[0] ?? "") : RECORD_NOUN;
   return `Delete ${formatCount(n)} ${n === 1 ? noun.one : noun.other}?`;
 }
 
