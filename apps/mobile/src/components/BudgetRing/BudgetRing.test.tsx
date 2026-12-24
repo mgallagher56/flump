@@ -63,9 +63,9 @@ describe("BudgetRing", () => {
 
   it("finds the same slice where the ring has grown with the text", async () => {
     const onChoose = jest.fn();
-    await draw({ ...budgetRingStates.total, onChoose }, 1.25);
-    // 1.25 times the size: the bottom left touch (41, 167) is at (51.25, 208.75).
-    await touch(51.25, 208.75);
+    await draw({ ...budgetRingStates.total, onChoose }, 1.4);
+    // It stops at 1.2 times its size: the bottom left touch (41, 167) is at (49.2, 200.4).
+    await touch(49.2, 200.4);
     expect(onChoose).toHaveBeenCalledWith("bills");
   });
 

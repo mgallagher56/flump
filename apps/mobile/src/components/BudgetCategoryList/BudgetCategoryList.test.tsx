@@ -137,6 +137,23 @@ describe("BudgetCategoryList", () => {
       expect(middle()).toBe("Bills, £295, 15% of going out");
     });
 
+    it("keeps an open category in view when Other forms around it", async () => {
+      const { ownCategories } = budgetCategoryListStates;
+      const list = (rows: BudgetCategoryListProps["rows"]) => (
+        <ThemeProvider scheme="light">
+          <BudgetCategoryList {...ownCategories} rows={rows} />
+        </ThemeProvider>
+      );
+      const { rerender } = await draw({
+        ...ownCategories,
+        rows: ownCategories.rows.filter((row) => row.category !== "car"),
+      });
+      await press("pets");
+      expect(middle()).toBe("Pets, £70, 4% of going out");
+      await rerender(list(ownCategories.rows));
+      expect(screen.getByTestId("budget-categories-pets-entries")).toBeOnTheScreen();
+    });
+
     it("shows a touched slice's figures without opening its row, and lets it go when touched again", async () => {
       await draw(budgetCategoryListStates.ownCategories);
       await touch();

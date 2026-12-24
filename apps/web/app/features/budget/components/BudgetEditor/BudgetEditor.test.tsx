@@ -50,7 +50,7 @@ describe("BudgetEditor", () => {
   it("shows Money in first, then categories in the read view's order", () => {
     setup();
     const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    // Spending ranked by amount (housing £1,200, expenses £40), empty ones at the foot in order.
+    // Housing and expenses have amounts; the empty ones are at the foot in order.
     expect(headings).toEqual(["Money in", "Housing", "Expenses", "Bills", "Savings", "Pets"]);
     expect(screen.getByTestId("budget-editor-name-b-2")).toBeDefined();
     // Income rows have no essential switch.

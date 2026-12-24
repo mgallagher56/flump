@@ -45,7 +45,7 @@ interface CategoryEntry {
   source?: string;
 }
 
-/** One row of "Where your money goes", from the engine's ranked categories. */
+/** One row of "Where your money goes", from the engine's categories. */
 interface CategoryRow {
   category: string;
   /** The monthly total. Not shown when `notSet`, nor with no entries. */
@@ -131,24 +131,27 @@ export function BudgetCategoryList({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const stacked = useLargeText();
   const [open, setOpen] = useState<string | null>(null);
-  const [otherOpen, setOtherOpen] = useState(false);
+  const [otherOpened, setOtherOpened] = useState(false);
   const [pressed, setPressed] = useState<BudgetGroupKey | null>(null);
 
   const { spending, savings } = groupBudgetCategories(rows);
   const slices = budgetRingSlices(spending, goingOut);
   const other = spending.find((group) => group.key === "other" && group.rows.length > 1);
+  const inOther = (category: string | null) =>
+    other?.rows.some((row) => row.category === category) ?? false;
+  const otherOpen = other !== undefined && (otherOpened || inOther(open));
   const openKey = open && open !== savings?.category ? budgetGroupKey(open) : null;
   const chosen = pressed ?? openKey ?? (otherOpen ? "other" : null);
 
   const toggleRow = (category: string) => {
     setPressed(null);
-    setOtherOpen(other?.rows.some((row) => row.category === category) ?? false);
+    setOtherOpened(inOther(category));
     setOpen((was) => (was === category ? null : category));
   };
   const toggleOther = () => {
     setPressed(null);
     setOpen(null);
-    setOtherOpen((was) => !was);
+    setOtherOpened(!otherOpen);
   };
   const nameFor = (key: BudgetGroupKey): string => {
     const only = spending.find((group) => group.key === key)?.rows;
@@ -221,11 +224,11 @@ export function BudgetCategoryList({
     const key = budgetGroupKey(row.category);
     const link = linkFor?.(row.category);
     const isOpen = !link && open === row.category;
-    const inOther = other?.rows.includes(row) ?? false;
+    const nested = inOther(row.category);
     return (
       <View
         key={row.category}
-        style={[row === rows[0] ? null : styles.divided, inOther ? styles.inOther : null]}
+        style={[row === rows[0] && !nested ? null : styles.divided, nested ? styles.inOther : null]}
       >
         {renderHead({
           id: row.category,
@@ -236,7 +239,7 @@ export function BudgetCategoryList({
           figures: row,
           share: saved || row.notSet ? null : (goingOutShare(row.total, goingOut)?.label ?? null),
           isOpen,
-          marked: isOpen || (!saved && !inOther && pressed === key),
+          marked: isOpen || (!saved && !nested && pressed === key),
           onPress: link ?? (() => toggleRow(row.category)),
           isLink: Boolean(link),
         })}

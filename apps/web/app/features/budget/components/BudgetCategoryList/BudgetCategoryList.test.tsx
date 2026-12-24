@@ -300,6 +300,13 @@ describe("<BudgetCategoryList />", () => {
       expect(onToggleCategory).not.toHaveBeenCalled();
     });
 
+    it("lets a pressed slice go when a category is opened from outside the list", () => {
+      const { rerender } = customRender(<BudgetCategoryList {...ringProps} />);
+      press("budget-ring-hit-housing");
+      rerender(<BudgetCategoryList {...ringProps} openCategory="expenses" />);
+      expect(middle()).toBe("Expenses£40026% of going out");
+    });
+
     it("shows the open category in the middle", () => {
       customRender(<BudgetCategoryList {...ringProps} openCategory="expenses" />);
       // 400 / 1,560 = 25.6%.

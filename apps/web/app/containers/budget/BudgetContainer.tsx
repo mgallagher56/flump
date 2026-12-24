@@ -626,7 +626,12 @@ const BudgetContainer: FC = () => {
         .toLowerCase()
         .replaceAll(/[^a-z0-9]+/g, "-")
         .replaceAll(/^-|-$/g, "") || "category";
-    requestAnimationFrame(() => document.getElementById(`budget-category-${slug}`)?.focus());
+    requestAnimationFrame(() =>
+      (
+        document.getElementById(`budget-category-${slug}`) ??
+        document.getElementById("budget-group-other")
+      )?.focus(),
+    );
   };
 
   const keepOwnFigure = (offer: BudgetAccountLinkOffer) => {

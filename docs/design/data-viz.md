@@ -34,7 +34,7 @@ Since Midnight and Mint (owner, 24 Nov 2026) `chart.primary` and `series1` are t
 
 Assign a colour to an entity once (for example by its position in a stable, sorted list of accounts), and reuse it across the page, the legend and tooltips. Do not recolour on filter, hover or sort. `series1..8` are ordered so adjacent pairs stay distinguishable under colour-vision deficiency; non-adjacent warm pairs (3 and 7) can look alike, which is why markers, dashes and labels are required.
 
-`chart.other` is "everything else in a split" (Budget's Other slice, the share of a home that is yours). It is never an account or a category of its own.
+`chart.other` is "everything else in a split" (Budget's Other slice, the share of a home that is yours). A lone category of the person's own takes that slice under its own name.
 
 ## Axes and numbers
 

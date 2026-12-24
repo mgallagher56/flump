@@ -43,8 +43,8 @@ export interface EditorSection {
 }
 
 /**
- * Web's editor order (`BudgetEditor` `sectionOrder`): money in first, then spending ranked by the
- * engine, empty categories at the foot so they can be filled in.
+ * Web's editor order (`BudgetEditor` `sectionOrder`): money in first, then spending in the
+ * engine's order, empty categories at the foot so they can be filled in.
  */
 export function editorSections(
   rows: ReadonlyArray<BudgetPageRow>,
@@ -69,7 +69,7 @@ export function editorSections(
 /**
  * The categories an entry may sit in, income included, in the page's fixed order (the engine's
  * `budgetPageCategories`: the standard ones, then custom ones), so the add and edit forms list
- * them alike and the list never moves as amounts change (the editor ranks by amount).
+ * them alike and the list never moves as amounts change (the editor puts empty ones last).
  */
 export function categoryChoices(
   rows: ReadonlyArray<BudgetPageRow>,

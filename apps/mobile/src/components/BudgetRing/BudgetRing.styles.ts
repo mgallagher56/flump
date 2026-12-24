@@ -8,6 +8,7 @@ export const RING_THICKNESS = 20;
 export const CHOSEN_THICKNESS = 29;
 export const RING_GAP = 3;
 export const RING_RADIUS = (RING_SIZE - CHOSEN_THICKNESS) / 2;
+export const MAX_GROWTH = 1.2;
 const TOUCH_THICKNESS = 48;
 
 export const BUDGET_SLICE_TONE = {
