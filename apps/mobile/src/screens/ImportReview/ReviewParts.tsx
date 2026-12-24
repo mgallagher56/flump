@@ -1,15 +1,33 @@
-import type { ImportStatus } from "@flump/finance-engine/imports";
-import { useEffect } from "react";
-import { useMemo } from "react";
+import { NOTHING_TO_REVIEW } from "@flump/copy/importReview";
+import type { ImportBatch } from "@flump/finance-engine/imports";
+import { useEffect, useMemo } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
+import { DiscardImport } from "../../components/DiscardImport/DiscardImport";
+import { EmptyState } from "../../components/EmptyState/EmptyState";
+import { Screen } from "../../components/Screen/Screen";
 import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { Text } from "../../components/Text/Text";
-import { STATUS_LABEL, STATUS_TONE } from "../../copy/imports";
+import { statusLabel, statusTone } from "../../copy/imports";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./ReviewParts.styles";
 
+/** Under the stack header, which pads the top. */
+export const REVIEW_EDGES = ["right", "bottom", "left"] as const;
+
+/** How many list items are drawn before the first scroll. */
+export const INITIAL_ITEMS = 20;
+
+/** `set` with `key` put in or taken out. */
+export const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
+  const next = new Set(set);
+  if (!next.delete(key)) {
+    next.add(key);
+  }
+  return next;
+};
+
 /** The page's title and the import's status, as web's `PageHeader` with its badge. */
-export function ReviewHeading({ title, status }: { title: string; status: ImportStatus }) {
+export function ReviewHeading({ title, batch }: { title: string; batch: ImportBatch }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
@@ -17,13 +35,36 @@ export function ReviewHeading({ title, status }: { title: string; status: Import
       <Text accessibilityRole="header" textStyle="heading.lg" style={styles.title}>
         {title}
       </Text>
-      <StatusBadge label={STATUS_LABEL[status]} tone={STATUS_TONE[status]} testID="import-status" />
+      <StatusBadge label={statusLabel(batch)} tone={statusTone(batch)} testID="import-status" />
     </View>
   );
 }
 
+/** A review none of whose rows can be saved: all there is to do is discard it. */
+export function NothingToReview({
+  title,
+  batch,
+  onDiscard,
+}: {
+  title: string;
+  batch: ImportBatch;
+  onDiscard: () => Promise<void>;
+}) {
+  return (
+    <Screen edges={REVIEW_EDGES} testID="import-review">
+      <ReviewHeading title={title} batch={batch} />
+      <EmptyState
+        title={NOTHING_TO_REVIEW.title}
+        description={NOTHING_TO_REVIEW.body}
+        testID="import-empty"
+      />
+      <DiscardImport onDiscard={onDiscard} />
+    </Screen>
+  );
+}
+
 /**
- * Said aloud when a save or an undo has just finished, as web moves focus to the outcome line.
+ * Said aloud when a save, an undo or a discard has just finished, as web moves focus to the outcome line.
  * Android reads the line's live region; iOS reads this announcement. Never on opening an import
  * that was already saved.
  */

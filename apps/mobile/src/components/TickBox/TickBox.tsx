@@ -19,6 +19,8 @@ export interface TickBoxProps {
   /** Help under the label, also read as the box's hint. */
   hint?: string;
   checked: boolean;
+  /** Stands for several rows of which only some are ticked: a dash, read as mixed. */
+  mixed?: boolean;
   /** Called with the new value when pressed. */
   onChange: (next: boolean) => void;
   /** Saving, or a row that cannot be saved: off, and announced as disabled. */
@@ -37,6 +39,7 @@ export function TickBox({
   accessibilityLabel,
   hint,
   checked,
+  mixed = false,
   onChange,
   disabled = false,
   testID,
@@ -49,7 +52,7 @@ export function TickBox({
       accessibilityRole="checkbox"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={hint}
-      accessibilityState={{ checked, disabled }}
+      accessibilityState={{ checked: mixed ? "mixed" : checked, disabled }}
       disabled={disabled}
       testID={testID}
       android_ripple={{ color: theme.colors["surface.subtle"] }}
@@ -65,11 +68,13 @@ export function TickBox({
         testID={testID ? `${testID}-box` : undefined}
         style={[
           styles.box,
-          checked ? styles.boxChecked : null,
+          checked || mixed ? styles.boxChecked : null,
           disabled ? styles.boxDisabled : null,
         ]}
       >
-        {checked ? (
+        {mixed ? (
+          <View testID={testID ? `${testID}-dash` : undefined} style={styles.dash} />
+        ) : checked ? (
           <View testID={testID ? `${testID}-tick` : undefined} style={styles.tick} />
         ) : null}
       </View>

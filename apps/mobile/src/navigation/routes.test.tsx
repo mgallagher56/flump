@@ -1145,7 +1145,7 @@ describe("the signed-in routes", () => {
   it("flump://imports/<something that is not an import> says it was not found, with one way back", async () => {
     const { api } = await openApp("/imports/nope");
     expect(await screen.findByText("This import was not found")).toBeOnTheScreen();
-    expect(api.calls.some((c) => c.path.startsWith("/imports"))).toBe(false);
+    expect(api.calls.some((c) => c.path.startsWith("/imports/"))).toBe(false);
   });
 
   it("flump://page/imports (the Imports row in More) opens the list of imports", async () => {

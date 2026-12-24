@@ -14,6 +14,7 @@ import {
   TOKEN_FORM,
   TOKENS_UNAVAILABLE,
 } from "@flump/copy/connectAi";
+import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import type { ScrollViewInstance, ViewInstance } from "react-native";
@@ -38,6 +39,7 @@ import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { isFeatureOn, useFeaturesRead } from "../../data/features";
+import { useWaitingImports } from "../../data/imports";
 import { WRITE_STAGE_SCOPE } from "../../data/mcpTokens";
 import type { McpTokenExpiryDays, McpTokenItem } from "../../data/mcpTokens";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
@@ -102,6 +104,7 @@ export function ConnectAi({
   const dataAccess = useAiDataAccess({ online: !offline });
   const connectedApps = useMcpConnections({ online: !offline });
   const flags = useFeaturesRead({ enabled: !offline });
+  const imports = useWaitingImports({ features: flags.features, online: !offline });
   const scroll = useRef<ScrollViewInstance>(null);
   const dataAccessY = useRef(0);
   const tokenBanner = useRef<ViewInstance>(null);
@@ -327,6 +330,37 @@ export function ConnectAi({
       }
       testID="connect-ai"
     >
+      {canStage || imports.waiting > 0 ? (
+        <View style={styles.section} testID="connect-ai-imports">
+          <SectionHeader
+            title={IMPORTS_SECTION.title}
+            description={
+              imports.waiting > 0
+                ? WAITING_IMPORTS.line(imports.waiting)
+                : IMPORTS_SECTION.description
+            }
+            tile={{ name: "inbox", tone: "neutral" }}
+            testID="connect-ai-imports-header"
+          />
+          <Card>
+            <View style={styles.actionRow}>
+              <Button
+                label={
+                  imports.waiting > 0
+                    ? WAITING_IMPORTS.action(imports.waiting)
+                    : IMPORTS_SECTION.action
+                }
+                variant={imports.waiting > 0 ? "primary" : "outline"}
+                size="sm"
+                accessibilityRole="link"
+                testID="settings-imports-link"
+                onPress={onOpenImports}
+              />
+            </View>
+          </Card>
+        </View>
+      ) : null}
+
       <AiDataAccessSection
         access={access}
         status={dataAccess.status}
@@ -453,29 +487,6 @@ export function ConnectAi({
           />
         </Card>
       </View>
-
-      {canStage ? (
-        <View style={styles.section} testID="connect-ai-imports">
-          <SectionHeader
-            title={IMPORTS_SECTION.title}
-            description={IMPORTS_SECTION.description}
-            tile={{ name: "inbox", tone: "neutral" }}
-            testID="connect-ai-imports-header"
-          />
-          <Card>
-            <View style={styles.actionRow}>
-              <Button
-                label={IMPORTS_SECTION.action}
-                variant="outline"
-                size="sm"
-                accessibilityRole="link"
-                testID="settings-imports-link"
-                onPress={onOpenImports}
-              />
-            </View>
-          </Card>
-        </View>
-      ) : null}
 
       <View style={styles.section} testID="offline-context-pack-card">
         <SectionHeader

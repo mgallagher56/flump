@@ -2,7 +2,7 @@ import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 /** The box's side: the radio mark's 24 (`OptionList`), so the two controls line up in a list. */
-const BOX = 24;
+export const BOX = 24;
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -39,6 +39,11 @@ export const createStyles = (theme: Theme) =>
       borderRightWidth: 2.5,
       borderColor: theme.colors["primary.foreground"],
       transform: [{ rotate: "45deg" }],
+    },
+    dash: {
+      width: 12,
+      height: 2.5,
+      backgroundColor: theme.colors["primary.foreground"],
     },
     words: { flex: 1, minWidth: 0, gap: theme.spacing["1"] },
   });

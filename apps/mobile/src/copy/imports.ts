@@ -10,6 +10,8 @@ import { PAY_FREQUENCY_OPTIONS } from "@flump/copy/pay";
  * Facts and estimates, never advice: what a save will do, never whether to save.
  */
 import { TYPE_LABEL } from "@flump/copy/accounts";
+import { KIND_NOUN, REVIEW_TABLE, reviewAmount } from "@flump/copy/importReview";
+import { DISCARD_IMPORT } from "@flump/copy/imports";
 import {
   categoryShortLabel,
   FREQUENCY_OPTIONS as TAX_FREQUENCY_OPTIONS,
@@ -22,12 +24,12 @@ import {
   OWNERSHIP_OPTIONS,
   STUDENT_LOAN_PLAN_OPTIONS,
 } from "@flump/finance-engine/account-form";
-import { formatImportDate } from "@flump/finance-engine/imports";
+import { formatImportDate, formatReviewValue } from "@flump/finance-engine/imports";
 import type {
   ChangeAction,
-  ChangePlan,
+  ChangeField,
   ChangeRow,
-  CommitPlan,
+  ImportBatch,
   ImportStatus,
   PreviewRow,
 } from "@flump/finance-engine/imports";
@@ -48,14 +50,23 @@ const plural = (n: number, one: string, other: string) =>
 const balancesLabel = (n: number) => plural(n, "monthly balance", "monthly balances");
 const accountsLabel = (n: number) => plural(n, "account", "accounts");
 
-export const STATUS_LABEL: Record<ImportStatus, string> = {
+const STATUS_LABEL: Record<ImportStatus, string> = {
   staged: "Ready to review",
   committed: "Saved",
   reverted: "Undone",
   expired: "Expired",
 };
 
-export const STATUS_TONE: Record<ImportStatus, "info" | "positive" | "neutral" | "warning"> = {
+type StatusOf = Pick<ImportBatch, "status" | "discardedAt">;
+
+/** Where an import has got to. A discarded one is stored as expired, and says "Discarded". */
+export const statusLabel = ({ status, discardedAt }: StatusOf) =>
+  discardedAt ? DISCARD_IMPORT.status : STATUS_LABEL[status];
+
+export const statusTone = ({ status, discardedAt }: StatusOf) =>
+  discardedAt ? "neutral" : STATUS_TONE[status];
+
+const STATUS_TONE: Record<ImportStatus, "info" | "positive" | "neutral" | "warning"> = {
   staged: "info",
   committed: "positive",
   reverted: "neutral",
@@ -81,9 +92,6 @@ export const expiryLine = (days: number) =>
     : `This import expires in ${plural(days, "day", "days")}.`;
 
 export const NEW_ACCOUNT_OPTION = "Create a new account";
-
-export const MAPPING_HELP =
-  "Choose where each account in the import goes. New accounts are created when you confirm.";
 
 /** Where an existing value came from, for the replace tick. */
 function sourceLabel(source: string | null | undefined): string {
@@ -118,23 +126,8 @@ export function rowStatusLabel(row: PreviewRow): string {
   return "Replaces";
 }
 
-export function planSentence(plan: CommitPlan): string {
-  const parts = [
-    `${plural(plan.new, "new balance", "new balances")}`,
-    `${formatCount(plan.overwrite)} replaced`,
-    `${formatCount(plan.unchanged)} unchanged`,
-  ];
-  if (plan.kept > 0) {
-    parts.push(`${formatCount(plan.kept)} skipped`);
-  }
-  return `${parts.join(", ")}.`;
-}
-
 export const FLAGGED_HELP =
   "These rows would replace a value already saved in Flump, or this month's balance from your bank. They are skipped unless you tick them.";
-
-export const commitButtonLabel = (n: number) =>
-  n === 0 ? "Nothing to save" : `Save ${balancesLabel(n)}`;
 
 export const COMMIT_ERROR =
   "The import could not be saved. Nothing has changed. Try again in a moment.";
@@ -157,25 +150,6 @@ export const UNDO_CONFIRM =
 
 export const invalidRowsLine = (n: number) =>
   `${formatCount(n)} ${n === 1 ? "row in the import" : "rows in the import"} cannot be saved and will be left out: a future month, a month after an account closed, or one that comes from your bank.`;
-
-const orZero = (v: number | null | undefined) => v ?? 0;
-
-export function savedSentence(counts: {
-  new?: number | null;
-  overwrite?: number | null;
-  unchanged?: number | null;
-  skipped?: number | null;
-}): string {
-  const parts = [
-    `${plural(orZero(counts.new), "new balance", "new balances")} saved`,
-    `${formatCount(orZero(counts.overwrite))} replaced`,
-    `${formatCount(orZero(counts.unchanged))} unchanged`,
-  ];
-  if (orZero(counts.skipped) > 0) {
-    parts.push(`${formatCount(orZero(counts.skipped))} skipped`);
-  }
-  return `${parts.join(", ")}.`;
-}
 
 export function undoneSentence(r: { restored: number; removed: number; kept: number }): string {
   const parts = [`${formatCount(r.restored)} restored`, `${formatCount(r.removed)} removed`];
@@ -219,18 +193,6 @@ const KIND_LABEL = new Map([
 ]);
 export const kindLabel = (kind: string) => KIND_LABEL.get(kind) ?? "Other records";
 
-/** What one record of each kind is called, for the delete warning. */
-const KIND_NOUN = new Map([
-  ["work_log", { one: "work log entry", other: "work log entries" }],
-  ["tax_record", { one: "Self Assessment record", other: "Self Assessment records" }],
-  ["budget_entry", { one: "budget entry", other: "budget entries" }],
-  ["invoice", { one: "draft invoice", other: "draft invoices" }],
-  ["account", { one: "account", other: "accounts" }],
-  ["balance", { one: "month-end balance", other: "month-end balances" }],
-  ["savings_goal", { one: "savings goal", other: "savings goals" }],
-  ["pay_hours_entry", { one: "logged hours entry", other: "logged hours entries" }],
-  ["debt_payoff_goal", { one: "paid-off-by month", other: "paid-off-by months" }],
-]);
 const RECORD_NOUN = { one: "record", other: "records" };
 
 export const ACTION_HEADING: Record<ChangeAction, string> = {
@@ -481,13 +443,37 @@ export const emptyValueLabel = (kind: string, field: string) =>
  * The form's name for a stored choice (`take_home`, `self-employed`, a category id), or undefined
  * for a value that is not a choice, which the review formats as it is.
  */
-export function reviewValueLabel(kind: string, field: string, value: unknown): string | undefined {
+function reviewValueLabel(kind: string, field: string, value: unknown): string | undefined {
   return typeof value === "string" ? VALUE_LABEL.get(kind)?.get(field)?.(value) : undefined;
+}
+
+/** A change's title, or "Untitled entry". */
+export const changeTitle = (row: Pick<ChangeRow, "title">) =>
+  row.title.trim() === "" ? UNTITLED : row.title;
+
+/** A staged value as the review shows it: the form's name for a choice, else formatted. */
+function reviewText(kind: string, field: ChangeField, side: "before" | "after"): string {
+  const value = field[side];
+  return typeof value === "number" && field.name === "hours"
+    ? reviewAmount(value, field.format)
+    : (reviewValueLabel(kind, field.name, value) ??
+        formatReviewValue(value, field.format, emptyValueLabel(kind, field.name)));
+}
+
+/** "Hours worked: 4.5, was 3": what a field will be and, for one an edit changes, what it was. */
+export function reviewFieldLine(
+  row: Pick<ChangeRow, "kind" | "action">,
+  field: ChangeField,
+  named: boolean,
+): string {
+  const now = reviewText(row.kind, field, row.action === "delete" ? "before" : "after");
+  const isEdited = row.action === "edit" && (field.before ?? null) !== (field.after ?? null);
+  const was = isEdited ? `, ${REVIEW_TABLE.was(reviewText(row.kind, field, "before"))}` : "";
+  return `${named ? `${reviewFieldLabel(row.kind, field.name)}: ` : ""}${now}${was}`;
 }
 
 export const NOW_COLUMN = "Now";
 export const AFTER_COLUMN = "After";
-export const VALUE_COLUMN = "Value";
 const NOT_SET = "Not set";
 const NONE = "None";
 export const UNTITLED = "Untitled entry";
@@ -651,21 +637,6 @@ export const changesExpiryLine = (days: number) =>
 export const invalidChangesLine = (n: number) =>
   `${n === 1 ? "1 change was" : `${formatCount(n)} changes were`} not valid and will not be saved.`;
 
-export function changePlanSentence(plan: ChangePlan): string {
-  const parts = [
-    `${formatCount(plan.add)} to add`,
-    `${formatCount(plan.edit)} to edit`,
-    `${formatCount(plan.delete)} to delete`,
-  ];
-  if (plan.skipped > 0) {
-    parts.push(`${formatCount(plan.skipped)} skipped`);
-  }
-  if (plan.unavailable > 0) {
-    parts.push(`${formatCount(plan.unavailable)} cannot be saved`);
-  }
-  return `${parts.join(", ")}.`;
-}
-
 export const changesCommitLabel = (n: number) =>
   n === 0 ? "Nothing to save" : `Save ${changesLabel(n)}`;
 
@@ -747,12 +718,6 @@ export const BUSINESS_DIALOG_UNDO =
 export const CHANGES_SAVED_TITLE = "Changes saved";
 export const CHANGES_UNDONE_TITLE = "Changes undone";
 
-export function changesSavedSentence(saved: number, skipped: number): string {
-  const head = `${changesLabel(saved)} saved`;
-  return skipped > 0 ? `${head}, ${formatCount(skipped)} skipped.` : `${head}.`;
-}
-
-export const undoUntilLine = (date: string) => `You can undo these changes until ${date}.`;
 export const UNDO_EXPIRED_LINE = "Changes can be undone for 30 days after they are saved.";
 
 export const CHANGES_UNDO_LABEL = "Undo changes";
@@ -826,30 +791,10 @@ export const REVIEW = {
   undo: "Undo import",
   undoTitle: "Undo this import?",
   cancel: "Cancel",
-  savedOn: (date: string) => `Saved on ${date}.`,
-  undoneOn: (date: string) => `Undone on ${date}.`,
   updating: "Updating changes…",
   saving: "Saving…",
   undoing: "Undoing…",
-} as const;
-
-/** Web's `AccountMappingPanel`. */
-export const MAPPING = {
-  heading: "Match accounts",
-  matched: "Matched by name and type",
-} as const;
-
-/** Web's `ImportDiffTable`. */
-export const DIFF = {
-  heading: "Review changes",
-  allChanges: "All changes",
-  note: "Newest month first. Debts show as negative.",
-  inTheImport: "In the import",
-  savedNow: "Saved now",
-  none: "None",
-  willBeSaved: "Will be saved",
-  skippedUnlessTicked: "Skipped unless ticked",
-  inTheImportHint: (month: string, account: string, value: string) =>
+  inTheImport: (month: string, account: string, value: string) =>
     `${month}, ${account}: ${value} in the import`,
 } as const;
 

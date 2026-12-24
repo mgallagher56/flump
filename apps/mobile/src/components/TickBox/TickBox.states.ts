@@ -6,6 +6,7 @@ const noop = () => {};
 export const tickBoxStates = {
   unticked: { label: "Replace the value you entered (£1,200.00)", checked: false, onChange: noop },
   ticked: { label: "Replace the value you entered (£1,200.00)", checked: true, onChange: noop },
+  mixed: { label: "Tick all", checked: false, mixed: true, onChange: noop },
   withHint: {
     label: "Gym membership",
     accessibilityLabel: "Add: Gym membership",

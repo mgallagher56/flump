@@ -1,6 +1,7 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { Text } from "../Text/Text";
 import { CommitBar } from "./CommitBar";
 import type { CommitBarProps } from "./CommitBar";
 import { commitBarStates } from "./CommitBar.states";
@@ -24,6 +25,11 @@ describe("CommitBar", () => {
     ).toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Save 11 monthly balances" }));
     expect(onCommit).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps another way out of the review under the save button", async () => {
+    await draw({ ...commitBarStates.ready, secondary: <Text>Discard this import</Text> });
+    expect(screen.getByText("Discard this import")).toBeOnTheScreen();
   });
 
   it("saves nothing while there is nothing to save or the plan is being checked", async () => {

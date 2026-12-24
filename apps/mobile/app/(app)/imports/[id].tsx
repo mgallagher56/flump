@@ -22,6 +22,7 @@ export default function ImportReviewRoute() {
         onRetry={shell.retry}
         onSignOut={shell.signOut}
         onOpenList={openImportsList}
+        onOpenNext={(next) => router.replace(`/imports/${next}`)}
         onOpenHistory={() => router.push("/accounts/history")}
       />
     </AreaGate>

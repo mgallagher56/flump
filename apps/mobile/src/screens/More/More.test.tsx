@@ -19,6 +19,7 @@ async function more(
   profileName?: string | null,
   barPageKeys?: ReadonlySet<string>,
   employmentType?: string | null,
+  waitingImports?: number,
 ) {
   const onOpenPage = jest.fn();
   const onOpenProfile = jest.fn();
@@ -35,6 +36,7 @@ async function more(
         enabledPages={enabledPages}
         barPageKeys={barPageKeys}
         employmentType={employmentType}
+        waitingImports={waitingImports}
       />
     </ThemeProvider>,
   );
@@ -54,6 +56,14 @@ describe("More", () => {
     // Jest runs with app.config.ts's version "0.0.0".
     expect(screen.getByTestId("more-version")).toHaveTextContent("Version 0.0.0");
     openURL.mockRestore();
+  });
+
+  it("marks the Imports tile with what waits for review, and only while something does", async () => {
+    await more(undefined, undefined, undefined, undefined, 2);
+    expect(screen.getByText("2 waiting")).toBeOnTheScreen();
+    await screen.unmount();
+    await more();
+    expect(screen.queryByText(/waiting/)).toBeNull();
   });
 
   it("lists web's drawer groups and pages in order, then the footer rows, then Sign out", async () => {

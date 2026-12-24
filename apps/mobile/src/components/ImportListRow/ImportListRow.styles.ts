@@ -12,6 +12,7 @@ export const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing["4"],
       paddingVertical: theme.spacing["density.rowPadY"],
     },
+    discard: { paddingHorizontal: theme.spacing["4"], paddingBottom: theme.spacing["4"] },
     // The words wrap at large text rather than clip.
     words: { flex: 1, minWidth: 0, gap: theme.spacing["1"] },
   });

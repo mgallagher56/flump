@@ -1,6 +1,7 @@
 import { light, spacing } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, BackHandler, Dimensions, StyleSheet } from "react-native";
+import { moreFooterEntries } from "../../navigation/pageSwitches";
 import { stringProp } from "../../testing/hostTree";
 import { onPlatform } from "../../testing/platformOs";
 import { isStyle, viewStyle } from "../../testing/styles";
@@ -173,6 +174,19 @@ describe("Sidebar", () => {
     );
     expect(screen.getByTestId("sidebar-group-borrowing")).toBeExpanded();
     expect(screen.getByTestId("sidebar-row-mortgage")).toBeSelected();
+  });
+
+  it("marks the Imports row with what waits for review, and only while something does", async () => {
+    const props = { ...sidebarStates.everyPage, footerPages: moreFooterEntries() };
+    const { view } = await sidebar({ ...props, waitingImports: 2 });
+    expect(screen.getByTestId("sidebar-row-imports-badge")).toHaveTextContent("2 waiting");
+    await view.rerender(
+      <ThemeProvider scheme="light">
+        <Sidebar {...props} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId("sidebar-row-imports")).toBeOnTheScreen();
+    expect(screen.queryByTestId("sidebar-row-imports-badge")).toBeNull();
   });
 
   it("opens each row by its key, and does nothing for the current one", async () => {

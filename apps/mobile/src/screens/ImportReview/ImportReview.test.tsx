@@ -11,8 +11,10 @@ import {
   CHANGE_STAGED_BATCH,
   changePreview,
   COMMITTED_BATCH,
+  DISCARDED_BATCH,
   EXISTING_ACCOUNTS,
   EXPIRED_BATCH,
+  FIRST_LOAD_PREVIEW,
   PREVIEW,
   previewFor,
   REVERTED_BATCH,
@@ -73,22 +75,29 @@ function importRoutes(
     preview,
     commit,
     revert,
+    discard,
     previewAnswer,
+    list = [batch],
   }: {
     batch: ImportBatch;
     preview?: ImportPreview;
     commit?: FakeRoute;
     revert?: FakeRoute;
+    discard?: FakeRoute;
+    /** The imports list, for what a saved import held and the next one waiting. */
+    list?: Array<ImportBatch>;
     previewAnswer?: FakeRoute;
   },
 ): Routes {
   return {
     [`GET /imports/${id}`]: () => onTheWire(batch),
+    "GET /imports": () => list.map(onTheWire),
     "GET /accounts": () => EXISTING_ACCOUNTS,
     [`POST /imports/${id}/preview`]:
       previewAnswer ?? ((body) => preview && answerFor(preview, body)),
     [`POST /imports/${id}/commit`]: commit ?? (() => fail("client", 500)),
     [`POST /imports/${id}/revert`]: revert ?? (() => fail("client", 500)),
+    [`POST /imports/${id}/discard`]: discard ?? (() => fail("client", 500)),
   };
 }
 
@@ -101,6 +110,7 @@ async function show(routes: Routes, id: string, now: Date, over: Partial<ImportR
     onSignOut: jest.fn(),
     onOpenList: jest.fn(),
     onOpenHistory: jest.fn(),
+    onOpenNext: jest.fn(),
     now,
     ...over,
   };
@@ -164,56 +174,160 @@ describe("ImportReview, accounts and balances", () => {
     expect(screen.getByTestId("import-expiry")).toHaveTextContent("This import expires in 3 days.");
     // Nothing ticked: 3 new (Stocks ISA), 1 replaced (saver, Oct), 1 unchanged, 1 flagged skipped.
     expect(screen.getByTestId("commit-bar-summary")).toHaveTextContent(
-      "3 new balances, 1 replaced, 1 unchanged, 1 skipped.",
+      "1 new account, 3 new balances, 1 replaced, 1 unchanged, 1 skipped.",
     );
-    expect(screen.getByRole("button", { name: "Save 4 monthly balances" })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "Save 1 new account and 4 monthly balances" }),
+    ).toBeOnTheScreen();
   });
 
-  it("lists the months newest first, each row with what happens to it", async () => {
+  it("lists the accounts, each with its months a press away", async () => {
+    const user = userEvent.setup();
     await openBalances();
-    const months = screen
-      .getAllByRole("header")
-      .map((h) => String(h.props.children))
-      .filter((text) => /20\d\d$/.test(text));
-    expect(months).toEqual(["October 2026", "September 2026", "August 2026"]);
-    expect(screen.getByTestId("import-row-saver:2026-10").props.accessibilityLabel).toBe(
-      "October 2026, Easy access saver. In the import £4,500. Saved now £4,480. Replaces.",
+    expect(screen.getByTestId("import-accounts-help")).toHaveTextContent(
+      "1 new account will be created. Untick an account or a month to leave it out. Debts show as negative.",
     );
-    expect(screen.getByTestId("import-row-isa:2026-08").props.accessibilityLabel).toBe(
-      "August 2026, Stocks ISA. In the import £11,800. Saved now None. New.",
+    expect(screen.getByTestId("import-account-saver-outcome")).toHaveTextContent("Your account");
+    expect(screen.getByTestId("import-account-isa-outcome")).toHaveTextContent("New account");
+    expect(screen.queryByTestId("import-month-isa:2026-08")).toBeNull();
+    await user.press(screen.getByRole("button", { name: "Show all 3 in Easy access saver" }));
+    expect(screen.getByTestId("import-month-saver:2026-10-value")).toHaveTextContent(
+      "£4,500, was £4,480",
     );
-    expect(screen.getByTestId("import-row-saver:2026-08").props.accessibilityLabel).toBe(
-      "August 2026, Easy access saver. In the import £4,200. Saved now £4,200. No change.",
-    );
+    expect(screen.getByTestId("import-month-saver:2026-10-outcome")).toHaveTextContent("Replaces");
+    expect(screen.getByTestId("import-month-saver:2026-08-outcome")).toHaveTextContent("No change");
+    await user.press(screen.getByRole("button", { name: "Hide all 3 in Easy access saver" }));
+    expect(screen.queryByTestId("import-month-saver:2026-10")).toBeNull();
   });
 
   it("holds a flagged row back until it is ticked, and its tick box names the month and account", async () => {
     const user = userEvent.setup();
     await openBalances();
-    expect(screen.getByTestId("import-row-saver:2026-09").props.accessibilityLabel).toContain(
-      "Skipped unless ticked.",
-    );
+    await user.press(screen.getByRole("button", { name: "Show all 3 in Easy access saver" }));
+    expect(screen.getByTestId("import-month-saver:2026-09-outcome")).toHaveTextContent("Skipped");
     const box = screen.getByRole("checkbox", {
       name: "Replace the value you entered (£4,300), September 2026, Easy access saver",
     });
     expect(box.props.accessibilityState).toMatchObject({ checked: false });
     await user.press(box);
     expect(box.props.accessibilityState).toMatchObject({ checked: true });
-    expect(screen.getByTestId("import-row-saver:2026-09").props.accessibilityLabel).toContain(
-      "Will be saved.",
-    );
+    expect(screen.getByTestId("import-month-saver:2026-09-outcome")).toHaveTextContent("Replaces");
     // Ticked: 3 new, 2 replaced, 1 unchanged, none kept back.
     expect(screen.getByTestId("commit-bar-summary")).toHaveTextContent(
-      "3 new balances, 2 replaced, 1 unchanged.",
+      "1 new account, 3 new balances, 2 replaced, 1 unchanged.",
     );
-    expect(screen.getByRole("button", { name: "Save 5 monthly balances" })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "Save 1 new account and 5 monthly balances" }),
+    ).toBeOnTheScreen();
+  });
+
+  it("leaves out an unticked month, renames a new account and sends both", async () => {
+    const user = userEvent.setup();
+    const { api } = await openBalances({ commit: () => onTheWire(COMMITTED_BATCH) });
+    await user.press(screen.getByRole("button", { name: "Show all 3 in Stocks ISA" }));
+    await user.press(screen.getByRole("checkbox", { name: "Stocks ISA, August 2026" }));
+    expect(
+      screen.getByRole("checkbox", { name: "Stocks ISA" }).props.accessibilityState,
+    ).toMatchObject({ checked: "mixed" });
+    await user.press(screen.getByTestId("import-edit-isa"));
+    await user.type(screen.getByTestId("import-name-isa"), " 2");
+    await user.press(
+      screen.getByRole("button", { name: "Save 1 new account and 3 monthly balances" }),
+    );
+    await waitFor(() => expect(screen.getByTestId("import-result")).toBeOnTheScreen());
+    expect(posts(api, "/commit")).toEqual([
+      {
+        version: 3,
+        accountMap: { saver: SAVER, isa: null },
+        overwriteManual: [],
+        leaveOutRows: ["isa:2026-08"],
+        accountNames: { isa: "Stocks ISA 2" },
+      },
+    ]);
+  });
+
+  it("leaves out a whole account, which is then not created", async () => {
+    const user = userEvent.setup();
+    const { api } = await openBalances({ commit: () => onTheWire(COMMITTED_BATCH) });
+    await user.press(screen.getByRole("checkbox", { name: "Stocks ISA" }));
+    expect(screen.getByTestId("commit-bar-summary")).toHaveTextContent(
+      "1 replaced, 1 unchanged, 4 skipped.",
+    );
+    await user.press(screen.getByRole("button", { name: "Save 1 monthly balance" }));
+    await waitFor(() => expect(posts(api, "/commit")).toHaveLength(1));
+    expect(posts(api, "/commit")[0]).toEqual({
+      version: 3,
+      accountMap: { saver: SAVER, isa: null },
+      overwriteManual: [],
+      leaveOutAccounts: ["isa"],
+    });
+  });
+
+  it("cannot be saved while it is still arriving, and looks again keeping what was left out", async () => {
+    const user = userEvent.setup();
+    let previews = 0;
+    await openBalances({
+      previewAnswer: (body) => {
+        previews += 1;
+        const all = answerFor(PREVIEW, body);
+        return previews <= 2 ? { ...all, stillArriving: true } : { ...all, version: 4 };
+      },
+    });
+    expect(screen.getByTestId("import-arriving")).toBeOnTheScreen();
+    await user.press(screen.getByRole("checkbox", { name: "Stocks ISA" }));
+    expect(screen.getByRole("button", { name: "Save 1 monthly balance" })).toBeDisabled();
+    await user.press(screen.getByRole("button", { name: "Check again" }));
+    await waitFor(() => expect(screen.queryByTestId("import-arriving")).toBeNull());
+    expect(screen.getByTestId("import-notice")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Save 1 monthly balance" })).toBeEnabled();
+  });
+
+  it("discards it once confirmed, and says nothing was saved", async () => {
+    const user = userEvent.setup();
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const { api } = await openBalances({ discard: () => onTheWire(DISCARDED_BATCH) });
+    await user.press(screen.getByRole("button", { name: "Discard" }));
+    await pressAlert(alert, "Discard import");
+    await waitFor(() => expect(screen.getByTestId("import-expired")).toBeOnTheScreen());
+    expect(posts(api, "/discard")).toEqual([{}]);
+    expect(screen.getByText("You discarded this import")).toBeOnTheScreen();
+    expect(screen.getByTestId("import-status")).toHaveTextContent("Discarded");
+  });
+
+  it("an import with nothing left that can be saved can only be discarded", async () => {
+    await show(
+      balancesRoutes({ preview: { ...PREVIEW, accounts: [], rows: [] } }),
+      BALANCES_ID,
+      BALANCES_NOW,
+    );
+    await waitFor(() => expect(screen.getByTestId("import-empty")).toBeOnTheScreen());
+    expect(screen.getByRole("button", { name: "Discard" })).toBeOnTheScreen();
+    expect(screen.queryByTestId("commit-bar")).toBeNull();
+  });
+
+  it("a saved import says what it held and offers the next one waiting", async () => {
+    const user = userEvent.setup();
+    const next = { ...STAGED_BATCH, batchId: "b0000000-0000-4000-8000-000000000077" };
+    const holds = { accounts: ["Stocks ISA"], accountCount: 3, from: "2026-08", to: "2026-10" };
+    const { props } = await show(
+      balancesRoutes({ batch: COMMITTED_BATCH, list: [next, { ...COMMITTED_BATCH, holds }] }),
+      BALANCES_ID,
+      BALANCES_NOW,
+    );
+    await waitFor(() => expect(screen.getByTestId("import-next")).toBeOnTheScreen());
+    expect(screen.getByText("Stocks ISA, 2 more")).toBeOnTheScreen();
+    expect(screen.getByText("August 2026 to October 2026")).toBeOnTheScreen();
+    await user.press(screen.getByRole("link", { name: "Review the next import" }));
+    expect(props.onOpenNext).toHaveBeenCalledWith(next.batchId);
   });
 
   it("commits with the account map and only the ticked flagged rows, then says what was saved", async () => {
     const user = userEvent.setup();
     const { api } = await openBalances({ commit: () => onTheWire(COMMITTED_BATCH) });
-    await user.press(screen.getByRole("checkbox"));
-    await user.press(screen.getByRole("button", { name: "Save 5 monthly balances" }));
+    await user.press(screen.getByTestId("import-tick-saver:2026-09"));
+    await user.press(
+      screen.getByRole("button", { name: "Save 1 new account and 5 monthly balances" }),
+    );
     await waitFor(() => expect(screen.getByTestId("import-result")).toBeOnTheScreen());
     expect(posts(api, "/commit")).toEqual([
       { version: 3, accountMap: { saver: SAVER, isa: null }, overwriteManual: ["saver:2026-09"] },
@@ -223,7 +337,7 @@ describe("ImportReview, accounts and balances", () => {
     expect(screen.getByTestId("import-result")).toHaveTextContent(
       "3 new balances saved, 1 replaced, 1 unchanged, 1 skipped.",
     );
-    expect(screen.getByTestId("import-when")).toHaveTextContent("Saved on 13 Nov 2026.");
+    expect(screen.getByLabelText("Saved on, 13 Nov 2026")).toBeOnTheScreen();
     expect(screen.queryByTestId("import-list")).toBeNull();
   });
 
@@ -233,7 +347,9 @@ describe("ImportReview, accounts and balances", () => {
       a.ref === "isa" ? { ...a, type: "Mortgage" } : a,
     );
     await openBalances({ commit: areaClosed, preview: { ...PREVIEW, accounts } });
-    await user.press(screen.getByRole("button", { name: "Save 4 monthly balances" }));
+    await user.press(
+      screen.getByRole("button", { name: "Save 1 new account and 4 monthly balances" }),
+    );
     await waitFor(() =>
       expect(screen.getByTestId("import-error")).toHaveTextContent(
         /mortgages are not open to you in Flump yet/,
@@ -242,7 +358,9 @@ describe("ImportReview, accounts and balances", () => {
     await screen.unmount();
     // The same refusal with no mortgage in it (imports closed) does not blame one.
     await openBalances({ commit: areaClosed });
-    await user.press(screen.getByRole("button", { name: "Save 4 monthly balances" }));
+    await user.press(
+      screen.getByRole("button", { name: "Save 1 new account and 4 monthly balances" }),
+    );
     await waitFor(() => expect(screen.getByTestId("import-error")).toBeOnTheScreen());
     expect(screen.getByTestId("import-error")).not.toHaveTextContent(/mortgage/);
   });
@@ -261,7 +379,9 @@ describe("ImportReview, accounts and balances", () => {
   ])("says so when the save is refused with %s", async (code, words, previews) => {
     const user = userEvent.setup();
     const { api } = await openBalances({ commit: () => fail("client", 409, code) });
-    await user.press(screen.getByRole("button", { name: "Save 4 monthly balances" }));
+    await user.press(
+      screen.getByRole("button", { name: "Save 1 new account and 4 monthly balances" }),
+    );
     await waitFor(() => expect(screen.getByText(words)).toBeOnTheScreen());
     await waitFor(() => expect(posts(api, "/preview").length).toBeGreaterThanOrEqual(previews));
     expect(screen.getByText(words)).toBeOnTheScreen();
@@ -282,9 +402,10 @@ describe("ImportReview, accounts and balances", () => {
         return answerFor(previews <= 2 ? PREVIEW : grown, body);
       },
     });
-    await user.press(screen.getByRole("checkbox"));
-    await user.press(screen.getByTestId("account-mapping-isa"));
-    await user.press(screen.getByTestId(`account-mapping-isa-option-${CURRENT}`));
+    await user.press(screen.getByTestId("import-tick-saver:2026-09"));
+    await user.press(screen.getByTestId("import-edit-isa"));
+    await user.press(screen.getByTestId("import-map-isa"));
+    await user.press(screen.getByTestId(`import-map-isa-option-${CURRENT}`));
     await waitFor(() =>
       expect(
         screen.getByText(
@@ -304,7 +425,9 @@ describe("ImportReview, accounts and balances", () => {
   it("commits with no overwrite keys when nothing flagged is ticked", async () => {
     const user = userEvent.setup();
     const { api } = await openBalances({ commit: () => onTheWire(COMMITTED_BATCH) });
-    await user.press(screen.getByRole("button", { name: "Save 4 monthly balances" }));
+    await user.press(
+      screen.getByRole("button", { name: "Save 1 new account and 4 monthly balances" }),
+    );
     await waitFor(() => expect(screen.getByTestId("import-result")).toBeOnTheScreen());
     expect(posts(api, "/commit")).toEqual([
       { version: 3, accountMap: { saver: SAVER, isa: null }, overwriteManual: [] },
@@ -314,9 +437,10 @@ describe("ImportReview, accounts and balances", () => {
   it("runs the dry run again when an account is matched differently, and unticks rows no longer flagged", async () => {
     const user = userEvent.setup();
     const { api } = await openBalances();
-    await user.press(screen.getByRole("checkbox"));
-    await user.press(screen.getByTestId("account-mapping-isa"));
-    await user.press(screen.getByTestId(`account-mapping-isa-option-${CURRENT}`));
+    await user.press(screen.getByTestId("import-tick-saver:2026-09"));
+    await user.press(screen.getByTestId("import-edit-isa"));
+    await user.press(screen.getByTestId("import-map-isa"));
+    await user.press(screen.getByTestId(`import-map-isa-option-${CURRENT}`));
     await waitFor(() => expect(posts(api, "/preview")).toHaveLength(3));
     expect(posts(api, "/preview")[2]).toEqual({ accountMap: { saver: SAVER, isa: CURRENT } });
     // The new dry run (the fake answers the same rows) still flags the saver row, so it stays ticked.
@@ -341,8 +465,9 @@ describe("ImportReview, accounts and balances", () => {
             });
       },
     });
-    await user.press(screen.getByTestId("account-mapping-isa"));
-    await user.press(screen.getByTestId(`account-mapping-isa-option-${CURRENT}`));
+    await user.press(screen.getByTestId("import-edit-isa"));
+    await user.press(screen.getByTestId("import-map-isa"));
+    await user.press(screen.getByTestId(`import-map-isa-option-${CURRENT}`));
     await waitFor(() =>
       expect(screen.getByTestId("commit-bar-summary")).toHaveTextContent("Updating changes…"),
     );
@@ -356,14 +481,18 @@ describe("ImportReview, accounts and balances", () => {
   it("a failed save says nothing changed and leaves the review as it was", async () => {
     const user = userEvent.setup();
     await openBalances({ commit: () => fail("client", 400) });
-    await user.press(screen.getByRole("button", { name: "Save 4 monthly balances" }));
+    await user.press(
+      screen.getByRole("button", { name: "Save 1 new account and 4 monthly balances" }),
+    );
     await waitFor(() => expect(screen.getByTestId("import-error")).toBeOnTheScreen());
     expect(
       screen.getByText(
         "The import could not be saved. Nothing has changed. Try again in a moment.",
       ),
     ).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Save 4 monthly balances" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Save 1 new account and 4 monthly balances" }),
+    ).toBeEnabled();
   });
 
   it("says how many rows cannot be saved, and why", async () => {
@@ -376,6 +505,7 @@ describe("ImportReview, accounts and balances", () => {
     await openBalances({
       preview: {
         ...PREVIEW,
+        accounts: PREVIEW.accounts.filter((a) => a.ref === "saver"),
         rows: PREVIEW.rows.filter((r) => r.status === "unchanged"),
         totals: { new: 0, overwrite: 0, unchanged: 1, needsTick: 0, errors: 0 },
       },
@@ -394,7 +524,7 @@ describe("ImportReview, accounts and balances", () => {
     await waitFor(() => expect(screen.getByTestId("import-result")).toBeOnTheScreen());
     // Not open: no dry run was sent.
     expect(posts(api, "/preview")).toEqual([]);
-    await user.press(screen.getByRole("button", { name: "View net worth history" }));
+    await user.press(screen.getByRole("link", { name: "View net worth history" }));
     expect(props.onOpenHistory).toHaveBeenCalledTimes(1);
     await user.press(screen.getByRole("button", { name: "Undo import" }));
     expect(alert).toHaveBeenCalledTimes(1);
@@ -411,7 +541,7 @@ describe("ImportReview, accounts and balances", () => {
     expect(screen.getByTestId("import-result")).toHaveTextContent(
       "Import undone: 1 restored, 3 removed.",
     );
-    expect(screen.getByTestId("import-when")).toHaveTextContent("Undone on 13 Nov 2026.");
+    expect(screen.getByLabelText("Undone on, 13 Nov 2026")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Undo import" })).toBeNull();
   });
 
@@ -436,7 +566,7 @@ describe("ImportReview, accounts and balances", () => {
       expect(screen.getByRole("header", { name: "Import undone" })).toBeOnTheScreen(),
     );
     expect(screen.queryByRole("button", { name: "Undo import" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "View net worth history" })).toBeNull();
+    expect(screen.queryByTestId("import-history")).toBeNull();
   });
 
   it("an expired import says so, with no dry run and nothing to save", async () => {
@@ -467,8 +597,68 @@ const withBusiness = () =>
 const isTicked = (name: string): boolean =>
   Boolean(screen.getByRole("checkbox", { name }).props.accessibilityState.checked);
 
+const openFirstLoad = async (over: RouteOptions = {}) => {
+  const shown = await show(
+    changeRoutes({ preview: FIRST_LOAD_PREVIEW, ...over }),
+    CHANGES_ID,
+    CHANGES_NOW,
+  );
+  await waitFor(() => expect(screen.getByTestId("import-list")).toBeOnTheScreen());
+  return shown;
+};
+
 describe("ImportReview, change sets", () => {
-  it("asks for the changes with no account map, and lists them by kind then action", async () => {
+  it("Check again says when a change shown can no longer be saved, though nothing new came", async () => {
+    const user = userEvent.setup();
+    let previews = 0;
+    await openChanges({
+      previewAnswer: () => {
+        previews += 1;
+        return previews === 1
+          ? { ...changePreview(CHANGE_ROWS), stillArriving: true }
+          : CHANGE_PREVIEW_AFTER_CONFLICT;
+      },
+    });
+    await user.press(screen.getByRole("button", { name: "Check again" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("change-conflict")).toHaveTextContent(
+        /Some of these changes can no longer be saved. They are marked below./,
+      ),
+    );
+  });
+
+  it("Check again says that more came, and that all of it has once it has", async () => {
+    const user = userEvent.setup();
+    const [first, ...rest] = CHANGE_ROWS.filter((c) => c.action === "add");
+    let previews = 0;
+    await openChanges({
+      previewAnswer: () => {
+        previews += 1;
+        return previews === 1
+          ? { ...changePreview(first ? [first] : []), stillArriving: true }
+          : {
+              ...changePreview(first ? [first, ...rest] : rest),
+              version: 4,
+              stillArriving: previews === 2,
+            };
+      },
+    });
+    await user.press(screen.getByRole("button", { name: "Check again" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("change-conflict")).toHaveTextContent(
+        /More changes have arrived. Check them before you save./,
+      ),
+    );
+    await user.press(screen.getByRole("button", { name: "Check again" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("change-conflict")).toHaveTextContent(
+        /That is everything your assistant sent. You can save it now./,
+      ),
+    );
+    expect(screen.queryByTestId("import-arriving")).toBeNull();
+  });
+
+  it("asks for the changes with no account map, and lists them by kind", async () => {
     const { api } = await openChanges();
     expect(posts(api, "/preview")).toEqual([{}]);
     expect(screen.getByRole("header", { name: "Review changes" })).toBeOnTheScreen();
@@ -479,9 +669,6 @@ describe("ImportReview, change sets", () => {
       "These changes expire in 3 days.",
     );
     expect(screen.getByRole("header", { name: "Work log" })).toBeOnTheScreen();
-    for (const action of ["Add", "Edit", "Delete"]) {
-      expect(screen.getByRole("header", { name: action })).toBeOnTheScreen();
-    }
   });
 
   it("starts with every ready change ticked except a possible duplicate, and says what saving does", async () => {
@@ -504,17 +691,76 @@ describe("ImportReview, change sets", () => {
     expect(screen.getByRole("button", { name: "Save 4 changes" })).toBeOnTheScreen();
   });
 
-  it("shows Now and After for an edit and what is saved now for a delete", async () => {
+  it("says what an edit changes from and to, and what a delete removes", async () => {
     await openChanges();
     // 3 hours becomes 4.5; £120.00 becomes £180.00.
-    expect(screen.getByTestId("change-row-c3-field-hoursWorked").props.accessibilityLabel).toBe(
-      "Hours worked. Now: 3. After: 4.5.",
+    expect(screen.getByTestId("change-row-c3-field-hoursWorked")).toHaveTextContent(
+      "Hours worked: 4.5, was 3",
     );
-    expect(screen.getByTestId("change-row-c3-field-amount").props.accessibilityLabel).toBe(
-      "Amount. Now: £120.00. After: £180.00.",
+    expect(screen.getByTestId("change-row-c3-field-amount")).toHaveTextContent(
+      "£180.00, was £120.00",
     );
-    expect(screen.getByTestId("change-row-c5-field-hoursWorked").props.accessibilityLabel).toBe(
-      "Hours worked. Now: 0.5.",
+    expect(screen.getByTestId("change-row-c5-field-hoursWorked")).toHaveTextContent(
+      "Hours worked: 0.5",
+    );
+  });
+
+  it("ticks and unticks everything at once, but never a possible duplicate", async () => {
+    const user = userEvent.setup();
+    await openChanges();
+    const all = screen.getByRole("checkbox", { name: "Tick everything" });
+    expect(all.props.accessibilityState).toMatchObject({ checked: true });
+    await user.press(all);
+    expect(all.props.accessibilityState).toMatchObject({ checked: false });
+    expect(screen.getByRole("button", { name: "Nothing to save" })).toBeDisabled();
+    await user.press(all);
+    expect(isTicked("Add: Client call")).toBe(false);
+    expect(screen.getByRole("button", { name: "Save 4 changes" })).toBeOnTheScreen();
+  });
+
+  describe("a first load by an assistant", () => {
+    it("sums up the plain new records and lists the rest one by one", async () => {
+      await openFirstLoad();
+      // 90 + 240.50 + 65 + 410.
+      expect(screen.getByTestId("change-group-t1-total")).toHaveTextContent("£805.50 in total");
+      expect(screen.getByTestId("change-group-b1-total")).toHaveTextContent(
+        "£4,200.00 to £4,650.00",
+      );
+      expect(screen.queryByTestId("change-row-t1")).toBeNull();
+      // The repeating record, the possible duplicate and the draft invoice.
+      for (const ref of ["t5", "t6", "i1"]) {
+        expect(screen.getByTestId(`change-row-${ref}`)).toBeOnTheScreen();
+      }
+    });
+
+    it("one tick can be taken out of a summary, which is then mixed", async () => {
+      const user = userEvent.setup();
+      const { api } = await openFirstLoad({ commit: () => onTheWire(CHANGE_COMMITTED_BATCH) });
+      await user.press(screen.getByTestId("change-group-t1-show"));
+      await user.press(screen.getByRole("checkbox", { name: "Add: Fence repair" }));
+      expect(screen.getByTestId("change-group-t1-tick").props.accessibilityState).toMatchObject({
+        checked: "mixed",
+      });
+      await user.press(screen.getByRole("checkbox", { name: "Tick all in Month-end balances" }));
+      await user.press(screen.getByRole("button", { name: "Save 5 changes" }));
+      await waitFor(() => expect(posts(api, "/commit")).toHaveLength(1));
+      expect(posts(api, "/commit")).toEqual([{ version: 3, rows: ["t1", "t3", "t4", "t5", "i1"] }]);
+    });
+  });
+
+  it("cannot be saved while the changes are still arriving", async () => {
+    const user = userEvent.setup();
+    let previews = 0;
+    await openChanges({
+      previewAnswer: () => {
+        previews += 1;
+        return previews === 1 ? { ...CHANGE_PREVIEW, stillArriving: true } : CHANGE_PREVIEW;
+      },
+    });
+    expect(screen.getByRole("button", { name: "Save 4 changes" })).toBeDisabled();
+    await user.press(screen.getByRole("button", { name: "Check again" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save 4 changes" })).toBeEnabled(),
     );
   });
 
@@ -676,7 +922,7 @@ describe("ImportReview, change sets", () => {
     // The warning is closed, and what is still ready keeps its tick: c1 and c6.
     expect(screen.queryByRole("header", { name: "Delete 2 work log entries?" })).toBeNull();
     expect(screen.getByTestId("commit-bar-summary")).toHaveTextContent(
-      "1 to add, 0 to edit, 1 to delete, 1 skipped, 4 cannot be saved.",
+      "1 to add, 1 to delete, 1 skipped, 4 cannot be saved.",
     );
     expect(posts(api, "/preview")).toHaveLength(2);
     expect(screen.queryByTestId("import-error")).toBeNull();
@@ -756,9 +1002,7 @@ describe("ImportReview, change sets", () => {
     await waitFor(() => expect(screen.getByTestId("import-result")).toBeOnTheScreen());
     expect(screen.getByTestId("import-result")).toHaveTextContent("4 changes saved, 1 skipped.");
     // Committed on 10 Dec 2026: 30 days later is 9 Jan 2027.
-    expect(screen.getByTestId("import-undo-until")).toHaveTextContent(
-      "You can undo these changes until 9 Jan 2027.",
-    );
+    expect(screen.getByLabelText("Undo until, 9 Jan 2027")).toBeOnTheScreen();
     expect(posts(api, "/preview")).toEqual([]);
     await user.press(screen.getByRole("button", { name: "Undo changes" }));
     expect((alert.mock.calls[0] ?? [])[0]).toBe("Undo these changes?");

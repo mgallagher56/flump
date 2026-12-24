@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -16,6 +17,8 @@ export interface CommitBarProps {
   pending?: boolean;
   pendingLabel: string;
   onCommit: () => void;
+  /** Another way out of the review, under the save button. */
+  secondary?: ReactNode;
   /** Defaults to "commit-bar". */
   testID?: string;
 }
@@ -32,6 +35,7 @@ export function CommitBar({
   pending = false,
   pendingLabel,
   onCommit,
+  secondary,
   testID = "commit-bar",
 }: CommitBarProps) {
   const theme = useTheme();
@@ -48,6 +52,7 @@ export function CommitBar({
         testID={`${testID}-button`}
         onPress={onCommit}
       />
+      {secondary}
     </View>
   );
 }

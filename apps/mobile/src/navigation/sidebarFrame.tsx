@@ -10,6 +10,7 @@ import {
 import type { Metrics } from "react-native-safe-area-context";
 import { Sidebar } from "../components/Sidebar/Sidebar";
 import { SIDEBAR_BORDER_WIDTH, sidebarColumnWidth } from "../components/Sidebar/Sidebar.styles";
+import { useWaitingImports } from "../data/imports";
 import { profileEmploymentType, profileFullName } from "../data/profile";
 import { PageAreaWidthContext } from "../theme/pageColumn";
 import { moreEntries, moreFooterEntries } from "./pageSwitches";
@@ -43,6 +44,7 @@ function SidebarNav({
 }) {
   const shell = useShell();
   const { profile, features, waiting } = usePhoneTabs();
+  const imports = useWaitingImports({ features, online: shown && !shell.offline });
   const openFromSidebar = useOpenFromSidebar();
   const openQuickAction = useOpenQuickAction();
   const data = profile.data;
@@ -66,6 +68,7 @@ function SidebarNav({
       shown={shown}
       entries={entries}
       footerPages={footerPages}
+      waitingImports={imports.waiting}
       currentKey={place?.key ?? null}
       currentAtRoot={place?.atRoot ?? false}
       onOpen={openFromSidebar}

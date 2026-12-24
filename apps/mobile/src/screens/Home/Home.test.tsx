@@ -1,3 +1,8 @@
+import {
+  CHANGE_STAGED_BATCH,
+  COMMITTED_BATCH,
+  STAGED_BATCH,
+} from "@flump/finance-engine/imports-fixtures";
 import { light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, Linking, StyleSheet } from "react-native";
@@ -6,6 +11,7 @@ import { OFFLINE_EDITS } from "../../copy/offline";
 import { useAccountWrites } from "../../data/accountWrites";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
+import { onTheWire } from "../../data/importsTestData";
 import { OutboxProvider } from "../../data/OutboxProvider";
 import { household, MONTH, NOW, routes } from "../../features/check-in/checkInTestData";
 import type { BudgetSeed } from "../../features/check-in/checkInTestData";
@@ -42,6 +48,7 @@ async function home(
 ) {
   const onSignOut = jest.fn();
   const onOpenCheckIn = jest.fn();
+  const onOpenImports = jest.fn();
   const onOpenHistory = jest.fn();
   const onOpenAccounts = jest.fn();
   const onAddAccount = jest.fn();
@@ -53,6 +60,7 @@ async function home(
     <Home
       onSignOut={onSignOut}
       onOpenCheckIn={onOpenCheckIn}
+      onOpenImports={onOpenImports}
       onOpenHistory={onOpenHistory}
       onOpenAccounts={onOpenAccounts}
       onAddAccount={onAddAccount}
@@ -70,6 +78,7 @@ async function home(
   return {
     onSignOut,
     onOpenCheckIn,
+    onOpenImports,
     onOpenHistory,
     onOpenAccounts,
     onAddAccount,
@@ -289,6 +298,39 @@ describe("Home", () => {
     await screen.findByTestId("home-hero");
     expect(screen.queryByTestId("home-open-accounts")).toBeNull();
     expect(screen.queryByTestId("home-view-history")).toBeNull();
+  });
+
+  it("says an import waits for review and opens the imports, in place of the check-in row", async () => {
+    const { onOpenImports } = await home(
+      fakeApi(
+        routes(household(RISING), {
+          "GET /imports": () => [STAGED_BATCH, CHANGE_STAGED_BATCH, COMMITTED_BATCH].map(onTheWire),
+        }),
+      ),
+    );
+    const row = await screen.findByTestId("imports-waiting");
+    expect(
+      within(row).getByRole("header", { name: /^Imports to review\. 2 imports are waiting/ }),
+    ).toBeOnTheScreen();
+    expect(row).toHaveTextContent(/2 imports are waiting for your review/);
+    await settle();
+    expect(screen.queryByTestId("check-in-row")).toBeNull();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(within(row).getByRole("link", { name: "Review them" }));
+    expect(onOpenImports).toHaveBeenCalledTimes(1);
+  });
+
+  it("says nothing about imports when none waits", async () => {
+    await home(
+      fakeApi(
+        routes(household(RISING), { "GET /imports": () => [COMMITTED_BATCH].map(onTheWire) }),
+      ),
+    );
+    await screen.findByTestId("home-hero");
+    await settle();
+    expect(screen.queryByTestId("imports-waiting")).toBeNull();
+    expect(screen.getByTestId("check-in-row")).toBeOnTheScreen();
   });
 
   it("the hero's two links share one line, in one style, wrapping when they do not fit", async () => {
@@ -1262,6 +1304,7 @@ describe("Home with saved figures offline (E12 S7 with S8)", () => {
         <Home
           onSignOut={jest.fn()}
           onOpenCheckIn={jest.fn()}
+          onOpenImports={jest.fn()}
           onOpenHistory={jest.fn()}
           onOpenAccounts={jest.fn()}
           onAddAccount={jest.fn()}
@@ -1423,6 +1466,7 @@ describe("Home's setup checklist (S15)", () => {
         <Home
           onSignOut={jest.fn()}
           onOpenCheckIn={jest.fn()}
+          onOpenImports={jest.fn()}
           onOpenHistory={jest.fn()}
           onOpenAccounts={jest.fn()}
           onAddAccount={jest.fn()}
@@ -1518,6 +1562,7 @@ async function keptHome(start: { terms?: boolean; notSetUp?: boolean } = {}) {
             <Home
               onSignOut={jest.fn()}
               onOpenCheckIn={jest.fn()}
+              onOpenImports={jest.fn()}
               onOpenHistory={jest.fn()}
               onOpenAccounts={jest.fn()}
               onAddAccount={jest.fn()}
