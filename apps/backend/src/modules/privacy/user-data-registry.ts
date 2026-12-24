@@ -1872,14 +1872,17 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     userColumn: "userId",
     erasure: "delete-rows",
     export: {
-      via: "the export's notes: that the person is in a household, since when, their own sharing choices, the household's retirement target and its last answer to whose income is higher",
+      via: "the export's notes: that the person is in a household, since when, their own sharing choices, the retirement figures kept for the household view, the household's retirement target and its last answer to whose income is higher",
       columns: [
         "joinedAt",
         "sharesRetirementEstimate",
         "sharesIncomeComparison",
         "sharesHousingLine",
+        "retirementEstimate",
       ],
       excluded: {
+        retirementEstimateAt:
+          "when the kept figures were worked out, often the moment the other member opened the household view, so it would show their activity (G4)",
         householdId:
           "an internal id that would only link the person to the other member, never exported",
         userId: USER_ID_IN_ENVELOPE,
@@ -1891,11 +1894,11 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     reset: {
       kind: "keep",
       reason:
-        "a household is not financial data; a reset leaves the person in it, and stops sharing their housing line (stopSharingHousing)",
+        "a household is not financial data; a reset leaves the person in it, stops sharing their housing line, and clears the retirement figures kept for the household view but not when they were worked out (stopSharingHousing)",
     },
     valueMap: {
       noUserFacts:
-        "who is in which household and whether they share their retirement estimate, an income comparison or their housing line, not a fact about the person's money",
+        "who is in which household and whether they share their retirement estimate, an income comparison or their housing line. The kept retirement figures are a copy of what their own saved rows work out to (household-retirement-income in the value map), no new fact about their money",
       columns: [
         "householdId",
         "userId",
@@ -1904,6 +1907,8 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
         "sharesRetirementEstimate",
         "sharesIncomeComparison",
         "sharesHousingLine",
+        "retirementEstimate",
+        "retirementEstimateAt",
         "joinedAt",
       ],
     },

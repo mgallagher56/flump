@@ -505,9 +505,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     await m.query(
       `INSERT INTO household_members
          (household_id, user_id, slot, shares_joint_summary, shares_retirement_estimate,
-          shares_income_comparison, shares_housing_line, joined_at)
-       VALUES ($1, $2, 1, true, true, true, true, '2026-11-02T10:00:00Z'),
-              ($1, $3, 2, false, false, false, false, '2026-11-02T10:00:00Z')`,
+          shares_income_comparison, shares_housing_line, retirement_estimate,
+          retirement_estimate_at, joined_at)
+       VALUES ($1, $2, 1, true, true, true, true, '{"currentAge": 46}', '2026-11-05T10:00:00Z',
+               '2026-11-02T10:00:00Z'),
+              ($1, $3, 2, false, false, false, false, NULL, NULL, '2026-11-02T10:00:00Z')`,
       [household.id, userId, partner],
     );
     // E34 C4: sharing their saver with that household.
@@ -1804,12 +1806,21 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     await service.resetFinancialData(USER_A);
 
     // E34 C5: the housing line's switch goes off with the rent it read; the rest stay as they were.
+    // DPIA 12F: the kept estimate goes, and its time stays so a reset cannot start the 30 days again.
     expect(
       await ds.query(
-        `SELECT shares_housing_line, shares_retirement_estimate FROM household_members WHERE user_id = $1`,
+        `SELECT shares_housing_line, shares_retirement_estimate, retirement_estimate, retirement_estimate_at
+         FROM household_members WHERE user_id = $1`,
         [USER_A],
       ),
-    ).toEqual([{ shares_housing_line: false, shares_retirement_estimate: true }]);
+    ).toEqual([
+      {
+        shares_housing_line: false,
+        shares_retirement_estimate: true,
+        retirement_estimate: null,
+        retirement_estimate_at: new Date("2026-11-05T10:00:00Z"),
+      },
+    ]);
     const after = await countsFor(USER_A);
     expect(after).toEqual({
       account_details: 0,

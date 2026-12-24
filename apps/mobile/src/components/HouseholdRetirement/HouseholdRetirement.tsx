@@ -231,6 +231,10 @@ export function HouseholdRetirement({
           </Text>
         </View>
       )}
+      {/* With no one shown too: a member who reset their data is left out until the 30 days end. */}
+      <Text textStyle="body.sm" color="secondary" testID={`${testID}-kept-figures-note`}>
+        {HOUSEHOLD_RETIREMENT.keptFiguresNote}
+      </Text>
 
       {before && beforeWords ? (
         <View style={styles.section} testID={`${testID}-before-both`}>

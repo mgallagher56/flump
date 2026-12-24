@@ -55,6 +55,7 @@ import {
 } from "./AddBudgetEntryLinkKind1795440000000";
 import { AddChildBenefitChildren1798400000000 } from "./AddChildBenefitChildren1798400000000";
 import { AddHouseholdIncomeComparison1797990000000 } from "./AddHouseholdIncomeComparison1797990000000";
+import { AddHouseholdRetirementKept1798612000000 } from "./AddHouseholdRetirementKept1798612000000";
 import { AddHouseholdSharedAccountPast1798595000000 } from "./AddHouseholdSharedAccountPast1798595000000";
 import { AddHouseholdSharedBudget1798481000000 } from "./AddHouseholdSharedBudget1798481000000";
 import { AddLandlordAndInvoicingSwitches1797500100000 } from "./AddLandlordAndInvoicingSwitches1797500100000";
@@ -404,6 +405,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
        WHERE table_schema = 'public' AND column_name IN
          ('shares_income_comparison', 'income_comparison_higher_slot', 'income_comparison_worked_out_at')
        ORDER BY table_name, column_name`,
+    );
+    return rows;
+  };
+
+  // The columns AddHouseholdRetirementKept1798612000000 adds.
+  const keptRetirementColumns = async (): Promise<Array<unknown>> => {
+    const rows: Array<unknown> = await ds.query(
+      `SELECT column_name, data_type, is_nullable FROM information_schema.columns
+       WHERE table_schema = 'public' AND table_name = 'household_members'
+         AND column_name IN ('retirement_estimate', 'retirement_estimate_at')
+       ORDER BY column_name`,
     );
     return rows;
   };
@@ -6662,6 +6674,45 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         {
           table_name: "households",
           column_name: "income_comparison_worked_out_at",
+          data_type: "timestamp with time zone",
+          is_nullable: "YES",
+        },
+      ]);
+    });
+  });
+
+  describe("AddHouseholdRetirementKept1798612000000 (E34 C6, DPIA 12F)", () => {
+    const NAME = "AddHouseholdRetirementKept1798612000000";
+    it("up keeps an estimate only with its time, and a time alone after a reset", async () => {
+      await ds.runMigrations();
+      const household = await newHousehold();
+      await ds.query(
+        `INSERT INTO "household_members" ("household_id", "user_id", "slot") VALUES ($1, 'user_rk_1', 1)`,
+        [household],
+      );
+      const store = (estimate: string | null, at: string | null) =>
+        ds.query(
+          `UPDATE "household_members" SET "retirement_estimate" = $1, "retirement_estimate_at" = $2`,
+          [estimate, at],
+        );
+      await expect(store("{}", null)).rejects.toThrow(/CHK_household_members_retirement_estimate/);
+      await store("{}", "2026-12-24T10:00:00Z");
+      await store(null, "2026-12-24T10:00:00Z");
+      await ds.query(`DELETE FROM "households"`);
+    });
+
+    it("down drops both, and up runs again and twice", async () => {
+      await ds.runMigrations();
+      await undoThrough(NAME);
+      expect(await keptRetirementColumns()).toEqual([]);
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AddHouseholdRetirementKept1798612000000())).resolves.toBe(
+        undefined,
+      );
+      expect(await keptRetirementColumns()).toEqual([
+        { column_name: "retirement_estimate", data_type: "jsonb", is_nullable: "YES" },
+        {
+          column_name: "retirement_estimate_at",
           data_type: "timestamp with time zone",
           is_nullable: "YES",
         },

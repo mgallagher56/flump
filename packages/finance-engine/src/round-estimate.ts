@@ -29,7 +29,7 @@ export const roundEstimate = (value: number): number => {
  */
 export const formatEstimate = (value: number, formatPounds: (value: number) => string): string => {
   const rounded = roundEstimate(value);
-  // A shortfall reads "−~£2,310" (U+2212 first, as the signed change does), never "~-£2,310": the
+  // A shortfall reads "−~£2,310" (U+2212 first), never "~-£2,310": the
   // minus belongs to the figure, the "~" to the amount.
   return rounded < 0 ? `\u2212~${formatPounds(-rounded)}` : `~${formatPounds(rounded)}`;
 };

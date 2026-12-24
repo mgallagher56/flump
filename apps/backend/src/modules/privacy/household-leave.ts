@@ -73,16 +73,18 @@ export async function keepHouseholdOpen(manager: EntityManager, userId: string):
 }
 
 /**
- * Stops sharing the housing line, for a financial data reset (E34 C5). The rent or mortgage it reads
+ * Stops sharing the housing line and clears the retirement estimate kept for the household view, for
+ * a financial data reset (E34 C5, C6). The rent or mortgage it reads
  * is cleared, and the shares of saved lines and accounts go with their rows; this one is a switch on
  * the member row, which a reset keeps, so without this the next rent the person saved would be shared
- * without them asking (G2). The household is held first, as `holdHousehold` says.
+ * without them asking (G2). The time the estimate was worked out stays, so resetting cannot be used
+ * to work it out again inside its 30 days (DPIA 12F). The household is held first, as `holdHousehold` says.
  */
 export async function stopSharingHousing(manager: EntityManager, userId: string): Promise<void> {
   await holdHousehold(manager, userId);
   await manager.query(
-    `UPDATE "household_members" SET "shares_housing_line" = false
-     WHERE "user_id" = $1 AND "shares_housing_line"`,
+    `UPDATE "household_members" SET "shares_housing_line" = false, "retirement_estimate" = NULL
+     WHERE "user_id" = $1 AND ("shares_housing_line" OR "retirement_estimate" IS NOT NULL)`,
     [userId],
   );
 }

@@ -40,12 +40,11 @@ import {
   compareHouseholdAdjustedNetIncome,
   HOUSEHOLD_HOUSING_LINE,
   householdIncomeComparisonTaxYear,
-  householdRetirementMemberFromPlan,
   profileFactsFromProfile,
   resolveAccountOwnership,
   selectHouseholdNetWorthSeries,
 } from "@flump/finance-engine";
-import type { HouseholdRetirementMember, RawAccount } from "@flump/finance-engine";
+import type { RawAccount } from "@flump/finance-engine";
 import {
   BadRequestException,
   ConflictException,
@@ -75,7 +74,11 @@ import {
   readWithHouseholdRates,
 } from "./household-currency";
 import { loadIncomeComparisonFacts } from "./household-income-comparison-rows";
-import { computeMemberRetirement, loadRetirementRows } from "./household-retirement-rows";
+import {
+  isRetirementEstimateDue,
+  keptRetirementMember,
+  workOutKeptRetirement,
+} from "./household-kept-retirement";
 import {
   householdBudgetSources,
   householdIncomeComparisonSources,
@@ -944,45 +947,51 @@ export class HouseholdService {
 
   /**
    * The household retirement view (E34 C6). Whose estimate may be read is decided by
-   * householdRetirementSources alone. For each member who shares, their own estimate is worked out
-   * from their own saved rows (computeRetirementPlan, as their own Retirement page does) and only
-   * figures are returned: no input, account or budget line. A member who does not share, and one
-   * who shares with no estimate or lives outside the UK, are left out with no placeholder (G3). One transaction
-   * reads the saved rows: the sources hold the household and the sharers' rows meanwhile, so nothing
-   * more of a member's is read once they have left or stopped sharing, but the country their areas
-   * depend on. The estimates are worked out after it, so a choice made in that moment shows on the
-   * next read. 404 `household_not_found` when the caller is in no household.
+   * householdRetirementSources alone, and only figures are returned: no input, account or budget
+   * line. A member who does not share, and one who shares with no estimate or lives outside the UK,
+   * are left out with no placeholder (G3). 404 `household_not_found` when the caller is in no
+   * household.
+   *
+   * It answers only from the estimates kept on the member rows, each worked out at most once every
+   * 30 days (owner, 24 December 2026; DPIA 12F). The year the figures are for depends on both
+   * retirement ages, so without that a member could change their own again and again and read the
+   * other's income year by year. Any that are due are worked out first, and the sources are then
+   * read again, so nothing is shown of a member who has just left or stopped sharing.
    */
   async retirement(userId: string, now: Date = new Date()): Promise<HouseholdRetirementResponse> {
     this.assertEnabled();
-    const saved = await this.dataSource.transaction(async (m) => {
-      const sources = await householdRetirementSources(m, userId);
-      if (!sources) {
-        return null;
-      }
-      await this.assertOneCurrency(m, userId);
-      const read = [];
-      for (const source of sources.members) {
-        read.push({ ...source, rows: await loadRetirementRows(m, source.userId) });
-      }
-      return { read, targetYearlyGbp: sources.targetYearlyGbp };
-    });
-    if (!saved) {
-      throw householdNotFound();
-    }
-    const members: Array<HouseholdRetirementMember> = [];
-    for (const { userId: memberId, addedBy, rows } of saved.read) {
+    let sources = await this.keptRetirement(userId);
+    const due = sources.members.filter((m) => isRetirementEstimateDue(m.workedOutAt, now));
+    for (const { userId: memberId } of due) {
       const areas = await this.features.enabledFor(memberId);
-      const { plan } = computeMemberRetirement(rows, areas, now);
-      if (plan) {
-        members.push(householdRetirementMemberFromPlan(addedBy, plan));
-      }
+      await this.dataSource.transaction((m) => workOutKeptRetirement(m, memberId, areas, now));
     }
+    if (due.length > 0) {
+      sources = await this.keptRetirement(userId);
+    }
+    const members = sources.members.flatMap(({ addedBy, kept, workedOutAt }) =>
+      kept && workedOutAt ? [keptRetirementMember(addedBy, kept, workedOutAt, now)] : [],
+    );
     const { beforeBothRetired, combined, target, ...result } = combineHouseholdRetirement(
       members,
-      saved.targetYearlyGbp,
+      sources.targetYearlyGbp,
     );
     return { members: result.members, beforeBothRetired, combined, target };
+  }
+
+  /** Who shares their estimate with the caller's household, with the estimate kept for each. */
+  private async keptRetirement(userId: string) {
+    const sources = await this.dataSource.transaction(async (m) => {
+      const found = await householdRetirementSources(m, userId);
+      if (found) {
+        await this.assertOneCurrency(m, userId);
+      }
+      return found;
+    });
+    if (!sources) {
+      throw householdNotFound();
+    }
+    return sources;
   }
 
   /**

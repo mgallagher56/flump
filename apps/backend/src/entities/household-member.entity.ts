@@ -1,4 +1,8 @@
+import type { HouseholdRetirementMember } from "@flump/finance-engine";
 import { Check, Column, Entity, PrimaryColumn, Unique } from "typeorm";
+
+/** One member's estimate without whose it is: that depends on who is looking. */
+export type KeptRetirementEstimate = Omit<HouseholdRetirementMember, "addedBy">;
 
 /**
  * One person in a household (E34 C3, AddHouseholds1795730000000). Two equal people: no role and no
@@ -12,6 +16,10 @@ import { Check, Column, Entity, PrimaryColumn, Unique } from "typeorm";
 @Unique("UQ_household_members_user_id", ["userId"])
 @Unique("UQ_household_members_household_slot", ["householdId", "slot"])
 @Check("CHK_household_members_slot", `"slot" IN (1, 2)`)
+@Check(
+  "CHK_household_members_retirement_estimate",
+  `"retirement_estimate" IS NULL OR "retirement_estimate_at" IS NOT NULL`,
+)
 export class HouseholdMember {
   @PrimaryColumn({ name: "household_id", type: "uuid" })
   householdId: string;
@@ -51,6 +59,18 @@ export class HouseholdMember {
    */
   @Column({ name: "shares_housing_line", type: "boolean", default: false })
   sharesHousingLine: boolean;
+
+  /**
+   * This person's estimate as the household view reads it, worked out at most once every 30 days
+   * (owner, 24 December 2026; DPIA 12F). Kept unread while they do not share. A financial data reset
+   * clears it and keeps the time, so a reset does not start the 30 days again.
+   */
+  @Column({ name: "retirement_estimate", type: "jsonb", nullable: true })
+  retirementEstimate: KeptRetirementEstimate | null;
+
+  /** When it was worked out. Never sent or exported: it can show the other person's activity (G4). */
+  @Column({ name: "retirement_estimate_at", type: "timestamptz", nullable: true })
+  retirementEstimateAt: Date | null;
 
   /**
    * When the household began (both rows are written in one statement, so the same for both). Read

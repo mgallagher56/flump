@@ -26,4 +26,15 @@ describe("useStayInView", () => {
     rerender(<Form isSaving={false} />);
     expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: "nearest" });
   });
+
+  it("leaves the page alone when the reader scrolled while the save ran", () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const { rerender } = render(<Form isSaving={false} />);
+    rerender(<Form isSaving />);
+    vi.stubGlobal("scrollY", 400);
+    rerender(<Form isSaving={false} />);
+    expect(scroll).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
 });

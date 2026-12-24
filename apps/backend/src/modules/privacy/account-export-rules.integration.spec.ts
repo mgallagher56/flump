@@ -168,6 +168,20 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await personalNotes()).toEqual(NOT_SHARING);
     });
 
+    it("gives the person's own kept retirement figures, with no date and not the other's (G4)", async () => {
+      await joinHousehold();
+      await ds.query(
+        `UPDATE household_members SET retirement_estimate_at = '2026-12-05T10:00:00Z',
+           retirement_estimate = jsonb_build_object('currentAge', CASE WHEN user_id = $1 THEN 46 ELSE 51 END)`,
+        [PERSON],
+      );
+      const notes = await personalNotes();
+      expect(notes).toContain(
+        'Household retirement figures: the figures of yours kept for the household view are {"currentAge":46}.',
+      );
+      expect(notes.join(" ")).not.toMatch(/2026-12-05|51/);
+    });
+
     it("says everything a member shares, with ids in order, and their open link", async () => {
       await joinHousehold({
         target: "41250.50",

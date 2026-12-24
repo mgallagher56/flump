@@ -79,6 +79,9 @@ describe("<HouseholdRetirementView />", () => {
     expect(screen.getByTestId("household-retirement-pension-access-note").textContent).toBe(
       HOUSEHOLD_RETIREMENT.pensionAccessNote,
     );
+    expect(screen.getByTestId("household-retirement-kept-figures-note").textContent).toBe(
+      "Each person's figures here are worked out at most once every 30 days, so a recent change may not show yet.",
+    );
     expect(screen.getByTestId("household-retirement-later-note").textContent).toBe(
       HOUSEHOLD_RETIREMENT.laterRetirementNote,
     );
@@ -441,6 +444,9 @@ describe("<HouseholdRetirementView />", () => {
       retirement: { members: [], beforeBothRetired: null, combined: null, target: null },
     };
     render(<HouseholdRetirementView data={empty} onSaveTarget={vi.fn()} />);
+    expect(screen.getByTestId("household-retirement-kept-figures-note").textContent).toBe(
+      HOUSEHOLD_RETIREMENT.keptFiguresNote,
+    );
 
     expect(screen.getByText("No shared retirement estimates yet")).toBeDefined();
     expect(screen.queryByTestId("household-retirement-combined-table")).toBeNull();

@@ -2,7 +2,7 @@
 
 > **v0.2, written by an AI model, not legal advice. Approved by the owner on 24 December 2026 (sections 0 to 11); no solicitor has reviewed it.**
 >
-> This document was written on 25 November 2026 by Claude Fable (an AI model) from the plan [`E34-shared-finances-research.md`](../audit/plans/E34-shared-finances-research.md), [`data-map.md`](./data-map.md), [`ropa.md`](./ropa.md) and the legislation listed in section 13. No solicitor or specialist charity has reviewed any of it. The owner has approved sections 0 to 11 and addenda 12A and 12B (section 12); 12C to 12F are not approved yet. A separate AI reviewer read it; its verdict is in section 12 and is not a legal opinion. **v0.1 was written from the plan, not from code. v0.2 (23 December 2026) corrects sections 0 to 11 to what is built, and records the owner's answers to six of the seven decisions in section 11.** On 25 November 2026 the owner chose "Build it gated now": the feature is built behind a switch that is off by default, and only the owner turns it on (section 10). Nobody has used it.
+> This document was written on 25 November 2026 by Claude Fable (an AI model) from the plan [`E34-shared-finances-research.md`](../audit/plans/E34-shared-finances-research.md), [`data-map.md`](./data-map.md), [`ropa.md`](./ropa.md) and the legislation listed in section 13. No solicitor or specialist charity has reviewed any of it. The owner has approved sections 0 to 11 and addenda 12A, 12B and 12F (section 12); 12C to 12E are not approved yet. A separate AI reviewer read it; its verdict is in section 12 and is not a legal opinion. **v0.1 was written from the plan, not from code. v0.2 (23 December 2026) corrects sections 0 to 11 to what is built, and records the owner's answers to six of the seven decisions in section 11.** On 25 November 2026 the owner chose "Build it gated now": the feature is built behind a switch that is off by default, and only the owner turns it on (section 10). Nobody has used it.
 
 Wording edit, 23 December 2026: law references moved out at the owner's request, and nothing decided here changed, addenda 12A and 12B included. The laws behind it are listed in [`solicitor-questions.md`](./solicitor-questions.md), "The law behind the privacy assessments".
 
@@ -13,7 +13,7 @@ Decisions: H1 to H4, H6 and H7 answered by the owner on 22 December 2026, and H5
 | Item                    | State                                                                                                                                 |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Prepared                | 2026-11-25, AI draft; corrected against the code 2026-12-23                                                                           |
-| Owner sign-off          | Sections 0 to 11: approved on 24 December 2026. Addenda 12A and 12B: on 22 December 2026 (section 12)                                 |
+| Owner sign-off          | Sections 0 to 11: approved on 24 December 2026. Addenda 12A and 12B: on 22 December 2026. 12F: on 24 December 2026 (section 12)       |
 | Solicitor review        | Not done. Questions are in [`legal-pages-review.md`](./legal-pages-review.md), "E34 households"                                       |
 | Specialist charity view | None. The owner decided on 23 December 2026 not to ask for one (section 10)                                                           |
 | Evidence base           | The code behind the off switch, checked on 22 and 23 December 2026. Files are named by path, without line numbers, because lines move |
@@ -256,7 +256,7 @@ Likelihood and severity are the AI drafter's estimate on a low, medium, high sca
 1. Not a condition: a specialist charity's view (CD7). The owner dropped it on 23 December 2026 ("let's not do the charity review"; [decision](../audit/plans/decisions/2026-12-23-household-launch-conditions.md)). So nobody who works with people in this position has checked the controls in section 9, and the open questions stay open: H10, H14, H17 and H19, section 5.5, and whether the join page should show a name (section 2.5).
 2. Not a condition: help line wording (CD10). The owner removed the line on 22 December 2026 and, asked on 23 December 2026 whether households may open without one, answered "Yes, no help line needed". So Flump offers no route to help on any screen (H10, H17).
 3. Not a condition: the solicitor's answers to the E34 questions. The owner chose on 22 December 2026 to open without waiting for them (H4); the page the owner answered from recommended waiting. That answer was given while the charity review was still planned. The questions stay on the list in `legal-pages-review.md`, and an answer that arrives later may mean a change or turning the switch off.
-4. The owner's decisions in section 11. Done on 24 December 2026. Addenda 12C to 12F also need the owner's approval, because the same switch opens what they describe.
+4. The owner's decisions in section 11. Done on 24 December 2026. Addenda 12C to 12E also need the owner's approval, because the same switch opens what they describe.
 5. Privacy notice and terms updated for households (two data subjects, what the other person can see, silent leaving, the access request limits in 5.2), with a version bump and a review round.
 6. `data-map.md`, `ropa.md`, `USER_DATA_REGISTRY` and the value map kept in step with what is built. Done to 23 December 2026.
 7. The backup restore runbook step (5.6). Written 23 December 2026; not yet practised.
@@ -294,13 +294,13 @@ The owner answered "approved" in the Flump project on 24 December 2026, naming t
 
 Each addendum is approved on its own. The approval of sections 0 to 11 does not cover them, and the household switch stays off.
 
-| Addendum                                                  | Role                                   | Name | Decision            | Date       | What was approved                                 |
-| --------------------------------------------------------- | -------------------------------------- | ---- | ------------------- | ---------- | ------------------------------------------------- |
-| 12A, retirement estimate sharing and the household target | Owner, for Flump Tech Ltd (controller) | Marc | Accept with changes | 2026-12-22 | The addendum with corrections A1 to A4            |
-| 12B, income comparison for the Child Benefit charge       | Owner, for Flump Tech Ltd (controller) | Marc | Accept with changes | 2026-12-22 | The addendum with corrections B1 to B6            |
-| 12F, the years between two retirements                    | Owner, for Flump Tech Ltd (controller) |      |                     |            | Not approved yet: an AI draft of 23 December 2026 |
+| Addendum                                                  | Role                                   | Name | Decision            | Date       | What was approved                               |
+| --------------------------------------------------------- | -------------------------------------- | ---- | ------------------- | ---------- | ----------------------------------------------- |
+| 12A, retirement estimate sharing and the household target | Owner, for Flump Tech Ltd (controller) | Marc | Accept with changes | 2026-12-22 | The addendum with corrections A1 to A4          |
+| 12B, income comparison for the Child Benefit charge       | Owner, for Flump Tech Ltd (controller) | Marc | Accept with changes | 2026-12-22 | The addendum with corrections B1 to B6          |
+| 12F, the years between two retirements                    | Owner, for Flump Tech Ltd (controller) | Marc | Accept with changes | 2026-12-24 | The addendum with a 30-day limit on the figures |
 
-The owner approved 12A and 12B in the Flump project on 22 December 2026, from a page that set out both addenda and their corrections in plain words and in full. An AI model recorded them here.
+The owner approved 12A and 12B in the Flump project on 22 December 2026, from a page that set out both addenda and their corrections in plain words and in full. The owner approved 12F there on 24 December 2026, from a card that put the question and three choices, and chose "Approve, with a 30-day limit". An AI model recorded them here.
 
 ### AI review record
 
@@ -329,7 +329,7 @@ The combined block carries the two incomes added together per case and a flag th
 
 **Age can be worked out.** A sharing member's retirement age is shared, and the other person may be able to work out roughly how old they are from it. A member can change their own retirement age and watch whether the combined figure starts at a later retirement; with the other member's retirement age, that gives roughly how old the other member is. This is not hidden. The switch says so before a person shares. Tax and State Pension stay per person. A member who does not share is left out with no placeholder, and a member who shares but has no estimate reads the same, so nothing says whether the other person has a plan (G3). The combined figure adds the after-tax incomes and starts at the later of the two retirements. It is an illustration, not advice.
 
-**Note, 23 December 2026, not part of the approval.** Section 12F, a draft the owner has not approved, covers one more block, what the estimates count, and a point about how closely age can be worked out.
+**Note, 24 December 2026, not part of this approval.** Section 12F, approved by the owner on that day, covers one more block, what the estimates count, and a point about how closely age can be worked out. It also changes three things said here. Each sharing member's estimate is now stored, which "What is newly stored" does not list. The figures are worked out at most once every 30 days, so the first sentence of A1 no longer holds. And a member can change their own retirement age to work out the other's age only once every 30 days.
 
 **Rights.** Each person's export notes their own sharing choice and the household target. The target is a figure both members can change, so it is treated like a joint item (section 5.1): it is in both exports, and leaving removes it for both. AI connections read none of it (G9).
 
@@ -439,11 +439,13 @@ The combined block carries the two incomes added together per case and a flag th
 
 **Risks for the owner to weigh.** Currency as a sign of where someone lives, and a move showing without a message (H14, H17). Refusing mixed households, as before, avoided the second but told anyone holding a link about the first. No new risk ID is added.
 
-## 12F. Addendum to 12A: the years between two retirements, and what the estimate counts (awaiting the owner)
+## 12F. Addendum to 12A: the years between two retirements, and what the estimate counts (approved by the owner)
 
-> **AI draft, 23 December 2026, written by Claude (an AI model) from the design and the C6 code behind the off switch. Not approved by the owner. Not reviewed by a solicitor or the specialist charity.**
+> **AI draft, 23 December 2026, written by Claude (an AI model) from the design and the C6 code behind the off switch. Approved by the owner on 24 December 2026 with a limit: the shared figures are worked out at most once every 30 days (section 12, "Addenda").** The parts about the limit were written that day, after the approval, to record what was built for it. Not reviewed by a solicitor or any specialist charity. The approval covers this addendum only, not the rest of this document.
 
-**What newly leaves.** When both members share and retire in different years, one more block is sent: which member retires first ("you" or "other"), that member's yearly income after their own income tax in the lower, middle and higher cases in their first retired year (this year, when they have already retired), and a flag that says whether that income includes their State Pension. It carries no age, date or count of years. It is not sent when that member's income tax could not be worked out or their plan ends before the other member retires. Nothing new is stored.
+**What newly leaves.** When both members share and retire in different years, one more block is sent: which member retires first ("you" or "other"), that member's yearly income after their own income tax in the lower, middle and higher cases in their first retired year (this year, when they have already retired), and a flag that says whether that income includes their State Pension. It carries no age, date or count of years. It is not sent when that member's income tax could not be worked out or their plan ends before the other member retires.
+
+**What is newly stored.** Each sharing member's estimate (`household_members.retirement_estimate`: their age, retirement age, yearly income after tax for each year of the plan, and State Pension age and amount) and when it was worked out (`household_members.retirement_estimate_at`), on their own member row. It is worked out at most once every 30 days (owner, 24 December 2026). The other member is still sent only the figures listed here and in 12A. Both go with the household, on leaving or erasure. Stopping sharing hides the estimate at once and keeps it unread, so switching off and on does not start a new one. A financial data reset clears the estimate but not the time, so that member is left out of the view until the 30 days end.
 
 **What is not sent.** Neither member's pay. The block is one person's income and the screen says so. It is not compared with the household target.
 
@@ -459,9 +461,11 @@ The combined block carries the two incomes added together per case and a flag th
 - The block says which member retires sooner.
 - A figure of £0 shows that nothing counted has started for that member in that year.
 
-The sharing switch now says that the income can be shown for two different years (this year, for someone already retired). It says the other person may be able to work out how old the sharer is, and that the second year moves with the other member's retirement age. It also says they may work out roughly what income starts and how planned spending changes.
+The sharing switch now says that the income can be shown for two different years (this year, for someone already retired). It says the other person may be able to work out how old the sharer is, and that the second year can move with the other member's retirement age, at most once every 30 days. It says the figures can be up to 30 days behind the sharer's own page, and so does the household view. It also says they may work out roughly what income starts and how planned spending changes.
 
-**A point about 12A as approved.** The year the shared figures are shown for is the later of the two retirements, and each member chooses their own retirement age. A member who saves different retirement ages for themselves can read the other member's income year by year, from that member's retirement and in most cases to the end of their plan, and can find that member's age to the year. 12A says only that age can be worked out roughly. This block makes the first of those years visible without any such change. Nothing limits how often a member can do this.
+**A point about 12A as approved.** The year the shared figures are shown for is the later of the two retirements, and each member chooses their own retirement age. A member who saves different retirement ages for themselves can read the other member's income year by year, from that member's retirement and in most cases to the end of their plan, and can find that member's age to the year. 12A says only that age can be worked out roughly. This block makes the first of those years visible without any such change. Since 24 December 2026 a member can move the year at most once every 30 days. The search still works, slowly: about twelve years of income in a year, and the other member's age to the year in about six months. A new household starts afresh, but that needs the other member to act too.
+
+**Rights.** Each person's export notes their own kept figures, never the other member's and with no date. The time is often when the other member opened the view, so showing it would reveal their activity (G4). It is never sent to either member. AI connections read none of it (G9).
 
 **Risks for the owner to weigh.** The figure for the years when one person has stopped work could be used to pressure a partner about when they retire or what they bring in (H17). An estimate shared under coercion now shows more (H14, H17). Stopping sharing and leaving remain at once and silent (G5). No new risk ID is added.
 
