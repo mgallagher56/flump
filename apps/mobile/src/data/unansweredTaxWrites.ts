@@ -37,6 +37,7 @@ interface Unanswered {
   copied: Set<string>;
   beforeEdits: Map<string, AppTaxRecord>;
   answered: Set<string>;
+  endsDone: Set<string>;
 }
 
 const byClient = new WeakMap<QueryClient, Unanswered>();
@@ -49,6 +50,7 @@ export const unansweredOf = (client: QueryClient): Unanswered => {
     copied: new Set(),
     beforeEdits: new Map(),
     answered: new Set(),
+    endsDone: new Set(),
   };
   byClient.set(client, held);
   return held;
@@ -112,6 +114,8 @@ export const isTypedAdd = ({ typed, copied }: Unanswered, row: AppTaxRecord): bo
   !copied.has(valuesOf(row)) &&
   [...typed.values()].some((held) => landedTypedAdd(held, [row]) !== undefined);
 
+export const endOf = ({ id, endDate }: { id: string; endDate: string }) => `${id} ${endDate}`;
+
 const endsToSend = (ends: CopyTaxYearRequest["capPreviousRecordIds"], rows: Rows) =>
   ends.filter(({ id, endDate }) =>
     rows.some((row) => row.id === id && (row.endDate === null || row.endDate > endDate)),
@@ -142,8 +146,10 @@ export function leftToCopy(
   });
   const endsUnwanted =
     !choice.endEarlier &&
-    held.endsSent.some(({ id, endDate }) =>
-      rows.some((row) => row.id === id && row.endDate === endDate),
+    held.endsSent.some(
+      ({ id, endDate }) =>
+        !unanswered.endsDone.has(endOf({ id, endDate })) &&
+        rows.some((row) => row.id === id && row.endDate === endDate),
     );
   const otherRecords = JSON.stringify(held.from) !== JSON.stringify(choice.from);
   return {

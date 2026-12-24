@@ -475,6 +475,31 @@ describe("a copy that saved while the list could not be read", () => {
   });
 });
 
+describe("ends sent by a copy that saved while the list could not be read", () => {
+  it("do not stop a refused copy into another year once ends are unticked", async () => {
+    const ends = [{ id: ID, endDate: "2026-03-31" }];
+    const second = { ...copyOf("Rent"), date: "2027-04-06" };
+    const { server, writes, observer, stop } = await withServer();
+    let result: unknown;
+    await act(async () => {
+      server.answer = "save-unread";
+      await writes.copyYear({ records: [copyOf("Rent")], capPreviousRecordIds: ends }, CHOICE);
+      server.list = server.list.map((r) => (r.id === ID ? { ...r, endDate: "2026-03-31" } : r));
+      server.answer = "refuse";
+      await writes.copyYear({ records: [second], capPreviousRecordIds: ends }, CHOICE);
+      server.answer = "save";
+      await observer.refetch();
+      result = await writes.copyYear(
+        { records: [second], capPreviousRecordIds: [] },
+        { ...CHOICE, endEarlier: false },
+      );
+    });
+    stop();
+    expect(result).toEqual({ result: "saved", done: 1 });
+    expect(server.list).toHaveLength(3);
+  });
+});
+
 describe("a record that landed unseen, then was edited here before the retry", () => {
   const ACCOUNT = "00000000-0000-4000-8000-0000000000fe";
   const FIGURE = { ...VALUES, name: "Interest", date: "2026-04-06", accountId: ACCOUNT };

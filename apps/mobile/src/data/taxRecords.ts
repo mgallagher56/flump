@@ -43,6 +43,7 @@ import { uploadReceiptTo } from "./receiptUpload";
 import type { ReceiptUploadProblem } from "./receiptUpload";
 import {
   beforeEdits,
+  endOf,
   explainNewRecords,
   idsKnown,
   isTypedAdd,
@@ -635,6 +636,9 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       if (result === "saved") {
         unanswered.copy = null;
         explainNewRecords(unanswered, made);
+        for (const end of copy.endsSent) {
+          unanswered.endsDone.add(endOf(end));
+        }
         if (now) {
           explainNewRecords(
             unanswered,
