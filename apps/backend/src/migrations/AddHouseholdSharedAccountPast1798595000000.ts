@@ -18,8 +18,8 @@ import { takeMigrationLock } from "../config/migration-lock";
 const DOWN_REFUSAL =
   "household_shared_accounts has rows; reverting would share balances their owners kept private";
 
-export class AddHouseholdSharedAccountPast1798570000000 implements MigrationInterface {
-  name = "AddHouseholdSharedAccountPast1798570000000";
+export class AddHouseholdSharedAccountPast1798595000000 implements MigrationInterface {
+  name = "AddHouseholdSharedAccountPast1798595000000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);

@@ -9,7 +9,7 @@ import { Column, Entity, Index, PrimaryColumn } from "typeorm";
  * (FK_household_shared_accounts_account) removes the share. Marking the account as closed removes it
  * too (closeAccountWith), so a reopened account is private until shared again. Balances from before
  * `sharesFrom` stay private unless the owner turns `includesPast` on
- * (AddHouseholdSharedAccountPast1798570000000). Read only through
+ * (AddHouseholdSharedAccountPast1798595000000). Read only through
  * householdVisibleAccounts (modules/household/household-visibility.ts) and the person's own export.
  */
 @Entity("household_shared_accounts")

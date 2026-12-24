@@ -178,8 +178,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       for (const n of [13, 11, 12]) {
         await addAccount(uuid(n));
         await ds.query(
-          `INSERT INTO household_shared_accounts (household_id, account_id, user_id) VALUES ($1, $2, $3)`,
-          [HOUSEHOLD, uuid(n), PERSON],
+          `INSERT INTO household_shared_accounts (household_id, account_id, user_id, shares_from, includes_past)
+           VALUES ($1, $2, $3, '2026-10-01', $4)`,
+          [HOUSEHOLD, uuid(n), PERSON, n === 12],
         );
       }
       for (const n of [23, 21, 22]) {
@@ -218,7 +219,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         "Household Child Benefit charge answer: Flump's last answer was that your income was the higher one.",
         "Household retirement target: your household's yearly retirement income target is £41,250.50.",
         "Household invitation link: you have an open link that stops working on 2026-11-20.",
-        `Household sharing: you share these accounts of yours with your household, by account id: ${uuid(11)}, ${uuid(12)}, ${uuid(13)}.`,
+        `Household sharing: you share these accounts of yours with your household, by account id: ${uuid(11)} (balances from 2026-10), ${uuid(12)} (past balances included), ${uuid(13)} (balances from 2026-10).`,
         `Household budget: you share these budget lines of yours with your household, by line id: ${uuid(21)}, ${uuid(22)}, ${uuid(23)}.`,
       ]);
     });
