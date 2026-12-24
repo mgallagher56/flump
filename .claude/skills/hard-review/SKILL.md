@@ -1,6 +1,6 @@
 ---
 name: hard-review
-description: Several reviewers try to break a change or a design, and only findings proven by a run survive. Use on a large or risky PR (money or tax figures, sign-in, privacy, migrations, a shared package, or a big diff) before it is marked ready, on a contested design, or when asked for a hard or adversarial review. Use it in place of pstack:interrogate. Not for routine PRs, because it runs three reviewers.
+description: Several reviewers try to break a change or a design, and only findings proven by a run survive. Use on a PR that is large, or high risk in money or tax figures, sign-in, privacy or migrations, before it is marked ready, on a contested design, or when asked for a hard or adversarial review. Use it in place of pstack:interrogate. Not for routine PRs, because it runs three reviewers.
 ---
 
 # Hard review
@@ -35,4 +35,4 @@ Do not pick a best reviewer or vote. Reviewers find different failures, so the v
 - **Findings**: for each verified finding, the command, its output, how it breaks the intent, and the reviewers that found it. Say "no verified findings" when none survive.
 - **Dropped**: for each reviewer, the count of dropped findings and why.
 
-Then remove the reviewers' worktrees. This can stand as the PR's independent review.
+Then remove the reviewers' worktrees. This does not replace the independent review of `AGENTS.md` section 12, because it leaves out the repo's laws, the copy rules and anything that was not run.

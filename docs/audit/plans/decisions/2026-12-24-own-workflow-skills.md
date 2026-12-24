@@ -4,5 +4,5 @@ pstack marks its skills so that only a person can start them. The owner asked if
 
 - **There are eight copies**, listed in `.claude/rules/pstack-workflow.md`. They come from pstack 0.15.51 and share its MIT licence and credit, in `docs/agents/pstack-licence.txt`.
 - **The approval covers those eight.** pstack's other skills keep their mark, and only a person starts them.
-- **Steps borrowed from other pstack skills are written in**, so the copies work without the plugin. `flump-mode` leaves out pstack's steps for opening, watching and merging PRs, stacked PRs, worktree clean-up and long unattended loops, because this repo has its own rules for those.
+- **Steps borrowed from other pstack skills are written in**, so the copies work without the plugin. `flump-mode` is shorter than `poteto-mode`: its last section lists what was left out or changed.
 - **They do not follow pstack's updates.** Compare them when pstack is updated.

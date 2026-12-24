@@ -10,7 +10,7 @@ Read only. The result is an answer with sources, or a recommendation, not a code
 2. Write the answer: an overview, the key ideas, how it works, where things live, and the traps. For a choice, give a recommendation and a table of trade-offs.
 3. For "are we sure?", give your real judgment and the reasons. Push back if the premise is wrong.
 
-If a code change follows, move to Bug fix or Feature.
+Stop there unless the task also asked for the change. If it did, go on to Bug fix or Feature.
 
 ## Bug fix
 
@@ -55,7 +55,7 @@ Tie every fix to a measurement.
 1. Take a baseline, and check it with "Checking a measurement" below.
 2. Trace where the time or weight goes. Then try these in order and stop when one meets the target: do not do it, do not do it twice, do it less, do it later, do it when nobody is waiting, do it side by side, do it more cheaply.
 3. Make one change, measure again, and keep it only if the number moves by more than the noise. Revert the rest in full.
-4. For a longer hunt, freeze the measuring command first, log each attempt with its before, after and verdict, and set the stop rule before you start.
+4. For a longer hunt, freeze the measuring command first, log each attempt with its before, after and verdict, and run the same tests after each one. Before you start, set a stop rule that pairs a target with a minimum number of attempts, so that one lucky win does not end it.
 
 **Reply:** the number before, the number after, the difference, and where the evidence is.
 
@@ -82,7 +82,7 @@ The result is a diagnosis with sources, not a fix.
 3. Prove the mechanism with a log line or a small live change before you believe it. With only a fixed trace, call it the strongest explanation that the trace supports, not a confirmed cause.
 4. Map it to a file, a symbol and a line.
 
-Then move to Bug fix or Performance.
+Stop there unless the task also asked for a fix. If it did, go on to Bug fix or Performance.
 
 ## Prototype
 
