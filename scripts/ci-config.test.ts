@@ -1401,8 +1401,12 @@ describe("Google Play release (docs/runbooks/google-play.md)", () => {
     readFileSync(resolve(import.meta.dir, "../apps/mobile/eas.json"), "utf8"),
   );
 
-  test("starts only by hand, only from main, and can only read the repository", () => {
-    expect(workflow).toMatch(/\non:\n {2}workflow_dispatch:\n\npermissions:\n {2}contents: read\n/);
+  test("starts by hand or when a release merges, only from main, and can only read the repository", () => {
+    expect(readWorkflow("play-release.yml").on).toEqual({
+      workflow_dispatch: null,
+      push: { branches: ["main"], paths: [".release-please-manifest.json"] },
+    });
+    expect(workflow).toMatch(/\npermissions:\n {2}contents: read\n/);
     expect(workflow).toContain("if: github.ref == 'refs/heads/main'");
     expect(workflow).toMatch(/\n {4}permissions:\n {6}contents: read\n(?! {6})/);
     expect(workflow).toContain("persist-credentials: false");

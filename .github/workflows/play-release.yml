@@ -1,12 +1,19 @@
-# Builds the Android app and puts it on Google Play's internal testing track, started by hand
-# (Actions, "Play release", Run workflow). Expo (EAS) does the build, signs it and uploads it: it
-# holds the upload key and the Google Play service account's key, so neither is ever in GitHub.
-# This job only asks for the build, so it ends in a few minutes and the build goes on at expo.dev.
+# Builds the Android app and puts it on Google Play's internal testing track, when a release pull
+# request merges or by hand (Actions, "Play release", Run workflow). Expo (EAS) does the build,
+# signs it and uploads it: it holds the upload key and the Google Play service account's key, so
+# neither is ever in GitHub. This job only asks for the build, so it ends in a few minutes and the
+# build goes on at expo.dev.
 # Setting up, going to production and what each fault means: docs/runbooks/google-play.md.
 name: Play release
 
 on:
   workflow_dispatch:
+  # release-please changes this file only in its release pull request, so other merges start nothing.
+  push:
+    branches:
+      - main
+    paths:
+      - .release-please-manifest.json
 
 permissions:
   contents: read
