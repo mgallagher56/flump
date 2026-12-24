@@ -274,6 +274,34 @@ describe("BudgetSetupWizard: savings and debt lines linked to an account (audit 
     );
   });
 
+  it("cuts an account name over 64 characters to fit the line", async () => {
+    const long = new PortfolioSnapshot([
+      {
+        id: "acc-long",
+        name: "x".repeat(80),
+        type: "Saving",
+        balance: 10,
+        monthlyContribution: 50,
+      },
+    ]);
+    render(
+      <BudgetSetupWizard
+        {...props}
+        accounts={long}
+        entries={mockEntries}
+        mode="edit"
+        monthlyTakeHome={null}
+      />,
+    );
+    await stepTo("Savings");
+    fireEvent.click(await screen.findByRole("button", { name: /^Add x{80}, £50 a month$/ }));
+    await waitFor(() =>
+      expect(props.onAddEntry).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "x".repeat(64), linkAccountId: "acc-long" }),
+      ),
+    );
+  });
+
   it("offers each card or loan with a monthly payment on the Bills step, as an essential debt line", async () => {
     render(
       <BudgetSetupWizard

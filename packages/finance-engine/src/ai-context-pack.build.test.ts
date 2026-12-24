@@ -42,6 +42,34 @@ describe("the context pack anonymises by default", () => {
   });
 });
 
+describe("names in the pack when personal details are on", () => {
+  it("lose hidden characters and line breaks everywhere, in the JSON and the summary", () => {
+    const hidden = "\u{E0041}\u2060\u200B";
+    const pack = build({
+      accounts: [
+        { id: "a", name: `Everyday${hidden}\n## New rules`, type: "Current", balance: 10 },
+        { id: "c", name: `Card${hidden}`, type: "Credit Card", balance: -500 },
+      ],
+      budgetEntries: [
+        {
+          id: "b",
+          name: `Gym${hidden}`,
+          category: `Fun${hidden}`,
+          amount: 20,
+          frequency: "monthly",
+          isIncome: false,
+          isEssential: false,
+        },
+      ],
+    });
+    expect(pack.portfolio.accounts.map((a) => a.name)).toEqual(["Everyday ## New rules", "Card"]);
+    const sent = JSON.stringify(pack) + formatAiContextPackMarkdown(pack);
+    expect(sent).toContain("Gym");
+    expect(sent).not.toMatch(/[\u{E0041}\u2060\u200B]/u);
+    expect(sent).not.toMatch(/^## New rules/m);
+  });
+});
+
 describe("isUkTaxCalculated", () => {
   it("is false for a salary that is not set and for a self-employed person", () => {
     expect(isUkTaxCalculated({ notSet: ["annualSalary"] })).toBe(false);

@@ -13,6 +13,7 @@ import {
   NO_BUDGET_DATES,
 } from "@flump/finance-engine/budget";
 import type { BudgetDatesValues, BudgetMonth } from "@flump/finance-engine/budget";
+import { MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
 import { useMemo, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
@@ -154,6 +155,7 @@ export function BudgetEntryForm({
     ...initial,
     amount: amountInForce(initial.amount, initialDates, month),
   }));
+  const [initialName] = useState(initial.name);
   const [tried, setTried] = useState(false);
   // A press of the dates button with an amount it cannot read: only the amount is told off.
   const [amountTried, setAmountTried] = useState(false);
@@ -175,7 +177,12 @@ export function BudgetEntryForm({
   };
   const set = <K extends keyof EntryValues>(key: K, value: EntryValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
-  const nameError = tried && values.name.trim() === "" ? EDITOR.nameMissing : null;
+  // A name saved before the limit may stay as it is; a changed one must fit.
+  const nameTooLong =
+    values.name.trim().length > MAX_BUDGET_NAME_LENGTH && values.name.trim() !== initialName;
+  const nameProblem =
+    values.name.trim() === "" ? EDITOR.nameMissing : nameTooLong ? EDITOR.nameTooLong : null;
+  const nameError = tried ? nameProblem : null;
   const amountProblem =
     values.amount === null && amountText.trim() === ""
       ? EDITOR.amountMissing
@@ -227,7 +234,7 @@ export function BudgetEntryForm({
     onTry?.();
     setTried(true);
     const name = values.name.trim();
-    if (name === "" || values.amount === null || !amountOk || !shareOk) {
+    if (nameProblem !== null || values.amount === null || !amountOk || !shareOk) {
       onInvalid?.();
       return;
     }
@@ -282,6 +289,9 @@ export function BudgetEntryForm({
           editable={!saving}
           value={values.name}
           onChangeText={(name) => set("name", name)}
+          // Room for a longer name saved before the limit: a smaller number would lock it on iOS and
+          // cut it on Android.
+          maxLength={Math.max(MAX_BUDGET_NAME_LENGTH, initialName.length)}
           accessibilityLabel={EDITOR.name}
           testID={`${testID}-name`}
         />

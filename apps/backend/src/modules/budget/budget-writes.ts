@@ -11,6 +11,7 @@ import {
   budgetDatesProblem,
   defaultIsEssential,
   isBudgetAccountLink,
+  MAX_BUDGET_NAME_LENGTH,
   sortedAmountChanges,
 } from "@flump/finance-engine";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
@@ -55,6 +56,20 @@ function resolveEntryName(body: { name?: unknown; title?: unknown }): string | u
     }
   }
   return undefined;
+}
+
+interface BudgetUpdateOptions {
+  /** True when an undo puts saved values back, which may hold a name longer than the limit. */
+  restoring?: boolean;
+}
+
+/** Refuses a new name over the limit. A longer one saved before the limit may stay as it is. */
+function assertNameFits(name: string, saved: string | null): void {
+  if (name.length > MAX_BUDGET_NAME_LENGTH && name !== saved) {
+    throw new BadRequestException(
+      `Budget entry name may be at most ${MAX_BUDGET_NAME_LENGTH} characters`,
+    );
+  }
 }
 
 /** Default share of a joint entry saved without one, as on accounts (E34). */
@@ -242,6 +257,7 @@ function newBudgetEntryRow(userId: string, body: CreateBudgetEntryRequest) {
   if (name === undefined) {
     throw new BadRequestException("Budget entry name is required");
   }
+  assertNameFits(name, null);
   const share = budgetShareFor(null, body);
   return {
     userId,
@@ -351,6 +367,7 @@ export async function writeBudgetEntryUpdate(
   userId: string,
   id: string,
   body: UpdateBudgetEntryRequest,
+  { restoring = false }: BudgetUpdateOptions = {},
 ): Promise<BudgetEntry> {
   const repository = repos.entries;
   // Checked before the lookup so a bad value never reaches the row.
@@ -372,6 +389,9 @@ export async function writeBudgetEntryUpdate(
     const name = resolveEntryName(body);
     if (name === undefined) {
       throw new BadRequestException("Budget entry name cannot be blank");
+    }
+    if (!restoring) {
+      assertNameFits(name, entry.name);
     }
     entry.name = name;
   }
@@ -458,9 +478,10 @@ export async function updateBudgetEntryIn(
   id: string,
   body: UpdateBudgetEntryRequest,
   expected: Date,
+  options?: BudgetUpdateOptions,
 ): Promise<BudgetEntry> {
   await claimBudgetEntry(em, userId, id, expected);
-  return writeBudgetEntryUpdate(reposOf(em), userId, id, body);
+  return writeBudgetEntryUpdate(reposOf(em), userId, id, body, options);
 }
 
 /** Deletes the entry at `expected` only (412 otherwise) and returns it as it was. */

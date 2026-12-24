@@ -40,6 +40,11 @@ describe("<BudgetEntryDialog />", () => {
     );
   });
 
+  it("stops a name at 64 characters", () => {
+    setup();
+    expect(screen.getByLabelText(/Name/).getAttribute("maxlength")).toBe("64");
+  });
+
   it("hides the essential switch for income and the contract date outside bills", () => {
     setup({ isIncome: true, showContractDate: false, categoryLabel: "Income" });
     expect(screen.queryByLabelText("Essential spending")).toBeNull();

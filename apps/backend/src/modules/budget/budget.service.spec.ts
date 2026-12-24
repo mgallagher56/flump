@@ -92,6 +92,37 @@ describe("BudgetService ownership and share (E34 C1)", () => {
   });
 });
 
+describe("BudgetService name length", () => {
+  it("accepts a name of 64 characters and refuses a longer one", async () => {
+    const { service, budget } = build();
+    await expect(
+      service.createEntry(USER, { ...spending, name: "x".repeat(64) }),
+    ).resolves.toMatchObject({ name: "x".repeat(64) });
+    budget.save.mockClear();
+    await expect(service.createEntry(USER, { ...spending, name: "x".repeat(65) })).rejects.toThrow(
+      "Budget entry name may be at most 64 characters",
+    );
+    expect(budget.save).not.toHaveBeenCalled();
+  });
+
+  it("keeps a longer name saved before the limit, and refuses a change to another long one", async () => {
+    const old = "x".repeat(80);
+    const { service, budget } = build();
+    const { id } = await service.createEntry(USER, spending);
+    const row = await budget.findOne({ where: { id } });
+    await budget.save({ ...row, name: old });
+    expect(
+      await service.updateEntry(USER, id, { name: old, amount: 310 }, undefined),
+    ).toMatchObject({ name: old, amount: 310 });
+    expect(
+      status(await caught(service.updateEntry(USER, id, { name: `${old}y` }, undefined))),
+    ).toBe(400);
+    expect(await service.updateEntry(USER, id, { name: "Rent" }, undefined)).toMatchObject({
+      name: "Rent",
+    });
+  });
+});
+
 describe("BudgetService savings and debt lines linked to an account", () => {
   const savingsCategory = BUDGET_ACCOUNT_LINK_CATEGORY.savings;
   const linkedRow = {

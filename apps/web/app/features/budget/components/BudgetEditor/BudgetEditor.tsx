@@ -30,6 +30,7 @@ import type {
   BudgetMonth,
 } from "@flump/finance-engine";
 import { getUkMonth } from "@flump/finance-engine/budget";
+import { MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
 import { Plus, Trash2 } from "@flump/icons/web";
 import {
   Button,
@@ -281,6 +282,7 @@ const EntryRow: FC<EntryRowProps> = ({
         aria-label={`Name of ${entry.name}`}
         data-testid={`budget-editor-name-${entry.id}`}
         id={`budget-editor-name-${entry.id}`}
+        maxLength={MAX_BUDGET_NAME_LENGTH}
         size="sm"
         value={name}
         onBlur={saveName}
@@ -784,6 +786,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
         aria-label={`New entry name in ${label}`}
         data-testid={`budget-editor-new-name-${slug}`}
         id={`budget-editor-new-name-${slug}`}
+        maxLength={MAX_BUDGET_NAME_LENGTH}
         placeholder={NAME_EXAMPLES[category] ?? "Name"}
         readOnly={adding}
         size="sm"

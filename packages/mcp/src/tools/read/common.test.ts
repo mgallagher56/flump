@@ -56,9 +56,9 @@ describe("sanitiseText", () => {
     expect(sanitiseText("a¡b")).toBe("a¡b");
   });
 
-  it("replaces zero-width and bidirectional controls at both ends of each range", () => {
-    for (const code of [0x20_0b, 0x20_0f, 0x20_2a, 0x20_2e, 0x20_66, 0x20_69]) {
-      expect(sanitiseText(`a${String.fromCharCode(code)}b`), code.toString(16)).toBe("a b");
+  it("removes characters a person cannot see, including the invisible tag letters", () => {
+    for (const code of [0xad, 0x20_0b, 0x20_0f, 0x20_2a, 0x20_2e, 0x20_60, 0x20_69, 0xe_00_41]) {
+      expect(sanitiseText(`a${String.fromCodePoint(code)}b`), code.toString(16)).toBe("ab");
     }
   });
 

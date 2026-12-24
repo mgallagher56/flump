@@ -6,6 +6,7 @@ import {
   DEFAULT_RETIREMENT_INFLATION_RATE,
   isLifetimeIsa,
   LINKED_TAKE_HOME_ID,
+  visibleText,
 } from "@flump/finance-engine";
 import type {
   BuildContextPackInput,
@@ -31,12 +32,15 @@ const textOrNull = (value: unknown): string | null => (typeof value === "string"
 const defined = <T extends object>(value: T): T =>
   Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
 
-/** One account as the contract sends it. No connection, provider or external id. */
+/**
+ * One account as the contract sends it. No connection, provider or external id. Typed text here and
+ * below loses its hidden characters at the source, so an older local connector gets it clean too.
+ */
 const toWireAccount = (a: RawAccount): WireInput["accounts"][number] =>
   defined({
     id: String(a.id ?? ""),
-    name: String(a.name ?? ""),
-    type: String(a.type ?? ""),
+    name: visibleText(String(a.name ?? "")),
+    type: visibleText(String(a.type ?? "")),
     // Only when marked, so the input of everyone else is as older clients know it.
     childMoney: a.childMoney === true ? true : undefined,
     accountSubtype: isLifetimeIsa(a) ? "lifetime_isa" : undefined,
@@ -213,8 +217,8 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
       .filter((d) => owned.has(d.accountId)),
     budgetEntries: (input.budgetEntries ?? []).map((e) => ({
       id: e.id,
-      category: e.category,
-      name: e.name,
+      category: visibleText(e.category),
+      name: visibleText(e.name),
       amount: num(e.amount),
       frequency: e.frequency,
       isIncome: e.isIncome,
@@ -245,8 +249,8 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
       // whole response.
       type: t.type === "income" ? ("income" as const) : ("expense" as const),
       source: t.source,
-      category: t.category,
-      name: t.name,
+      category: visibleText(t.category),
+      name: visibleText(t.name),
       amount: num(t.amount),
       frequency:
         t.frequency === "monthly" || t.frequency === "annual" ? t.frequency : ("one-off" as const),

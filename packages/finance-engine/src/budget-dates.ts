@@ -31,6 +31,26 @@ export interface BudgetLineDates {
 /** The most changes of amount one line can hold. */
 export const MAX_BUDGET_AMOUNT_CHANGES = 24;
 
+/**
+ * The longest budget line or category name a save accepts (a name saved before the limit can be
+ * longer). It leaves room for a real name and little for text written to steer an AI app the user
+ * connects. It is one guard of several: hidden characters are taken out before such an app reads a
+ * name (`visibleText`), and names reach it marked as data.
+ */
+export const MAX_BUDGET_NAME_LENGTH = 64;
+
+/** A name taken from elsewhere (an account's, up to 120 characters) cut to fit a budget line. */
+export function fitBudgetName(name: string): string {
+  return (
+    name
+      .trim()
+      .slice(0, MAX_BUDGET_NAME_LENGTH)
+      // Half an emoji left by the cut.
+      .replace(/[\uD800-\uDBFF]$/, "")
+      .trim()
+  );
+}
+
 const BUDGET_MONTH_PATTERN = /^[12]\d{3}-(?:0[1-9]|1[0-2])$/;
 
 /** A real month in "YYYY-MM" form, from 1000 to 2999. */

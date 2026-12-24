@@ -1,5 +1,6 @@
 import { BUDGET_FREQUENCIES } from "@flump/api-contract";
 import { EDITOR } from "@flump/copy/budget";
+import { MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
 import {
   Button,
   Checkbox,
@@ -109,6 +110,7 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
           {(field) => (
             <TextInput
               {...controlProps(field)}
+              maxLength={MAX_BUDGET_NAME_LENGTH}
               placeholder="For example, TV subscription"
               value={values.name}
               onChange={(e) => set("name", e.target.value)}

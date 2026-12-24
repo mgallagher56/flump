@@ -293,6 +293,7 @@ export const EDITOR = {
   deleted: "Entry deleted",
   /** Phone. Field errors (copy guide 5.6): the label and what is needed. */
   nameMissing: "Enter a name",
+  nameTooLong: "Use 64 characters or fewer",
   amountMissing: "Enter an amount",
   addFailed: "We could not add that entry. Nothing has changed. Try again.",
   saveFailed: "We could not save your changes. Nothing has changed. Try again.",

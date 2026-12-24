@@ -111,3 +111,4 @@ export * from "./uk-tax-year.js";
 export * from "./uk-what-if.js";
 export * from "./workplace-pension.js";
 export * from "./year-history.js";
+export * from "./visible-text.js";

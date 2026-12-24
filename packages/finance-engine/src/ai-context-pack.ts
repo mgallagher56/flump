@@ -63,6 +63,7 @@ import {
   scottishRatesRefusal,
 } from "./uk-tax-year.js";
 import { calculateUkTax as computeUkTax } from "./uk-tax.js";
+import { visibleText } from "./visible-text.js";
 import type { WorkplacePensionInput } from "./workplace-pension.js";
 
 /**
@@ -275,6 +276,20 @@ export function findNeverSentField(value: unknown, path = "pack"): string | null
     }
   }
   return null;
+}
+
+/** Applies `visibleText` to every string inside `value`, in place, at any depth. */
+function makeTextVisible(value: unknown): void {
+  if (typeof value !== "object" || value === null) {
+    return;
+  }
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item === "string") {
+      Reflect.set(value, key, visibleText(item));
+    } else {
+      makeTextVisible(item);
+    }
+  }
 }
 
 /**
@@ -949,7 +964,11 @@ export function buildFlumpAiContextPack(
   if (neverSent !== null) {
     throw new Error(`The context pack carries a field never sent to AI, at ${neverSent}.`);
   }
-  return pack;
+  // Last, so a name is clean wherever the pack repeats it (accounts, debts, budget lines, tax).
+  // On a copy, because parts of the pack are the caller's own rows and picture.
+  const readable = structuredClone(pack);
+  makeTextVisible(readable);
+  return readable;
 }
 
 /** How many months of net worth history the pack carries. */

@@ -16,6 +16,7 @@ import {
   wizardCommonItems,
   wizardCommonItemsInWords,
 } from "@flump/finance-engine/budget";
+import { fitBudgetName, MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
 import { CheckCircle2, Circle, PiggyBank, Plus, Rocket } from "@flump/icons/web";
 import {
   Button,
@@ -564,7 +565,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     try {
       await onAddEntry({
         category: BUDGET_ACCOUNT_LINK_CATEGORY[link],
-        name: account.name,
+        name: fitBudgetName(account.name),
         amount: 0,
         frequency: "monthly",
         isIncome: false,
@@ -649,6 +650,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
             {(field) => (
               <TextInput
                 id={field.id}
+                maxLength={MAX_BUDGET_NAME_LENGTH}
                 placeholder={ADD_PLACEHOLDERS[currentStep]}
                 readOnly={adding}
                 value={newName}

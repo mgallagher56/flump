@@ -86,6 +86,14 @@ describe("BudgetEditor", () => {
     expect(onUpdate).toHaveBeenCalledWith("b-1", { name: "Rent and service charge" });
   });
 
+  it("stops a name at 64 characters, on a saved row and a new one", () => {
+    setup();
+    fireEvent.click(screen.getByTestId("budget-editor-open-add-expenses"));
+    for (const id of ["budget-editor-name-b-1", "budget-editor-new-name-expenses"]) {
+      expect(screen.getByTestId(id).getAttribute("maxlength")).toBe("64");
+    }
+  });
+
   it("saves an amount once on blur, not on each keystroke", () => {
     const { onUpdate } = setup();
     const amount = screen.getByTestId("budget-editor-amount-b-1");
