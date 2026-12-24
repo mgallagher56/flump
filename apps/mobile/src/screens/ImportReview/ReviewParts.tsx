@@ -69,7 +69,7 @@ export function NothingToReview({
 }
 
 /**
- * Said aloud when a save, an undo or a discard has just finished, as web moves focus to the outcome line.
+ * Said aloud when a save or an undo has just finished, as web moves focus to the outcome line.
  * Android reads the line's live region; iOS reads this announcement. Never on opening an import
  * that was already saved.
  */

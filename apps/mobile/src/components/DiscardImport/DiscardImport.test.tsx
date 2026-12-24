@@ -1,5 +1,5 @@
 import { act, render, screen, userEvent } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import { AccessibilityInfo, Alert } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { DiscardImport } from "./DiscardImport";
@@ -35,13 +35,31 @@ describe("DiscardImport", () => {
     expect(onDiscard).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    [undefined, "You discarded this import"],
+    ["Stocks ISA", "You discarded this import: Stocks ISA"],
+  ])("tells a screen reader once it is discarded, named %s", async (name, said) => {
+    const user = userEvent.setup();
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const say = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    say.mockClear();
+    await draw({ onDiscard: async () => {}, name });
+    await user.press(screen.getByRole("button", { name: /^Discard/ }));
+    expect(say).not.toHaveBeenCalled();
+    await answer(alert, "Discard import");
+    expect(say.mock.calls).toEqual([[said]]);
+  });
+
   it("says when it was not discarded, and can be tried again", async () => {
     const user = userEvent.setup();
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const say = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    say.mockClear();
     await draw({ onDiscard: () => Promise.reject(new Error("offline")) });
     await user.press(screen.getByRole("button", { name: "Discard" }));
     await answer(alert, "Discard import");
     expect(screen.getByTestId("import-discard-error")).toBeOnTheScreen();
+    expect(say).not.toHaveBeenCalledWith("You discarded this import");
     expect(screen.getByRole("button", { name: "Discard" })).toBeEnabled();
   });
 

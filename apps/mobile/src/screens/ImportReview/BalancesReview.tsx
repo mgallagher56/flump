@@ -246,7 +246,6 @@ export function BalancesReview({
 
   const discard = async () => {
     await actions.discard();
-    setActed(true);
   };
 
   const onCommit = async () => {
@@ -298,7 +297,7 @@ export function BalancesReview({
 
   // Staged and not expired: with no dry run to show, it reads as expired.
   if (batch.status === "expired" || !preview || !plan) {
-    return <ClosedImport batch={batch} acted={acted} />;
+    return <ClosedImport batch={batch} />;
   }
   const p = preview;
   const isArriving = p.stillArriving === true;
