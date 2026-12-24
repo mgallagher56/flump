@@ -19,7 +19,7 @@ await journey("budget-yearly-bills", async (j) => {
     await page.getByRole("button", { name: "Edit budget" }).click();
     await page.getByRole("button", { name: "Add to bills", exact: true }).click();
     const t = await page.locator("#budget-editor-new-frequency-bills").textContent();
-    expect(t).not.toContain("Once");
+    expect(t).not.toContain("once");
   });
   await openArea(j, "Yearly and one-off bills", "/app/budget");
   await step("add a yearly bill with no month", async () => {
@@ -28,7 +28,7 @@ await journey("budget-yearly-bills", async (j) => {
       await page.getByRole("button", { name: "Edit budget" }).click();
       await page.getByRole("button", { name: "Add to bills", exact: true }).click();
       expect(await page.locator("#budget-editor-new-frequency-bills").textContent()).toContain(
-        "Once",
+        "once",
       );
     }).toPass({ intervals: [3000], timeout: 75_000 });
     await page.locator("#budget-editor-new-name-bills").fill("Car insurance");

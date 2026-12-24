@@ -26,7 +26,7 @@ Preconditions:
 - **Finish.** Choose `getByRole("button", { name: "Finish editing" }).first()`. The button whose name starts `Expenses` contains the new total.
 - **Left over.** The `Left over` group shows `£95` (£135 less £40) and `Expenses` shows `£1,080`.
 - **Persistence.** Reload, then `api("/budget-entries")` and check an entry named `Gym` with amount 40.
-- **Yearly and one-off bills.** On a run started with `V up --admin`: `V drive budget-yearly-bills <run-id>`. It switches the area on, adds `Car insurance` at £600 a year, chooses March from the card's `Add months`, then adds `Boiler` at £2,400 with `Once`. The card (`#budget-yearly-bills`) shows £50 this month and £150 to have put by already, in December 2026.
+- **Yearly and one-off bills.** On a run started with `V up --admin`: `V drive budget-yearly-bills <run-id>`. It switches the area on, adds `Car insurance` at £600 a year, chooses March from the card's `Add months`, then adds `Boiler` at £2,400 with `once`. The card (`#budget-yearly-bills`) shows £50 this month and £150 to have put by already, in December 2026.
 
 ## Gotchas
 

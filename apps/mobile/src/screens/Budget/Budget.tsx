@@ -1553,7 +1553,9 @@ function EntrySheet({
           ownership.ownership !== was.ownership ||
           ownership.sharePercent !== was.sharePercent) &&
         ownership),
-      ...changedDates(values.dates, savedDates(row)),
+      ...(row.oneOff && !values.oneOff
+        ? values.dates
+        : changedDates(values.dates, savedDates(row))),
       ...changedBill(values, row),
     };
     const repeating = lineNowRepeating({ ...row, isIncome: wasIncome }, changes);

@@ -178,6 +178,12 @@ describe("the bills card", () => {
     // 200 / 3 = 66.67 and 4 x 200 / 12 = 66.67.
     const thirds = line({ id: "Water", amount: 200, dueMonths: [4, 8, 12] });
     expect(selectBudgetBills([thirds], "2027-01").startingAmount).toBe(0);
+    // 99.50 due, 12 x 99.50 / 12 set aside; 500 due, 6 x 500 / 6 set aside.
+    const half = { ownership: "joint", sharePercent: 50 } as const;
+    const water = { ...thirds, amount: 199, dueMonths: [12], ...half };
+    expect(selectBudgetBills([water], "2027-01").startingAmount).toBe(0);
+    const roof = { ...boiler, amount: 1000, endMonth: "2027-06", ...half };
+    expect(selectBudgetBills([roof], "2027-01").startingAmount).toBe(0);
     const every = { ...thirds, dueMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] };
     expect(selectBudgetBills([every], "2027-01").startingAmount).toBe(0);
   });
@@ -322,8 +328,9 @@ describe("a one-off beside the saved figures", () => {
   });
 
   it("is a line to keep a saved figure beside once it repeats", () => {
-    const carpet = { category: "housing", isIncome: false, oneOff: true };
-    expect(lineNowRepeating(carpet, { oneOff: false })).toEqual({ ...carpet, oneOff: false });
+    const carpet = { category: "housing", isIncome: false, oneOff: true, startMonth: "2027-05" };
+    const repeating = { ...carpet, oneOff: false, startMonth: null, endMonth: null };
+    expect(lineNowRepeating(carpet, { oneOff: false })).toEqual(repeating);
     expect(lineNowRepeating(carpet, {})).toBeNull();
     expect(lineNowRepeating({ ...carpet, oneOff: false }, { oneOff: false })).toBeNull();
     expect(lineNowRepeating(undefined, { oneOff: false })).toBeNull();

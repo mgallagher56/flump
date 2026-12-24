@@ -53,7 +53,10 @@ export function selectBudgetBills(
   let startingAmount = 0;
   const months: BudgetBills["months"] = [];
   for (const m of ahead) {
-    setAside += budgetLinesInMonth(landing, m).reduce((sum, row) => sum + budgetRowMonthly(row), 0);
+    setAside += budgetLinesInMonth(landing, m).reduce(
+      (sum, row) => sum + budgetRowWhole(row) / (budgetOneOffMonths(row) ?? 12),
+      0,
+    );
     const bills = landing.flatMap((row) => {
       const amount = budgetRowLanding(row, m);
       due += amount;

@@ -61,7 +61,9 @@ export function lineNowRepeating<E extends OwnEntry>(
   saved: E | undefined,
   update: Partial<OwnEntry>,
 ): OwnEntry | null {
-  return saved?.oneOff && update.oneOff === false ? { ...saved, ...update } : null;
+  return saved?.oneOff && update.oneOff === false
+    ? { ...saved, startMonth: null, endMonth: null, ...update }
+    : null;
 }
 
 /**

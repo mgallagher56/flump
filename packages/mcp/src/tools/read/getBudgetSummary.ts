@@ -75,8 +75,8 @@ const result = z.object({
         /** The first and last month the entry counts, YYYY-MM; null for no limit. */
         startMonth: z.string().nullable(),
         endMonth: z.string().nullable(),
-        dueMonths: z.array(z.number()),
-        oneOff: z.boolean(),
+        dueMonths: z.array(z.number()).optional(),
+        oneOff: z.boolean().optional(),
       }),
     )
     .optional(),
@@ -207,8 +207,8 @@ export const getBudgetSummary = defineFlumpTool({
               : resolveBudgetEntrySharePercent(e),
             startMonth: e.startMonth ?? null,
             endMonth: e.endMonth ?? null,
-            dueMonths: [...(e.dueMonths ?? [])],
-            oneOff: e.oneOff === true,
+            ...(e.dueMonths?.length && { dueMonths: [...e.dueMonths] }),
+            ...(e.oneOff && { oneOff: true }),
           }))
         : undefined;
 

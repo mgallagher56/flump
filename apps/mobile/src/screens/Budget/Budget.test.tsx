@@ -1447,7 +1447,12 @@ describe("Budget", () => {
         await press("Save");
         await settle();
         expect(post.mock.calls.map(([body]) => bodyField(body, "linkKind"))).toEqual(["take_home"]);
-        expect(patch.mock.calls[0]?.[0]).toMatchObject({ frequency: "monthly", oneOff: false });
+        expect(patch.mock.calls[0]?.[0]).toMatchObject({
+          frequency: "monthly",
+          oneOff: false,
+          startMonth: null,
+          endMonth: null,
+        });
       });
 
       it("adding income keeps the saved take-home beside it; income that starts later does not", async () => {

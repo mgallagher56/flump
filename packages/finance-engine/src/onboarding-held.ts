@@ -32,9 +32,6 @@ function accountKind(account: HeldAccount): string | null {
 }
 
 function entryKind(entry: HeldEntry): string | null {
-  if (entry.oneOff) {
-    return null;
-  }
   if (entry.isIncome) {
     return "income";
   }
@@ -53,8 +50,9 @@ function entryKind(entry: HeldEntry): string | null {
 export function heldSeedKeys(
   jobs: ReadonlyArray<OnboardingSeedJob>,
   accounts: ReadonlyArray<HeldAccount>,
-  entries: ReadonlyArray<HeldEntry>,
+  allEntries: ReadonlyArray<HeldEntry>,
 ): Array<string> {
+  const entries = allEntries.filter((entry) => !entry.oneOff);
   const accountKeys = new Set(accounts.map((account) => `account:${account.name}`));
   const entryKeys = new Set(entries.map((entry) => `entry:${entry.name}`));
   const own = new Set(jobs.map((job) => job.key));

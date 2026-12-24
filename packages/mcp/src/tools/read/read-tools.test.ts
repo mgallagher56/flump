@@ -399,9 +399,9 @@ describe("read tools v2: oversized fixtures", () => {
         responseFormat: "detailed",
       });
       expect(out.result.entries?.map((e) => [e.monthlyGbp, e.dueMonths, e.oneOff])).toEqual([
-        [2000, [], false],
-        [50, [3, 9], false],
-        [1, [], true],
+        [2000, undefined, undefined],
+        [50, [3, 9], undefined],
+        [1, undefined, true],
       ]);
       // 2,000 - 50 - 1 = 1,949.
       expect(out.result.monthlySurplusBeforeDebtGbp).toBe(1949);
