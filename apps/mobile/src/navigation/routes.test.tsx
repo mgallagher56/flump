@@ -56,6 +56,7 @@ import { Text } from "../components/Text/Text";
 import { signOutConfirmMessage } from "../copy/auth";
 import type { ApiClient } from "../data/apiClient";
 import { ApiProvider } from "../data/ApiProvider";
+import { ACME } from "../data/businessTestData";
 import { fail, fakeApi, fakePage, testQueryClient } from "../data/fakeApi";
 import type { FakeRoute } from "../data/fakeApi";
 import { onTheWire } from "../data/importsTestData";
@@ -1165,6 +1166,16 @@ describe("the signed-in routes", () => {
     expect(router.getPathname()).toBe("/business");
     // Back goes to More: the redirect leaves no page of its own behind.
     expect(appStack(router)).toEqual(["(tabs)", "business"]);
+  });
+
+  it("titles the Business page with the company's name", async () => {
+    await openApp("/business", { status: "signedIn" }, data, undefined, {
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+      "GET /business": () => ({ ...ACME, costs: [], payments: [] }),
+    });
+    expect(await screen.findByText("No active costs")).toBeOnTheScreen();
+    expect(screen.getAllByRole("header", { name: "Acme Ltd" })).toHaveLength(1);
+    expect(screen.queryByRole("header", { name: "Business" })).toBeNull();
   });
 
   it("restored offline, the imports list says so and reads nothing", async () => {

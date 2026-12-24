@@ -33,6 +33,7 @@ import { getUkCalendarDate } from "@flump/finance-engine/self-assessment";
 import { displayCurrency, formatDate } from "@flump/format";
 import * as Crypto from "expo-crypto";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import { BusinessCostForm } from "../../components/BusinessCostForm/BusinessCostForm";
 import { BusinessNameForm } from "../../components/BusinessNameForm/BusinessNameForm";
@@ -79,6 +80,7 @@ export interface BusinessProps {
   offline: boolean;
   onRetry: () => void;
   onSignOut: () => void;
+  header?: (title: string) => ReactNode;
   /** A seam for the tests. */
   now?: () => Date;
 }
@@ -109,7 +111,13 @@ const recordIn = (open: Open | null) =>
   open?.kind === "cost" ? open.cost : open?.kind === "payment" ? open.payment : null;
 
 /** `/app/business` on the phone: what the company pays for, and what that comes to. */
-export function Business({ offline, onRetry, onSignOut, now = () => new Date() }: BusinessProps) {
+export function Business({
+  offline,
+  onRetry,
+  onSignOut,
+  header = () => null,
+  now = () => new Date(),
+}: BusinessProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { system, chosen } = useMotionPreference();
@@ -256,7 +264,12 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
 
   // An open form keeps what was typed until the connection is back.
   if (offline && open === null) {
-    return <Offline onRetry={onRetry} onSignOut={onSignOut} />;
+    return (
+      <>
+        {header(COPY.title)}
+        <Offline onRetry={onRetry} onSignOut={onSignOut} />
+      </>
+    );
   }
 
   const money = (amount: number, other = currency) => moneyIn(other)(amount);
@@ -450,9 +463,6 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
     }
     return (
       <>
-        <Text accessibilityRole="header" textStyle="heading.lg">
-          {business.name}
-        </Text>
         <Text color="secondary">{COPY.description}</Text>
         {query.error === null ? null : (
           <View style={styles.section}>
@@ -595,6 +605,7 @@ export function Business({ offline, onRetry, onSignOut, now = () => new Date() }
       ref={page}
       onRefresh={data === undefined || offline ? undefined : () => query.refetch()}
     >
+      {header(data?.business?.name ?? COPY.title)}
       {toast && open === null ? (
         <Toast key={toast.count} message={toast.text} testID="business-toast" />
       ) : null}
