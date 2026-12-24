@@ -1,5 +1,21 @@
 # Changelog
 
+## [3.1.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v3.0.0...flump/marketing-v3.1.0) (2026-12-24)
+
+
+### Features ✨
+
+* **connect-ai:** guide people through adding an AI app ([#1670](https://github.com/mgallagher56/flump/issues/1670)) ([6b5e6f0](https://github.com/mgallagher56/flump/commit/6b5e6f06d515d74e56cf8889dfa231ee31722586))
+* meet the App Store and Google Play review rules ([7275e15](https://github.com/mgallagher56/flump/commit/7275e158973a6e7c7c1fbcf0ea97152eb2690ef4))
+* **mobile:** read and agree to the terms inside the app ([#1631](https://github.com/mgallagher56/flump/issues/1631)) ([b7f2823](https://github.com/mgallagher56/flump/commit/b7f28230165b4deff56eda0eabafe8c7cd4157a3))
+* **mobile:** redraw the intro to fill the phone ([0d693ea](https://github.com/mgallagher56/flump/commit/0d693eafa47a85508369021eecb9a93137a70865))
+
+
+### Bug Fixes 🪲
+
+* **legal:** take AI answers out of the terms and privacy notice ([#1663](https://github.com/mgallagher56/flump/issues/1663)) ([2342331](https://github.com/mgallagher56/flump/commit/2342331c9f967cbcf5e9f529fbf679d9fa1a853b))
+* tidy the phone menu, cold open, void invoices, tax record saves and MoneyHelper wording ([#1672](https://github.com/mgallagher56/flump/issues/1672)) ([4a6d8ab](https://github.com/mgallagher56/flump/commit/4a6d8ab61d83be81e89fc8bbf4f26d39e55318ae))
+
 ## [3.0.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v2.3.0...flump/marketing-v3.0.0) (2026-12-23)
 
 
