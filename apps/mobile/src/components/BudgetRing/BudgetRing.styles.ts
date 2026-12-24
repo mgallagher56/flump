@@ -8,7 +8,8 @@ export const RING_THICKNESS = 20;
 export const CHOSEN_THICKNESS = 29;
 export const RING_GAP = 3;
 export const RING_RADIUS = (RING_SIZE - CHOSEN_THICKNESS) / 2;
-export const MAX_GROWTH = 1.2;
+const MAX_GROWTH = { text: 1.2, width: 1.35 } as const;
+const WIDTH_SHARE = 0.55;
 const TOUCH_THICKNESS = 48;
 
 export const BUDGET_SLICE_TONE = {
@@ -18,6 +19,14 @@ export const BUDGET_SLICE_TONE = {
   expenses: "rose",
   other: "slate",
 } as const satisfies Record<BudgetGroupKey, IconTileTone>;
+
+/** The ring's size as a multiple of 208 points, for the row it is in and the text inside it. */
+export const ringScale = (rowWidth: number, textScale: number): number =>
+  Math.max(
+    1,
+    Math.min(textScale, MAX_GROWTH.text),
+    Math.min((rowWidth * WIDTH_SHARE) / RING_SIZE, MAX_GROWTH.width),
+  );
 
 /** The slice under a touch, or null in the middle or outside the ring. */
 export function sliceAt(

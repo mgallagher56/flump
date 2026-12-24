@@ -16,7 +16,11 @@ const draw = (props: BudgetCategoryListProps) =>
     </ThemeProvider>,
   );
 
-const middle = () => stringProp(screen.getByTestId("budget-ring-middle"), "accessibilityLabel");
+const middle = () =>
+  within(screen.getByTestId("budget-ring-middle", HIDDEN))
+    .getAllByText(/./, HIDDEN)
+    .map((node) => [node.props.children].flat().join(""))
+    .join(", ");
 const press = (id: string) =>
   userEvent.setup().press(screen.getByTestId(`budget-categories-${id}`));
 // At 200% text the ring stays its own size, with its words under it. Its right edge is a quarter of
@@ -108,7 +112,7 @@ describe("BudgetCategoryList", () => {
       const other = screen.getByRole("button", {
         name: "Other, Car and Pets, £190, 10% of going out",
       });
-      expect(middle()).toBe("Going out, £2,000 a month");
+      expect(middle()).toBe("Going out, £2,000, a month");
       expect(screen.queryByTestId("budget-categories-car")).toBeNull();
       await userEvent.setup().press(other);
       expect(middle()).toBe("Other, £190, 10% of going out");
@@ -122,7 +126,7 @@ describe("BudgetCategoryList", () => {
       ).toBe("Savings, Not part of going out, £150");
       await press("group-other");
       expect(screen.queryByTestId("budget-categories-car")).toBeNull();
-      expect(middle()).toBe("Going out, £2,000 a month");
+      expect(middle()).toBe("Going out, £2,000, a month");
     });
 
     it("keeps Other open while one of its categories is, and closes it for another row", async () => {
@@ -160,7 +164,7 @@ describe("BudgetCategoryList", () => {
       expect(middle()).toBe("Housing, £950, 48% of going out");
       expect(screen.queryByText("Rent")).toBeNull();
       await touch();
-      expect(middle()).toBe("Going out, £2,000 a month");
+      expect(middle()).toBe("Going out, £2,000, a month");
     });
   });
 
