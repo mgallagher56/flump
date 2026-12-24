@@ -9,7 +9,11 @@
  * into words.
  */
 import type { DebtType, PayExtraOutcome } from "@flump/finance-engine/debt";
-import { ASSUMED_PROMO_REVERT_APR_PCT, formatPayoffDuration } from "@flump/finance-engine/debt";
+import {
+  ASSUMED_PROMO_REVERT_APR_PCT,
+  formatPayoffDuration,
+  payoffGoalTitle,
+} from "@flump/finance-engine/debt";
 import { formatCurrency } from "@flump/format";
 
 /** Whole pounds: "£1,960". */
@@ -88,13 +92,22 @@ export const LIST = {
   title: "Your debts",
   empty: "No debts added",
   rateNotAdded: "Rate not added",
-  showAll: "Show all debts",
   hideRest: "Hide the rest",
 } as const;
 
-/** Web. A row's link to the account page, where the month to have the debt paid off by is set. */
-export const SET_PAYOFF_MONTH = "Set a month to finish by";
-export const setPayoffMonthFor = (name: string) => `${SET_PAYOFF_MONTH} for ${name}`;
+/** "Show all 10 debts", under the first eight rows. Phone; web's list builds the same words. */
+export const showAllDebts = (count: number) => `Show all ${count} debts`;
+
+const SET_PAYOFF_MONTH = "Set a month to finish by";
+
+/**
+ * A row's link to the account page, where the month to have the debt paid off by is set: the words
+ * on it, and its name for a screen reader, which says the debt too.
+ */
+export const payoffMonthLink = (name: string, payoffMonth?: string) =>
+  payoffMonth
+    ? { label: payoffGoalTitle(payoffMonth), spoken: `${name}: ${payoffGoalTitle(payoffMonth)}` }
+    : { label: SET_PAYOFF_MONTH, spoken: `${SET_PAYOFF_MONTH} for ${name}` };
 
 /** Each debt type's name; any other type reads "Other". */
 const TYPE_LABELS: Partial<Record<DebtType, string>> = {

@@ -10,6 +10,7 @@ import {
   overdrawnRowDetail,
   PROMO_REVERT_ASSUMED_LINE,
   payingCaption,
+  payoffMonthLink,
   SUMMARY,
   ZONE,
   zoneNoticeLead,
@@ -19,8 +20,8 @@ import {
 import {
   compareAvalancheAndSnowball,
   debtScenarioOutcome,
-  isPayoffGoal,
-  payoffGoalTitle,
+  debtTypeToAccountType,
+  payoffMonthsByAccount,
 } from "@flump/finance-engine/debt";
 import type { PayoffOrder } from "@flump/finance-engine/debt";
 import { useContext, useMemo, useRef, useState } from "react";
@@ -72,6 +73,7 @@ export interface DebtProps {
   onEditDebt: (id: string) => void;
   /** Opens an overdrawn current account's page (its read-only row in "Your debts"). */
   onOpenAccount: (id: string) => void;
+  onOpenPayoffMonth: (id: string) => void;
   /** Opens the Budget tab, where the budget behind "left over" is set up. */
   onOpenBudget: () => void;
   /** Injected clock for tests. */
@@ -93,6 +95,7 @@ export function Debt({
   onAddDebt,
   onEditDebt,
   onOpenAccount,
+  onOpenPayoffMonth,
   onOpenBudget,
   now = () => new Date(),
 }: DebtProps) {
@@ -134,6 +137,7 @@ export function Debt({
         onAddDebt={onAddDebt}
         onEditDebt={onEditDebt}
         onOpenAccount={onOpenAccount}
+        onOpenPayoffMonth={onOpenPayoffMonth}
         onOpenBudget={onOpenBudget}
         today={now}
         jump={jump}
@@ -170,6 +174,7 @@ function Body({
   onAddDebt(): void;
   onEditDebt(id: string): void;
   onOpenAccount(id: string): void;
+  onOpenPayoffMonth(id: string): void;
   onOpenBudget(): void;
   today: () => Date;
   jump: DebtJump;
@@ -209,6 +214,7 @@ function Ready({
   onAddDebt,
   onEditDebt,
   onOpenAccount,
+  onOpenPayoffMonth,
   onOpenBudget,
   today,
   jump,
@@ -218,6 +224,7 @@ function Ready({
   onAddDebt: () => void;
   onEditDebt: (id: string) => void;
   onOpenAccount: (id: string) => void;
+  onOpenPayoffMonth: (id: string) => void;
   onOpenBudget: () => void;
   today: () => Date;
   jump: DebtJump;
@@ -326,21 +333,25 @@ function Ready({
           debts={page.debts.map((debt) => ({
             id: debt.id,
             name: debt.name,
-            // Web's row says the paid-off-by month too (owner, 18 Dec 2026); set on the account page.
-            detail: [debtRowDetail(debt), payoffMonths.get(debt.id) ?? null]
-              .filter(Boolean)
-              .join(" · "),
+            type: debtTypeToAccountType(debt.type),
+            detail: debtRowDetail(debt),
             // The engine's amount owed, already positive.
             balance: debt.balance ?? 0,
+            payoffLink:
+              payoffMonths && (payoffMonths[debt.id] || !offline)
+                ? payoffMonthLink(debt.name, payoffMonths[debt.id])
+                : undefined,
           }))}
           onEdit={offline ? undefined : onEditDebt}
           overdrawn={page.overdrawnAccounts.map((account) => ({
             id: account.id,
             name: account.name,
+            type: "Current",
             detail: overdrawnRowDetail(account.limit),
             balance: account.overdrawn,
           }))}
           onOpenAccount={onOpenAccount}
+          onOpenPayoffMonth={onOpenPayoffMonth}
           testID="debt-list"
         />
       </View>
@@ -447,22 +458,14 @@ function PayExtra({
 }
 
 /**
- * Each debt's paid-off-by month in words ("Paid off by June 2027"), by account id, as web's Cards
- * and loans rows show it. A failed or offline read shows none: the rows read the same without it.
+ * Each debt's paid-off-by month by account id. Null until the goals are read: a row then says
+ * nothing, as "Set a month" would be wrong beside a month already set.
  */
-function usePayoffMonths(offline: boolean): ReadonlyMap<string, string> {
-  const goals = useAccountGoalsQuery({ enabled: !offline });
-  const { accounts } = useCheckInQueries();
-  const rows = goals.data;
-  const list = accounts.data;
-  return useMemo(() => {
-    const types = new Map((list ?? []).map((account) => [account.id, account.type]));
-    const months = new Map<string, string>();
-    for (const goal of rows ?? []) {
-      if (isPayoffGoal(goal, types.get(goal.accountId))) {
-        months.set(goal.accountId, payoffGoalTitle(goal.targetDate));
-      }
-    }
-    return months;
-  }, [rows, list]);
+function usePayoffMonths(offline: boolean): Readonly<Record<string, string>> | null {
+  const goals = useAccountGoalsQuery({ enabled: !offline }).data;
+  const accounts = useCheckInQueries().accounts.data;
+  return useMemo(
+    () => (goals && accounts ? payoffMonthsByAccount(goals, accounts) : null),
+    [goals, accounts],
+  );
 }

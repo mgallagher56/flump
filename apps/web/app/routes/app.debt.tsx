@@ -3,8 +3,7 @@ import {
   DeleteAccountResponse,
   UpdateAccountResponse,
 } from "@flump/api-contract";
-import { debtPageOverdrawnAccounts, isPayoffGoal } from "@flump/finance-engine";
-import type { RawAccount } from "@flump/finance-engine";
+import { debtPageOverdrawnAccounts, payoffMonthsByAccount } from "@flump/finance-engine";
 import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
@@ -152,15 +151,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
   const goals = await loadUserGoals(accessToken, args.request.signal);
   // Each debt's paid-off-by month (owner, 18 Dec 2026), keyed by account id: the row says it and
   // links to the account page, where it is set and worked out.
-  const typeById = new Map(
-    accounts.map((a: RawAccount): [string, unknown] => [String(a.id), a.type]),
-  );
-  const payoffMonths: Record<string, string> = {};
-  for (const goal of goals) {
-    if (goal.targetDate && isPayoffGoal(goal, typeById.get(goal.accountId))) {
-      payoffMonths[goal.accountId] = goal.targetDate;
-    }
-  }
+  const payoffMonths = payoffMonthsByAccount(goals, accounts);
 
   return data({
     accounts,

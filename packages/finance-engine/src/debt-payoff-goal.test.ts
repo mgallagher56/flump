@@ -7,6 +7,7 @@ import {
   payoffGoalLines,
   payoffGoalMonthLabel,
   payoffGoalTitle,
+  payoffMonthsByAccount,
   selectPayoffGoal,
 } from "./debt-payoff-goal.js";
 import type { PayoffGoalDebt } from "./debt-payoff-goal.js";
@@ -34,6 +35,36 @@ describe("canAccountTakePayoffGoal", () => {
     expect(canAccountTakePayoffGoal("Current")).toBe(false);
     expect(canAccountTakePayoffGoal(undefined)).toBe(false);
     expect(canAccountTakePayoffGoal(42)).toBe(false);
+  });
+});
+
+describe("payoffMonthsByAccount", () => {
+  it("keeps a debt's month, and leaves out an amount goal, a savings goal and an unknown account", () => {
+    const month = { targetAmount: null, targetDate: "2027-06-01" };
+    expect(
+      payoffMonthsByAccount(
+        [
+          { ...month, accountId: "card" },
+          { ...month, accountId: "loan", targetAmount: 500 },
+          { ...month, accountId: "isa" },
+          { ...month, accountId: "gone" },
+        ],
+        [
+          { id: "card", type: "Credit Card" },
+          { id: "loan", type: "Loan" },
+          { id: "isa", type: "Saving" },
+        ],
+      ),
+    ).toEqual({ card: "2027-06-01" });
+  });
+
+  it("leaves out a debt's goal with no month", () => {
+    expect(
+      payoffMonthsByAccount(
+        [{ accountId: "card", targetAmount: null, targetDate: null }],
+        [{ id: "card", type: "Credit Card" }],
+      ),
+    ).toEqual({});
   });
 });
 

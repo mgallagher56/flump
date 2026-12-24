@@ -438,6 +438,18 @@ describe("the signed-in routes", () => {
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
+  it("a debt's Set a month to finish by opens its page to set one, and Back returns", async () => {
+    const { router } = await openApp("/page/debt");
+    await userEvent
+      .setup()
+      .press(await screen.findByRole("link", { name: "Set a month to finish by for Credit card" }));
+    expect(router.getPathname()).toBe(`/accounts/${data.idOf("Credit card")}`);
+    expect(router.getSearchParams()).toMatchObject({ payoff: "1", opener: "debt" });
+    expect(await screen.findByRole("button", { name: "Set a month" })).toBeOnTheScreen();
+    await act(async () => appRouter.back());
+    expect(router.getPathname()).toBe("/page/debt");
+  });
+
   it("Settings Security has no Connect AI row: Connect AI is its own Settings page, as on web", async () => {
     await openApp("/settings/security");
     expect(await screen.findByTestId("settings-security")).toBeOnTheScreen();

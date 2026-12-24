@@ -13,14 +13,17 @@ import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReadi
 export default function AccountDetailRoute() {
   const shell = useShell();
   const openTab = useOpenTab();
-  // `update`: from a swipe on the Accounts list, with the quick balance update open.
+  // `update`: from a swipe on the Accounts list, with the quick balance update open. `payoff`: from
+  // a row on Cards and loans, at "Paid off by".
   const {
     id = "",
     update,
+    payoff,
     [OPENER_PARAM]: opener,
   } = useLocalSearchParams<{
     id: string;
     update?: string;
+    payoff?: string;
     [OPENER_PARAM]?: string;
   }>();
   // The edit form belongs to the page that opened this one, as this page does (`sidebarPlace`).
@@ -31,6 +34,7 @@ export default function AccountDetailRoute() {
         <AccountDetail
           id={id}
           updating={update === "1"}
+          atPayoffGoal={payoff === "1"}
           onSignOut={shell.signOut}
           marketingOrigin={shell.marketingOrigin}
           // Web's owner page: the app's Mortgage and Cards and loans screens (E12 S11).

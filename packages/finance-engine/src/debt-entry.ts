@@ -17,6 +17,7 @@ export {
   debtPageDebts,
   debtPageOverdrawnAccounts,
   debtScenarioOutcome,
+  debtTypeToAccountType,
   formatPayoffDuration,
   interestInFirstYear,
   type PayExtra,
@@ -69,5 +70,6 @@ export {
   payoffGoalMonthOf,
   payoffGoalMonthLabel,
   payoffGoalTitle,
+  payoffMonthsByAccount,
   selectPayoffGoal,
 } from "./debt-payoff-goal.js";

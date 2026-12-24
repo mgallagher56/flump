@@ -67,6 +67,21 @@ export function isPayoffGoal(
   );
 }
 
+/** Each debt's paid-off-by month ('YYYY-MM-DD') by account id, for the Cards and loans rows. */
+export function payoffMonthsByAccount(
+  goals: ReadonlyArray<Pick<PayoffGoalRecord, "accountId" | "targetAmount" | "targetDate">>,
+  accounts: ReadonlyArray<{ id?: unknown; type?: unknown }>,
+): Record<string, string> {
+  const types = new Map(accounts.map((account) => [String(account.id), account.type]));
+  const months: Record<string, string> = {};
+  for (const goal of goals) {
+    if (goal.targetDate && isPayoffGoal(goal, types.get(goal.accountId))) {
+      months[goal.accountId] = goal.targetDate;
+    }
+  }
+  return months;
+}
+
 /** The debt as the goal reads it: whole figures, as stored. */
 export interface PayoffGoalDebt {
   id: string;

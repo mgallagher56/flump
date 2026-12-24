@@ -36,9 +36,10 @@ import {
 } from "@flump/finance-engine/debt";
 import { canAccountTakeNewGoal, goalTitle } from "@flump/finance-engine/savings";
 import * as Crypto from "expo-crypto";
-import { useContext, useMemo, useState } from "react";
+import { useContext, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ChartFigure, SAID_BY_CHART } from "../../components/ChartFigure/ChartFigure";
@@ -56,6 +57,7 @@ import { SavingsGoals } from "../../components/SavingsGoals/SavingsGoals";
 import { Screen } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { Text } from "../../components/Text/Text";
+import type { TextRef } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS } from "../../copy/offline";
@@ -66,6 +68,7 @@ import { useFeaturesRead } from "../../data/features";
 import { useHouseholdMembership } from "../../data/household";
 import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import { monthEndsOf } from "../../features/accounts/accountsModel";
 import type { AccountDetail as Detail } from "../../features/accounts/accountsModel";
@@ -101,11 +104,15 @@ export interface AccountDetailProps {
   onEdit: () => void;
   /** Came to update the balance (a swipe on the Accounts list): the quick update starts open. */
   updating?: boolean;
+  /** Came to set the month to finish by (a row on Cards and loans): opens at "Paid off by". */
+  atPayoffGoal?: boolean;
   /** The header for the account's name (the route's `Stack.Screen`). */
   header?: (title: string) => ReactNode;
   /** Injected clock for tests. */
   now?: () => Date;
 }
+
+type PayoffGoalLaidOut = (y: number, heading: TextRef | null) => void;
 
 /**
  * One account's page (E12 S6, plan 9.9), as web's: the balance or amount owed with the line that
@@ -122,11 +129,22 @@ export function AccountDetail({
   onEdit,
   onOpenOwnerPage,
   updating = false,
+  atPayoffGoal = false,
   header = () => null,
   now = () => new Date(),
 }: AccountDetailProps) {
   const { state, refresh } = useAccountDetail(id, now);
   const refreshGoals = useRefreshAccountGoals();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const shownPayoffGoal = useRef(false);
+  const showPayoffGoal: PayoffGoalLaidOut = (y, heading) => {
+    if (!atPayoffGoal || shownPayoffGoal.current) {
+      return;
+    }
+    shownPayoffGoal.current = true;
+    scroll.current?.scrollTo({ y, animated: false });
+    focusScreenReader(heading);
+  };
   const title =
     state.status === "ready" && state.detail ? state.detail.name : ACCOUNT.titleFallback;
   if (state.status === "error" && state.problem === "termsNotAccepted") {
@@ -158,6 +176,7 @@ export function AccountDetail({
         testID="account-detail"
         onRefresh={() => Promise.all([refresh(), refreshGoals()]).then(() => undefined)}
         keyboardAware
+        scrollRef={scroll}
       >
         <Body
           state={state}
@@ -165,6 +184,7 @@ export function AccountDetail({
           onEdit={onEdit}
           onOpenOwnerPage={onOpenOwnerPage}
           updating={updating}
+          onPayoffGoalLaidOut={showPayoffGoal}
           now={now}
         />
       </Screen>
@@ -178,11 +198,13 @@ function Body({
   onEdit,
   onOpenOwnerPage,
   updating,
+  onPayoffGoalLaidOut,
   now,
 }: {
   state: Exclude<AccountDetailState, { status: "notSetUp" }>;
   now: () => Date;
   updating: boolean;
+  onPayoffGoalLaidOut: PayoffGoalLaidOut;
 } & Pick<AccountDetailProps, "onBackToAccounts" | "onEdit" | "onOpenOwnerPage">) {
   const skeleton = useDelayedLoading(state.status === "loading");
   if (state.status === "error") {
@@ -231,6 +253,7 @@ function Body({
     <Loaded
       detail={detail}
       updating={updating}
+      onPayoffGoalLaidOut={onPayoffGoalLaidOut}
       onEdit={onEdit}
       onOpenOwnerPage={onOpenOwnerPage}
       now={now}
@@ -243,10 +266,12 @@ function Loaded({
   onEdit,
   onOpenOwnerPage,
   updating,
+  onPayoffGoalLaidOut,
   now,
 }: {
   detail: Detail;
   updating: boolean;
+  onPayoffGoalLaidOut: PayoffGoalLaidOut;
   now: () => Date;
   onEdit: () => void;
   onOpenOwnerPage: AccountDetailProps["onOpenOwnerPage"];
@@ -468,6 +493,7 @@ function Loaded({
           accountName={detail.name}
           type={account.type}
           owed={owed}
+          onPayoffGoalLaidOut={onPayoffGoalLaidOut}
           // Goals are not kept offline (their names stay off the phone): they still need a connection.
           offline={shellOffline}
           check={(value, text) => {
@@ -504,6 +530,7 @@ function AccountGoals({
   owed,
   offline,
   check,
+  onPayoffGoalLaidOut,
 }: {
   detail: Detail;
   now: () => Date;
@@ -512,8 +539,10 @@ function AccountGoals({
   type: string;
   owed: boolean;
   offline: boolean;
+  onPayoffGoalLaidOut: PayoffGoalLaidOut;
   check: (value: number | null, text: string) => string | null;
 }) {
+  const payoffHeading = useRef<TextRef>(null);
   const goals = useSavingsGoals({ offline, now });
   const writes = useAccountGoalWrites();
   const savings = canAccountTakeNewGoal(type);
@@ -596,20 +625,28 @@ function AccountGoals({
   // then any older goal saved there.
   return (
     <>
-      <PayoffGoal
-        status={goals.status}
-        goal={payoff}
-        title={payoff ? payoffGoalMonthLabel(payoff.targetDate) : null}
-        lines={payoff && outcome ? payoffGoalLines(outcome, payoff.targetDate, payoffPounds) : []}
-        note={type === "Mortgage" && outcome?.status === "plan" ? PAYOFF_GOAL_MORTGAGE_NOTE : null}
-        today={payoffGoalMonthOf(payoffNow)}
-        accountId={accountId}
-        offline={offline}
-        writes={writes}
-        makeKey={Crypto.randomUUID}
-        onRetry={goals.status === "error" ? goals.retry : undefined}
-        testID="account-payoff-goal"
-      />
+      <View
+        testID="account-payoff-goal-section"
+        onLayout={(e) => onPayoffGoalLaidOut(e.nativeEvent.layout.y, payoffHeading.current)}
+      >
+        <PayoffGoal
+          status={goals.status}
+          goal={payoff}
+          title={payoff ? payoffGoalMonthLabel(payoff.targetDate) : null}
+          lines={payoff && outcome ? payoffGoalLines(outcome, payoff.targetDate, payoffPounds) : []}
+          note={
+            type === "Mortgage" && outcome?.status === "plan" ? PAYOFF_GOAL_MORTGAGE_NOTE : null
+          }
+          today={payoffGoalMonthOf(payoffNow)}
+          accountId={accountId}
+          offline={offline}
+          writes={writes}
+          makeKey={Crypto.randomUUID}
+          onRetry={goals.status === "error" ? goals.retry : undefined}
+          headingRef={payoffHeading}
+          testID="account-payoff-goal"
+        />
+      </View>
       {legacyGoals}
     </>
   );
