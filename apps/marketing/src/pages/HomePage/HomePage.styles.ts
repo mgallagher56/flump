@@ -31,12 +31,13 @@ export const mainContent = cva({
     // Printing lays the whole page out at once: paint every band.
     "@media print": { "& > :not(:first-child)": { contentVisibility: "visible" } },
     // The five areas: the clearer area leads (owner, 20 Dec 2026) wrap to one more line at 1440,
-    // +27.0 on main's 965.2 there (no change at 390, 768, 960 or 1280).
+    // +27.0 on main's 965.2 there (no change at 390, 768, 960 or 1280). 24 Dec 2026: the tiles lost
+    // their "Coming soon" tags and some words, measured at 639.7, 616, 882 and 961.
     "& > :nth-child(2)": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 644px" },
-      "@media (min-width: 48rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 622px" },
-      "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 905px" },
-      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 992px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 640px" },
+      "@media (min-width: 48rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 616px" },
+      "@media (min-width: 64rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 882px" },
+      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 961px" },
     },
     // The journey: +48px at every width (+49.8 at 390, +47.6 from 768) for the accounts stop's
     // two group panels (owner feedback, 20 Dec 2026), measured against main with reduced motion.
@@ -62,9 +63,10 @@ export const mainContent = cva({
     // and on this change side by side: +186.0 at 390, +81.0 at 768, +82.4 from 960 to 1000, +81.0
     // from 1024 (1280, 1440 and 1600 alike). 22 Dec 2026: the estimate notice lost its icon and so
     // a line, -21.0 at 390 and -24.0 from 1024 (no change from 768 to 1023). 23 Dec 2026: the intro
-    // line fits on one line from 52rem in every browser, -28.8 there (`startSubtitle`).
+    // line fits on one line from 52rem in every browser, -28.8 there (`startSubtitle`). 24 Dec 2026: the
+    // intro is a line shorter at 390, -26.
     "& > #start": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 2096px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 2070px" },
       "@media (min-width: 48rem) and (max-width: 51.99rem)": {
         containIntrinsicSize: "auto 1257px",
       },
