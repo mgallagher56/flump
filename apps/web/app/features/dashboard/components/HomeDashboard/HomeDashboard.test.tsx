@@ -1,3 +1,4 @@
+import { orderSections } from "@flump/api-contract";
 import { selectNetWorthTrend } from "@flump/finance-engine";
 import { countFigures, expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -6,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import type { DebtSummary } from "~/utils/debtSummary";
 import type { HomeCardLineView } from "../../homeCardLines";
-import { selectSectionCards } from "../../sectionOrder";
 import { HomeDashboard } from "./HomeDashboard";
 import type { HomeDashboardProps } from "./HomeDashboard";
 import { showHideButton } from "./HomeDashboard.styles";
@@ -507,7 +507,7 @@ describe("HomeDashboard", () => {
     expect(screen.getByTestId("widget-card-mortgage")).toBeTruthy();
     expect(screen.getByTestId("widget-card-savings")).toBeTruthy();
     expect(screen.getByTestId("widget-card-pension")).toBeTruthy();
-    expect(selectSectionCards(["budget", "tax"])).toEqual(["tax", "budget"]);
+    expect(orderSections(["budget", "tax"])).toEqual(["tax", "budget"]);
   });
 
   it("draws no Accounts card, even when an older save ticked it (owner, 12 Dec 2026)", () => {

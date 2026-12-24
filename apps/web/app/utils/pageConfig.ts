@@ -1,5 +1,5 @@
-import { DEFAULT_ENABLED_PAGES, OWN_PAGE_KEYS } from "@flump/api-contract";
-import type { PageKey } from "@flump/api-contract";
+import { DEFAULT_HOME_SECTIONS, HOME_SECTION_KEYS, isHomeSectionKey } from "@flump/api-contract";
+import type { HomeSectionKey, PageKey } from "@flump/api-contract";
 
 export type AppPageKey = PageKey;
 
@@ -8,7 +8,7 @@ export type AppPageKey = PageKey;
  * reads and writes, not an area of its own). Home leads with its net worth and links "Your
  * accounts" under it, so a card would only repeat that. The key stays a page key.
  */
-export type DashboardWidgetKey = Exclude<AppPageKey, "accounts">;
+export type DashboardWidgetKey = HomeSectionKey;
 
 export interface AppPageConfig {
   key: AppPageKey;
@@ -87,14 +87,11 @@ export const APP_PAGES: Record<AppPageKey, AppPageConfig> = {
 };
 
 /** Whether a saved key is a Home section (a saved "accounts" from before is not). */
-export const isDashboardWidgetKey = (key: string): key is DashboardWidgetKey =>
-  key !== "accounts" && (OWN_PAGE_KEYS as ReadonlyArray<string>).includes(key);
+export const isDashboardWidgetKey = isHomeSectionKey;
 
-export const ALL_DASHBOARD_WIDGET_KEYS: Array<DashboardWidgetKey> =
-  OWN_PAGE_KEYS.filter(isDashboardWidgetKey);
+export const ALL_DASHBOARD_WIDGET_KEYS: Array<DashboardWidgetKey> = [...HOME_SECTION_KEYS];
 
-export const DEFAULT_DASHBOARD_WIDGETS: Array<DashboardWidgetKey> =
-  DEFAULT_ENABLED_PAGES.filter(isDashboardWidgetKey);
+export const DEFAULT_DASHBOARD_WIDGETS: Array<DashboardWidgetKey> = [...DEFAULT_HOME_SECTIONS];
 
 /**
  * Module keys that no longer exist. `forecast` was a dashboard module until the growth forecaster

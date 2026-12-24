@@ -301,7 +301,7 @@ export function selectHomeStrip(facts: HomeStripFacts): HomeStrip {
 }
 
 /** Today's rates context, or null before the earliest supported year. */
-function ratesContextOn(today: Date): UkTaxYearContext | null {
+export function ratesContextOn(today: Date): UkTaxYearContext | null {
   try {
     return getUkTaxYearContext(today);
   } catch (error) {

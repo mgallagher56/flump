@@ -1,5 +1,15 @@
-import { DEFAULT_ENABLED_PAGES, usesUkRules } from "@flump/api-contract";
+import {
+  DEFAULT_ENABLED_PAGES,
+  HOME_SECTION_ORDER,
+  isDefaultSectionOrder,
+  moveListedSection,
+  orderSections,
+  resolveSectionOrder,
+  toggleHomeSection,
+  usesUkRules,
+} from "@flump/api-contract";
 import { CHECKLIST, HOME } from "@flump/copy/home";
+import { HOME_SECTIONS } from "@flump/copy/homeCards";
 import { getUkTaxYearContext, netWorthBasisFromProfile } from "@flump/finance-engine";
 import type {
   FigureWorking,
@@ -45,13 +55,6 @@ import { isFeatureOn, shownPages } from "~/utils/rollout";
 import type { HomeCardLineViews } from "../../homeCardLines";
 import { netWorthDelta } from "../../netWorthDelta";
 import type { PriorNetWorth } from "../../netWorthDelta";
-import {
-  isDefaultSectionOrder,
-  orderSections,
-  resolveSectionOrder,
-  SECTION_PRIORITY,
-  selectSectionCards,
-} from "../../sectionOrder";
 import { BudgetWidget } from "../BudgetWidget/BudgetWidget";
 import { CheckInRow } from "../CheckInRow/CheckInRow";
 import { DashboardEmptyState } from "../DashboardEmptyState/DashboardEmptyState";
@@ -134,7 +137,7 @@ const HERO_LABEL = HOME.heroLabel;
 const HERO_LABEL_WITH_HOME = HOME.heroLabelWithHome;
 
 /** The dashboard's one control for which sections show. */
-const SHOW_HIDE_LABEL = "Choose what shows here";
+const SHOW_HIDE_LABEL = HOME_SECTIONS.choose;
 
 const finiteOrNull = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -260,14 +263,8 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const saveSeqRef = useRef(0);
 
   const handleToggleWidget = async (key: DashboardWidgetKey) => {
-    const shown = new Set(savedWidgets);
-    if (shown.has(key)) {
-      shown.delete(key);
-    } else {
-      shown.add(key);
-    }
-    // Canonical order; entries for switched-off pages are kept, not dropped.
-    const next = ALL_DASHBOARD_WIDGET_KEYS.filter((k) => shown.has(k));
+    // Entries for switched-off pages are kept, not dropped.
+    const next = toggleHomeSection(savedWidgets, key);
     const seq = ++saveSeqRef.current;
 
     setVisibilityError(null);
@@ -289,7 +286,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         return;
       }
       setVisibilityOverride(confirmedRef.current);
-      setVisibilityError("We could not save that change. Your dashboard is unchanged. Try again.");
+      setVisibilityError(HOME_SECTIONS.saveFailed);
     }
   };
 
@@ -323,27 +320,19 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         return;
       }
       setOrderOverride(confirmedOrderRef.current);
-      setVisibilityError("We could not save that change. Your dashboard is unchanged. Try again.");
+      setVisibilityError(HOME_SECTIONS.saveFailed);
     }
   };
 
   // Moves are made in the full order, so a section hidden or switched off keeps its place.
   const handleMoveSection = (key: DashboardWidgetKey, offset: -1 | 1) => {
-    const neighbourIndex = applicableKeys.indexOf(key) + offset;
-    const neighbour = applicableKeys[neighbourIndex];
-    if (!neighbour) {
-      return;
+    const next = moveListedSection(sectionOrder, applicableKeys, key, offset);
+    if (next.join() !== sectionOrder.join()) {
+      void saveOrder(next);
     }
-    // Swap with the neighbour the panel shows, even if a switched-off page sits between them.
-    const next = [...sectionOrder];
-    const a = next.indexOf(key);
-    const b = next.indexOf(neighbour);
-    next[a] = neighbour;
-    next[b] = key;
-    void saveOrder(next);
   };
 
-  const handleResetOrder = () => void saveOrder([...SECTION_PRIORITY]);
+  const handleResetOrder = () => void saveOrder([...HOME_SECTION_ORDER]);
 
   const effectiveCompletedSteps = useMemo(
     () => Array.from(new Set([...checklistProps.completedSteps, ...skippedChecklistSteps])),
@@ -395,7 +384,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
     }
   };
 
-  const cards = selectSectionCards(dashboardWidgets.filter(hasData), sectionOrder);
+  const cards = orderSections(dashboardWidgets.filter(hasData), sectionOrder);
   const anyShown = dashboardWidgets.length > 0;
 
   // Figures: unknown stays null (rendered "Not set"); only a real zero is £0.
@@ -504,7 +493,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
             id="dashboard-sections"
           >
             <VisuallyHidden as="h2" id="dashboard-sections-title">
-              Your sections
+              {HOME_SECTIONS.heading}
             </VisuallyHidden>
             {delta ? (
               <HeroFigure

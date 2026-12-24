@@ -1,3 +1,4 @@
+import { HOME_NO_CARDS, HOME_SECTIONS } from "@flump/copy/homeCards";
 import { Button, EmptyState } from "@repo/ui";
 import type { FC } from "react";
 import { Link } from "react-router";
@@ -29,31 +30,27 @@ export const DashboardEmptyState: FC<DashboardEmptyStateProps> = ({
       <EmptyState
         action={
           <Button id="dashboard-empty-choose" size="sm" onClick={onChooseWidgets}>
-            Choose what shows here
+            {HOME_SECTIONS.choose}
           </Button>
         }
-        description="Every section is hidden. Choose which ones to show."
+        description={HOME_NO_CARDS.hidden}
         id="dashboard-empty-state"
-        title="Nothing to show yet"
+        title={HOME_NO_CARDS.title}
       />
     ) : (
       <EmptyState
         action={
           <Button asChild size="sm">
             {accountsOpen ? (
-              <Link to="/app/accounts">Add an account</Link>
+              <Link to="/app/accounts">{HOME_NO_CARDS.addAccount}</Link>
             ) : (
-              <Link to="/app/budget">Add your budget</Link>
+              <Link to="/app/budget">{HOME_NO_CARDS.addBudget}</Link>
             )}
           </Button>
         }
-        description={
-          accountsOpen
-            ? "Add an account or your budget. Each section appears here once it has your figures."
-            : "Add your budget. Each section appears here once it has your figures."
-        }
+        description={accountsOpen ? HOME_NO_CARDS.setup : HOME_NO_CARDS.setupAccountsClosed}
         id="dashboard-empty-state"
-        title="Nothing to show yet"
+        title={HOME_NO_CARDS.title}
       />
     )}
   </div>

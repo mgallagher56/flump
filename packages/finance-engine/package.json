@@ -105,6 +105,11 @@
       "import": "./dist/calculators-entry.js",
       "default": "./src/calculators-entry.ts"
     },
+    "./home-cards": {
+      "types": "./dist/home-cards-entry.d.ts",
+      "import": "./dist/home-cards-entry.js",
+      "default": "./src/home-cards-entry.ts"
+    },
     "./home-strip": {
       "types": "./dist/home-strip-entry.d.ts",
       "import": "./dist/home-strip-entry.js",

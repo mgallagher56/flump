@@ -1,13 +1,13 @@
 // @vitest-environment node
+import { HOME_SECTION_ORDER } from "@flump/api-contract";
 import { ICON_TILE_DOMAIN_TONE } from "@repo/ui";
 import { describe, expect, it } from "vite-plus/test";
 import { SECTION_COLOURS, SECTION_TILE_TONE } from "./sectionColours";
-import { SECTION_PRIORITY } from "./sectionOrder";
 
 describe("SECTION_COLOURS", () => {
   it("gives every section its own colour", () => {
-    const colours = SECTION_PRIORITY.map((key) => SECTION_COLOURS[key]);
-    expect(new Set(colours).size).toBe(SECTION_PRIORITY.length);
+    const colours = HOME_SECTION_ORDER.map((key) => SECTION_COLOURS[key]);
+    expect(new Set(colours).size).toBe(HOME_SECTION_ORDER.length);
   });
 
   it("keeps the colours debt, savings and mortgage already had", () => {
@@ -32,7 +32,7 @@ describe("SECTION_COLOURS", () => {
   });
 
   it("never uses a status colour, so no colour reads as good or bad", () => {
-    for (const key of SECTION_PRIORITY) {
+    for (const key of HOME_SECTION_ORDER) {
       expect(SECTION_COLOURS[key]).not.toMatch(/danger|positive|warning|red|green|gold/);
     }
   });

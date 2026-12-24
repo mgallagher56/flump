@@ -1,3 +1,4 @@
+import { HOME_SECTION, HOME_SECTIONS, moveSectionLabel, sectionMoved } from "@flump/copy/homeCards";
 import { Button, Icon, IconButton, InlineAlert, Sheet, VisuallyHidden } from "@repo/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -57,27 +58,9 @@ const SECTION_RULE = (max?: number) =>
     ? `Up to ${max} sections show on your dashboard, in this order.`
     : "Choose which sections show on your dashboard. They appear in this order.";
 
-/** What each section card shows, in plain words (no "AER", "salary sacrifice" or "0% deal"). */
-export const SECTION_COPY: Record<DashboardWidgetKey, { label: string; description: string }> = {
-  budget: { label: "Budget", description: "What you spend each month" },
-  debt: { label: "Cards and loans", description: "What you owe and when it could be paid off" },
-  savings: { label: "Savings", description: "What you have in savings and investments" },
-  pension: { label: "Pension", description: "Your pension pots and what is paid in" },
-  retirement: { label: "Retirement", description: "Your target and estimated yearly income" },
-  mortgage: { label: "Mortgage", description: "What is left to pay on your mortgage" },
-  tax: { label: "Self Assessment", description: "An estimate of tax on income outside PAYE" },
-};
+export const SECTION_COPY = HOME_SECTION;
 
-/** The rule when the order can be changed too. */
-export const ORDER_RULE =
-  "Choose which sections show on your dashboard. Move a section up or down to change where it appears.";
-
-const RESET_ORDER_LABEL = "Reset to default order";
-
-const moveLabel = (label: string, offset: -1 | 1) => `Move ${label} ${offset < 0 ? "up" : "down"}`;
-
-const SHOWING_LABEL = "Showing";
-const NOT_SHOWING_LABEL = "Not showing";
+export const ORDER_RULE = HOME_SECTIONS.rule;
 
 /**
  * "Choose what shows here": which sections appear and, when `onMove` is given, their order. Move
@@ -127,9 +110,7 @@ export const WidgetVisibilityPanel: FC<WidgetVisibilityPanelProps> = ({
     }
     refocusId.current = `widget-order-${key}-${offset < 0 ? "up" : "down"}`;
     onMove(key, offset);
-    setOrderStatus(
-      `${SECTION_COPY[key].label} moved to position ${to + 1} of ${widgetKeys.length}.`,
-    );
+    setOrderStatus(sectionMoved(key, to + 1, widgetKeys.length));
   };
 
   const resetOrder = () => {
@@ -137,7 +118,7 @@ export const WidgetVisibilityPanel: FC<WidgetVisibilityPanelProps> = ({
       return;
     }
     onResetOrder();
-    setOrderStatus("Sections are back in the default order.");
+    setOrderStatus(HOME_SECTIONS.orderReset);
   };
 
   const atCap =
@@ -154,13 +135,13 @@ export const WidgetVisibilityPanel: FC<WidgetVisibilityPanelProps> = ({
           variant="primary"
           onClick={() => onOpenChange(false)}
         >
-          Done
+          {HOME_SECTIONS.done}
         </Button>
       }
       id="widget-visibility-panel"
       open={open}
       returnFocusTo={returnFocusTo}
-      title="Choose what shows here"
+      title={HOME_SECTIONS.choose}
       onOpenChange={onOpenChange}
     >
       <div className={panelBody()}>
@@ -182,8 +163,8 @@ export const WidgetVisibilityPanel: FC<WidgetVisibilityPanelProps> = ({
             const status =
               shownKeys && checked
                 ? shownKeys.includes(key)
-                  ? SHOWING_LABEL
-                  : NOT_SHOWING_LABEL
+                  ? HOME_SECTIONS.showing
+                  : HOME_SECTIONS.notShowing
                 : null;
             const first = index === 0;
             const last = index === widgetKeys.length - 1;
@@ -206,7 +187,7 @@ export const WidgetVisibilityPanel: FC<WidgetVisibilityPanelProps> = ({
                       <span className={panelRowLabel()}>{copy.label}</span>
                       {status ? (
                         <span
-                          className={panelRowStatus({ shown: status === SHOWING_LABEL })}
+                          className={panelRowStatus({ shown: status === HOME_SECTIONS.showing })}
                           data-testid={`${inputId}-status`}
                           id={`${inputId}-status`}
                         >
@@ -226,7 +207,7 @@ export const WidgetVisibilityPanel: FC<WidgetVisibilityPanelProps> = ({
                       className={panelInert()}
                       data-testid={`widget-order-${key}-up`}
                       id={`widget-order-${key}-up`}
-                      label={moveLabel(copy.label, -1)}
+                      label={moveSectionLabel(key, -1)}
                       size="sm"
                       onClick={() => move(key, -1)}
                     >
@@ -237,7 +218,7 @@ export const WidgetVisibilityPanel: FC<WidgetVisibilityPanelProps> = ({
                       className={panelInert()}
                       data-testid={`widget-order-${key}-down`}
                       id={`widget-order-${key}-down`}
-                      label={moveLabel(copy.label, 1)}
+                      label={moveSectionLabel(key, 1)}
                       size="sm"
                       onClick={() => move(key, 1)}
                     >
@@ -260,7 +241,7 @@ export const WidgetVisibilityPanel: FC<WidgetVisibilityPanelProps> = ({
               variant="ghost"
               onClick={resetOrder}
             >
-              {RESET_ORDER_LABEL}
+              {HOME_SECTIONS.resetOrder}
             </Button>
           </div>
         ) : null}

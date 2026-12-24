@@ -1,7 +1,9 @@
+import { BREATHING_ROOM_WORDS } from "@flump/copy/budgetShared";
+import { budgetCardWords, HOME_CARD } from "@flump/copy/homeCards";
 import type { FigureWorking } from "@flump/finance-engine";
 import { Money } from "@repo/ui";
 import type { FC } from "react";
-import { BREATHING_ROOM_LABEL, breathingRoomPhrase } from "~/utils/breathingRoom";
+import { breathingRoomPhrase } from "~/utils/breathingRoom";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
 import { monthsOfCoverText } from "./BudgetWidget.styles";
@@ -42,7 +44,11 @@ export const BudgetWidget: FC<BudgetWidgetProps> = ({ data }) => {
   const budgetKnown =
     typeof data?.budgetKnown === "boolean" ? data.budgetKnown : income > 0 || expenses > 0;
   const months = data && finite(data.monthsOfCover) ? data.monthsOfCover : null;
-  const notice = budgetKnown ? null : (data?.budgetNotice ?? null);
+  const words = budgetCardWords({
+    known: budgetKnown,
+    monthsOfCover: months,
+    notice: data?.budgetNotice ?? null,
+  });
 
   return (
     <WidgetCard
@@ -55,29 +61,21 @@ export const BudgetWidget: FC<BudgetWidgetProps> = ({ data }) => {
       }
       icon={WIDGET_ICONS.budget}
       id="budget"
-      label="Spending each month"
+      label={HOME_CARD.budget.label}
       line={
-        notice ? (
-          notice
-        ) : !budgetKnown ? (
-          "Add your budget to see what you spend each month."
-        ) : months === null ? (
-          "Bills and living costs in your budget."
+        !budgetKnown || months === null ? (
+          words.line
         ) : (
           <>
-            {BREATHING_ROOM_LABEL}:{" "}
+            {BREATHING_ROOM_WORDS.label}:{" "}
             <span className={monthsOfCoverText()} data-figure="monthsOfCover">
               {breathingRoomPhrase(months)}
             </span>
           </>
         )
       }
-      link={
-        budgetKnown || notice
-          ? { to: "/app/budget", label: "Open budget" }
-          : { to: "/app/budget", label: "Add your budget" }
-      }
-      title="Budget"
+      link={{ to: "/app/budget", label: words.link.label }}
+      title={HOME_CARD.budget.title}
       working={budgetKnown ? (data?.outgoingsWorking ?? null) : null}
     />
   );
