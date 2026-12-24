@@ -390,11 +390,6 @@ function Ready({
     onDetailsOpened?.();
   }, [openDetails, onDetailsOpened]);
   const [toast, setToast] = useState<ToastState | null>(null);
-  useEffect(() => {
-    if (toast) {
-      onMessage();
-    }
-  }, [toast, onMessage]);
   const toasts = useRef(0);
   // A change to the pay details waiting on this phone: said under the hero and read with it.
   const notSent = useNotSentNote(PAY_ROWS);
@@ -499,7 +494,9 @@ function Ready({
 
   return (
     <>
-      {toast ? <Toast key={toast.count} message={toast.message} testID="pay-toast" /> : null}
+      {toast ? (
+        <Toast key={toast.count} message={toast.message} onInPage={onMessage} testID="pay-toast" />
+      ) : null}
       {edit ? (
         <Button
           label={PAY.editDetails}

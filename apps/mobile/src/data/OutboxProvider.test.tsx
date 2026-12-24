@@ -9,7 +9,7 @@ import { fail, fakeApi, testQueryClient } from "./fakeApi";
 import type { FakeRoute } from "./fakeApi";
 import { fieldValues } from "./outbox";
 import type { QueuedEdit } from "./outbox";
-import { OutboxProvider, useOutboxContext } from "./OutboxProvider";
+import { OutboxProvider, useOutboxContext, useRowWaitsToSend } from "./OutboxProvider";
 import type { OutboxContextValue } from "./OutboxProvider";
 import { queryKeys } from "./queryKeys";
 
@@ -40,6 +40,11 @@ const GC_MS = 5 * 60_000;
 
 function Probe({ onContext }: { onContext(value: OutboxContextValue | null): void }) {
   onContext(useOutboxContext());
+  return null;
+}
+
+function RowProbe({ row, onWaits }: { row: string; onWaits(row: string, waits: boolean): void }) {
+  onWaits(row, useRowWaitsToSend(row));
   return null;
 }
 
@@ -78,6 +83,32 @@ async function mount(options: { offline: boolean; patch: FakeRoute }) {
 
 const amounts = (rows: unknown) =>
   Array.isArray(rows) ? rows.map((row) => fieldValues(row)?.amount) : rows;
+
+describe("useRowWaitsToSend", () => {
+  it("answers for the row asked about, not for another that waits, and not for one held to check", async () => {
+    const held: QueuedEdit = { ...KEPT, id: "held", target: "held-row", check: { reason: "gone" } };
+    const phone = memoryOutboxDevice([KEPT, held]);
+    const seen = new Map<string, boolean>();
+    const onWaits = (row: string, waits: boolean) => {
+      seen.set(row, waits);
+    };
+    await render(
+      <OutboxProvider
+        device={phone.device}
+        api={fakeApi({}).client}
+        queryClient={testQueryClient()}
+        offline
+      >
+        <RowProbe row={ROW_ID} onWaits={onWaits} />
+        <RowProbe row="held-row" onWaits={onWaits} />
+        <RowProbe row="another-row" onWaits={onWaits} />
+      </OutboxProvider>,
+    );
+    await waitFor(() => expect(seen.get(ROW_ID)).toBe(true));
+    expect(seen.get("held-row")).toBe(false);
+    expect(seen.get("another-row")).toBe(false);
+  });
+});
 
 describe("OutboxProvider", () => {
   afterEach(() => {

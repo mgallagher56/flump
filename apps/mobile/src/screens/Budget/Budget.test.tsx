@@ -14,12 +14,14 @@ import {
 import { Alert, AppState, Keyboard, Linking, Platform, ScrollView, StyleSheet } from "react-native";
 import { GYM, SIGNED_EXAMPLE } from "../../components/HouseholdBudget/HouseholdBudget.states";
 import { closeOpenSheets } from "../../components/SheetModal/openSheets";
+import { TOAST_MS } from "../../components/Toast/Toast";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import type { AppBudgetEntry } from "../../data/budget";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { QueuedEdit } from "../../data/outbox";
 import { OutboxProvider } from "../../data/OutboxProvider";
 import { queryKeys } from "../../data/queryKeys";
+import { RETRY_FIRST_MS } from "../../data/sendRetry";
 import { memorySectionOpenStore } from "../../device/sectionOpen";
 import type { SectionOpenStore } from "../../device/sectionOpen";
 import {
@@ -773,8 +775,8 @@ describe("Budget", () => {
       expect(call?.body).toMatchObject({ category: "expenses", isIncome: false });
     });
 
-    it("after a save the page scrolls back to Saved, at its top, so it is seen", async () => {
-      // Maestro's budget flow: saved from far down the editor, "Saved" sat out of sight.
+    it("after a save the page stays where it is, with Saved over its foot", async () => {
+      // Maestro's budget flow: saved from far down the editor, "Saved" sat out of sight at the top.
       const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
       const h = renterHousehold();
       const rent = h.budgetEntries.find((r) => r.name === "Rent");
@@ -794,8 +796,10 @@ describe("Budget", () => {
       scrollTo.mockClear();
       await user().press(screen.getByRole("button", { name: "Save" }));
       await settle();
-      expect(screen.getByTestId("budget-toast")).toHaveTextContent("Saved");
-      expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+      expect(
+        within(screen.getByTestId("budget-overlay")).getByTestId("budget-toast"),
+      ).toHaveTextContent("Saved");
+      expect(scrollTo).not.toHaveBeenCalled();
       scrollTo.mockRestore();
     });
 
@@ -2653,11 +2657,49 @@ describe("budget edits kept on this phone while offline (11 December 2026)", () 
     const u = user();
     await u.clear(amount);
     await u.type(amount, "1000");
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    // Only what the save does counts (an earlier test's calls may still be held).
+    scrollTo.mockClear();
     await u.press(screen.getByRole("button", { name: "Save" }));
     await settle();
     expect(phone.saved()).toHaveLength(1);
     expect(screen.getByTestId("budget-toast")).toHaveTextContent(OFFLINE_EDITS.kept);
+    // It stays in the page, at its top, so the page goes to it.
+    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+    scrollTo.mockRestore();
     expect(screen.getByTestId("budget-toast")).not.toHaveTextContent(EDITOR.saved);
+  });
+
+  it("says it is sent when you reconnect only while it waits: once sent, the line goes", async () => {
+    const h = renterHousehold();
+    const rent = h.budgetEntries.find((r) => r.name === "Rent");
+    if (!rent) {
+      throw new Error("no rent");
+    }
+    let down = true;
+    const api = fakeApi(
+      routes(h, {
+        [`PATCH /budget-entries/${rent.id}`]: () =>
+          down ? fail("unavailable") : { ...rent, amount: 1000 },
+      }),
+    );
+    const phone = await unreachableBudget(api);
+    await screen.findByLabelText(HERO);
+    await openEntry(/^Rent, £950 a month/);
+    const amount = screen.getByLabelText(/^Amount/);
+    const u = user();
+    await u.clear(amount);
+    await u.type(amount, "1000");
+    await u.press(screen.getByRole("button", { name: "Save" }));
+    await settle();
+    await act(async () => jest.advanceTimersByTimeAsync(RETRY_FIRST_MS));
+    expect(phone.saved()).toHaveLength(1);
+    expect(screen.getByTestId("budget-toast")).toHaveTextContent(OFFLINE_EDITS.kept);
+    down = false;
+    await act(async () => jest.advanceTimersByTimeAsync(2 * RETRY_FIRST_MS));
+    expect(phone.saved()).toEqual([]);
+    await act(async () => jest.advanceTimersByTimeAsync(TOAST_MS));
+    expect(screen.queryByTestId("budget-toast")).toBeNull();
   });
 
   it("a rent changed on the phone marks the line that reads it, in the editor and on the page", async () => {

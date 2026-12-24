@@ -306,7 +306,11 @@ function Cards({
           onPress={() => void flow.keepRest()}
         />
       ) : null}
-      <Toast message={flow.kept !== null ? keptText(flow.kept) : null} testID="check-in-kept" />
+      <Toast
+        message={flow.kept !== null ? keptText(flow.kept) : null}
+        stays
+        testID="check-in-kept"
+      />
       <StepArrival key={step.accountId} from={shown.from}>
         <StepCard flow={flow} inputs={inputs} offline={offline} position={position} step={step} />
       </StepArrival>

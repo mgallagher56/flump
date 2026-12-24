@@ -27,7 +27,7 @@ import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import * as Crypto from "expo-crypto";
 import type { ReactNode } from "react";
-import { Alert, Dimensions, Linking } from "react-native";
+import { Alert, Dimensions, Linking, ScrollView } from "react-native";
 import { OFFLINE_HEADING } from "../../copy/auth";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION, SAVED_FIGURES } from "../../copy/offline";
@@ -2504,10 +2504,16 @@ describe("Invoicing screen: the work log when Flump cannot be reached online (de
     await user().type(screen.getByTestId("work-log-entry-form-hours"), "2");
     await user().clear(screen.getByTestId("work-log-entry-form-rate"));
     await user().type(screen.getByTestId("work-log-entry-form-rate"), "75");
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    // Only what the save does counts (an earlier test's calls may still be held).
+    scrollTo.mockClear();
     await user().press(screen.getByTestId("work-log-entry-form-submit"));
     await settle();
     expect(phone.saved()).toHaveLength(1);
     expect(screen.getByTestId("invoicing-toast")).toHaveTextContent(OFFLINE_EDITS.kept);
+    // It stays in the page, at its top, so the page goes to it.
+    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+    scrollTo.mockRestore();
     expect(screen.queryByText(WORK_LOG_FORM.addedToast)).toBeNull();
   });
 

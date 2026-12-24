@@ -26,6 +26,7 @@ import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import { OutboxProvider } from "../../data/OutboxProvider";
 import { queryKeys } from "../../data/queryKeys";
 import { AppRetirementPlan, usePlanReading } from "../../data/retirementPlan";
+import { RETRY_FIRST_MS } from "../../data/sendRetry";
 import { memorySectionOpenStore } from "../../device/sectionOpen";
 import type { SectionOpenStore } from "../../device/sectionOpen";
 import { withJoint } from "../../features/budget/budgetTestData";
@@ -1116,6 +1117,38 @@ describe("Retirement", () => {
         }),
       ]);
     });
+
+    it.each([
+      ["left alone", null],
+      ["typed in since, though sending starts it afresh", "67"],
+    ])(
+      "says it is sent when you reconnect only while it waits: once sent, the line goes (form %s)",
+      async (_, typed) => {
+        const h = ownerRetirementHousehold();
+        const sent = { ...h.plan, retirementAge: 66, updatedAt: "2026-12-24T12:00:00.000Z" };
+        let down = true;
+        const api = fakeApi(
+          planRoutes(h, {
+            "GET /retirement-plan": () => ({ plan: down ? h.plan : sent }),
+            "PUT /retirement-plan": () => (down ? fail("unavailable") : { plan: sent }),
+          }),
+        );
+        const phone = memoryOutboxDevice();
+        await retirement(api, { phone });
+        await screen.findByTestId("retirement-plan-form");
+        await fireEvent.changeText(screen.getByLabelText(PLAN_DETAILS.retirementAge), "66");
+        await fireEvent.press(screen.getByText("Save plan"));
+        await act(async () => jest.advanceTimersByTimeAsync(0));
+        expect(screen.getByText(OFFLINE_EDITS.kept)).toBeOnTheScreen();
+        if (typed) {
+          await fireEvent.changeText(screen.getByLabelText(PLAN_DETAILS.retirementAge), typed);
+        }
+        down = false;
+        await act(async () => jest.advanceTimersByTimeAsync(2 * RETRY_FIRST_MS));
+        expect(phone.saved()).toEqual([]);
+        expect(screen.queryByText(OFFLINE_EDITS.kept)).toBeNull();
+      },
+    );
 
     it("online when Flump cannot be reached (device check, 16 December 2026): Save plan keeps the change, and says so, never Plan saved", async () => {
       const h = ownerRetirementHousehold();

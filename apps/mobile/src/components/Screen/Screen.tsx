@@ -35,6 +35,7 @@ import type {
 } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import type { Edge } from "react-native-safe-area-context";
+import { FloatOverPageContext } from "../../device/floatOverPage";
 import {
   ScrollFieldIntoView,
   scrollToKeepPress,
@@ -43,6 +44,7 @@ import {
   useKeyboardInset,
 } from "../../device/keyboardInset";
 import { SafeArea } from "../../device/safeArea";
+import { useScreenReaderOn } from "../../device/useScreenReaderOn";
 import { QuickActionsRoomContext, QuickActionsScrollContext } from "../../navigation/pageActions";
 import { claimWideRoute } from "../../navigation/routeColumn";
 import {
@@ -344,7 +346,7 @@ export function Screen({
   onRefresh,
   keyboardAware = false,
   scrollRef,
-  overlay,
+  overlay: ownOverlay,
   header,
   footer,
   backdrop,
@@ -577,6 +579,14 @@ export function Screen({
   const covered = (keyboardAware || scrolls) && claims === 0 ? overlap : 0;
   // A footer takes the keyboard's room itself, so the page above it is not covered.
   const room = footer ? 0 : covered;
+  const [floating, setFloating] = useState<ReactNode>(null);
+  const floatOverPage = useCallback((node: ReactNode) => {
+    setFloating(node);
+    return () => setFloating((now) => (now === node ? null : now));
+  }, []);
+  // Asked for by every page, so the answer is known before the page's first message is drawn.
+  const readerOn = useScreenReaderOn();
+  const overlay = floating ?? ownOverlay;
   const [overlayHeight, setOverlayHeight] = useState(0);
   useEffect(() => {
     if (!overlay) {
@@ -867,10 +877,14 @@ export function Screen({
     },
     onTouchStart: (e: GestureResponderEvent) => {
       const press = { y: e.nativeEvent.pageY, scrollY: scrollY.current };
-      lastTouch.current = { ...press, at: Date.now() };
       // React hands a sheet's touches on to the page under it, which was not pressed: what opened
-      // the sheet was. A second finger is part of a drag, not a press.
-      if (e.nativeEvent.touches.length < 2 && (inSheet || !isSheetUp())) {
+      // the sheet was.
+      if (!inSheet && isSheetUp()) {
+        return;
+      }
+      lastTouch.current = { ...press, at: Date.now() };
+      // A second finger is part of a drag, not a press.
+      if (e.nativeEvent.touches.length < 2) {
         pressBefore.current = lastPress.current;
         lastPress.current = press;
       }
@@ -968,15 +982,17 @@ export function Screen({
           {/* Only the Screen right inside a pane is one: a sheet opened from it is its own page. */}
           <PaneContext.Provider value={false}>
             <PageBelow.Provider value={below}>
-              <ShowInPage.Provider value={showInPage}>
-                {keyboardAware || scrolls ? (
-                  <ScrollFieldIntoView.Provider value={showFocusedField}>
-                    {page}
-                  </ScrollFieldIntoView.Provider>
-                ) : (
-                  page
-                )}
-              </ShowInPage.Provider>
+              <FloatOverPageContext.Provider value={readerOn ? null : floatOverPage}>
+                <ShowInPage.Provider value={showInPage}>
+                  {keyboardAware || scrolls ? (
+                    <ScrollFieldIntoView.Provider value={showFocusedField}>
+                      {page}
+                    </ScrollFieldIntoView.Provider>
+                  ) : (
+                    page
+                  )}
+                </ShowInPage.Provider>
+              </FloatOverPageContext.Provider>
             </PageBelow.Provider>
           </PaneContext.Provider>
         </KeyboardClaim.Provider>
@@ -993,8 +1009,8 @@ export function Screen({
         <SafeArea
           ref={overlayView}
           pointerEvents="box-none"
-          edges={quickActionsRoom > 0 ? overlaySides : overlayEdges}
-          style={[styles.overlay, { bottom: quickActionsRoom }]}
+          edges={quickActionsRoom > room ? overlaySides : overlayEdges}
+          style={[styles.overlay, { bottom: Math.max(quickActionsRoom, room) }]}
           testID={testID ? `${testID}-overlay` : undefined}
           onLayout={(event) => {
             const next = event.nativeEvent.layout.height;

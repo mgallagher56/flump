@@ -1,12 +1,15 @@
 import { dark, light } from "@flump/tokens/native";
-import { render, screen } from "@testing-library/react-native";
+import { act, render, renderHook, screen } from "@testing-library/react-native";
 import { NotificationFeedbackType, notificationAsync } from "expo-haptics";
 import { AccessibilityInfo } from "react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
+import { ChangesWaitContext } from "../../device/changesWait";
+import { FloatOverPageContext } from "../../device/floatOverPage";
+import { useScreenReaderOn } from "../../device/useScreenReaderOn";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
-import { Toast } from "./Toast";
+import { Toast, TOAST_MS } from "./Toast";
 import { toastStates } from "./Toast.states";
 
 const ui = (message: string | null, scheme: "light" | "dark" = "light") => (
@@ -14,6 +17,20 @@ const ui = (message: string | null, scheme: "light" | "dark" = "light") => (
     <Toast message={message} testID="toast" />
   </ThemeProvider>
 );
+
+/** A page whose floating things are drawn nowhere. */
+const floatNowhere = () => () => {};
+
+/** A kept change, still waiting to be sent or not. */
+const kept = (waiting: boolean) => (
+  <ThemeProvider scheme="light">
+    <ChangesWaitContext.Provider value={waiting}>
+      <Toast message={OFFLINE_EDITS.kept} testID="toast" />
+    </ChangesWaitContext.Provider>
+  </ThemeProvider>
+);
+
+const pass = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
 
 describe("Toast", () => {
   let announce: jest.SpyInstance;
@@ -92,6 +109,165 @@ describe("Toast", () => {
     expect(notificationAsync).toHaveBeenCalledWith(NotificationFeedbackType.Success);
     await view.rerender(ui(null));
     expect(notificationAsync).toHaveBeenCalledTimes(1);
+  });
+
+  describe("going away by itself", () => {
+    beforeEach(async () => {
+      jest.useFakeTimers();
+      jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(false);
+      // The last answer is kept between messages, so between tests too.
+      const reader = await renderHook(() => useScreenReaderOn());
+      await reader.unmount();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    });
+
+    it("something done goes after five seconds, without being read out again", async () => {
+      await render(ui("Saved"));
+      await pass(TOAST_MS - 1);
+      expect(screen.getByTestId("toast")).toBeOnTheScreen();
+      await pass(1);
+      expect(screen.queryByTestId("toast")).toBeNull();
+      expect(announce).toHaveBeenCalledTimes(1);
+    });
+
+    it("a new message gets its own five seconds", async () => {
+      const view = await render(ui("Saved"));
+      await pass(TOAST_MS - 1000);
+      await view.rerender(ui("Deleted"));
+      await pass(TOAST_MS - 1);
+      expect(screen.getByText("Deleted")).toBeOnTheScreen();
+      await pass(1);
+      expect(screen.queryByTestId("toast")).toBeNull();
+    });
+
+    it("an earlier message said again gets its five seconds too", async () => {
+      const view = await render(ui("Saved"));
+      await pass(TOAST_MS);
+      await view.rerender(ui("Deleted"));
+      await view.rerender(ui("Saved"));
+      expect(screen.getByText("Saved")).toBeOnTheScreen();
+    });
+
+    it("the same message shows again once it has been cleared", async () => {
+      const view = await render(ui("Saved"));
+      await pass(TOAST_MS);
+      await view.rerender(ui(null));
+      await view.rerender(ui("Saved"));
+      expect(screen.getByText("Saved")).toBeOnTheScreen();
+    });
+
+    it.each([
+      ["an edit waiting to be sent", OFFLINE_EDITS.kept],
+      ["a long message", "Saved. ".repeat(12)],
+    ])("%s stays", async (_name, message) => {
+      await render(ui(message));
+      await pass(TOAST_MS * 10);
+      expect(screen.getByTestId("toast")).toBeOnTheScreen();
+    });
+
+    it("an edit waiting to be sent goes five seconds after it is sent, a screen reader on or not", async () => {
+      jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+      const view = await render(kept(true));
+      await pass(TOAST_MS * 10);
+      await view.rerender(kept(false));
+      await pass(TOAST_MS - 1);
+      expect(screen.getByTestId("toast")).toBeOnTheScreen();
+      await pass(1);
+      expect(screen.queryByTestId("toast")).toBeNull();
+    });
+
+    it("any other notice stays, whatever has been sent", async () => {
+      await render(
+        <ThemeProvider scheme="light">
+          <ChangesWaitContext.Provider value={false}>
+            <Toast message="Changed on the website." tone="notice" testID="toast" />
+          </ChangesWaitContext.Provider>
+        </ThemeProvider>,
+      );
+      await pass(TOAST_MS * 10);
+      expect(screen.getByTestId("toast")).toBeOnTheScreen();
+    });
+
+    it("one the caller keeps on the page stays", async () => {
+      await render(
+        <ThemeProvider scheme="light">
+          <Toast message="Kept" stays testID="toast" />
+        </ThemeProvider>,
+      );
+      await pass(TOAST_MS * 10);
+      expect(screen.getByTestId("toast")).toBeOnTheScreen();
+    });
+
+    it("stays while a screen reader is on, which may be reading it", async () => {
+      jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+      await render(ui("Saved"));
+      await pass(TOAST_MS * 10);
+      expect(screen.getByTestId("toast")).toBeOnTheScreen();
+    });
+
+    it.each([
+      ["one that stays", "Changed on the website.", "notice", 1],
+      ["one that floats", "Saved", "done", 0],
+    ] as const)(
+      "asks to be brought into view only in the page: %s",
+      async (_name, message, tone, times) => {
+        const onInPage = jest.fn();
+        await render(
+          <ThemeProvider scheme="light">
+            <FloatOverPageContext.Provider value={floatNowhere}>
+              <Toast message={message} tone={tone} onInPage={onInPage} testID="toast" />
+            </FloatOverPageContext.Provider>
+          </ThemeProvider>,
+        );
+        expect(onInPage).toHaveBeenCalledTimes(times);
+      },
+    );
+
+    it("asks for nothing once it has gone, though a screen reader is then switched on", async () => {
+      const readers: Array<(on: boolean) => void> = [];
+      const listen = (_event: string, heard: (on: boolean) => void) => {
+        readers.push(heard);
+        return { remove: jest.fn() };
+      };
+      jest.spyOn(AccessibilityInfo, "addEventListener").mockImplementation(listen);
+      const onInPage = jest.fn();
+      await render(
+        <ThemeProvider scheme="light">
+          <FloatOverPageContext.Provider value={floatNowhere}>
+            <Toast message="Saved" onInPage={onInPage} testID="toast" />
+          </FloatOverPageContext.Provider>
+        </ThemeProvider>,
+      );
+      await pass(TOAST_MS);
+      expect(readers).toHaveLength(1);
+      await act(async () => readers[0]?.(true));
+      expect(onInPage).not.toHaveBeenCalled();
+    });
+
+    it("tells the caller once when it has gone", async () => {
+      const onGone = jest.fn();
+      await render(
+        <ThemeProvider scheme="light">
+          <Toast message="Saved" onGone={onGone} testID="toast" />
+        </ThemeProvider>,
+      );
+      await pass(TOAST_MS - 1);
+      expect(onGone).not.toHaveBeenCalled();
+      await pass(TOAST_MS);
+      expect(onGone).toHaveBeenCalledTimes(1);
+    });
+
+    it("waits longer where the phone is set to give more time", async () => {
+      jest.spyOn(AccessibilityInfo, "getRecommendedTimeoutMillis").mockResolvedValue(30_000);
+      await render(ui("Saved"));
+      await pass(29_999);
+      expect(screen.getByTestId("toast")).toBeOnTheScreen();
+      await pass(1);
+      expect(screen.queryByTestId("toast")).toBeNull();
+    });
   });
 
   it("saved holds at 200% text", async () => {

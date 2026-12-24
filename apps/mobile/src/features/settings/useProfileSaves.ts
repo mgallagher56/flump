@@ -30,6 +30,8 @@ export interface ProfileSaves {
   readonly errors: Partial<Record<ProfileGroup, string>>;
   /** "Saved" after the latest save that worked, with a count so a second "Saved" is read again. */
   readonly toast: { readonly message: string; readonly count: number } | null;
+  /** Forgets the message once it has gone, so the page keeps no room for it. */
+  readonly clearToast: () => void;
   /** The connection dropped (E12 S7 follow-up): `save` sends nothing and resolves false. */
   readonly offline?: boolean;
   /**
@@ -89,5 +91,7 @@ export function useProfileSaves(): ProfileSaves {
     [saveProfile],
   );
 
-  return { pending, busy, errors, toast, save };
+  const clearToast = useCallback(() => setToast(null), []);
+
+  return { pending, busy, errors, toast, clearToast, save };
 }
