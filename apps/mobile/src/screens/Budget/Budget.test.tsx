@@ -283,8 +283,8 @@ describe("Budget", () => {
           .filter((l: string | undefined) => l?.endsWith("worked out")),
       ).toEqual([
         // W5's Budget workings, in the page's order, with Saved's (owner answer 3B).
-        "How left over each month is worked out",
         "How safe to spend is worked out",
+        "How left over each month is worked out",
         "How money in each month is worked out",
         "How going out each month is worked out",
         "How saved each month is worked out",

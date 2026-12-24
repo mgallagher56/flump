@@ -7,7 +7,7 @@
  * leaves out, never turns a save that landed into a failure.
  *
  * After any of them the accounts, their months and the check-in months are read again, so the
- * list, the account page, Home's hero and the two-figure strip show the change at once.
+ * list, the account page, Home's hero and its cards show the change at once.
  */
 import { BackendError, isAreaClosed, savedNothing, saveRefusalOf } from "@flump/api-client";
 import type { ApiClient, BackendErrorKind } from "@flump/api-client";

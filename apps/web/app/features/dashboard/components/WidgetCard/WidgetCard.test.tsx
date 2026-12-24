@@ -1,3 +1,4 @@
+import { HOME_SECTION_ORDER } from "@flump/api-contract";
 import { PiggyBank } from "@flump/icons/web";
 import { appLookRule } from "@repo/ui/testing/app-look";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -6,7 +7,6 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { pandaCss } from "../../../../../test/pandaCssgen";
 import type { HomeCardLineView } from "../../homeCardLines";
-import { SECTION_PRIORITY } from "../../sectionOrder";
 import { WidgetCard } from "./WidgetCard";
 import type { WidgetCardProps } from "./WidgetCard";
 
@@ -168,7 +168,7 @@ describe("WidgetCard", () => {
   });
 
   it("gives every section a top edge of the same weight, so none looks missing", () => {
-    for (const id of SECTION_PRIORITY) {
+    for (const id of HOME_SECTION_ORDER) {
       const { unmount } = renderCard({ id });
       const card = screen.getByTestId(`widget-card-${id}`);
       expect(card.className).toContain("bd-t-w_4px");

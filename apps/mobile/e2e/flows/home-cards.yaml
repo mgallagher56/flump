@@ -1,0 +1,72 @@
+# Home's section cards under the net worth hero, for the renting household of
+# apps/e2e/support/personas.ts: savings, pension, a debt and a budget. A tick in "Choose what shows
+# here" hides Savings and the choice is saved. Then the renter with no budget (`no-budget`): no
+# Budget card and never £0. What each card says is Jest's (Home.test.tsx).
+# The runner runs it in light and in dark, stopping and settling the app first; no retries.
+appId: app.flump.mobile
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: '{"data": "renter"}'
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: "home-hero"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: "home-card-savings-figure"
+    direction: DOWN
+    centerElement: true
+    speed: 10
+    timeout: 15000
+- assertVisible: "£3,200"
+- takeScreenshot: home-cards-renter-${THEME}
+- scrollUntilVisible:
+    element:
+      id: "home-choose-sections"
+    direction: DOWN
+    centerElement: true
+    speed: 10
+    timeout: 30000
+- tapOn:
+    id: "home-choose-sections"
+- extendedWaitUntil:
+    visible:
+      id: "home-section-savings"
+    timeout: 10000
+- takeScreenshot: home-cards-choose-${THEME}
+- tapOn:
+    id: "home-section-savings"
+- tapOn:
+    id: "home-sections-sheet-done"
+- extendedWaitUntil:
+    notVisible:
+      id: "home-section-savings"
+    timeout: 10000
+- assertNotVisible:
+    id: "home-card-savings"
+# No budget: a relaunch reads the new household (the cache lives only while the app runs).
+- runScript:
+    file: ../scripts/scenario.js
+    env:
+      SCENARIO: '{"data": "no-budget"}'
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-hero"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "home-choose-sections"
+    direction: DOWN
+    centerElement: true
+    speed: 10
+    timeout: 30000
+- assertNotVisible:
+    id: "home-card-budget"
+- assertNotVisible: "£0"
+- takeScreenshot: home-cards-no-budget-${THEME}

@@ -4,7 +4,7 @@ import { usesUkRules } from "../countries.js";
 import type { NetWorthBasis } from "../net-worth-basis.js";
 import type { RawAccount, RawAccountDetail } from "../portfolio.js";
 import type { UserProfileData } from "../profile.js";
-import type { TaxRecord } from "../tax-calculator.js";
+import type { TaxRecordFields } from "../tax-calculator.js";
 
 export interface ProfileFacts {
   annualSalary: number | null;
@@ -92,7 +92,7 @@ export interface FinancialPictureInput {
   details: Array<RawAccountDetail>;
   budget: Array<BudgetEntryItem>;
   /** Self-assessment records (estimated tax due). Optional: absent means none saved. */
-  taxRecords?: Array<TaxRecord>;
+  taxRecords?: Array<TaxRecordFields>;
   /**
    * What Breathing room draws on and which income it keeps (the user's choices,
    * `breathingRoomChoicesFromProfile`). Optional: absent means the default.

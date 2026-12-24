@@ -64,6 +64,7 @@ export const createStyles = (theme: Theme) =>
       overflow: "hidden",
       borderRadius: theme.radii.panel - BORDER_WIDTH,
     },
+    edge: { position: "absolute", top: 0, right: 0, left: 0, height: theme.spacing["1"] },
     /** Clips edge-to-edge rows (and their pressed shade) to the card's inner corners. */
     rowsClip: {
       overflow: "hidden",

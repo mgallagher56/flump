@@ -1,0 +1,174 @@
+import { HOME_CARD_NOT_SET } from "@flump/copy/homeCards";
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
+import type { FigureWorking } from "@flump/finance-engine/accounts";
+import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { AccessibilityInfo, View } from "react-native";
+import type { IconName } from "../../navigation/navItems";
+import { useAmountsHidden } from "../../theme/hideAmounts";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useTextScale } from "../../theme/useTextScale";
+import { Button } from "../Button/Button";
+import { pressedStyle } from "../Button/Button.styles";
+import { Card } from "../Card/Card";
+import { workingTip } from "../FigureWorking/FigureWorking";
+import { Icon } from "../Icon/Icon";
+import { IconTile } from "../IconTile/IconTile";
+import { TONE_INK } from "../IconTile/IconTile.styles";
+import type { IconTileTone } from "../IconTile/IconTile.styles";
+import { useInfoTip } from "../InfoTip/InfoTip";
+import { cornerRoom } from "../InfoTip/InfoTip.styles";
+import { Money, spokenPounds } from "../Money/Money";
+import { Pressable } from "../Pressable/Pressable";
+import { StatusBadge } from "../StatusBadge/StatusBadge";
+import { Text } from "../Text/Text";
+import { createStyles } from "./HomeCard.styles";
+
+const TILE = 40;
+
+const keepsTouch = () => true;
+
+export interface HomeCardProps {
+  title: string;
+  icon: IconName;
+  tone: IconTileTone;
+  label: string;
+  figure: number | string | null;
+  working?: FigureWorking | null;
+  estimate?: { label: string; sentence: string };
+  line: string;
+  link: { label: string; onPress: () => void };
+  children?: ReactNode;
+  testID: string;
+}
+
+export function HomeCard({
+  title,
+  icon,
+  tone,
+  label,
+  figure,
+  working = null,
+  estimate,
+  line,
+  link,
+  children,
+  testID,
+}: HomeCardProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const textScale = useTextScale();
+  const amountsHidden = useAmountsHidden();
+  const [estimateOpen, setEstimateOpen] = useState(false);
+  const masked = amountsHidden && typeof figure === "number";
+  const tip = workingTip(figure === null || amountsHidden ? null : working);
+  const explained = useInfoTip({
+    ...(tip ?? { term: label, body: "" }),
+    offered: tip !== null,
+    corner: { pad: theme.spacing["6"], line: TILE / textScale },
+    testID: `${testID}-working`,
+  });
+  const spokenFigure =
+    figure === null
+      ? HOME_CARD_NOT_SET
+      : masked
+        ? HIDE_AMOUNTS.spoken
+        : typeof figure === "string"
+          ? figure
+          : spokenPounds(figure);
+  const toggleEstimate = () => {
+    setEstimateOpen(!estimateOpen);
+    if (!estimateOpen && estimate) {
+      AccessibilityInfo.announceForAccessibility(estimate.sentence);
+    }
+  };
+  return (
+    <Pressable
+      accessible={false}
+      focusable={false}
+      style={({ pressed }) => [styles.press, pressedStyle(pressed, "ios")]}
+      testID={`${testID}-press`}
+      onPress={link.onPress}
+    >
+      <Card edge={TONE_INK[tone]} grain="figure" style={styles.card} testID={testID}>
+        <View style={[styles.header, { paddingRight: cornerRoom(theme, textScale, tip ? 1 : 0) }]}>
+          <IconTile name={icon} tone={tone} growWithText={false} />
+          <Text
+            accessibilityRole="header"
+            textStyle="heading.sm"
+            color="secondary"
+            style={styles.title}
+          >
+            {title}
+          </Text>
+        </View>
+        <View style={styles.text}>
+          <View
+            accessible
+            accessibilityLabel={`${label}, ${spokenFigure}`}
+            style={styles.group}
+            testID={`${testID}-group`}
+          >
+            <Text textStyle="label.md" color="muted">
+              {label}
+            </Text>
+            {figure === null ? (
+              <Text color="muted">{HOME_CARD_NOT_SET}</Text>
+            ) : typeof figure === "string" ? (
+              <Text
+                textStyle="numeric.kpi"
+                tabular
+                wholeWords
+                style={styles.figureWords}
+                testID={`${testID}-figure`}
+              >
+                {figure}
+              </Text>
+            ) : (
+              <Money value={figure} size="kpi" testID={`${testID}-figure`} />
+            )}
+          </View>
+          {estimate && figure !== null ? (
+            <Pressable
+              accessibilityLabel={estimate.label}
+              accessibilityState={{ expanded: estimateOpen }}
+              quietState={estimateOpen}
+              style={styles.note}
+              testID={`${testID}-estimate`}
+              onPress={toggleEstimate}
+            >
+              <StatusBadge label={estimate.label} />
+            </Pressable>
+          ) : null}
+          {estimate && figure !== null && estimateOpen ? (
+            <View onStartShouldSetResponder={keepsTouch}>
+              <Text textStyle="body.sm" color="secondary" testID={`${testID}-estimate-body`}>
+                {estimate.sentence}
+              </Text>
+            </View>
+          ) : null}
+          {explained.panel ? (
+            <View testID={`${testID}-reading`} onStartShouldSetResponder={keepsTouch}>
+              {explained.panel}
+            </View>
+          ) : null}
+          <Text textStyle="body.sm" color="muted" testID={`${testID}-line`}>
+            {line}
+          </Text>
+        </View>
+        {children ? <View style={styles.graph}>{children}</View> : null}
+        <Button
+          label={link.label}
+          variant="link"
+          size="sm"
+          accessibilityRole="link"
+          trailing={<Icon name="arrow-right" size="sm" color="accent" />}
+          style={styles.link}
+          testID={`${testID}-link`}
+          onPress={link.onPress}
+        />
+        {explained.row}
+      </Card>
+    </Pressable>
+  );
+}

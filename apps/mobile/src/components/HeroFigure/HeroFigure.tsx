@@ -2,19 +2,23 @@ import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/accounts";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { Platform, useWindowDimensions, View } from "react-native";
+import type { IconName } from "../../navigation/navItems";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { useLargeText } from "../../theme/useTextScale";
+import { useLargeText, useTextScale } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
+import { pressedStyle } from "../Button/Button.styles";
 import { Card } from "../Card/Card";
 import { FigureWorking, workingTip } from "../FigureWorking/FigureWorking";
 import { GrainLayer } from "../GrainLayer/GrainLayer";
 import { Icon } from "../Icon/Icon";
 import { useInfoTip } from "../InfoTip/InfoTip";
+import { cornerRoom, cornerTrigger } from "../InfoTip/InfoTip.styles";
 import { Money, spokenPounds } from "../Money/Money";
 import { fitScale } from "../Money/Money.styles";
+import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
 import { asideBeside, CHANGE_ICON, createStyles, skeletonHeights } from "./HeroFigure.styles";
 
@@ -30,6 +34,13 @@ export interface HeroChange {
 /** The one action shown with the empty prompt. */
 interface HeroAction {
   label: string;
+  onPress: () => void;
+  testID?: string;
+}
+
+interface HeroCornerAction {
+  label: string;
+  icon: IconName;
   onPress: () => void;
   testID?: string;
 }
@@ -80,7 +91,7 @@ export interface HeroFigureProps {
    */
   aside?: ReactNode;
   /**
-   * The engine's working for a known figure (W5, G15): a small stamp "i" beside the label that
+   * The engine's working for a known figure (W5, G15): a softly tinted "i" in the hero's top right corner that
    * opens "How this is worked out" in place. Left out while the figure is unknown.
    */
   working?: FigureWorkingModel | null;
@@ -99,7 +110,7 @@ export interface HeroFigureProps {
    */
   estimateLabel?: string;
   /**
-   * Plain-English explanation behind an `InfoTip` beside the label, as web's hero `explain` and
+   * Plain-English explanation behind an `InfoTip` in the corner, as web's hero `explain` and
    * `KpiStrip`'s (S21 ruling 3). The working, when there is one, takes its place. Only with a figure.
    * Its "i" is on the small stamp, as a working's is, so every hero's button looks the same.
    */
@@ -110,6 +121,7 @@ export interface HeroFigureProps {
    * amounts are hidden too.
    */
   status?: string | null;
+  cornerAction?: HeroCornerAction;
   testID?: string;
 }
 
@@ -148,11 +160,13 @@ export function HeroFigure({
   estimateLabel,
   explain,
   status,
+  cornerAction,
   testID,
 }: HeroFigureProps) {
   const theme = useTheme();
   const { fontScale } = useWindowDimensions();
   const largeText = useLargeText();
+  const textScale = useTextScale();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const amountsHidden = useAmountsHidden();
   const beside = asideBeside(theme, usePageLayout(), fontScale);
@@ -162,33 +176,24 @@ export function HeroFigure({
   const known = value !== null || text !== undefined;
   // Hidden: the mask in place of the figure, and nothing beside it that carries an amount.
   const masked = amountsHidden && known;
-  const labelNode = (hidden: boolean) => (
-    <Text
-      textStyle="label.md"
-      color={known ? "onHero" : "onCardSecondary"}
-      {...(hidden ? HIDDEN_FROM_READER : {})}
-    >
-      {label}
-    </Text>
-  );
   const workingShown = workingTip(known && !masked && !loading && working ? working : null);
   // The working, when there is one, replaces the free-text explanation (G15), as on a KPI card.
-  // Its "i" is on the stamp too, so Mortgage estimates' hero matches Home's (Android check).
+  const cornerPlace = {
+    pad: theme.spacing["5"],
+    line: theme.textStyles["label.md"].lineHeight,
+  };
+  const action = known && !loading ? cornerAction : undefined;
   const tip =
     workingShown ??
-    (known && !loading && !working && explain ? { term: label, body: explain, stamp: true } : null);
+    (known && !loading && !working && explain ? { term: label, body: explain } : null);
   const tipTestID = testID ? `${testID}-${workingShown ? "working" : "explain"}` : undefined;
   // In two parts, so its panel opens under the figure and never moves the figure being read.
   const explained = useInfoTip({
     ...(tip ?? { term: label, body: "" }),
     offered: tip !== null,
-    // The hero is full width: the button's target reaches forward, never over the label's end,
-    // and the label wraps beside it (S22 device check at 320 dp).
-    reachBack: false,
+    stamp: "hero",
+    corner: cornerPlace,
     testID: tipTestID,
-    // With the button beside it, the label sits outside the figure's one item; the item still
-    // reads it first, so it is hidden here rather than read twice.
-    children: labelNode(true),
   });
 
   if (loading) {
@@ -289,7 +294,6 @@ export function HeroFigure({
     known && shownCaption && !shownChange && captionWorking ? captionWorking : null;
   const content = (
     <>
-      {tip ? <View testID={tipTestID}>{explained.row}</View> : null}
       {/* Busy is cleared outright as well: a screen reader never hears a loaded figure as busy. */}
       <View
         accessible
@@ -298,7 +302,19 @@ export function HeroFigure({
         style={styles.group}
         testID={testID ? `${testID}-group` : undefined}
       >
-        {tip ? null : labelNode(false)}
+        <Text
+          textStyle="label.md"
+          color={known ? "onHero" : "onCardSecondary"}
+          style={{
+            paddingRight: cornerRoom(
+              theme,
+              textScale,
+              Number(tip !== null) + Number(Boolean(action)),
+            ),
+          }}
+        >
+          {label}
+        </Text>
         {shownEstimate ? (
           <View
             style={largeText ? [styles.estimate, styles.estimateLarge] : styles.estimate}
@@ -442,6 +458,23 @@ export function HeroFigure({
           </View>
         ) : null}
       </View>
+      {action ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={action.label}
+          android_ripple={{ color: theme.colors["surface.subtle"] }}
+          style={({ pressed }) => [
+            styles.cornerAction,
+            cornerTrigger(theme, textScale, cornerPlace, tip ? 1 : 0),
+            pressedStyle(pressed, Platform.OS),
+          ]}
+          testID={action.testID}
+          onPress={action.onPress}
+        >
+          <Icon name={action.icon} size="sm" color="onHero" />
+        </Pressable>
+      ) : null}
+      {explained.row}
     </View>
   );
 }

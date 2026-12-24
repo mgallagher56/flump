@@ -83,6 +83,9 @@ export type DirectionIconName =
   | "chevron-left"
   | "arrow-up"
   | "arrow-down"
+  | "arrow-right"
+  | "chevron-up"
+  | "chevron-down"
   | "minus"
   | "x";
 

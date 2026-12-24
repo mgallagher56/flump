@@ -1,5 +1,6 @@
 import { ACCOUNTS } from "@flump/copy/accounts";
 import { CALCULATORS } from "@flump/copy/calculators";
+import { HOME } from "@flump/copy/home";
 import { MONEY_HELP_TITLE } from "@flump/copy/moneyHelpTitle";
 import { MORTGAGE } from "@flump/copy/mortgage";
 import { PAY } from "@flump/copy/pay";
@@ -7,6 +8,7 @@ import { pageTitleFor } from "./pageTitles";
 
 describe("pageTitleFor", () => {
   it("gives web's own title where it differs from the short name", () => {
+    expect(pageTitleFor("home")).toBe(HOME.title);
     expect(pageTitleFor("accounts")).toBe(ACCOUNTS.pageTitle);
     expect(pageTitleFor("mortgage")).toBe(MORTGAGE.title);
     expect(pageTitleFor("tools")).toBe(CALCULATORS.title);
@@ -25,6 +27,6 @@ describe("pageTitleFor", () => {
     expect(pageTitleFor("debt")).toBe("Cards and loans");
     expect(pageTitleFor("tax")).toBe("Self Assessment");
     expect(pageTitleFor("connectAi")).toBe("Connect AI");
-    expect(pageTitleFor("home")).toBeUndefined();
+    expect(pageTitleFor("nowhere")).toBeUndefined();
   });
 });

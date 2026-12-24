@@ -39,7 +39,7 @@ describe("run-android-flows.sh", () => {
     const flows = calls.filter((c) => c.startsWith("maestro "));
     // Forty-two flows in each theme (account-add, account-delete, account-detail,
     // account-edit, accounts-list, budget, calculators, check-in-backend-down,
-    // check-in-walkthrough, connect-ai, debt, delete-account, engine-check, home-empty, home-strip,
+    // check-in-walkthrough, connect-ai, debt, delete-account, engine-check, home-cards, home-empty,
     // home-with-data, invoicing, mortgage, mortgage-estimates, net-worth-history, not-set-up,
     // onboarding, older-backend, pay, pension, retirement, savings, self-assessment, send-feedback, session-ended,
     // settings-export, settings-hide-amounts, settings-net-worth, settings-theme, sign-in, sign-in-after-sign-out,

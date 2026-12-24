@@ -103,11 +103,10 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onOpenCheckIn={noop}
         onOpenHistory={noop}
         onOpenAccounts={noop}
-        onChangeWhatCounts={noop}
         onAddAccount={noop}
         onAddEstimate={noop}
         onAddBudget={noop}
-        onAddSpending={noop}
+        onOpenCard={noop}
         onOpenSetupStep={noop}
         now={NOW}
       />

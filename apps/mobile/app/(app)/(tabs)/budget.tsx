@@ -11,7 +11,7 @@ import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReadi
  * Budget (E12 S10): web's Budget page for the same rows, with the editing core for the person's
  * own entries and the setup wizard (S15). Restored without reaching Flump, it shows the saved
  * figures with their age and no editing (S7), or says so with Try again, as Home does.
- * `?setup=common`, from setup's "Finish and add common budget items" or Home's strip, opens the
+ * `?setup=common`, from setup's "Finish and add common budget items" or Home's Budget card, opens the
  * wizard once. `?add=`, from the "Add an expense" quick action (a fresh value each time), opens the
  * add sheet on everyday expenses once.
  */

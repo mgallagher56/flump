@@ -716,7 +716,7 @@ describe("HeroFigure workings (W5, G15)", () => {
     sentence: "£3,200 money in − £2,500 essentials = £700 safe to spend.",
   };
 
-  it("puts the working's button beside a known figure's label, which is read once in the item", async () => {
+  it("puts the working's button in the hero's top right corner, the label staying in the item", async () => {
     await render(
       <ThemeProvider scheme="light">
         <HeroFigure label="Left over each month" value={450} working={working} testID="hero" />
@@ -725,10 +725,14 @@ describe("HeroFigure workings (W5, G15)", () => {
     expect(
       screen.getByRole("button", { name: "How left over each month is worked out" }),
     ).toBeOnTheScreen();
-    // The figure's item still reads the label first; the visible label beside the button is hidden.
+    // Jest's window reads 200% text: the label's line is 39.2 and the glyph 32. 20 of padding, less
+    // half of what the 48 point target has over each: (48 - 39.2) / 2 = 4.4 and (48 - 32) / 2 = 8.
+    const corner = viewStyle(screen.getByTestId("hero-working-trigger").props.style);
+    expect(corner.position).toBe("absolute");
+    expect(corner.top).toBeCloseTo(15.6);
+    expect(corner.right).toBe(12);
     expect(screen.getByLabelText("Left over each month, £450")).toBeOnTheScreen();
-    expect(screen.queryByText("Left over each month")).toBeNull();
-    expect(screen.getByText("Left over each month", HIDDEN)).toBeTruthy();
+    expect(viewStyle(screen.getByText("Left over each month").props.style).paddingRight).toBe(40);
     await userEvent
       .setup()
       .press(screen.getByRole("button", { name: "How left over each month is worked out" }));
@@ -748,9 +752,9 @@ describe("HeroFigure workings (W5, G15)", () => {
     );
     await userEvent.setup().press(screen.getByRole("button", { name: /worked out/ }));
     const order = screen
-      .getAllByTestId(/^hero-(working-row|figure|working-body)$/)
+      .getAllByTestId(/^hero-(figure|working-body|working-trigger)$/)
       .map((node) => stringProp(node, "testID"));
-    expect(order).toEqual(["hero-working-row", "hero-figure", "hero-working-body"]);
+    expect(order).toEqual(["hero-figure", "hero-working-body", "hero-working-trigger"]);
   });
 
   it("puts the caption figure's button straight after its name, with the sentence under both", async () => {
@@ -894,19 +898,33 @@ describe("HeroFigure text and explain (S21)", () => {
     expect(screen.queryByText("Not set")).toBeNull();
   });
 
-  it("puts the explanation behind an InfoTip beside the label, read once in the item", async () => {
+  it("puts the explanation behind an InfoTip in the corner, after the figure's item", async () => {
     await drawRetirement();
     const tip = screen.getByRole("button", { name: "About Estimated yearly income from age 65" });
-    expect(screen.queryByText("Estimated yearly income from age 65")).toBeNull();
+    const order = screen
+      .getAllByTestId(/^hero-(group|explain-trigger)$/)
+      .map((node) => stringProp(node, "testID"));
+    expect(order).toEqual(["hero-group", "hero-explain-trigger"]);
     await userEvent.setup().press(tip);
     expect(screen.getByText(heroFigureStates.retirement.explain)).toBeOnTheScreen();
   });
 
-  it("the explanation's i is on the small stamp, as a working's, so every hero's button matches (Android check)", async () => {
-    await drawRetirement();
-    const trigger = viewStyle(screen.getByTestId("hero-explain-trigger").props.style);
-    // A stamped i keeps its disc's width clear before it; a plain glyph has none.
-    expect(trigger.marginLeft).toBeGreaterThan(0);
+  it("puts one more button in the corner before the info button, and none with no figure", async () => {
+    const onPress = jest.fn();
+    const cornerAction = {
+      label: "Change what counts",
+      icon: "pencil",
+      onPress,
+      testID: "edit",
+    } as const;
+    await drawRetirement({ cornerAction });
+    expect(viewStyle(screen.getByTestId("edit").props.style)).toMatchObject({ right: 60 });
+    await userEvent.setup().press(screen.getByRole("button", { name: "Change what counts" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    await drawRetirement({ cornerAction, explain: undefined });
+    expect(viewStyle(screen.getByTestId("edit").props.style)).toMatchObject({ right: 12 });
+    await drawRetirement({ cornerAction, text: undefined });
+    expect(screen.queryByTestId("edit")).toBeNull();
   });
 
   it("without explain, the label stays inside the item and no InfoTip shows", async () => {

@@ -1,3 +1,4 @@
+import { HOME_CARD_NOT_SET } from "@flump/copy/homeCards";
 import { HOME_LINE_BADGE } from "@flump/copy/homeLines";
 import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine";
 import type { IconComponent } from "@flump/icons/web";
@@ -126,7 +127,7 @@ export const WidgetCard: FC<WidgetCardProps> = ({
         </div>
         {figure === null ? (
           <p className={widgetUnset()} data-unknown="true">
-            Not set
+            {HOME_CARD_NOT_SET}
           </p>
         ) : (
           <p className={widgetFigure()} data-widget-figure="">

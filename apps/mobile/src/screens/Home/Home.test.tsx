@@ -44,11 +44,10 @@ async function home(
   const onOpenCheckIn = jest.fn();
   const onOpenHistory = jest.fn();
   const onOpenAccounts = jest.fn();
-  const onChangeWhatCounts = jest.fn();
   const onAddAccount = jest.fn();
   const onAddEstimate = jest.fn();
   const onAddBudget = jest.fn();
-  const onAddSpending = jest.fn();
+  const onOpenCard = jest.fn();
   const onOpenSetupStep = jest.fn();
   const { ui } = withApi(
     <Home
@@ -56,11 +55,10 @@ async function home(
       onOpenCheckIn={onOpenCheckIn}
       onOpenHistory={onOpenHistory}
       onOpenAccounts={onOpenAccounts}
-      onChangeWhatCounts={onChangeWhatCounts}
       onAddAccount={onAddAccount}
       onAddEstimate={onAddEstimate}
       onAddBudget={onAddBudget}
-      onAddSpending={onAddSpending}
+      onOpenCard={onOpenCard}
       onOpenSetupStep={onOpenSetupStep}
       onLogWork={onLogWork}
       marketingOrigin="https://m.test.invalid"
@@ -74,11 +72,10 @@ async function home(
     onOpenCheckIn,
     onOpenHistory,
     onOpenAccounts,
-    onChangeWhatCounts,
     onAddAccount,
     onAddEstimate,
     onAddBudget,
-    onAddSpending,
+    onOpenCard,
     onOpenSetupStep,
   };
 }
@@ -188,9 +185,9 @@ describe("Home", () => {
     expect(screen.queryByTestId("net-worth-trend")).toBeNull();
   });
 
-  it("student loan not counted: left out of the figure, and the line says so and links to settings", async () => {
+  it("student loan not counted: left out of the figure, and the pencil opens the switches", async () => {
     // The fixture profile counts property and not the student loan.
-    const { onChangeWhatCounts } = await home(
+    await home(
       fakeApi(
         routes(
           household([
@@ -202,11 +199,14 @@ describe("Home", () => {
     );
     expect(await screen.findByText("£3,000")).toBeOnTheScreen();
     expect(screen.getByText("£200 since October")).toBeOnTheScreen();
-    expect(screen.getByText("Not counting your student loan.")).toBeOnTheScreen();
-    await userEvent.setup().press(screen.getByRole("link", { name: "Change what counts" }));
-    // The app's own setting (S9): no browser.
-    expect(onChangeWhatCounts).toHaveBeenCalledTimes(1);
-    expect(Linking.openURL).not.toHaveBeenCalled();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Change what counts" }));
+    const sheet = screen.getByTestId("home-net-worth-sheet");
+    expect(
+      within(sheet).getByRole("switch", { name: "Count your student loan as a debt" }).props
+        .accessibilityState.checked,
+    ).toBe(false);
+    // Only what these accounts can change is offered.
+    expect(within(sheet).getAllByRole("switch")).toHaveLength(1);
   });
 
   it("property not counted: the home and its mortgage are left out, figure and change alike", async () => {
@@ -224,7 +224,6 @@ describe("Home", () => {
     );
     expect(await screen.findByText("£3,400")).toBeOnTheScreen();
     expect(screen.getByText("£40 since October")).toBeOnTheScreen();
-    expect(screen.getByText("Not counting your property or mortgage.")).toBeOnTheScreen();
     expect(screen.getByText("Net worth", HIDDEN)).toBeTruthy();
   });
 
@@ -647,7 +646,6 @@ const RENTER = [
   { name: "Credit card", type: "Credit Card", balance: -1800, oct: -1835 },
   { name: "Student loan", type: "Student Loan", balance: -38_500, oct: -38_380 },
 ] as const;
-const NO_DEBT = RENTER.slice(0, 3);
 
 /** personas.ts's renter budget, none of it linked. */
 const SALARY: BudgetSeed = {
@@ -687,7 +685,21 @@ const MAY_2027 = () => new Date("2027-05-10T12:00:00Z");
 /** 1 June 2028: after the latest tax year in Flump, so 2027/28 rates are used. */
 const JUNE_2028 = () => new Date("2028-06-01T12:00:00Z");
 
-const LEFT_OVER_EXPLAINED = "Left over each month, £125, From your budget";
+/** 950 + 115 + 80 + 40 + 250 + 120 + 90 + 25 + 80 + 60, the saving left out. */
+const SPENT = "Spending each month, £1,810";
+
+/** The routes of a person who has not chosen their sections, or who chose these. */
+const chosen = (
+  h: ReturnType<typeof household>,
+  widgets?: ReadonlyArray<string>,
+  over: Parameters<typeof routes>[1] = {},
+  facts: Parameters<typeof withFacts>[1] = {},
+) => withFacts(h, { dashboardWidgets: widgets, ...facts }, over);
+/** The section cards on screen, in order. */
+const cardKeys = () =>
+  screen
+    .queryAllByTestId(/^home-card-[a-z]+$/)
+    .map((card) => String(stringProp(card, "testID")).replace("home-card-", ""));
 
 /** The given test ids in the order they are drawn, top to bottom. */
 function testIdOrder(ids: ReadonlyArray<string>): Array<string> {
@@ -730,18 +742,15 @@ const trend = () => screen.getByTestId("net-worth-trend");
 const loadingSlot = () =>
   viewStyle(screen.getByTestId("home-hero-loading-skeleton-slot", HIDDEN).props.style).height;
 const drawing = () => viewStyle(screen.getByTestId("net-worth-trend-drawing", HIDDEN).props.style);
-/** The phone's page: the bars under the figure at 76 points, the rows one under the other. */
+/** The phone's page: the bars under the figure at 76 points. */
 const expectPhonePage = () => {
   // The hero's boxes in the phone's one column with its 12 point gap, the bars after the figure.
   expect(viewStyle(screen.getByTestId("home-hero-body").props.style)).toEqual({ gap: 12 });
   expect(viewStyle(screen.getByTestId("home-hero-aside").props.style)).toEqual({});
   expect(screen.getByTestId("home-hero-aside")).toContainElement(trend());
   expect(drawing()).toMatchObject({ width: 213, height: 76 });
-  expect(screen.queryByTestId("home-rows")).toBeNull();
   expect(screen.getByTestId("check-in-row")).toBeOnTheScreen();
   expect(screen.getByTestId("work-log-row")).toBeOnTheScreen();
-  expect(viewStyle(screen.getByTestId("check-in-row").props.style).flexGrow).toBeUndefined();
-  expect(viewStyle(screen.getByTestId("work-log-row").props.style).flexGrow).toBeUndefined();
 };
 
 describe("Home on a tablet (tablet plan, piece 3)", () => {
@@ -760,7 +769,7 @@ describe("Home on a tablet (tablet plan, piece 3)", () => {
     jest.restoreAllMocks();
   });
 
-  it("from 840 the bars sit beside the figure, larger, and the rows side by side; at 839 the phone's page", async () => {
+  it("from 840 the bars sit beside the figure, larger; at 839 the phone's page", async () => {
     await home(fakeApi(routes(household(RISING))), NOW, jest.fn());
     await screen.findByTestId("home-hero");
     await screen.findByTestId("check-in-row");
@@ -771,37 +780,8 @@ describe("Home on a tablet (tablet plan, piece 3)", () => {
     expect(aside).toBe(screen.getByTestId("home-hero-aside"));
     expect(aside).toContainElement(trend());
     expect(drawing()).toMatchObject({ width: "100%", aspectRatio: 2.8 });
-    // The check-in row, then Log work, in one row of two.
-    const [cells = []] = gridLines("home-rows");
-    expect(gridLines("home-rows")).toHaveLength(1);
-    expect(cells).toHaveLength(2);
-    expect(cells[0]).toContainElement(screen.getByTestId("check-in-row"));
-    expect(cells[1]).toContainElement(screen.getByTestId("work-log-row"));
-    // Each card as tall as the row, so the two end on one line.
-    expect(viewStyle(screen.getByTestId("check-in-row").props.style).flexGrow).toBe(1);
-    expect(viewStyle(screen.getByTestId("work-log-row").props.style).flexGrow).toBe(1);
     await layOut(839);
     expectPhonePage();
-  });
-
-  it("a lone row takes the whole width on a wide page", async () => {
-    await home(fakeApi(routes(household(RISING))));
-    await screen.findByTestId("check-in-row");
-    await layOut(1024);
-    expect(gridLines("home-rows")).toHaveLength(1);
-    const [cells = []] = gridLines("home-rows");
-    expect(cells).toHaveLength(1);
-    expect(cells[0]).toContainElement(screen.getByTestId("check-in-row"));
-  });
-
-  it("no rows to show: no grid at all on a wide page", async () => {
-    const h = household(RISING, { latestCompletedMonth: MONTH, latestStartedMonth: MONTH });
-    await home(fakeApi(routes(h)));
-    await screen.findByTestId("home-hero");
-    await settle();
-    await layOut(1024);
-    expect(screen.queryByTestId("check-in-row")).toBeNull();
-    expect(screen.queryByTestId("home-rows")).toBeNull();
   });
 
   it("a tap on the bars beside the figure names the month, under the bars in the aside", async () => {
@@ -867,7 +847,7 @@ describe("Home on a tablet (tablet plan, piece 3)", () => {
   });
 });
 
-describe("Home's two-figure strip (S5b)", () => {
+describe("Home's section cards", () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
@@ -877,121 +857,151 @@ describe("Home's two-figure strip (S5b)", () => {
     jest.restoreAllMocks();
   });
 
-  it("the renter: £125 left over and £1,800 owed, under the hero and above the check-in row", async () => {
-    await home(fakeApi(routes(household(RENTER, undefined, RENTER_BUDGET))));
-    // Income 2,085. Essentials 950 + 115 + 80 + 40 + 250 + 120 + 60 = 1,615; other spending
-    // 90 + 25 + 80 = 195; savings 150. Left over 2,085 - 1,615 - 195 - 150 = 125.
-    expect(await screen.findByLabelText(LEFT_OVER_EXPLAINED)).toBeOnTheScreen();
-    // Owed: the credit card's 1,800. The student loan is not consumer debt, and with debt the
-    // pension pots are not shown.
-    expect(
-      screen.getByLabelText("What you owe, £1,800, Cards, loans and overdrafts"),
-    ).toBeOnTheScreen();
-    expect(screen.queryByText("Pension pots")).toBeNull();
+  it("the renter: a card for each section with figures, under the hero and the check-in row", async () => {
+    await home(fakeApi(chosen(household(RENTER, undefined, RENTER_BUDGET))));
+    expect(await screen.findByLabelText(SPENT)).toBeOnTheScreen();
+    expect(screen.getByLabelText("Savings and investments, £3,200")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Pension pots, £9,000")).toBeOnTheScreen();
+    // No APR saved, so no date is made up; no mortgage and no tax records, so no card.
+    expect(screen.getByLabelText("Debt-free date (estimate), Not set")).toBeOnTheScreen();
+    expect(cardKeys()).toEqual(["debt", "savings", "pension", "budget"]);
+    expect(testIdOrder(["home-hero", "home-sections", "check-in-row"])).toEqual([
+      "check-in-row",
+      "home-hero",
+      "home-sections",
+    ]);
     expect(screen.queryByTestId("tax-rates-status-banner")).toBeNull();
-    // Under the hero and above the check-in row, in that order.
-    const order = testIdOrder(["home-hero", "kpi-strip", "check-in-row"]);
-    expect(order).toEqual(["home-hero", "kpi-strip", "check-in-row"]);
   });
 
-  it("short: the label says so and the figure keeps the ordinary text colour", async () => {
+  it("a card's link and the card itself open its page in the app", async () => {
+    const { onOpenCard } = await home(fakeApi(chosen(household(RENTER, undefined, RENTER_BUDGET))));
+    await userEvent.setup().press(await screen.findByRole("link", { name: "Open savings" }));
+    expect(onOpenCard).toHaveBeenLastCalledWith("savings", "open", "2026/27");
+    await fireEvent.press(screen.getByTestId("home-card-debt-press"));
+    expect(onOpenCard).toHaveBeenLastCalledWith("debt", "open", "2026/27");
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("shows only the chosen sections, in the saved order", async () => {
     await home(
       fakeApi(
-        routes(
-          household(NO_DEBT, undefined, [
-            { name: "Pay", category: "income", amount: 1000, isIncome: true },
-            { name: "Rent", category: "housing", amount: 1200, isEssential: true },
-          ]),
+        chosen(
+          household(RENTER, undefined, RENTER_BUDGET),
+          ["budget", "pension"],
+          {},
+          {
+            dashboardWidgetOrder: ["pension", "budget"],
+          },
         ),
       ),
     );
-    // 1,000 - 1,200 = -200.
-    expect(
-      await screen.findByText("Short each month", { includeHiddenElements: true }),
-    ).toBeOnTheScreen();
-    // The shortfall with no minus, as Budget's hero (Marc, 16 Dec 2026).
-    expect(screen.getByText("£200")).toBeOnTheScreen();
-    expect(screen.queryByText("-£200")).toBeNull();
-    expect(textColour("£200")).toBe(light.colors["text.primary"]);
-    expect(screen.queryByText("Left over each month")).toBeNull();
+    await screen.findByTestId("home-sections");
+    expect(cardKeys()).toEqual(["pension", "budget"]);
   });
 
-  it("income only: the income and a link to add spending in the app", async () => {
-    const { onAddSpending } = await home(fakeApi(routes(household(NO_DEBT, undefined, [SALARY]))));
-    expect(await screen.findByLabelText("Income in your budget, £2,085")).toBeOnTheScreen();
-    await userEvent.setup().press(
-      screen.getByRole("link", {
-        name: "Add your spending to see what is left over each month",
-      }),
-    );
-    expect(onAddSpending).toHaveBeenCalledTimes(1);
-    expect(Linking.openURL).not.toHaveBeenCalled();
-    // No debt: 9,000 in the one pension.
-    expect(screen.getByLabelText("Pension pots, £9,000, From your accounts")).toBeOnTheScreen();
-  });
-
-  it("no budget: one prompt in place of the strip, which hides what is owed too", async () => {
-    const { onAddBudget } = await home(fakeApi(routes(household(RENTER))));
-    expect(
-      await screen.findByText("Add your budget to see what is left over each month"),
-    ).toBeOnTheScreen();
-    expect(screen.queryByText("What you owe", { includeHiddenElements: true })).toBeNull();
+  it("nothing with figures yet: one way in, and never £0", async () => {
+    const { onAddAccount } = await home(fakeApi(chosen(household([]))));
+    const empty = await screen.findByTestId("home-no-cards");
+    expect(within(empty).getByText("Nothing to show yet")).toBeOnTheScreen();
     expect(screen.queryByText("£0")).toBeNull();
-    await userEvent.setup().press(screen.getByRole("link", { name: "Add your budget" }));
+    await userEvent.setup().press(within(empty).getByRole("button", { name: "Add an account" }));
+    expect(onAddAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it("with accounts not open the way in is the budget", async () => {
+    const { onAddBudget } = await home(
+      fakeApi(
+        chosen(household([]), undefined, {
+          "GET /features": () => ({ features: ["pay", "budget"] }),
+        }),
+      ),
+    );
+    const empty = await screen.findByTestId("home-no-cards");
+    await userEvent.setup().press(within(empty).getByRole("button", { name: "Add your budget" }));
     expect(onAddBudget).toHaveBeenCalledTimes(1);
-    expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
-  it("spending and no income row: the prompt, never minus the spending as left over", async () => {
-    await home(fakeApi(routes(household(RENTER, undefined, SPENDING))));
-    expect(await screen.findByTestId("kpi-strip-prompt")).toBeOnTheScreen();
-    expect(screen.queryByText("Left over each month")).toBeNull();
-    expect(screen.queryByText("-£1,960")).toBeNull();
-  });
-
-  it("pension and no debt: the pension pots in the second card", async () => {
-    await home(fakeApi(routes(household(NO_DEBT, undefined, RENTER_BUDGET))));
-    expect(await screen.findByLabelText(LEFT_OVER_EXPLAINED)).toBeOnTheScreen();
-    expect(screen.getByLabelText("Pension pots, £9,000, From your accounts")).toBeOnTheScreen();
-    expect(screen.queryByText("What you owe", { includeHiddenElements: true })).toBeNull();
-  });
-
-  it("neither debt nor pension: the one figure", async () => {
-    await home(fakeApi(routes(household(RENTER.slice(0, 2), undefined, RENTER_BUDGET))));
-    expect(await screen.findByLabelText(LEFT_OVER_EXPLAINED)).toBeOnTheScreen();
-    expect(screen.queryByTestId("kpi-strip-second")).toBeNull();
-    expect(screen.queryByText("Not set")).toBeNull();
-  });
-
-  it("a linked take-home: worked out from the salary, with no rates notice in a confirmed year", async () => {
-    const h = household(RENTER, undefined, LINKED_BUDGET);
-    await home(fakeApi(withFacts(h, RENTER_FACTS)));
-    // 2026/27, salary 32,000: pension 5% = 1,600 (net pay). Tax (32,000 - 1,600 - 12,570) x 20%
-    // = 3,566. NI (32,000 - 12,570) x 8% = 1,554.40. Plan 2 (32,000 - 29,385) x 9% = 235.35.
-    // Take-home 32,000 - 1,600 - 3,566 - 1,554.40 - 235.35 = 25,044.25 a year, 2,087 a month.
-    // Left over 2,087 - 1,615 - 195 - 150 = 127.
+  it("every section hidden: says so, and leaves the way to choose", async () => {
+    await home(fakeApi(chosen(household(RENTER, undefined, RENTER_BUDGET), [])));
     expect(
-      await screen.findByLabelText("Left over each month, £127, From your budget"),
+      await screen.findByText("Every section is hidden. Choose which ones to show."),
     ).toBeOnTheScreen();
-    expect(screen.queryByTestId("tax-rates-status-banner")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add an account" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Choose what shows here" })).toBeOnTheScreen();
   });
 
-  it("provisional rates: the notice above the strip when the budget counts a worked-out take-home", async () => {
+  it("Choose what shows here: a tick hides a card and a move changes the order, both saved", async () => {
+    const h = household(RENTER, undefined, RENTER_BUDGET);
+    let saved = { ...h.profile, dashboardWidgets: ["budget", "savings", "pension"] };
+    const patch = jest.fn((body: unknown) => {
+      saved = { ...saved, ...(body as object) };
+      return saved;
+    });
+    await home(
+      fakeApi(routes(h, { "GET /user-profile": () => saved, "PATCH /user-profile": patch })),
+    );
+    await screen.findByTestId("home-sections");
+    expect(cardKeys()).toEqual(["savings", "pension", "budget"]);
+    await fireEvent.press(screen.getByTestId("home-choose-sections"));
+    await fireEvent.press(screen.getByTestId("home-section-savings"));
+    await settle();
+    expect(patch).toHaveBeenLastCalledWith({ dashboardWidgets: ["budget", "pension"] });
+    expect(cardKeys()).toEqual(["pension", "budget"]);
+    await fireEvent.press(screen.getByTestId("home-section-pension-up"));
+    await settle();
+    const order = saved.dashboardWidgetOrder ?? [];
+    expect(order.indexOf("pension")).toBeGreaterThan(-1);
+    expect(order.indexOf("pension")).toBeLessThan(order.indexOf("savings"));
+    await fireEvent.press(screen.getByTestId("home-sections-sheet-done"));
+    expect(screen.queryByTestId("home-section-savings")).toBeNull();
+  });
+
+  it("a choice that does not save says so and changes nothing", async () => {
+    await home(
+      fakeApi(
+        chosen(household(RENTER, undefined, RENTER_BUDGET), ["budget", "savings"], {
+          "PATCH /user-profile": () => fail("unavailable", 503),
+        }),
+      ),
+    );
+    await screen.findByTestId("home-sections");
+    await fireEvent.press(screen.getByTestId("home-choose-sections"));
+    await fireEvent.press(screen.getByTestId("home-section-savings"));
+    await act(async () => jest.advanceTimersByTimeAsync(10_000));
+    expect(screen.getByTestId("home-sections-error")).toHaveTextContent(
+      "We could not save that change. Your dashboard is unchanged. Try again.",
+    );
+    expect(cardKeys()).toEqual(["savings", "budget"]);
+  });
+
+  it("two across on a wide phone at the normal text size, one across at 390", async () => {
+    const size = jest.spyOn(Dimensions, "get");
+    size.mockReturnValue({ width: 597, height: 1330, scale: 2, fontScale: 1 });
+    await home(fakeApi(chosen(household(RENTER, undefined, RENTER_BUDGET))));
+    await screen.findByTestId("home-sections");
+    await layOut(597);
+    expect(gridLines("home-sections").map((line) => line.length)).toEqual([2, 2]);
+    await layOut(390);
+    expect(gridLines("home-sections")).toEqual([]);
+  });
+
+  it("provisional rates: the notice above the hero", async () => {
     const h = household(RENTER, undefined, LINKED_BUDGET);
-    await home(fakeApi(withFacts(h, RENTER_FACTS)), MAY_2027);
+    await home(fakeApi(chosen(h, undefined, {}, RENTER_FACTS)), MAY_2027);
     expect(
       await screen.findByText(
         "2027/28 rates are provisional: announced but not yet confirmed. Figures may change.",
       ),
     ).toBeOnTheScreen();
-    // Above the hero, where web's dashboard puts TaxRatesStatusBanner.
-    const order = testIdOrder(["tax-rates-status-banner", "home-hero", "kpi-strip"]);
-    expect(order).toEqual(["tax-rates-status-banner", "home-hero", "kpi-strip"]);
+    expect(testIdOrder(["tax-rates-status-banner", "home-hero"])).toEqual([
+      "tax-rates-status-banner",
+      "home-hero",
+    ]);
   });
 
   it("after the latest year in Flump: the year whose rates are used", async () => {
     const h = household(RENTER, undefined, LINKED_BUDGET);
-    await home(fakeApi(withFacts(h, RENTER_FACTS)), JUNE_2028);
+    await home(fakeApi(chosen(h, undefined, {}, RENTER_FACTS)), JUNE_2028);
     expect(
       await screen.findByText(
         "Using 2027/28 rates. The 2028/29 rates are not in Flump yet, so figures may be out of date.",
@@ -999,50 +1009,25 @@ describe("Home's two-figure strip (S5b)", () => {
     ).toBeOnTheScreen();
   });
 
-  it("a typed income in a provisional year: no rates notice, since no rates are used", async () => {
+  it("refused: no Scottish rates for the year, so the reason and no figure on the budget card", async () => {
+    const h = household(RENTER, undefined, LINKED_BUDGET);
     await home(
-      fakeApi(withFacts(household(RENTER, undefined, RENTER_BUDGET), RENTER_FACTS)),
+      fakeApi(chosen(h, undefined, {}, { ...RENTER_FACTS, taxRegion: "SCOTLAND" })),
       MAY_2027,
     );
-    expect(await screen.findByLabelText(LEFT_OVER_EXPLAINED)).toBeOnTheScreen();
-    expect(screen.queryByTestId("tax-rates-status-banner")).toBeNull();
-  });
-
-  it("refused: no Scottish rates for the year, so the notice in place of the figure", async () => {
-    const h = household(RENTER, undefined, LINKED_BUDGET);
-    await home(fakeApi(withFacts(h, { ...RENTER_FACTS, taxRegion: "SCOTLAND" })), MAY_2027);
-    const notice =
-      "Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year.";
-    expect(await screen.findByText(notice)).toBeOnTheScreen();
-    expect(screen.getByLabelText(`Left over each month, ${notice}`)).toBeOnTheScreen();
+    const card = await screen.findByTestId("home-card-budget");
+    expect(within(card).getByTestId("home-card-budget-line")).toHaveTextContent(
+      "Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year.",
+    );
+    expect(within(card).getByLabelText("Spending each month, Not set")).toBeOnTheScreen();
     expect(screen.queryByText("£0")).toBeNull();
-    expect(screen.queryByTestId("kpi-strip-prompt")).toBeNull();
-    expect(screen.queryByTestId("tax-rates-status-banner")).toBeNull();
-    expect(screen.getByText("What you owe", { includeHiddenElements: true })).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "How what you owe is worked out" }),
-    ).toBeOnTheScreen();
   });
 
-  it("a student loan plan with no threshold for the year: the figure stands and says what it leaves out", async () => {
-    const h = household(RENTER, undefined, LINKED_BUDGET);
-    await home(fakeApi(withFacts(h, { ...RENTER_FACTS, studentLoanPlans: ["PLAN_1"] })), MAY_2027);
-    // 2027/28, Plan 1 left out: pension 1,600; tax 3,566; NI 1,554.40 (the 2027/28 allowance and
-    // rates are 2026/27's). Take-home 32,000 - 1,600 - 3,566 - 1,554.40 = 25,279.60 a year,
-    // 2,107 a month. Left over 2,107 - 1,960 = 147.
-    const leavesOut =
-      "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.";
-    expect(
-      await screen.findByLabelText(`Left over each month, £147, ${leavesOut}`),
-    ).toBeOnTheScreen();
-    expect(screen.queryByText("From your budget")).toBeNull();
-  });
-
-  it("a failed budget read is Home's error with Try again, never the budget prompt", async () => {
+  it("a failed budget read is Home's error with Try again, never an empty card", async () => {
     let down = true;
     const h = household(RENTER, undefined, RENTER_BUDGET);
     const api = fakeApi(
-      routes(h, {
+      chosen(h, undefined, {
         "GET /budget-entries": () => (down ? fail("unavailable", 503) : h.budgetEntries),
       }),
     );
@@ -1050,7 +1035,7 @@ describe("Home's two-figure strip (S5b)", () => {
     await act(async () => jest.advanceTimersByTimeAsync(10_000));
     expect(screen.getByTestId("home-error")).toBeOnTheScreen();
     expect(screen.getByText("Check your connection and try again.")).toBeOnTheScreen();
-    expect(screen.queryByTestId("kpi-strip-prompt")).toBeNull();
+    expect(screen.queryByTestId("home-sections")).toBeNull();
     expect(screen.queryByTestId("home-hero")).toBeNull();
     expect(screen.queryByText("£0")).toBeNull();
     // The check-in row keeps working under the failure (S5).
@@ -1058,27 +1043,27 @@ describe("Home's two-figure strip (S5b)", () => {
     down = false;
     await userEvent.setup().press(screen.getByTestId("home-retry"));
     await settle();
-    expect(screen.getByLabelText(LEFT_OVER_EXPLAINED)).toBeOnTheScreen();
+    expect(screen.getByLabelText(SPENT)).toBeOnTheScreen();
   });
 
-  it("a budget row with no amount is out of step, never the connection or the prompt", async () => {
-    const h = household(RENTER, undefined, RENTER_BUDGET);
-    const [first, ...rest] = h.budgetEntries;
-    const { amount: _amount, ...noAmount } = first as (typeof h.budgetEntries)[number];
-    await home(fakeApi(routes(h, { "GET /budget-entries": () => [noAmount, ...rest] })));
-    expect(
-      await screen.findByText(
-        "This version of the app did not understand Flump's answer. Try again later, or update the app if an update is available.",
-      ),
-    ).toBeOnTheScreen();
-    expect(screen.queryByText(/connection/)).toBeNull();
-    expect(screen.queryByTestId("kpi-strip-prompt")).toBeNull();
-  });
+  it.each(["amount", "frequency"] as const)(
+    "a budget row with no %s is out of step, never the connection or a guess",
+    async (field) => {
+      const h = household(RENTER, undefined, RENTER_BUDGET);
+      const [first, ...rest] = h.budgetEntries;
+      const broken = { ...first, [field]: undefined };
+      await home(fakeApi(chosen(h, undefined, { "GET /budget-entries": () => [broken, ...rest] })));
+      expect(await screen.findByTestId("home-error")).toBeOnTheScreen();
+      expect(screen.getByText(/did not understand Flump's answer/)).toBeOnTheScreen();
+      expect(screen.queryByText(/connection/)).toBeNull();
+      expect(screen.queryByTestId("home-sections")).toBeNull();
+    },
+  );
 
   it("terms not agreed on the budget read: the terms screen", async () => {
     await home(
       fakeApi(
-        routes(household(RENTER, undefined, RENTER_BUDGET), {
+        chosen(household(RENTER, undefined, RENTER_BUDGET), undefined, {
           "GET /budget-entries": () => fail("forbidden", 403, "terms_not_accepted"),
         }),
       ),
@@ -1090,27 +1075,27 @@ describe("Home's two-figure strip (S5b)", () => {
     ).toBeOnTheScreen();
   });
 
-  it("an older backend (no link or share columns) and a newer one (fields added) still show the strip", async () => {
+  it("an older backend (no link or share columns) and a newer one (fields added) still show the cards", async () => {
     const h = household(RENTER, undefined, RENTER_BUDGET);
     const older = h.budgetEntries.map(
       ({ ownership: _o, sharePercent: _s, linkKind: _l, linkAccountId: _a, ...row }) => row,
     );
-    await home(fakeApi(routes(h, { "GET /budget-entries": () => older })));
-    expect(await screen.findByLabelText(LEFT_OVER_EXPLAINED)).toBeOnTheScreen();
+    await home(fakeApi(chosen(h, undefined, { "GET /budget-entries": () => older })));
+    expect(await screen.findByLabelText(SPENT)).toBeOnTheScreen();
     await act(async () => {
       await screen.unmount();
     });
     const newer = h.budgetEntries.map((row) => ({ ...row, fieldFromALaterBackend: "new" }));
-    await home(fakeApi(routes(h, { "GET /budget-entries": () => newer })));
-    expect(await screen.findByLabelText(LEFT_OVER_EXPLAINED)).toBeOnTheScreen();
+    await home(fakeApi(chosen(h, undefined, { "GET /budget-entries": () => newer })));
+    expect(await screen.findByLabelText(SPENT)).toBeOnTheScreen();
   });
 
-  it("loading: the strip's blocks come and go with the hero's, and wait for the budget", async () => {
+  it("loading: the cards wait for the budget and arrive with the hero", async () => {
     let answer: (value: unknown) => void = () => {};
     const h = household(RENTER, undefined, RENTER_BUDGET);
     await home(
       fakeApi(
-        routes(h, {
+        chosen(h, undefined, {
           "GET /budget-entries": () =>
             new Promise((resolve) => {
               answer = resolve;
@@ -1118,54 +1103,34 @@ describe("Home's two-figure strip (S5b)", () => {
         }),
       ),
     );
-    // Every other read has answered; Home still waits for the budget.
-    await act(async () => jest.advanceTimersByTimeAsync(199));
-    expect(screen.queryByTestId("home-hero")).toBeNull();
-    expect(screen.queryByTestId("kpi-strip-loading", { includeHiddenElements: true })).toBeNull();
-    await act(async () => jest.advanceTimersByTimeAsync(1));
+    await act(async () => jest.advanceTimersByTimeAsync(200));
     expect(screen.getByLabelText("Loading your net worth")).toBeOnTheScreen();
-    expect(screen.getByTestId("kpi-strip-loading", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId("home-no-cards")).toBeNull();
     await act(async () => {
       answer(h.budgetEntries);
-      await jest.advanceTimersByTimeAsync(50);
+      await jest.advanceTimersByTimeAsync(399);
     });
-    // The blocks stay 400 ms from when they showed, both together.
+    // The blocks stay 400 ms from when they showed.
     expect(screen.getByTestId("home-hero-loading")).toBeOnTheScreen();
-    expect(screen.getByTestId("kpi-strip-loading", { includeHiddenElements: true })).toBeTruthy();
-    await act(async () => jest.advanceTimersByTimeAsync(349));
-    expect(screen.getByTestId("kpi-strip-loading", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId("home-sections")).toBeNull();
     await act(async () => jest.advanceTimersByTimeAsync(1));
-    expect(screen.queryByTestId("kpi-strip-loading", { includeHiddenElements: true })).toBeNull();
-    expect(screen.queryByTestId("home-hero-loading")).toBeNull();
-    expect(screen.getByLabelText(LEFT_OVER_EXPLAINED)).toBeOnTheScreen();
     expect(screen.getByTestId("home-hero")).toBeOnTheScreen();
+    expect(screen.getByLabelText(SPENT)).toBeOnTheScreen();
   });
 
-  it("a budget row with no frequency is out of step, never read as monthly", async () => {
-    const h = household(RENTER, undefined, RENTER_BUDGET);
-    const [first, ...rest] = h.budgetEntries;
-    const { frequency: _f, ...noFrequency } = first as (typeof h.budgetEntries)[number];
-    await home(fakeApi(routes(h, { "GET /budget-entries": () => [noFrequency, ...rest] })));
-    expect(await screen.findByTestId("home-error")).toBeOnTheScreen();
-    expect(screen.getByText(/did not understand Flump's answer/)).toBeOnTheScreen();
-    expect(screen.queryByLabelText(LEFT_OVER_EXPLAINED)).toBeNull();
-  });
-
-  it("a profile answer the app does not know (a newer backend) puts only the strip out of step", async () => {
+  it("a profile answer the app does not know (a newer backend) puts only the cards out of step", async () => {
     const h = household(RENTER, undefined, LINKED_BUDGET);
-    const api = fakeApi(withFacts(h, { ...RENTER_FACTS, taxRegion: "ATLANTIS" }));
+    const api = fakeApi(chosen(h, undefined, {}, { ...RENTER_FACTS, taxRegion: "ATLANTIS" }));
     await home(api);
     // The hero and the check-in row stay: neither reads the region.
     expect(await screen.findByTestId("home-hero")).toBeOnTheScreen();
     expect(screen.getByTestId("check-in-row")).toBeOnTheScreen();
     expect(screen.queryByTestId("home-error")).toBeNull();
-    expect(screen.getByTestId("kpi-strip-error")).toBeOnTheScreen();
+    expect(screen.getByTestId("home-sections-out-of-step")).toBeOnTheScreen();
     expect(screen.getByText(/did not understand Flump's answer/)).toBeOnTheScreen();
-    expect(screen.queryByTestId("kpi-strip")).toBeNull();
-    expect(screen.queryByTestId("kpi-strip-prompt")).toBeNull();
     const profileReads = () => api.calls.filter((c) => c.path === "/user-profile").length;
     const before = profileReads();
-    await userEvent.setup().press(screen.getByTestId("kpi-strip-retry"));
+    await userEvent.setup().press(screen.getByTestId("home-sections-retry"));
     await settle();
     expect(profileReads()).toBe(before + 1);
   });
@@ -1174,7 +1139,7 @@ describe("Home's two-figure strip (S5b)", () => {
     let down = true;
     const h = household(RENTER, undefined, RENTER_BUDGET);
     const api = fakeApi(
-      routes(h, {
+      chosen(h, undefined, {
         "GET /accounts": () => (down ? fail("unavailable", 503) : h.accounts),
         "GET /budget-entries": () => (down ? fail("unavailable", 503) : h.budgetEntries),
       }),
@@ -1186,7 +1151,7 @@ describe("Home's two-figure strip (S5b)", () => {
     await userEvent.setup().press(screen.getByTestId("home-retry"));
     await settle();
     expect(screen.getByTestId("home-hero")).toBeOnTheScreen();
-    expect(screen.getByLabelText(LEFT_OVER_EXPLAINED)).toBeOnTheScreen();
+    expect(screen.getByLabelText(SPENT)).toBeOnTheScreen();
   });
 
   it("not set up wins over a failed budget read: the set-up screen, not an error", async () => {
@@ -1225,24 +1190,67 @@ describe("Home's two-figure strip (S5b)", () => {
     expect(await screen.findByText("Next: Finish setting up")).toBeOnTheScreen();
   });
 
-  it("explains Left over each month with its working, in place of the info tip (W5, G15)", async () => {
-    const announce = jest
-      .spyOn(AccessibilityInfo, "announceForAccessibility")
-      .mockImplementation(() => {});
-    await home(fakeApi(routes(household(RENTER, undefined, RENTER_BUDGET))));
-    const trigger = await screen.findByRole("button", {
-      name: "How left over each month is worked out",
-    });
-    expect(screen.queryByRole("button", { name: "About Left over each month" })).toBeNull();
-    await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(trigger);
-    // By hand, as Budget's: 2,085 money in - 1,810 going out (spending only) - 150 saved = 125
-    // left over each month (owner answer 3B, 21 Dec 2026).
-    expect(screen.getByTestId("kpi-strip-first-working-body")).toHaveTextContent(
-      /^How this is worked outMoney in£2,085−Going out£1,810−Saved£150=Left over each month£125(?![\d.,])/,
+  it("tax records that do not load say so with Try again, and never as nothing to show", async () => {
+    let down = true;
+    await home(
+      fakeApi(
+        chosen(
+          household(RENTER, undefined, RENTER_BUDGET),
+          ["tax"],
+          { "GET /tax-records": () => (down ? fail("server", 500) : []) },
+          { enabledPages: ["tax"] },
+        ),
+      ),
     );
-    expect(announce).toHaveBeenCalledWith(
-      expect.stringMatching(/^How this is worked out\. Money in £2,085/),
+    await act(async () => jest.advanceTimersByTimeAsync(10_000));
+    expect(screen.getByTestId("home-tax-error")).toHaveTextContent(
+      /We could not load your Self Assessment records/,
     );
+    expect(screen.queryByTestId("home-no-cards")).toBeNull();
+    down = false;
+    await fireEvent.press(screen.getByTestId("home-tax-retry"));
+    await settle();
+    expect(screen.queryByTestId("home-tax-error")).toBeNull();
+    expect(screen.getByTestId("home-no-cards")).toBeOnTheScreen();
+  });
+
+  it("tax records that do not load say nothing when Self Assessment is not chosen", async () => {
+    await home(
+      fakeApi(
+        chosen(household(RENTER, undefined, RENTER_BUDGET), ["budget"], {
+          "GET /tax-records": () => fail("server", 500),
+        }),
+      ),
+    );
+    await act(async () => jest.advanceTimersByTimeAsync(10_000));
+    expect(cardKeys()).toEqual(["budget"]);
+    expect(screen.queryByTestId("home-tax-error")).toBeNull();
+  });
+
+  it("two quick ticks both count, and a section this version does not know is kept", async () => {
+    const h = household(RENTER, undefined, RENTER_BUDGET);
+    let saved = { ...h.profile, dashboardWidgets: ["budget", "savings", "pension", "travel"] };
+    const patch = (body: unknown) => {
+      saved = { ...saved, ...Object(body) };
+      return saved;
+    };
+    await home(
+      fakeApi(routes(h, { "GET /user-profile": () => saved, "PATCH /user-profile": patch })),
+    );
+    await screen.findByTestId("home-sections");
+    await fireEvent.press(screen.getByTestId("home-choose-sections"));
+    await fireEvent.press(screen.getByTestId("home-section-savings"));
+    await fireEvent.press(screen.getByTestId("home-section-pension"));
+    expect(cardKeys()).toEqual(["budget"]);
+    await settle();
+    expect(saved.dashboardWidgets).toEqual(["budget", "travel"]);
+    expect(cardKeys()).toEqual(["budget"]);
+  });
+
+  it("explains a card's figure with its working from the card's corner", async () => {
+    await home(fakeApi(chosen(household(RENTER, undefined, RENTER_BUDGET))));
+    await fireEvent.press(await screen.findByTestId("home-card-budget-working-trigger"));
+    expect(screen.getByTestId("home-card-budget-working-body")).toHaveTextContent(/£1,810/);
   });
 });
 
@@ -1256,11 +1264,10 @@ describe("Home with saved figures offline (E12 S7 with S8)", () => {
           onOpenCheckIn={jest.fn()}
           onOpenHistory={jest.fn()}
           onOpenAccounts={jest.fn()}
-          onChangeWhatCounts={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
           onAddBudget={jest.fn()}
-          onAddSpending={jest.fn()}
+          onOpenCard={jest.fn()}
           onOpenSetupStep={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
@@ -1407,25 +1414,6 @@ describe("Home's setup checklist (S15)", () => {
     expect(screen.getByLabelText(`${TAX_STEP}, Not done`)).toBeOnTheScreen();
   });
 
-  it.each([
-    ["closed", { setupChecklistDismissed: true }],
-    ["with the tax step already marked done", { setupChecklistCompletedSteps: ["tax"] }],
-  ])("%s, the tax records are not read", async (_case, profile) => {
-    const api = setUpWith([ACTIVE], {}, profile);
-    await home(api);
-    await settle();
-    await screen.findByTestId("home-hero");
-    expect(api.calls.some((c) => c.path === "/tax-records")).toBe(false);
-  });
-
-  it("open, the tax records are read", async () => {
-    const api = setUpWith([]);
-    await home(api);
-    await settle();
-    await screen.findByTestId("setup-checklist");
-    expect(api.calls.some((c) => c.path === "/tax-records")).toBe(true);
-  });
-
   it.each([false, true])(
     "with the checklist, holds at 200%% text (320 points wide: %s)",
     async (narrow) => {
@@ -1437,11 +1425,10 @@ describe("Home's setup checklist (S15)", () => {
           onOpenCheckIn={jest.fn()}
           onOpenHistory={jest.fn()}
           onOpenAccounts={jest.fn()}
-          onChangeWhatCounts={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
           onAddBudget={jest.fn()}
-          onAddSpending={jest.fn()}
+          onOpenCard={jest.fn()}
           onOpenSetupStep={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
@@ -1533,11 +1520,10 @@ async function keptHome(start: { terms?: boolean; notSetUp?: boolean } = {}) {
               onOpenCheckIn={jest.fn()}
               onOpenHistory={jest.fn()}
               onOpenAccounts={jest.fn()}
-              onChangeWhatCounts={jest.fn()}
               onAddAccount={jest.fn()}
               onAddEstimate={jest.fn()}
               onAddBudget={jest.fn()}
-              onAddSpending={jest.fn()}
+              onOpenCard={jest.fn()}
               onOpenSetupStep={jest.fn()}
               marketingOrigin="https://m.test.invalid"
               now={NOW}

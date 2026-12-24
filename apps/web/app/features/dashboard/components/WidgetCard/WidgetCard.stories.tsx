@@ -1,3 +1,4 @@
+import { HOME_SECTION_ORDER } from "@flump/api-contract";
 import { selectHomeCardLines } from "@flump/finance-engine";
 import type { FigureWorking } from "@flump/finance-engine";
 import { PiggyBank } from "@flump/icons/web";
@@ -5,7 +6,6 @@ import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { homeCardLineViews } from "../../homeCardLines";
-import { SECTION_PRIORITY } from "../../sectionOrder";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { widgetGrid } from "../HomeDashboard/HomeDashboard.styles";
 import { SECTION_COPY } from "../WidgetVisibilityPanel/WidgetVisibilityPanel";
@@ -132,7 +132,7 @@ export const NotSet: Story = {
 export const EverySection: Story = {
   render: () => (
     <div className={widgetGrid()}>
-      {SECTION_PRIORITY.map((key) => (
+      {HOME_SECTION_ORDER.map((key) => (
         <WidgetCard
           figure="£12,000"
           icon={WIDGET_ICONS[key]}
@@ -151,7 +151,7 @@ export const EverySection: Story = {
       el.getAttribute("data-section-colour"),
     );
     // The decorator draws light and dark side by side: seven distinct colours in each.
-    await expect(new Set(colours).size).toBe(SECTION_PRIORITY.length);
+    await expect(new Set(colours).size).toBe(HOME_SECTION_ORDER.length);
   },
 };
 

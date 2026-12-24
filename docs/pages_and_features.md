@@ -804,7 +804,9 @@ A finished account deletion shows `AccountDeleted`.
 
 Screen: `Home`.
 
-Net worth hero with its change and trend bars (opening net worth history), what the figure leaves out, the rates notice when one is due, the two-figure strip, the monthly check-in row when one is due, the Log work row (opening Work log and invoicing at its add sheet) for anyone self-employed or with Self Assessment on, and the setup checklist.
+The monthly check-in row when one is due, the rates notice when one is due and the setup checklist, then the net worth hero with its change and trend bars, a link to net worth history, a link to Your accounts and a pencil that changes what counts in net worth in place.
+The same section cards as the website follow (Budget, Cards and loans, Savings, Pension, Mortgage and Self Assessment), shown, hidden and reordered in "Choose what shows here", with the choice shared with the website.
+The Log work row (opening Work log and invoicing at its add sheet) comes last, for anyone self-employed or with Self Assessment on.
 A new account goes to onboarding first.
 
 #### Accounts: `/accounts`

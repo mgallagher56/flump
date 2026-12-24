@@ -2,6 +2,7 @@ import { ACCOUNTS } from "@flump/copy/accounts";
 import { BUDGET } from "@flump/copy/budget";
 import { BUSINESS_PAGE } from "@flump/copy/business";
 import { CALCULATORS } from "@flump/copy/calculators";
+import { HOME } from "@flump/copy/home";
 import { INVOICING_PAGE } from "@flump/copy/invoicing";
 import { MORTGAGE } from "@flump/copy/mortgage";
 import { PAY } from "@flump/copy/pay";
@@ -19,6 +20,7 @@ import { findMorePage } from "./navItems";
  * (Income's tab key is web's `taxAndPay`, its page key `takeHome`).
  */
 const OWN_TITLES = new Map<string, string>([
+  ["home", HOME.title],
   ["accounts", ACCOUNTS.pageTitle],
   ["budget", BUDGET.title],
   ["takeHome", PAY.title],

@@ -1,14 +1,12 @@
+import { HOME_CARD, taxCardWords } from "@flump/copy/homeCards";
+import type { HomeCardLink } from "@flump/copy/homeCards";
 import type { FigureWorking } from "@flump/finance-engine";
 import { Money } from "@repo/ui";
 import type { FC } from "react";
 import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { UnverifiedEstimateBadge } from "~/features/tax/components/UnverifiedEstimateBadge/UnverifiedEstimateBadge";
 import { sourcePagePath } from "~/features/tax/source-pages";
-import {
-  addableEstimateFact,
-  ESTIMATE_MISSING_PROMPT,
-  SALARY_SETTINGS_PATH,
-} from "~/features/tax/tax-labels";
+import { SALARY_SETTINGS_PATH } from "~/features/tax/tax-labels";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
 import { taxFigure } from "./TaxWidget.styles";
@@ -35,11 +33,18 @@ export interface TaxWidgetProps {
 }
 
 /** The label on the tax figure. The "Unverified estimate" badge sits beside the figure (ruling 3). */
-export const TAX_DUE_LABEL = "Tax due this tax year";
+export const TAX_DUE_LABEL = HOME_CARD.tax.label;
 
 /** True when the card shows a tax figure, an estimate under the page's projection notice. */
 export const taxCardShowsEstimate = (data: TaxWidgetProps["data"] | null | undefined): boolean =>
   typeof data?.estimatedTaxDue === "number" && Number.isFinite(data.estimatedTaxDue);
+
+const linkPath = (to: HomeCardLink): string =>
+  to === "addSalary"
+    ? SALARY_SETTINGS_PATH
+    : to === "addSelfEmployed"
+      ? sourcePagePath("self-employed")
+      : "/app/self-assessment";
 
 /**
  * The Self Assessment section card: the estimated tax due on income not taxed through PAYE, with
@@ -48,10 +53,13 @@ export const taxCardShowsEstimate = (data: TaxWidgetProps["data"] | null | undef
  */
 export const TaxWidget: FC<TaxWidgetProps> = ({ data }) => {
   const known = taxCardShowsEstimate(data);
-  // An unknown estimate that needs a fact the person can add says which one (PR 785 review).
-  const refusal = known ? null : (data.estimatedTaxDueNotice ?? null);
-  const missing = known || refusal ? null : addableEstimateFact(data.estimatedTaxDueMissing);
-  const notes = known ? (data.estimatedTaxDueNotes ?? []) : [];
+  const { line, link } = taxCardWords({
+    known,
+    notes: data.estimatedTaxDueNotes ?? [],
+    notice: data.estimatedTaxDueNotice ?? null,
+    missing: data.estimatedTaxDueMissing ?? [],
+    hasRecords: data.recordsCount > 0,
+  });
   return (
     <WidgetCard
       figure={
@@ -71,27 +79,9 @@ export const TaxWidget: FC<TaxWidgetProps> = ({ data }) => {
       icon={WIDGET_ICONS.tax}
       id="tax"
       label={TAX_DUE_LABEL}
-      line={
-        known
-          ? ["Tax on income not taxed through PAYE.", ...notes].join(" ")
-          : refusal
-            ? refusal
-            : missing
-              ? ESTIMATE_MISSING_PROMPT[missing].prompt
-              : "Shown once you add income not taxed through PAYE."
-      }
-      link={
-        missing
-          ? {
-              to:
-                missing === "annualSalary" ? SALARY_SETTINGS_PATH : sourcePagePath("self-employed"),
-              label: ESTIMATE_MISSING_PROMPT[missing].actionLabel,
-            }
-          : data.recordsCount === 0
-            ? { to: "/app/self-assessment", label: "Add income" }
-            : { to: "/app/self-assessment", label: "Open tax records" }
-      }
-      title="Self Assessment"
+      line={line}
+      link={{ to: linkPath(link.to), label: link.label }}
+      title={HOME_CARD.tax.title}
       working={known ? (data.working ?? null) : null}
     />
   );

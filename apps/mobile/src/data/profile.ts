@@ -44,6 +44,7 @@ export const AppProfile = UserProfileResponse.pick({
   country: true,
   enabledPages: true,
   dashboardWidgets: true,
+  dashboardWidgetOrder: true,
   updatedAt: true,
   currency: true,
 })

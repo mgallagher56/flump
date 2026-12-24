@@ -1,3 +1,4 @@
+import { balanceCardWords, HOME_CARD } from "@flump/copy/homeCards";
 import { HOME_LINE_PROMPTS } from "@flump/copy/homeLines";
 import type { FigureWorking } from "@flump/finance-engine";
 import { Money } from "@repo/ui";
@@ -25,6 +26,7 @@ const finite = (value: unknown): value is number =>
 /** The savings section card: the saved balance across savings and investment accounts. */
 export const SavingsWidget: FC<SavingsWidgetProps> = ({ data, graph = null }) => {
   const known = Boolean(data && data.accountsCount > 0 && finite(data.totalSavingsBalance));
+  const words = balanceCardWords("savings", known);
   return (
     <WidgetCard
       figure={
@@ -37,20 +39,13 @@ export const SavingsWidget: FC<SavingsWidgetProps> = ({ data, graph = null }) =>
       graph={known ? graph : null}
       icon={WIDGET_ICONS.savings}
       id="savings"
-      label="Savings and investments"
-      line={
-        known
-          ? graph
-            ? "Across your savings and investment accounts."
-            : HOME_LINE_PROMPTS.savings
-          : "Add a savings account to see your balance here."
-      }
-      link={
-        known
-          ? { to: "/app/savings", label: "Open savings" }
-          : { to: QUICK_ACTION_ROUTES.addSavingsAccount, label: "Add a savings account" }
-      }
-      title="Savings"
+      label={HOME_CARD.savings.label}
+      line={known && !graph ? HOME_LINE_PROMPTS.savings : words.line}
+      link={{
+        to: words.link.to === "open" ? "/app/savings" : QUICK_ACTION_ROUTES.addSavingsAccount,
+        label: words.link.label,
+      }}
+      title={HOME_CARD.savings.title}
       working={known ? (data?.working ?? null) : null}
     />
   );

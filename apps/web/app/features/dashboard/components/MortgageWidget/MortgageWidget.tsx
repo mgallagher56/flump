@@ -1,3 +1,4 @@
+import { balanceCardWords, HOME_CARD } from "@flump/copy/homeCards";
 import type { FigureWorking } from "@flump/finance-engine";
 import { Money } from "@repo/ui";
 import type { FC } from "react";
@@ -18,20 +19,20 @@ export interface MortgageWidgetProps {
 export const MortgageWidget: FC<MortgageWidgetProps> = ({ data, graph = null }) => {
   const balance = Math.abs(Number(data.mortgageBalance) || 0);
   const known = data.hasMortgageAccount && balance > 0;
+  const words = balanceCardWords("mortgage", known);
   return (
     <WidgetCard
       figure={known ? <Money fractionDigits={0} size="lg" value={balance} /> : null}
       graph={known ? graph : null}
       icon={WIDGET_ICONS.mortgage}
       id="mortgage"
-      label="Mortgage balance"
-      line={known ? "From your mortgage account." : "Add your mortgage to see its balance here."}
-      link={
-        known
-          ? { to: "/app/mortgage", label: "Open mortgage" }
-          : { to: "/app/mortgage?add=1", label: "Add your mortgage" }
-      }
-      title="Mortgage"
+      label={HOME_CARD.mortgage.label}
+      line={words.line}
+      link={{
+        to: words.link.to === "open" ? "/app/mortgage" : "/app/mortgage?add=1",
+        label: words.link.label,
+      }}
+      title={HOME_CARD.mortgage.title}
       working={known ? (data.working ?? null) : null}
     />
   );

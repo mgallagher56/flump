@@ -1,0 +1,64 @@
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { StatusBar } from "react-native";
+import { callProp } from "../../testing/hostTree";
+import { onPlatform } from "../../testing/platformOs";
+import { viewStyle } from "../../testing/styles";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { Switch } from "../Switch/Switch";
+import { BottomSheet } from "./BottomSheet";
+import { bottomSheetStates } from "./BottomSheet.states";
+
+const draw = (onClose: () => void) =>
+  render(
+    <ThemeProvider scheme="light">
+      <BottomSheet {...bottomSheetStates.short} onClose={onClose}>
+        <Switch label="Count it" value={false} onValueChange={jest.fn()} testID="switch" />
+      </BottomSheet>
+    </ThemeProvider>,
+  );
+
+const page = () => screen.getByTestId("bottom-sheet-page", { includeHiddenElements: true });
+
+describe("BottomSheet", () => {
+  it("has its title as a heading, and closes from Done or a tap outside", async () => {
+    const onClose = jest.fn();
+    await draw(onClose);
+    expect(screen.getByRole("header", { name: "What counts in your net worth" })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Done" }));
+    await fireEvent.press(
+      screen.getByTestId("bottom-sheet-scrim", { includeHiddenElements: true }),
+    );
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("Back closes it with no question after a change, as each change has saved", async () => {
+    await onPlatform("android", async () => {
+      const onClose = jest.fn();
+      await draw(onClose);
+      await act(async () => fireEvent.press(screen.getByTestId("switch")));
+      await act(() => callProp(screen.getByTestId("bottom-sheet"), "onRequestClose"));
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("a tall sheet stops 48 points below the status bar, leaving room to tap outside it", async () => {
+    await onPlatform("ios", async () => {
+      await draw(jest.fn());
+      expect(page().props.edges).toMatchObject({ top: "additive" });
+      expect(viewStyle(page().props.style).paddingTop).toBe(48);
+    });
+    const { currentHeight } = StatusBar;
+    StatusBar.currentHeight = 52;
+    await onPlatform("android", async () => {
+      await draw(jest.fn());
+      expect(page().props.edges).toMatchObject({ top: "off" });
+      expect(viewStyle(page().props.style).paddingTop).toBe(100);
+    });
+    StatusBar.currentHeight = currentHeight;
+  });
+
+  it("holds at 200% text", async () => {
+    await expectHoldsAtDoubleText(<BottomSheet {...bottomSheetStates.short} />);
+  });
+});

@@ -1,3 +1,4 @@
+import type { HomeStrip } from "@flump/finance-engine/home-strip";
 import { getUkTaxYearContext } from "@flump/finance-engine/pay";
 import type { SavingsGoalView } from "@flump/finance-engine/savings";
 import type { BudgetDataState } from "../features/budget/useBudgetData";
@@ -7,7 +8,6 @@ import { nextCheckInText, widgetFigureTexts, widgetGoal } from "./useWidgetFigur
 const OPEN = { budget: true, debt: true };
 const BUDGET: BudgetDataState = { status: "notSetUp" };
 type Ready = Extract<HomeDataState, { status: "ready" }>;
-type Strip = Extract<Ready["strip"], { status: "ready" }>["value"];
 const HERO: Ready["hero"] = {
   netWorth: -1200,
   change: null,
@@ -17,25 +17,26 @@ const HERO: Ready["hero"] = {
   homeCounted: false,
   currentMonth: "2026-12",
 };
-const home = (over: Partial<Strip>, hero: Ready["hero"] = HERO): HomeDataState => ({
+const home = (hero: Ready["hero"] = HERO): HomeDataState => ({
   status: "ready",
   hero,
   hasClosed: false,
-  strip: {
-    status: "ready",
-    value: {
-      first: { kind: "short", figure: 307, leavesOut: null },
-      second: { kind: "owed", figure: 6000 },
-      collapsed: false,
-      ratesNotice: null,
-      ...over,
-    },
-  },
+  rows: { status: "outOfStep", retry: () => undefined },
 });
+const texts = (over: Partial<HomeStrip>, hero: Ready["hero"] = HERO, open = OPEN) => {
+  const strip: HomeStrip = {
+    first: { kind: "short", figure: 307, leavesOut: null },
+    second: { kind: "owed", figure: 6000 },
+    collapsed: false,
+    ratesNotice: null,
+    ...over,
+  };
+  return widgetFigureTexts(home(hero), strip, BUDGET, open);
+};
 
 describe("the figures a widget says (F4)", () => {
   it("as Home says them: short as a positive figure under its own name", () => {
-    expect(widgetFigureTexts(home({}), BUDGET, OPEN)).toEqual({
+    expect(texts({})).toEqual({
       netWorth: { label: "Net worth", value: "-£1,200", partial: false },
       leftOver: { label: "Short each month", value: "£307" },
       owed: { label: "What you owe", value: "£6,000" },
@@ -47,41 +48,40 @@ describe("the figures a widget says (F4)", () => {
     const partial = { kind: "leftOver", figure: 10, leavesOut: "a student loan plan" } as const;
     const refused = { kind: "refused", notice: "Not for this year" } as const;
     for (const first of [partial, refused]) {
-      expect(widgetFigureTexts(home({ first }), BUDGET, OPEN)?.leftOver).toBe("inApp");
+      expect(texts({ first })?.leftOver).toBe("inApp");
     }
   });
 
   it("a net worth that leaves something out says so; rates that need a notice go to the app", () => {
-    const partial = widgetFigureTexts(
-      home({}, { ...HERO, leftOut: ["studentLoan"] }),
-      BUDGET,
-      OPEN,
-    );
+    const partial = texts({}, { ...HERO, leftOut: ["studentLoan"] });
     expect(partial?.netWorth).toMatchObject({ partial: true });
     const ratesNotice = getUkTaxYearContext(new Date("2026-12-23T12:00:00Z"));
-    expect(widgetFigureTexts(home({ ratesNotice }), BUDGET, OPEN)?.leftOver).toBe("inApp");
+    expect(texts({ ratesNotice })?.leftOver).toBe("inApp");
   });
 
   it("no accounts, no budget and no debts each say so", () => {
     const empty = { first: { kind: "unset" }, second: { kind: "none" } } as const;
-    expect(widgetFigureTexts(home(empty, null), BUDGET, OPEN)).toEqual({
+    expect(texts(empty, null)).toEqual({
       netWorth: "none",
       leftOver: "none",
       owed: "none",
       breathingRoom: "none",
     });
     // A card at £0 and a mortgage alone read the same here, so the widget does not say "none".
-    expect(widgetFigureTexts(home(empty), BUDGET, OPEN)?.owed).toBe("inApp");
+    expect(texts(empty)?.owed).toBe("inApp");
   });
 
   it("a closed area's figure is not shown", () => {
-    const texts = widgetFigureTexts(home({}), BUDGET, { budget: false, debt: false });
-    expect(texts).toMatchObject({ leftOver: "inApp", owed: "inApp", breathingRoom: "inApp" });
+    expect(texts({}, HERO, { budget: false, debt: false })).toMatchObject({
+      leftOver: "inApp",
+      owed: "inApp",
+      breathingRoom: "inApp",
+    });
   });
 
   it("nothing while a read is on its way", () => {
-    expect(widgetFigureTexts({ status: "loading" }, BUDGET, OPEN)).toBeNull();
-    expect(widgetFigureTexts(home({}), { status: "loading" }, OPEN)).toBeNull();
+    expect(widgetFigureTexts({ status: "loading" }, null, BUDGET, OPEN)).toBeNull();
+    expect(widgetFigureTexts(home(), null, { status: "loading" }, OPEN)).toBeNull();
   });
 });
 

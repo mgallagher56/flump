@@ -1,3 +1,4 @@
+import type { ColorKey } from "@flump/tokens/native";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
@@ -30,6 +31,7 @@ export interface CardProps extends Omit<ViewProps, "style"> {
   grain?: CardGrain;
   /** With `padding="none"`: the rows fill a card that a grid stretches to its tallest neighbour. */
   fillRows?: boolean;
+  edge?: ColorKey;
   /** Layout only (margins, flex). Colours, radius and padding come from the props. */
   style?: StyleProp<ViewStyle>;
 }
@@ -47,6 +49,7 @@ export function Card({
   variant = "figure",
   grain = defaultGrain(surface),
   fillRows = false,
+  edge,
   style,
   testID,
   onLayout,
@@ -74,7 +77,7 @@ export function Card({
         style,
       ]}
     >
-      {grain === "none" ? null : (
+      {grain === "none" && !edge ? null : (
         <View
           testID={testID ? `${testID}-grain-clip` : undefined}
           style={styles.grainClip}
@@ -82,7 +85,15 @@ export function Card({
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          <GrainLayer strength={grain} testID={testID ? `${testID}-grain` : undefined} />
+          {grain === "none" ? null : (
+            <GrainLayer strength={grain} testID={testID ? `${testID}-grain` : undefined} />
+          )}
+          {edge ? (
+            <View
+              style={[styles.edge, { backgroundColor: theme.colors[edge] }]}
+              testID={testID ? `${testID}-edge` : undefined}
+            />
+          ) : null}
         </View>
       )}
       {padding === "none" ? (

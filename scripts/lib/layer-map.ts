@@ -453,6 +453,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "ask-copy.ts",
       "ask.ts",
       "check-in-reminders.ts",
+      "home-sections.ts",
       "household.ts",
       "intro.ts",
       "phone-tabs.ts",

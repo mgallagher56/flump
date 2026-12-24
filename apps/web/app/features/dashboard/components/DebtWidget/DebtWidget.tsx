@@ -1,3 +1,4 @@
+import { debtCardWords, HOME_CARD } from "@flump/copy/homeCards";
 import type { FC } from "react";
 import { QUICK_ACTION_ROUTES } from "~/components/navigation/quickActions";
 import type { DebtSummary } from "~/utils/debtSummary";
@@ -30,16 +31,13 @@ export const DebtWidget: FC<DebtWidgetProps> = ({ data = null, graph = null }) =
   const hasDebt = Boolean(data && data.totalDebt > 0);
   const date = hasDebt && !aprUnknown ? (data?.debtFreeDate ?? null) : null;
 
-  const line = !hasDebt
-    ? "Add a credit card or loan to see when it would be paid off."
-    : aprUnknown
-      ? "Add the APR on each debt to see a debt-free date."
-      : date
-        ? // The line carries no figure (E16 P1.8), so the assumed rate itself is on the Debt page.
-          (data?.promoRevertAssumed?.length ?? 0) > 0
-          ? "An estimate, paying each minimum and moving a cleared debt's payment to the next, with an assumed APR once a 0% deal ends."
-          : "An estimate, paying each minimum and moving a cleared debt's payment to the next."
-        : "Not paid off at the minimum payments you have added.";
+  // The line carries no figure (E16 P1.8), so the assumed rate itself is on the Debt page.
+  const { line, link } = debtCardWords({
+    hasDebt,
+    aprUnknown,
+    hasDate: date !== null,
+    assumesRevertRate: (data?.promoRevertAssumed?.length ?? 0) > 0,
+  });
 
   return (
     <WidgetCard
@@ -47,16 +45,13 @@ export const DebtWidget: FC<DebtWidgetProps> = ({ data = null, graph = null }) =
       graph={hasDebt ? graph : null}
       icon={WIDGET_ICONS.debt}
       id="debt"
-      label="Debt-free date (estimate)"
+      label={HOME_CARD.debt.label}
       line={line}
-      link={
-        !hasDebt
-          ? { to: QUICK_ACTION_ROUTES.addDebt, label: "Add a debt" }
-          : aprUnknown
-            ? { to: "/app/debt", label: "Add your rates" }
-            : { to: "/app/debt", label: "Open cards and loans" }
-      }
-      title="Cards and loans"
+      link={{
+        to: link.to === "add" ? QUICK_ACTION_ROUTES.addDebt : "/app/debt",
+        label: link.label,
+      }}
+      title={HOME_CARD.debt.title}
       working={date ? (data?.workings?.debtFreeDate ?? null) : null}
     />
   );

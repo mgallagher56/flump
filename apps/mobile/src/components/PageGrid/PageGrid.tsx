@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { NARROW_PAGE_LAYOUT, PageLayoutContext, usePageLayout } from "../../theme/pageColumn";
 import type { GridColumns, PageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useTextScale } from "../../theme/useTextScale";
 import { createStyles } from "./PageGrid.styles";
 import type { PageGridGap } from "./PageGrid.styles";
 
@@ -32,6 +33,7 @@ export interface PageGridProps {
    * default, or a grid's own, as web's goal list's 12 (`gap: 3`).
    */
   gap?: PageGridGap;
+  pairFrom?: number;
   testID?: string;
 }
 
@@ -114,11 +116,14 @@ function PageGridRoot({
   maxColumns = 2,
   oddLastSpans = true,
   gap: gapKey = "density.gap",
+  pairFrom,
   testID = "page-grid",
 }: PageGridProps) {
   const theme = useTheme();
   const layout = usePageLayout();
-  const columns = Math.min(layout.columns, maxColumns);
+  const textScale = useTextScale();
+  const pairs = pairFrom !== undefined && layout.contentWidth / textScale >= pairFrom;
+  const columns = Math.min(Math.max(layout.columns, pairs ? 2 : 1), maxColumns);
   const styles = useMemo(() => createStyles(theme, gapKey, columns), [theme, gapKey, columns]);
   const cells = Children.toArray(children).map(cellOf);
   const gap = theme.spacing[gapKey];

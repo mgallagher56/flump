@@ -1,8 +1,8 @@
+import { moveListedSection } from "@flump/api-contract";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { DashboardWidgetKey } from "~/utils/pageConfig";
-import { moveSection } from "../../sectionOrder";
 import { ORDER_RULE, SECTION_COPY, WidgetVisibilityPanel } from "./WidgetVisibilityPanel";
 import type { WidgetVisibilityPanelProps } from "./WidgetVisibilityPanel";
 
@@ -141,7 +141,7 @@ function Reorderable({ initial }: { initial: Array<DashboardWidgetKey> }) {
         visibleKeys: order,
         orderIsDefault: order.join() === initial.join(),
       })}
-      onMove={(key, offset) => setOrder((o) => moveSection(o, key, offset))}
+      onMove={(key, offset) => setOrder((o) => moveListedSection(o, o, key, offset))}
       onResetOrder={() => setOrder(initial)}
     />
   );

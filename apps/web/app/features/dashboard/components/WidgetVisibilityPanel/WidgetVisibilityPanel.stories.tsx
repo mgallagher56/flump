@@ -1,8 +1,8 @@
+import { HOME_SECTION_ORDER, moveListedSection } from "@flump/api-contract";
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import type { DashboardWidgetKey } from "~/utils/pageConfig";
-import { moveSection, SECTION_PRIORITY } from "../../sectionOrder";
 import { WidgetVisibilityPanel } from "./WidgetVisibilityPanel";
 
 const meta: Meta<typeof WidgetVisibilityPanel> = {
@@ -57,17 +57,17 @@ export const WithError: Story = {
 export const Reorder: Story = {
   render: () => {
     // oxlint-disable-next-line react-hooks/rules-of-hooks -- Storybook renders a story's render function as a component
-    const [order, setOrder] = useState<Array<DashboardWidgetKey>>([...SECTION_PRIORITY]);
+    const [order, setOrder] = useState<Array<DashboardWidgetKey>>([...HOME_SECTION_ORDER]);
     return (
       <WidgetVisibilityPanel
         open
-        orderIsDefault={order.join() === SECTION_PRIORITY.join()}
+        orderIsDefault={order.join() === HOME_SECTION_ORDER.join()}
         shownKeys={order.slice(0, 4)}
         visibleKeys={order.slice(0, 5)}
         widgetKeys={order}
-        onMove={(key, offset) => setOrder((o) => moveSection(o, key, offset))}
+        onMove={(key, offset) => setOrder((o) => moveListedSection(o, o, key, offset))}
         onOpenChange={() => undefined}
-        onResetOrder={() => setOrder([...SECTION_PRIORITY])}
+        onResetOrder={() => setOrder([...HOME_SECTION_ORDER])}
         onToggle={() => undefined}
       />
     );

@@ -1,6 +1,6 @@
 # E12 S5: Home's net worth hero for the home-owning and renting households of
 # apps/e2e/support/personas.ts (six recorded months each): the figure, the change since last
-# month, the trend bars, and for the renter the line saying the student loan is not counted. Then
+# month, the trend bars and the pencil that changes what counts. Then
 # an account with no balance (`malformed`): the out-of-step words with Try again.
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
 appId: app.flump.mobile
@@ -19,8 +19,8 @@ appId: app.flump.mobile
     id: "home-hero-change"
 - assertVisible:
     id: "net-worth-trend"
-- assertNotVisible:
-    id: "net-worth-basis-line"
+- assertVisible:
+    id: "home-net-worth-edit"
 - takeScreenshot: home-owner-${THEME}
 # The renter: a relaunch reads the new household (the cache lives only while the app runs).
 - runScript:
@@ -38,7 +38,7 @@ appId: app.flump.mobile
 - assertVisible:
     id: "net-worth-trend"
 - assertVisible:
-    id: "net-worth-basis-line-action"
+    id: "home-net-worth-edit"
 - takeScreenshot: home-renter-${THEME}
 # Out of step: never "Add an account", never the connection.
 - runScript:

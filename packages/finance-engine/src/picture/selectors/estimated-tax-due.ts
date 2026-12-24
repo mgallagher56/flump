@@ -7,7 +7,7 @@ import { formatWorkingPounds, sumWorkingShowsPence } from "../../figure-working.
 import type { FigureWorking, FigureWorkingPart } from "../../figure-working.js";
 import { FIGURE_WORKINGS_BUILT, OMITTED_FIGURE_WORKING } from "../../figure-workings-switch.js";
 import { incomeOutsidePaye } from "../../tax-calculator.js";
-import type { RentalShareAccount, TaxRecord } from "../../tax-calculator.js";
+import type { RentalShareAccount, TaxRecordFields } from "../../tax-calculator.js";
 import { calculateEstimatedTax, estimateInputsFor } from "../../tax-estimate-inputs.js";
 import type { UkTaxYear } from "../../types.js";
 import { resolveUkTaxYear, UnsupportedUkTaxYearError } from "../../uk-tax-year.js";
@@ -58,7 +58,7 @@ export interface SelectEstimatedTaxDueOptions {
  */
 export function selectEstimatedTaxDue(
   facts: ProfileFacts,
-  records: ReadonlyArray<TaxRecord> | null | undefined,
+  records: ReadonlyArray<TaxRecordFields> | null | undefined,
   opts: SelectEstimatedTaxDueOptions = {},
 ): Figure<EstimatedTaxDue> {
   let taxYear: UkTaxYear;

@@ -15,6 +15,9 @@ export const DIRECTION_SHAPES: Readonly<Record<DirectionIconName, ReadonlyArray<
   // The Home hero's change line (E12 S5), as web's HeroFigure delta.
   "arrow-up": ["m5 12 7-7 7 7", "M12 19V5"],
   "arrow-down": ["M12 5v14", "m19 12-7 7-7-7"],
+  "arrow-right": ["M5 12h14", "m12 5 7 7-7 7"],
+  "chevron-up": ["m18 15-6-6-6 6"],
+  "chevron-down": ["m6 9 6 6 6-6"],
   minus: ["M5 12h14"],
   // Closes a sheet, as web's NavDrawer.
   x: ["M18 6 6 18", "m6 6 12 12"],
