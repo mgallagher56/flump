@@ -4,7 +4,7 @@ import {
   CreateBudgetEntryChangeRequest,
   CreateBudgetEntryRequest,
   UpdateBudgetEntryRequest,
-} from "./domains/budget.js";
+} from "./domains/budget-requests.js";
 
 const yearly = { category: "bills", name: "Car insurance", amount: 600, frequency: "annual" };
 const once = { ...yearly, oneOff: true, startMonth: "2027-01", endMonth: "2027-08" };

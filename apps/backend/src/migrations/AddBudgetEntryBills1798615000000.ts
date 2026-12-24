@@ -23,8 +23,8 @@ const CHECKS = [
   ],
 ] as const;
 
-export class AddBudgetEntryBills1798600000000 implements MigrationInterface {
-  name = "AddBudgetEntryBills1798600000000";
+export class AddBudgetEntryBills1798615000000 implements MigrationInterface {
+  name = "AddBudgetEntryBills1798615000000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);

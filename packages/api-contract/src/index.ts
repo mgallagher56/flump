@@ -8,6 +8,7 @@ export * from "./domains/bank-connections.js";
 export * from "./domains/beta.js";
 export * from "./domains/billing.js";
 export * from "./domains/budget.js";
+export * from "./domains/budget-requests.js";
 export * from "./domains/business.js";
 export * from "./domains/check-in-reminders.js";
 export * from "./domains/news-emails.js";

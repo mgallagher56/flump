@@ -4,7 +4,7 @@ import {
   AddBudgetCategoryRequest,
   CreateBudgetEntryRequest,
   UpdateBudgetEntryRequest,
-} from "./domains/budget.js";
+} from "./domains/budget-requests.js";
 import { UpdateWorkLogEntryRequest } from "./domains/invoicing.js";
 import { CreateMcpTokenRequest } from "./domains/mcp-tokens.js";
 
