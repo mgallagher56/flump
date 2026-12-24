@@ -6,7 +6,14 @@
 import { accountCategory } from "./account-category.js";
 import type { AccountCategoryInput } from "./account-category.js";
 
-export type ChecklistStepKey = "budget" | "accounts" | "savings" | "pension" | "mortgage" | "tax";
+export type ChecklistStepKey =
+  | "setup"
+  | "budget"
+  | "accounts"
+  | "savings"
+  | "pension"
+  | "mortgage"
+  | "tax";
 
 export interface ChecklistStep {
   key: ChecklistStepKey;
@@ -24,13 +31,36 @@ export interface SetupChecklistInputs {
   hasPension?: boolean;
   hasMortgageAccount: boolean;
   hasTax?: boolean;
+  /** Set-up was left with "Save and exit" and never finished. */
+  setUpUnfinished?: boolean;
   completedSteps: ReadonlyArray<string>;
   enabledPages?: ReadonlyArray<string>;
+}
+
+/**
+ * Carrying on with set-up is offered only while nothing has been added: its last step adds accounts
+ * and budget lines from the answers, which would count twice beside ones already there.
+ */
+function setUpStep(props: SetupChecklistInputs): Array<ChecklistStep> {
+  if (!props.setUpUnfinished || props.hasAccounts || props.hasBudget) {
+    return [];
+  }
+  return [
+    {
+      key: "setup",
+      label: "Finish setting up",
+      description: "Carry on from the answers you saved.",
+      isComplete: props.completedSteps.includes("setup"),
+      actionLabel: "Carry on",
+      href: "/app/onboarding",
+    },
+  ];
 }
 
 /** App housekeeping only: each step adds figures to Flump, never a money task (R4). */
 export function buildSetupChecklistSteps(props: SetupChecklistInputs): Array<ChecklistStep> {
   return [
+    ...setUpStep(props),
     {
       key: "budget",
       label: "Add your monthly spending",
@@ -87,7 +117,9 @@ export function buildSetupChecklistSteps(props: SetupChecklistInputs): Array<Che
 /** Filters setup checklist steps to those the user's enabled pages include. */
 export function selectSetupChecklistSteps(props: SetupChecklistInputs): Array<ChecklistStep> {
   const all = buildSetupChecklistSteps(props);
-  return props.enabledPages ? all.filter((s) => props.enabledPages?.includes(s.key)) : all;
+  return props.enabledPages
+    ? all.filter((s) => s.key === "setup" || props.enabledPages?.includes(s.key))
+    : all;
 }
 
 export interface SetupChecklistRowFlags {

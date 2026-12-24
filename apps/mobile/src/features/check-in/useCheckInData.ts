@@ -3,6 +3,7 @@
  * and a way to try again, or ready with the inputs the engine takes. A failure is never shown as an
  * empty list (plan section 2, failure 1): "ready" needs every read to have answered.
  */
+import { isSetUpDue } from "@flump/api-contract";
 import { getUkCalendarDate, netWorthBasisFromProfile } from "@flump/finance-engine/check-in";
 import type {
   AccountDetailInput,
@@ -87,7 +88,7 @@ export function useCheckInData(now: () => Date = () => new Date()): CheckInDataS
   }
   // As web, which sends a person to onboarding until it is finished. Only once every read has
   // answered: a slower read that then fails shows its error, never "not set up" first.
-  if (p === null || p?.onboardingCompleted === false) {
+  if (p === null || (p && isSetUpDue(p))) {
     return a && d && c ? { status: "notSetUp" } : { status: "loading" };
   }
   if (ready && inputs) {

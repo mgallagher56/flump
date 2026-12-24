@@ -9,7 +9,7 @@
  *
  * Offline it reads nothing: tax records are not sealed (decision 5), so the screen shows `Offline`.
  */
-import { isPageEnabled } from "@flump/api-contract";
+import { isPageEnabled, isSetUpDue } from "@flump/api-contract";
 import {
   getUkCalendarDate,
   getUkTaxYearContext,
@@ -96,7 +96,7 @@ function useBase(online: boolean, now: () => Date): { state: BaseState; today: s
       retry: () => void profile.refetch(),
     });
   }
-  if (p === null || p?.onboardingCompleted === false) {
+  if (p === null || (p && isSetUpDue(p))) {
     return withToday({ status: "notSetUp" });
   }
   if (p === undefined) {

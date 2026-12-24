@@ -319,7 +319,7 @@ describe("Onboarding", () => {
       {
         method: "PATCH",
         path: "/user-profile",
-        body: { annualSalary: 52_000 },
+        body: { annualSalary: 52_000, introsSeen: ["tour", "setup"] },
         ifMatch: expect.any(String),
       },
     ]);

@@ -6792,4 +6792,79 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       expect(await columns()).toHaveLength(1);
     });
   });
+
+  describe("FinishSetUpForSavedImports1798551000000", () => {
+    it("finishes set-up only where a saved import left something in the account", async () => {
+      await ds.runMigrations();
+      await undoThrough("FinishSetUpForSavedImports1798551000000");
+      const people = [
+        ["setup-imported", "committed", true],
+        ["setup-undone", "reverted", true],
+        ["setup-waiting", "staged", true],
+        ["setup-emptied", "committed", false],
+        ["setup-typed", null, true],
+        ["setup-old-import", null, true],
+        ["setup-budget", "committed", false],
+        ["setup-tax", "committed", false],
+        ["setup-work", "committed", false],
+      ] as const;
+      for (const [userId, status, hasAccount] of people) {
+        await ds.query(`INSERT INTO "user_profiles" ("user_id") VALUES ($1)`, [userId]);
+        if (hasAccount) {
+          await ds.query(
+            `INSERT INTO "accounts" ("user_id", "name", "type", "balance", "currency")
+             VALUES ($1, 'Saver', 'Saving', 100, 'GBP')`,
+            [userId],
+          );
+        }
+        if (status) {
+          await ds.query(
+            `INSERT INTO "import_batches" ("user_id", "status", "idempotency_key", "payload", "counts", "validation_errors", "expires_at")
+             VALUES ($1, $2, $1, '{}', '{}', '[]', now())`,
+            [userId, status],
+          );
+        }
+      }
+      await ds.query(
+        `INSERT INTO "account_details" ("account_id", "user_id", "year", "month", "value", "as_of_date", "source")
+         SELECT "id", "user_id", 2026, 10, 100, '2026-10-31',
+                CASE "user_id" WHEN 'setup-old-import' THEN 'agent' ELSE 'manual' END
+         FROM "accounts" WHERE "user_id" IN ('setup-old-import', 'setup-typed')`,
+      );
+      await ds.query(
+        `INSERT INTO "budget_entries" ("user_id", "category", "name", "amount")
+         VALUES ('setup-budget', 'bills', 'Water', 30)`,
+      );
+      await ds.query(
+        `INSERT INTO "tax_records" ("user_id", "type", "source", "category", "name", "amount", "frequency", "date")
+         VALUES ('setup-tax', 'income', 'rental', 'rental_income', 'Rent', 100, 'monthly', '2026-10-01')`,
+      );
+      await ds.query(
+        `INSERT INTO "work_log_entries" ("user_id", "date", "description", "hours_worked", "hourly_rate", "amount")
+         VALUES ('setup-work', '2026-10-01', 'Visit', 1, 40, 40)`,
+      );
+      await ds.runMigrations();
+      expect(
+        await ds.query(
+          `SELECT "user_id" FROM "user_profiles"
+           WHERE "user_id" LIKE 'setup-%' AND "onboarding_completed" ORDER BY "user_id"`,
+        ),
+      ).toEqual(
+        ["setup-budget", "setup-imported", "setup-old-import", "setup-tax", "setup-work"].map(
+          (user_id) => ({ user_id }),
+        ),
+      );
+      for (const table of [
+        "import_batches",
+        "account_details",
+        "accounts",
+        "budget_entries",
+        "tax_records",
+        "work_log_entries",
+        "user_profiles",
+      ]) {
+        await ds.query(`DELETE FROM "${table}" WHERE "user_id" LIKE 'setup-%'`);
+      }
+    });
+  });
 });

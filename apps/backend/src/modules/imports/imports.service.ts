@@ -15,6 +15,7 @@ import { recordAuditEvent } from "../../audit/audit-events";
 import { confirmationOf } from "../../changes/change-handler";
 import { CHANGE_HANDLERS, handlerFor } from "../../changes/change-registry";
 import type { ChangeHandlers } from "../../changes/change-registry";
+import { finishSetUpIn } from "../../common/finish-set-up";
 import { parseRows } from "../../common/parse-rows";
 import { lockPersonCurrency } from "../../common/person-currency";
 import { keysetPage } from "../../contract/pagination";
@@ -816,6 +817,10 @@ export class ImportsService {
         }
       }
 
+      if (createdAccountIds.length > 0 || written.length > 0) {
+        await finishSetUpIn(m, userId);
+      }
+
       batch.status = "committed";
       batch.committedAt = now;
       batch.counts = {
@@ -1066,6 +1071,9 @@ export class ImportsService {
     }
 
     const undo = await applyChanges(this.handlers, m, userId, ticked, changes);
+    if (ticked.some((c) => c.action === "add")) {
+      await finishSetUpIn(m, userId);
+    }
 
     batch.status = "committed";
     batch.committedAt = now;

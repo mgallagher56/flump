@@ -1,3 +1,4 @@
+import { isSetUpDue } from "@flump/api-contract";
 import { PROFILE } from "@flump/copy/settings";
 import type { ReactNode } from "react";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
@@ -81,7 +82,7 @@ export function ProfileGate({
       </Screen>
     );
   }
-  if (profile.data === null || profile.data.onboardingCompleted === false) {
+  if (profile.data === null || isSetUpDue(profile.data)) {
     return <NotSetUp edges={EDGES} />;
   }
   return children(profile.data);

@@ -288,6 +288,7 @@ describe("UserProfileController", () => {
         monthlyTakeHome: 4500,
         hasMortgage: true,
         hasResetFinancialData: false,
+        introsSeen: ["tour", "setup", "tax"],
       });
 
       const res = await controller.resetFinancialData(
@@ -318,6 +319,7 @@ describe("UserProfileController", () => {
           customBudgetCategories: [],
           hasResetFinancialData: true,
           onboardingCompleted: false,
+          introsSeen: ["tour", "tax"],
         }),
       );
       expect(res.success).toBe(true);

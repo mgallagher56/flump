@@ -32,6 +32,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useCallback, useMemo, useRef } from "react";
+import { introsSeenWith } from "../features/intro/introProfile";
 import { postAccount, postMortgageWithProperty } from "./accountWrites";
 import { useApi } from "./ApiProvider";
 import { AppBudgetEntryList, createBudgetEntry } from "./budget";
@@ -279,7 +280,7 @@ export async function finishOnboarding(
   }
 }
 
-/** "Save and exit", as web's `useSaveAndExit`: the draft only, never `onboardingCompleted`. */
+/** "Save and exit", as web's `useSaveAndExit`: the draft and that set-up was left, never `onboardingCompleted`. */
 export async function saveOnboardingDraft(
   api: ApiClient | null,
   queryClient: QueryClient,
@@ -287,7 +288,15 @@ export async function saveOnboardingDraft(
 ): Promise<"saved" | "failed"> {
   try {
     const current = queryClient.getQueryData<AppProfile | null>(queryKeys.userProfile());
-    const saved = await patchProfile(api, asUpdate(draft), current?.updatedAt);
+    const saved = await patchProfile(
+      api,
+      {
+        ...asUpdate(draft),
+        // An older backend sends no `introsSeen` and could not save it.
+        ...(current?.introsSeen && { introsSeen: introsSeenWith(current, "setup") }),
+      },
+      current?.updatedAt,
+    );
     await writeProfile(queryClient, saved);
     return "saved";
   } catch (error) {

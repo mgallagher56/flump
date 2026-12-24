@@ -33,13 +33,24 @@ export type SettingsSwitchKey = (typeof SETTINGS_SWITCH_KEYS)[number];
 
 /**
  * The intros a person has seen, saved on the profile as `introsSeen` so web and phone agree:
- * `tour` is the tour before set-up; each section key is that section's first-visit intro.
+ * `tour` is the tour before set-up; `setup` is set-up itself, left with "Save and exit"; each
+ * section key is that section's first-visit intro.
  */
-export const INTRO_KEYS = ["tour", ...SECTION_SWITCH_KEYS] as const;
+export const INTRO_KEYS = ["tour", "setup", ...SECTION_SWITCH_KEYS] as const;
 export type IntroKey = (typeof INTRO_KEYS)[number];
 
 export function isIntroKey(value: unknown): value is IntroKey {
   return typeof value === "string" && (INTRO_KEYS as ReadonlyArray<string>).includes(value);
+}
+
+/** Whether the app opens on set-up: not finished, and not left with "Save and exit". */
+export function isSetUpDue(profile: unknown): boolean {
+  if (typeof profile !== "object" || profile === null || !("onboardingCompleted" in profile)) {
+    return false;
+  }
+  const seen =
+    "introsSeen" in profile && Array.isArray(profile.introsSeen) ? profile.introsSeen : [];
+  return profile.onboardingCompleted === false && !seen.includes("setup");
 }
 
 /** The tour's five area screens, in journey order. */

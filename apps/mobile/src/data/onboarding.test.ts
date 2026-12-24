@@ -9,6 +9,7 @@ import { bodyField, bodyList, savedFrom } from "../testing/bodies";
 import { fail, fakeApi, fakePage, testQueryClient } from "./fakeApi";
 import type { FakeRoute } from "./fakeApi";
 import { finishOnboarding, newFinishMemory, saveOnboardingDraft } from "./onboarding";
+import type { AppProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
 
 const V1 = "2026-12-01T10:00:00.000Z";
@@ -345,6 +346,16 @@ describe("saveOnboardingDraft", () => {
       { method: "PATCH", path: "/user-profile", body: draft, ifMatch: expect.any(String) },
     ]);
     expect(draft).not.toHaveProperty("onboardingCompleted");
+  });
+
+  it("saves that set-up was left, beside the intros already seen", async () => {
+    const api = backend();
+    const queryClient = cachedProfile();
+    queryClient.setQueryData<AppProfile | null>(queryKeys.userProfile(), (p) =>
+      p ? { ...p, introsSeen: ["tour"] } : p,
+    );
+    await saveOnboardingDraft(api.client, queryClient, {});
+    expect(api.calls[0]?.body).toEqual({ introsSeen: ["tour", "setup"] });
   });
 
   it("a 412 says failed and reads the profile again", async () => {

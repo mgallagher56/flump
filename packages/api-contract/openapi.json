@@ -39680,10 +39680,10 @@
                   },
                   "introsSeen": {
                     "items": {
-                      "enum": ["tour", "tax", "mortgage", "landlord", "invoicing"],
+                      "enum": ["tour", "setup", "tax", "mortgage", "landlord", "invoicing"],
                       "type": "string"
                     },
-                    "maxItems": 5,
+                    "maxItems": 6,
                     "type": "array"
                   },
                   "isSalarySacrifice": {

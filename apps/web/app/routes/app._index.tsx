@@ -1,4 +1,4 @@
-import { UserProfileResponse } from "@flump/api-contract";
+import { isSetUpDue, UserProfileResponse } from "@flump/api-contract";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
 import { setupRouteFor } from "~/features/intro/introRoutes";
@@ -22,8 +22,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
       signal: args.request.signal,
       schema: UserProfileResponse,
     });
-    // Not set up yet: the intro's tour first, until it has been seen, then set-up.
-    if (profile?.onboardingCompleted === false) {
+    // Set-up is due (not finished, nor left with "Save and exit"): the tour until it is seen, then set-up.
+    if (isSetUpDue(profile)) {
       return redirect(setupRouteFor(profile));
     }
   } catch (error) {

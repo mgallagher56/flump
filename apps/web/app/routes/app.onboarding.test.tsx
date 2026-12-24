@@ -157,6 +157,7 @@ describe("OnboardingRoute (4-step flow)", () => {
     expect(mockUpdateProfile).toHaveBeenCalledWith({
       annualSalary: 45_000,
       taxRegion: "ENGLAND",
+      introsSeen: ["setup"],
     });
   });
 

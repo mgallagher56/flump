@@ -373,7 +373,7 @@ The phone app has the same page under More (`flump://page/moneyHelp`).
 Component: `_index.tsx` (`HomeDashboard`). Status: Usable.
 
 Signed-out visitors are redirected to the marketing site.
-Incomplete onboarding redirects to `/app/welcome` until the tour is seen (`introsSeen` holds "tour"), then to `/app/onboarding`.
+Incomplete onboarding redirects to `/app/welcome` until the tour is seen (`introsSeen` holds "tour"), then to `/app/onboarding`. Finishing set-up completes it, and so does saving an import that adds a figure or a record. After "Save and exit" (`introsSeen` holds "setup") Home opens too, and its checklist starts with "Finish setting up" until an account or a budget line is added.
 Signed-in users see, top to bottom (owner, 20 December 2026):
 
 - **Check-in row**: `CheckInRow` first under the page header when a monthly check-in is due or overdue, then `TaxRatesStatusBanner` when one is due and `SetupChecklist`.
@@ -390,7 +390,7 @@ Signed-in users see, top to bottom (owner, 20 December 2026):
 Component: `app._index.tsx`. Status: Usable.
 
 Signed-out redirects to `/login`.
-Signed-in redirects, when `onboardingCompleted === false`, to `/app/welcome` until the tour is seen and then to `/app/onboarding`; otherwise to `/`.
+Signed-in redirects, when set-up is due (`isSetUpDue`: not finished, and not left with "Save and exit"), to `/app/welcome` until the tour is seen and then to `/app/onboarding`; otherwise to `/`.
 
 #### `/app/onboarding`
 
@@ -841,6 +841,7 @@ The switched-on pages in web's drawer groups (Income: Self Assessment when on; S
 Screen: `Onboarding`.
 
 Web's four steps (income, housing and spending, savings and debt, review) with a running take-home estimate, Save and exit, and Finish, which saves the profile, starting accounts and budget lines.
+After Save and exit the app opens as normal, as on web, with "Finish setting up" first in Home's checklist while nothing has been added.
 Needs a connection.
 
 #### `/check-in`

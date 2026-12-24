@@ -263,7 +263,33 @@ describe("form helpers, inferModules, draft & seed jobs", () => {
     ]);
     expect(buildSetupChecklistSteps({ ...flags, completedSteps: [] })).toHaveLength(6);
   });
+
+  it("offers to finish set-up first, only while nothing has been added", () => {
+    const empty = {
+      hasAccounts: false,
+      hasBudget: false,
+      hasMortgageAccount: false,
+      setUpUnfinished: true,
+      completedSteps: [],
+      enabledPages: ["accounts"],
+    };
+    expect(keys(empty)).toEqual(["setup", "accounts"]);
+    expect(selectSetupChecklistSteps(empty)[0]).toMatchObject({
+      href: "/app/onboarding",
+      isComplete: false,
+    });
+    // Finishing set-up adds accounts and budget lines, so never beside ones already there.
+    expect(keys({ ...empty, hasAccounts: true })).toEqual(["accounts"]);
+    expect(keys({ ...empty, hasBudget: true })).toEqual(["accounts"]);
+    expect(keys({ ...empty, setUpUnfinished: false })).toEqual(["accounts"]);
+    expect(selectSetupChecklistSteps({ ...empty, completedSteps: ["setup"] })[0]?.isComplete).toBe(
+      true,
+    );
+  });
 });
+
+const keys = (props: Parameters<typeof selectSetupChecklistSteps>[0]) =>
+  selectSetupChecklistSteps(props).map((s) => s.key);
 
 /** An area check with only the named areas open. */
 const openOnly =
