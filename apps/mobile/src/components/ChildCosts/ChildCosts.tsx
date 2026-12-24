@@ -7,6 +7,7 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { CollapsibleDrawer } from "../CollapsibleDrawer/CollapsibleDrawer";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { useSaidNotSaved } from "../SheetModal/savingOff";
 import { Text } from "../Text/Text";
 import { createStyles } from "./ChildCosts.styles";
 
@@ -54,8 +55,9 @@ export function ChildCosts({
   const keys = useRef(new Map<string, string>());
   const missing = missingChildCostItems(entries);
 
+  const saidNotSaved = useSaidNotSaved();
   const add = async (item: (typeof missing)[number]) => {
-    if (inFlight.current) {
+    if (inFlight.current || saidNotSaved()) {
       return;
     }
     inFlight.current = true;

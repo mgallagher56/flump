@@ -5,7 +5,6 @@ import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
 import { useUkRules } from "../../country/ukRules";
-import { useExample } from "../../navigation/exampleMode";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -14,6 +13,7 @@ import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { Screen } from "../Screen/Screen";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
+import { useSaidNotSaved } from "../SheetModal/savingOff";
 import { SheetModal } from "../SheetModal/SheetModal";
 import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
@@ -74,7 +74,7 @@ export function AiDataAccessSection({
   const reduceMotion = motion.system !== false || motion.chosen;
   /** What was shared before the last switch went off here, so turning it back on shares no more. */
   const [setsBefore, setSetsBefore] = useState<ReadonlyArray<AiDataSet> | null>(null);
-  const example = useExample();
+  const saidNotSaved = useSaidNotSaved();
   const [error, setError] = useState<string | null>(null);
   /** Counts the saves since the sheet last opened or closed: "Saved" shows where they were made. */
   const [saves, setSaves] = useState(0);
@@ -102,6 +102,9 @@ export function AiDataAccessSection({
   };
 
   const save = async (next: AiDataAccessChoice) => {
+    if (saidNotSaved()) {
+      return;
+    }
     const from = wanted.current ?? saved;
     if (next.dataSets.length === 0 && from.dataSets.length > 0) {
       setSetsBefore(from.dataSets);
@@ -153,24 +156,22 @@ export function AiDataAccessSection({
     void save({ dataSets: on ? setsToShare : [], showPersonalDetails: false });
 
   const anyOn = shown.dataSets.length > 0;
-  // In an example the notice has already said that nothing is saved.
-  const problem =
-    error && !example ? (
-      <>
-        <InlineAlert message={error} testID="ai-data-access-error" />
-        {error === AI_DATA_ACCESS.conflict ? (
-          <View style={styles.actionRow}>
-            <Button
-              label={AI_DATA_ACCESS.reload}
-              variant="outline"
-              size="sm"
-              testID="ai-data-access-reload"
-              onPress={onReload}
-            />
-          </View>
-        ) : null}
-      </>
-    ) : null;
+  const problem = error ? (
+    <>
+      <InlineAlert message={error} testID="ai-data-access-error" />
+      {error === AI_DATA_ACCESS.conflict ? (
+        <View style={styles.actionRow}>
+          <Button
+            label={AI_DATA_ACCESS.reload}
+            variant="outline"
+            size="sm"
+            testID="ai-data-access-reload"
+            onPress={onReload}
+          />
+        </View>
+      ) : null}
+    </>
+  ) : null;
 
   let body;
   if (access === null) {

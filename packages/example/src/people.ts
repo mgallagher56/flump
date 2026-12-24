@@ -212,7 +212,7 @@ export function householdBudget({ fixture }: Household): Array<SavedBudgetRow> {
 
 /**
  * An example's accounts, with what somebody who has finished setting up would have added: what goes
- * into the savings each month, and the mortgage's years left.
+ * into the savings each month, and the mortgage's years left and payment.
  */
 export function exampleAccounts({ household, mortgageTermMonths }: ExamplePerson) {
   return householdAccounts(household).map((account): SavedAccount => {
@@ -220,7 +220,11 @@ export function exampleAccounts({ household, mortgageTermMonths }: ExamplePerson
       case "Saving":
         return { ...account, monthlyContribution: budgetTotal(household, SAVINGS_CATEGORY) };
       case "Mortgage":
-        return { ...account, termMonths: mortgageTermMonths };
+        return {
+          ...account,
+          termMonths: mortgageTermMonths,
+          monthlyContribution: household.fixture.profile.monthlyHousingCost ?? undefined,
+        };
       default:
         return account;
     }

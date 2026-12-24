@@ -10,4 +10,4 @@ The owner asked whether people should be able to preview the web and phone apps 
 - **Flump Plus.** Its pages are filled in and carry a "Flump Plus" tag, only while the `plus` area is open. No price is shown. Connect AI has a row in the menu, because Settings, where it is opened from, is not part of an example.
 - **Rollout.** The `exampleView` area, off by default.
 
-The session chose the ages (29 and 36, which the retirement pages need), one savings goal each (£4,000 and £7,000), 27 years left on the mortgage (what £800 a month takes to clear it), and retirement plans that stop work at 68 with targets of £20,000 and £24,000 a year. The owner did not answer those one by one.
+The session chose the ages (29 and 36, which the retirement pages need), one savings goal each (£4,000 and £7,000), 27 years left on the mortgage (what £800 a month takes to clear it), and retirement plans that stop work at 68 with targets of £20,000 and £24,000 a year and a forecast of the full new State Pension. The owner did not answer those one by one.

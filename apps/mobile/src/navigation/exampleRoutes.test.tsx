@@ -1,5 +1,6 @@
 import { FEATURE_KEYS } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
+import { CATEGORIES, CHILD_COSTS } from "@flump/copy/budget";
 import {
   EXAMPLE_AI_APP,
   EXAMPLE_LEAVE,
@@ -227,6 +228,8 @@ describe("looking around with an example", () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     const { user } = await lookAround("renting");
     await go("/page/connectAi");
+    // The summary to copy is made on the server, from an account this person does not have.
+    expect(screen.queryByTestId("offline-context-pack-card")).toBeNull();
     await user.press(await screen.findByTestId("ai-access-choose"));
     expect(alert).toHaveBeenCalledTimes(1);
     expect(alert.mock.calls[0]?.slice(0, 2)).toEqual([
@@ -255,6 +258,28 @@ describe("looking around with an example", () => {
     expect(screen.queryByTestId("retirement-plan-form")).toBeNull();
   });
 
+  it("stops a save made in the page before it is sent, with no error left behind", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const { user } = await lookAround("mortgage");
+    await act(async () => router.navigate("/budget"));
+    await settled();
+    await user.press(screen.getByRole("button", { name: CATEGORIES.editBudget }));
+    await user.press(screen.getByTestId("budget-editor-child-costs-toggle"));
+    await user.press(screen.getByRole("button", { name: CHILD_COSTS.add("School meals") }));
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(mockAsked).toEqual([]);
+    expect(screen.queryByTestId("budget-editor-child-costs-error")).toBeNull();
+  });
+
+  it("has a saved payment on the mortgage, so its balances have a schedule", async () => {
+    await lookAround("mortgage");
+    await act(async () => router.navigate("/mortgage"));
+    await settled();
+    expect(
+      screen.getByText("Against the repayment schedule", { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+  });
+
   it("opens the notice in place of a form drawn in the page", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     const { user } = await lookAround("renting");
@@ -280,7 +305,7 @@ describe("looking around with an example", () => {
     const before: unknown = access.props.accessibilityState;
     await user.press(access);
     await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
-    expect(mockAsked).toEqual([expect.stringMatching(/^P\w+ .* 403$/)]);
+    expect(mockAsked).toEqual([]);
     expect(screen.getByTestId("ai-access-all").props.accessibilityState).toEqual(before);
     // The notice has said why, so the page does not add that it could not save.
     expect(screen.queryByTestId("ai-data-access-error")).toBeNull();

@@ -92,7 +92,8 @@ export function ConnectAi({
   const dataAccess = useAiDataAccess({ online: !offline });
   const connectedApps = useMcpConnections({ online: !offline });
   const flags = useFeaturesRead({ enabled: !offline });
-  const plusTagged = isPlusTagged(useExample(), flags.features);
+  const example = useExample();
+  const plusTagged = isPlusTagged(example, flags.features);
   const imports = useWaitingImports({ features: flags.features, online: !offline });
   const importsLine =
     imports.waiting > 0 ? WAITING_IMPORTS.line(imports.waiting) : IMPORTS_SECTION.description;
@@ -350,48 +351,51 @@ export function ConnectAi({
         </View>
       ) : null}
 
-      <View style={styles.section} testID="offline-context-pack-card">
-        <CollapsibleSection
-          title={CONTEXT_PACK.title}
-          description={CONTEXT_PACK.description}
-          summary={CONTEXT_PACK.description}
-          tile={{ name: "clipboard-copy", tone: "neutral" }}
-          testID="context-pack"
-        >
-          <Card>
-            {needsData ? (
-              <Text color="secondary" testID="export-needs-data">
-                {EXPORT_NEEDS_DATA}
+      {/* The summary is of a real account's figures, which an example does not have. */}
+      {example ? null : (
+        <View style={styles.section} testID="offline-context-pack-card">
+          <CollapsibleSection
+            title={CONTEXT_PACK.title}
+            description={CONTEXT_PACK.description}
+            summary={CONTEXT_PACK.description}
+            tile={{ name: "clipboard-copy", tone: "neutral" }}
+            testID="context-pack"
+          >
+            <Card>
+              {needsData ? (
+                <Text color="secondary" testID="export-needs-data">
+                  {EXPORT_NEEDS_DATA}
+                </Text>
+              ) : null}
+              {data.actionError ? (
+                <InlineAlert message={data.actionError} testID="summary-error" />
+              ) : null}
+              {showPersonalDetails ? (
+                <Switch
+                  label={CONTEXT_PACK.anonymizeLabel}
+                  value={anonymizeSummary}
+                  onValueChange={setAnonymizeSummary}
+                  testID="mcp-anonymize-toggle"
+                />
+              ) : null}
+              <View style={styles.actionRow}>
+                <Button
+                  label={copiedSummary ? CONTEXT_PACK.copied : CONTEXT_PACK.copySummary}
+                  variant="outline"
+                  size="sm"
+                  pending={data.exporting}
+                  disabled={data.exporting || needsData}
+                  testID="copy-context-pack-btn"
+                  onPress={() => void handleCopySummary()}
+                />
+              </View>
+              <Text textStyle="body.sm" color="secondary" testID="context-pack-downloads-note">
+                {CONTEXT_PACK.downloadsOnWebsite}
               </Text>
-            ) : null}
-            {data.actionError ? (
-              <InlineAlert message={data.actionError} testID="summary-error" />
-            ) : null}
-            {showPersonalDetails ? (
-              <Switch
-                label={CONTEXT_PACK.anonymizeLabel}
-                value={anonymizeSummary}
-                onValueChange={setAnonymizeSummary}
-                testID="mcp-anonymize-toggle"
-              />
-            ) : null}
-            <View style={styles.actionRow}>
-              <Button
-                label={copiedSummary ? CONTEXT_PACK.copied : CONTEXT_PACK.copySummary}
-                variant="outline"
-                size="sm"
-                pending={data.exporting}
-                disabled={data.exporting || needsData}
-                testID="copy-context-pack-btn"
-                onPress={() => void handleCopySummary()}
-              />
-            </View>
-            <Text textStyle="body.sm" color="secondary" testID="context-pack-downloads-note">
-              {CONTEXT_PACK.downloadsOnWebsite}
-            </Text>
-          </Card>
-        </CollapsibleSection>
-      </View>
+            </Card>
+          </CollapsibleSection>
+        </View>
+      )}
 
       <ConfirmDialog
         visible={revokeTarget !== null}

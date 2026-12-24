@@ -47,6 +47,7 @@ import type { RetirementInputKey } from "../../components/RetirementWhatIf/Retir
 import { RulesDrawer } from "../../components/RulesDrawer/RulesDrawer";
 import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
+import { useSaidNotSaved } from "../../components/SheetModal/savingOff";
 import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS } from "../../copy/offline";
@@ -406,6 +407,7 @@ function Ready({
   // the change here to send on reconnect; otherwise offline shows the saved values read only.
   const keepsEdits = useOutboxContext() !== null;
   const savesLater = offline && keepsEdits;
+  const saidNotSaved = useSaidNotSaved();
   // The saved details in place of their form: nothing can be saved offline or in an example.
   const readOnly = useExample() !== null || (offline && !savesLater);
   // A change waiting on this phone to the plan or to the profile it reads: said under the hero.
@@ -739,7 +741,7 @@ function Ready({
               variant="ghost"
               size="sm"
               testID="retirement-update-details"
-              onPress={openDetails}
+              onPress={() => (saidNotSaved() ? undefined : openDetails())}
             />
           }
           testID="retirement-what-if-zone"

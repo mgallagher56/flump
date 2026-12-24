@@ -3,6 +3,7 @@ import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { SavingOffContext } from "../SheetModal/savingOff";
 import { ChildBenefit } from "./ChildBenefit";
 import type { ChildBenefitProps } from "./ChildBenefit";
 import { childBenefitStates } from "./ChildBenefit.states";
@@ -149,6 +150,22 @@ describe("ChildBenefit", () => {
     await user().press(screen.getByRole("button", { name: "Remove saved number" }));
     expect(onSave.mock.calls).toEqual([[null]]);
     expect(screen.getByTestId("child-benefit-toast")).toHaveTextContent("Number removed");
+  });
+
+  it("says so instead of saving where nothing can be saved", async () => {
+    const onSave = jest.fn();
+    const say = jest.fn();
+    await render(
+      <SavingOffContext.Provider value={say}>
+        {ui({ ...childBenefitStates.withCharge, onSave })}
+      </SavingOffContext.Provider>,
+    );
+    await user().press(screen.getByRole("button", { name: "Child Benefit" }));
+    await choose("0");
+    await user().press(screen.getByRole("button", { name: "Remove saved number" }));
+    expect(say).toHaveBeenCalledTimes(1);
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("child-benefit-error")).toBeNull();
   });
 
   it("says a number kept on the phone is sent later, never that it is saved", async () => {

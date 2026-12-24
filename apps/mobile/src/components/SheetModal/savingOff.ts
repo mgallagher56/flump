@@ -25,3 +25,15 @@ export function useNoticeInstead(visible: boolean, close: (() => void) | undefin
   }, [instead]);
   return instead;
 }
+
+/**
+ * For a control in the page that saves as it is pressed. Call it first: where nothing can be saved it
+ * says so and answers true, and the control stops there.
+ */
+export function useSaidNotSaved(): () => boolean {
+  const say = useContext(SavingOffContext);
+  return () => {
+    say?.();
+    return say !== null;
+  };
+}

@@ -25,7 +25,11 @@ import {
 import type { FeatureKey } from "@flump/api-contract";
 import type { ExampleId } from "@flump/copy/example";
 import { EXAMPLE_AI_APP } from "@flump/copy/example";
-import { getUkCalendarDate } from "@flump/finance-engine";
+import {
+  calculateNewStatePensionAnnual,
+  getUkCalendarDate,
+  takeHomeTaxYearOn,
+} from "@flump/finance-engine";
 import {
   EXAMPLE_PEOPLE,
   exampleAccounts,
@@ -121,9 +125,10 @@ export function exampleAnswers(
       id: newId(),
       retirementAge: person.retirement.retirementAge,
       planToAge: 90,
-      // Born after 5 April 1978, so 68, with the 35 years a full State Pension takes.
+      // Born after 5 April 1978, so 68. A forecast of the full new State Pension, as GOV.UK gives it: no
+      // years held, which nobody of this age could have 35 of.
       statePensionAge: 68,
-      statePensionQualifyingYears: 35,
+      statePensionAnnualForecastGbp: calculateNewStatePensionAnnual(35, takeHomeTaxYearOn(now)),
       target: { kind: "typed", yearlyAmount: person.retirement.targetYearly },
       createdAt: at,
       updatedAt: at,
