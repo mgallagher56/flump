@@ -1,5 +1,5 @@
 # Scrolls to the element whose test id is TARGET.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - scrollUntilVisible:
     element:

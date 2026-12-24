@@ -1,5 +1,5 @@
 # Business: Alex starts a business, adds a monthly cost, pays one out of their own pocket, and is paid back.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runFlow:
     file: steps/sign-in-as.yaml

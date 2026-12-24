@@ -1,5 +1,5 @@
 # On the sign-in page in the browser sheet, carries on as WHO (Alex or Sam).
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 # Chrome's first-run prompts are Android's alone, and looking for them takes a while.
 - runFlow:

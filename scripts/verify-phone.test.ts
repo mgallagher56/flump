@@ -51,7 +51,7 @@ printf 'xcrun %s\\n' "$*" >> "$FAKE_LOG"
 case "$*" in
   "simctl list devices available") echo "    iPhone 17 (${DEVICE}) (Shutdown) " ;;
   "simctl list devices booted") printf '%b' "$FAKE_BOOTED" ;;
-  *"defaults read app.flump.mobile RCT_jsLocation") echo "${CHOSEN}" ;;
+  *"defaults read io.flump.app RCT_jsLocation") echo "${CHOSEN}" ;;
   *"defaults read -g RCT_jsLocation") echo "${LEFT_BEHIND}" ;;
   *"defaults read"*) exit 1 ;;
 esac
@@ -170,9 +170,9 @@ test("a failed up stops what it started, puts the simulator back and keeps the e
 
   const setting = `xcrun simctl spawn ${DEVICE} defaults`;
   const left = calls().slice(calls().indexOf(started ?? ""));
-  expect(calls()).toContain(`${setting} delete app.flump.mobile RCT_jsLocation`);
+  expect(calls()).toContain(`${setting} delete io.flump.app RCT_jsLocation`);
   expect(left).toContain(`${setting} delete -g RCT_jsLocation`);
-  expect(left).toContain(`${setting} write app.flump.mobile RCT_jsLocation ${CHOSEN}`);
+  expect(left).toContain(`${setting} write io.flump.app RCT_jsLocation ${CHOSEN}`);
   expect(left.filter((c) => c.startsWith("xcrun")).at(-1)).toBe(`xcrun simctl shutdown ${DEVICE}`);
 
   expect(entries("repo/.verify/phone")).toEqual([]);
@@ -269,7 +269,7 @@ test("down cleans up after an up that was killed while it was building", async (
 
 test("a drive is refused once the run's Metro has gone", async () => {
   recordRun(`${process.pid} ${ANOTHER_TIME}`);
-  writeFileSync(join(dir, "mine.yaml"), "appId: app.flump.mobile\n---\n");
+  writeFileSync(join(dir, "mine.yaml"), "appId: io.flump.app\n---\n");
   const { code, stderr } = await verifyPhone(["drive", join(dir, "mine.yaml")]);
   expect(stderr).toContain("the app no longer loads from this run");
   expect(code).toBe(1);

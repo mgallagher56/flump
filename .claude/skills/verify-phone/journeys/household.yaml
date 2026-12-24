@@ -1,5 +1,5 @@
 # needs: household. Alex sees who they share a household with, and leaves it.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runFlow:
     file: steps/sign-in-as.yaml

@@ -1,5 +1,5 @@
 # As Alex, signed in: starts the group Lake trip with Sam and Priya, then adds a 90.00 dinner that Alex paid for, split equally.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runFlow:
     file: open-from-more.yaml

@@ -1,5 +1,5 @@
 # A shared group link, opened by Sam while signed in: Sam joins the group as Sam.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runFlow:
     file: steps/sign-in-as.yaml

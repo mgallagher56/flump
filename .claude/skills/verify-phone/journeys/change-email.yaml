@@ -1,5 +1,5 @@
 # Change your email: a wrong code is refused, the right one changes it, and the old address is told.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runFlow:
     file: steps/sign-in-as.yaml

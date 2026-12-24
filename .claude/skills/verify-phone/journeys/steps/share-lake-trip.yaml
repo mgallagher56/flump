@@ -1,5 +1,5 @@
 # On the Lake trip page: makes the share link and leaves it in output.sharePath, as /split/<secret>.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runFlow:
     file: press.yaml

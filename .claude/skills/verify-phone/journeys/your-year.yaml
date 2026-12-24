@@ -1,5 +1,5 @@
 # Your year: Alex's net worth change this year, the years side by side, and another year chosen.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runFlow:
     file: steps/sign-in-as.yaml

@@ -1,5 +1,5 @@
 # Split costs: Alex starts a group, adds a cost, and settles up with one person.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runFlow:
     file: steps/sign-in-as.yaml

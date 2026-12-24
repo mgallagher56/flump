@@ -1,5 +1,5 @@
 # Types VALUE into the field whose test id is FIELD, then closes the keyboard.
-appId: app.flump.mobile
+appId: io.flump.app
 ---
 - runFlow:
     file: press.yaml
