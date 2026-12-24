@@ -25,8 +25,11 @@ import type { BudgetRowLike } from "./picture/budget-rows.js";
 import type { RawAccount } from "./portfolio.js";
 import {
   buildRetirementPlanInput,
+  countedFinalSalaryPensions,
+  isPlanListedAccount,
   retirementBudgetLines,
   retirementLineTiming,
+  workplacePensionForPots,
 } from "./retirement-input.js";
 import type {
   BuildRetirementPlanInputArgs,
@@ -50,11 +53,14 @@ import type {
   RetirementGrowthBand,
   RetirementGrowthCase,
   RetirementHousingKind,
+  RetirementLifetimeIsaResult,
   RetirementLowerPay,
   RetirementPlanResult,
+  RetirementFinalSalaryPension,
   RetirementSpendingStep,
 } from "./retirement.js";
-import { formatEstimate, roundEstimate } from "./round-estimate.js";
+import { estimateStep, formatEstimate, roundEstimate } from "./round-estimate.js";
+import { isLifetimeIsa, UK_LIFETIME_ISA_RULES } from "./uk-lifetime-isa.js";
 import { pensionAccessChangeNote, UK_PENSION_ACCESS_RULES } from "./uk-pension-access.js";
 import { arePensionInheritanceRulesInForce } from "./uk-pension-death-rules.js";
 import type {
@@ -148,6 +154,8 @@ const periodFigures = (period: RetirementPeriod, formatPounds: PoundsFormatter) 
       ? `${yearly < 0 ? "\u2212" : plus}under ${retirementWholePounds(1)}`
       : null;
   const whole = (yearly: number) => small(yearly) ?? retirementWholePounds(share(yearly));
+  const shown = (yearly: number, round: (amount: number) => number) =>
+    small(yearly) === null ? round(share(yearly)) : share(yearly);
   return {
     adjective: monthly ? "monthly" : "yearly",
     each: monthly ? "a month" : "a year",
@@ -158,6 +166,17 @@ const periodFigures = (period: RetirementPeriod, formatPounds: PoundsFormatter) 
     estimate: (yearly: number) => small(yearly) ?? formatEstimate(share(yearly), formatPounds),
     estimateOrNil: (yearly: number) =>
       small(yearly) ?? formatEstimateOrNil(share(yearly), formatPounds),
+    difference: (estimate: number, exact: number) => {
+      const apart = shown(estimate, roundEstimate) - shown(exact, Math.round);
+      const rounding = small(estimate) === null ? estimateStep(share(estimate)) / 2 : 0;
+      const isNil = Math.round(estimate) === 0;
+      if (apart === 0 || (!isNil && Math.abs(apart) <= rounding)) {
+        return "too small to show once rounded";
+      }
+      const size = Math.abs(Math.round(apart));
+      const words = size === 0 ? `under ${retirementWholePounds(1)}` : `~${formatPounds(size)}`;
+      return `${apart < 0 ? "\u2212" : ""}${words} ${monthly ? "a month" : "a year"}`;
+    },
     signed: (yearly: number) =>
       small(yearly, "+") ?? formatSignedEstimate(share(yearly), formatPounds),
     /** The saved yearly target: by the month, with the figure the person saved beside it. */
@@ -358,9 +377,18 @@ const pensionsJoinLater = (plan: RetirementPlanResult): boolean =>
 const pensionsJoinInsidePlan = (plan: RetirementPlanResult): boolean =>
   pensionsJoinLater(plan) && plan.pensionAccess.insidePlan;
 
-/** Income that follows spending differs by year, so a figure is for one age, not from it on. */
+const hasFlatPension = (plan: RetirementPlanResult): boolean =>
+  plan.finalSalaryPensions.some((pension) => pension.insidePlan && !pension.risesWithPrices);
+
+/**
+ * True when income differs from one year to the next: it follows spending, or a pension stays the
+ * same amount. A figure is then for one age, not from it on.
+ */
+const incomeVariesByYear = (plan: RetirementPlanResult | null): boolean =>
+  plan !== null && (plan.incomeFollowsSpending || hasFlatPension(plan));
+
 const fromOrAt = (plan: RetirementPlanResult | null): "at" | "from" =>
-  plan?.incomeFollowsSpending ? "at" : "from";
+  incomeVariesByYear(plan) ? "at" : "from";
 
 /**
  * When pension money is counted from, for a plan that starts before it can usually be taken, or
@@ -371,8 +399,13 @@ function pensionAccessSentence(plan: RetirementPlanResult): string | null {
     return null;
   }
   const age = plan.pensionAccess.startAge;
+  if (plan.finalSalaryPensions.length > 0) {
+    return plan.pensionAccess.insidePlan
+      ? `Pension accounts are counted from age ${age}, the usual minimum age for taking them.`
+      : `This plan ends before age ${age}, the usual minimum age for taking a pension, so it includes no income from pension accounts.`;
+  }
   return plan.pensionAccess.insidePlan
-    ? `Pensions are counted from age ${age}, the usual minimum age for taking them. Before then, this estimate counts your other savings and investments only.`
+    ? `Pensions are counted from age ${age}, the usual minimum age for taking them. Before then, this estimate counts ${lifetimeIsaJoiningLater(plan) ? "your savings and investments other than your Lifetime ISA" : "your other savings and investments only"}.`
     : `This plan ends before age ${age}, the usual minimum age for taking a pension, so it includes no pension income.`;
 }
 
@@ -412,6 +445,115 @@ export function pensionAccessNotes(
   }
   return lines;
 }
+
+const lifetimeIsaJoiningLater = (
+  plan: RetirementPlanResult,
+): RetirementLifetimeIsaResult | null => {
+  const isa = plan.lifetimeIsa;
+  return isa?.startsLater && (isa.yearlyIncomeGbp > 0 || !isa.insidePlan) ? isa : null;
+};
+
+function lifetimeIsaLine(plan: RetirementPlanResult, per: PeriodFigures): string | null {
+  const isa = lifetimeIsaJoiningLater(plan);
+  if (isa === null) {
+    return null;
+  }
+  return isa.insidePlan
+    ? `Your Lifetime ISA is counted from age ${isa.startAge}, when money can be taken out without a charge. From your Lifetime ISA: estimate ${per.estimateOrNil(isa.yearlyIncomeGbp)} ${per.each} ${fromOrAt(plan)} age ${isa.startAge}.`
+    : `Your Lifetime ISA is counted from age ${isa.startAge}. This plan ends by then, so it includes no income from it.`;
+}
+
+function lifetimeIsaNotes(plan: RetirementPlanResult): Array<string> {
+  const isa = plan.lifetimeIsa;
+  if (isa === null) {
+    return [];
+  }
+  const { yearlyPaymentLimitGbp, bonusRate, paymentsEndAge, freeAccessAge } = UK_LIFETIME_ISA_RULES;
+  const limit = rulePounds(yearlyPaymentLimitGbp);
+  const lines: Array<string> = [];
+  if (isa.countedYearlyGbp > 0) {
+    const until = isa.paymentsEndAtAgeLimit ? `the year you turn ${paymentsEndAge}` : "you retire";
+    const bonus = isa.bonusCounted
+      ? `A ${bonusRate * 100}% government bonus is added to them, and counts as paid in.`
+      : "The government bonus is not counted.";
+    lines.push(`Payments into your Lifetime ISA are counted until ${until}. ${bonus}`);
+  } else if (isa.enteredYearlyGbp > 0) {
+    lines.push(
+      plan.currentAge >= paymentsEndAge
+        ? `Payments into a Lifetime ISA stop at age ${paymentsEndAge}, so yours are not counted.`
+        : "You retire this year in this plan, so payments into your Lifetime ISA are not counted.",
+    );
+  }
+  if (isa.paymentLimitApplied) {
+    lines.push(
+      `You can pay up to ${limit} a tax year into a Lifetime ISA. This estimate counts ${limit} a year of the ${retirementWholePounds(isa.enteredYearlyGbp)} a year entered.`,
+    );
+  }
+  lines.push(
+    `Money can be taken out of a Lifetime ISA without a charge from age ${freeAccessAge}. This estimate assumes nothing is taken out before then, and that today's rules stay as they are, with the ${limit} limit rising with prices.`,
+  );
+  return lines;
+}
+
+function finalSalaryLines(
+  plan: RetirementPlanResult,
+  growthCase: RetirementGrowthCase,
+  per: PeriodFigures,
+): Array<string> {
+  return plan.finalSalaryPensions.map((pension, index, all) => {
+    if (!pension.insidePlan) {
+      return `A pension paid from age ${pension.fromAge} is not counted, because this plan ends at age ${plan.planToAge}.${pension.paidFromSalary ? " Payments into it from your salary are not counted either." : ""}`;
+    }
+    const age = pension.countedFromAge;
+    const parts = [
+      `A pension of ${per.whole(pension.yearlyAmount)} ${per.each} before tax is counted from age ${age}${pension.fromAge < plan.retirementAge ? ", when this estimate starts" : ""}.`,
+    ];
+    if (!pension.risesWithPrices) {
+      if (Math.round(pension.firstYearGbp) < Math.round(pension.yearlyAmount)) {
+        parts.push(
+          `By then it is worth ${per.whole(pension.firstYearGbp)} ${per.each} in today's money.`,
+        );
+      }
+      parts.push("Once paid, it stays the same amount each year, so it buys less as prices rise.");
+    }
+    const year = plan.yearlySchedule.find((r) => r.age === age);
+    const saidLater = all.slice(index + 1).some((p) => p.insidePlan && p.countedFromAge === age);
+    if (age > plan.retirementAge && year && !saidLater) {
+      const income = (year.yearlyIncomeAfterTax ?? year.grossYearlyIncome)[growthCase];
+      parts.push(
+        `Whole estimate ${fromOrAt(plan)} age ${age}: ${per.estimate(income)} ${per.each} ${year.yearlyIncomeAfterTax ? "after income tax" : "before tax"}.`,
+      );
+    }
+    return parts.join(" ");
+  });
+}
+
+function finalSalaryNotes(plan: RetirementPlanResult): Array<string> {
+  const pensions = plan.finalSalaryPensions;
+  if (pensions.length === 0) {
+    return [];
+  }
+  const rises = pensions.some((pension) => pension.risesWithPrices)
+    ? " Once paid, one that goes up with prices is counted as going up by the full rise each year. Some schemes limit how much it goes up."
+    : "";
+  const lines = [
+    "All of a final salary or career average pension is counted as taxable income. A lump sum from the scheme is not counted, and neither is the part of the lump sum allowance it would use.",
+    `Until it is paid, the amount is counted as keeping up with prices.${rises}`,
+  ];
+  if (pensions.some((pension) => pension.paidFromSalary)) {
+    lines.push(
+      "Payments from your salary go into this pension, so they are not counted as savings of their own. Monthly amounts saved on a pension account are still counted.",
+      "The annual allowance for this kind of pension is tested on how much the pension grows in a year, not on what is paid in. This estimate does not work that out, so payments from your salary are left out of the amount paid into pensions.",
+    );
+  }
+  return lines;
+}
+
+const FINAL_SALARY_ACCOUNT_NOTE =
+  "If you also added a final salary or career average pension as an account, untick that account so it is not counted twice.";
+
+const LIFETIME_ISA_ACCOUNT_NOTE =
+  "A Lifetime ISA can also be used for a first home. You choose here whether it counts.";
 
 // ---------------------------------------------------------------------------------------------
 // The saved figures: header line, hero, refusal, strip, counted line, accounts, budget lines
@@ -548,6 +690,14 @@ export interface RetirementPage {
   periodNote: string | null;
   /** When pensions join, if after the retirement age, and the estimate from then; else null. */
   pensionAccessLine: string | null;
+  /** When a Lifetime ISA joins, if after the retirement age, and its income then; else null. */
+  lifetimeIsaLine: string | null;
+  /** Under the accounts that count, when one is a Lifetime ISA; else null. */
+  lifetimeIsaAccountNote: string | null;
+  /** One line for each final salary pension; empty with none or while the area is off. */
+  finalSalaryLines: Array<string>;
+  /** Under the accounts that count, when a final salary pension is saved; else null. */
+  finalSalaryAccountNote: string | null;
   /** One line for each spending change inside the plan, then what they do to the estimate. */
   spendingLines: Array<string>;
   /** The refusal notice and the before-tax line, or null when income tax is worked out. */
@@ -556,6 +706,8 @@ export interface RetirementPage {
   /** "October 2026: £149,000", from the latest check-in, or null without one. */
   countedLine: string | null;
   workplace: WorkplacePensionInput | null;
+  /** The salary payments go into a final salary pension, so `workplace` is null. */
+  salaryPaysFinalSalary: boolean;
   savedEmployeePercent: number;
   currentAge: number;
   savedRetirementAge: number;
@@ -594,15 +746,31 @@ const stripCards = (
   const taxWord = bySource ? "after income tax" : "before tax";
   const housing = plan.housing;
   const sp = plan.statePension;
-  const spAge = bySource?.age ?? sp?.statePensionAge ?? plan.retirementAge;
+  const spAge = Math.max(sp?.statePensionAge ?? plan.retirementAge, plan.retirementAge);
   const growth = growthWords(caseLabels);
   const follows = plan.incomeFollowsSpending;
+  const joiningIsa = lifetimeIsaJoiningLater(plan);
+  const potsDiffer = follows || joiningIsa?.insidePlan === true;
   // The year the pot figures are for when they differ by year: the taxed year while the plan lasts,
   // else the first with pensions (the first of all when the plan ends before they join).
   const taxedYear = bySource && bySource.age < plan.planToAge ? bySource : null;
   const potsAge =
     taxedYear?.age ??
     (plan.pensionAccess.insidePlan ? plan.pensionAccess.startAge : plan.retirementAge);
+  const savingsAge = joiningIsa?.insidePlan ? Math.max(potsAge, joiningIsa.startAge) : potsAge;
+  const savingsYear = potsDiffer
+    ? plan.yearlySchedule.find((year) => year.age === savingsAge)
+    : undefined;
+  const counted = plan.finalSalaryPensions.filter((pension) => pension.insidePlan);
+  const pensionsAge = Math.max(
+    plan.pensionAccess.insidePlan ? plan.pensionAccess.startAge : plan.retirementAge,
+    ...counted.map((pension) => pension.countedFromAge),
+  );
+  const pensionsYear = plan.yearlySchedule.find((year) => year.age === pensionsAge);
+  const pensionsBeforeTax =
+    counted.length > 0 && pensionsYear
+      ? pensionsYear.pensionWithdrawalYearly.middle + pensionsYear.finalSalaryYearlyGbp
+      : plan.annualPensionWithdrawalGbp.middle;
   return [
     {
       key: "sp",
@@ -617,23 +785,23 @@ const stripCards = (
     {
       key: "pensions",
       label: "From pensions",
-      value: per.estimateOrNil(
-        bySource ? bySource.pensionsGbp.middle : plan.annualPensionWithdrawalGbp.middle,
-      ),
+      value: per.estimateOrNil(bySource ? bySource.pensionsGbp.middle : pensionsBeforeTax),
       subtext: bySource
         ? `${per.eachStart} ${fromOrAt(plan)} age ${bySource.age} after income tax, ${growth}`
-        : follows || pensionsJoinInsidePlan(plan)
-          ? `${per.eachStart} ${fromOrAt(plan)} age ${plan.pensionAccess.startAge} before tax, ${growth}`
+        : follows || counted.length > 0 || pensionsJoinInsidePlan(plan)
+          ? `${per.eachStart} ${fromOrAt(plan)} age ${counted.length > 0 ? pensionsAge : plan.pensionAccess.startAge} before tax, ${growth}`
           : `${per.eachStart} before tax, ${growth}`,
     },
     {
       key: "isa-savings",
       label: "From ISAs and savings",
       value: per.estimateOrNil(
-        follows && taxedYear ? taxedYear.otherPotsGbp.middle : plan.annualOtherPotIncomeGbp.middle,
+        savingsYear
+          ? savingsYear.potDrawdownYearly.middle - savingsYear.pensionWithdrawalYearly.middle
+          : plan.annualOtherPotIncomeGbp.middle,
       ),
-      subtext: follows
-        ? `${per.eachStart} at age ${potsAge}, ${growth}`
+      subtext: potsDiffer
+        ? `${per.eachStart} ${follows ? "at" : "from"} age ${savingsAge}, ${growth}`
         : `${per.eachStart}, ${growth}`,
     },
     {
@@ -700,7 +868,7 @@ const heroOf = (
       : `Estimated ${per.adjective} income in retirement`,
     value: plan ? per.estimateOrNil(retirementHeadlineIncome(plan).middle) : null,
     subline: heroSubline(plan, isTypedTarget, per),
-    explain: `Built from the accounts that count towards retirement, your State Pension details, ${refusal ? "before tax" : "after income tax"} and before housing costs, in today's prices, ${growthWords(caseLabels)}.`,
+    explain: `Built from the accounts that count towards retirement, ${plan?.finalSalaryPensions.some((pension) => pension.insidePlan) ? "your final salary or career average pensions, " : ""}your State Pension details, ${refusal ? "before tax" : "after income tax"} and before housing costs, in today's prices, ${growthWords(caseLabels)}.`,
     emptyPrompt,
     emptyAction,
   };
@@ -732,7 +900,7 @@ function spendingLines(
     }
     const income = (year.yearlyIncomeAfterTax ?? year.grossYearlyIncome)[growthCase];
     return [
-      `At age ${fromAge}: estimate ${per.estimateOrNil(income)} ${per.each}. Your target from age ${fromAge}: ${per.whole(yearlyAmount)} ${per.each}. Difference at age ${fromAge}: ${per.estimate(income - yearlyAmount)} ${per.each}.`,
+      `At age ${fromAge}: estimate ${per.estimateOrNil(income)} ${per.each}. Your target from age ${fromAge}: ${per.whole(yearlyAmount)} ${per.each}. Difference at age ${fromAge}: ${per.difference(income, yearlyAmount)}.`,
     ];
   });
   // Of the changes at or before the retirement age only the latest counts.
@@ -746,13 +914,15 @@ function spendingLines(
     );
   }
   if (plan.incomeFollowsSpending && plan.projectedPotAtRetirementGbp.higher > 0) {
-    lines.push(SPENDING_CHANGES_NOTE);
+    lines.push(spendingChangesNote(plan));
   }
   return lines;
 }
 
-const SPENDING_CHANGES_NOTE =
-  "Your spending changes with age. This estimate takes money from your savings and pensions in line with it, over the years each one is used. The State Pension does not change with your spending.";
+const spendingChangesNote = (plan: RetirementPlanResult) =>
+  plan.finalSalaryPensions.some((pension) => pension.insidePlan)
+    ? "Your spending changes with age. This estimate takes money from your savings and pension accounts in line with it, over the years each one is used. The State Pension and your final salary or career average pensions do not change with your spending."
+    : "Your spending changes with age. This estimate takes money from your savings and pensions in line with it, over the years each one is used. The State Pension does not change with your spending.";
 
 /**
  * Whether the target in use is a figure the person typed. A change in spending from the retirement
@@ -796,7 +966,7 @@ export function selectRetirementPage({
     -1,
   );
 
-  const workplace = planArgs.workplacePension ?? null;
+  const workplace = workplacePensionForPots(planArgs);
   const savedEmployeePercent = workplace?.employeePercent ?? 0;
   const currentAge = saved.built.currentAge ?? 0;
   const savedRetirementAge = plan?.retirementAge ?? currentAge;
@@ -813,6 +983,17 @@ export function selectRetirementPage({
     hero: heroOf(saved, caseLabels, targetIsTyped(plan, planArgs), per),
     periodNote: plan && period === "month" ? MONTH_NOTE : null,
     pensionAccessLine: plan ? pensionAccessLine(plan, per) : null,
+    lifetimeIsaLine: plan ? lifetimeIsaLine(plan, per) : null,
+    lifetimeIsaAccountNote: saved.built.accounts.some(
+      (a) => isLifetimeIsa(a) && isPlanListedAccount(a),
+    )
+      ? LIFETIME_ISA_ACCOUNT_NOTE
+      : null,
+    finalSalaryLines: plan ? finalSalaryLines(plan, "middle", per) : [],
+    finalSalaryAccountNote:
+      countedFinalSalaryPensions(planArgs).length > 0 && saved.built.countableAccounts.length > 0
+        ? FINAL_SALARY_ACCOUNT_NOTE
+        : null,
     spendingLines: plan ? spendingLines(plan, planArgs, "middle", per) : [],
     refusalLine: refusal ? `${refusal.notice} ${BEFORE_TAX_LINE}` : null,
     strip: plan ? stripCards(plan, caseLabels, Boolean(savedPlan?.statePensionAge), per) : null,
@@ -820,6 +1001,7 @@ export function selectRetirementPage({
       ? `${formatMonthKey(latestCounted.month)}: ${retirementWholePounds(latestCounted.totalCountedGbp)}${latestCounted.hasCarriedForward ? " (includes balances carried forward)" : ""}`
       : null,
     workplace,
+    salaryPaysFinalSalary: countedFinalSalaryPensions(planArgs).some((p) => p.paidFromSalary),
     savedEmployeePercent,
     currentAge,
     savedRetirementAge,
@@ -900,6 +1082,10 @@ export interface RetirementDrawer {
   incomeTaxNotes: Array<string>;
   /** The usual minimum age for taking a pension, and the age this estimate uses. */
   pensionAccessNotes: Array<string>;
+  /** What is counted as paid into a Lifetime ISA, and the rules used; empty without one. */
+  lifetimeIsaNotes: Array<string>;
+  /** How final salary pensions are counted, and what is left out; empty without one. */
+  finalSalaryNotes: Array<string>;
   statePensionLine: string;
   /** The workplace pension sentence, with the National Insurance one when it applies. */
   workplaceLine: string | null;
@@ -966,6 +1152,8 @@ export interface RetirementScenario {
   pensionRow: RetirementScenarioRow | undefined;
   /** As the page's `spendingLines`, for the what-if's plan and growth case. */
   spendingLines: Array<string>;
+  /** As the page's `finalSalaryLines`, for the what-if's plan and growth case. */
+  finalSalaryLines: Array<string>;
   /** The chart is drawn from three years to retirement: fewer points make no useful chart. */
   showChart: boolean;
   drawer: RetirementDrawer | null;
@@ -1059,6 +1247,8 @@ const drawerOf = (
       plan.incomeFollowsSpending,
     ),
     pensionAccessNotes: pensionAccessNotes(plan.pensionAccess.minimumAge, birthYear),
+    lifetimeIsaNotes: lifetimeIsaNotes(plan),
+    finalSalaryNotes: finalSalaryNotes(plan),
     statePensionLine: sp
       ? `State Pension: ${retirementWholePounds(sp.annualAmountGbp)} a year from age ${sp.statePensionAge}, at ${sp.taxYear} rates.`
       : "State Pension is not included yet. Add your State Pension age and a forecast or qualifying years to include it.",
@@ -1070,8 +1260,8 @@ const drawerOf = (
         ? "Add your rates on the Pension page"
         : "Change them on the Pension page"
       : null,
-    // With a gap before pensions join, the heading says which year the income is for.
-    caseIncomeHeading: `${plan.tax.refusal ? "Yearly income before tax" : "Yearly income after tax"}${plan.incomeFollowsSpending || pensionsJoinLater(plan) ? ` ${fromOrAt(plan)} age ${plan.retirementAge}` : ""}`,
+    // When something joins after the retirement age, the heading says which year the income is for.
+    caseIncomeHeading: `${plan.tax.refusal ? "Yearly income before tax" : "Yearly income after tax"}${incomeVariesByYear(plan) || pensionsJoinLater(plan) || lifetimeIsaJoiningLater(plan) || plan.finalSalaryPensions.some((pension) => pension.insidePlan && pension.countedFromAge > plan.retirementAge) ? ` ${fromOrAt(plan)} age ${plan.retirementAge}` : ""}`,
     caseRows: RETIREMENT_GROWTH_CASES.map((c) => ({
       growthCase: c,
       label: page.caseLabels[c],
@@ -1123,8 +1313,6 @@ const noteOf = (
   // After income tax, or before tax when income tax is refused (the notice says so).
   const taxed = result?.tax.refusal === null;
   const income = result ? retirementHeadlineIncome(result)[growthCase] : null;
-  const difference =
-    (taxed ? result?.differenceYearlyAfterTax : result?.differenceYearly)?.[growthCase] ?? null;
   const tax = result?.estimatedIncomeTaxYearlyGbp?.[growthCase] ?? null;
   const lumpSum = result?.tax.taxFreeLumpSumGbp?.[growthCase] ?? null;
   // Against the saved plan in the same growth case, so only the moved inputs count; hidden while
@@ -1154,8 +1342,8 @@ const noteOf = (
   const paidInYearly = result?.pensionPaidInYearlyGbp ?? 0;
   const aboveAllowance = result !== null && paidInYearly > annualAllowance;
   const parts = [
-    difference !== null && result?.targetYearlyIncome != null
-      ? `Your target: ${per.targetAmount(result.targetYearlyIncome)}. Difference: ${per.estimate(difference)} ${per.each}.`
+    income !== null && result?.targetYearlyIncome != null
+      ? `Your target: ${per.targetAmount(result.targetYearlyIncome)}. Difference: ${per.difference(income, result.targetYearlyIncome)}.`
       : "Add your own yearly target in your plan details to compare.",
   ];
   const accessSentence = result ? pensionAccessSentence(result) : null;
@@ -1165,19 +1353,30 @@ const noteOf = (
       : result?.differenceFromPensionAccessAgeYearly
     )?.[growthCase] ?? null;
   if (result && accessSentence !== null) {
-    if (laterDifference !== null) {
+    const laterIncome = incomeWithPensions(result)?.[growthCase] ?? null;
+    if (laterDifference !== null && laterIncome !== null) {
+      const laterTarget = Math.round((laterIncome - laterDifference) * 100) / 100;
       parts.push(
-        ` Difference ${fromOrAt(result)} age ${result.pensionAccess.startAge}: ${per.estimate(laterDifference)} ${per.each}.`,
+        ` Difference ${fromOrAt(result)} age ${result.pensionAccess.startAge}: ${per.difference(laterIncome, laterTarget)}.`,
       );
     }
     // The row above the note holds the figure from that age, so the note only says why.
-    parts.push(joins ? ` Pensions are counted from age ${startAge}.` : ` ${accessSentence}`);
+    const kind = result.finalSalaryPensions.length > 0 ? "Pension accounts" : "Pensions";
+    parts.push(joins ? ` ${kind} are counted from age ${startAge}.` : ` ${accessSentence}`);
+  }
+  const isa = result ? lifetimeIsaJoiningLater(result) : null;
+  if (isa !== null) {
+    parts.push(
+      isa.insidePlan
+        ? ` Lifetime ISA counted from age ${isa.startAge}: estimate ${per.estimateOrNil(isa.yearlyIncomeGbp)} ${per.each}${incomeVariesByYear(result) ? ` at age ${isa.startAge}` : ""}.`
+        : ` This plan ends by age ${isa.startAge}, so no Lifetime ISA income is included.`,
+    );
   }
   if (tax !== null && result !== null) {
     const firstTax = `${per.estimateOrNil(tax)} ${per.each}`;
     parts.push(
       laterTax === null
-        ? ` Estimated income tax: ${firstTax}${result.incomeFollowsSpending ? ` at age ${result.retirementAge}` : ""}.`
+        ? ` Estimated income tax: ${firstTax}${incomeVariesByYear(result) ? ` at age ${result.retirementAge}` : ""}.`
         : ` Estimated income tax: ${firstTax} at age ${result.retirementAge} and ${per.estimateOrNil(laterTax)} ${per.each} at age ${startAge}.`,
     );
   }
@@ -1215,7 +1414,7 @@ const lowerPayOf = (
     Math.max(workplace.employerPercent, page.savedEmployeePercent, values.employeePercent) > 0;
   const view = {
     offered: hasRates && retirementAge > currentAge,
-    needsWorkplace: !hasRates,
+    needsWorkplace: !hasRates && !page.salaryPaysFinalSalary,
     errors: {},
     notes: [],
     applied: null,
@@ -1362,18 +1561,19 @@ export function selectRetirementScenario({
     row:
       fromSpa && spaForRow !== null
         ? {
-            label: `${result?.incomeFollowsSpending ? "At" : "From"} State Pension age (${spaForRow})`,
+            label: `${incomeVariesByYear(result) ? "At" : "From"} State Pension age (${spaForRow})`,
             value: `${per.estimate(fromSpa[values.growthCase])} ${per.each}`,
           }
         : undefined,
     pensionRow:
       result && withPensions
         ? {
-            label: `${result.incomeFollowsSpending ? "At" : "From"} age ${result.pensionAccess.startAge}, with pensions`,
+            label: `${incomeVariesByYear(result) ? "At" : "From"} age ${result.pensionAccess.startAge}, with ${result.finalSalaryPensions.length > 0 ? "pension accounts" : "pensions"}`,
             value: `${per.estimate(withPensions[values.growthCase])} ${per.each}`,
           }
         : undefined,
     spendingLines: result ? spendingLines(result, planArgs, values.growthCase, per) : [],
+    finalSalaryLines: result ? finalSalaryLines(result, values.growthCase, per) : [],
     showChart: result !== null && result.accumulation.length >= 3,
     drawer: result
       ? drawerOf(
@@ -1618,6 +1818,50 @@ export const withSpendingStepAdded = (
         { key: Math.max(-1, ...steps.map((s) => s.key)) + 1, fromAge: "", yearlyAmount: "" },
       ];
 
+/** The most final salary pensions a plan holds, and the ages one can be paid from. */
+export const RETIREMENT_FINAL_SALARY_MAX = 3;
+const FINAL_SALARY_AGES = { min: 50, max: 75 } as const;
+
+/** One final salary pension as typed; `key` tells the rows apart while they are edited. */
+export interface RetirementFinalSalaryForm {
+  key: number;
+  yearlyAmount: string;
+  fromAge: string;
+  /** What it does once it is paid; null until the person chooses, as schemes differ. */
+  risesWithPrices: boolean | null;
+  paidFromSalary: boolean;
+}
+
+/** The rows with an empty one added, up to the most a plan holds. */
+export const withFinalSalaryAdded = (
+  pensions: ReadonlyArray<RetirementFinalSalaryForm>,
+): Array<RetirementFinalSalaryForm> =>
+  pensions.length >= RETIREMENT_FINAL_SALARY_MAX
+    ? [...pensions]
+    : [
+        ...pensions,
+        {
+          key: Math.max(-1, ...pensions.map((p) => p.key)) + 1,
+          yearlyAmount: "",
+          fromAge: "",
+          risesWithPrices: null,
+          paidFromSalary: false,
+        },
+      ];
+
+/** The rows with one changed. Salary pays into one pension, so ticking one unticks the others. */
+export const withFinalSalaryChanged = (
+  pensions: ReadonlyArray<RetirementFinalSalaryForm>,
+  key: number,
+  change: Partial<RetirementFinalSalaryForm>,
+): Array<RetirementFinalSalaryForm> =>
+  pensions.map((pension) => {
+    if (pension.key === key) {
+      return { ...pension, ...change };
+    }
+    return change.paidFromSalary === true ? { ...pension, paidFromSalary: false } : pension;
+  });
+
 /** The form's fields as typed text, with the target and the accounts left out. */
 export interface RetirementPlanForm {
   retirementAge: string;
@@ -1636,6 +1880,7 @@ export interface RetirementPlanForm {
   inflation: string;
   excludedAccountIds: Array<string>;
   spendingSteps: Array<RetirementSpendingStepForm>;
+  finalSalaryPensions: Array<RetirementFinalSalaryForm>;
 }
 
 /** The form as the saved plan fills it: rates times 100, a budget line with no status continues. */
@@ -1668,6 +1913,13 @@ export function retirementPlanFormSeed(
       fromAge: String(step.fromAge),
       yearlyAmount: String(step.yearlyAmount),
     })),
+    finalSalaryPensions: (savedPlan?.finalSalaryPensions ?? []).map((pension, key) => ({
+      key,
+      yearlyAmount: String(pension.yearlyAmount),
+      fromAge: String(pension.fromAge),
+      risesWithPrices: pension.risesWithPrices,
+      paidFromSalary: pension.paidFromSalary,
+    })),
   };
 }
 
@@ -1683,6 +1935,8 @@ export interface RetirementPlanSaveBody {
   excludedAccountIds: Array<string>;
   /** Sent only where the area is on; left out, the server keeps what is saved. */
   spendingSteps?: Array<RetirementSpendingStep>;
+  /** As above. */
+  finalSalaryPensions?: Array<RetirementFinalSalaryPension>;
   target:
     | { kind: "typed"; yearlyAmount: number }
     | {
@@ -1692,9 +1946,36 @@ export interface RetirementPlanSaveBody {
     | null;
 }
 
+/** The row and field a check failed on, with the words for beside that field. */
+export interface RetirementFormRowError {
+  list: "spendingSteps" | "finalSalaryPensions";
+  key: number;
+  field: "fromAge" | "yearlyAmount" | "risesWithPrices";
+  error: string;
+}
+
+/** A failed check, in words that stand alone; `row` where one row of the form is at fault. */
+interface RetirementFormFailure {
+  ok: false;
+  error: string;
+  row?: RetirementFormRowError;
+}
+
 export type RetirementPlanSaveResult =
   | { ok: true; body: RetirementPlanSaveBody }
-  | { ok: false; error: string };
+  | RetirementFormFailure;
+
+const rowFailure = (name: string, row: RetirementFormRowError): RetirementFormFailure => ({
+  ok: false,
+  error: `${name}: ${row.error.charAt(0).toLowerCase()}${row.error.slice(1)}`,
+  row,
+});
+
+/** Each final salary pension's name, by its place in the form. */
+export const retirementFinalSalaryName = (index: number): string => `Pension ${index + 1}`;
+
+/** Each spending change's name, by its place in the form. */
+export const retirementSpendingStepName = (index: number): string => `Change ${index + 1}`;
 
 /**
  * The typed spending changes, or what is wrong with them: an empty row is left out, each age is
@@ -1704,9 +1985,16 @@ function spendingStepsOf(
   form: RetirementPlanForm,
   retirementAge: number | null,
   planToAge: number | null,
-): { ok: true; steps: Array<RetirementSpendingStep> } | { ok: false; error: string } {
+): { ok: true; steps: Array<RetirementSpendingStep> } | RetirementFormFailure {
   const steps: Array<RetirementSpendingStep> = [];
-  for (const row of form.spendingSteps) {
+  for (const [index, row] of form.spendingSteps.entries()) {
+    const failed = (field: RetirementFormRowError["field"], error: string) =>
+      rowFailure(retirementSpendingStepName(index), {
+        list: "spendingSteps",
+        key: row.key,
+        field,
+        error,
+      });
     const fromAge = parseRetirementWhole(row.fromAge);
     // To the penny, as the API takes it.
     const typed = parseRetirementAmount(row.yearlyAmount);
@@ -1714,11 +2002,11 @@ function spendingStepsOf(
     if (fromAge === null && yearlyAmount === null) {
       continue;
     }
-    if (fromAge === null || yearlyAmount === null || !(fromAge > 0 && yearlyAmount > 0)) {
-      return {
-        ok: false,
-        error: `Enter an age and an amount above ${rulePounds(0)} for each change in spending.`,
-      };
+    if (fromAge === null || !(fromAge > 0)) {
+      return failed("fromAge", "Enter the age this change starts from, as a whole number.");
+    }
+    if (yearlyAmount === null || !(yearlyAmount > 0)) {
+      return failed("yearlyAmount", `Enter a yearly amount above ${rulePounds(0)}.`);
     }
     if (
       fromAge < SPENDING_STEP_AGES.min ||
@@ -1726,13 +2014,13 @@ function spendingStepsOf(
       (retirementAge !== null && fromAge <= retirementAge) ||
       (planToAge !== null && fromAge >= planToAge)
     ) {
-      return {
-        ok: false,
-        error: "Enter an age after your retirement age and before the age your plan ends.",
-      };
+      return failed(
+        "fromAge",
+        "Enter an age after your retirement age and before the age your plan ends.",
+      );
     }
     if (fromAge <= (steps.at(-1)?.fromAge ?? 0)) {
-      return { ok: false, error: "Enter each change at a later age than the one before." };
+      return failed("fromAge", "Enter a later age than the change before it.");
     }
     steps.push({ fromAge, yearlyAmount });
   }
@@ -1745,6 +2033,46 @@ function spendingStepsOf(
     : { ok: true, steps };
 }
 
+function finalSalaryPensionsOf(
+  form: RetirementPlanForm,
+): { ok: true; pensions: Array<RetirementFinalSalaryPension> } | RetirementFormFailure {
+  const pensions: Array<RetirementFinalSalaryPension> = [];
+  for (const [index, row] of form.finalSalaryPensions.entries()) {
+    const failed = (field: RetirementFormRowError["field"], error: string) =>
+      rowFailure(retirementFinalSalaryName(index), {
+        list: "finalSalaryPensions",
+        key: row.key,
+        field,
+        error,
+      });
+    const fromAge = parseRetirementWhole(row.fromAge);
+    // To the penny, as the API takes it.
+    const typed = parseRetirementAmount(row.yearlyAmount);
+    const yearlyAmount = typed === null ? null : Math.round(typed * 100) / 100;
+    const { risesWithPrices, paidFromSalary } = row;
+    if (fromAge === null && yearlyAmount === null && risesWithPrices === null && !paidFromSalary) {
+      continue;
+    }
+    if (yearlyAmount === null || !(yearlyAmount > 0)) {
+      return failed("yearlyAmount", `Enter a yearly amount above ${rulePounds(0)}.`);
+    }
+    if (
+      fromAge === null ||
+      !(fromAge >= FINAL_SALARY_AGES.min && fromAge <= FINAL_SALARY_AGES.max)
+    ) {
+      return failed(
+        "fromAge",
+        `Enter the age it is paid from, from ${FINAL_SALARY_AGES.min} to ${FINAL_SALARY_AGES.max}.`,
+      );
+    }
+    if (risesWithPrices === null) {
+      return failed("risesWithPrices", "Choose whether it goes up with prices once it is paid.");
+    }
+    pensions.push({ fromAge, yearlyAmount, risesWithPrices, paidFromSalary });
+  }
+  return { ok: true, pensions };
+}
+
 /**
  * The form's checks, in order, then the body: rates divided by 100, the typed target (none
  * when empty) or every listed budget line with its setting. Never names the housing override,
@@ -1755,6 +2083,7 @@ export function retirementPlanSaveBody(
   budgetLines: ReadonlyArray<Pick<RetirementBudgetLine, "id">>,
   /** "Spending that changes with age" (`retirementSpendingByAge`, a dark area). */
   offersSpendingSteps = false,
+  offersFinalSalary = false,
 ): RetirementPlanSaveResult {
   const retirementAge = parseRetirementWhole(form.retirementAge);
   const planToAge = parseRetirementWhole(form.planToAge);
@@ -1787,6 +2116,10 @@ export function retirementPlanSaveBody(
   if (spending?.ok === false) {
     return spending;
   }
+  const finalSalary = offersFinalSalary ? finalSalaryPensionsOf(form) : null;
+  if (finalSalary?.ok === false) {
+    return finalSalary;
+  }
   return {
     ok: true,
     body: {
@@ -1800,7 +2133,7 @@ export function retirementPlanSaveBody(
         middle: (rates[1] ?? 0) / 100,
         higher: (rates[2] ?? 0) / 100,
       },
-      inflationRate: inflation / 100,
+      inflationRate: Math.round(inflation * 100) / 10_000 || 0,
       excludedAccountIds: [...form.excludedAccountIds],
       target:
         form.targetMode === "typed"
@@ -1816,6 +2149,7 @@ export function retirementPlanSaveBody(
             },
       // Left out while the area is off: the save body never names it, so the server keeps it.
       spendingSteps: spending?.steps,
+      finalSalaryPensions: finalSalary?.pensions,
     },
   };
 }

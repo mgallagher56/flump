@@ -307,6 +307,7 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
     profile: Record<string, unknown>,
     row: Record<string, unknown> | null,
     features?: FeatureStatesService,
+    accounts: Array<object> = [],
   ) {
     const writes = {
       save: vi.fn(),
@@ -320,7 +321,7 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
       { find: vi.fn(async () => []) } as never,
       {} as never,
       {
-        getAccounts: async () => [],
+        getAccounts: async () => accounts,
         getAccountDetails: async () => [],
       } as never,
       { getProfile: async () => profile } as never,
@@ -357,6 +358,7 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
       realRentGrowthRate: 0.01,
       excludedAccountIds: ["acc-2"],
       spendingSteps: [],
+      finalSalaryPensions: [],
     });
     // No row id, user id or timestamps go to the tools.
     expect(JSON.stringify(data.retirementPlan)).not.toContain("u1");
@@ -371,6 +373,34 @@ describe("AgentDataService.getUserFinancialData retirement plan and birth year (
     expect(await stepsWith(new FakeFeatureStates(new Set(["retirementSpendingByAge"])))).toEqual(
       [],
     );
+  });
+
+  it("carries the final salary pensions only while their area is on", async () => {
+    const finalSalaryPensions = [
+      { fromAge: 65, yearlyAmount: 10_000, risesWithPrices: true, paidFromSalary: true },
+    ];
+    const row = { ...savedRow, finalSalaryPensions };
+    const pensionsWith = async (features: FeatureStatesService) =>
+      (await serviceWith({}, row, features).service.getUserFinancialData("u1")).retirementPlan
+        ?.finalSalaryPensions;
+    expect(await pensionsWith(ALL_AREAS_ON)).toEqual(finalSalaryPensions);
+    expect(await pensionsWith(new FakeFeatureStates(new Set(["retirementFinalSalary"])))).toEqual(
+      [],
+    );
+  });
+
+  it("counts the Lifetime ISA bonus only for someone with one while its area is on", async () => {
+    const accounts = [{ id: "acc-1", type: "Saving", accountSubtype: "lifetime_isa", balance: 1 }];
+    const off = new FakeFeatureStates(new Set(["retirementLifetimeIsa"]));
+    const cases = [
+      { features: ALL_AREAS_ON, rows: accounts, counted: true },
+      { features: ALL_AREAS_ON, rows: [], counted: false },
+      { features: off, rows: accounts, counted: false },
+    ];
+    for (const { features, rows, counted } of cases) {
+      const { service } = serviceWith({}, savedRow, features, rows);
+      expect((await service.getUserFinancialData("u1")).countLifetimeIsaBonus).toBe(counted);
+    }
   });
 
   it("leaves the plan null and writes nothing when none is saved", async () => {

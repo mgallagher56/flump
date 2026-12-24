@@ -1,3 +1,4 @@
+import type { FeatureKey } from "@flump/api-contract";
 import { computeRetirementPlan, retirementArgsFromRows } from "@flump/finance-engine/retirement";
 import type {
   RetirementComputed,
@@ -28,8 +29,7 @@ const PROFILE_COLUMNS = {
 /**
  * A saved plan row as the engine's builder reads it. The engine fills the same defaults the
  * retirement module's `savedPlanInputFromRow` does (2%, 5%, 8% growth and 2% inflation when not
- * set); household-retirement-rows.spec.ts checks the two give the same figures. Spending changes
- * (`spendingSteps`) are left out: the household's figures are for one target at every age.
+ * set); household-retirement-rows.spec.ts checks the two give the same figures.
  */
 const savedPlan = (row: RetirementPlan): RetirementSavedPlanInput => ({
   retirementAge: row.retirementAge,
@@ -44,6 +44,8 @@ const savedPlan = (row: RetirementPlan): RetirementSavedPlanInput => ({
   cashSavingsNominalRate: row.cashSavingsNominalRate,
   realRentGrowthRate: row.realRentGrowthRate,
   excludedAccountIds: row.excludedAccountIds,
+  spendingSteps: row.spendingSteps,
+  finalSalaryPensions: row.finalSalaryPensions,
 });
 
 /**
@@ -74,13 +76,15 @@ export async function loadRetirementRows(
   };
 }
 
-/** The member's own estimate from their saved rows, as their own Retirement page works it out. */
-export async function computeMemberRetirement(
-  manager: EntityManager,
-  userId: string,
+export function computeMemberRetirement(
+  rows: RetirementPageRows,
+  features: ReadonlyArray<FeatureKey>,
   now: Date,
-): Promise<RetirementComputed> {
-  return computeRetirementPlan(
-    retirementArgsFromRows(await loadRetirementRows(manager, userId), now),
-  );
+): RetirementComputed {
+  return computeRetirementPlan({
+    ...retirementArgsFromRows(rows, now),
+    countSpendingSteps: features.includes("retirementSpendingByAge"),
+    countLifetimeIsaBonus: features.includes("retirementLifetimeIsa"),
+    countFinalSalary: features.includes("retirementFinalSalary"),
+  });
 }

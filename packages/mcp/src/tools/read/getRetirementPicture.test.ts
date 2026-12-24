@@ -154,6 +154,84 @@ describe("get_retirement_picture: the saved plan", () => {
     );
   });
 
+  it("counts a Lifetime ISA from 60 and says what it counts", async () => {
+    // Signed case C: £400 a month entered, £4,000 a year counted. Without the bonus
+    // 20,000 + 40,000 = 60,000 over 25 years is £2,400; with it 70,000 is £2,800.
+    const isa = {
+      id: "lisa",
+      name: "Lifetime ISA",
+      type: "Saving",
+      accountSubtype: "lifetime_isa",
+      balance: 20_000,
+      monthlyContribution: 400,
+      interestRate: 2,
+    };
+    const plan = { ...saver.retirementPlan, inflationRate: 0.02 };
+    const base = {
+      ...saver,
+      birthYear: birthYear + 20,
+      accounts: [isa],
+      retirementPlan: { ...plan, retirementAge: 65, planToAge: 90 },
+    };
+    const off = await picture(base);
+    expect(off.result.lifetimeIsa).toEqual({
+      startAge: 65,
+      insidePlan: true,
+      yearlyIncomeGbp: 2400,
+      countedYearlyPaymentGbp: 4000,
+      paymentLimitApplied: true,
+      bonusCounted: false,
+    });
+    const on = await picture({ ...base, countLifetimeIsaBonus: true });
+    expect(on.result.lifetimeIsa?.yearlyIncomeGbp).toBe(2800);
+    const early = await picture({
+      ...base,
+      retirementPlan: { ...plan, retirementAge: 55, planToAge: 58 },
+    });
+    expect(early.assumptions.find((a) => a.field === "lifetimeIsa")?.reason).toContain(
+      "The plan ends by then, so it includes no income from it.",
+    );
+    expect((await picture(saver)).result.lifetimeIsa).toBeNull();
+  });
+
+  it("counts final salary pensions, and leaves salary payments into one out of the pots", async () => {
+    // From the published rates: £10,000 at 65; with £12,000 State Pension at 67, 20% of £9,430 tax.
+    const base = {
+      ...saver,
+      birthYear: birthYear + 5,
+      accounts: [{ id: "cash", name: "Cash", type: "Saving", balance: 0 }],
+      workplacePension: { annualSalary: 48_000, employeePercent: 5, employerPercent: 3 },
+      retirementPlan: {
+        ...saver.retirementPlan,
+        retirementAge: 65,
+        planToAge: 85,
+        statePensionAge: 67,
+        statePensionAnnualForecastGbp: 12_000,
+        inflationRate: 0.02,
+        finalSalaryPensions: [
+          { fromAge: 65, yearlyAmount: 10_000, risesWithPrices: true, paidFromSalary: true },
+        ],
+      },
+    };
+    const e = await picture(base);
+    expect(e.result.estimatedYearlyIncomeGbp?.middle).toBe(10_000);
+    expect(e.result.incomeFromStatePensionAgeAfterTaxGbp?.middle).toBe(20_114);
+    expect(e.result.finalSalaryPensions).toEqual([
+      {
+        fromAge: 65,
+        yearlyAmountGbp: 10_000,
+        risesWithPrices: true,
+        insidePlan: true,
+        countedFromAge: 65,
+        firstYearGbp: 10_000,
+      },
+    ]);
+    const said = e.assumptions.find((a) => a.field === "finalSalaryPensions");
+    expect(said?.value).toBe("£10,000 a year from age 65");
+    expect(said?.reason).toContain("so they build no pot");
+    expect((await picture(saver)).result.finalSalaryPensions).toEqual([]);
+  });
+
   it("holds pension money back until the minimum age and says so", async () => {
     // Age 40 this year, so 57 long after April 2028. Retiring at 50 with a pension and nothing else.
     const young = { ...saver, birthYear: birthYear + 20 };
@@ -168,7 +246,7 @@ describe("get_retirement_picture: the saved plan", () => {
       2,
     );
     const reason = e.assumptions.find((a) => a.field === "pensionAccessAge")?.reason;
-    expect(reason).toContain("holds no pension money until age 57");
+    expect(reason).toContain("holds no money from pension accounts until age 57");
 
     const ended = await picture({
       ...young,
@@ -176,7 +254,7 @@ describe("get_retirement_picture: the saved plan", () => {
     });
     expect(ended.result.incomeFromPensionAccessAgeAfterTaxGbp).toBeNull();
     expect(ended.assumptions.find((a) => a.field === "pensionAccessAge")?.reason).toContain(
-      "ends before age 57, so it includes no pension income",
+      "ends before age 57, so it includes no income from pension accounts",
     );
   });
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   addedByLine,
   HOUSEHOLD_CURRENCY,
+  beforeBothRetiredWords,
   householdConversionLine,
   currentTargetLine,
   HOUSEHOLD_CASES,
@@ -55,10 +56,10 @@ describe("household words", () => {
     );
     expect(HOUSEHOLD_SHARING.label).toBe("Share my retirement estimate");
     expect(HOUSEHOLD_SHARING.hintWeb).toBe(
-      "Shows your retirement age while it is ahead, your estimated yearly income after tax and your State Pension. The other person may be able to work out roughly how old you are from your retirement age. Never your accounts or budget.",
+      "Shows your retirement age while it is ahead, your State Pension and your estimated yearly income after tax, as on your own Retirement page. The income can be shown for two different years. One is the first year of your retirement, or this year if you have already retired. The other is the first year both of you have retired. The second year moves when the other person changes their own retirement age, so they may see other years too. From these, they may be able to work out how old you are. They may also work out roughly what income of yours starts, or how your planned spending changes, between those years. Your accounts and budget are never shown.",
     );
     expect(HOUSEHOLD_SHARING.hint).toBe(
-      "Shows your retirement age while it is ahead, your estimated yearly income after tax and your State Pension. The other person may be able to work out roughly how old you are from your retirement age. Never your accounts or budget. Figures only, never the details you entered. You can stop sharing at any time.",
+      "Shows your retirement age while it is ahead, your State Pension and your estimated yearly income after tax, as on your own Retirement page. The income can be shown for two different years. One is the first year of your retirement, or this year if you have already retired. The other is the first year both of you have retired. The second year moves when the other person changes their own retirement age, so they may see other years too. From these, they may be able to work out how old you are. They may also work out roughly what income of yours starts, or how your planned spending changes, between those years. Your accounts and budget are never shown. Figures only, never the details you entered. You can stop sharing at any time.",
     );
   });
 
@@ -139,6 +140,46 @@ describe("household words", () => {
     expect(memberIncomeBasisLine(other, true)).toBe(
       "Yearly income after tax from their retirement. Includes their State Pension.",
     );
+  });
+
+  it("says whose income the years before both have retired show, to each reader", () => {
+    const block = {
+      yearlyIncomeAfterTaxGbp: { lower: 1, middle: 2, higher: 3 },
+      includesStatePension: false,
+    };
+    const members = [you, { ...other, alreadyRetired: true, retirementAge: null }];
+    expect(beforeBothRetiredWords({ ...block, retiredFirst: "you" }, members, "Sam")).toEqual({
+      description:
+        "Your estimated yearly income after tax in the first year of your retirement, in today's prices.",
+      statePension: "Does not include your State Pension.",
+      pay: "Sam's pay from work is not counted, because pay is not shared here. This is your income only, not your household's.",
+      zero: null,
+      canChange:
+        "This figure is for one year. It can change in later years, for example when a pension, a Lifetime ISA or the State Pension starts, or when planned spending changes. Your own Retirement page shows each year.",
+    });
+    expect(
+      beforeBothRetiredWords(
+        { ...block, retiredFirst: "other", includesStatePension: true },
+        members,
+        "Sam",
+      ),
+    ).toEqual({
+      description: "Sam's estimated yearly income after tax this year, in today's prices.",
+      statePension: "Includes Sam's State Pension.",
+      pay: "Your pay from work is not counted, because pay is not shared here. This is Sam's income only, not your household's.",
+      zero: null,
+      canChange:
+        "This figure is for one year. It can change in later years, for example when a pension, a Lifetime ISA or the State Pension starts, or when planned spending changes.",
+    });
+    const nothing = { ...block, yearlyIncomeAfterTaxGbp: { lower: 0, middle: 0, higher: 0 } };
+    expect(beforeBothRetiredWords({ ...nothing, retiredFirst: "you" }, members, "Sam").zero).toBe(
+      "£0 means no income counted here is paid in that year.",
+    );
+    const noName = beforeBothRetiredWords({ ...block, retiredFirst: "other" }, [you, other], null);
+    expect(noName.description).toBe(
+      "The other person's estimated yearly income after tax in the first year of their retirement, in today's prices.",
+    );
+    expect(noName.statePension).toBe("Does not include the other person's State Pension.");
   });
 
   it("says why an income is not shown", () => {

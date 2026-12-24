@@ -1,7 +1,9 @@
 import { IsoDate } from "@flump/api-contract";
+import type { FeatureKey } from "@flump/api-contract";
 import {
   breathingRoomChoicesFromProfile,
   budgetEntryFromRow,
+  isLifetimeIsa,
   netWorthBasisFromProfile,
   profileFactsFromProfile,
   userProfileToSavedBaseline,
@@ -987,24 +989,29 @@ export class AgentDataService implements McpUserDataProvider {
       retirementPlan: planRow ? await this.planForTools(userId, planRow) : null,
       workplacePension: workplacePensionFromProfile(profile),
       birthYear: birthYearOf(profile.birthYear),
+      countLifetimeIsaBonus:
+        accounts.some(isLifetimeIsa) &&
+        (await this.features.isEnabled("retirementLifetimeIsa", userId)),
       picture: loaded.picture,
     };
   }
 
   /**
-   * The saved plan for the tools. Its spending changes go only while that area is on for the person,
-   * so the tools count them exactly when the Retirement page does.
+   * The saved plan for the tools. Its spending changes and final salary pensions each go only while
+   * their area is on for the person, so the tools count them exactly when the Retirement page does.
    */
   private async planForTools(
     userId: string,
     row: RetirementPlan,
   ): Promise<RetirementSavedPlanInput> {
     const plan = savedPlanInputFromRow(row);
-    if (!plan.spendingSteps?.length) {
-      return plan;
-    }
-    const counted = await this.features.isEnabled("retirementSpendingByAge", userId);
-    return counted ? plan : { ...plan, spendingSteps: [] };
+    const whileOn = async <T>(key: FeatureKey, saved: ReadonlyArray<T> | null | undefined) =>
+      saved?.length && (await this.features.isEnabled(key, userId)) ? saved : [];
+    return {
+      ...plan,
+      spendingSteps: await whileOn("retirementSpendingByAge", plan.spendingSteps),
+      finalSalaryPensions: await whileOn("retirementFinalSalary", plan.finalSalaryPensions),
+    };
   }
 
   async queryTransactions(

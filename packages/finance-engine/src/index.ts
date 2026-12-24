@@ -96,6 +96,7 @@ export * from "./tax-rules.js";
 export * from "./tax-year-verification.js";
 export * from "./types.js";
 export * from "./uk-hicbc.js";
+export * from "./uk-lifetime-isa.js";
 export * from "./uk-parental-leave-rules.js";
 export * from "./uk-pension-access.js";
 export * from "./uk-pension-death-rules.js";

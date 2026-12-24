@@ -160,8 +160,27 @@ export const PLAN_DETAILS = {
   spendingYearly: "Yearly spending after tax",
   addSpendingStep: "Add a change",
   removeSpendingStep: "Remove",
-  /** Each change's own name, read out with its fields and its Remove button. */
-  spendingStepName: (n: number) => `Change ${n}`,
+  finalSalary: "Final salary or career average pensions",
+  finalSalaryHelper:
+    "Pensions that pay a set amount each year under the scheme's rules. They are also called defined benefit pensions. A pension account with a balance is not one of these.",
+  finalSalaryAmount: "Yearly amount before tax",
+  finalSalaryAmountHelper:
+    "Use the yearly pension on your latest statement, in today's money. If you are still building it up, statements often give one amount for leaving now and one for staying to the scheme's pension age. This estimate uses the amount you type and adds nothing for the years between.",
+  finalSalaryFromAge: "Paid from age",
+  finalSalaryFromAgeHelper:
+    "The age the scheme pays that amount from. If it is already being paid, type your age now, or 75 if you are older. The scheme sets the amount for any other age. Flump does not work it out.",
+  finalSalaryOncePaid: "Once it is paid",
+  finalSalaryRises: "It goes up with prices each year",
+  finalSalaryLevel: "It stays the same amount each year",
+  finalSalaryOncePaidHelper: "If only part of it goes up, it can be added as two pensions.",
+  /** Phone, when two saved versions differ: what sets one pension apart from another. */
+  finalSalaryShown: {
+    rises: "goes up with prices",
+    level: "stays the same",
+    fromPay: "paid into from salary",
+  },
+  finalSalaryFromPay: "Pension payments from my salary go into this one",
+  addFinalSalary: "Add a pension",
   statePensionAge: "State Pension age",
   statePensionAgeLink: "Check your State Pension age on GOV.UK",
   statePensionAgeUrl: "https://www.gov.uk/state-pension-age",

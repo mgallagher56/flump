@@ -2,6 +2,7 @@ import type {
   RetirementBudgetLineStatusDto,
   UpsertRetirementPlanRequest,
 } from "@flump/api-contract";
+import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import {
   ASSUMPTIONS,
   COUNTED,
@@ -12,20 +13,29 @@ import {
   ZONE,
 } from "@flump/copy/retirement";
 import {
+  acceptSavedPlan,
+  followSavedPlan,
+  isChangedElsewhere,
   parseRetirementAmount,
   parseRetirementRate,
   parseRetirementWhole,
   PLAN_TO_AGE_LABEL,
   RETIREMENT_GROWTH_CASES,
+  RETIREMENT_FINAL_SALARY_MAX,
   RETIREMENT_SPENDING_STEPS_MAX,
+  retirementFinalSalaryName,
   retirementFormMessage,
-  retirementPlanFormSeed,
+  sendPlanDraft,
+  startPlanDraft,
   retirementPlanSaveBody,
+  retirementSpendingStepName,
   retirementWholePounds,
   selectRetirementPage,
   selectRetirementScenario,
   UNTIL_AGE_PREFIX,
   untilAgeText,
+  withFinalSalaryAdded,
+  withFinalSalaryChanged,
   withSpendingStepAdded,
 } from "@flump/finance-engine/retirement";
 import type {
@@ -33,6 +43,9 @@ import type {
   BuildRetirementPlanInputArgs,
   RetirementCaseRow,
   RetirementPeriod,
+  RetirementFormRowError,
+  RetirementFinalSalaryForm,
+  RetirementPlanForm,
   RetirementSpendingStepForm,
   RetirementStatePensionField,
   RetirementStripCard,
@@ -66,7 +79,6 @@ import {
   Th,
   useRememberedOpen,
   useTableSort,
-  VisuallyHidden,
   WholeNumberInput,
 } from "@repo/ui";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -110,6 +122,7 @@ import {
   groupAction,
   scheduleTable,
   spendingStep,
+  spendingStepName,
   targetChoice,
   yearSchedule,
 } from "./RetirementPlanner.styles";
@@ -335,32 +348,64 @@ const typedFigure = (id: string, value: number | null): number | null => {
     : value;
 };
 
+const ROW_LIST_IDS = {
+  spendingSteps: "retirement-spending-step",
+  finalSalaryPensions: "retirement-final-salary",
+} as const;
+const ROW_FIELD_IDS = {
+  fromAge: "age",
+  yearlyAmount: "amount",
+  risesWithPrices: "once-paid-rises",
+} as const;
+const rowFieldId = (
+  list: RetirementFormRowError["list"],
+  key: number,
+  field: RetirementFormRowError["field"],
+) => `${ROW_LIST_IDS[list]}-${key}-${ROW_FIELD_IDS[field]}`;
+
+const rowErrorOf =
+  (rowError: RetirementFormRowError | null, list: RetirementFormRowError["list"]) =>
+  (key: number, field: RetirementFormRowError["field"]) =>
+    rowError?.list === list && rowError.key === key && rowError.field === field
+      ? rowError.error
+      : undefined;
+
+/**
+ * Moves focus to a control once it is on the page: a new row's first field, or the add button after
+ * a row is taken out, so focus never falls to the page (as the Budget dates dialog does).
+ */
+const useFocusNext = (rows: ReadonlyArray<object>) => {
+  const next = useRef<string | null>(null);
+  useEffect(() => {
+    if (next.current) {
+      document.getElementById(next.current)?.focus();
+      next.current = null;
+    }
+  }, [rows]);
+  return (id: string) => {
+    next.current = id;
+  };
+};
+
 const ADD_SPENDING_STEP_ID = "retirement-add-spending-step";
-const spendingAgeId = (key: number) => `retirement-spending-step-${key}-age`;
 
 /** "Spending that changes with age" in the plan details: up to three ages, each with an amount. */
 const SpendingSteps: FC<{
   steps: ReadonlyArray<RetirementSpendingStepForm>;
   /** The target is built from budget lines, which count housing apart. */
   fromBudget: boolean;
+  rowError: RetirementFormRowError | null;
   onChange: (steps: Array<RetirementSpendingStepForm>) => void;
-}> = ({ steps, fromBudget, onChange }) => {
-  // The control to focus once it is on the page: a new change's age, or "Add a change" after one is
-  // taken out, so focus never falls to the page (as the Budget dates dialog does).
-  const focusNext = useRef<string | null>(null);
-  useEffect(() => {
-    if (focusNext.current) {
-      document.getElementById(focusNext.current)?.focus();
-      focusNext.current = null;
-    }
-  }, [steps]);
+}> = ({ steps, fromBudget, rowError, onChange }) => {
+  const errorOf = rowErrorOf(rowError, "spendingSteps");
+  const focusNext = useFocusNext(steps);
   const add = () => {
     const next = withSpendingStepAdded(steps);
-    focusNext.current = spendingAgeId(next.at(-1)?.key ?? 0);
+    focusNext(rowFieldId("spendingSteps", next.at(-1)?.key ?? 0, "fromAge"));
     onChange(next);
   };
   const remove = (key: number) => {
-    focusNext.current = ADD_SPENDING_STEP_ID;
+    focusNext(ADD_SPENDING_STEP_ID);
     onChange(steps.filter((step) => step.key !== key));
   };
   const edit = (key: number, change: Partial<RetirementSpendingStepForm>) =>
@@ -374,10 +419,12 @@ const SpendingSteps: FC<{
       </p>
       {steps.map((step, index) => (
         <fieldset key={step.key} className={spendingStep()}>
-          <legend>
-            <VisuallyHidden>{PLAN_DETAILS.spendingStepName(index + 1)}</VisuallyHidden>
-          </legend>
-          <FormField id={spendingAgeId(step.key)} label={PLAN_DETAILS.spendingFromAge}>
+          <legend className={spendingStepName()}>{retirementSpendingStepName(index)}</legend>
+          <FormField
+            id={rowFieldId("spendingSteps", step.key, "fromAge")}
+            label={PLAN_DETAILS.spendingFromAge}
+            error={errorOf(step.key, "fromAge")}
+          >
             {(field) => (
               <WholeNumberInput
                 {...controlProps(field)}
@@ -386,7 +433,11 @@ const SpendingSteps: FC<{
               />
             )}
           </FormField>
-          <FormField label={PLAN_DETAILS.spendingYearly}>
+          <FormField
+            id={rowFieldId("spendingSteps", step.key, "yearlyAmount")}
+            label={PLAN_DETAILS.spendingYearly}
+            error={errorOf(step.key, "yearlyAmount")}
+          >
             {(field) => (
               <CurrencyInput
                 {...controlProps(field)}
@@ -401,7 +452,7 @@ const SpendingSteps: FC<{
             size="sm"
             variant="ghost"
             className={groupAction()}
-            aria-label={`${PLAN_DETAILS.removeSpendingStep} ${PLAN_DETAILS.spendingStepName(index + 1).toLowerCase()}`}
+            aria-label={`${PLAN_DETAILS.removeSpendingStep} ${retirementSpendingStepName(index).toLowerCase()}`}
             onClick={() => remove(step.key)}
           >
             {PLAN_DETAILS.removeSpendingStep}
@@ -418,6 +469,125 @@ const SpendingSteps: FC<{
           onClick={add}
         >
           {PLAN_DETAILS.addSpendingStep}
+        </Button>
+      )}
+    </fieldset>
+  );
+};
+
+const ADD_FINAL_SALARY_ID = "retirement-add-final-salary";
+
+const FinalSalaryPensions: FC<{
+  pensions: ReadonlyArray<RetirementFinalSalaryForm>;
+  rowError: RetirementFormRowError | null;
+  onChange: (pensions: Array<RetirementFinalSalaryForm>) => void;
+}> = ({ pensions, rowError, onChange }) => {
+  const errorOf = rowErrorOf(rowError, "finalSalaryPensions");
+  const focusNext = useFocusNext(pensions);
+  const add = () => {
+    const next = withFinalSalaryAdded(pensions);
+    focusNext(rowFieldId("finalSalaryPensions", next.at(-1)?.key ?? 0, "yearlyAmount"));
+    onChange(next);
+  };
+  const remove = (key: number) => {
+    focusNext(ADD_FINAL_SALARY_ID);
+    onChange(pensions.filter((pension) => pension.key !== key));
+  };
+  const edit = (key: number, change: Partial<RetirementFinalSalaryForm>) =>
+    onChange(withFinalSalaryChanged(pensions, key, change));
+  return (
+    <fieldset className={fieldsetGroup()}>
+      <legend className={fieldLabel()}>{PLAN_DETAILS.finalSalary}</legend>
+      <p className={mutedNote()}>{PLAN_DETAILS.finalSalaryHelper}</p>
+      {pensions.map((pension, index) => {
+        const name = retirementFinalSalaryName(index);
+        return (
+          <fieldset key={pension.key} className={spendingStep()}>
+            <legend className={spendingStepName()}>{name}</legend>
+            <FormField
+              id={rowFieldId("finalSalaryPensions", pension.key, "yearlyAmount")}
+              error={errorOf(pension.key, "yearlyAmount")}
+              label={PLAN_DETAILS.finalSalaryAmount}
+              hint={PLAN_DETAILS.finalSalaryAmountHelper}
+            >
+              {(field) => (
+                <CurrencyInput
+                  {...controlProps(field)}
+                  min={0}
+                  value={parseRetirementAmount(pension.yearlyAmount)}
+                  {...bindNumber((yearlyAmount) => edit(pension.key, { yearlyAmount }))}
+                />
+              )}
+            </FormField>
+            <FormField
+              id={rowFieldId("finalSalaryPensions", pension.key, "fromAge")}
+              label={PLAN_DETAILS.finalSalaryFromAge}
+              error={errorOf(pension.key, "fromAge")}
+              hint={PLAN_DETAILS.finalSalaryFromAgeHelper}
+            >
+              {(field) => (
+                <WholeNumberInput
+                  {...controlProps(field)}
+                  value={parseRetirementWhole(pension.fromAge)}
+                  {...bindNumber((fromAge) => edit(pension.key, { fromAge }))}
+                />
+              )}
+            </FormField>
+            <FormField
+              id={`${ROW_LIST_IDS.finalSalaryPensions}-${pension.key}-once-paid`}
+              label={PLAN_DETAILS.finalSalaryOncePaid}
+              hint={PLAN_DETAILS.finalSalaryOncePaidHelper}
+              error={errorOf(pension.key, "risesWithPrices")}
+            >
+              {(field) => (
+                <SegmentedControl
+                  id={field.id}
+                  hideLegend
+                  legend={PLAN_DETAILS.finalSalaryOncePaid}
+                  aria-describedby={field.describedBy}
+                  options={[
+                    { value: "rises", label: PLAN_DETAILS.finalSalaryRises },
+                    { value: "level", label: PLAN_DETAILS.finalSalaryLevel },
+                  ]}
+                  value={
+                    pension.risesWithPrices === null
+                      ? null
+                      : pension.risesWithPrices
+                        ? "rises"
+                        : "level"
+                  }
+                  onValueChange={(next) => edit(pension.key, { risesWithPrices: next === "rises" })}
+                />
+              )}
+            </FormField>
+            <Checkbox
+              label={PLAN_DETAILS.finalSalaryFromPay}
+              checked={pension.paidFromSalary}
+              onChange={(e) => edit(pension.key, { paidFromSalary: e.target.checked })}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className={groupAction()}
+              aria-label={`${PLAN_DETAILS.removeSpendingStep} ${name.toLowerCase()}`}
+              onClick={() => remove(pension.key)}
+            >
+              {PLAN_DETAILS.removeSpendingStep}
+            </Button>
+          </fieldset>
+        );
+      })}
+      {pensions.length < RETIREMENT_FINAL_SALARY_MAX && (
+        <Button
+          id={ADD_FINAL_SALARY_ID}
+          type="button"
+          size="sm"
+          variant="secondary"
+          className={groupAction()}
+          onClick={add}
+        >
+          {PLAN_DETAILS.addFinalSalary}
         </Button>
       )}
     </fieldset>
@@ -445,9 +615,16 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   // Dark areas, so unknown flags count as off.
   const features = useRolloutFeatures();
   const offersSpendingSteps = features?.includes("retirementSpendingByAge") === true;
+  const countsLifetimeIsaBonus = features?.includes("retirementLifetimeIsa") === true;
+  const offersFinalSalary = features?.includes("retirementFinalSalary") === true;
   const planArgs = useMemo(
-    () => ({ ...savedArgs, countSpendingSteps: offersSpendingSteps }),
-    [savedArgs, offersSpendingSteps],
+    () => ({
+      ...savedArgs,
+      countSpendingSteps: offersSpendingSteps,
+      countLifetimeIsaBonus: countsLifetimeIsaBonus,
+      countFinalSalary: offersFinalSalary,
+    }),
+    [savedArgs, offersSpendingSteps, countsLifetimeIsaBonus, offersFinalSalary],
   );
   // A view only: nothing saves it, and each visit starts with the yearly figures.
   const offersMonths = features?.includes("retirementMonthly") === true;
@@ -485,63 +662,72 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
   const scenarioResult = view.result;
 
   // ---- Saved plan details form ----
-  const [seed] = useState(() => retirementPlanFormSeed(savedPlan));
-  const [retirementAgeInput, setRetirementAgeInput] = useState(seed.retirementAge);
-  const [planToAgeInput, setPlanToAgeInput] = useState(seed.planToAge);
-  const [statePensionAgeInput, setStatePensionAgeInput] = useState(seed.statePensionAge);
-  const [qualifyingYearsInput, setQualifyingYearsInput] = useState(seed.qualifyingYears);
-  const [forecastInput, setForecastInput] = useState(seed.forecast);
-  const [targetMode, setTargetMode] = useState<"typed" | "budget">(seed.targetMode);
-  const [typedTargetInput, setTypedTargetInput] = useState(seed.typedTarget);
-  const [lineStatuses, setLineStatuses] = useState<Record<string, RetirementBudgetLineStatusDto>>(
-    seed.lineStatuses,
-  );
-  const [lowerInput, setLowerInput] = useState(seed.lower);
-  const [middleInput, setMiddleInput] = useState(seed.middle);
-  const [higherInput, setHigherInput] = useState(seed.higher);
-  const [inflationInput, setInflationInput] = useState(seed.inflation);
-  const [excluded, setExcluded] = useState<Set<string>>(() => new Set(seed.excludedAccountIds));
-  const [spendingSteps, setSpendingSteps] = useState(seed.spendingSteps);
+  const savedVersion = useMemo(() => ({ ...savedPlan, updatedAt: etag }), [savedPlan, etag]);
+  const [draft, setDraft] = useState(() => startPlanDraft(savedVersion));
+  const form = draft.typed;
+  const editForm = (change: Partial<RetirementPlanForm>) =>
+    setDraft((prev) => ({ ...prev, typed: { ...prev.typed, ...change } }));
+  const { targetMode, lineStatuses, spendingSteps, finalSalaryPensions } = form;
   const [formError, setFormError] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<RetirementFormRowError | null>(null);
   const [dirtyAfterSave, setDirtyAfterSave] = useState(false);
+  const [wasSaving, setWasSaving] = useState(isSaving);
+  if (draft.savedPlan !== savedVersion) {
+    const next = followSavedPlan(draft, savedVersion);
+    setDraft(next);
+    if (
+      next.typed.spendingSteps !== spendingSteps ||
+      next.typed.finalSalaryPensions !== finalSalaryPensions
+    ) {
+      setRowError(null);
+      setFormError(null);
+    }
+  }
+  if (wasSaving !== isSaving) {
+    setWasSaving(isSaving);
+    if (isSaving) {
+      setDirtyAfterSave(false);
+    } else if (saveError === CONFLICT_MESSAGE) {
+      setDraft(acceptSavedPlan);
+    }
+  }
 
-  useEffect(() => {
-    setDirtyAfterSave(false);
-  }, [saveSuccess, isSaving]);
+  const clearRowError = () => {
+    if (rowError) {
+      setRowError(null);
+      setFormError(null);
+    }
+  };
 
   const handleSave = () => {
     if (!onSavePlan) {
       return;
     }
     const result = retirementPlanSaveBody(
-      {
-        retirementAge: retirementAgeInput,
-        planToAge: planToAgeInput,
-        statePensionAge: statePensionAgeInput,
-        qualifyingYears: qualifyingYearsInput,
-        forecast: forecastInput,
-        targetMode,
-        typedTarget: typedTargetInput,
-        lineStatuses,
-        lower: lowerInput,
-        middle: middleInput,
-        higher: higherInput,
-        inflation: inflationInput,
-        excludedAccountIds: [...excluded],
-        spendingSteps,
-      },
+      form,
       page.budgetLines.map(({ line }) => line),
       offersSpendingSteps,
+      offersFinalSalary,
     );
+    setRowError("row" in result ? (result.row ?? null) : null);
     if ("error" in result) {
+      if (result.row) {
+        const { list, key, field } = result.row;
+        document.getElementById(rowFieldId(list, key, field))?.focus();
+      }
       return setFormError(result.error);
     }
+    if (isChangedElsewhere(draft)) {
+      setDraft(acceptSavedPlan(draft));
+      return setFormError(CONFLICT_MESSAGE);
+    }
     setFormError(null);
+    setDraft((prev) => sendPlanDraft(prev, result.body));
     onSavePlan(result.body, etag);
   };
 
-  // Open until the saved plan makes an estimate (the form is how to get one), then closed. A save
-  // remounts the page (new version): while its message shows, the form it came from stays open.
+  // Open until the saved plan makes an estimate (the form is how to get one), then closed,
+  // unless the page opens with a save's message in it.
   const [detailsOpen, setDetailsOpen] = useRememberedOpen(
     PLAN_DETAILS_KEY,
     !savedResult || saveSuccess !== null || saveError !== null,
@@ -619,6 +805,18 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
               </p>
             )}
 
+            {page.lifetimeIsaLine && (
+              <p className={mutedNote()} id="retirement-lifetime-isa">
+                {page.lifetimeIsaLine}
+              </p>
+            )}
+
+            {page.finalSalaryLines.map((line, index) => (
+              <p key={`${index}-${line}`} className={mutedNote()}>
+                {line}
+              </p>
+            ))}
+
             {page.spendingLines.map((line) => (
               <p key={line} className={mutedNote()}>
                 {line}
@@ -670,8 +868,11 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                   </label>
                   <WholeNumberInput
                     id="ret-age-input"
-                    value={parseRetirementWhole(retirementAgeInput)}
-                    {...bindNumber(setRetirementAgeInput)}
+                    value={parseRetirementWhole(form.retirementAge)}
+                    {...bindNumber((age) => {
+                      editForm({ retirementAge: age });
+                      clearRowError();
+                    })}
                   />
                 </div>
                 <div className={fieldGroup()}>
@@ -682,8 +883,11 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                     id="plan-to-age-input"
                     aria-label={`${PLAN_TO_AGE_LABEL} ${UNTIL_AGE_PREFIX}`}
                     prefix={UNTIL_AGE_PREFIX}
-                    value={parseRetirementWhole(planToAgeInput)}
-                    {...bindNumber(setPlanToAgeInput)}
+                    value={parseRetirementWhole(form.planToAge)}
+                    {...bindNumber((age) => {
+                      editForm({ planToAge: age });
+                      clearRowError();
+                    })}
                   />
                 </div>
               </div>
@@ -698,7 +902,7 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                   ]}
                   value={targetMode}
                   onValueChange={(next) => {
-                    setTargetMode(next);
+                    editForm({ targetMode: next });
                     setDirtyAfterSave(true);
                   }}
                 />
@@ -707,8 +911,8 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                     aria-label={PLAN_DETAILS.typedTargetAriaLabel}
                     aria-describedby="retirement-target-after-tax-note"
                     min={0}
-                    value={parseRetirementAmount(typedTargetInput)}
-                    {...bindNumber(setTypedTargetInput)}
+                    value={parseRetirementAmount(form.typedTarget)}
+                    {...bindNumber((typedTarget) => editForm({ typedTarget }))}
                   />
                 ) : (
                   <div className={budgetLinesList()}>
@@ -743,7 +947,9 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                                 // A line saved with a changed amount names neither option.
                                 value={typeof currentStatus === "string" ? currentStatus : null}
                                 onValueChange={(status) => {
-                                  setLineStatuses((prev) => ({ ...prev, [entry.id]: status }));
+                                  editForm({
+                                    lineStatuses: { ...lineStatuses, [entry.id]: status },
+                                  });
                                   setDirtyAfterSave(true);
                                 }}
                               />
@@ -763,8 +969,10 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                 <SpendingSteps
                   steps={spendingSteps}
                   fromBudget={targetMode === "budget"}
+                  rowError={rowError}
                   onChange={(steps) => {
-                    setSpendingSteps(steps);
+                    clearRowError();
+                    editForm({ spendingSteps: steps });
                     setDirtyAfterSave(true);
                   }}
                 />
@@ -777,8 +985,8 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                   </label>
                   <WholeNumberInput
                     id="sp-age-input"
-                    value={parseRetirementWhole(statePensionAgeInput)}
-                    {...bindNumber(setStatePensionAgeInput)}
+                    value={parseRetirementWhole(form.statePensionAge)}
+                    {...bindNumber((statePensionAge) => editForm({ statePensionAge }))}
                   />
                   <a
                     className={promptLink()}
@@ -796,8 +1004,8 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                   <CurrencyInput
                     id="sp-forecast-input"
                     min={0}
-                    value={parseRetirementAmount(forecastInput)}
-                    {...bindNumber(setForecastInput)}
+                    value={parseRetirementAmount(form.forecast)}
+                    {...bindNumber((forecast) => editForm({ forecast }))}
                   />
                 </div>
                 <div className={fieldGroup()}>
@@ -806,36 +1014,43 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                   </label>
                   <WholeNumberInput
                     id="sp-years-input"
-                    value={parseRetirementWhole(qualifyingYearsInput)}
-                    {...bindNumber(setQualifyingYearsInput)}
+                    value={parseRetirementWhole(form.qualifyingYears)}
+                    {...bindNumber((qualifyingYears) => editForm({ qualifyingYears }))}
                   />
                 </div>
               </div>
+
+              {offersFinalSalary && (
+                <FinalSalaryPensions
+                  pensions={finalSalaryPensions}
+                  rowError={rowError}
+                  onChange={(pensions) => {
+                    clearRowError();
+                    editForm({ finalSalaryPensions: pensions });
+                    setDirtyAfterSave(true);
+                  }}
+                />
+              )}
 
               <div className={fieldGroup()}>
                 <span className={fieldLabel()}>{PLAN_DETAILS.growth}</span>
                 <div className={fieldGrid()}>
                   {(
                     [
-                      ["growth-lower-input", PLAN_DETAILS.lower, lowerInput, setLowerInput],
-                      ["growth-middle-input", PLAN_DETAILS.middle, middleInput, setMiddleInput],
-                      ["growth-higher-input", PLAN_DETAILS.higher, higherInput, setHigherInput],
-                      [
-                        "inflation-input",
-                        PLAN_DETAILS.inflation,
-                        inflationInput,
-                        setInflationInput,
-                      ],
+                      ["growth-lower-input", PLAN_DETAILS.lower, "lower"],
+                      ["growth-middle-input", PLAN_DETAILS.middle, "middle"],
+                      ["growth-higher-input", PLAN_DETAILS.higher, "higher"],
+                      ["inflation-input", PLAN_DETAILS.inflation, "inflation"],
                     ] as const
-                  ).map(([id, label, value, setValue]) => (
+                  ).map(([id, label, rate]) => (
                     <div key={id} className={fieldGroup()}>
                       <label className={fieldLabel()} htmlFor={id}>
                         {label}
                       </label>
                       <PercentInput
                         id={id}
-                        value={parseRetirementRate(value)}
-                        {...bindNumber(setValue)}
+                        value={parseRetirementRate(form[rate])}
+                        {...bindNumber((text) => editForm({ [rate]: text }))}
                       />
                     </div>
                   ))}
@@ -858,22 +1073,23 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                         key={account.id}
                         label={account.label}
                         hint={account.hint}
-                        checked={!excluded.has(account.id)}
+                        checked={!form.excludedAccountIds.includes(account.id)}
                         onChange={(e) => {
                           const counts = e.target.checked;
-                          setExcluded((prev) => {
-                            const next = new Set(prev);
-                            if (counts) {
-                              next.delete(account.id);
-                            } else {
-                              next.add(account.id);
-                            }
-                            return next;
+                          const others = form.excludedAccountIds.filter((id) => id !== account.id);
+                          editForm({
+                            excludedAccountIds: counts ? others : [...others, account.id],
                           });
                         }}
                       />
                     ))}
                   </div>
+                )}
+                {page.finalSalaryAccountNote && (
+                  <p className={mutedNote()}>{page.finalSalaryAccountNote}</p>
+                )}
+                {page.lifetimeIsaAccountNote && (
+                  <p className={mutedNote()}>{page.lifetimeIsaAccountNote}</p>
                 )}
               </CollapsibleDrawer>
 
@@ -1059,8 +1275,13 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                       }
                     />
 
-                    {view.spendingLines.length > 0 && (
+                    {view.finalSalaryLines.length + view.spendingLines.length > 0 && (
                       <div className={fieldGroup()}>
+                        {view.finalSalaryLines.map((line, index) => (
+                          <p key={`${index}-${line}`} className={mutedNote()}>
+                            {line}
+                          </p>
+                        ))}
                         {view.spendingLines.map((line) => (
                           <p key={line} className={mutedNote()}>
                             {line}
@@ -1110,7 +1331,11 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                         {line}
                       </p>
                     ))}
-                    {drawer.pensionAccessNotes.map((line) => (
+                    {[
+                      ...drawer.pensionAccessNotes,
+                      ...drawer.finalSalaryNotes,
+                      ...drawer.lifetimeIsaNotes,
+                    ].map((line) => (
                       <p key={line} className={mutedNote()}>
                         {line}
                       </p>
@@ -1124,7 +1349,9 @@ export const RetirementPlanner: FC<RetirementPlannerProps> = ({
                         </Link>
                       </p>
                     )}
-                    {!workplace && workplaceSalaryNotSet ? <WorkplaceSalaryNotSet /> : null}
+                    {!workplace && !page.salaryPaysFinalSalary && workplaceSalaryNotSet ? (
+                      <WorkplaceSalaryNotSet />
+                    ) : null}
                     {drawer.wholeYearNote && <p className={mutedNote()}>{drawer.wholeYearNote}</p>}
                     <CaseTable rows={drawer.caseRows} incomeHeading={drawer.caseIncomeHeading} />
                     <YearScheduleTable rows={drawer.yearRows} taxed={drawer.taxed} />

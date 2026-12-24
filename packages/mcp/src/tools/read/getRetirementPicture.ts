@@ -11,6 +11,8 @@ import {
   selectClosedRetirementPots,
   selectRetirementCountedSeries,
   toSnapshotRows,
+  countedFinalSalaryPensions,
+  UK_LIFETIME_ISA_RULES,
   UK_PENSION_ACCESS_RULES,
 } from "@flump/finance-engine";
 import type {
@@ -68,6 +70,26 @@ const retirementFiguresSchema = {
    */
   incomeFromPensionAccessAgeGbp: bandSchema.nullable(),
   incomeFromPensionAccessAgeAfterTaxGbp: bandSchema.nullable(),
+  lifetimeIsa: z
+    .object({
+      startAge: z.number(),
+      insidePlan: z.boolean(),
+      yearlyIncomeGbp: z.number(),
+      countedYearlyPaymentGbp: z.number(),
+      paymentLimitApplied: z.boolean(),
+      bonusCounted: z.boolean(),
+    })
+    .nullable(),
+  finalSalaryPensions: z.array(
+    z.object({
+      fromAge: z.number(),
+      yearlyAmountGbp: z.number(),
+      risesWithPrices: z.boolean(),
+      insidePlan: z.boolean(),
+      countedFromAge: z.number(),
+      firstYearGbp: z.number(),
+    }),
+  ),
   /** With a tax-free lump sum at retirement (not saved today, so null): the lump sum, outside yearly income. */
   taxFreeLumpSumGbp: bandSchema.nullable(),
   projectedPotAtRetirementGbp: bandSchema.nullable(),
@@ -169,7 +191,8 @@ export async function runRetirementPlan(
   // details"). While that set is not shared they are left out of the estimate (fail closed).
   const salaryShared = dataSetOn(ctx, "profile");
   const raw = salaryShared ? m.raw : { ...m.raw, workplacePension: null };
-  const built = buildRetirementPlanInput(retirementArgsFromContextInput(raw, now));
+  const args = retirementArgsFromContextInput(raw, now);
+  const built = buildRetirementPlanInput(args);
   const missing: Array<Missing> = [];
   const assumptions: Array<Assumption> = [];
   if (m.accounts.length === 0) {
@@ -177,10 +200,12 @@ export async function runRetirementPlan(
   }
   // A saved workplace rate with no salary: the contribution is left out of the estimate, and the
   // agent is told so, never a silent £0 (system audit leftovers, item 1).
-  const salaryAsk = askSalaryForPension(m.raw);
+  // Salary payments into a final salary pension build no pot, so nothing is missing without them.
+  const salaryBuildsPot = !countedFinalSalaryPensions(args).some((p) => p.paidFromSalary);
+  const salaryAsk = salaryBuildsPot ? askSalaryForPension(m.raw) : null;
   const contributionsAsk = salaryShared
     ? salaryAsk
-    : m.raw.workplacePension || salaryAsk
+    : (salaryBuildsPot && m.raw.workplacePension) || salaryAsk
       ? notSharedMissing("profile", "workplacePensionContributions")
       : null;
   if (contributionsAsk) {
@@ -305,7 +330,29 @@ export async function runRetirementPlan(
       field: "pensionAccessAge",
       value: minimumAge,
       source: "derived",
-      reason: `The usual minimum age for taking a personal or workplace pension, from the birth year: ${UK_PENSION_ACCESS_RULES.ageBefore}, rising to ${UK_PENSION_ACCESS_RULES.ageFrom} on ${formatRuleDate(UK_PENSION_ACCESS_RULES.risesOn)}. Some people can take theirs earlier.${startsLater ? (insidePlan ? ` Income from the retirement age holds no pension money until age ${minimumAge}.` : ` The plan ends before age ${minimumAge}, so it includes no pension income.`) : ""}`,
+      reason: `The usual minimum age for taking a personal or workplace pension, from the birth year: ${UK_PENSION_ACCESS_RULES.ageBefore}, rising to ${UK_PENSION_ACCESS_RULES.ageFrom} on ${formatRuleDate(UK_PENSION_ACCESS_RULES.risesOn)}. Some people can take theirs earlier.${startsLater ? (insidePlan ? ` Income from the retirement age holds no money from pension accounts until age ${minimumAge}.` : ` The plan ends before age ${minimumAge}, so it includes no income from pension accounts.`) : ""}`,
+    });
+  }
+  const lifetimeIsa = potsShared ? (plan?.lifetimeIsa ?? null) : null;
+  if (lifetimeIsa) {
+    const { paymentsEndAge, freeAccessAge, yearlyPaymentLimitGbp } = UK_LIFETIME_ISA_RULES;
+    assumptions.push({
+      field: "lifetimeIsa",
+      value: lifetimeIsa.startAge,
+      source: "derived",
+      reason: `Payments into a Lifetime ISA are counted until the year the person turns ${paymentsEndAge}, or retires if sooner, at most ${retirementWholePounds(yearlyPaymentLimitGbp)} a year${lifetimeIsa.bonusCounted ? " before the bonus, with the 25% government bonus added" : ", without the government bonus"}. It is drawn from age ${freeAccessAge}, or the retirement age if later.${lifetimeIsa.insidePlan ? (lifetimeIsa.startsLater ? ` Income before age ${freeAccessAge} holds no money from it.` : "") : " The plan ends by then, so it includes no income from it."} No earlier withdrawal or charge is modelled. This is an estimate, not advice.`,
+    });
+  }
+  const finalSalaryPensions = plan?.finalSalaryPensions ?? [];
+  if (plan && finalSalaryPensions.length > 0) {
+    const level = finalSalaryPensions.some((p) => p.insidePlan && !p.risesWithPrices);
+    assumptions.push({
+      field: "finalSalaryPensions",
+      value: finalSalaryPensions
+        .map((p) => `${retirementWholePounds(p.yearlyAmount)} a year from age ${p.fromAge}`)
+        .join(", "),
+      source: "user_profile",
+      reason: `Final salary or career average pensions, as the user typed them, before tax and in today's money. Each is counted from its own age, or the retirement age if later. All of it is taxable income. A lump sum from the scheme is not counted.${finalSalaryPensions.some((p) => !p.insidePlan) ? ` One paid from age ${plan.planToAge} or later is not counted, because the plan ends then.` : ""}${level ? " One stays the same amount each year, so income is lower in later years. A figure that names no age is for the year at the retirement age." : ""}${salaryBuildsPot ? "" : " The user's salary payments go into one of them, so they build no pot."} The minimum pension age above is for pension accounts. This is an estimate, not advice.`,
     });
   }
   const spendingSteps = (savedPlan?.spendingSteps ?? []).filter(
@@ -321,7 +368,7 @@ export async function runRetirementPlan(
         .join(", "),
       source: "user_profile",
       reason: plan.incomeFollowsSpending
-        ? "The user's spending changes at these ages, and savings and pensions are taken in line with it. Income, tax and target figures differ by year. A figure that names an age is for the year at that age. A figure that names no age is for the year at the retirement age. The State Pension does not change with spending."
+        ? `The user's spending changes at these ages, and savings and pension accounts are taken in line with it. Income, tax and target figures differ by year. A figure that names an age is for the year at that age. A figure that names no age is for the year at the retirement age. The State Pension does not change with spending.${finalSalaryPensions.some((p) => p.insidePlan) ? " Neither do final salary or career average pensions." : ""}`
         : "The latest of these amounts that has started by the retirement age is the target, in place of the one the plan was saved with.",
     });
   }
@@ -361,6 +408,22 @@ export async function runRetirementPlan(
     incomeFromPensionAccessAgeAfterTaxGbp: potBand(
       plan?.estimatedYearlyIncomeFromPensionAccessAgeAfterTaxGbp ?? null,
     ),
+    lifetimeIsa: lifetimeIsa && {
+      startAge: lifetimeIsa.startAge,
+      insidePlan: lifetimeIsa.insidePlan,
+      yearlyIncomeGbp: lifetimeIsa.yearlyIncomeGbp,
+      countedYearlyPaymentGbp: lifetimeIsa.countedYearlyGbp,
+      paymentLimitApplied: lifetimeIsa.paymentLimitApplied,
+      bonusCounted: lifetimeIsa.bonusCounted,
+    },
+    finalSalaryPensions: finalSalaryPensions.map((p) => ({
+      fromAge: p.fromAge,
+      yearlyAmountGbp: p.yearlyAmount,
+      risesWithPrices: p.risesWithPrices,
+      insidePlan: p.insidePlan,
+      countedFromAge: p.countedFromAge,
+      firstYearGbp: p.firstYearGbp,
+    })),
     taxFreeLumpSumGbp: potBand(plan?.tax.taxFreeLumpSumGbp ?? null),
     projectedPotAtRetirementGbp: potBand(plan?.projectedPotAtRetirementGbp ?? null),
     targetYearlyIncomeGbp: target === null ? null : round2(target),

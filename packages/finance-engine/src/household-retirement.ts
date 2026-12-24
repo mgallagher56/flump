@@ -9,14 +9,15 @@ import { roundPence } from "./uk-tax-year.js";
  *   household figure is a plain sum per growth case. Nothing here taxes a combined income.
  * - State Pension stays per person: it is never pooled into one household amount.
  * - Different retirement times: the combined figure starts only once both members have retired,
- *   at the later of the two, and says so (`fromLaterRetirement`). Each member's figure is the one
- *   in force then: their income from State Pension age once their State Pension has started by
- *   that point, else their income once their pensions have joined, else their first year of
- *   retirement. Pots are drawn evenly in real terms, so a
- *   member's income is the same in every year of the same phase.
+ *   at the later of the two, and says so (`fromLaterRetirement`). Each member's figure is their own
+ *   estimate for that year, so it holds whatever has started for them by then: pensions, a Lifetime
+ *   ISA and the State Pension.
  * - No combined figure when a member's income tax could not be worked out (a before-tax figure
  *   cannot be added to an after-tax one), or when a member's plan has ended by the time the other
  *   retires (their pots are spent, so their first-year figure no longer holds).
+ * - The years between the two retirements (`beforeBothRetired`): the first to retire's own estimate
+ *   for their first retired year. It is one person's income: the other's pay is not known here, so
+ *   it is never set against the household target.
  * - One member only: the combined figure is that member's own, from their own retirement.
  * - Only members who share their estimate are passed in, so nothing here can tell "does not
  *   share" from "has no plan" (G3).
@@ -27,17 +28,7 @@ export interface HouseholdRetirementMember {
   addedBy: "you" | "other";
   currentAge: number;
   retirementAge: number;
-  planToAge: number;
-  /** Income in the first year of retirement, after the member's own income tax; null if refused. */
-  yearlyIncomeAfterTaxGbp: RetirementGrowthBand<number> | null;
-  /** Income from State Pension age, after income tax; null when left out or tax is refused. */
-  yearlyIncomeFromStatePensionAgeAfterTaxGbp: RetirementGrowthBand<number> | null;
-  /**
-   * The age the member's pensions join, when that is after they retire, and their income after
-   * income tax from then; both null when pensions count from the start or never join the plan.
-   */
-  pensionStartAge: number | null;
-  yearlyIncomeFromPensionAccessAgeAfterTaxGbp: RetirementGrowthBand<number> | null;
+  incomeAfterTaxByYearGbp: ReadonlyArray<RetirementGrowthBand<number>> | null;
   /** The member's State Pension age, or null when the State Pension is left out. */
   statePensionAge: number | null;
   /** The member's own State Pension a year, before tax, in today's prices; null when left out. */
@@ -63,6 +54,13 @@ export interface HouseholdRetirementCombined {
  * rates), `planEnded` when their plan has ended by the time the other member retires.
  */
 export type HouseholdRetirementIncomeUnavailable = "planEnded" | "taxNotWorkedOut";
+
+export interface HouseholdRetirementBeforeBoth {
+  retiredFirst: "you" | "other";
+  yearlyIncomeAfterTaxGbp: RetirementGrowthBand<number>;
+  /** True when that income includes the member's own State Pension. */
+  includesStatePension: boolean;
+}
 
 /** The household target compared with the combined figure. */
 export interface HouseholdRetirementTargetComparison {
@@ -98,6 +96,7 @@ export interface HouseholdRetirementMemberFigures {
 
 export interface HouseholdRetirementResult {
   members: Array<HouseholdRetirementMemberFigures>;
+  beforeBothRetired: HouseholdRetirementBeforeBoth | null;
   combined: HouseholdRetirementCombined | null;
   target: HouseholdRetirementTargetComparison | null;
 }
@@ -119,16 +118,10 @@ export function householdRetirementMemberFromPlan(
     addedBy,
     currentAge: plan.currentAge,
     retirementAge: plan.retirementAge,
-    planToAge: plan.planToAge,
-    yearlyIncomeAfterTaxGbp: plan.estimatedYearlyIncomeAfterTaxGbp,
-    yearlyIncomeFromStatePensionAgeAfterTaxGbp:
-      plan.estimatedYearlyIncomeFromStatePensionAgeAfterTaxGbp,
-    pensionStartAge:
-      plan.estimatedYearlyIncomeFromPensionAccessAgeGbp === null
-        ? null
-        : plan.pensionAccess.startAge,
-    yearlyIncomeFromPensionAccessAgeAfterTaxGbp:
-      plan.estimatedYearlyIncomeFromPensionAccessAgeAfterTaxGbp,
+    incomeAfterTaxByYearGbp:
+      plan.tax.refusal === null
+        ? plan.yearlySchedule.flatMap((year) => year.yearlyIncomeAfterTax ?? [])
+        : null,
     statePensionAge: plan.statePension?.statePensionAge ?? null,
     statePensionYearlyGbp: plan.statePension ? plan.statePension.annualAmountGbp : null,
   };
@@ -142,42 +135,34 @@ interface IncomeInForce {
 
 /** The member's after-tax income at `age` and whether it includes their State Pension. */
 function incomeAt(member: HouseholdRetirementMember, age: number): IncomeInForce {
-  // Income tax is refused for the whole plan or not at all, so a null first-year figure means it
-  // could not be worked out. That reason wins over a plan that has also ended.
-  if (member.yearlyIncomeAfterTaxGbp === null) {
+  if (member.incomeAfterTaxByYearGbp === null) {
     return { income: null, incomeUnavailable: "taxNotWorkedOut", includesStatePension: false };
   }
-  if (age >= member.planToAge) {
+  const income = member.incomeAfterTaxByYearGbp[age - member.retirementAge];
+  if (income === undefined) {
     return { income: null, incomeUnavailable: "planEnded", includesStatePension: false };
   }
-  const statePensionAge = member.statePensionAge;
-  const statePensionStarted = statePensionAge !== null && age >= statePensionAge;
-  // Pensions join after the member retires, and nothing has started since: that year's income.
-  if (
-    member.pensionStartAge !== null &&
-    age >= member.pensionStartAge &&
-    member.yearlyIncomeFromPensionAccessAgeAfterTaxGbp !== null &&
-    !(statePensionStarted && statePensionAge > member.pensionStartAge)
-  ) {
-    return {
-      income: member.yearlyIncomeFromPensionAccessAgeAfterTaxGbp,
-      incomeUnavailable: null,
-      includesStatePension: statePensionStarted,
-    };
-  }
-  if (statePensionStarted && member.yearlyIncomeFromStatePensionAgeAfterTaxGbp !== null) {
-    return {
-      income: member.yearlyIncomeFromStatePensionAgeAfterTaxGbp,
-      incomeUnavailable: null,
-      includesStatePension: true,
-    };
-  }
-  // The first year of retirement holds the State Pension only when it had started by then.
   return {
-    income: member.yearlyIncomeAfterTaxGbp,
+    income,
     incomeUnavailable: null,
-    includesStatePension: statePensionAge !== null && member.retirementAge >= statePensionAge,
+    includesStatePension: member.statePensionAge !== null && age >= member.statePensionAge,
   };
+}
+
+const retiresIn = (m: HouseholdRetirementMember) => Math.max(0, m.retirementAge - m.currentAge);
+
+function beforeBothRetired(
+  members: ReadonlyArray<HouseholdRetirementMember>,
+): HouseholdRetirementBeforeBoth | null {
+  const [first, last] = [...members].sort((a, b) => retiresIn(a) - retiresIn(b));
+  if (!first || !last || members.length !== 2 || retiresIn(first) === retiresIn(last)) {
+    return null;
+  }
+  const { income, includesStatePension } = incomeAt(first, first.currentAge + retiresIn(first));
+  const lastYear = incomeAt(first, first.currentAge + retiresIn(last) - 1);
+  return income === null || lastYear.income === null
+    ? null
+    : { retiredFirst: first.addedBy, yearlyIncomeAfterTaxGbp: income, includesStatePension };
 }
 
 interface IncomesAtCombinedStart {
@@ -189,7 +174,7 @@ interface IncomesAtCombinedStart {
 function incomesAtCombinedStart(
   members: ReadonlyArray<HouseholdRetirementMember>,
 ): IncomesAtCombinedStart {
-  const startsIn = members.map((m) => Math.max(0, m.retirementAge - m.currentAge));
+  const startsIn = members.map(retiresIn);
   const yearsFromNow = Math.max(0, ...startsIn);
   return {
     incomes: members.map((m) => incomeAt(m, m.currentAge + yearsFromNow)),
@@ -252,6 +237,7 @@ export function combineHouseholdRetirement(
         statePensionYearlyGbp: m.statePensionYearlyGbp,
       };
     }),
+    beforeBothRetired: beforeBothRetired(members),
     combined,
     target,
   };

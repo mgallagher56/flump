@@ -4,6 +4,7 @@ import {
   budgetRowLinkOf,
   DEFAULT_RETIREMENT_GROWTH_CASES,
   DEFAULT_RETIREMENT_INFLATION_RATE,
+  isLifetimeIsa,
   LINKED_TAKE_HOME_ID,
 } from "@flump/finance-engine";
 import type {
@@ -38,6 +39,7 @@ const toWireAccount = (a: RawAccount): WireInput["accounts"][number] =>
     type: String(a.type ?? ""),
     // Only when marked, so the input of everyone else is as older clients know it.
     childMoney: a.childMoney === true ? true : undefined,
+    accountSubtype: isLifetimeIsa(a) ? "lifetime_isa" : undefined,
     balance: num(a.balance),
     interestRate: numOrNull(a.interestRate),
     monthlyContribution: numOrNull(a.monthlyContribution),
@@ -274,6 +276,7 @@ export function toMcpInputWire(raw: BuildContextPackInput, anonymise: boolean): 
     }),
     ...(typeof input.birthYear === "number" &&
       Number.isInteger(input.birthYear) && { birthYear: input.birthYear }),
+    ...(input.countLifetimeIsaBonus === true && { countLifetimeIsaBonus: true }),
   };
 }
 
@@ -302,6 +305,7 @@ function toWirePlan(plan: RetirementSavedPlanInput | null): WirePlan | null {
     realRentGrowthRate: plan.realRentGrowthRate ?? 0,
     excludedAccountIds: [...(plan.excludedAccountIds ?? [])],
     spendingSteps: [...(plan.spendingSteps ?? [])],
+    finalSalaryPensions: [...(plan.finalSalaryPensions ?? [])],
   };
 }
 

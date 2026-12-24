@@ -28,6 +28,8 @@ const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
   "plus",
   "plusForTwo",
   "receiptReading",
+  "retirementFinalSalary",
+  "retirementLifetimeIsa",
   "retirementLowerPay",
   "retirementMonthly",
   "retirementSpendingByAge",

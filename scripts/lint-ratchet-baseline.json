@@ -673,7 +673,6 @@
     "apps/web/app/features/mortgage/components/IncomeMultipleTool/IncomeMultipleTool.tsx": 2,
     "apps/web/app/features/mortgage/components/RateChangeTool/RateChangeTool.tsx": 3,
     "apps/web/app/features/onboarding/useSeedHydration.ts": 1,
-    "apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.tsx": 1,
     "apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.tsx": 1,
     "apps/web/app/features/settings/components/NetWorthChoices/NetWorthChoices.tsx": 1,
     "apps/web/app/features/snapshot/useCheckIn.ts": 3,

@@ -66,6 +66,18 @@ export type RetirementSpendingStepDto = z.infer<typeof RetirementSpendingStepSch
 /** The most spending changes a plan holds (the engine's `RETIREMENT_SPENDING_STEPS_MAX`). */
 export const MAX_RETIREMENT_SPENDING_STEPS = 3;
 
+export const RetirementFinalSalaryPensionSchema = z.strictObject({
+  fromAge: z.number().int().min(50).max(75),
+  yearlyAmount: Money.positive(),
+  risesWithPrices: z.boolean(),
+  /** The saved salary percentages pay for this one. True for one pension at most. */
+  paidFromSalary: z.boolean(),
+});
+export type RetirementFinalSalaryPensionDto = z.infer<typeof RetirementFinalSalaryPensionSchema>;
+
+/** The most of these a plan holds (the engine's `RETIREMENT_FINAL_SALARY_MAX`). */
+export const MAX_RETIREMENT_FINAL_SALARY_PENSIONS = 3;
+
 const RetirementPlanFields = z.strictObject({
   retirementAge: z.number().int().min(18).max(110).nullable().optional(),
   planToAge: z.number().int().min(19).max(120).nullable().optional(),
@@ -84,6 +96,13 @@ const RetirementPlanFields = z.strictObject({
     .max(MAX_RETIREMENT_SPENDING_STEPS)
     .refine((steps) => steps.every((step, i) => step.fromAge > (steps[i - 1]?.fromAge ?? 0)), {
       message: "Each change must be at a later age than the one before.",
+    })
+    .optional(),
+  finalSalaryPensions: z
+    .array(RetirementFinalSalaryPensionSchema)
+    .max(MAX_RETIREMENT_FINAL_SALARY_PENSIONS)
+    .refine((pensions) => pensions.filter((pension) => pension.paidFromSalary).length <= 1, {
+      message: "Payments from salary go into one pension at most.",
     })
     .optional(),
 });
@@ -153,7 +172,7 @@ const AgentBudgetTargetSchema = z.strictObject({
  * continue or stop (as the form's buttons set them), or none. The accounts left out of the plan
  * are listed once each. The housing override, cash savings rate and rent growth are not on the
  * form at all (the form keeps what is saved), so an agent never sets them. Nor does it set the
- * spending changes, which are behind a switch that is off. Each refused field
+ * spending changes or the final salary pensions, which are behind switches that are off. Each refused field
  * fails on its own key (`invalid_fields` naming it), never as an unknown key. Whose budget lines
  * and accounts the ids name is checked by the change handler.
  */
@@ -186,6 +205,7 @@ export const AgentUpdateRetirementPlanRequest = RetirementPlanFields.pick({
     cashSavingsNominalRate: z.never().optional(),
     realRentGrowthRate: z.never().optional(),
     spendingSteps: z.never().optional(),
+    finalSalaryPensions: z.never().optional(),
   })
   .refine(agesInOrder, AGE_ORDER);
 export type AgentUpdateRetirementPlanRequest = z.infer<typeof AgentUpdateRetirementPlanRequest>;
@@ -211,6 +231,8 @@ export const RetirementPlanDto = z.strictObject({
   excludedAccountIds: z.array(Uuid),
   /** Left out by a backend older than spending that changes with age: none saved. */
   spendingSteps: z.array(RetirementSpendingStepSchema).default([]),
+  /** Left out by an older backend: none saved. */
+  finalSalaryPensions: z.array(RetirementFinalSalaryPensionSchema).default([]),
   createdAt: IsoDateTime.nullable(),
   updatedAt: IsoDateTime.nullable(),
 });

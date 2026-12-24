@@ -1,4 +1,5 @@
 import {
+  beforeBothRetiredWords,
   HOUSEHOLD_CASES,
   HOUSEHOLD_RETIREMENT,
   memberAgeLine,
@@ -20,6 +21,7 @@ import {
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
 import { Link } from "react-router";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import type { HouseholdRetirementViewData } from "../../household";
 import { HouseholdCurrencyNotice } from "../HouseholdCurrencyNotice/HouseholdCurrencyNotice";
 import {
@@ -92,6 +94,7 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
   targetSaveSuccess = null,
   onSaveTarget,
 }) => {
+  const features = useRolloutFeatures();
   const savedTargetGbp = data.retirement?.target?.yearlyGbp ?? null;
   const [prevSavedTargetGbp, setPrevSavedTargetGbp] = useState<number | null>(savedTargetGbp);
   const [targetInput, setTargetInput] = useState<string>(
@@ -128,6 +131,8 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
   }
 
   const { members, combined, target } = data.retirement;
+  const before = data.retirement.beforeBothRetired;
+  const beforeWords = before && beforeBothRetiredWords(before, members, data.withName);
   const singleSharer = members.length === 1;
 
   const parsedInput = (() => {
@@ -271,10 +276,54 @@ export const HouseholdRetirementView: FC<HouseholdRetirementViewProps> = ({
             data-testid="household-retirement-pension-access-note"
             id="household-retirement-pension-access-note"
           >
-            {HOUSEHOLD_RETIREMENT.pensionAccessNote}
+            {features?.includes("retirementFinalSalary")
+              ? HOUSEHOLD_RETIREMENT.pensionAccessNoteFinalSalary
+              : HOUSEHOLD_RETIREMENT.pensionAccessNote}
           </p>
         </PageSection>
       )}
+
+      {before && beforeWords ? (
+        <PageSection
+          description={beforeWords.description}
+          icon={Users}
+          id="household-retirement-before-both"
+          title={HOUSEHOLD_RETIREMENT.beforeBothTitle}
+          tone="neutral"
+        >
+          <Card
+            className={memberCard()}
+            data-testid="household-retirement-before-both-card"
+            grain="standard"
+            id="household-retirement-before-both-card"
+          >
+            <ul aria-label={beforeWords.description} className={caseList()}>
+              {HOUSEHOLD_CASES.map(({ key, label }) => (
+                <li className={caseRow()} key={key}>
+                  <span className={caseLabel()}>{label}</span>
+                  <span className={caseValue()}>
+                    <Money
+                      fractionDigits={0}
+                      size="sm"
+                      value={before.yearlyIncomeAfterTaxGbp[key]}
+                    />
+                    {` ${HOUSEHOLD_RETIREMENT.aYear}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className={noteText()}>{beforeWords.pay}</p>
+            <p className={noteText()}>
+              {beforeWords.statePension}
+              {target === null ? "" : ` ${HOUSEHOLD_RETIREMENT.notComparedWithTarget}`}
+            </p>
+            <p className={noteText()}>
+              {beforeWords.zero ? `${beforeWords.zero} ` : ""}
+              {beforeWords.canChange}
+            </p>
+          </Card>
+        </PageSection>
+      ) : null}
 
       {combined !== null ? (
         <PageSection

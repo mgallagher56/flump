@@ -21,6 +21,7 @@ import {
 } from "@flump/finance-engine/retirement";
 import type {
   RetirementInputBounds,
+  RetirementPage,
   RetirementPeriod,
   RetirementPlanSaveBody,
   RetirementScenarioValues,
@@ -136,11 +137,14 @@ export function Retirement({
   const [chosenPeriod, setChosenPeriod] = useState<RetirementPeriod>("year");
   const period = offersMonths ? chosenPeriod : "year";
   const offersSpendingSteps = flags.features?.includes("retirementSpendingByAge") === true;
+  const offersFinalSalary = flags.features?.includes("retirementFinalSalary") === true;
   const data = useRetirementData({
     offline,
     now,
     period,
     countSpendingSteps: offersSpendingSteps,
+    countFinalSalary: offersFinalSalary,
+    countLifetimeIsaBonus: flags.features?.includes("retirementLifetimeIsa") === true,
   });
   const { refreshAll } = useCheckInQueries();
   const budget = useBudgetEntriesQuery();
@@ -224,6 +228,7 @@ export function Retirement({
       ) : null}
       {mode === "household" && household.membership ? (
         <HouseholdView
+          countsFinalSalary={offersFinalSalary}
           withName={household.membership.withName}
           currenciesDiffer={household.membership.currenciesDiffer}
           sharesRetirementEstimate={household.membership.sharesRetirementEstimate}
@@ -234,6 +239,7 @@ export function Retirement({
           skeleton={skeleton}
           offline={offline}
           offersSpendingSteps={offersSpendingSteps}
+          offersFinalSalary={offersFinalSalary}
           offersLowerPay={flags.features?.includes("retirementLowerPay") === true}
           links={links}
           onOpenPension={onOpenPension}
@@ -263,11 +269,13 @@ function HouseholdView({
   withName,
   currenciesDiffer,
   sharesRetirementEstimate,
+  countsFinalSalary,
 }: {
   withName: string | null;
   /** The two people use different currencies: no household figure is asked for or shown. */
   currenciesDiffer: boolean;
   sharesRetirementEstimate: boolean;
+  countsFinalSalary: boolean;
 }) {
   const retirement = useHouseholdRetirement({ enabled: !currenciesDiffer });
   const sharing = useHouseholdRetirementSharing(sharesRetirementEstimate);
@@ -278,6 +286,7 @@ function HouseholdView({
     <HouseholdRetirement
       withName={withName}
       currenciesDiffer={currenciesDiffer}
+      countsFinalSalary={countsFinalSalary}
       // Fail closed: a read that fails after an earlier one (the household ended, or the switch went
       // off) drops the figures held from before, the other person's included.
       retirement={retirement.isError ? null : (retirement.data ?? null)}
@@ -314,6 +323,7 @@ interface ReadyProps {
   offersLowerPay: boolean;
   /** "Spending that changes with age" in the plan details, and its lines (a dark area). */
   offersSpendingSteps: boolean;
+  offersFinalSalary: boolean;
   links: RetirementWebLinks;
   onOpenPension: () => void;
   /** Scrolls to "Your plan details" ("Add your plan details", "Update your details"). */
@@ -384,6 +394,7 @@ function Ready({
   offline,
   offersLowerPay,
   offersSpendingSteps,
+  offersFinalSalary,
   links,
   onOpenPension,
   onShowDetails,
@@ -515,7 +526,8 @@ function Ready({
 
   const handleSavePlan = async (
     body: RetirementPlanSaveBody,
-    seededUpdatedAt: string | null | undefined,
+    updatedAt: string | null | undefined,
+    changedElsewhere: boolean,
   ) => {
     if (offline && !savesLater) {
       return;
@@ -525,7 +537,7 @@ function Ready({
     setSaveError(null);
     setSaveSuccess(null);
     try {
-      const result = await savePlan(body, seededUpdatedAt);
+      const result = changedElsewhere ? "conflict" : await savePlan(body, updatedAt);
       // What happened to this save (kept here, or sent), whatever the network.
       if (result === "kept") {
         setSaveSuccess(OFFLINE_EDITS.kept);
@@ -584,7 +596,7 @@ function Ready({
     onType,
     onChange,
     countedLine: page.countedLine,
-    workplaceSalaryNotSet: data.workplaceSalaryNotSet,
+    workplaceSalaryNotSet: data.workplaceSalaryNotSet && !page.salaryPaysFinalSalary,
     onOpenPension,
     wide,
   });
@@ -607,6 +619,20 @@ function Ready({
         <Text color="secondary" tabular testID="retirement-pension-access">
           {page.pensionAccessLine}
         </Text>
+      ) : null}
+      {page.lifetimeIsaLine ? (
+        <Text color="secondary" tabular testID="retirement-lifetime-isa">
+          {page.lifetimeIsaLine}
+        </Text>
+      ) : null}
+      {page.finalSalaryLines.length > 0 ? (
+        <View style={styles.lines} testID="retirement-final-salary-lines">
+          {page.finalSalaryLines.map((line, index) => (
+            <Text key={`${index}-${line}`} color="secondary" tabular>
+              {line}
+            </Text>
+          ))}
+        </View>
       ) : null}
       {page.spendingLines.length > 0 ? (
         <View style={styles.lines} testID="retirement-spending-lines">
@@ -670,19 +696,27 @@ function Ready({
           testID="retirement-plan-details-section"
         >
           {offline && !savesLater ? (
-            <PlanDetails data={data} showSpendingSteps={offersSpendingSteps} />
+            <PlanDetails
+              data={data}
+              showSpendingSteps={offersSpendingSteps}
+              showFinalSalary={offersFinalSalary}
+            />
           ) : (
             <RetirementPlanForm
-              key={`${data.savedPlan.updatedAt ?? "unsaved"}:${conflictCount}`}
+              key={conflictCount}
               savedPlan={data.savedPlan}
               accounts={page.accounts}
+              accountsNotes={accountsNotesOf(page)}
               budgetLines={page.budgetLines}
               saving={saving}
               saveError={saveError}
               saveSuccess={savedLine}
               savesLater={savesLater}
               offersSpendingSteps={offersSpendingSteps}
-              onSave={(body) => handleSavePlan(body, data.savedPlan.updatedAt)}
+              offersFinalSalary={offersFinalSalary}
+              onSave={(body, changedElsewhere) =>
+                handleSavePlan(body, data.savedPlan.updatedAt, changedElsewhere)
+              }
               headed={false}
               focusField={focusField}
               testID="retirement-plan-form"
@@ -753,6 +787,9 @@ const SCENARIO_KEYS = [
 /** A saved rate the form seed gives as text ("4"), shown with its sign. */
 const percent = (text: string) => `${text}%`;
 
+const accountsNotesOf = (page: RetirementPage): Array<string> =>
+  [page.finalSalaryAccountNote, page.lifetimeIsaAccountNote].filter((note) => note !== null);
+
 /**
  * "Your plan details", read only while offline: the saved values as a list, with no form and no
  * "Save plan" button.
@@ -760,9 +797,11 @@ const percent = (text: string) => `${text}%`;
 function PlanDetails({
   data,
   showSpendingSteps,
+  showFinalSalary,
 }: {
   data: RetirementReady;
   showSpendingSteps: boolean;
+  showFinalSalary: boolean;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -840,6 +879,23 @@ function PlanDetails({
           testID="retirement-plan-details-spending"
         />
       ) : null}
+      {showFinalSalary && savedPlan.finalSalaryPensions?.length ? (
+        <DataList
+          caption={PLAN_DETAILS.finalSalary}
+          rows={savedPlan.finalSalaryPensions.map((pension, index) => ({
+            id: `final-salary-${index}`,
+            label: `${PLAN_DETAILS.finalSalaryFromAge} ${pension.fromAge}`,
+            figure: retirementWholePounds(pension.yearlyAmount),
+            note: [
+              pension.risesWithPrices
+                ? PLAN_DETAILS.finalSalaryRises
+                : PLAN_DETAILS.finalSalaryLevel,
+              ...(pension.paidFromSalary ? [PLAN_DETAILS.finalSalaryFromPay] : []),
+            ].join(". "),
+          }))}
+          testID="retirement-plan-details-final-salary"
+        />
+      ) : null}
       <DataList
         rows={[
           {
@@ -902,6 +958,11 @@ function PlanDetails({
           testID="retirement-plan-details-accounts"
         />
       )}
+      {accountsNotesOf(page).map((note) => (
+        <Text key={note} color="secondary">
+          {note}
+        </Text>
+      ))}
     </>
   );
 }

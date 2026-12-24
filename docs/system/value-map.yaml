@@ -3011,7 +3011,7 @@ facts:
 
   # ---------- retirement ----------
   - id: retirement-plan
-    name: Retirement plan (ages, target, spending changes, State Pension inputs, growth cases, excluded accounts)
+    name: Retirement plan (ages, target, spending changes, final salary pensions, State Pension inputs, growth cases, excluded accounts)
     area: retirement
     source_of_truth:
       { ref: retirement_plans, path: apps/backend/src/entities/retirement-plan.entity.ts }

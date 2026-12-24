@@ -210,6 +210,70 @@ export const SpendingByAgeDark: Story = {
   },
 };
 
+export const LifetimeIsa: Story = {
+  args: {
+    ...baseArgs,
+    planArgs: {
+      ...planArgs,
+      accounts: [
+        ...planArgs.accounts,
+        {
+          id: "lifetime-isa",
+          name: "Lifetime ISA",
+          type: "Saving",
+          accountSubtype: "lifetime_isa",
+          balance: 20_000,
+          monthlyContribution: 400,
+          interestRate: 4,
+        },
+      ],
+      plan: planArgs.plan && { ...planArgs.plan, retirementAge: 58 },
+    },
+  },
+  decorators: [
+    (Story) => (
+      <RolloutFeaturesContext.Provider value={["retirement", "retirementLifetimeIsa"]}>
+        <Story />
+      </RolloutFeaturesContext.Provider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText(/^Your Lifetime ISA is counted from age 60, .* a year from age 60\.$/),
+    ).toBeInTheDocument();
+  },
+};
+
+export const FinalSalary: Story = {
+  args: {
+    ...baseArgs,
+    planArgs: {
+      ...planArgs,
+      plan: planArgs.plan && {
+        ...planArgs.plan,
+        finalSalaryPensions: [
+          { fromAge: 67, yearlyAmount: 10_000, risesWithPrices: true, paidFromSalary: true },
+          { fromAge: 70, yearlyAmount: 2400, risesWithPrices: false, paidFromSalary: false },
+        ],
+      },
+    },
+  },
+  decorators: [
+    (Story) => (
+      <RolloutFeaturesContext.Provider value={["retirement", "retirementFinalSalary"]}>
+        <Story />
+      </RolloutFeaturesContext.Provider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Your plan details" }));
+    await expect(canvas.getByRole("group", { name: "Pension 2" })).toBeInTheDocument();
+    await expect(canvas.getByText(/is counted from age 70/)).toBeInTheDocument();
+  },
+};
+
 export const Dark: Story = {
   args: baseArgs,
   parameters: {

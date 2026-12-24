@@ -388,6 +388,9 @@ describe("toMcpInputWire: joint shares and the saved retirement plan", () => {
     realRentGrowthRate: 0,
     excludedAccountIds: [JOINT_ID],
     spendingSteps: [{ fromAge: 75, yearlyAmount: 20_000 }],
+    finalSalaryPensions: [
+      { fromAge: 65, yearlyAmount: 10_000, risesWithPrices: true, paidFromSalary: false },
+    ],
   };
   const saved: BuildContextPackInput = {
     ...raw,

@@ -58,6 +58,7 @@ import { recordAuditEvent } from "../../audit/audit-events";
 import { hashInviteToken, newInviteToken } from "../../common/invite-token";
 import { parseRows } from "../../common/parse-rows";
 import { isHouseholdEnabled } from "../../config/household-gate";
+import { FeatureStatesService } from "../../features/feature-states.service";
 import { readName } from "../../security/name-cipher";
 import { ExchangeRatesService } from "../exchange-rates/exchange-rates.service";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
@@ -70,7 +71,7 @@ import {
   readWithHouseholdRates,
 } from "./household-currency";
 import { loadIncomeComparisonFacts } from "./household-income-comparison-rows";
-import { computeMemberRetirement } from "./household-retirement-rows";
+import { computeMemberRetirement, loadRetirementRows } from "./household-retirement-rows";
 import {
   householdBudgetSources,
   householdIncomeComparisonSources,
@@ -317,6 +318,7 @@ export class HouseholdService {
     private readonly dataSource: DataSource,
     private readonly deletion: AccountDeletionService,
     private readonly exchangeRates: ExchangeRatesService,
+    private readonly features: FeatureStatesService,
   ) {}
 
   private assertEnabled(): void {
@@ -869,32 +871,42 @@ export class HouseholdService {
    * householdRetirementSources alone. For each member who shares, their own estimate is worked out
    * from their own saved rows (computeRetirementPlan, as their own Retirement page does) and only
    * figures are returned: no input, account or budget line. A member who does not share, and one
-   * who shares with no estimate or lives outside the UK, are left out with no placeholder (G3). One transaction: the
-   * sources hold the household and the sharers' rows while their estimates are read, so a member
-   * who leaves or stops sharing is never read after they have. 404 `household_not_found` when the
-   * caller is in no household.
+   * who shares with no estimate or lives outside the UK, are left out with no placeholder (G3). One transaction
+   * reads the saved rows: the sources hold the household and the sharers' rows meanwhile, so nothing
+   * more of a member's is read once they have left or stopped sharing, but the country their areas
+   * depend on. The estimates are worked out after it, so a choice made in that moment shows on the
+   * next read. 404 `household_not_found` when the caller is in no household.
    */
   async retirement(userId: string, now: Date = new Date()): Promise<HouseholdRetirementResponse> {
     this.assertEnabled();
-    const result = await this.dataSource.transaction(async (m) => {
+    const saved = await this.dataSource.transaction(async (m) => {
       const sources = await householdRetirementSources(m, userId);
       if (!sources) {
         return null;
       }
       await this.assertOneCurrency(m, userId);
-      const members: Array<HouseholdRetirementMember> = [];
+      const read = [];
       for (const source of sources.members) {
-        const computed = await computeMemberRetirement(m, source.userId, now);
-        if (computed.plan) {
-          members.push(householdRetirementMemberFromPlan(source.addedBy, computed.plan));
-        }
+        read.push({ ...source, rows: await loadRetirementRows(m, source.userId) });
       }
-      return combineHouseholdRetirement(members, sources.targetYearlyGbp);
+      return { read, targetYearlyGbp: sources.targetYearlyGbp };
     });
-    if (!result) {
+    if (!saved) {
       throw householdNotFound();
     }
-    return { members: result.members, combined: result.combined, target: result.target };
+    const members: Array<HouseholdRetirementMember> = [];
+    for (const { userId: memberId, addedBy, rows } of saved.read) {
+      const areas = await this.features.enabledFor(memberId);
+      const { plan } = computeMemberRetirement(rows, areas, now);
+      if (plan) {
+        members.push(householdRetirementMemberFromPlan(addedBy, plan));
+      }
+    }
+    const { beforeBothRetired, combined, target, ...result } = combineHouseholdRetirement(
+      members,
+      saved.targetYearlyGbp,
+    );
+    return { members: result.members, beforeBothRetired, combined, target };
   }
 
   /**

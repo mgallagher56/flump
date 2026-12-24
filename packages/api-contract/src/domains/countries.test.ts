@@ -30,6 +30,8 @@ describe("countries", () => {
     expect(featureAllowedInCountry("retirementMonthly", "IE")).toBe(false);
     expect(featureAllowedInCountry("retirementLowerPay", "IE")).toBe(false);
     expect(featureAllowedInCountry("retirementSpendingByAge", "IE")).toBe(false);
+    expect(featureAllowedInCountry("retirementLifetimeIsa", "IE")).toBe(false);
+    expect(featureAllowedInCountry("retirementFinalSalary", "IE")).toBe(false);
   });
 
   it("treats an unknown stored country as the UK", () => {

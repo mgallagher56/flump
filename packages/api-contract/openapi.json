@@ -14488,6 +14488,8 @@
                           "plus",
                           "plusForTwo",
                           "receiptReading",
+                          "retirementFinalSalary",
+                          "retirementLifetimeIsa",
                           "retirementLowerPay",
                           "retirementMonthly",
                           "retirementSpendingByAge",
@@ -14620,6 +14622,8 @@
                               "plus",
                               "plusForTwo",
                               "receiptReading",
+                              "retirementFinalSalary",
+                              "retirementLifetimeIsa",
                               "retirementLowerPay",
                               "retirementMonthly",
                               "retirementSpendingByAge",
@@ -15229,6 +15233,8 @@
                         "plus",
                         "plusForTwo",
                         "receiptReading",
+                        "retirementFinalSalary",
+                        "retirementLifetimeIsa",
                         "retirementLowerPay",
                         "retirementMonthly",
                         "retirementSpendingByAge",
@@ -15470,6 +15476,8 @@
                           "plus",
                           "plusForTwo",
                           "receiptReading",
+                          "retirementFinalSalary",
+                          "retirementLifetimeIsa",
                           "retirementLowerPay",
                           "retirementMonthly",
                           "retirementSpendingByAge",
@@ -17032,6 +17040,51 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "beforeBothRetired": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "includesStatePension": {
+                              "type": "boolean"
+                            },
+                            "retiredFirst": {
+                              "enum": ["you", "other"],
+                              "type": "string"
+                            },
+                            "yearlyIncomeAfterTaxGbp": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "higher": {
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "type": "number"
+                                },
+                                "lower": {
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "type": "number"
+                                },
+                                "middle": {
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["lower", "middle", "higher"],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "retiredFirst",
+                            "yearlyIncomeAfterTaxGbp",
+                            "includesStatePension"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "combined": {
                       "anyOf": [
                         {
@@ -17205,7 +17258,7 @@
                       "default": null
                     }
                   },
-                  "required": ["members", "combined", "target"],
+                  "required": ["members", "beforeBothRetired", "combined", "target"],
                   "type": "object"
                 }
               }
@@ -28858,6 +28911,10 @@
                           "items": {
                             "additionalProperties": false,
                             "properties": {
+                              "accountSubtype": {
+                                "const": "lifetime_isa",
+                                "type": "string"
+                              },
                               "balance": {
                                 "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
@@ -29229,6 +29286,10 @@
                           "items": {
                             "additionalProperties": false,
                             "properties": {
+                              "accountSubtype": {
+                                "const": "lifetime_isa",
+                                "type": "string"
+                              },
                               "balance": {
                                 "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
@@ -29323,6 +29384,10 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "countLifetimeIsaBonus": {
+                          "const": true,
+                          "type": "boolean"
                         },
                         "netWorthBasis": {
                           "additionalProperties": false,
@@ -29480,6 +29545,38 @@
                                     "format": "uuid",
                                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                                     "type": "string"
+                                  },
+                                  "type": "array"
+                                },
+                                "finalSalaryPensions": {
+                                  "default": [],
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "fromAge": {
+                                        "maximum": 75,
+                                        "minimum": 50,
+                                        "type": "integer"
+                                      },
+                                      "paidFromSalary": {
+                                        "type": "boolean"
+                                      },
+                                      "risesWithPrices": {
+                                        "type": "boolean"
+                                      },
+                                      "yearlyAmount": {
+                                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                        "exclusiveMinimum": 0,
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "fromAge",
+                                      "yearlyAmount",
+                                      "risesWithPrices",
+                                      "paidFromSalary"
+                                    ],
+                                    "type": "object"
                                   },
                                   "type": "array"
                                 },
@@ -29777,7 +29874,8 @@
                                 "cashSavingsNominalRate",
                                 "realRentGrowthRate",
                                 "excludedAccountIds",
-                                "spendingSteps"
+                                "spendingSteps",
+                                "finalSalaryPensions"
                               ],
                               "type": "object"
                             },
@@ -31756,6 +31854,38 @@
                           },
                           "type": "array"
                         },
+                        "finalSalaryPensions": {
+                          "default": [],
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "fromAge": {
+                                "maximum": 75,
+                                "minimum": 50,
+                                "type": "integer"
+                              },
+                              "paidFromSalary": {
+                                "type": "boolean"
+                              },
+                              "risesWithPrices": {
+                                "type": "boolean"
+                              },
+                              "yearlyAmount": {
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "exclusiveMinimum": 0,
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "fromAge",
+                              "yearlyAmount",
+                              "risesWithPrices",
+                              "paidFromSalary"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "growthRates": {
                           "additionalProperties": false,
                           "properties": {
@@ -32072,6 +32202,7 @@
                         "realRentGrowthRate",
                         "excludedAccountIds",
                         "spendingSteps",
+                        "finalSalaryPensions",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -32189,6 +32320,33 @@
                       "type": "string"
                     },
                     "maxItems": 200,
+                    "type": "array"
+                  },
+                  "finalSalaryPensions": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "fromAge": {
+                          "maximum": 75,
+                          "minimum": 50,
+                          "type": "integer"
+                        },
+                        "paidFromSalary": {
+                          "type": "boolean"
+                        },
+                        "risesWithPrices": {
+                          "type": "boolean"
+                        },
+                        "yearlyAmount": {
+                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                          "exclusiveMinimum": 0,
+                          "type": "number"
+                        }
+                      },
+                      "required": ["fromAge", "yearlyAmount", "risesWithPrices", "paidFromSalary"],
+                      "type": "object"
+                    },
+                    "maxItems": 3,
                     "type": "array"
                   },
                   "growthRates": {
@@ -32502,6 +32660,38 @@
                           },
                           "type": "array"
                         },
+                        "finalSalaryPensions": {
+                          "default": [],
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "fromAge": {
+                                "maximum": 75,
+                                "minimum": 50,
+                                "type": "integer"
+                              },
+                              "paidFromSalary": {
+                                "type": "boolean"
+                              },
+                              "risesWithPrices": {
+                                "type": "boolean"
+                              },
+                              "yearlyAmount": {
+                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                "exclusiveMinimum": 0,
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "fromAge",
+                              "yearlyAmount",
+                              "risesWithPrices",
+                              "paidFromSalary"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "growthRates": {
                           "additionalProperties": false,
                           "properties": {
@@ -32818,6 +33008,7 @@
                         "realRentGrowthRate",
                         "excludedAccountIds",
                         "spendingSteps",
+                        "finalSalaryPensions",
                         "createdAt",
                         "updatedAt"
                       ],

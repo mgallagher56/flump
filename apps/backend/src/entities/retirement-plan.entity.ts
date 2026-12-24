@@ -1,4 +1,5 @@
 import type {
+  RetirementFinalSalaryPensionDto,
   RetirementGrowthRates,
   RetirementHousingOverrideDto,
   RetirementSpendingStepDto,
@@ -103,6 +104,13 @@ export class RetirementPlan {
     default: () => `'[]'::jsonb`,
   })
   spendingSteps: Array<RetirementSpendingStepDto>;
+
+  @Column({
+    name: "final_salary_pensions",
+    type: "jsonb",
+    default: () => `'[]'::jsonb`,
+  })
+  finalSalaryPensions: Array<RetirementFinalSalaryPensionDto>;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;

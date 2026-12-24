@@ -299,7 +299,7 @@ describe("household contract, retirement for two (E34 C6)", () => {
     ]) {
       expect(HouseholdRetirementMember.safeParse({ ...member, ...extra }).success).toBe(false);
     }
-    const response = { members: [member], combined: null, target: null };
+    const response = { members: [member], beforeBothRetired: null, combined: null, target: null };
     expect(HouseholdRetirementResponse.parse(response)).toEqual(response);
     for (const extra of [{ hiddenCount: 1 }, { otherShares: false }, { otherHasPlan: true }]) {
       expect(HouseholdRetirementResponse.safeParse({ ...response, ...extra }).success).toBe(false);
@@ -333,6 +333,25 @@ describe("household contract, retirement for two (E34 C6)", () => {
     }
   });
 
+  it("the years before both have retired: who, their income and State Pension, nothing else", () => {
+    const beforeBothRetired = {
+      retiredFirst: "other",
+      yearlyIncomeAfterTaxGbp: band,
+      includesStatePension: false,
+    };
+    expect(
+      HouseholdRetirementResponse.parse({ members: [member], beforeBothRetired }).beforeBothRetired,
+    ).toEqual(beforeBothRetired);
+    for (const extra of [{ years: 6 }, { age: 60 }, { payGbp: 30_000 }]) {
+      const block = { ...beforeBothRetired, ...extra };
+      expect(
+        HouseholdRetirementResponse.safeParse({ members: [member], beforeBothRetired: block })
+          .success,
+        JSON.stringify(extra),
+      ).toBe(false);
+    }
+  });
+
   it("a missing income says why: tax not worked out or plan ended, and only when missing", () => {
     for (const incomeUnavailable of ["planEnded", "taxNotWorkedOut"] as const) {
       const missing = {
@@ -356,6 +375,7 @@ describe("household contract, retirement for two (E34 C6)", () => {
     const { statePensionYearlyGbp: _s, ...bare } = member;
     expect(HouseholdRetirementResponse.parse({ members: [bare] })).toEqual({
       members: [{ ...bare, statePensionYearlyGbp: null }],
+      beforeBothRetired: null,
       combined: null,
       target: null,
     });

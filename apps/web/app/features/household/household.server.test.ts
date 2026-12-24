@@ -131,6 +131,7 @@ describe("loadHouseholdRetirement", () => {
   it("returns withName and GET /household/retirement data for a household member", async () => {
     const retirement: HouseholdRetirementResponse = {
       members: [],
+      beforeBothRetired: null,
       combined: null,
       target: null,
     };

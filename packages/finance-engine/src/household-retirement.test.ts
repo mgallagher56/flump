@@ -6,17 +6,25 @@ import {
 } from "./household-retirement.js";
 import type { HouseholdRetirementMember } from "./household-retirement.js";
 import { computeRetirementPlan, retirementArgsFromRows } from "./retirement-page.js";
+import { calculateRetirementPlan } from "./retirement.js";
+import type { RetirementGrowthBand } from "./retirement.js";
 
-/** A member retiring at 67 from age 40, with no State Pension phase to change their figure. */
+type Band = RetirementGrowthBand<number>;
+
+const years = (planToAge: number, ...phases: Array<[fromAge: number, income: Band]>) =>
+  phases.flatMap(([fromAge, income], i) =>
+    Array.from({ length: (phases[i + 1]?.[0] ?? planToAge) - fromAge }, () => income),
+  );
+
+const YOUR_INCOME: Band = { lower: 18_000, middle: 22_500.5, higher: 27_000.25 };
+const OTHER_INCOME: Band = { lower: 12_000, middle: 15_000.75, higher: 19_999.8 };
+
+/** A member retiring at 67 from age 40 with a plan to 95, on the same income every year. */
 const member = (overrides: Partial<HouseholdRetirementMember>): HouseholdRetirementMember => ({
   addedBy: "you",
   currentAge: 40,
   retirementAge: 67,
-  planToAge: 95,
-  yearlyIncomeAfterTaxGbp: { lower: 18_000, middle: 22_500.5, higher: 27_000.25 },
-  yearlyIncomeFromStatePensionAgeAfterTaxGbp: null,
-  pensionStartAge: null,
-  yearlyIncomeFromPensionAccessAgeAfterTaxGbp: null,
+  incomeAfterTaxByYearGbp: years(95, [67, YOUR_INCOME]),
   statePensionAge: null,
   statePensionYearlyGbp: null,
   ...overrides,
@@ -25,8 +33,20 @@ const member = (overrides: Partial<HouseholdRetirementMember>): HouseholdRetirem
 const you = member({});
 const other = member({
   addedBy: "other",
-  yearlyIncomeAfterTaxGbp: { lower: 12_000, middle: 15_000.75, higher: 19_999.8 },
+  incomeAfterTaxByYearGbp: years(95, [67, OTHER_INCOME]),
 });
+
+const early = (statePensionAge: number, planToAge = 95) =>
+  member({
+    currentAge: 50,
+    retirementAge: 60,
+    statePensionAge,
+    incomeAfterTaxByYearGbp: years(
+      planToAge,
+      [60, { lower: 20_000, middle: 24_000, higher: 28_000 }],
+      [Math.min(statePensionAge, planToAge), { lower: 30_000, middle: 34_000, higher: 38_000 }],
+    ),
+  });
 
 describe("combineHouseholdRetirement (E34 C6)", () => {
   it("adds the two after-tax incomes per case, tax already worked out per person", () => {
@@ -52,7 +72,7 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
         addedBy: "you",
         retirementAge: 67,
         alreadyRetired: false,
-        yearlyIncomeAfterTaxGbp: you.yearlyIncomeAfterTaxGbp,
+        yearlyIncomeAfterTaxGbp: YOUR_INCOME,
         incomeUnavailable: null,
         includesStatePension: false,
         statePensionYearlyGbp: 11_973,
@@ -61,7 +81,7 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
         addedBy: "other",
         retirementAge: 67,
         alreadyRetired: false,
-        yearlyIncomeAfterTaxGbp: other.yearlyIncomeAfterTaxGbp,
+        yearlyIncomeAfterTaxGbp: OTHER_INCOME,
         incomeUnavailable: null,
         includesStatePension: false,
         statePensionYearlyGbp: 9000,
@@ -80,23 +100,11 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
     // State Pension age £30,000 / £34,000 / £38,000. The other member: 45 now, retires at 66 (in
     // 21 years) on £15,000 / £18,000 / £21,000. The later retirement is 21 years from now, when
     // you are 50 + 21 = 71 and they are 45 + 21 = 66.
-    const early = (statePensionAge: number) =>
-      member({
-        currentAge: 50,
-        retirementAge: 60,
-        statePensionAge,
-        yearlyIncomeAfterTaxGbp: { lower: 20_000, middle: 24_000, higher: 28_000 },
-        yearlyIncomeFromStatePensionAgeAfterTaxGbp: {
-          lower: 30_000,
-          middle: 34_000,
-          higher: 38_000,
-        },
-      });
     const later = member({
       addedBy: "other",
       currentAge: 45,
       retirementAge: 66,
-      yearlyIncomeAfterTaxGbp: { lower: 15_000, middle: 18_000, higher: 21_000 },
+      incomeAfterTaxByYearGbp: years(95, [66, { lower: 15_000, middle: 18_000, higher: 21_000 }]),
     });
 
     it("uses your State Pension phase when it has started by then (at 71, from 67 or 71)", () => {
@@ -161,7 +169,7 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
 
     it("gives no combined figure when your plan has ended before the other retires", () => {
       // You are 71 when they retire: a plan to 71 has ended (no pots left), a plan to 72 has not.
-      const ended = combineHouseholdRetirement([{ ...early(67), planToAge: 71 }, later], null);
+      const ended = combineHouseholdRetirement([early(67, 71), later], null);
       expect(ended.combined).toBeNull();
       // Your card has no income in force then; theirs still shows 15,000 / 18,000 / 21,000.
       expect(ended.members[0]?.yearlyIncomeAfterTaxGbp).toBeNull();
@@ -170,7 +178,7 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
       expect(ended.members[1]?.yearlyIncomeAfterTaxGbp?.lower).toBe(15_000);
       expect(ended.members[1]?.incomeUnavailable).toBeNull();
       // A plan to 72 has one year left at 71: your State Pension phase, 30,000 / 34,000 / 38,000.
-      const notEnded = combineHouseholdRetirement([{ ...early(67), planToAge: 72 }, later], null);
+      const notEnded = combineHouseholdRetirement([early(67, 72), later], null);
       expect(notEnded.combined?.yearlyIncomeAfterTaxGbp.lower).toBe(45_000);
       expect(notEnded.members[0]).toMatchObject({
         yearlyIncomeAfterTaxGbp: { lower: 30_000, middle: 34_000, higher: 38_000 },
@@ -182,7 +190,7 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
       // You are 71 when they retire, with a plan to 71 (ended) and no after-tax figure (refused).
       // The tax reason is given: a refused figure is missing whatever the age.
       const both = combineHouseholdRetirement(
-        [{ ...early(67), planToAge: 71, yearlyIncomeAfterTaxGbp: null }, later],
+        [{ ...early(67, 71), incomeAfterTaxByYearGbp: null }, later],
         null,
       );
       expect(both.combined).toBeNull();
@@ -191,6 +199,128 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
         incomeUnavailable: "taxNotWorkedOut",
       });
     });
+  });
+
+  describe("the years before both have retired", () => {
+    const later = member({
+      addedBy: "other",
+      currentAge: 45,
+      retirementAge: 66,
+      incomeAfterTaxByYearGbp: years(95, [66, { lower: 15_000, middle: 18_000, higher: 21_000 }]),
+    });
+    const firstYear = {
+      retiredFirst: "you",
+      yearlyIncomeAfterTaxGbp: { lower: 20_000, middle: 24_000, higher: 28_000 },
+      includesStatePension: false,
+    };
+
+    it("this year's income for one already retired, not the later one", () => {
+      const retired = member({
+        currentAge: 70,
+        retirementAge: 70,
+        statePensionAge: 67,
+        incomeAfterTaxByYearGbp: years(
+          100,
+          [70, { lower: 25_000, middle: 29_000, higher: 33_000 }],
+          [80, { lower: 22_000, middle: 25_000, higher: 28_000 }],
+        ),
+      });
+      const result = combineHouseholdRetirement([retired, other], null);
+      expect(result.beforeBothRetired).toEqual({
+        retiredFirst: "you",
+        yearlyIncomeAfterTaxGbp: { lower: 25_000, middle: 29_000, higher: 33_000 },
+        includesStatePension: true,
+      });
+      expect(result.members[0]?.yearlyIncomeAfterTaxGbp?.middle).toBe(25_000);
+      expect(result.combined?.yearlyIncomeAfterTaxGbp).toEqual({
+        lower: 34_000,
+        middle: 40_000.75,
+        higher: 47_999.8,
+      });
+    });
+
+    it("none when they retire in the same year, whatever their ages", () => {
+      const older = {
+        ...other,
+        currentAge: 45,
+        retirementAge: 72,
+        incomeAfterTaxByYearGbp: years(95, [72, OTHER_INCOME]),
+      };
+      const result = combineHouseholdRetirement([you, older], null);
+      expect(result.beforeBothRetired).toBeNull();
+      expect(result.combined?.fromLaterRetirement).toBe(false);
+    });
+
+    it("the first year, before a State Pension that starts between, with no age or date", () => {
+      const result = combineHouseholdRetirement([early(67), later], 40_000);
+      expect(result.beforeBothRetired).toEqual(firstYear);
+      expect(Object.keys(result.beforeBothRetired ?? {}).sort()).toEqual([
+        "includesStatePension",
+        "retiredFirst",
+        "yearlyIncomeAfterTaxGbp",
+      ]);
+      expect(result.members[0]?.includesStatePension).toBe(true);
+      const swapped = combineHouseholdRetirement(
+        [
+          { ...later, addedBy: "you" },
+          { ...early(67), addedBy: "other" },
+        ],
+        null,
+      );
+      expect(swapped.beforeBothRetired).toEqual({ ...firstYear, retiredFirst: "other" });
+    });
+
+    it("none when the plan ends before the last of those years", () => {
+      const [to71, to70] = [71, 70].map((planToAge) =>
+        combineHouseholdRetirement([early(67, planToAge), later], null),
+      );
+      expect(to71?.beforeBothRetired).toEqual(firstYear);
+      expect(to71?.combined).toBeNull();
+      expect(to70?.beforeBothRetired).toBeNull();
+    });
+
+    it("needs the first one's income tax, not the later one's", () => {
+      const refused = { incomeAfterTaxByYearGbp: null };
+      expect(
+        combineHouseholdRetirement([{ ...early(67), ...refused }, later], null).beforeBothRetired,
+      ).toBeNull();
+      const result = combineHouseholdRetirement([early(67), { ...later, ...refused }], 40_000);
+      expect(result.beforeBothRetired).toEqual(firstYear);
+      expect(result.combined).toBeNull();
+      expect(result.target?.differenceGbp).toBeNull();
+    });
+
+    it("none with one member sharing", () => {
+      expect(combineHouseholdRetirement([other], 20_000).beforeBothRetired).toBeNull();
+    });
+  });
+
+  it("reads each member's own estimate for that year, as the tax-free allowance runs out", () => {
+    const [yours, theirs] = [
+      { retirementAge: 60, balanceGbp: 2_000_000 },
+      { retirementAge: 70, balanceGbp: 0 },
+    ].map(({ retirementAge, balanceGbp }) =>
+      calculateRetirementPlan({
+        currentAge: 60,
+        retirementAge,
+        planToAge: 90,
+        accounts: [{ type: "Pension", balanceGbp }],
+        tax: { taxYear: "2026/27" },
+      }),
+    );
+    if (!yours || !theirs) {
+      throw new Error("expected two plans");
+    }
+    const at70 = yours.yearlySchedule.find((year) => year.age === 70)?.yearlyIncomeAfterTax;
+    expect(at70?.middle).toBeLessThan(yours.estimatedYearlyIncomeAfterTaxGbp?.middle ?? 0);
+    const result = combineHouseholdRetirement(
+      [
+        householdRetirementMemberFromPlan("you", yours),
+        householdRetirementMemberFromPlan("other", theirs),
+      ],
+      null,
+    );
+    expect(result.members[0]?.yearlyIncomeAfterTaxGbp).toEqual(at70);
   });
 
   it("compares the combined figure with the household target, per case", () => {
@@ -220,13 +350,14 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
   it("no one sharing: no members, no combined figure, and a target with nothing to compare", () => {
     expect(combineHouseholdRetirement([], 30_000)).toEqual({
       members: [],
+      beforeBothRetired: null,
       combined: null,
       target: { yearlyGbp: 30_000, differenceGbp: null },
     });
   });
 
   it("gives no combined figure when a member's income tax could not be worked out", () => {
-    const refused = { ...other, yearlyIncomeAfterTaxGbp: null };
+    const refused = { ...other, incomeAfterTaxByYearGbp: null };
     const result = combineHouseholdRetirement([you, refused], 40_000);
     expect(result.combined).toBeNull();
     expect(result.target).toEqual({ yearlyGbp: 40_000, differenceGbp: null });
@@ -237,42 +368,21 @@ describe("combineHouseholdRetirement (E34 C6)", () => {
     expect(result.members[0]?.incomeUnavailable).toBeNull();
   });
 
-  it("reads each phase only when its own figure and age are there", () => {
-    const fromStatePension = { lower: 30_000, middle: 34_000, higher: 38_000 };
-    // No State Pension age: the first-year figure (£18,000.00 / £22,500.50 / £27,000.25), never
-    // the State Pension phase, even if one were given.
-    const noAge = member({ yearlyIncomeFromStatePensionAgeAfterTaxGbp: fromStatePension });
-    expect(combineHouseholdRetirement([noAge], null).combined?.yearlyIncomeAfterTaxGbp).toEqual(
-      you.yearlyIncomeAfterTaxGbp,
-    );
-    // State Pension started (67, retiring at 67) but no figure for it: the first-year figure,
-    // which holds the State Pension since it started by the first year.
-    const noPhase = member({ statePensionAge: 67 });
-    const noPhaseResult = combineHouseholdRetirement([noPhase], null);
-    expect(noPhaseResult.combined?.yearlyIncomeAfterTaxGbp).toEqual(you.yearlyIncomeAfterTaxGbp);
-    expect(noPhaseResult.members[0]?.includesStatePension).toBe(true);
-    // State Pension from 68, after retiring at 67, with no figure for it: the first year has none.
-    const laterNoPhase = combineHouseholdRetirement([member({ statePensionAge: 68 })], null);
-    expect(laterNoPhase.members[0]?.includesStatePension).toBe(false);
-    // No first-year figure (income tax refused): no total, even with a State Pension phase.
-    const refused = member({
-      statePensionAge: 67,
-      yearlyIncomeAfterTaxGbp: null,
-      yearlyIncomeFromStatePensionAgeAfterTaxGbp: fromStatePension,
-    });
-    expect(combineHouseholdRetirement([refused], null).combined).toBeNull();
+  it("says the State Pension is included only once it has started", () => {
+    const members = [67, 68].map((statePensionAge) => member({ statePensionAge }));
+    expect(
+      combineHouseholdRetirement(members, null).members.map((m) => m.includesStatePension),
+    ).toEqual([true, false]);
   });
 
   describe("a retirement already begun gives no age away", () => {
     // The builder lifts a past retirement age to the current age: 70 now, saved 66, arrives as 70.
-    // You: first year £18,000 / £22,500.50 / £27,000.25; from State Pension age (67, started)
-    // £25,000 / £29,000 / £33,000.
+    // You: £25,000 / £29,000 / £33,000 a year, with the State Pension (from 67) in it.
     const retired = member({
       currentAge: 70,
       retirementAge: 70,
-      planToAge: 100,
       statePensionAge: 67,
-      yearlyIncomeFromStatePensionAgeAfterTaxGbp: { lower: 25_000, middle: 29_000, higher: 33_000 },
+      incomeAfterTaxByYearGbp: years(100, [70, { lower: 25_000, middle: 29_000, higher: 33_000 }]),
     });
 
     it("sends alreadyRetired with no retirement age, and no age in the combined block", () => {
@@ -342,15 +452,11 @@ describe("householdRetirementMemberFromPlan (E34 C6)", () => {
       addedBy: "other",
       currentAge: 46,
       retirementAge: 62,
-      planToAge: 90,
-      pensionStartAge: null,
-      yearlyIncomeFromPensionAccessAgeAfterTaxGbp: null,
-      yearlyIncomeAfterTaxGbp: { lower: 0, middle: 0, higher: 0 },
-      yearlyIncomeFromStatePensionAgeAfterTaxGbp: {
-        lower: 11_973,
-        middle: 11_973,
-        higher: 11_973,
-      },
+      incomeAfterTaxByYearGbp: years(
+        90,
+        [62, { lower: 0, middle: 0, higher: 0 }],
+        [67, { lower: 11_973, middle: 11_973, higher: 11_973 }],
+      ),
       statePensionAge: 67,
       statePensionYearlyGbp: 11_973,
     });
@@ -397,11 +503,9 @@ describe("householdRetirementMemberFromPlan (E34 C6)", () => {
     }
     expect(householdRetirementMemberFromPlan("you", plan)).toMatchObject({
       addedBy: "you",
-      pensionStartAge: null,
-      yearlyIncomeFromPensionAccessAgeAfterTaxGbp: null,
       statePensionAge: null,
       statePensionYearlyGbp: null,
-      yearlyIncomeFromStatePensionAgeAfterTaxGbp: null,
+      incomeAfterTaxByYearGbp: years(90, [62, { lower: 0, middle: 0, higher: 0 }]),
     });
   });
 });

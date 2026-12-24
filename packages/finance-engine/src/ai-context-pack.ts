@@ -218,6 +218,8 @@ export interface BuildContextPackInput {
   workplacePension?: WorkplacePensionInput | null;
   /** The saved birth year from the profile, or null. The baseline `age` has a default, so it is not used. */
   birthYear?: number | null;
+  /** True while the Lifetime ISA bonus is counted for the person (`retirementLifetimeIsa`). */
+  countLifetimeIsaBonus?: boolean;
   /**
    * The financial picture already built from these same rows (the MCP provider sends it). When
    * absent the pack builds it from the rows above, so there is one way the figures are made.

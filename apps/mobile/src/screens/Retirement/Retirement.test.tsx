@@ -2,6 +2,7 @@ import {
   etagFor,
   UpdateHouseholdRetirementSharingRequest,
   UpdateHouseholdRetirementTargetRequest,
+  UpsertRetirementPlanRequest,
 } from "@flump/api-contract";
 import { HOUSEHOLD_RETIREMENT, HOUSEHOLD_SHARING } from "@flump/copy/household";
 import { PLAN_DETAILS, planDetailsSummary } from "@flump/copy/retirement";
@@ -127,33 +128,34 @@ async function retirement(
   const screenUi = (
     <Retirement {...props} marketingOrigin="https://m.test.invalid" links={LINKS} now={now} />
   );
-  const page = (
+  const pageIn = (at: Shell, routed: boolean) => (
     <ThemeProvider scheme={scheme}>
       <SectionOpenProvider store={sections}>
-        <ShellContext.Provider value={shell}>
-          {shell.offline ? <PlanRoute now={() => now().getTime()}>{screenUi}</PlanRoute> : screenUi}
+        <ShellContext.Provider value={at}>
+          {routed ? <PlanRoute now={() => now().getTime()}>{screenUi}</PlanRoute> : screenUi}
         </ShellContext.Provider>
       </SectionOpenProvider>
     </ThemeProvider>
   );
-  const { ui } = withApi(
-    phone ? (
-      <OutboxProvider
-        device={phone.device}
-        api={shell.offline ? null : api.client}
-        queryClient={queryClient}
-        offline={shell.offline}
-      >
-        {page}
-      </OutboxProvider>
-    ) : (
-      page
-    ),
-    api.client,
-    queryClient,
-  );
-  await render(ui);
-  return props;
+  const uiIn = (at: Shell) =>
+    withApi(
+      phone ? (
+        <OutboxProvider
+          device={phone.device}
+          api={at.offline ? null : api.client}
+          queryClient={queryClient}
+          offline={at.offline}
+        >
+          {pageIn(at, shell.offline)}
+        </OutboxProvider>
+      ) : (
+        pageIn(at, shell.offline)
+      ),
+      api.client,
+      queryClient,
+    ).ui;
+  const view = await render(uiIn(shell));
+  return { ...props, moveTo: (next: Shell) => view.rerender(uiIn(next)) };
 }
 
 /** Web's path for the same rows: the loader's mapping, then the page's selector, web's pounds. */
@@ -180,6 +182,8 @@ function webPage(
 }
 
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+const field = (name: string) =>
+  String(screen.getByTestId(`retirement-plan-form-${name}`).props.value);
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 const press = async (id: string) => {
   await fireEvent.press(screen.getByTestId(id));
@@ -413,6 +417,60 @@ describe("Retirement", () => {
         /^At age 75: estimate .* a year\. Your target from age 75: £15,000 a year\./,
       );
       expect(screen.getByLabelText(/^Estimated yearly income at age \d+/)).toBeOnTheScreen();
+    });
+
+    it.each([false, true])("a Lifetime ISA from 60, bonus area on: %s", async (on) => {
+      const base = ownerRetirementHousehold();
+      const h = {
+        ...base,
+        accounts: [
+          ...base.accounts,
+          ...base.accounts.slice(0, 1).map((account) => ({
+            ...account,
+            id: "6f0e4d2a-8c1b-4e57-9a43-0d5b7c2e1f98",
+            name: "Lifetime ISA",
+            type: "Saving" as const,
+            accountSubtype: "lifetime_isa" as const,
+            balance: 20_000,
+            monthlyContribution: 200,
+            interestRate: 2,
+          })),
+        ],
+        plan: { ...base.plan, retirementAge: 58 },
+      };
+      const features = on ? ["retirement", "retirementLifetimeIsa"] : ["retirement"];
+      await retirement(fakeApi(planRoutes(h, { "GET /features": () => ({ features }) })));
+      expect(await screen.findByTestId("retirement-lifetime-isa")).toHaveTextContent(
+        /^Your Lifetime ISA is counted from age 60, .* a year from age 60\.$/,
+      );
+      await openZone();
+      await press("retirement-what-if-assumptions-toggle");
+      expect(
+        screen.getByText(on ? /A 25% government bonus/ : /The government bonus is not counted/),
+      ).toBeOnTheScreen();
+    });
+
+    it.each([false, true])("final salary pensions, area on: %s", async (on) => {
+      const base = ownerRetirementHousehold();
+      const pension = {
+        fromAge: 75,
+        yearlyAmount: 10_000,
+        risesWithPrices: true,
+        paidFromSalary: false,
+      };
+      const h = { ...base, plan: { ...base.plan, finalSalaryPensions: [pension, pension] } };
+      const features = on ? ["retirement", "retirementFinalSalary"] : ["retirement"];
+      await retirement(fakeApi(planRoutes(h, { "GET /features": () => ({ features }) })));
+      if (!on) {
+        await screen.findByLabelText(heroName(webPage(h)));
+        await settle();
+        expect(screen.queryByTestId("retirement-final-salary-lines")).toBeNull();
+        return;
+      }
+      const lines = await screen.findByTestId("retirement-final-salary-lines");
+      expect(lines).toHaveTextContent(
+        /^(A pension of £10,000 a year before tax is counted from age 75\. ?){2}Whole estimate (from|at) age 75: ~£[\d,]+ a year after income tax\.$/,
+      );
     });
 
     it("lower pay before retirement: changes the what-if only, refuses a late age, and resets", async () => {
@@ -1120,7 +1178,7 @@ describe("Retirement", () => {
 
     it.each([
       ["left alone", null],
-      ["typed in since, though sending starts it afresh", "67"],
+      ["typed in since", "67"],
     ])(
       "says it is sent when you reconnect only while it waits: once sent, the line goes (form %s)",
       async (_, typed) => {
@@ -1149,6 +1207,109 @@ describe("Retirement", () => {
         expect(screen.queryByText(OFFLINE_EDITS.kept)).toBeNull();
       },
     );
+    describe("typing after an offline save", () => {
+      const NEW_VERSION = "2026-11-20T12:00:00.000Z";
+      const savedOfflineThenTyped = async (elsewhere: Partial<AppRetirementPlan> = {}) => {
+        const h = ownerRetirementHousehold();
+        let plan = AppRetirementPlan.parse(h.plan);
+        const api = fakeApi(
+          planRoutes(h, {
+            "GET /retirement-plan": () => ({ plan }),
+            "PUT /retirement-plan": (body: unknown) => {
+              plan = {
+                ...plan,
+                ...UpsertRetirementPlanRequest.parse(body),
+                ...elsewhere,
+                updatedAt: NEW_VERSION,
+              };
+              return { plan };
+            },
+          }),
+        );
+        const { moveTo } = await retirement(api, {
+          shell: shellFor(true, NOW().getTime() - 2 * 3_600_000),
+          sealedPlan: AppRetirementPlan.parse(h.plan),
+          phone: memoryOutboxDevice(),
+        });
+        await screen.findByTestId("retirement-plan-form");
+        await typeIn("retirement-plan-form-retirement-age", "66");
+        await press("retirement-plan-form-save");
+        await typeIn("retirement-plan-form-plan-to-age", "95");
+        await typeIn("retirement-plan-form-retirement-age", "67");
+        await moveTo(shellFor(false));
+        await act(async () => jest.advanceTimersByTimeAsync(5000));
+        const puts = () => api.calls.filter((c) => c.method === "PUT");
+        expect(puts()).toHaveLength(1);
+        expect(puts()[0]?.body).toEqual({ retirementAge: 66 });
+        return { puts };
+      };
+
+      it("keeps what was typed once the saved plan is sent, and saves it against the new version", async () => {
+        const { puts } = await savedOfflineThenTyped();
+        expect(field("plan-to-age")).toBe("95");
+        expect(field("retirement-age")).toBe("67");
+        await press("retirement-plan-form-save");
+        expect(puts()).toHaveLength(2);
+        expect(puts()[1]?.ifMatch).toBe(etagFor(NEW_VERSION));
+        expect(puts()[1]?.body).toMatchObject({ retirementAge: 67, planToAge: 95 });
+      });
+
+      it("fills the boxes nobody typed in from a change made elsewhere", async () => {
+        const { puts } = await savedOfflineThenTyped({ statePensionAge: 68 });
+        expect(field("state-pension-age")).toBe("68");
+        expect(field("plan-to-age")).toBe("95");
+        await press("retirement-plan-form-save");
+        expect(puts()[1]?.body).toMatchObject({ statePensionAge: 68, planToAge: 95 });
+      });
+
+      it("never saves over the same box changed elsewhere: says so and starts again", async () => {
+        const { puts } = await savedOfflineThenTyped({ planToAge: 92 });
+        expect(field("plan-to-age")).toBe("95");
+        await press("retirement-plan-form-save");
+        expect(puts()).toHaveLength(1);
+        expect(screen.getByTestId("retirement-plan-form-alert")).toHaveTextContent(
+          PLAN_DETAILS.conflict,
+        );
+        expect(field("plan-to-age")).toBe("92");
+      });
+    });
+
+    it("keeps what was typed while an online save was on its way", async () => {
+      const h = ownerRetirementHousehold();
+      let plan = AppRetirementPlan.parse(h.plan);
+      let finishPut: (() => void) | undefined;
+      const api = fakeApi(
+        planRoutes(h, {
+          "GET /retirement-plan": () => ({ plan }),
+          "PUT /retirement-plan": async (body: unknown) => {
+            await new Promise<void>((resolve) => {
+              finishPut = resolve;
+            });
+            plan = {
+              ...plan,
+              ...UpsertRetirementPlanRequest.parse(body),
+              updatedAt: "2026-11-20T12:00:00.000Z",
+            };
+            return { plan };
+          },
+        }),
+      );
+      await retirement(api);
+      await screen.findByTestId("retirement-hero");
+      await typeIn("retirement-plan-form-retirement-age", "66");
+      await press("retirement-plan-form-save");
+      await typeIn("retirement-plan-form-retirement-age", "67");
+      await act(async () => {
+        finishPut?.();
+        await jest.advanceTimersByTimeAsync(0);
+      });
+      expect(field("retirement-age")).toBe("67");
+      expect(screen.queryByTestId("retirement-plan-form-status")).toBeNull();
+      await press("retirement-plan-form-save");
+      const puts = api.calls.filter((c) => c.method === "PUT");
+      expect(puts).toHaveLength(2);
+      expect(puts[1]?.ifMatch).toBe(etagFor("2026-11-20T12:00:00.000Z"));
+    });
 
     it("online when Flump cannot be reached (device check, 16 December 2026): Save plan keeps the change, and says so, never Plan saved", async () => {
       const h = ownerRetirementHousehold();

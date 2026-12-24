@@ -76,6 +76,26 @@ describe("HouseholdRetirement (E34 C7)", () => {
     );
   });
 
+  it("shows the first to retire's own income until both have, with what is left out", async () => {
+    await show({ ...householdRetirementStates.bothSharing, countsFinalSalary: true });
+    const before = within(screen.getByTestId("household-retirement-before-both"));
+    expect(before.getByText("£13,400 a year")).toBeOnTheScreen();
+    expect(screen.getByTestId("household-retirement-before-both-pay")).toHaveTextContent(
+      "Sam's pay from work is not counted, because pay is not shared here. This is your income only, not your household's.",
+    );
+    expect(screen.getByTestId("household-retirement-before-both-basis")).toHaveTextContent(
+      "Does not include your State Pension. This figure is not compared with the household target.",
+    );
+    expect(screen.getByTestId("household-retirement-pension-access-note")).toHaveTextContent(
+      HOUSEHOLD_RETIREMENT.pensionAccessNoteFinalSalary,
+    );
+  });
+
+  it("shows no such figure when there is none", async () => {
+    await show(householdRetirementStates.onlyMe);
+    expect(screen.queryByTestId("household-retirement-before-both")).toBeNull();
+  });
+
   it("says Matches target at a difference of exactly zero", async () => {
     await show({
       ...householdRetirementStates.bothSharing,
@@ -131,7 +151,7 @@ describe("HouseholdRetirement (E34 C7)", () => {
     };
     await show({
       ...householdRetirementStates.bothSharing,
-      retirement: { members: [ended], combined: null, target: null },
+      retirement: { members: [ended], beforeBothRetired: null, combined: null, target: null },
     });
     expect(screen.getByTestId("household-retirement-member-other-basis")).toHaveTextContent(
       "Their plan has ended by their retirement.",

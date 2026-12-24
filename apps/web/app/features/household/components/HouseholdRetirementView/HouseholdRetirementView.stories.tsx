@@ -27,6 +27,7 @@ const BOTH_SHARING: HouseholdRetirementViewData = {
         statePensionYearlyGbp: 11_973,
       },
     ],
+    beforeBothRetired: null,
     combined: {
       fromLaterRetirement: true,
       yearlyIncomeAfterTaxGbp: { lower: 34_700, middle: 41_500, higher: 49_500 },
@@ -34,6 +35,18 @@ const BOTH_SHARING: HouseholdRetirementViewData = {
     target: {
       yearlyGbp: 40_000,
       differenceGbp: { lower: -5300, middle: 1500, higher: 9500 },
+    },
+  },
+};
+
+const BEFORE_BOTH: HouseholdRetirementViewData = {
+  ...BOTH_SHARING,
+  retirement: BOTH_SHARING.retirement && {
+    ...BOTH_SHARING.retirement,
+    beforeBothRetired: {
+      retiredFirst: "you",
+      yearlyIncomeAfterTaxGbp: { lower: 9800, middle: 13_400, higher: 17_900 },
+      includesStatePension: false,
     },
   },
 };
@@ -52,6 +65,7 @@ const ONE_SHARING: HouseholdRetirementViewData = {
         statePensionYearlyGbp: 11_973,
       },
     ],
+    beforeBothRetired: null,
     combined: {
       fromLaterRetirement: false,
       yearlyIncomeAfterTaxGbp: { lower: 18_500, middle: 22_000, higher: 26_400 },
@@ -83,6 +97,7 @@ const TAX_NOT_WORKED_OUT: HouseholdRetirementViewData = {
         statePensionYearlyGbp: null,
       },
     ],
+    beforeBothRetired: null,
     combined: null,
     target: null,
   },
@@ -92,6 +107,7 @@ const EMPTY_VIEW: HouseholdRetirementViewData = {
   withName: "Sam",
   retirement: {
     members: [],
+    beforeBothRetired: null,
     combined: null,
     target: null,
   },
@@ -123,6 +139,17 @@ export const BothSharing: Story = {
 };
 
 export const BothSharingDark: Story = { globals: { theme: "dark" } };
+
+export const BeforeBothRetired: Story = {
+  args: { data: BEFORE_BOTH },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(HOUSEHOLD_RETIREMENT.beforeBothTitle)).toBeInTheDocument();
+    await expect(canvas.getByText(/^Sam's pay from work is not counted/)).toBeInTheDocument();
+  },
+};
+
+export const BeforeBothRetiredDark: Story = { ...BeforeBothRetired, globals: { theme: "dark" } };
 
 export const OneSharing: Story = {
   args: { data: ONE_SHARING },

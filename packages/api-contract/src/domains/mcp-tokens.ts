@@ -459,6 +459,7 @@ const McpInputAccount = z.strictObject({
   repaymentType: z.enum(["repayment", "interest-only"]).nullable().optional(),
   /** Sent only on an account marked as a child's money, which no total counts. */
   childMoney: z.literal(true).optional(),
+  accountSubtype: z.literal("lifetime_isa").optional(),
 });
 
 /** An account the user closed: read only for the months up to the one it closed in. */
@@ -564,6 +565,8 @@ export const McpInputResponse = z.strictObject({
     workplacePension: McpInputWorkplacePension.nullable().optional(),
     /** The saved birth year; left out when none is saved. */
     birthYear: z.number().int().optional(),
+    /** Sent only while the Lifetime ISA bonus is counted for the person. */
+    countLifetimeIsaBonus: z.literal(true).optional(),
   }),
 });
 export type McpInputResponse = z.infer<typeof McpInputResponse>;

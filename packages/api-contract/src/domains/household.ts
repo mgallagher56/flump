@@ -368,6 +368,14 @@ export const HouseholdRetirementCombined = z.strictObject({
 });
 export type HouseholdRetirementCombined = z.infer<typeof HouseholdRetirementCombined>;
 
+/** The first to retire's own income until both have. Never an age, a date or a count of years. */
+export const HouseholdRetirementBeforeBoth = z.strictObject({
+  retiredFirst: z.enum(["you", "other"]),
+  yearlyIncomeAfterTaxGbp: HouseholdRetirementBand,
+  includesStatePension: z.boolean(),
+});
+export type HouseholdRetirementBeforeBoth = z.infer<typeof HouseholdRetirementBeforeBoth>;
+
 /** The household target and the combined figure less it, per case (null with no combined figure). */
 export const HouseholdRetirementTarget = z.strictObject({
   yearlyGbp: ResponseMoney,
@@ -384,6 +392,8 @@ export type HouseholdRetirementTarget = z.infer<typeof HouseholdRetirementTarget
  */
 export const HouseholdRetirementResponse = z.strictObject({
   members: z.array(HouseholdRetirementMember),
+  /** Null when they retire in the same year, one shares, or the figure cannot be worked out. */
+  beforeBothRetired: HouseholdRetirementBeforeBoth.nullable().default(null),
   combined: HouseholdRetirementCombined.nullable().default(null),
   target: HouseholdRetirementTarget.nullable().default(null),
 });

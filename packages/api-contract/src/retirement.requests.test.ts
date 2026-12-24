@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { AgentUpdateProfileFinanceRequest, PROFILE_FINANCE_FIELDS } from "./domains/profile.js";
 import {
   AgentUpdateRetirementPlanRequest,
+  MAX_RETIREMENT_FINAL_SALARY_PENSIONS,
   MAX_RETIREMENT_SPENDING_STEPS,
   RetirementPlanDto,
   UpsertRetirementPlanRequest,
@@ -60,6 +61,33 @@ describe("UpsertRetirementPlanRequest spending changes", () => {
 
   it("reads a plan from a backend older than the changes as having none", () => {
     expect(RetirementPlanDto.shape.spendingSteps.parse(undefined)).toEqual([]);
+  });
+});
+
+const takes = (...finalSalaryPensions: Array<unknown>) => ok({ finalSalaryPensions });
+
+describe("final salary pensions", () => {
+  const pension = { fromAge: 65, yearlyAmount: 10_000, risesWithPrices: true };
+  const other = { ...pension, paidFromSalary: false };
+
+  it("takes up to three, from ages 50 to 75, with salary paying into one at most", () => {
+    const fromPay = { ...pension, paidFromSalary: true };
+    expect(takes()).toBe(true);
+    expect(takes(fromPay, other, { ...other, fromAge: 50 })).toBe(true);
+    expect(takes(other, other, other, other)).toBe(false);
+    expect(takes(fromPay, fromPay)).toBe(false);
+    expect(takes({ ...other, fromAge: 49 })).toBe(false);
+    expect(takes({ ...other, fromAge: 76 })).toBe(false);
+    expect(takes({ ...other, yearlyAmount: 0 })).toBe(false);
+    expect(takes(pension)).toBe(false);
+    expect(takes({ ...other, name: "Scheme" })).toBe(false);
+  });
+
+  it("holds as many as the engine's form offers, and is never an agent's to set", () => {
+    expect(MAX_RETIREMENT_FINAL_SALARY_PENSIONS).toBe(3);
+    const result = AgentUpdateRetirementPlanRequest.safeParse({ finalSalaryPensions: [other] });
+    expect(result.error?.issues[0]?.path).toEqual(["finalSalaryPensions"]);
+    expect(RetirementPlanDto.shape.finalSalaryPensions.parse(undefined)).toEqual([]);
   });
 });
 
