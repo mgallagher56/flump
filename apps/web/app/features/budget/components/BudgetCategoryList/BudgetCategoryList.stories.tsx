@@ -108,7 +108,7 @@ export const OtherOpen: Story = {
       await userEvent.click(other);
     }
     await expect(canvas.getAllByTestId("budget-ring-middle")[0]).toHaveTextContent(/^Other£/);
-    await expect(canvas.getAllByTestId("budget-category-pets")[0]).toBeVisible();
+    await expect(canvas.getAllByRole("button", { name: /^Pets/ })[0]).toHaveTextContent("£28");
   },
 };
 
