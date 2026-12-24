@@ -108,8 +108,9 @@ export const ManyInvoicesWarning: Story = {
     }
     await userEvent.click(canvas.getByTestId("import-commit"));
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await body.findByRole("button", { name: "Show all 12 invoices" }));
-    await expect(body.getByText("INV-112: Harbour Ltd")).toBeDefined();
+    const warning = within(await body.findByRole("alertdialog"));
+    await userEvent.click(warning.getByRole("button", { name: "Show all 12 invoices" }));
+    await expect(warning.getByText("INV-112: Harbour Ltd")).toBeDefined();
   },
 };
 
