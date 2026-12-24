@@ -143,6 +143,9 @@ export const COPY_TAX_YEAR = {
   /** Phone. */
   failed:
     "We could not copy those records. Check your records before you try again, so none are added twice.",
+  /** Phone. */
+  alreadyCopied:
+    "An earlier try did copy some records. Check them, untick any you do not want twice, then copy again.",
 } as const;
 
 export const COPY_SOURCE_OPTIONS: ReadonlyArray<{ value: TaxSource | "all"; label: string }> = [

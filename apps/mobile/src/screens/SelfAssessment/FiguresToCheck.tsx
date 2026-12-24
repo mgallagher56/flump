@@ -99,10 +99,12 @@ export function FiguresToCheck({
     const record = recordFromCalculatedFigure(offer, taxYear);
     setAdding(offer.accountId);
     setAddError(null);
-    const { result } = await recordWrites.add(record);
+    const { result, alreadyAdded } = await recordWrites.add(record);
     setAdding(null);
     if (result === "saved") {
       onDone(RECORD_FORM.saved);
+    } else if (alreadyAdded) {
+      onDone(RECORD_FORM.alreadyAdded);
     } else {
       setAddError({ taxYear, message: RECORD_FORM.addFailed });
     }

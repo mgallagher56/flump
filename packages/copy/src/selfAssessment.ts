@@ -668,6 +668,8 @@ export const RECORD_FORM = {
   /** Phone. What a failed write says, as the budget sheet's. */
   addFailed: "We could not add that record. Nothing has changed. Try again.",
   /** Phone. */
+  alreadyAdded: "An earlier try did add this figure. Check its amount in your records.",
+  /** Phone. */
   saveFailed: "We could not save your changes. Nothing has changed. Try again.",
   /** Phone. */
   deleteFailed: "We could not delete that record. Nothing has changed. Try again.",

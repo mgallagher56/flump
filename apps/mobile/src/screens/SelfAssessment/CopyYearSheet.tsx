@@ -45,6 +45,8 @@ export function CopyYearSheet({
     setSaving(false);
     if (result === "saved") {
       onDone(recordsCopied(total, targetYear));
+    } else if (result === "already-copied") {
+      setError(COPY_TAX_YEAR.alreadyCopied);
     } else {
       setError(done > 0 ? copiedPart(done, total) : COPY_TAX_YEAR.failed);
     }

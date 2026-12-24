@@ -1,5 +1,7 @@
 import { BulkCreateTaxRecordsRequest, CreateTaxRecordRequest } from "@flump/api-contract";
 import type { TaxRecordDto } from "@flump/api-contract";
+import { RECORD_FORM } from "@flump/copy/selfAssessment";
+import { COPY_TAX_YEAR } from "@flump/copy/taxYearTools";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
@@ -123,6 +125,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+const LAST_YEAR = taxRecord({ id: IDS.trading, name: "Client", date: "2025-04-06" });
 const openCopy = async () => {
   await user().press(await screen.findByRole("button", { name: "Add income or expense" }));
   await user().press(screen.getByRole("button", { name: "Copy from last year" }));
@@ -152,7 +155,6 @@ const deleteYear = async () => {
 const endsIn = (body: unknown) => BulkCreateTaxRecordsRequest.parse(body).capPreviousRecordIds;
 
 describe("a copy whose answer was lost", () => {
-  const LAST_YEAR = taxRecord({ id: IDS.trading, name: "Client", date: "2025-04-06" });
   it("adds nothing twice when Copy is pressed again", async () => {
     const { api, server } = flump([LAST_YEAR]);
     await open(api);
@@ -220,6 +222,83 @@ describe("a copy whose answer was lost", () => {
   });
 });
 
+const SECOND = taxRecord({ id: IDS.expense, name: "Second", date: "2025-04-06" });
+const copySheetOfTwo = async () => {
+  const { api, server } = flump([LAST_YEAR, SECOND]);
+  await open(api);
+  await openCopy();
+  return { api, server };
+};
+const loseIt = async (server: ReturnType<typeof flump>["server"]) => {
+  server.losing = 1;
+  server.listDown = true;
+  await press("copy-tax-year-copy");
+  await listGivesUp();
+  server.listDown = false;
+};
+const inNewYear = (rows: ReadonlyArray<TaxRecordDto>) =>
+  rows.flatMap((r) => (r.date === "2026-04-06" ? [[r.name, r.amount]] : []));
+
+describe("a copy that landed unseen, with something changed before the retry", () => {
+  it.each([
+    ["an amount changed", "copy-tax-year-change-5"],
+    ["a record unticked", `copy-tax-year-tick-${IDS.expense}`],
+  ])("sends nothing and says some are there: %s", async (_name, change) => {
+    const { server } = await copySheetOfTwo();
+    await loseIt(server);
+    const landed = inNewYear(server.rows);
+    expect(landed).toHaveLength(2);
+    await press(change);
+    await press("copy-tax-year-copy");
+    expect(inNewYear(server.rows)).toEqual(landed);
+    expect(screen.getByTestId("copy-tax-year-error")).toHaveTextContent(
+      COPY_TAX_YEAR.alreadyCopied,
+    );
+  });
+
+  it("sends nothing when a copy was changed on the website", async () => {
+    const { server } = await copySheetOfTwo();
+    await loseIt(server);
+    server.rows = server.rows.map((r) =>
+      r.name === "Second" && r.date === "2026-04-06" ? { ...r, amount: 77 } : r,
+    );
+    const landed = inNewYear(server.rows);
+    await press("copy-tax-year-copy");
+    expect(inNewYear(server.rows)).toEqual(landed);
+    expect(screen.getByTestId("copy-tax-year-error")).toBeOnTheScreen();
+  });
+
+  it("adds only the one that was deleted on the website", async () => {
+    const { server } = await copySheetOfTwo();
+    await loseIt(server);
+    server.rows = server.rows.filter((r) => r.name !== "Second" || r.date === "2025-04-06");
+    await press("copy-tax-year-copy");
+    expect(inNewYear(server.rows).map(([name]) => name)).toEqual(["Client", "Second"]);
+  });
+
+  it("ends the earlier records when that is ticked before the retry", async () => {
+    const { server } = await copySheetOfTwo();
+    await press("copy-tax-year-end-earlier");
+    await loseIt(server);
+    await press("copy-tax-year-end-earlier");
+    await press("copy-tax-year-copy");
+    expect(inNewYear(server.rows)).toHaveLength(2);
+    expect(server.rows.slice(0, 2).map((r) => r.endDate)).toEqual(["2026-03-31", "2026-03-31"]);
+    expect(screen.getByText("2 records copied into 2026/27")).toBeOnTheScreen();
+  });
+
+  it("does not say copied while the list cannot be read", async () => {
+    const { server } = await copySheetOfTwo();
+    await loseIt(server);
+    server.rows = [LAST_YEAR, SECOND];
+    server.listDown = true;
+    await press("copy-tax-year-copy");
+    await listGivesUp();
+    await listGivesUp();
+    expect(screen.getByTestId("copy-tax-year-error")).toBeOnTheScreen();
+  });
+});
+
 describe("a figure whose answer was lost", () => {
   it("is added once, though another figure was added in between", async () => {
     const { api, server } = flump(TRADING);
@@ -248,6 +327,27 @@ describe("a figure whose answer was lost", () => {
     server.listDown = false;
     await press(addOf(FLAT_A));
     expect(added(server.rows, FLAT_A)).toBe(1);
+  });
+
+  it("is not added beside the first when it was worked out again since", async () => {
+    let owed = -120_000;
+    const { api, server } = flump(TRADING, {
+      "GET /account-details": () => monthsOf(FLAT_A).map((m) => ({ ...m, value: owed })),
+    });
+    const { readEverything } = await open(api);
+    await screen.findByTestId(addOf(FLAT_A));
+    server.losing = 1;
+    server.listDown = true;
+    await press(addOf(FLAT_A));
+    owed = -110_000;
+    await act(async () => {
+      void readEverything();
+    });
+    await listGivesUp();
+    server.listDown = false;
+    await press(addOf(FLAT_A));
+    expect(added(server.rows, FLAT_A)).toBe(1);
+    expect(screen.getByText(RECORD_FORM.alreadyAdded)).toBeOnTheScreen();
   });
 
   it("is added again when the first one was deleted on the website since", async () => {

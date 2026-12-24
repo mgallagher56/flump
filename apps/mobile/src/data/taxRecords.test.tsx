@@ -1,4 +1,5 @@
-import { MAX_BULK_TAX_RECORDS } from "@flump/api-contract";
+import { BulkCreateTaxRecordsRequest, MAX_BULK_TAX_RECORDS } from "@flump/api-contract";
+import { QueryObserver } from "@tanstack/react-query";
 import { act, render, waitFor } from "@testing-library/react-native";
 import { useEffect } from "react";
 import { fail, fakeApi, testQueryClient, withApi } from "./fakeApi";
@@ -173,6 +174,53 @@ describe("copyYear", () => {
   });
 });
 
+describe("copyYear, tried again after part of it landed", () => {
+  it("sends only the record that is missing, with the ends as they are now", async () => {
+    const records = Array.from({ length: MAX_BULK_TAX_RECORDS + 1 }, (_, i) => copyOf(`Rent ${i}`));
+    const server: { rows: Array<AppTaxRecord>; sent: number } = { rows: [RECORD], sent: 0 };
+    const { writes, queryClient } = await setUp({
+      "GET /tax-records": () => server.rows,
+      "POST /tax-records/bulk": (body) => {
+        server.sent += 1;
+        if (server.sent === 2) {
+          return fail("unavailable", 503);
+        }
+        const made = BulkCreateTaxRecordsRequest.parse(body).records.map((r, i) => ({
+          ...RECORD,
+          name: r.name,
+          source: r.source,
+          type: r.type,
+          category: r.category,
+          amount: r.amount,
+          frequency: r.frequency ?? "monthly",
+          date: r.date,
+          id: `00000000-0000-4000-8${server.sent}00-${String(i).padStart(12, "0")}`,
+        }));
+        server.rows = [...server.rows, ...made];
+        return made;
+      },
+    });
+    const list = new QueryObserver(queryClient, {
+      queryKey: queryKeys.taxRecords(),
+      queryFn: () => server.rows,
+      staleTime: Infinity,
+    });
+    const stop = list.subscribe(() => undefined);
+    const results: Array<unknown> = [];
+    await act(async () => {
+      for (const capPreviousRecordIds of [[{ id: ID, endDate: "2026-03-31" }], []]) {
+        results.push(await writes.copyYear({ records, capPreviousRecordIds }));
+      }
+    });
+    stop();
+    expect(results).toEqual([
+      { result: "failed", done: MAX_BULK_TAX_RECORDS },
+      { result: "saved", done: MAX_BULK_TAX_RECORDS + 1 },
+    ]);
+    expect(server.rows.slice(1).map((r) => r.name)).toEqual(records.map((r) => r.name));
+  });
+});
+
 describe("removeAll", () => {
   const OTHER = "00000000-0000-4000-8000-0000000000ff";
 
@@ -216,7 +264,7 @@ const keysOf = (api: ReturnType<typeof fakeApi>) =>
 
 describe("an add whose answer was lost", () => {
   const OTHER = "00000000-0000-4000-8000-0000000000fe";
-  it("keeps its key when another record is deleted before the retry", async () => {
+  it("is not sent again until the list says whether it landed", async () => {
     const { api, writes } = await setUp({
       "POST /tax-records": () => fail("unavailable", 504),
       [`DELETE /tax-records/${ID}`]: () => ({ success: true }),
@@ -226,9 +274,7 @@ describe("an add whose answer was lost", () => {
       await writes.remove(ID);
       await writes.add(VALUES);
     });
-    const [first, second] = keysOf(api);
-    expect(first).toEqual(expect.any(String));
-    expect(second).toBe(first);
+    expect(keysOf(api)).toEqual([expect.any(String)]);
   });
 
   it("writes nothing for the next person when it answers after sign-out", async () => {
