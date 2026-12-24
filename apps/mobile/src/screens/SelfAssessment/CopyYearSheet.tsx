@@ -7,6 +7,7 @@ import { SheetModal } from "../../components/SheetModal/SheetModal";
 import { useSheetAnimation } from "../../components/SheetModal/useSheetAnimation";
 import { useTaxRecordWrites } from "../../data/taxRecords";
 import type { AppTaxRecord } from "../../data/taxRecords";
+import type { CopyYearChoice } from "../../data/unansweredTaxWrites";
 
 export interface CopyYearSheetProps {
   open: boolean;
@@ -37,11 +38,11 @@ export function CopyYearSheet({
     setError(null);
     onClose();
   };
-  const copy = async (request: CopyTaxYearRequest, targetYear: string) => {
+  const copy = async (request: CopyTaxYearRequest, targetYear: string, choice: CopyYearChoice) => {
     setSaving(true);
     setError(null);
     const total = request.records.length;
-    const { result, done } = await writes.copyYear(request);
+    const { result, done } = await writes.copyYear(request, choice);
     setSaving(false);
     if (result === "saved") {
       onDone(recordsCopied(total, targetYear));
@@ -68,7 +69,7 @@ export function CopyYearSheet({
             saving={saving}
             error={error}
             offline={offline}
-            onCopy={(request, targetYear) => void copy(request, targetYear)}
+            onCopy={(request, targetYear, choice) => void copy(request, targetYear, choice)}
             onCancel={close}
           />
         </Screen>

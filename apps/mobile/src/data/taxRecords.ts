@@ -29,7 +29,10 @@ import {
   TaxRecordDto,
   UpdateTaxRecordRequest,
 } from "@flump/api-contract";
-import { bulkTaxRecordRequests } from "@flump/finance-engine/self-assessment";
+import {
+  bulkTaxRecordRequests,
+  getTaxYearForRecordDate,
+} from "@flump/finance-engine/self-assessment";
 import type { CopyTaxYearRequest } from "@flump/finance-engine/self-assessment";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
@@ -42,6 +45,7 @@ import type { ReadyReceipt } from "./receiptFiles";
 import { uploadReceiptTo } from "./receiptUpload";
 import type { ReceiptUploadProblem } from "./receiptUpload";
 import { idsOf, keyFor, leftToCopy, samePersonSignedIn, unansweredOf } from "./unansweredTaxWrites";
+import type { CopyYearChoice, UnansweredCopy } from "./unansweredTaxWrites";
 import { writeAnswer } from "./writeAnswer";
 
 /**
@@ -319,7 +323,7 @@ export interface TaxRecordWrites {
     options?: { clearReceipt?: boolean },
   ): Promise<TaxRecordSaved>;
   remove(id: string): Promise<TaxRecordWriteResult>;
-  copyYear(request: CopyTaxYearRequest): Promise<TaxYearCopied>;
+  copyYear(request: CopyTaxYearRequest, choice: CopyYearChoice): Promise<TaxYearCopied>;
   removeAll(ids: ReadonlyArray<string>): Promise<TaxRecordsWritten>;
   /** Sends a new receipt for a saved record, replacing any it had, then removes the file. */
   uploadReceipt(id: string, file: ReadyReceipt): Promise<ReceiptUploadResult>;
@@ -369,11 +373,14 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       try {
         if (held) {
           const landed = (await readAgainOrFail()).find(
-            (row) => !held.idsBefore.has(row.id) && figureOf(row) === figure,
+            (row) =>
+              !held.idsBefore.has(row.id) &&
+              getTaxYearForRecordDate(row.date) === getTaxYearForRecordDate(values.date) &&
+              (row.accountId === values.accountId || row.name === values.name),
           );
           if (landed) {
             adds.delete(figure);
-            return Number(landed.amount) === values.amount
+            return figureOf(landed) === figure && Number(landed.amount) === values.amount
               ? { result: "saved", id: landed.id }
               : { result: "failed", alreadyAdded: true };
           }
@@ -463,13 +470,14 @@ export function useTaxRecordWrites(): TaxRecordWrites {
     [api, queryClient, setRows],
   );
   const copyYear = useCallback(
-    async (request: CopyTaxYearRequest): Promise<TaxYearCopied> => {
+    async (request: CopyTaxYearRequest, choice: CopyYearChoice): Promise<TaxYearCopied> => {
       const stillSignedIn = samePersonSignedIn(queryClient);
       const unanswered = unansweredOf(queryClient);
       const before = unanswered.copy;
-      const copy = before ?? {
+      const copy: UnansweredCopy = before ?? {
         idsBefore: idsOf(queryClient.getQueryData<Rows>(key) ?? []),
-        asked: [],
+        request,
+        choice,
         keys: new Map<string, string>(),
       };
       unanswered.copy = copy;
@@ -480,7 +488,6 @@ export function useTaxRecordWrites(): TaxRecordWrites {
         if (body.records.length === 0 && body.capPreviousRecordIds.length === 0) {
           return sentAny;
         }
-        copy.asked.push(...body.records);
         for (const part of bulkTaxRecordRequests(body, MAX_BULK_TAX_RECORDS)) {
           if (!stillSignedIn()) {
             throw new SignedOutError();
@@ -496,16 +503,18 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       try {
         let toSend = request;
         if (before) {
-          const { left, unsure } = leftToCopy(copy, request, await readAgainOrFail());
+          const { left, unsure } = leftToCopy(copy, request, choice, await readAgainOrFail());
           if (unsure) {
             unanswered.copy = null;
             return { result: "already-copied", done };
           }
           toSend = left;
+          copy.request = request;
+          copy.choice = choice;
           done = total - left.records.length;
         }
         if (await send(toSend)) {
-          const { left } = leftToCopy(copy, request, await readAgainOrFail());
+          const { left } = leftToCopy(copy, request, choice, await readAgainOrFail());
           copy.keys.clear();
           done = total - left.records.length;
           await send(left);
@@ -515,7 +524,7 @@ export function useTaxRecordWrites(): TaxRecordWrites {
       }
       const now = await readAgain();
       if (result === "failed" && now) {
-        const { left, unsure } = leftToCopy(copy, request, now);
+        const { left, unsure } = leftToCopy(copy, request, choice, now);
         done = total - left.records.length;
         if (!unsure && done === total && left.capPreviousRecordIds.length === 0) {
           result = "saved";

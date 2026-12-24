@@ -55,7 +55,11 @@ export interface CopyTaxYearFormProps {
   saving?: boolean;
   error?: string | null;
   offline?: boolean;
-  onCopy: (request: CopyTaxYearRequest, targetYear: string) => void;
+  onCopy: (
+    request: CopyTaxYearRequest,
+    targetYear: string,
+    choice: { from: ReadonlyArray<string>; endEarlier: boolean },
+  ) => void;
   onCancel: () => void;
   testID?: string;
 }
@@ -143,6 +147,7 @@ export function CopyTaxYearForm({
     onCopy(
       copyTaxYearRequest({ records: candidates.records, rows, sourceYear, targetYear, endEarlier }),
       targetYear,
+      { from: selected.map(({ record }) => record.id), endEarlier },
     );
   };
   const alert = !tried

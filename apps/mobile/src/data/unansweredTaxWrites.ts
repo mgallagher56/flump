@@ -6,9 +6,15 @@ import type { AppTaxRecord } from "./taxRecords";
 type Rows = ReadonlyArray<AppTaxRecord>;
 type Copied = CopyTaxYearRequest["records"][number];
 
-interface UnansweredCopy {
+export interface CopyYearChoice {
+  from: ReadonlyArray<string>;
+  endEarlier: boolean;
+}
+
+export interface UnansweredCopy {
   idsBefore: ReadonlySet<string>;
-  asked: Array<Copied>;
+  request: CopyTaxYearRequest;
+  choice: CopyYearChoice;
   keys: Map<string, string>;
 }
 
@@ -52,30 +58,42 @@ export function keyFor(keys: Map<string, string>, body: object) {
 
 type Compared = AppTaxRecord | Copied;
 
-const kindOf = (r: Compared) => JSON.stringify([r.source, r.type, r.category]);
 const valuesOf = (r: Compared) =>
-  JSON.stringify([kindOf(r), r.name, r.frequency, r.date, Number(r.amount)]);
+  JSON.stringify([r.source, r.type, r.category, r.name, r.frequency, r.date, Number(r.amount)]);
+
+const endsToSend = (ends: CopyTaxYearRequest["capPreviousRecordIds"], rows: Rows) =>
+  ends.filter(({ id, endDate }) =>
+    rows.some((row) => row.id === id && (row.endDate === null || row.endDate > endDate)),
+  );
 
 export function leftToCopy(
-  { idsBefore, asked }: UnansweredCopy,
+  held: UnansweredCopy,
   request: CopyTaxYearRequest,
+  choice: CopyYearChoice,
   rows: Rows,
 ): { left: CopyTaxYearRequest; unsure: boolean } {
-  const landed = new Map<string, Array<AppTaxRecord>>();
+  const landed = new Map<string, number>();
   for (const row of rows) {
-    if (!idsBefore.has(row.id)) {
-      landed.set(valuesOf(row), [...(landed.get(valuesOf(row)) ?? []), row]);
+    if (!held.idsBefore.has(row.id)) {
+      landed.set(valuesOf(row), (landed.get(valuesOf(row)) ?? 0) + 1);
     }
   }
-  const records = request.records.filter((r) => landed.get(valuesOf(r))?.pop() === undefined);
-  const kinds = new Set(asked.map(kindOf));
+  const records = request.records.filter((record) => {
+    const there = landed.get(valuesOf(record)) ?? 0;
+    landed.set(valuesOf(record), Math.max(0, there - 1));
+    return there === 0;
+  });
+  const { capPreviousRecordIds: heldEnds } = held.request;
+  const endsUnwanted =
+    held.choice.endEarlier &&
+    !choice.endEarlier &&
+    endsToSend(heldEnds, rows).length < heldEnds.length;
+  const otherRecords = JSON.stringify(held.choice.from) !== JSON.stringify(choice.from);
   return {
-    left: {
-      records,
-      capPreviousRecordIds: request.capPreviousRecordIds.filter(({ id, endDate }) =>
-        rows.some((row) => row.id === id && (row.endDate === null || row.endDate > endDate)),
-      ),
-    },
-    unsure: [...landed.values()].flat().some((row) => kinds.has(kindOf(row))),
+    left: { records, capPreviousRecordIds: endsToSend(request.capPreviousRecordIds, rows) },
+    unsure:
+      endsUnwanted ||
+      (otherRecords && rows.some((row) => !held.idsBefore.has(row.id))) ||
+      [...landed.values()].some((n) => n > 0),
   };
 }

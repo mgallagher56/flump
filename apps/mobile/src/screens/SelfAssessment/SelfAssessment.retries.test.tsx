@@ -108,6 +108,7 @@ async function open(api: ReturnType<typeof fakeApi>) {
     ).ui;
   const view = await render(build(false));
   return {
+    startReading: () => queryClient.refetchQueries({ type: "active" }),
     readEverything: () =>
       act(async () => {
         await queryClient.refetchQueries({ type: "active" });
@@ -256,11 +257,14 @@ describe("a copy that landed unseen, with something changed before the retry", (
     );
   });
 
-  it("sends nothing when a copy was changed on the website", async () => {
+  it.each([
+    ["amount", { amount: 77 }],
+    ["category", { category: "other_income" }],
+  ])("sends nothing when a copy's %s was changed on the website", async (_name, change) => {
     const { server } = await copySheetOfTwo();
     await loseIt(server);
     server.rows = server.rows.map((r) =>
-      r.name === "Second" && r.date === "2026-04-06" ? { ...r, amount: 77 } : r,
+      r.name === "Second" && r.date === "2026-04-06" ? { ...r, ...change } : r,
     );
     const landed = inNewYear(server.rows);
     await press("copy-tax-year-copy");
@@ -285,6 +289,37 @@ describe("a copy that landed unseen, with something changed before the retry", (
     expect(inNewYear(server.rows)).toHaveLength(2);
     expect(server.rows.slice(0, 2).map((r) => r.endDate)).toEqual(["2026-03-31", "2026-03-31"]);
     expect(screen.getByText("2 records copied into 2026/27")).toBeOnTheScreen();
+  });
+
+  it("says so when the earlier records ended and that is unticked before the retry", async () => {
+    const { server } = await copySheetOfTwo();
+    await loseIt(server);
+    await press("copy-tax-year-end-earlier");
+    await press("copy-tax-year-copy");
+    expect(inNewYear(server.rows)).toHaveLength(2);
+    expect(screen.getByTestId("copy-tax-year-error")).toHaveTextContent(
+      COPY_TAX_YEAR.alreadyCopied,
+    );
+  });
+
+  it("does not copy a copy that is now on offer itself, to an earlier year", async () => {
+    const { api, server } = flump([
+      taxRecord({ id: IDS.trading, name: "Rent", date: "2026-04-06" }),
+    ]);
+    const { readEverything } = await open(api);
+    await openCopy();
+    await press("copy-tax-year-from");
+    await press("copy-tax-year-from-option-2026/27");
+    await press("copy-tax-year-to");
+    await press("copy-tax-year-to-option-2025/26");
+    await loseIt(server);
+    expect(server.rows).toHaveLength(2);
+    await readEverything();
+    await press("copy-tax-year-copy");
+    expect(server.rows).toHaveLength(2);
+    expect(screen.getByTestId("copy-tax-year-error")).toHaveTextContent(
+      COPY_TAX_YEAR.alreadyCopied,
+    );
   });
 
   it("does not say copied while the list cannot be read", async () => {
@@ -334,15 +369,13 @@ describe("a figure whose answer was lost", () => {
     const { api, server } = flump(TRADING, {
       "GET /account-details": () => monthsOf(FLAT_A).map((m) => ({ ...m, value: owed })),
     });
-    const { readEverything } = await open(api);
+    const { startReading } = await open(api);
     await screen.findByTestId(addOf(FLAT_A));
     server.losing = 1;
     server.listDown = true;
     await press(addOf(FLAT_A));
     owed = -110_000;
-    await act(async () => {
-      void readEverything();
-    });
+    void startReading();
     await listGivesUp();
     server.listDown = false;
     await press(addOf(FLAT_A));

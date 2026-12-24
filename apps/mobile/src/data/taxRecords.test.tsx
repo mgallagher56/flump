@@ -138,6 +138,8 @@ describe("update", () => {
   });
 });
 
+const CHOICE = { from: [ID], endEarlier: true };
+
 describe("copyYear", () => {
   it("sends the copies and the ends together", async () => {
     const { api, writes } = await setUp({ "POST /tax-records/bulk": () => [RECORD] });
@@ -147,7 +149,7 @@ describe("copyYear", () => {
     };
     let result: unknown;
     await act(async () => {
-      result = await writes.copyYear(request);
+      result = await writes.copyYear(request, CHOICE);
     });
     expect(result).toEqual({ result: "saved", done: 1 });
     expect(api.calls.map((c) => c.body)).toEqual([request]);
@@ -163,10 +165,13 @@ describe("copyYear", () => {
     });
     let result: unknown;
     await act(async () => {
-      result = await writes.copyYear({
-        records: Array.from({ length: MAX_BULK_TAX_RECORDS + 1 }, (_, i) => copyOf(`Rent ${i}`)),
-        capPreviousRecordIds: [{ id: ID, endDate: "2026-03-31" }],
-      });
+      result = await writes.copyYear(
+        {
+          records: Array.from({ length: MAX_BULK_TAX_RECORDS + 1 }, (_, i) => copyOf(`Rent ${i}`)),
+          capPreviousRecordIds: [{ id: ID, endDate: "2026-03-31" }],
+        },
+        CHOICE,
+      );
     });
     expect(result).toEqual({ result: "failed", done: MAX_BULK_TAX_RECORDS });
     // The ends never go after a failed part, so no record ends without the one that follows it.
@@ -209,7 +214,12 @@ describe("copyYear, tried again after part of it landed", () => {
     const results: Array<unknown> = [];
     await act(async () => {
       for (const capPreviousRecordIds of [[{ id: ID, endDate: "2026-03-31" }], []]) {
-        results.push(await writes.copyYear({ records, capPreviousRecordIds }));
+        results.push(
+          await writes.copyYear(
+            { records, capPreviousRecordIds },
+            { from: [ID], endEarlier: capPreviousRecordIds.length > 0 },
+          ),
+        );
       }
     });
     stop();
