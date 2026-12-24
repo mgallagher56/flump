@@ -14,6 +14,8 @@ interface ApiFetchBase {
   idempotencyKey?: string | false;
   /** Sent as `If-Match` (the entity's `ETag`, `"<updatedAt>"`) on a conditional update. */
   ifMatch?: string;
+  /** Sent as `If-None-Match`: `*` when nothing has been read for what is being written. */
+  ifNoneMatch?: "*";
 }
 
 /** The 2xx body must match `schema`, the route's contract `*Response`. */

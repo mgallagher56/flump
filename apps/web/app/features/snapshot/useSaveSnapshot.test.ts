@@ -18,7 +18,7 @@ vi.mock("~/services/api-client", () => ({
 vi.mock("@repo/ui", () => ({ useOptionalToast: () => ({ toast }) }));
 vi.mock("react-router", () => ({ useRevalidator: () => ({ revalidate }) }));
 
-const { snapshotIfMatch, useSaveSnapshot } = await import("./useSaveSnapshot");
+const { snapshotCondition, useSaveSnapshot } = await import("./useSaveSnapshot");
 
 const args = {
   month: "2026-11",
@@ -205,7 +205,10 @@ describe("useSaveSnapshot against an older backend", () => {
   });
 });
 
-const sentIfMatch = (call: number) => apiFetch.mock.calls[call]?.[1].ifMatch;
+const sentOptions = (call: number): { ifMatch?: string; ifNoneMatch?: string } =>
+  apiFetch.mock.calls[call]?.[1];
+const sentIfMatch = (call: number) => sentOptions(call).ifMatch;
+const sentIfNoneMatch = (call: number) => sentOptions(call).ifNoneMatch;
 
 const etag = (iso: string) => `"${iso}"`;
 
@@ -250,7 +253,7 @@ describe("useSaveSnapshot conditional saves (BE-16, audit M7)", () => {
           ],
         },
       });
-      // No row read for this account or this month: nothing to overwrite, so no header.
+      // No row read for this account or this month: a figure already there must be refused.
       await result.current(save("c", 30));
       await result.current({ ...save("a", 10), month: "2026-09" });
     });
@@ -258,6 +261,7 @@ describe("useSaveSnapshot conditional saves (BE-16, audit M7)", () => {
     expect(sentIfMatch(1)).toBe(`${etag(V1)}, ${etag(V2)}`);
     expect(sentIfMatch(2)).toBeUndefined();
     expect(sentIfMatch(3)).toBeUndefined();
+    expect([0, 1, 2, 3].map(sentIfNoneMatch)).toEqual([undefined, undefined, "*", "*"]);
   });
 
   it("a second save of the same account sends the version its own first save wrote", async () => {
@@ -272,7 +276,9 @@ describe("useSaveSnapshot conditional saves (BE-16, audit M7)", () => {
       await result.current(save("a", 12));
     });
     expect(sentIfMatch(0)).toBeUndefined();
+    expect(sentIfNoneMatch(0)).toBe("*");
     expect(sentIfMatch(1)).toBe(etag(V3));
+    expect(sentIfNoneMatch(1)).toBeUndefined();
     expect(sentIfMatch(2)).toBe(etag(V1));
     // One version per row: the one this tab wrote replaces the one the loader read.
     expect(sentIfMatch(3)).toBe(etag(V3));
@@ -348,11 +354,11 @@ describe("useSaveSnapshot conditional saves (BE-16, audit M7)", () => {
   });
 });
 
-describe("snapshotIfMatch", () => {
+describe("snapshotCondition", () => {
   it("ignores rows with no account, no version or a version that is not a date", () => {
     const payload = { values: [{ accountId: "a", value: 1 }] };
     expect(
-      snapshotIfMatch(
+      snapshotCondition(
         "2026-11",
         payload,
         [
@@ -362,6 +368,15 @@ describe("snapshotIfMatch", () => {
         ],
         new Map(),
       ),
-    ).toBeUndefined();
+    ).toEqual({});
+  });
+
+  it("says no figure was read only when the saved rows were read and hold none for these accounts", () => {
+    const payload = { values: [{ accountId: "a", value: 1 }] };
+    const other = { accountId: "b", year: 2026, month: 11, updatedAt: "2026-11-01T09:00:00.000Z" };
+    const lastMonth = { ...other, accountId: "a", month: 10 };
+    const unread = snapshotCondition("2026-11", payload, [other, lastMonth], new Map());
+    expect(unread).toEqual({ ifNoneMatch: "*" });
+    expect(snapshotCondition("2026-11", payload, undefined, new Map())).toEqual({});
   });
 });

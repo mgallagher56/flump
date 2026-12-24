@@ -550,6 +550,52 @@ describe.skipIf(dbMode === "skip")("authz: snapshots controller (real Postgres)"
       expect(foreign.status).toBe(404);
     });
 
+    it("If-None-Match: * refuses a figure the client never read, whole, and lets the same one through", async () => {
+      const typed = (value: number) => ({
+        values: [
+          { accountId: accountA, value },
+          { accountId: accountA2, value: 50 },
+        ],
+      });
+      const unread = (value: number) =>
+        put(PAST, h.tokens.a, typed(value)).set("If-None-Match", "*");
+      // Another device records account A first.
+      await put(PAST, h.tokens.a, { values: [{ accountId: accountA, value: 100 }] });
+      const refused = await unread(130);
+      expect(refused.status).toBe(412);
+      expect(refused.body.code).toBe("precondition_failed");
+      expect(await storedValue(accountA)).toBe(100);
+      expect(await rowsFor(accountA2)).toHaveLength(0);
+
+      expect((await unread(100)).status).toBe(200);
+      expect(await storedValue(accountA2)).toBe(50);
+      // Without either header the latest write still wins, as before.
+      expect((await put(PAST, h.tokens.a, typed(130))).status).toBe(200);
+      expect(await storedValue(accountA)).toBe(130);
+    });
+
+    it("a worked-out figure overtaken by one saved elsewhere is a 412, not a 400", async () => {
+      await put(PAST, h.tokens.a, { values: [{ accountId: accountA, value: 100 }] });
+      const res = await put(PAST, h.tokens.a, {
+        values: [{ accountId: accountA, value: 105, source: "calculated" }],
+      }).set("If-None-Match", "*");
+      expect(res.status).toBe(412);
+      expect(await storedValue(accountA)).toBe(100);
+    });
+
+    it("two saves of a month neither has read: one wins, the other is a 412", async () => {
+      const results = await Promise.all(
+        [201, 202].map((value) =>
+          put(PAST, h.tokens.a, { values: [{ accountId: accountA, value }] }).set(
+            "If-None-Match",
+            "*",
+          ),
+        ),
+      );
+      expect(results.map((r) => r.status)).toEqual(expect.arrayContaining([200, 412]));
+      expect(await rowsFor(accountA)).toHaveLength(1);
+    });
+
     it("two saves that read the same version: one wins, the other is a 412", async () => {
       const first = await put(PAST, h.tokens.a, { values: [{ accountId: accountA, value: 100 }] });
       const read = first.headers.etag as string;

@@ -4,6 +4,7 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   IdempotencyKey,
   IF_MATCH_HEADER,
+  IF_NONE_MATCH_HEADER,
   NEXT_CURSOR_HEADER,
   PageCursor,
   parseEtag,
@@ -368,7 +369,7 @@ export async function handleApiProxy(
 
   // 5. Forward to the stable `/v1` surface (BE-10, D10). Only Content-Type, the Bearer token, the
   // request id, the signed client IP and the validated write-convention headers (Idempotency-Key
-  // on POST, If-Match on updates) go upstream, and only the query parameters the rule lists.
+  // on POST, If-Match on updates, If-None-Match on the snapshot PUT) go upstream, and only the query parameters the rule lists.
   const headers: Record<string, string> = withRequestIdHeader({
     Authorization: `Bearer ${session.accessToken}`,
     ...signedClientIpHeaders(request, deps.env, now()),
@@ -391,6 +392,9 @@ export async function handleApiProxy(
       return json(400, { kind: "client" }, cookieHeaders);
     }
     headers[IF_MATCH_HEADER] = ifMatch;
+  }
+  if (method === "PUT" && request.headers.get(IF_NONE_MATCH_HEADER) === "*") {
+    headers[IF_NONE_MATCH_HEADER] = "*";
   }
   const query = forwardedQuery(new URL(request.url).searchParams, method, endpoint);
   if (query === null) {

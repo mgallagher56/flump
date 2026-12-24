@@ -32938,6 +32938,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "`*` when no figure has been read for the accounts being saved. When one of them already has a figure for the month, nothing is written and the answer is 412 precondition_failed, unless it is the same figure given the same way. Ignored beside If-Match.",
+            "in": "header",
+            "name": "If-None-Match",
+            "required": false,
+            "schema": {
+              "enum": ["*"],
+              "type": "string"
+            }
           }
         ],
         "requestBody": {

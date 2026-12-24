@@ -726,6 +726,19 @@ describe("v1 write conventions and paging (BE-10)", () => {
     }
   });
 
+  it("forwards If-None-Match: * on the snapshot PUT and drops any other", async () => {
+    for (const [method, path, value, forwarded] of [
+      ["PUT", "/api/snapshots/2026-11", "*", "*"],
+      ["PUT", "/api/snapshots/2026-11", '"x"', null],
+      ["GET", "/api/accounts", "*", null],
+    ] as const) {
+      const fetchImpl = ok();
+      const body = method === "GET" ? undefined : JSON.stringify({ values: [] });
+      await run(req(method, path, { body, headers: { "If-None-Match": value } }), { fetchImpl });
+      expect(new Headers(sent(fetchImpl)[1]?.headers).get("If-None-Match")).toBe(forwarded);
+    }
+  });
+
   it("forwards an If-Match list on the snapshot PUT only, and refuses a list with anything else in it", async () => {
     const a = '"2026-11-14T09:30:00.000Z"';
     const b = '"2026-11-15T10:00:00.123Z"';
