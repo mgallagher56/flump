@@ -64,9 +64,9 @@ The first full measurement, on 24 December 2026 (commit `011165389`):
 | Pass                | Faults | Killed / timed out / survived / no coverage | Without timeouts |
 | ------------------- | -----: | ------------------------------------------- | ---------------: |
 | Unit specs          | 12,735 | 8,239 / 8 / 1,551 / 2,937                   |           64.70% |
-| With database specs | 12,735 | 11,520 / 11 / 1,098 / 106                   |           90.46% |
+| With database specs | 12,735 | 11,512 / 11 / 1,106 / 106                   |           90.40% |
 
-The database pass ran on 4,969 faults. Of these, 4 ended in an error and keep their unit result.
+The database pass ran on 4,969 faults. Of these, 4 ended in an error and keep their unit result. Eight catches were taken out by hand: they came from tests that leaned on earlier ones or on the clock, and were missed when measured again.
 
 ## Recording a result
 

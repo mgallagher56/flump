@@ -46,7 +46,7 @@
     },
     "apps/backend": {
       "floor": 89,
-      "measured": 90.46,
+      "measured": 90.4,
       "measuredOn": "2026-12-24",
       "measuredCommit": "011165389",
       "signedOffBy": "coordinator"
