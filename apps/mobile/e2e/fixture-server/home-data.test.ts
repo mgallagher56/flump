@@ -6,7 +6,8 @@
  * `apps/e2e/support/personas.ts` with six recorded months, and `malformed`. The households' figures
  * are copied (personas.ts imports Playwright), so the first tests pin them to the source. Since S5b
  * each also has a saved budget, and `renter-linked`, `scottish-refused`, `no-budget` and
- * `pension-only` give the strip's other states; the strip's figures are worked out by hand below.
+ * `pension-only` give the other states; the figures on Home's cards, and on the strip the home
+ * screen widgets show, are worked out by hand below.
  */
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -24,6 +25,7 @@ import {
   selectAccountGroups,
   selectRecordedMonthComparison,
 } from "@flump/finance-engine/accounts";
+import { selectHomeCardsFromRows } from "@flump/finance-engine/home-cards";
 import { selectHomeStripFromRows } from "@flump/finance-engine/home-strip";
 import type { HomeStrip } from "@flump/finance-engine/home-strip";
 import {
@@ -280,8 +282,8 @@ type HomeData =
   | "no-budget"
   | "pension-only";
 
-/** The strip as the app builds it from the served bodies (useHomeData), on the device's date. */
-async function stripFor(data: HomeData, today = NOV_2026): Promise<HomeStrip> {
+/** The rows useHomeData reads for Home's cards and the home screen widgets' strip. */
+async function rowsFor(data: HomeData, today: Date) {
   server.setScenario({ data });
   const api = await signedIn();
   const accounts = AccountListResponse.parse(await (await api("/v1/accounts")).json());
@@ -290,8 +292,57 @@ async function stripFor(data: HomeData, today = NOV_2026): Promise<HomeStrip> {
     await (await api("/v1/budget-entries")).json(),
   );
   const profile = UserProfileResponse.parse(await (await api("/v1/user-profile")).json());
-  return selectHomeStripFromRows({ accounts, details, budgetEntries, profile, today });
+  return { accounts, details, budgetEntries, profile, today };
 }
+
+/** The strip as the app builds it from the served bodies, on the device's date. */
+async function stripFor(data: HomeData, today = NOV_2026): Promise<HomeStrip> {
+  return selectHomeStripFromRows(await rowsFor(data, today));
+}
+
+const shown = <T>(card: { hasData: boolean }, figure: T) => (card.hasData ? figure : null);
+
+/** The figure on each section card, null where Home draws no card. */
+async function cardFiguresFor(data: HomeData) {
+  const { budget, savings, pension, mortgage, debt } = selectHomeCardsFromRows(
+    await rowsFor(data, NOV_2026),
+  );
+  return {
+    budget: shown(budget, budget.spending),
+    savings: shown(savings, savings.balance),
+    pension: shown(pension, pension.balance),
+    mortgage: shown(mortgage, mortgage.balance),
+    debt: debt.hasData,
+  };
+}
+
+describe("Home's section cards in each household", () => {
+  it("the renter: spending, savings, the pension pot and a debt, with no mortgage", async () => {
+    // Spending 1,615 + 195 = 1,810.
+    expect(await cardFiguresFor("renter")).toEqual({
+      budget: 1810,
+      savings: 3200,
+      pension: 9000,
+      mortgage: null,
+      debt: true,
+    });
+  });
+
+  it("the home owner: both savings pots added up, and the mortgage", async () => {
+    // Spending 2,675 + 340 = 3,015. Savings 7,600 + 10,000 = 17,600.
+    expect(await cardFiguresFor("owner")).toMatchObject({
+      budget: 3015,
+      savings: 17_600,
+      mortgage: 186_000,
+      debt: true,
+    });
+  });
+
+  it("a missing budget or debt has no card, and the others stay", async () => {
+    expect(await cardFiguresFor("no-budget")).toMatchObject({ budget: null, savings: 3200 });
+    expect(await cardFiguresFor("pension-only")).toMatchObject({ pension: 9000, debt: false });
+  });
+});
 
 /**
  * A strip card with its working set aside once checked. The engine call that builds a card's

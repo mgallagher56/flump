@@ -19,6 +19,9 @@ import { AskAnswer } from "../../components/AskAnswer/AskAnswer";
 import { askAnswerStates } from "../../components/AskAnswer/AskAnswer.states";
 import { AskSection } from "../../components/AskSection/AskSection";
 import { askSectionStates } from "../../components/AskSection/AskSection.states";
+import { BottomSheet } from "../../components/BottomSheet/BottomSheet";
+import type { BottomSheetProps } from "../../components/BottomSheet/BottomSheet";
+import { bottomSheetStates } from "../../components/BottomSheet/BottomSheet.states";
 import { BreathingRoom } from "../../components/BreathingRoom/BreathingRoom";
 import { breathingRoomStates } from "../../components/BreathingRoom/BreathingRoom.states";
 import { BreathingRoomTarget } from "../../components/BreathingRoomTarget/BreathingRoomTarget";
@@ -144,8 +147,13 @@ import {
 } from "../../components/HeroFigure/HeroFigure.states";
 import { HideAmountsSetting } from "../../components/HideAmountsSetting/HideAmountsSetting";
 import { hideAmountsSettingStates } from "../../components/HideAmountsSetting/HideAmountsSetting.states";
+import { HomeCard } from "../../components/HomeCard/HomeCard";
+import { homeCardStates } from "../../components/HomeCard/HomeCard.states";
 import { HomeEquityLine } from "../../components/HomeEquityLine/HomeEquityLine";
 import { homeEquityLineStates } from "../../components/HomeEquityLine/HomeEquityLine.states";
+import { HomeSectionsSheet } from "../../components/HomeSectionsSheet/HomeSectionsSheet";
+import type { HomeSectionsSheetProps } from "../../components/HomeSectionsSheet/HomeSectionsSheet";
+import { homeSectionsSheetStates } from "../../components/HomeSectionsSheet/HomeSectionsSheet.states";
 import { HoursLog } from "../../components/HoursLog/HoursLog";
 import { hoursLogStates } from "../../components/HoursLog/HoursLog.states";
 import { HouseholdBudget } from "../../components/HouseholdBudget/HouseholdBudget";
@@ -236,6 +244,8 @@ import { NamedTextInput } from "../../components/NamedTextInput/NamedTextInput";
 import { namedTextInputStates } from "../../components/NamedTextInput/NamedTextInput.states";
 import { NetWorthBasisLine } from "../../components/NetWorthBasisLine/NetWorthBasisLine";
 import { netWorthBasisLineStates } from "../../components/NetWorthBasisLine/NetWorthBasisLine.states";
+import { NetWorthSwitches } from "../../components/NetWorthSwitches/NetWorthSwitches";
+import { netWorthSwitchesStates } from "../../components/NetWorthSwitches/NetWorthSwitches.states";
 import { NetWorthTrendBars } from "../../components/NetWorthTrendBars/NetWorthTrendBars";
 import { netWorthTrendBarsStates } from "../../components/NetWorthTrendBars/NetWorthTrendBars.states";
 import { OnboardingLiveSummary } from "../../components/OnboardingLiveSummary/OnboardingLiveSummary";
@@ -684,6 +694,34 @@ function LegalReaderSheetPreview(props: LegalReaderSheetProps) {
   );
 }
 
+function BottomSheetPreview(props: BottomSheetProps) {
+  const [open, setOpen] = useState(false);
+  return createElement(
+    Fragment,
+    null,
+    createElement(Button, {
+      label: `Open: ${props.title}`,
+      variant: "secondary",
+      onPress: () => setOpen(true),
+    }),
+    createElement(BottomSheet, { ...props, visible: open, onClose: () => setOpen(false) }),
+  );
+}
+
+function HomeSectionsSheetPreview(props: HomeSectionsSheetProps) {
+  const [open, setOpen] = useState(false);
+  return createElement(
+    Fragment,
+    null,
+    createElement(Button, {
+      label: "Open: Choose what shows here",
+      variant: "secondary",
+      onPress: () => setOpen(true),
+    }),
+    createElement(HomeSectionsSheet, { ...props, visible: open, onClose: () => setOpen(false) }),
+  );
+}
+
 function ReceiptSourceSheetPreview(props: ReceiptSourceSheetProps) {
   const [open, setOpen] = useState(false);
   return createElement(
@@ -859,6 +897,10 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("GrainLayer", GrainLayerPreview, grainLayerStates),
   entry("TokenGradient", TokenGradientPreview, tokenGradientStates),
   entryWithWide("HeroFigure", HeroFigure, heroFigureStates, heroFigureWideStates),
+  entry("HomeCard", HomeCard, homeCardStates),
+  entry("HomeSectionsSheet", HomeSectionsSheetPreview, homeSectionsSheetStates),
+  entry("BottomSheet", BottomSheetPreview, bottomSheetStates),
+  entry("NetWorthSwitches", NetWorthSwitches, netWorthSwitchesStates),
   entry("NetWorthTrendBars", NetWorthTrendBars, netWorthTrendBarsStates),
   entry("NetWorthBasisLine", NetWorthBasisLine, netWorthBasisLineStates),
   {

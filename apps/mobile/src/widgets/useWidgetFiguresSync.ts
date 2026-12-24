@@ -3,6 +3,7 @@ import type { QuickActionKey } from "@flump/api-contract";
 import { STRIP } from "@flump/copy/home";
 import { breathingRoomValue, isFigureKnown } from "@flump/finance-engine/budget";
 import { getUkCalendarDate, isCheckInDue, nextCheckInDate } from "@flump/finance-engine/check-in";
+import { selectHomeStripFromRows } from "@flump/finance-engine/home-strip";
 import type { HomeStrip } from "@flump/finance-engine/home-strip";
 import { goalTitle } from "@flump/finance-engine/savings";
 import type { SavingsGoalView } from "@flump/finance-engine/savings";
@@ -117,6 +118,7 @@ type OpenAreas = Readonly<Record<"budget" | "debt" | "goals" | "timer", boolean>
  */
 export function widgetFigureTexts(
   home: HomeDataState,
+  strip: HomeStrip | null,
   budget: BudgetDataState,
   open: Pick<OpenAreas, "budget" | "debt">,
 ): WidgetMoney["figures"] | null {
@@ -126,7 +128,6 @@ export function widgetFigureTexts(
   if (home.status !== "ready" || (budget.status !== "ready" && budget.status !== "notSetUp")) {
     return null;
   }
-  const strip = home.strip.status === "ready" ? home.strip.value : null;
   const cover = budget.status === "ready" ? budget.page.monthsOfCover : null;
   const owed = (): WidgetFigureText => {
     if (strip === null || !open.debt) {
@@ -284,7 +285,15 @@ export function useWidgetFiguresSync(now: () => Date = systemNow): void {
     figures.setDay({ actions: access.actions, nextCheckIn });
   }, [access, checkInRead, figures, inputs, london]);
 
-  const texts = useMemo(() => widgetFigureTexts(home, budget, areas), [home, budget, areas]);
+  const rows = home.status === "ready" && home.rows.status === "ready" ? home.rows.value : null;
+  const strip = useMemo(
+    () => rows && selectHomeStripFromRows({ ...rows, details: rows.accountDetails }),
+    [rows],
+  );
+  const texts = useMemo(
+    () => widgetFigureTexts(home, strip, budget, areas),
+    [home, strip, budget, areas],
+  );
   const goalViews = goals.status === "ready" ? goals.figures.goals : null;
   const running = timerRead.data?.timer;
   // Each read has answered or failed; one still on its way would flash "In Flump" on a widget.

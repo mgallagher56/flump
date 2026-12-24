@@ -391,11 +391,35 @@ describe("the signed-in routes", () => {
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
-  it("Home's strip opens the Budget tab's setup wizard in the app", async () => {
-    const { router } = await openApp("/");
-    await userEvent.setup().press(await screen.findByRole("link", { name: "Add your budget" }));
+  it("Home's Budget card opens the Budget tab's setup wizard in the app when nothing is saved", async () => {
+    const h = household();
+    const { router } = await openApp(
+      "/",
+      { status: "signedIn" },
+      {
+        ...h,
+        profile: {
+          ...h.profile,
+          dashboardWidgets: ["budget"],
+          setupChecklistCompletedSteps: ["budget"],
+        },
+      },
+    );
+    await userEvent.setup().press(await screen.findByTestId("home-card-budget-link"));
     expect(router.getPathname()).toBe("/budget");
     expect(await screen.findByTestId("budget-wizard")).toBeOnTheScreen();
+    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("Home's section cards open their pages in the app", async () => {
+    const h = household([{ name: "Easy access", type: "Saving", balance: 3200 }]);
+    const { router } = await openApp(
+      "/",
+      { status: "signedIn" },
+      { ...h, profile: { ...h.profile, dashboardWidgets: ["savings"] } },
+    );
+    await userEvent.setup().press(await screen.findByTestId("home-card-savings-link"));
+    expect(router.getPathname()).toBe("/savings");
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
@@ -582,10 +606,10 @@ describe("the signed-in routes", () => {
     expect(screen.queryByText(/This page is not in the app yet/)).toBeNull();
   });
 
-  it("Home's Change what counts opens Settings > Preferences, never the browser (S9)", async () => {
-    // The profile leaves the student loan out, so Home's line offers to change what counts.
+  it("Accounts' Change what counts opens Settings > Preferences, never the browser (S9)", async () => {
+    // The profile leaves the student loan out, so the line offers to change what counts.
     const { router } = await openApp(
-      "/",
+      "/accounts",
       { status: "signedIn" },
       household([
         { name: "Current account", type: "Current", balance: 3000, oct: 2800 },

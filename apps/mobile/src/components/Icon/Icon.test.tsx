@@ -237,6 +237,31 @@ describe("Icon", () => {
     },
   );
 
+  it.each([
+    ["light", light],
+    ["dark", dark],
+  ] as const)(
+    "in %s, the hero's stamp is the same disc as a see-through tint, with no paper or shadow",
+    async (scheme, { colors }) => {
+      textSize(1);
+      await render(
+        <ThemeProvider scheme={scheme}>
+          <Icon testID="i" name="info" size="sm" color="onHero" stamp="hero" />
+        </ThemeProvider>,
+      );
+      expect(screen.getByTestId("i", HIDDEN)).toHaveStyle({ width: 22, height: 22, margin: -3 });
+      expect(screen.getByTestId("i", HIDDEN)).not.toHaveStyle({ boxShadow: expect.anything() });
+      expect(hostOfType("RNSVGCircle")?.props).toMatchObject({
+        r: 10.5,
+        fill: paint(colors["text.onContrast"]),
+        fillOpacity: 0.28,
+        stroke: paint(colors["text.onHero"]),
+        strokeOpacity: 0.25,
+      });
+      expect(hostOfType("RNSVGRadialGradient")).toBeUndefined();
+    },
+  );
+
   it("an unstamped glyph draws its solid form with no paper", async () => {
     textSize(1);
     await render(

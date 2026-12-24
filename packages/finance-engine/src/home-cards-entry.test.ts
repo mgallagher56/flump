@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import * as entry from "./home-cards-entry.js";
+import { breathingRoomPhrase, selectHomeCardsFromRows } from "./home-cards-entry.js";
 
 function reach(file: string, seen = new Set<string>()): Set<string> {
   if (seen.has(file)) {
@@ -11,7 +11,7 @@ function reach(file: string, seen = new Set<string>()): Set<string> {
   seen.add(file);
   const source = readFileSync(file, "utf8");
   for (const m of source.matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+"(\.[^"]+)"/gms)) {
-    reach(resolve(dirname(file), (m[1] as string).replace(/\.js$/, ".ts")), seen);
+    reach(resolve(dirname(file), String(m[1]).replace(/\.js$/, ".ts")), seen);
   }
   return seen;
 }
@@ -26,7 +26,7 @@ describe("the home cards entry", () => {
   });
 
   it("exports what the phone's Home cards use", () => {
-    expect(typeof entry.selectHomeCardsFromRows).toBe("function");
-    expect(typeof entry.breathingRoomPhrase).toBe("function");
+    expect(typeof selectHomeCardsFromRows).toBe("function");
+    expect(typeof breathingRoomPhrase).toBe("function");
   });
 });

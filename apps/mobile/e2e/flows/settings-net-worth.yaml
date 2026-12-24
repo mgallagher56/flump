@@ -1,6 +1,7 @@
 # E12 S9: the net worth choice in Settings. The home-owning household (`owner`) counts its home,
-# so Home has no leave-out line. Turning off "Count property you own" in Settings, Preferences saves
-# at once, and Home's figure follows with no relaunch: the leave-out line appears under the hero.
+# so it is in Home's figure. Turning off "Count property you own" in Settings, Preferences saves
+# at once, and Home follows with no relaunch: the figure changes. The pencil on Home opens the
+# same choices.
 # Checked by test id. The runner runs it in light and in dark, stopping and settling the app
 # first; no retries.
 appId: app.flump.mobile
@@ -15,8 +16,9 @@ appId: app.flump.mobile
     visible:
       id: "home-hero"
     timeout: 30000
-- assertNotVisible:
-    id: "net-worth-basis-line"
+- copyTextFrom:
+    id: "home-hero-figure"
+- evalScript: ${output.withHome = maestro.copiedText}
 - tapOn:
     id: "tab-more"
 - scrollUntilVisible:
@@ -67,10 +69,13 @@ appId: app.flump.mobile
     visible:
       id: "home-hero"
     timeout: 30000
-# The line sits under the hero, its trend bars and "See how it has changed" (S6): scroll to it.
-- scrollUntilVisible:
-    element:
-      id: "net-worth-basis-line"
-    direction: DOWN
-    timeout: 30000
+- copyTextFrom:
+    id: "home-hero-figure"
+- assertTrue: ${maestro.copiedText !== output.withHome}
+- tapOn:
+    id: "home-net-worth-edit"
+- extendedWaitUntil:
+    visible:
+      id: "home-net-worth-sheet"
+    timeout: 10000
 - takeScreenshot: home-not-counting-property-${THEME}

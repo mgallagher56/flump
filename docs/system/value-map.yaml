@@ -3853,7 +3853,7 @@ figures:
     verdict: holds
 
   - id: home-strip
-    name: Home's two-figure strip (left over each month, what you owe or pension pots)
+    name: The phone's home screen widget figures (left over each month, what you owe)
     area: budget
     computed_by: { function: selectHomeStrip, path: packages/finance-engine/src/home-strip.ts }
     other_paths:
@@ -3877,8 +3877,8 @@ figures:
     shown_on:
       - {
           surface: mobile-home,
-          path: apps/mobile/src/features/home/useHomeData.ts,
-          note: "the mobile Home strip (E12 S5b), from selectHomeStripFromRows over the same rows",
+          path: apps/mobile/src/widgets/useWidgetFiguresSync.ts,
+          note: "the phone's home screen widgets, from selectHomeStripFromRows over the same rows; Home itself shows the section cards",
         }
     links: []
     verdict: holds

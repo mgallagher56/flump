@@ -1,4 +1,5 @@
 import { StyleSheet } from "react-native";
+import type { ViewStyle } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 import { ICON_SIZES, MAX_ICON_SCALE, SMALL_STAMP_PAD } from "../Icon/Icon.styles";
 
@@ -68,6 +69,35 @@ export function rowTriggerOverlap(theme: Theme, textScale: number, stamp = false
   const spare = Math.min(0, glyph - theme.sizes["control.lg"]);
   const disc = stamp ? glyph * SMALL_STAMP_PAD : 0;
   return { marginLeft: Math.min(0, spare + disc), marginVertical: spare / 2 };
+}
+
+export interface CornerPlace {
+  pad: number;
+  line: number;
+}
+
+const glyphAt = (textScale: number): number =>
+  Math.round(ICON_SIZES.sm * Math.min(Math.max(textScale, 1), MAX_ICON_SCALE));
+
+export function cornerTrigger(
+  theme: Theme,
+  textScale: number,
+  { pad, line }: CornerPlace,
+  after = 0,
+): ViewStyle {
+  const target = theme.sizes["control.lg"];
+  return {
+    position: "absolute",
+    zIndex: 1,
+    top: Math.max(0, pad + (line * textScale - target) / 2),
+    right: Math.max(0, pad + (glyphAt(textScale) - target) / 2) + after * target,
+  };
+}
+
+export function cornerRoom(theme: Theme, textScale: number, buttons: number): number {
+  return buttons === 0
+    ? 0
+    : glyphAt(textScale) + theme.spacing["2"] + (buttons - 1) * theme.sizes["control.lg"];
 }
 
 /**

@@ -16,12 +16,9 @@ import type {
   DateReminderLead,
   ReminderAccount,
 } from "@flump/finance-engine/date-reminders";
-import {
-  netWorthBasisFromProfile,
-  netWorthChoicesAvailable,
-} from "@flump/finance-engine/net-worth";
+import { netWorthChoicesAvailable } from "@flump/finance-engine/net-worth";
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine/net-worth";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { Linking } from "react-native";
 import type { ScrollViewInstance } from "react-native";
@@ -32,6 +29,10 @@ import { CheckInEmailReminder } from "../../components/CheckInEmailReminder/Chec
 import { DateReminderRow } from "../../components/DateReminderRow/DateReminderRow";
 import { FormField } from "../../components/FormField/FormField";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import {
+  NetWorthSwitches,
+  netWorthChoicesOffered,
+} from "../../components/NetWorthSwitches/NetWorthSwitches";
 import { PhoneTabsSetting } from "../../components/PhoneTabsSetting/PhoneTabsSetting";
 import { QuickActionsSetting } from "../../components/QuickActionsSetting/QuickActionsSetting";
 import { SaveFailure } from "../../components/SaveFailure/SaveFailure";
@@ -347,17 +348,9 @@ function NetWorthChoices({
   saves: ProfileSaves;
   onLayoutY: (y: number) => void;
 }) {
-  const basis = useMemo(() => netWorthBasisFromProfile(profile), [profile]);
-  const showProperty = choices?.property ?? true;
-  const showStudentLoan = choices?.studentLoan ?? true;
-  const showPension = choices?.pension ?? true;
-  if (!showProperty && !showStudentLoan && !showPension) {
+  if (!netWorthChoicesOffered(choices)) {
     return null;
   }
-  const busy = saves.busy.has("netWorth");
-  const property = saves.pending.netWorthCountsProperty ?? basis.countProperty;
-  const studentLoan = saves.pending.netWorthCountsStudentLoan ?? basis.countStudentLoan;
-  const pension = saves.pending.netWorthCountsPension ?? basis.countPension;
   return (
     <Group
       title={PROFILE.netWorthTitle}
@@ -366,36 +359,7 @@ function NetWorthChoices({
       testID="settings-net-worth"
       onLayoutY={onLayoutY}
     >
-      {showProperty ? (
-        <Switch
-          label={PROFILE.countProperty}
-          value={property}
-          busy={busy}
-          disabled={saves.offline}
-          testID="settings-counts-property"
-          onValueChange={(on) => void saves.save("netWorth", { netWorthCountsProperty: on })}
-        />
-      ) : null}
-      {showStudentLoan ? (
-        <Switch
-          label={PROFILE.countStudentLoan}
-          value={studentLoan}
-          busy={busy}
-          disabled={saves.offline}
-          testID="settings-counts-student-loan"
-          onValueChange={(on) => void saves.save("netWorth", { netWorthCountsStudentLoan: on })}
-        />
-      ) : null}
-      {showPension ? (
-        <Switch
-          label={PROFILE.countPension}
-          value={pension}
-          busy={busy}
-          disabled={saves.offline}
-          testID="settings-counts-pension"
-          onValueChange={(on) => void saves.save("netWorth", { netWorthCountsPension: on })}
-        />
-      ) : null}
+      <NetWorthSwitches profile={profile} choices={choices} saves={saves} />
     </Group>
   );
 }

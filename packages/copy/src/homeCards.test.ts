@@ -17,9 +17,9 @@ const DEBT = { hasDebt: true, aprUnknown: false, hasDate: true, assumesRevertRat
 
 describe("Home's cards", () => {
   it("names every section that can be shown", () => {
+    const titles = new Map(Object.entries(HOME_CARD).map(([key, card]) => [key, card.title]));
     for (const key of HOME_SECTION_KEYS) {
-      expect(Object.keys(HOME_CARD)).toContain(key);
-      expect(HOME_SECTION[key].label).toBe(HOME_CARD[key as keyof typeof HOME_CARD].title);
+      expect(titles.get(key)).toBe(HOME_SECTION[key].label);
     }
   });
 
@@ -32,6 +32,10 @@ describe("Home's cards", () => {
     expect(budgetCardWords({ known: true, monthsOfCover: null, notice: null }).line).toBe(
       "Bills and living costs in your budget.",
     );
+    expect(
+      budgetCardWords({ known: false, spendingMissing: true, monthsOfCover: null, notice: null })
+        .link,
+    ).toEqual({ label: "Add your spending", to: "add" });
     expect(budgetCardWords({ known: false, monthsOfCover: null, notice: "No rates." })).toEqual({
       line: "No rates.",
       link: { label: "Open budget", to: "open" },

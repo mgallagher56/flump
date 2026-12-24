@@ -228,15 +228,26 @@ export function Icon({
         height: disc,
         margin: -pad,
         borderRadius: theme.radii.full,
-        boxShadow: styles.smallStampShadow,
+        boxShadow: stamp === "hero" ? undefined : styles.smallStampShadow,
       }}
       {...hidden}
     >
       <Svg width={disc} height={disc}>
-        <Defs>
-          <GradientDef id={gradientId} gradient={styles.paper} />
-        </Defs>
-        <Circle cx={disc / 2} cy={disc / 2} r={disc / 2} fill={`url(#${gradientId})`} />
+        {stamp === "hero" ? (
+          <Circle
+            cx={disc / 2}
+            cy={disc / 2}
+            r={(disc - styles.heroTint.strokeWidth) / 2}
+            {...styles.heroTint}
+          />
+        ) : (
+          <>
+            <Defs>
+              <GradientDef id={gradientId} gradient={styles.paper} />
+            </Defs>
+            <Circle cx={disc / 2} cy={disc / 2} r={disc / 2} fill={`url(#${gradientId})`} />
+          </>
+        )}
         <G transform={`translate(${pad} ${pad}) scale(${side / 24})`}>
           <IconArt name={name} ink={styles.stroke[color]} lineWidth={ICON_STROKE.stamped} />
         </G>

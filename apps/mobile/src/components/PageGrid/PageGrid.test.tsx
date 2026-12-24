@@ -103,6 +103,17 @@ describe("PageGrid", () => {
     ]);
   });
 
+  it("with pairFrom takes two columns on a phone wide enough for them", async () => {
+    // 597 less the 40 point gutters is 517; Jest's window reads 200% text, so 258.5 at the normal size.
+    await draw({ ...pageGridStates.twoAcross, pairFrom: 258 }, 597);
+    expect(rows()).toEqual([
+      ["card-Card 1", "card-Card 2"],
+      ["card-Card 3", "card-Card 4"],
+    ]);
+    await draw({ ...pageGridStates.twoAcross, pairFrom: 259 }, 597);
+    expect(viewStyle(screen.getByTestId("page-grid").props.style).flexDirection).toBeUndefined();
+  });
+
   it("under 840 a wide page is still one column", async () => {
     await draw(pageGridStates.twoAcross, 839);
     expect(gridLines()).toEqual([]);

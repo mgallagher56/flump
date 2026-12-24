@@ -7,7 +7,10 @@ purpose: |-
   First route of the Expo app.
   Signed out, the session gate shows the sign-in screen (E12 S2a) with the name, the tagline, Sign in and Create account (WorkOS AuthKit in the system browser sheet, PKCE), a quieter way to the signed-out calculators (/tools, E12 S17), while the phone holds a Group expenses share link a way back to that group (/split), and the privacy and terms links.
   While Flump signs people in itself (OWN_SIGN_IN on the backend, off) and the build has a web view, Sign in and Create account open the app's own screen instead: an emailed code, Google, Microsoft or Apple, or WorkOS's page.
-  Signed in, it is the Home tab inside the tab bar (E12 S5, S5b, S15, S18), as web's Home, with the rates banner, the net worth hero with its change, a Your accounts link (Accounts is not a default tab, owner 12 Dec 2026), trend bars with a link to net worth history and the line saying what the figure leaves out (Change what counts opens Settings, Profile), the two-figure strip, the setup checklist, the monthly check-in row when one is due and, for people who work for themselves, a Log work row that opens Work log and invoicing at its add sheet.
+  Signed in, it is the Home tab inside the tab bar, in the order of web's Home: the monthly check-in row when one is due, the rates banner, the setup checklist, then the net worth hero with its change and trend bars.
+  A pencil in the hero's corner changes what counts in net worth in place, with the same choices as Settings, and links under it open Your accounts (Accounts is not a default tab, owner 12 Dec 2026) and net worth history.
+  A card for each enabled money area follows, one across on most phones and two across on a wide one, and "Choose what shows here" under them shows, hides and reorders them; the choice is saved on the profile, so web and phone share it.
+  For people who work for themselves, a Log work row comes last and opens Work log and invoicing at its add sheet.
   With Hide amounts on, every amount on Home is the mask.
   A person not set up sees the way into setup.
   The gate also shows, in place of the shell, the app lock cover, the terms screen (403 terms_not_accepted: the person reads the terms and the privacy notice in a sheet inside the app and agrees there, or carries on after a changed privacy notice; under it, rows to download their data, delete their account or sign out), the session-ended screen, sign-in unavailable or misconfigured, and the last step or confirmation of an account deletion; restored without reaching Flump, Home shows the saved figures with their age or the offline screen while the tabs stay.
@@ -36,25 +39,35 @@ sections:
       - net-worth
       - net-worth-change
       - net-worth-over-time
-  - id: net-worth-basis
-    component: apps/mobile/src/components/NetWorthBasisLine/NetWorthBasisLine.tsx
+  - id: net-worth-edit
+    component: apps/mobile/src/components/NetWorthSwitches/NetWorthSwitches.tsx
     facts_read:
       - net-worth-choices
       - account-type
-  - id: kpis
-    component: apps/mobile/src/components/KpiStrip/KpiStrip.tsx
+  - id: sections-grid
+    component: apps/mobile/src/screens/Home/HomeSections.tsx
     facts_read:
-      - budget-entries
-      - salary
-      - typed-take-home
-      - pension-rates
-      - tax-region
-      - student-loan-plan
+      - enabled-pages-and-widgets
       - account-balance
-      - ownership-share
+      - balance-history
+      - account-rate
+      - account-monthly-amount
+      - repayment-type
+      - salary
+      - pension-rates
+      - card-limit-and-zero-percent-end
+      - account-closed
+      - budget-entries
+      - tax-records
     figures_shown:
-      - home-strip
-      - left-over
+      - months-of-cover
+      - debt-free-date
+      - savings-total
+      - estimated-tax
+  - id: visibility-sheet
+    component: apps/mobile/src/components/HomeSectionsSheet/HomeSectionsSheet.tsx
+    facts_read:
+      - enabled-pages-and-widgets
   - id: setup-checklist
     component: apps/mobile/src/components/SetupChecklist/SetupChecklist.tsx
     facts_read:

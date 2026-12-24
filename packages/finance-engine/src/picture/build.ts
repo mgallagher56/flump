@@ -9,7 +9,7 @@ import { netWorthBasisFromProfile } from "../net-worth-basis.js";
 import { PortfolioSnapshot } from "../portfolio.js";
 import type { RawAccount, RawAccountDetail } from "../portfolio.js";
 import type { UserProfileData } from "../profile.js";
-import type { TaxRecord } from "../tax-calculator.js";
+import type { TaxRecordFields } from "../tax-calculator.js";
 import type { UkTaxYear } from "../types.js";
 import { getUkMonth } from "../uk-tax-year-calendar.js";
 import { selectPensionPotsTotal, selectPensionRateShare } from "../workplace-pension.js";
@@ -231,7 +231,7 @@ export interface FinancialPictureRows {
   closedAccounts?: ReadonlyArray<RawAccount> | null;
   accountDetails?: ReadonlyArray<RawAccountDetail> | null;
   budgetEntries?: ReadonlyArray<BudgetRowLike> | null;
-  taxRecords?: ReadonlyArray<TaxRecord> | null;
+  taxRecords?: ReadonlyArray<TaxRecordFields> | null;
 }
 
 /**

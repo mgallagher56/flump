@@ -32,6 +32,18 @@ const FULL = {
   ],
 };
 
+const rent = (date: string) =>
+  taxRecord({
+    id: `rent-${date}`,
+    type: "income",
+    source: "rental",
+    category: "rental_income",
+    name: "Rent",
+    amount: 5000,
+    date,
+    frequency: "one-off",
+  });
+
 describe("selectHomeCardsFromRows", () => {
   it("has nothing to show for a person with nothing saved", () => {
     const { rates, ...sections } = cards();
@@ -51,6 +63,19 @@ describe("selectHomeCardsFromRows", () => {
     expect(home.debt).toMatchObject({ hasData: true, aprUnknown: false, assumesRevertRate: false });
     expect(home.debt.debtFreeDate).not.toBeNull();
     expect(home.tax.hasData).toBe(false);
+  });
+
+  it("income with no spending is a missing figure, never £0 spent", () => {
+    const income = FULL.budgetEntries?.filter((row) => row.isIncome);
+    expect(income).not.toHaveLength(0);
+    expect(cards({ ...FULL, budgetEntries: income }).budget).toMatchObject({
+      hasData: true,
+      spending: null,
+      spendingMissing: true,
+      monthsOfCover: null,
+      working: null,
+    });
+    expect(cards(FULL).budget.spendingMissing).toBe(false);
   });
 
   it("reads the same figures and workings as the financial picture web's Home shows", () => {
@@ -97,17 +122,6 @@ describe("selectHomeCardsFromRows", () => {
   });
 
   it("estimates tax on this tax year's income outside PAYE and leaves other years out", () => {
-    const rent = (date: string) =>
-      taxRecord({
-        id: `rent-${date}`,
-        type: "income",
-        source: "rental",
-        category: "rental_income",
-        name: "Rent",
-        amount: 5000,
-        date,
-        frequency: "one-off",
-      });
     const profile = { employmentType: "employed", annualSalary: 40_000 } as const;
     const now = cards({ profile, taxRecords: [rent("2026-06-01")] }).tax;
     // £5,000 less the £1,000 property allowance, at 20%.
@@ -117,17 +131,10 @@ describe("selectHomeCardsFromRows", () => {
   });
 
   it("names the fact an unknown tax estimate is missing", () => {
-    const record = taxRecord({
-      id: "rent",
-      type: "income",
-      source: "rental",
-      category: "rental_income",
-      name: "Rent",
-      amount: 5000,
-      date: "2026-06-01",
-      frequency: "one-off",
+    const { tax } = cards({
+      profile: { employmentType: "employed" },
+      taxRecords: [rent("2026-06-01")],
     });
-    const { tax } = cards({ profile: { employmentType: "employed" }, taxRecords: [record] });
     expect(tax).toMatchObject({ hasData: true, due: null, missing: ["annualSalary"] });
   });
 

@@ -20,6 +20,7 @@ import { formatCurrency, formatMonthYear } from "@flump/format";
 import { amountMask } from "./device.js";
 
 export const HOME = {
+  title: "Your money",
   heroLabel: "Net worth",
   chooserFailed: "This could not open. Check your connection and try again.",
   /** Net worth counts the person's own home estimate. */
@@ -40,42 +41,16 @@ export const HOME = {
   loading: "Loading your net worth",
 } as const;
 
-/**
- * Phone. The two-figure strip's words (E12 S5b, plan 9.8b), from web's former strip and its
- * `KpiStrip` prompt. A shortfall changes the label only: no colour, icon or grading (R1).
- */
+/** Phone. The words over the home screen widgets' two budget figures. */
 export const STRIP = {
   leftOver: "Left over each month",
   short: "Short each month",
   /**
    * In place of "Left over" or "Short" while amounts are hidden (E12 S18, owner decision 9 Dec
-   * 2026): one label for both, so the strip does not say whether the figure is below zero.
+   * 2026): one label for both, so it does not say whether the figure is below zero.
    */
   hiddenLabel: "Balance each month",
-  leftOverExplain:
-    "The income in your budget, minus your bills, living costs and what you put aside for savings each month.",
-  leftOverCaption: "From your budget",
-  incomeOnly: "Income in your budget",
-  /**
-   * Unused since the strip opened the app's budget wizard.
-   */
-  addSpending: "Add your spending on the website to see what is left over each month",
-  /** Opens the Budget tab's setup wizard in the app. */
-  addSpendingInApp: "Add your spending to see what is left over each month",
   owed: "What you owe",
-  owedCaption: "Cards, loans and overdrafts",
-  pension: "Pension pots",
-  pensionCaption: "From your accounts",
-  /** The strip prompt when the budget is not set (`KpiStrip` `emptyPrompt.title`). */
-  prompt: "Add your budget to see what is left over each month",
-  /**
-   * Unused since the strip opened the app's budget wizard.
-   */
-  addBudget: "Add your budget on the website",
-  /** Opens the Budget tab's setup wizard in the app. */
-  addBudgetInApp: "Add your budget",
-  /** Phone. When only the strip's facts cannot be read (the app and Flump out of step). */
-  loadErrorHeading: "We could not show what is left over each month",
 } as const;
 
 /** The rates context the notice reads: the engine's `UkTaxYearContext`, in its own words. */

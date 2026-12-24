@@ -22,8 +22,11 @@ export type IconColor =
   | "positive"
   | "danger";
 
-/** The redesign's small stamp behind a glyph (spec 3.4; web's W1 `Icon` API). */
-export type IconStamp = "none" | "small";
+/**
+ * The redesign's small stamp behind a glyph (spec 3.4; web's W1 `Icon` API). `hero` is the same disc
+ * as a soft see-through tint, for an info button on the hero card (owner, 21 December 2026).
+ */
+export type IconStamp = "none" | "small" | "hero";
 
 /** Web's `Icon` sizes: sm 16, md 24. The art is drawn on a 24 grid and scales with the box. */
 export const ICON_SIZES = { sm: 16, md: 24 } as const satisfies Record<IconSize, number>;
@@ -96,4 +99,11 @@ export const createStyles = (theme: Theme) => ({
   /** The small stamp's paper and its rim, press and drop (`gradients.stampDisc`, `shadows.stampSmall`). */
   paper: theme.gradients.stampDisc,
   smallStampShadow: theme.shadows.stampSmall,
+  heroTint: {
+    fill: theme.colors["text.onContrast"],
+    fillOpacity: 0.28,
+    stroke: theme.colors["text.onHero"],
+    strokeOpacity: 0.25,
+    strokeWidth: 1,
+  },
 });

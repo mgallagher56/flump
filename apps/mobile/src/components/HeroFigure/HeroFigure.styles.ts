@@ -115,6 +115,11 @@ export const createStyles = (theme: Theme) =>
     // Large text: a full round grows with the words' lines until its ends cut across them, so the
     // corners stop at a fixed size (as the tab bar's pill).
     estimateLarge: { borderRadius: theme.radii.xl },
+    cornerAction: {
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: theme.radii.control,
+    },
     change: { flexDirection: "row", alignItems: "center", gap: theme.spacing["1"] },
     // Wraps beside the arrow at 200% text instead of running off a 320 point screen.
     changeText: { flexShrink: 1 },

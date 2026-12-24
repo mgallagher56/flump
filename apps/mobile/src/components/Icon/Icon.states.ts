@@ -10,6 +10,7 @@ export const iconStates = {
   /** The redesign's small stamp (spec 3.4). */
   stamped: { name: "building-2", stamp: "small" },
   stampedSmall: { name: "settings", size: "sm", stamp: "small" },
+  heroStamp: { name: "info", size: "sm", color: "onHero", stamp: "hero" },
   /** A direction glyph asked for a stamp: it stays plain (spec 3.5). */
   directionUnstamped: { name: "chevron-right", stamp: "small" },
   debt: { name: "trending-down", color: "apricot" },

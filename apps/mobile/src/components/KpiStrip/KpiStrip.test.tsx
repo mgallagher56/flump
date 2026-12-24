@@ -1,4 +1,3 @@
-import { dark, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, StyleSheet } from "react-native";
 import type { ViewStyle } from "react-native";
@@ -30,17 +29,14 @@ const textOf = (words: string) =>
   textStyle(screen.getByText(words, { includeHiddenElements: true }).props.style);
 
 async function strip(
-  props: Partial<KpiStripProps>,
+  props: KpiStripProps,
   { scheme = "light", textScale }: { scheme?: "light" | "dark"; textScale?: number } = {},
 ) {
-  const onAddBudget = jest.fn();
-  const onAddSpending = jest.fn();
   await render(
     <ThemeProvider scheme={scheme} textScale={textScale}>
-      <KpiStrip {...props} onAddBudget={onAddBudget} onAddSpending={onAddSpending} />
+      <KpiStrip {...props} />
     </ThemeProvider>,
   );
-  return { onAddBudget, onAddSpending };
 }
 
 const tileOf = async (testID: string) => {
@@ -78,6 +74,12 @@ const inStrip = () =>
 
 const styleOf = (id: string) => StyleSheet.flatten<ViewStyle>(screen.getByTestId(id).props.style);
 
+/** The test ids inside the debt-free card, in order. */
+const debtFreeParts = () =>
+  screen
+    .getByTestId("kpi-strip-debt-free")
+    .children.map((child) => stringProp(asElement(child), "testID"));
+
 describe("KpiStrip", () => {
   beforeEach(() => {
     // A 390 point phone at the normal text size: the cells sit side by side.
@@ -85,190 +87,6 @@ describe("KpiStrip", () => {
   });
   afterEach(() => {
     jest.restoreAllMocks();
-  });
-
-  it("two figures: left over from the budget and what is owed, each read out as one item", async () => {
-    await strip(kpiStripStates.twoFigures);
-    expect(
-      screen.getByText("Left over each month", { includeHiddenElements: true }),
-    ).toBeOnTheScreen();
-    expect(screen.getByText("£125")).toBeOnTheScreen();
-    expect(screen.getByText("From your budget")).toBeOnTheScreen();
-    expect(screen.getByText("What you owe")).toBeOnTheScreen();
-    expect(screen.getByText("£1,800")).toBeOnTheScreen();
-    expect(screen.getByText("Cards, loans and overdrafts")).toBeOnTheScreen();
-    expect(
-      screen.getByLabelText("Left over each month, £125, From your budget").props.accessible,
-    ).toBe(true);
-    expect(
-      screen.getByLabelText("What you owe, £1,800, Cards, loans and overdrafts").props.accessible,
-    ).toBe(true);
-    // Whole pounds in the strip's figure size, with tabular numerals.
-    // Web's KPI value on a phone: numeric.kpi stepped to 2xl, 24 on a 28.8 line, weight 600
-    // (device check, M1 step 5: the figure drew at 18).
-    expect(textOf("£125")).toMatchObject({ fontSize: 24, lineHeight: 28.8, fontWeight: "600" });
-    // The label at web's KPI label size, label.md: 14 on 19.6 (hierarchy audit, 9 Dec 2026).
-    expect(textOf("What you owe")).toMatchObject({ fontSize: 14, lineHeight: 19.6 });
-    expect(textOf("£125").fontVariant).toEqual(["tabular-nums"]);
-    expect(screen.queryByTestId("kpi-strip-prompt")).toBeNull();
-  });
-
-  it.each([
-    // The label's text.muted, copied from native.generated.ts.
-    ["light", light, "#476060"],
-    ["dark", dark, "#a9afb9"],
-  ] as const)(
-    "short: the label says so, the figure keeps the ordinary colour, no icon (%s)",
-    async (scheme, tokens, labelColour) => {
-      await strip(kpiStripStates.short, { scheme });
-      expect(
-        screen.getByText("Short each month", { includeHiddenElements: true }),
-      ).toBeOnTheScreen();
-      expect(screen.queryByText("Left over each month")).toBeNull();
-      // No minus: the label says it is short, as Budget's hero (Marc, 16 Dec 2026).
-      expect(screen.getByText("£240")).toBeOnTheScreen();
-      expect(textOf("£240").color).toBe(tokens.colors["text.primary"]);
-      expect(textOf("Short each month").color).toBe(labelColour);
-      expect(screen.getByLabelText("Short each month, £240, From your budget")).toBeTruthy();
-      expect(screen.queryByTestId("icon")).toBeNull();
-    },
-  );
-
-  it("income only: the budget's income, and a link to add spending in the app", async () => {
-    const { onAddSpending, onAddBudget } = await strip(kpiStripStates.incomeOnly);
-    expect(screen.getByText("Income in your budget")).toBeOnTheScreen();
-    expect(screen.getByText("£2,085")).toBeOnTheScreen();
-    expect(screen.queryByText("Left over each month")).toBeNull();
-    expect(screen.getByLabelText("Income in your budget, £2,085").props.accessible).toBe(true);
-    await userEvent.setup().press(
-      screen.getByRole("link", {
-        name: "Add your spending to see what is left over each month",
-      }),
-    );
-    expect(onAddSpending).toHaveBeenCalledTimes(1);
-    expect(onAddBudget).not.toHaveBeenCalled();
-    // No debt: the pension pots take the second card.
-    expect(screen.getByText("Pension pots")).toBeOnTheScreen();
-    expect(screen.getByText("£9,000")).toBeOnTheScreen();
-    expect(screen.getByText("From your accounts")).toBeOnTheScreen();
-  });
-
-  it("no budget: one prompt in place of the whole strip, hiding what is owed", async () => {
-    const { onAddBudget } = await strip(kpiStripStates.prompt);
-    expect(
-      screen.getByText("Add your budget to see what is left over each month"),
-    ).toBeOnTheScreen();
-    expect(screen.queryByText("What you owe")).toBeNull();
-    expect(screen.queryByText("£1,800")).toBeNull();
-    expect(screen.queryByText("£0")).toBeNull();
-    await userEvent.setup().press(screen.getByRole("link", { name: "Add your budget" }));
-    expect(onAddBudget).toHaveBeenCalledTimes(1);
-  });
-
-  it("refused: the notice in place of the figure, never £0 and never the budget prompt", async () => {
-    await strip(kpiStripStates.refused);
-    const notice =
-      "Scottish Income Tax rates for 2027/28 are not published yet, so there is no estimate for this year.";
-    expect(screen.getByText(notice)).toBeOnTheScreen();
-    expect(screen.getByLabelText(`Left over each month, ${notice}`).props.accessible).toBe(true);
-    expect(screen.queryByTestId("kpi-strip-first-figure")).toBeNull();
-    expect(screen.queryByText("£0")).toBeNull();
-    expect(screen.queryByText("Not set")).toBeNull();
-    expect(screen.queryByTestId("kpi-strip-prompt")).toBeNull();
-    expect(screen.getByText("What you owe")).toBeOnTheScreen();
-  });
-
-  it.each([
-    ["twoFigures", ["kpi-strip-left-over", "kpi-strip-owed"]],
-    ["short", ["kpi-strip-short", "kpi-strip-owed"]],
-    ["incomeOnly", ["kpi-strip-income-only", "kpi-strip-pension"]],
-    ["refused", ["kpi-strip-refused", "kpi-strip-owed"]],
-    ["pension", ["kpi-strip-left-over", "kpi-strip-pension"]],
-  ] as const)("%s: each card's group carries its kind as a test id", async (state, ids) => {
-    await strip(kpiStripStates[state]);
-    for (const id of ids) {
-      expect(screen.getByTestId(id).props.accessible).toBe(true);
-    }
-    const others = ["owed", "pension"]
-      .map((k) => `kpi-strip-${k}`)
-      .filter((id) => !ids.includes(id as never));
-    for (const id of others) {
-      expect(screen.queryByTestId(id)).toBeNull();
-    }
-  });
-
-  it("pension with no debt: the pension pots in the second card", async () => {
-    await strip(kpiStripStates.pension);
-    expect(screen.getByLabelText("Pension pots, £9,000, From your accounts").props.accessible).toBe(
-      true,
-    );
-    expect(screen.queryByText("What you owe")).toBeNull();
-  });
-
-  it("neither debt nor pension: the one figure on its own", async () => {
-    await strip({
-      strip: {
-        first: { kind: "leftOver", figure: 125, leavesOut: null },
-        second: { kind: "none" },
-        collapsed: false,
-        ratesNotice: null,
-      },
-    });
-    expect(screen.getByText("£125")).toBeOnTheScreen();
-    expect(screen.queryByTestId("kpi-strip-second")).toBeNull();
-    expect(screen.queryByText("Pension pots")).toBeNull();
-    // No second card reading "Not set": the strip holds the one known figure (web's P3.2).
-    expect(screen.queryByText("Not set")).toBeNull();
-    expect(screen.getByTestId("kpi-strip").children).toHaveLength(1);
-  });
-
-  it("follows the engine's collapsed flag: one prompt whenever it says so", async () => {
-    await strip({
-      strip: {
-        first: { kind: "leftOver", figure: 125, leavesOut: null },
-        second: { kind: "owed", figure: 1800 },
-        collapsed: true,
-        ratesNotice: null,
-      },
-    });
-    expect(screen.getByTestId("kpi-strip-prompt")).toBeOnTheScreen();
-    expect(screen.queryByText("£125")).toBeNull();
-  });
-
-  it("what the budget leaves out replaces the caption", async () => {
-    await strip(kpiStripStates.leavesOut);
-    const leavesOut =
-      "The 2027/28 repayment threshold for this student loan plan is not published yet, so repayments are not included.";
-    expect(screen.getByText(leavesOut)).toBeOnTheScreen();
-    expect(screen.queryByText("From your budget")).toBeNull();
-    expect(screen.getByLabelText(`Left over each month, £147, ${leavesOut}`)).toBeTruthy();
-  });
-
-  it("income only with a leave-out notice says it under the figure", async () => {
-    await strip({
-      strip: {
-        first: { kind: "incomeOnly", figure: 2085, leavesOut: "Not counting Plan 1." },
-        second: { kind: "none" },
-        collapsed: false,
-        ratesNotice: null,
-      },
-    });
-    expect(
-      screen.getByLabelText("Income in your budget, £2,085, Not counting Plan 1."),
-    ).toBeTruthy();
-  });
-
-  it("loading: two cells of still blocks, hidden from screen readers; nothing with no strip", async () => {
-    await strip({ loading: true });
-    expect(
-      screen.getByTestId("kpi-strip-loading-first", { includeHiddenElements: true }),
-    ).toBeTruthy();
-    expect(
-      screen.getByTestId("kpi-strip-loading-second", { includeHiddenElements: true }),
-    ).toBeTruthy();
-    expect(screen.queryByTestId("kpi-strip-loading")).toBeNull();
-    await strip({});
-    expect(screen.queryByTestId("kpi-strip", { includeHiddenElements: true })).toBeNull();
   });
 
   it("figures drawn as given (the Budget tab): each card one item, unknown as Not set", async () => {
@@ -280,8 +98,6 @@ describe("KpiStrip", () => {
       screen.getByLabelText("Going out each month, £1,810, Bills and spending"),
     ).toBeOnTheScreen();
     expect(screen.queryByText("£0")).toBeNull();
-    // Home's strip words never appear here.
-    expect(screen.queryByText("Left over each month")).toBeNull();
   });
 
   it("with no items, the one prompt stands in for both figures", async () => {
@@ -524,12 +340,10 @@ describe("KpiStrip", () => {
         .spyOn(AccessibilityInfo, "announceForAccessibility")
         .mockImplementation(() => {});
       await render(fourAt(839, props));
-      const tip = screen.getByTestId("kpi-strip-sp-explain");
       await fireEvent.press(screen.getByTestId("kpi-strip-sp-explain-trigger"));
       expect(screen.getByTestId("kpi-strip-sp-explain-body")).toBeOnTheScreen();
       await screen.rerender(fourAt(840, props));
       expect(direction()).toBe("row");
-      expect(screen.getByTestId("kpi-strip-sp-explain")).toBe(tip);
       expect(screen.getByTestId("kpi-strip-sp-explain-body")).toBeOnTheScreen();
       await screen.rerender(fourAt(839, props));
       expect(direction()).toBe("column");
@@ -561,161 +375,104 @@ describe("KpiStrip", () => {
     });
 
     it("side by side on a 390 point phone at the normal text size", async () => {
-      await strip(kpiStripStates.twoFigures);
+      await strip(kpiStripStates.budgetFigures);
       expect(direction()).toBe("row");
     });
 
     it("stacked at 150% text and more (the phone's own size)", async () => {
       windowSize(390, 1.5);
-      await strip(kpiStripStates.twoFigures);
+      await strip(kpiStripStates.budgetFigures);
       expect(direction()).toBe("column");
     });
 
     it("side by side just under 150% text", async () => {
       windowSize(390, 1.49);
-      await strip(kpiStripStates.twoFigures);
+      await strip(kpiStripStates.budgetFigures);
       expect(direction()).toBe("row");
     });
 
     it("side by side at 320 points wide with the default text (STYLE-GUIDE 12, KpiStrip)", async () => {
       windowSize(320, 1);
-      await strip(kpiStripStates.twoFigures);
+      await strip(kpiStripStates.budgetFigures);
       expect(direction()).toBe("row");
     });
 
     it("a gallery preview at 200% stacks", async () => {
-      await strip(kpiStripStates.twoFigures, { textScale: 2 });
+      await strip(kpiStripStates.budgetFigures, { textScale: 2 });
       expect(direction()).toBe("column");
     });
   });
 
-  // The loading blocks hold no text; their heights follow the text size (skeletonHeights).
-  it.each(Object.entries(kpiStripStates).filter(([name]) => name !== "loading"))(
-    "%s holds at 200%% text",
-    async (_name, props) => {
-      await expectHoldsAtDoubleText(<KpiStrip {...props} />);
-    },
-  );
+  it.each(Object.entries(kpiStripStates))("%s holds at 200%% text", async (_name, props) => {
+    await expectHoldsAtDoubleText(<KpiStrip {...props} />);
+  });
 
   describe("info tip", () => {
-    const EXPLAIN =
-      "The income in your budget, minus your bills, living costs and what you put aside for savings each month.";
+    const EXPLAIN = kpiStripStates.debtFigures.items[0]?.explain ?? "";
+    const spoken = "Debt-free date, January 2030, Estimate";
+    const about = { name: "About Debt-free date" };
 
-    it("twoFigures offers About Left over each month, toggles its text and announces on open", async () => {
+    it("toggles its text and announces on open", async () => {
       const announce = jest
         .spyOn(AccessibilityInfo, "announceForAccessibility")
         .mockImplementation(() => {});
-      await strip(kpiStripStates.twoFigures);
-
-      const trigger = screen.getByRole("button", { name: "About Left over each month" });
-      expect(trigger.props.accessibilityState).toMatchObject({ expanded: false });
+      await strip(kpiStripStates.debtFigures);
+      expect(screen.getByRole("button", about).props.accessibilityState).toMatchObject({
+        expanded: false,
+      });
       expect(screen.queryByText(EXPLAIN)).toBeNull();
-
-      await userEvent.setup().press(trigger);
-      expect(
-        screen.getByRole("button", { name: "About Left over each month" }).props.accessibilityState,
-      ).toMatchObject({
+      await userEvent.setup().press(screen.getByRole("button", about));
+      expect(screen.getByRole("button", about).props.accessibilityState).toMatchObject({
         expanded: true,
       });
       expect(screen.getByText(EXPLAIN)).toBeOnTheScreen();
-      expect(announce).toHaveBeenCalledTimes(1);
       expect(announce).toHaveBeenCalledWith(EXPLAIN);
-
-      await userEvent
-        .setup()
-        .press(screen.getByRole("button", { name: "About Left over each month" }));
+      await userEvent.setup().press(screen.getByRole("button", about));
       expect(screen.queryByText(EXPLAIN)).toBeNull();
-      expect(
-        screen.getByRole("button", { name: "About Left over each month" }).props.accessibilityState,
-      ).toMatchObject({ expanded: false });
       expect(announce).toHaveBeenCalledTimes(1);
     });
 
-    it("short offers About Short each month with the same explanation", async () => {
-      await strip(kpiStripStates.short);
-      const trigger = screen.getByRole("button", { name: "About Short each month" });
+    it("sits in the card's corner, read after the label and its figure", async () => {
+      await strip(kpiStripStates.debtFigures);
+      // The card's grain clip comes first, under the content (Card).
+      expect(debtFreeParts()).toEqual([
+        "kpi-strip-debt-free-grain-clip",
+        "kpi-strip-debt-free-group",
+        "kpi-strip-debt-free-explain-trigger",
+      ]);
+      const trigger = screen.getByRole("button", about);
+      const style = viewStyle(trigger.props.style);
+      expect(style.position).toBe("absolute");
+      // 20 of padding, less half of what the 48 point target has over the 19.6 line (14.2).
+      expect(style.top).toBeCloseTo(5.8);
+      // 20 of padding, less half of what the target has over the 16 point glyph (16).
+      expect(style.right).toBe(4);
       await userEvent.setup().press(trigger);
-      expect(screen.getByText(EXPLAIN)).toBeOnTheScreen();
+      expect(debtFreeParts()).toEqual([
+        "kpi-strip-debt-free-grain-clip",
+        "kpi-strip-debt-free-group",
+        "kpi-strip-debt-free-explain-body",
+        "kpi-strip-debt-free-explain-trigger",
+      ]);
     });
 
-    it.each([
-      ["twoFigures", "Left over each month", "kpi-strip-left-over", kpiStripStates.twoFigures],
-      ["short", "Short each month", "kpi-strip-short", kpiStripStates.short],
-    ] as const)(
-      "%s places the info tip trigger beside %s above the figure group",
-      async (_name, label, groupTestID, props) => {
-        await strip(props);
-        const card = screen.getByTestId("kpi-strip-first");
-        const childIds = card.children.map((child) => stringProp(asElement(child), "testID"));
-        // The card's grain clip comes first, under the content (Card).
-        // The label area (with its i) is wrapped so the row can level the figures.
-        expect(childIds).toEqual([
-          "kpi-strip-first-grain-clip",
-          "kpi-strip-first-label-level",
-          groupTestID,
-        ]);
+    it("reads the figure once, then its info button", async () => {
+      await strip(kpiStripStates.debtFigures);
+      const card = screen.getByTestId("kpi-strip-debt-free");
+      expect(within(card).getByLabelText(spoken).props.accessible).toBe(true);
+      expect(
+        within(card)
+          .getAllByLabelText(/Debt-free date/)
+          .map((el) => stringProp(el, "accessibilityLabel")),
+      ).toEqual([spoken, about.name]);
+    });
 
-        const row = screen.getByTestId("kpi-strip-first-explain-row");
-        expect(viewStyle(row.props.style).flexDirection).toBe("row");
-        expect(within(row).getByText(label, { includeHiddenElements: true })).toBeOnTheScreen();
-        expect(within(row).getByRole("button", { name: `About ${label}` })).toBeOnTheScreen();
-
-        await userEvent.setup().press(within(row).getByRole("button", { name: `About ${label}` }));
-        const explain = screen.getByTestId("kpi-strip-first-explain");
-        expect(explain.children.map((child) => stringProp(asElement(child), "testID"))).toEqual([
-          "kpi-strip-first-explain-row",
-          "kpi-strip-first-explain-body",
-        ]);
-      },
-    );
-
-    it.each([
-      [
-        "twoFigures",
-        "Left over each month",
-        "Left over each month, £125, From your budget",
-        kpiStripStates.twoFigures,
-      ],
-      [
-        "short",
-        "Short each month",
-        "Short each month, £240, From your budget",
-        kpiStripStates.short,
-      ],
-    ] as const)(
-      "%s hides the visible label from screen readers so %s is announced once plus its info button",
-      async (_name, label, spoken, props) => {
-        await strip(props);
-        const card = screen.getByTestId("kpi-strip-first");
-        expect(within(card).queryByText(label)).toBeNull();
-        const visibleLabel = within(card).getByText(label, { includeHiddenElements: true });
-        expect(visibleLabel).toBeOnTheScreen();
-        expect(visibleLabel.props.accessibilityElementsHidden).toBe(true);
-        expect(visibleLabel.props.importantForAccessibility).toBe("no-hide-descendants");
-        expect(within(card).getByRole("button", { name: `About ${label}` })).toBeOnTheScreen();
-        expect(within(card).getByLabelText(spoken).props.accessible).toBe(true);
-        expect(
-          within(card)
-            .getAllByLabelText(new RegExp(label))
-            .map((el) => stringProp(el, "accessibilityLabel")),
-        ).toEqual([`About ${label}`, spoken]);
-
-        const second = screen.getByTestId("kpi-strip-second");
-        expect(
-          within(second).getByText("What you owe").props.accessibilityElementsHidden,
-        ).toBeUndefined();
-      },
-    );
-
-    it.each([
-      ["incomeOnly", kpiStripStates.incomeOnly],
-      ["refused", kpiStripStates.refused],
-      ["budgetFigures", kpiStripStates.budgetFigures],
-    ] as const)("%s shows no info tip trigger", async (_name, props) => {
-      await strip(props);
+    it("shows none without an explanation", async () => {
+      await strip(kpiStripStates.budgetFigures);
       expect(screen.queryByRole("button", { name: /^About / })).toBeNull();
     });
   });
+
   describe("the KPI card look (W1 spec 2.2)", () => {
     beforeEach(() => {
       jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
@@ -728,26 +485,18 @@ describe("KpiStrip", () => {
       for (const key of keys) {
         expect(await tileOf(`kpi-strip-${key}`)).toBe("figure-light");
       }
-      await strip(kpiStripStates.prompt);
+      await strip(kpiStripStates.budgetPrompt);
       expect(await tileOf("kpi-strip-prompt")).toBe("standard-light");
     });
 
-    it("Home's two cards and the loading cells carry the figure grain too", async () => {
-      await strip(kpiStripStates.twoFigures);
-      expect(await tileOf("kpi-strip-first")).toBe("figure-light");
-      expect(await tileOf("kpi-strip-second")).toBe("figure-light");
-      await strip({ loading: true });
-      expect(await tileOf("kpi-strip-loading-first")).toBe("figure-light");
-    });
-
     it("in Midnight a card steps up to the overlay and its caption is text.muted", async () => {
-      await strip(kpiStripStates.twoFigures, { scheme: "dark" });
+      await strip(kpiStripStates.budgetFigures, { scheme: "dark" });
       const card = viewStyle(
-        screen.getByTestId("kpi-strip-first", { includeHiddenElements: true }).props.style,
+        screen.getByTestId("kpi-strip-money-in", { includeHiddenElements: true }).props.style,
       );
       expect(card.backgroundColor).toBe("#2a3039");
       // text.muted from native.generated.ts: 5.2:1 over the figure grain (hierarchy audit, 9 Dec 2026).
-      expect(textOf("From your budget").color).toBe("#a9afb9");
+      expect(textOf("After tax").color).toBe("#a9afb9");
     });
   });
 });
@@ -805,85 +554,21 @@ describe("KpiStrip workings (W5, G15)", () => {
   });
 });
 
-const hiddenStrip = (props: Partial<KpiStripProps>) =>
-  render(
-    <ThemeProvider scheme="light">
-      <HideAmountsContext.Provider value={{ hidden: true }}>
-        <KpiStrip {...props} />
-      </HideAmountsContext.Provider>
-    </ThemeProvider>,
-  );
-
-const all = { includeHiddenElements: true };
-
-const hiddenLook = async (props: Partial<KpiStripProps>) => {
-  await hiddenStrip(props);
-  const result = {
-    label: screen.getByText("Balance each month", all).props.children,
-    spoken: screen.getByLabelText("Balance each month, Hidden, From your budget").props
-      .accessibilityLabel,
-    colour: textStyle(screen.getAllByText("£••••")[0]?.props.style).color,
-    group: screen.getByTestId("kpi-strip-balance-hidden").props.testID,
-  };
-  await screen.unmount();
-  return result;
-};
-
 describe("KpiStrip with amounts hidden (E12 S18, owner decision 9 Dec 2026)", () => {
-  beforeEach(() => {
+  it("masks pounds and offers no working, and leaves a figure in words alone", async () => {
     windowSize(390, 1);
-  });
-  afterEach(() => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HideAmountsContext.Provider value={{ hidden: true }}>
+          <KpiStrip {...kpiStripStates.debtFigures} />
+        </HideAmountsContext.Provider>
+      </ThemeProvider>,
+    );
+    expect(screen.getByLabelText("Paying each month, Hidden, Minimum payments")).toBeOnTheScreen();
+    expect(screen.getByText("£••••")).toBeOnTheScreen();
+    expect(screen.queryByText("£305")).toBeNull();
+    expect(screen.getByText("January 2030")).toBeOnTheScreen();
     jest.restoreAllMocks();
-  });
-
-  it.each([
-    ["short", kpiStripStates.short],
-    ["left over", kpiStripStates.twoFigures],
-  ] as const)(
-    "%s: one neutral label, drawn and spoken, that does not give the sign away",
-    async (_name, props) => {
-      await hiddenStrip(props);
-      expect(screen.queryByText(/Short|Left over/, all)).toBeNull();
-      expect(screen.queryByLabelText(/Short|Left over/, all)).toBeNull();
-      expect(screen.getByText("Balance each month", all)).toBeOnTheScreen();
-      expect(
-        screen.getByLabelText("Balance each month, Hidden, From your budget"),
-      ).toBeOnTheScreen();
-      expect(screen.getByRole("button", { name: "About Balance each month" })).toBeOnTheScreen();
-      // No group test id names the sign either.
-      expect(screen.queryByTestId("kpi-strip-short", all)).toBeNull();
-      expect(screen.queryByTestId("kpi-strip-left-over", all)).toBeNull();
-      expect(screen.getByTestId("kpi-strip-balance-hidden")).toBeOnTheScreen();
-    },
-  );
-
-  it("short: the mask and the label keep the ordinary colours, with no icon (no negative tone)", async () => {
-    await hiddenStrip(kpiStripStates.short);
-    const masks = screen.getAllByText("£••••");
-    expect(textStyle(masks[0]?.props.style).color).toBe(light.colors["text.primary"]);
-    expect(textOf("Balance each month").color).toBe(light.colors["text.muted"]);
-  });
-
-  it("short and left over look and sound identical while hidden", async () => {
-    const short = await hiddenLook(kpiStripStates.short);
-    const leftOver = await hiddenLook(kpiStripStates.twoFigures);
-    expect(short).toEqual(leftOver);
-    expect(short.label).toBe("Balance each month");
-  });
-
-  it("refused: the cell reads Balance each month too, not Left over each month", async () => {
-    await hiddenStrip(kpiStripStates.refused);
-    expect(screen.queryByText(/Left over|Short/, all)).toBeNull();
-    expect(screen.getByText("Balance each month", all)).toBeOnTheScreen();
-  });
-
-  it("leaves the account kind labels alone: What you owe and Pension pots still show", async () => {
-    await hiddenStrip(kpiStripStates.short);
-    expect(screen.getByText("What you owe")).toBeOnTheScreen();
-    await screen.unmount();
-    await hiddenStrip(kpiStripStates.incomeOnly);
-    expect(screen.getByText("Pension pots")).toBeOnTheScreen();
   });
 });
 
@@ -911,25 +596,25 @@ describe("KpiStrip figures stay level side by side (hierarchy audit, 9 Dec 2026)
     jest.restoreAllMocks();
   });
   it("gives both label areas the taller label's height", async () => {
-    await strip(kpiStripStates.twoFigures);
-    await layOut("first", 20);
-    await layOut("second", 40);
-    expect(viewStyle(labelArea("first").props.style).minHeight).toBe(40);
-    expect(viewStyle(labelArea("second").props.style).minHeight).toBe(40);
+    await strip(kpiStripStates.budgetFigures);
+    await layOut("money-in", 20);
+    await layOut("going-out", 40);
+    expect(viewStyle(labelArea("money-in").props.style).minHeight).toBe(40);
+    expect(viewStyle(labelArea("going-out").props.style).minHeight).toBe(40);
   });
 
   it("lets the row shrink back when the tall label gets shorter", async () => {
-    await strip(kpiStripStates.twoFigures);
-    await layOut("first", 20);
-    await layOut("second", 40);
-    await layOut("second", 20);
-    expect(viewStyle(labelArea("first").props.style).minHeight).toBe(20);
+    await strip(kpiStripStates.budgetFigures);
+    await layOut("money-in", 20);
+    await layOut("going-out", 40);
+    await layOut("going-out", 20);
+    expect(viewStyle(labelArea("money-in").props.style).minHeight).toBe(20);
   });
 
   it("leaves stacked cards alone", async () => {
-    await strip(kpiStripStates.twoFigures, { textScale: 2 });
+    await strip(kpiStripStates.budgetFigures, { textScale: 2 });
     expect(
-      screen.queryByTestId("kpi-strip-first-label-level", { includeHiddenElements: true }),
+      screen.queryByTestId("kpi-strip-money-in-label-level", { includeHiddenElements: true }),
     ).toBeNull();
   });
 });

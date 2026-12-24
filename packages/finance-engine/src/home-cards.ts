@@ -4,13 +4,13 @@ import { budgetRefusalNotice, ratesContextOn } from "./home-strip.js";
 import { buildFinancialPicture, financialPictureInputFromRows } from "./picture/build.js";
 import type { FinancialPicture, FinancialPictureRows } from "./picture/build.js";
 import { isRecordActiveInTaxYear } from "./tax-calculator.js";
-import type { UkTaxYear } from "./types.js";
 import { getUkCalendarDate, getUkTaxYearForDate } from "./uk-tax-year-calendar.js";
 import type { UkTaxYearContext } from "./uk-tax-year-calendar.js";
 
 export interface HomeBudgetCard {
   hasData: boolean;
   spending: number | null;
+  spendingMissing: boolean;
   monthsOfCover: number | null;
   notice: string | null;
   working: FigureWorking | null;
@@ -57,15 +57,17 @@ export interface HomeCardsRows extends FinancialPictureRows {
 function budgetCard(picture: FinancialPicture, rows: HomeCardsRows): HomeBudgetCard {
   const { budget, monthsOfCover } = picture;
   const known = budget.status === "known";
+  const hasSpending = known && budget.value.outgoings > 0;
   return {
     hasData:
       known ||
       (rows.budgetEntries?.length ?? 0) > 0 ||
       (rows.completedSteps?.includes("budget") ?? false),
-    spending: known ? budget.value.outgoings : null,
+    spending: hasSpending ? budget.value.outgoings : null,
+    spendingMissing: known && !hasSpending,
     monthsOfCover: known && monthsOfCover.status === "known" ? monthsOfCover.value.months : null,
     notice: budgetRefusalNotice(picture),
-    working: known ? budget.value.workings.outgoings : null,
+    working: hasSpending ? budget.value.workings.outgoings : null,
   };
 }
 
@@ -90,7 +92,7 @@ function balanceCard(
   return { hasData, balance: known ? balance : null, working: known ? working : null };
 }
 
-function taxCard(picture: FinancialPicture, rows: HomeCardsRows, taxYear: UkTaxYear): HomeTaxCard {
+function taxCard(picture: FinancialPicture, rows: HomeCardsRows, taxYear: string): HomeTaxCard {
   const figure = picture.estimatedTaxDue;
   const known = figure.status === "known";
   return {
@@ -106,11 +108,10 @@ function taxCard(picture: FinancialPicture, rows: HomeCardsRows, taxYear: UkTaxY
 /** Home's six section cards from the saved rows, every figure read from the one financial picture. */
 export function selectHomeCardsFromRows(rows: HomeCardsRows): HomeCards {
   const rates = ratesContextOn(rows.today);
-  const taxYear = (rates?.ratesYear ??
-    getUkTaxYearForDate(getUkCalendarDate(rows.today))) as UkTaxYear;
+  const taxYear = rates?.ratesYear ?? getUkTaxYearForDate(getUkCalendarDate(rows.today));
   const picture = buildFinancialPicture(financialPictureInputFromRows(rows), {
     asOf: rows.today,
-    taxYear,
+    taxYear: rates?.ratesYear,
   });
   const accounts = rows.accounts ?? [];
   const hasPension = accounts.some((account) => account.type === "Pension");

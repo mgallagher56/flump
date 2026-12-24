@@ -38,9 +38,16 @@ export const breathingRoomLine = (months: number): string =>
 /** The budget card's words. */
 export function budgetCardWords(card: {
   known: boolean;
+  spendingMissing?: boolean;
   monthsOfCover: number | null;
   notice: string | null;
 }): HomeCardWords {
+  if (card.spendingMissing) {
+    return {
+      line: "Add your spending to see what you spend each month.",
+      link: add("Add your spending"),
+    };
+  }
   if (!card.known) {
     return card.notice === null
       ? {
@@ -178,8 +185,18 @@ export const sectionMoved = (key: HomeSectionKey, position: number, count: numbe
 export const HOME_NO_CARDS = {
   title: "Nothing to show yet",
   hidden: "Every section is hidden. Choose which ones to show.",
+  hiddenOffline: "Every section is hidden.",
   setup: "Add an account or your budget. Each section appears here once it has your figures.",
   setupAccountsClosed: "Add your budget. Each section appears here once it has your figures.",
   addAccount: "Add an account",
   addBudget: "Add your budget",
+} as const;
+
+/** Phone. When the cards' facts cannot be read (the app and Flump out of step). */
+export const HOME_CARDS_ERROR = "We could not show your sections";
+
+/** Phone. In place of the Self Assessment card while its records are not read. */
+export const HOME_TAX_NOT_READ = {
+  failed: "We could not load your Self Assessment records",
+  offline: "Self Assessment shows here again once you are back online.",
 } as const;

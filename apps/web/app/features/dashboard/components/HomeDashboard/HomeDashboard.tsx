@@ -455,7 +455,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
         className={dashboardHeader()}
         // The page icon, empty or filled in; the empty state has none, so one is in view.
         illustration="empty-goals"
-        title="Your money"
+        title={HOME.title}
       />
 
       {householdView ? <HouseholdViewSwitch value={viewMode} onChange={setViewMode} /> : null}

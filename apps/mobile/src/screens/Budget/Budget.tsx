@@ -503,7 +503,7 @@ function Ready({
       onAddHandled?.();
     }
   }, [handledAdd, onAddHandled]);
-  // Setup's "Finish and add common budget items" or Home's strip: once per param, never offline.
+  // Setup's "Finish and add common budget items" or Home's Budget card: once per param, never offline.
   // Decided during render (React's "adjusting state when a prop changes"), so no effect sets state.
   const [wizardRequest, setWizardRequest] = useState(false);
   if (openWizard !== wizardRequest) {

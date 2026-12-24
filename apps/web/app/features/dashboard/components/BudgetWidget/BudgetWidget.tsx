@@ -43,9 +43,11 @@ export const BudgetWidget: FC<BudgetWidgetProps> = ({ data }) => {
   const income = data && finite(data.monthlyIncome) ? data.monthlyIncome : 0;
   const budgetKnown =
     typeof data?.budgetKnown === "boolean" ? data.budgetKnown : income > 0 || expenses > 0;
+  const spendingKnown = budgetKnown && expenses > 0;
   const months = data && finite(data.monthsOfCover) ? data.monthsOfCover : null;
   const words = budgetCardWords({
-    known: budgetKnown,
+    known: spendingKnown,
+    spendingMissing: budgetKnown && !spendingKnown,
     monthsOfCover: months,
     notice: data?.budgetNotice ?? null,
   });
@@ -53,7 +55,7 @@ export const BudgetWidget: FC<BudgetWidgetProps> = ({ data }) => {
   return (
     <WidgetCard
       figure={
-        budgetKnown ? (
+        spendingKnown ? (
           <span data-figure="budget.outgoings">
             <Money fractionDigits={0} size="lg" value={expenses} />
           </span>
@@ -63,7 +65,7 @@ export const BudgetWidget: FC<BudgetWidgetProps> = ({ data }) => {
       id="budget"
       label={HOME_CARD.budget.label}
       line={
-        !budgetKnown || months === null ? (
+        !spendingKnown || months === null ? (
           words.line
         ) : (
           <>
@@ -76,7 +78,7 @@ export const BudgetWidget: FC<BudgetWidgetProps> = ({ data }) => {
       }
       link={{ to: "/app/budget", label: words.link.label }}
       title={HOME_CARD.budget.title}
-      working={budgetKnown ? (data?.outgoingsWorking ?? null) : null}
+      working={spendingKnown ? (data?.outgoingsWorking ?? null) : null}
     />
   );
 };

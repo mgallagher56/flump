@@ -44,7 +44,7 @@ export const AppCheckIns = SnapshotCheckInsResponse.loose();
 
 type Accounts = ReturnType<typeof AppAccountList.parse>;
 type AccountDetails = ReturnType<typeof AppAccountDetailList.parse>;
-/** The profile, from the one profile query (`profile.ts`, E12 S9). Loose, so Home's strip parses
+/** The profile, from the one profile query (`profile.ts`, E12 S9). Loose, so Home's cards parses
  * its own facts from the same cached answer (`parseStripProfile` in `budget.ts`). */
 type UserProfile = AppProfile;
 type CheckIns = ReturnType<typeof AppCheckIns.parse>;

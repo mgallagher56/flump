@@ -1,6 +1,6 @@
 /**
  * The saved budget (E12 S5b, plan 9.8b; writes since S10, 9.10b): `GET /budget-entries`, the same
- * `/v1` route web reads, for Home's strip and the Budget tab. The answer is parsed with a loose pick
+ * `/v1` route web reads, for Home's cards and the Budget tab. The answer is parsed with a loose pick
  * of the contract's own `BudgetEntryListResponse` (older and newer backends, as S5's account
  * reads): unknown fields are ignored, and only what a row means nothing without is required. The
  * engine reads the rest when present (`budgetEntryFromRow`).
@@ -216,7 +216,7 @@ export interface BudgetWrites {
 
 /**
  * The Budget tab's three writes. Each answer is written into the one cached list, so the figures,
- * Home's strip and the next screen follow at once. A 412 reads the list again, so the next try
+ * Home's cards and the next screen follow at once. A 412 reads the list again, so the next try
  * sends the current version (web's `updateEntry`); the caller keeps what was typed.
  *
  * Offline (11 December 2026) an add or a change is kept on the phone and shown at once, and sent

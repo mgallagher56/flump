@@ -8,11 +8,13 @@ import { Icon } from "../Icon/Icon";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
 import {
+  cornerTrigger,
   createStyles,
   rowTriggerBeside,
   rowTriggerOverlap,
   stackedTrigger,
 } from "./InfoTip.styles";
+import type { CornerPlace } from "./InfoTip.styles";
 
 export interface InfoTipProps {
   /** What the tip explains, used for the default trigger label `About {term}`. */
@@ -31,8 +33,8 @@ export interface InfoTipProps {
   spokenBody?: string;
   /** Laid-out content shown in place of `body` (a working's lines); `body` stays its plain text. */
   content?: ReactNode;
-  /** The "i" on the small stamp (spec 3.4), as an explained figure's button is (G15). */
-  stamp?: boolean;
+  /** The "i" on the small stamp (spec 3.4), as an explained figure's button is (G15); `hero` on the hero card. */
+  stamp?: boolean | "hero";
   /** The label slot takes the row's width, the "i" at its end (a total row: words, then figure). */
   fill?: boolean;
   /**
@@ -46,6 +48,7 @@ export interface InfoTipProps {
    * screen that withdraws the tip (Hide amounts, E12 S18) keeps the label mounted. Defaults to on.
    */
   offered?: boolean;
+  corner?: CornerPlace;
   testID?: string;
 }
 
@@ -74,6 +77,7 @@ export function useInfoTip({
   fill = false,
   reachBack = true,
   offered = true,
+  corner,
   testID,
 }: InfoTipProps): InfoTipParts {
   const theme = useTheme();
@@ -112,17 +116,24 @@ export function useInfoTip({
         styles.trigger,
         children
           ? reachBack
-            ? [styles.rowTrigger, rowTriggerOverlap(theme, textScale, stamp)]
+            ? [styles.rowTrigger, rowTriggerOverlap(theme, textScale, Boolean(stamp))]
             : stacked
-              ? stackedTrigger(theme, textScale, stamp)
-              : rowTriggerBeside(theme, textScale, stamp)
-          : null,
+              ? stackedTrigger(theme, textScale, Boolean(stamp))
+              : rowTriggerBeside(theme, textScale, Boolean(stamp))
+          : corner
+            ? cornerTrigger(theme, textScale, corner)
+            : null,
         pressedStyle(pressed, Platform.OS),
       ]}
       testID={testID ? `${testID}-trigger` : undefined}
       onPress={toggle}
     >
-      <Icon name="info" size="sm" color="secondary" stamp={stamp ? "small" : "none"} />
+      <Icon
+        name="info"
+        size="sm"
+        color={stamp === "hero" ? "onHero" : "secondary"}
+        stamp={stamp === "hero" ? "hero" : stamp ? "small" : "none"}
+      />
     </Pressable>
   );
 

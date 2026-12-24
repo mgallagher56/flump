@@ -1,22 +1,29 @@
 import { ACCOUNTS } from "@flump/copy/accounts";
-import { changeLine, HOME, STRIP } from "@flump/copy/home";
+import { changeLine, HOME } from "@flump/copy/home";
+import { HOME_CARDS_ERROR } from "@flump/copy/homeCards";
 import { WORK_LOG_ROW } from "@flump/copy/invoicing";
+import { PROFILE } from "@flump/copy/settings";
+import { netWorthChoicesAvailable } from "@flump/finance-engine/net-worth";
 import type { ChecklistStepKey } from "@flump/finance-engine/onboarding";
-import { useContext, useMemo } from "react";
+import { useContext, useMemo, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
+import { BottomSheet } from "../../components/BottomSheet/BottomSheet";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { asideWidth } from "../../components/HeroFigure/HeroFigure.styles";
-import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
-import { NetWorthBasisLine } from "../../components/NetWorthBasisLine/NetWorthBasisLine";
+import { Icon } from "../../components/Icon/Icon";
+import {
+  NetWorthSwitches,
+  netWorthChoicesOffered,
+} from "../../components/NetWorthSwitches/NetWorthSwitches";
 import { NetWorthTrendBars } from "../../components/NetWorthTrendBars/NetWorthTrendBars";
 import {
   TREND_PLOT_HEIGHT,
   trendFillHeight,
 } from "../../components/NetWorthTrendBars/NetWorthTrendBars.styles";
-import { PageGrid } from "../../components/PageGrid/PageGrid";
+import { SaveFailure } from "../../components/SaveFailure/SaveFailure";
 import { Screen } from "../../components/Screen/Screen";
 import { SetupChecklist } from "../../components/SetupChecklist/SetupChecklist";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
@@ -25,23 +32,33 @@ import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { useUkRules } from "../../country/ukRules";
 import { useBudgetEntriesQuery } from "../../data/budget";
+import { useAccounts } from "../../data/checkIn";
 import { useCheckInQueries } from "../../data/checkIn";
 import { isFeatureOn, useFeatures } from "../../data/features";
+import { useProfile } from "../../data/profile";
+import type { AppProfile } from "../../data/profile";
+import { useRefreshTaxRecords } from "../../data/taxRecords";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { checkInRow } from "../../features/check-in/checkInFlow";
 import { londonToday } from "../../features/check-in/useCheckInData";
 import type { CheckInDataState } from "../../features/check-in/useCheckInData";
+import { useHomeCards } from "../../features/home/useHomeCards";
 import { useHomeData } from "../../features/home/useHomeData";
 import type { HomeDataState } from "../../features/home/useHomeData";
 import { useSetupChecklist } from "../../features/home/useSetupChecklist";
 import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
+import { useProfileSaves } from "../../features/settings/useProfileSaves";
+import type { ProfileSaves } from "../../features/settings/useProfileSaves";
 import { ShellContext } from "../../navigation/shell";
 import { HideAmountsContext, useHideAmountsHere } from "../../theme/hideAmounts";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./Home.styles";
+import { HomeSections } from "./HomeSections";
+import type { OpenHomeCard } from "./HomeSections";
 
 /** Home sits under the tab header and above the tab bar, which pad the top and bottom. */
 const TAB_EDGES = ["right", "left"] as const;
@@ -59,16 +76,13 @@ export interface HomeProps {
    * 2026), so Home is its main way in beside More.
    */
   onOpenAccounts: () => void;
-  /** Opens the app's net worth choices (Settings, E12 S9). */
-  onChangeWhatCounts: () => void;
+  onOpenCard: OpenHomeCard;
   /** Opens the add form (E12 S8). */
   onAddAccount: () => void;
   /** Opens the add form as web's "Add an estimate" does. */
   onAddEstimate: () => void;
   /** Opens the Budget tab's setup wizard to add a budget. */
   onAddBudget: () => void;
-  /** Opens the Budget tab's setup wizard to add spending. */
-  onAddSpending: () => void;
   /** Opens a setup checklist step's page in the app (E12 S15). */
   onOpenSetupStep: (key: ChecklistStepKey) => void;
   /**
@@ -82,26 +96,24 @@ export interface HomeProps {
 }
 
 /**
- * The Home tab (E12 S5, plan 9.8; the strip since S5b, 9.8b): the net worth hero with its change
- * and trend bars, the line saying what the figure leaves out, the rates notice when one is due, the
- * two-figure strip, then the check-in row when one is due and the "Log work" row for people who
- * work for themselves. Offline is the shell's (the route shows
+ * The Home tab (E12 S5, plan 9.8), in web's order: the check-in row when one is due, the rates
+ * notice, the setup checklist, the net worth hero with its change and trend bars, the section cards
+ * the person chose, then the "Log work" row for people who work for themselves. Offline is the shell's (the route shows
  * `Offline`); terms and setup are their own screens in the tab. With Hide amounts on (E12 S18)
  * every amount here, saved figures offline included, is the mask.
  *
  * On a wide tablet window (tablet plan, piece 3) the page runs wide: the trend bars sit beside the
- * figure and the check-in and Log work rows side by side. Under 840 it is the phone's page.
+ * figure.
  */
 export function Home({
   onSignOut,
   onOpenCheckIn,
   onOpenHistory,
   onOpenAccounts,
-  onChangeWhatCounts,
   onAddAccount,
   onAddEstimate,
   onAddBudget,
-  onAddSpending,
+  onOpenCard,
   onOpenSetupStep,
   onLogWork,
   marketingOrigin,
@@ -109,9 +121,11 @@ export function Home({
 }: HomeProps) {
   const { home, checkIn } = useHomeData(now);
   const { refreshAll } = useCheckInQueries();
-  // Pull to refresh reads again everything Home shows: the check-in's four reads and the budget.
+  // Pull to refresh reads again everything Home shows: the check-in's reads, the budget and the tax records.
   const budget = useBudgetEntriesQuery();
-  const onRefresh = () => Promise.all([refreshAll(), budget.refetch()]).then(() => undefined);
+  const refreshTax = useRefreshTaxRecords();
+  const onRefresh = () =>
+    Promise.all([refreshAll(), budget.refetch(), refreshTax()]).then(() => undefined);
   const amounts = useHideAmountsHere();
   // The terms changed while signed in (PR #939): every read is refused until they are agreed.
   if (home.status === "error" && home.problem === "termsNotAccepted") {
@@ -133,11 +147,10 @@ export function Home({
         onOpenHistory={onOpenHistory}
         onOpenAccounts={onOpenAccounts}
         onRefresh={onRefresh}
-        onChangeWhatCounts={onChangeWhatCounts}
         onAddAccount={onAddAccount}
         onAddEstimate={onAddEstimate}
         onAddBudget={onAddBudget}
-        onAddSpending={onAddSpending}
+        onOpenCard={onOpenCard}
         onOpenSetupStep={onOpenSetupStep}
         onLogWork={onLogWork}
         now={now}
@@ -163,11 +176,10 @@ function HomeBody({
   onOpenHistory,
   onOpenAccounts,
   onRefresh,
-  onChangeWhatCounts,
   onAddAccount,
   onAddEstimate,
   onAddBudget,
-  onAddSpending,
+  onOpenCard,
   onOpenSetupStep,
   onLogWork,
   now,
@@ -178,13 +190,12 @@ function HomeBody({
   onOpenHistory: () => void;
   onOpenAccounts: () => void;
   onRefresh: () => Promise<void>;
-  onChangeWhatCounts: () => void;
   /** Opens the add form (E12 S8). */
   onAddAccount: () => void;
   /** Opens the add form as web's "Add an estimate" does. */
   onAddEstimate: () => void;
   onAddBudget: () => void;
-  onAddSpending: () => void;
+  onOpenCard: OpenHomeCard;
   onOpenSetupStep: (key: ChecklistStepKey) => void;
   onLogWork?: () => void;
   now: () => Date;
@@ -192,6 +203,9 @@ function HomeBody({
   const offline = useContext(ShellContext)?.offline ?? false;
   const ukRules = useUkRules();
   const checklist = useSetupChecklist({ offline });
+  const profile = useProfile({ enabled: !offline }).data;
+  const saves = useProfileSaves();
+  const { cards, taxRecords } = useHomeCards(home, offline);
   // Links lead only to areas open to this person (rollout flags), as on web's Home.
   const features = useFeatures({ enabled: !offline });
   const open: HomeAreas = {
@@ -208,27 +222,8 @@ function HomeBody({
   return (
     <Screen edges={TAB_EDGES} column="wide" testID="home" onRefresh={onRefresh}>
       <KeptNotice />
-      {/* Above the hero, where web's dashboard puts TaxRatesStatusBanner (HomeDashboard). */}
-      {ukRules && home.status === "ready" && home.strip.status === "ready" ? (
-        <TaxRatesStatusBanner rates={home.strip.value.ratesNotice} />
-      ) : null}
-      <NetWorth
-        home={home}
-        open={open}
-        skeleton={skeleton}
-        onOpenHistory={onOpenHistory}
-        onOpenAccounts={onOpenAccounts}
-        onChangeWhatCounts={onChangeWhatCounts}
-        onAddAccount={onAddAccount}
-        onAddEstimate={onAddEstimate}
-      />
-      <Strip
-        home={home}
-        onAddBudget={onAddBudget}
-        onAddSpending={onAddSpending}
-        skeleton={skeleton}
-      />
-      {/* Web's housekeeping group: the setup checklist, then the check-in row. */}
+      {row ? <CheckInRow row={row} onOpen={onOpenCheckIn} /> : null}
+      {ukRules && cards ? <TaxRatesStatusBanner rates={cards.rates} /> : null}
       {home.status === "ready" && checklist ? (
         <SetupChecklist
           {...checklist.inputs}
@@ -241,80 +236,44 @@ function HomeBody({
           onDismiss={checklist.onDismiss}
         />
       ) : null}
-      <Rows row={row} onOpenCheckIn={onOpenCheckIn} onLogWork={onLogWork} />
-    </Screen>
-  );
-}
-
-/**
- * The check-in and Log work rows: side by side on a wide page (`PageGrid`, a lone one across the
- * row), each straight on the page elsewhere, as on a phone. Only rows that show are given, so the
- * grid never keeps a cell for nothing. The setup checklist stays above them, full width: it can
- * hide itself and holds whether it is open, which a grid cell would lose when the page turns.
- *
- * Crossing 840 swaps the plain rows for the grid, so both rows are drawn afresh: that loses nothing,
- * as each is a heading, a line and a button that hold no state. Keep it so: a row that holds state
- * belongs above the grid, as the checklist does.
- */
-function Rows({
-  row,
-  onOpenCheckIn,
-  onLogWork,
-}: {
-  row: ReturnType<typeof checkInRow>;
-  onOpenCheckIn: () => void;
-  onLogWork?: () => void;
-}) {
-  const { wide } = usePageLayout();
-  const cells = [
-    row ? <CheckInRow key="check-in" row={row} onOpen={onOpenCheckIn} fill={wide} /> : null,
-    // After the check-in row, as web's dashboard.
-    onLogWork ? <WorkLogRow key="work-log" onOpen={onLogWork} fill={wide} /> : null,
-  ].filter((cell) => cell !== null);
-  if (!wide || cells.length === 0) {
-    return cells;
-  }
-  return <PageGrid testID="home-rows">{cells}</PageGrid>;
-}
-
-/**
- * The two-figure strip under the hero, or its blocks while loading. Nothing
- * after a failed read: the hero's place says what went wrong, never the budget prompt.
- */
-function Strip({
-  home,
-  onAddBudget,
-  onAddSpending,
-  skeleton,
-}: {
-  home: Exclude<HomeDataState, { status: "notSetUp" }>;
-  onAddBudget: () => void;
-  onAddSpending: () => void;
-  skeleton: boolean;
-}) {
-  if (home.status === "error") {
-    return null;
-  }
-  if (home.status === "loading" || skeleton) {
-    return skeleton ? (
-      <KpiStrip loading onAddBudget={onAddBudget} onAddSpending={onAddSpending} />
-    ) : null;
-  }
-  if (home.strip.status === "outOfStep") {
-    // Only the strip's own facts could not be read: the hero and the check-in row stay.
-    return (
-      <ErrorState
-        heading={STRIP.loadErrorHeading}
-        body={CHECK_IN.loadErrorOutOfStepBody}
-        retryLabel={CHECK_IN.tryAgain}
-        testID="kpi-strip-error"
-        retryTestID="kpi-strip-retry"
-        onRetry={home.strip.retry}
+      <NetWorth
+        home={home}
+        open={open}
+        skeleton={skeleton}
+        profile={profile}
+        saves={saves}
+        onOpenHistory={onOpenHistory}
+        onOpenAccounts={onOpenAccounts}
+        onAddAccount={onAddAccount}
+        onAddEstimate={onAddEstimate}
       />
-    );
-  }
-  return (
-    <KpiStrip strip={home.strip.value} onAddBudget={onAddBudget} onAddSpending={onAddSpending} />
+      {home.status === "ready" && !skeleton ? (
+        home.rows.status === "outOfStep" ? (
+          <ErrorState
+            heading={HOME_CARDS_ERROR}
+            body={CHECK_IN.loadErrorOutOfStepBody}
+            retryLabel={CHECK_IN.tryAgain}
+            testID="home-sections-out-of-step"
+            retryTestID="home-sections-retry"
+            onRetry={home.rows.retry}
+          />
+        ) : cards ? (
+          <HomeSections
+            cards={cards}
+            taxRecords={taxRecords}
+            profile={profile ?? {}}
+            saves={saves}
+            features={features}
+            offline={offline}
+            accountsOpen={open.accounts}
+            onOpenCard={onOpenCard}
+            onAddAccount={onAddAccount}
+            onAddBudget={onAddBudget}
+          />
+        ) : null
+      ) : null}
+      {onLogWork ? <WorkLogRow onOpen={onLogWork} /> : null}
+    </Screen>
   );
 }
 
@@ -329,18 +288,20 @@ function NetWorth({
   home,
   open,
   skeleton,
+  profile,
+  saves,
   onOpenHistory,
   onOpenAccounts,
-  onChangeWhatCounts,
   onAddAccount,
   onAddEstimate,
 }: {
   home: Exclude<HomeDataState, { status: "notSetUp" }>;
   open: HomeAreas;
   skeleton: boolean;
+  profile: AppProfile | null | undefined;
+  saves: ProfileSaves;
   onOpenHistory: () => void;
   onOpenAccounts: () => void;
-  onChangeWhatCounts: () => void;
   /** Opens the add form (E12 S8). */
   onAddAccount: () => void;
   /** Opens the add form as web's "Add an estimate" does. */
@@ -354,6 +315,8 @@ function NetWorth({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { fontScale } = useWindowDimensions();
+  const accounts = useAccounts({ enabled: !offline });
+  const [editing, setEditing] = useState(false);
   if (home.status === "error") {
     // Never "Add an account" or £0 for a failed read; out of step never blames the connection.
     return (
@@ -421,13 +384,30 @@ function NetWorth({
       </>
     );
   }
+  const choices = accounts.data ? netWorthChoicesAvailable(accounts.data) : null;
+  const homeValueMissing = hero.leftOut.includes("homeValueMissing");
+  const { working } = hero;
   return (
     <>
       <HeroFigure
         label={hero.homeCounted ? HOME.heroLabelWithHome : HOME.heroLabel}
         value={hero.netWorth}
         change={hero.change ? changeLine(hero.change, hero.currentMonth) : null}
-        working={hero.working}
+        working={
+          homeValueMissing && working.kind === "sum"
+            ? { ...working, notes: [...(working.notes ?? []), HOME.homeValueMissing] }
+            : working
+        }
+        cornerAction={
+          !offline && netWorthChoicesOffered(choices)
+            ? {
+                label: HOME.changeWhatCounts,
+                icon: "pencil",
+                onPress: () => setEditing(true),
+                testID: "home-net-worth-edit",
+              }
+            : undefined
+        }
         // A tap on a bar names its month and figure; history is the link below (Marc, 10 Dec
         // 2026, in place of plan 9.9's touch on the bars opening history). Under the figure on a
         // phone, as the hero's children were.
@@ -462,11 +442,36 @@ function NetWorth({
           ) : null}
         </View>
       ) : null}
-      <NetWorthBasisLine
-        leftOut={hero.leftOut}
-        onChangeWhatCounts={onChangeWhatCounts}
-        onAddEstimate={offline || !open.accounts ? undefined : onAddEstimate}
-      />
+      <BottomSheet
+        visible={editing}
+        title={PROFILE.netWorthTitle}
+        onClose={() => setEditing(false)}
+        testID="home-net-worth-sheet"
+      >
+        <Text color="secondary">{PROFILE.netWorthHelper}</Text>
+        <NetWorthSwitches profile={profile ?? {}} choices={choices} saves={saves} />
+        <SaveFailure message={saves.errors.netWorth} testID="home-net-worth-error" />
+        {homeValueMissing ? (
+          <>
+            <Text textStyle="body.sm" color="secondary">
+              {HOME.homeValueMissing}
+            </Text>
+            {open.accounts ? (
+              <Button
+                label={HOME.addEstimate}
+                variant="link"
+                size="inline"
+                accessibilityRole="link"
+                testID="home-add-estimate"
+                onPress={() => {
+                  setEditing(false);
+                  onAddEstimate();
+                }}
+              />
+            ) : null}
+          </>
+        ) : null}
+      </BottomSheet>
     </>
   );
 }
@@ -475,11 +480,9 @@ function NetWorth({
  * Web's `WorkLogRow`: one line and one button that opens Work log and invoicing at its add sheet
  * (owner choice, 10 Dec 2026).
  */
-function WorkLogRow({ onOpen, fill }: { onOpen: () => void; fill: boolean }) {
-  const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+function WorkLogRow({ onOpen }: { onOpen: () => void }) {
   return (
-    <Card testID="work-log-row" style={fill ? styles.fillCell : undefined}>
+    <Card testID="work-log-row">
       <Text accessibilityRole="header" textStyle="heading.sm">
         {WORK_LOG_ROW.heading}
       </Text>
@@ -497,22 +500,37 @@ function WorkLogRow({ onOpen, fill }: { onOpen: () => void; fill: boolean }) {
 function CheckInRow({
   row,
   onOpen,
-  fill,
 }: {
   row: NonNullable<ReturnType<typeof checkInRow>>;
   onOpen: () => void;
-  /** As tall as its grid row, on a wide page. */
-  fill: boolean;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const largeText = useLargeText();
   return (
-    <Card testID="check-in-row" style={fill ? styles.fillCell : undefined}>
-      <Text accessibilityRole="header" textStyle="heading.sm">
-        {CHECK_IN.rowHeading}
-      </Text>
-      <Text color="secondary">{row.line}</Text>
-      <Button label={row.action} testID="check-in-row-action" onPress={onOpen} />
+    <Card
+      padding="sm"
+      style={[styles.checkIn, largeText ? styles.checkInLarge : null]}
+      testID="check-in-row"
+    >
+      <View
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={`${CHECK_IN.rowHeading}. ${row.line}`}
+        style={styles.checkInWords}
+      >
+        <Icon name="calendar-check" size="md" color="secondary" />
+        <Text textStyle="body.sm" color="secondary" style={styles.checkInLine}>
+          {row.line}
+        </Text>
+      </View>
+      <Button
+        label={row.action}
+        variant="outline"
+        size="sm"
+        testID="check-in-row-action"
+        onPress={onOpen}
+      />
     </Card>
   );
 }

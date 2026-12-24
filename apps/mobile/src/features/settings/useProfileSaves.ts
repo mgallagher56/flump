@@ -13,6 +13,7 @@ import type { ProfileUpdate } from "../../data/profile";
 /** What is saved together, each group with its own error line; `yourYear` is that page's own. */
 type ProfileGroup =
   | "details"
+  | "home"
   | "netWorth"
   | "checkIn"
   | "sections"
@@ -61,7 +62,9 @@ export function useProfileSaves(): ProfileSaves {
       setPending((p) => {
         const next = { ...p };
         for (const key of keys) {
-          delete next[key];
+          if (next[key] === update[key]) {
+            delete next[key];
+          }
         }
         return next;
       });
@@ -72,6 +75,7 @@ export function useProfileSaves(): ProfileSaves {
       });
       if (result === "saved" || result === "kept") {
         saved.current += 1;
+        setErrors(({ [group]: _mended, ...rest }) => rest);
         setToast({
           message: result === "kept" ? OFFLINE_EDITS.kept : SAVE.saved,
           count: saved.current,

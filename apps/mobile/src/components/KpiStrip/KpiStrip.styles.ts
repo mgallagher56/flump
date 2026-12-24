@@ -16,24 +16,6 @@ export function stacks(theme: Theme, fontScale: number): boolean {
   return scale >= STACK_FROM_FONT_SCALE;
 }
 
-/**
- * The loading blocks' heights: one line each of the label, the figure and the caption at the
- * current text size, so the cells that replace them take the same frame (as `HeroFigure`).
- */
-export function skeletonHeights(theme: Theme, fontScale: number) {
-  const scale = theme.textScale === 1 ? fontScale : theme.textScale;
-  return {
-    label: theme.textStyles["label.md"].lineHeight * scale,
-    // The KPI figure's line at web's phone step (Money's `kpiStep`), at this text size.
-    figure: (kpiStep(theme).lineHeight / theme.textScale) * scale,
-    caption: theme.textStyles["body.sm"].lineHeight * scale,
-  };
-}
-
-const LABEL_BLOCK_WIDTH = "70%";
-const FIGURE_BLOCK_WIDTH = "50%";
-const CAPTION_BLOCK_WIDTH = "60%";
-
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     row: { alignSelf: "stretch", flexDirection: "row", gap: theme.spacing["3"] },
@@ -52,9 +34,4 @@ export const createStyles = (theme: Theme) =>
     // A figure in words ("December 2028") at the same size as one in pounds (web: one value style).
     figureWords: kpiStep(theme),
     prompt: { alignSelf: "stretch", alignItems: "flex-start" },
-    // Still blocks on the sunken surface: no shimmer, so Reduce Motion is met by construction.
-    block: { borderRadius: theme.radii.sm, backgroundColor: theme.colors["surface.sunken"] },
-    labelBlock: { width: LABEL_BLOCK_WIDTH },
-    figureBlock: { width: FIGURE_BLOCK_WIDTH },
-    captionBlock: { width: CAPTION_BLOCK_WIDTH },
   });

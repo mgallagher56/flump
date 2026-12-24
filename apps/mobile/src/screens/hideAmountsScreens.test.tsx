@@ -106,11 +106,10 @@ const homeUi = (
     onOpenCheckIn={jest.fn()}
     onOpenHistory={jest.fn()}
     onOpenAccounts={jest.fn()}
-    onChangeWhatCounts={jest.fn()}
     onAddAccount={jest.fn()}
     onAddEstimate={jest.fn()}
     onAddBudget={jest.fn()}
-    onAddSpending={jest.fn()}
+    onOpenCard={jest.fn()}
     onOpenSetupStep={jest.fn()}
     marketingOrigin="https://m.test.invalid"
     now={NOW}
@@ -133,11 +132,16 @@ const accountsUi = (
   />
 );
 
+const HOME_HOUSEHOLD = household(
+  SEEDS,
+  { latestCompletedMonth: "2026-10", latestStartedMonth: "2026-10" },
+  BUDGET,
+);
 const homeApi = () =>
   fakeApi(
-    routes(
-      household(SEEDS, { latestCompletedMonth: "2026-10", latestStartedMonth: "2026-10" }, BUDGET),
-    ),
+    routes(HOME_HOUSEHOLD, {
+      "GET /user-profile": () => ({ ...HOME_HOUSEHOLD.profile, dashboardWidgets: undefined }),
+    }),
   );
 
 beforeAll(async () => {
@@ -159,26 +163,24 @@ describe("hide amounts on Home and the Accounts list (E12 S18)", () => {
   it("off: Home draws its figures (the known figures are really there)", async () => {
     await renderIn(false, homeUi, homeApi());
     await screen.findByTestId("home-hero");
-    await screen.findByTestId("kpi-strip");
+    await screen.findByTestId("home-sections");
     await settle();
     expect(amountsIn(everyString(), HOME_FIGURES).length).toBeGreaterThan(5);
     expect(screen.getByTestId("home-hero-change")).toBeOnTheScreen();
-    expect(everyString().some((s) => s.includes("Left over each month"))).toBe(true);
+    expect(everyString().some((s) => s.includes("Spending each month, £"))).toBe(true);
   });
 
   it("on: Home shows no amount anywhere, reads Hidden, and draws no change line", async () => {
     await renderIn(true, homeUi, homeApi());
     await screen.findByTestId("home-hero");
-    await screen.findByTestId("kpi-strip");
+    await screen.findByTestId("home-sections");
     await settle();
     expect(amountsIn(everyString(), HOME_FIGURES)).toEqual([]);
     expect(screen.getAllByText(HIDE_AMOUNTS.mask).length).toBeGreaterThanOrEqual(3);
     expect(screen.getByLabelText("Net worth, Hidden")).toBeOnTheScreen();
     expect(screen.queryByTestId("home-hero-change")).toBeNull();
     expect(screen.queryByTestId("home-hero-working")).toBeNull();
-    // Nor a word that gives the sign away (owner decision 9 Dec 2026).
-    expect(everyString().filter((s) => /Left over|Short/.test(s))).toEqual([]);
-    expect(everyString().some((s) => s.includes("Balance each month"))).toBe(true);
+    expect(screen.getByLabelText("Spending each month, Hidden")).toBeOnTheScreen();
   });
 
   it("on: the trend bars draw level and their summary says Hidden", async () => {

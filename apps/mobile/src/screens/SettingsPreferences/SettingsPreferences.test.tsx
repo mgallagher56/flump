@@ -187,11 +187,10 @@ describe("SettingsPreferences", () => {
           onOpenCheckIn={jest.fn()}
           onOpenHistory={jest.fn()}
           onOpenAccounts={jest.fn()}
-          onChangeWhatCounts={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
           onAddBudget={jest.fn()}
-          onAddSpending={jest.fn()}
+          onOpenCard={jest.fn()}
           onOpenSetupStep={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
@@ -221,7 +220,6 @@ describe("SettingsPreferences", () => {
       },
     ]);
     expect(within(screen.getByTestId("home-hero")).getByText("£3,400")).toBeOnTheScreen();
-    expect(screen.getByText("Not counting your property or mortgage.")).toBeOnTheScreen();
     expect(gets(api)).toHaveLength(readsBefore);
     expect(screen.getByTestId("settings-saved")).toHaveTextContent("Saved");
     expect(
@@ -250,11 +248,10 @@ describe("SettingsPreferences", () => {
           onOpenCheckIn={jest.fn()}
           onOpenHistory={jest.fn()}
           onOpenAccounts={jest.fn()}
-          onChangeWhatCounts={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
           onAddBudget={jest.fn()}
-          onAddSpending={jest.fn()}
+          onOpenCard={jest.fn()}
           onOpenSetupStep={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
@@ -267,7 +264,6 @@ describe("SettingsPreferences", () => {
     await settle();
     // 3,400 in the current account; the 40,000 pension is left out.
     expect(within(screen.getByTestId("home-hero")).getByText("£3,400")).toBeOnTheScreen();
-    expect(screen.getByText("Not counting your pension.")).toBeOnTheScreen();
     expect(pensionSwitch().props.accessibilityState.checked).toBe(false);
 
     await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(pensionSwitch());
@@ -276,60 +272,7 @@ describe("SettingsPreferences", () => {
     expect(patches(api).map((p) => p.body)).toEqual([{ netWorthCountsPension: true }]);
     // 3,400 + 40,000.
     expect(within(screen.getByTestId("home-hero")).getByText("£43,400")).toBeOnTheScreen();
-    expect(screen.queryByText("Not counting your pension.")).toBeNull();
     expect(pensionSwitch().props.accessibilityState.checked).toBe(true);
-  });
-
-  it("a net worth switch moves the hero but not the strip's What you owe, which is consumer debt only", async () => {
-    const h = household(
-      [...OWNER, { name: "Card", type: "Credit Card", balance: -1200, oct: -1200 }],
-      undefined,
-      [
-        { name: "Salary after tax", category: "income", amount: 2500, isIncome: true },
-        { name: "Bills", category: "bills", amount: 300, isEssential: true },
-      ],
-    );
-    const api = fakeApi(
-      routes(h, {
-        "PATCH /user-profile": (body) =>
-          patchProfile(h.profile, body, { updatedAt: "2026-11-20T12:05:00.000Z" }),
-      }),
-    );
-    const { ui } = withApi(
-      <>
-        <Home
-          onSignOut={jest.fn()}
-          onOpenCheckIn={jest.fn()}
-          onOpenHistory={jest.fn()}
-          onOpenAccounts={jest.fn()}
-          onChangeWhatCounts={jest.fn()}
-          onAddAccount={jest.fn()}
-          onAddEstimate={jest.fn()}
-          onAddBudget={jest.fn()}
-          onAddSpending={jest.fn()}
-          onOpenSetupStep={jest.fn()}
-          marketingOrigin="https://m.test.invalid"
-          now={NOW}
-        />
-        <SettingsPreferences {...props()} />
-      </>,
-      api.client,
-    );
-    await render(ui);
-    await settle();
-    expect(within(screen.getByTestId("home-hero")).getByText("£126,200")).toBeOnTheScreen();
-    const owed = "What you owe, £1,200, Cards, loans and overdrafts";
-    expect(screen.getByLabelText(owed)).toBeOnTheScreen();
-
-    await userEvent
-      .setup({ advanceTimers: jest.advanceTimersByTime })
-      .press(
-        screen.getByRole("switch", { name: "Count property you own, less the mortgage on it" }),
-      );
-    await settle();
-
-    expect(within(screen.getByTestId("home-hero")).getByText("£2,200")).toBeOnTheScreen();
-    expect(screen.getByLabelText(owed)).toBeOnTheScreen();
   });
 
   it("while saving net worth choices, switches keep enabled colours and show the spinner only after 200 ms", async () => {

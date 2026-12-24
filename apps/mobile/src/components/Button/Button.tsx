@@ -40,6 +40,7 @@ export interface ButtonProps extends Omit<
   accessibilityRole?: "button" | "link";
   /** A picture before the words, such as a company's mark. Decorative: the words are the name. */
   leading?: ReactNode;
+  trailing?: ReactNode;
   /** Layout only (margins, alignment). Colours and sizes come from the variant. */
   style?: StyleProp<ViewStyle>;
 }
@@ -61,6 +62,7 @@ export function Button({
   accessibilityRole = "button",
   accessibilityLabel,
   leading,
+  trailing,
   style,
   ...props
 }: ButtonProps) {
@@ -150,6 +152,7 @@ export function Button({
             leading
           )}
           {variant === "primary" ? <PlainIcons>{text(pressed)}</PlainIcons> : text(pressed)}
+          {trailing}
         </>
       )}
     </Pressable>
