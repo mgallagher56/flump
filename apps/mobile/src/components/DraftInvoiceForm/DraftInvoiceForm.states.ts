@@ -1,17 +1,36 @@
+import type { InvoicingPageWorkLogEntry } from "@flump/finance-engine/invoicing";
 import type { DraftInvoiceFormProps } from "./DraftInvoiceForm";
 
 const noop = () => undefined;
 
-const FIRST_ENTRY = { id: "22222222-2222-4222-8222-222222222201", hoursWorked: 10, amount: 625 };
-const TWO_ENTRIES = [
+const FIRST_ENTRY: InvoicingPageWorkLogEntry = {
+  id: "22222222-2222-4222-8222-222222222201",
+  date: "2026-11-18",
+  description: "Frontend accessibility pass",
+  hoursWorked: 10,
+  hourlyRate: 62.5,
+  amount: 625,
+  clientName: "Britannia Media Ltd",
+  invoiceId: null,
+};
+const TWO_ENTRIES: ReadonlyArray<InvoicingPageWorkLogEntry> = [
   FIRST_ENTRY,
-  { id: "22222222-2222-4222-8222-222222222202", hoursWorked: 5.5, amount: 440 },
+  {
+    ...FIRST_ENTRY,
+    id: "22222222-2222-4222-8222-222222222202",
+    date: "2026-11-17",
+    description: "Backend contract wiring",
+    hoursWorked: 5.5,
+    hourlyRate: 80,
+    amount: 440,
+  },
 ];
 
 export const draftInvoiceFormStates = {
   twoSelected: {
     nextInvoiceNumber: "INV-0005",
-    selectedEntries: TWO_ENTRIES,
+    startFrom: {},
+    entries: TWO_ENTRIES,
     vatNumber: "GB123456789",
     paymentTermsDays: 30,
     initialIssueDate: "2026-11-21",
@@ -20,16 +39,18 @@ export const draftInvoiceFormStates = {
   },
   noVatNumber: {
     nextInvoiceNumber: "INV-0001",
-    selectedEntries: [FIRST_ENTRY],
+    startFrom: {},
+    entries: [FIRST_ENTRY],
     vatNumber: null,
     paymentTermsDays: 14,
     initialIssueDate: "2026-11-21",
     onSave: noop,
     onCancel: noop,
   },
-  noneSelected: {
+  nothingToBill: {
     nextInvoiceNumber: "INV-0005",
-    selectedEntries: [],
+    startFrom: {},
+    entries: [],
     vatNumber: null,
     paymentTermsDays: 30,
     initialIssueDate: "2026-11-21",
@@ -38,7 +59,8 @@ export const draftInvoiceFormStates = {
   },
   offlineWithError: {
     nextInvoiceNumber: "INV-0005",
-    selectedEntries: TWO_ENTRIES,
+    startFrom: {},
+    entries: TWO_ENTRIES,
     vatNumber: "GB123456789",
     paymentTermsDays: 30,
     initialIssueDate: "2026-11-21",

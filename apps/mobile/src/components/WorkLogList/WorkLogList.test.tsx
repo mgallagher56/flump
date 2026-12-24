@@ -1,6 +1,8 @@
+import { WORK_LOG_NO_CLIENT } from "@flump/finance-engine/invoicing";
 import { light } from "@flump/tokens/native";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { OFFLINE_EDITS } from "../../copy/offline";
+import { NO_WORK_LOG_FILTERS } from "../../features/invoicing/workLogFilters";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -75,7 +77,7 @@ describe("WorkLogList", () => {
   it("applies billed filter and search text, and shows web empty line when nothing matches", async () => {
     await renderList({
       ...workLogListStates.mixedRows,
-      billedFilter: "billed",
+      filters: { ...NO_WORK_LOG_FILTERS, billed: "billed" },
     });
     expect(
       screen.getByTestId("work-log-list-row-22222222-2222-4222-8222-222222222203"),
@@ -87,9 +89,32 @@ describe("WorkLogList", () => {
     await screen.unmount();
     await renderList({
       ...workLogListStates.mixedRows,
-      searchText: "no-such-client",
+      filters: { ...NO_WORK_LOG_FILTERS, searchText: "no-such-client" },
     });
     expect(screen.getByText("No work log entries match these filters.")).toBeOnTheScreen();
+  });
+
+  it("narrows by client and dates, says which client has none set, and hands each change on", async () => {
+    const onFiltersChange = jest.fn();
+    await renderList({
+      ...workLogListStates.mixedRows,
+      filters: { ...NO_WORK_LOG_FILTERS, client: "Albion Retail", toDate: "2026-11-10" },
+      onFiltersChange,
+    });
+    expect(screen.getByText("Locked billed entry")).toBeOnTheScreen();
+    expect(screen.queryByText("Frontend accessibility pass")).toBeNull();
+    await userEvent.press(screen.getByTestId("work-log-list-filters-client"));
+    await userEvent.press(screen.getByRole("radio", { name: "No client set" }));
+    expect(onFiltersChange).toHaveBeenCalledWith({ client: WORK_LOG_NO_CLIENT });
+  });
+
+  it("falls back to all clients when the chosen one has no entries left", async () => {
+    await renderList({
+      ...workLogListStates.mixedRows,
+      filters: { ...NO_WORK_LOG_FILTERS, client: "Gone Ltd" },
+    });
+    expect(screen.getByText("All clients")).toBeOnTheScreen();
+    expect(screen.getByText("Frontend accessibility pass")).toBeOnTheScreen();
   });
 
   it("shows first 8 rows and keeps the rest behind Show all N work log entries", async () => {
@@ -134,50 +159,7 @@ describe("WorkLogList", () => {
     ).toBeNull();
   });
 
-  it("gives each unbilled row an accessible checkbox, none on a billed row, and stops ticking when full", async () => {
-    const onToggleSelect = jest.fn();
-    await renderList({ ...workLogListStates.selecting, onToggleSelect });
-
-    const ticked = screen.getByRole("checkbox", {
-      name: "Select Frontend accessibility pass for draft invoice",
-    });
-    expect(ticked).toBeChecked();
-    const unticked = screen.getByRole("checkbox", {
-      name: "Select Backend contract wiring for draft invoice",
-    });
-    expect(unticked).not.toBeChecked();
-    expect(
-      screen.queryByTestId("work-log-list-select-22222222-2222-4222-8222-222222222203"),
-    ).toBeNull();
-
-    await userEvent.setup().press(unticked);
-    expect(onToggleSelect).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "22222222-2222-4222-8222-222222222202" }),
-    );
-
-    await screen.unmount();
-    const onFullToggle = jest.fn();
-    await renderList({ ...workLogListStates.selectionFull, onToggleSelect: onFullToggle });
-    const blocked = screen.getByRole("checkbox", {
-      name: "Select Backend contract wiring for draft invoice",
-    });
-    expect(blocked).toBeDisabled();
-    await userEvent.setup().press(blocked);
-    expect(onFullToggle).not.toHaveBeenCalled();
-    // A ticked row can still be cleared at the limit.
-    expect(
-      screen.getByRole("checkbox", {
-        name: "Select Frontend accessibility pass for draft invoice",
-      }),
-    ).toBeEnabled();
-  });
-
-  it("hides the checkbox offline", async () => {
-    await renderList({ ...workLogListStates.selecting, offline: true });
-    expect(screen.queryByRole("checkbox")).toBeNull();
-  });
-
-  it("a row not sent yet says so in sight and in its spoken label, with Edit but no Delete or checkbox", async () => {
+  it("a row not sent yet says so in sight and in its spoken label, with Edit but no Delete", async () => {
     await renderList(workLogListStates.notSent);
     const localId = "local-22222222-2222-4222-8222-222222222299";
     const changedId = "22222222-2222-4222-8222-222222222202";
@@ -187,14 +169,13 @@ describe("WorkLogList", () => {
       );
       expect(screen.getByTestId(`work-log-list-edit-${id}`)).toBeOnTheScreen();
       expect(screen.queryByTestId(`work-log-list-delete-${id}`)).toBeNull();
-      expect(screen.queryByTestId(`work-log-list-select-${id}`)).toBeNull();
     }
     // 10 hours at £62.50 an hour: 10 x 62.5 = £625; "·" is heard as a comma.
     expect(screen.getByTestId(`work-log-list-details-${localId}`)).toHaveProp(
       "accessibilityLabel",
       "Frontend accessibility pass, Unbilled, Date: 18 Nov 2026, Client: Britannia Media Ltd, 10.00 hrs, £62.50, £625, Not sent yet",
     );
-    // A row with nothing waiting keeps its Delete and checkbox, and its label has no note.
+    // A row with nothing waiting keeps its Delete, and its label has no note.
     const sentId = "22222222-2222-4222-8222-222222222203";
     expect(screen.queryByTestId(`work-log-list-not-sent-${sentId}`)).toBeNull();
     expect(screen.getByTestId(`work-log-list-details-${sentId}`)).toHaveProp(
@@ -203,14 +184,13 @@ describe("WorkLogList", () => {
     );
   });
 
-  it("a row with nothing waiting keeps Delete and its checkbox beside a row not sent yet", async () => {
+  it("a row with nothing waiting keeps Delete beside a row not sent yet", async () => {
     await renderList({
       ...workLogListStates.notSent,
       notSent: new Set(["local-22222222-2222-4222-8222-222222222299"]),
     });
     const id = "22222222-2222-4222-8222-222222222202";
     expect(screen.getByTestId(`work-log-list-delete-${id}`)).toBeOnTheScreen();
-    expect(screen.getByTestId(`work-log-list-select-${id}`)).toBeOnTheScreen();
     expect(screen.getByTestId(`work-log-list-details-${id}`)).toHaveProp(
       "accessibilityLabel",
       "Backend contract wiring, Unbilled, Date: 19 Nov 2026, Client: Not set, 2.50 hrs, £80, £200",

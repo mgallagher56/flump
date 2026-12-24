@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   listWorkLogClients,
+  listClientsToBill,
   newestEntryClient,
-  sharedEntryClient,
+  pickInvoiceClient,
+  startInvoiceClient,
   toggleAllShownWorkLogSelection,
   WORK_LOG_ALL_CLIENTS,
   WORK_LOG_NO_CLIENT,
@@ -718,17 +720,35 @@ describe("invoicing page engine (E12 S23 PR A)", () => {
         expect(newestEntryClient([])).toBeNull();
       });
 
-      it("gives the one client the entries share, and none when they differ", () => {
-        expect(
-          sharedEntryClient([row("x", "2026-01-01", "Zed"), row("y", "2026-02-01", " Zed ")]),
-        ).toBe("Zed");
-        expect(
-          sharedEntryClient([row("x", "2026-01-01", "Zed"), row("y", "2026-02-01", "Yan")]),
-        ).toBeNull();
-        expect(
-          sharedEntryClient([row("x", "2026-01-01", "Zed"), row("y", "2026-02-01", null)]),
-        ).toBeNull();
-        expect(sharedEntryClient([])).toBeNull();
+      it("offers a draft invoice only the clients with work still to bill", () => {
+        // Beta's only entry is billed.
+        const { clients, hasNoClient } = listClientsToBill(rows);
+        expect(new Set(clients)).toEqual(new Set(["Acme", "acme"]));
+        expect(hasNoClient).toBe(true);
+      });
+
+      it("opens a draft invoice on the list's client, else on the newest work to bill", () => {
+        expect(startInvoiceClient(rows, { client: "Acme" })).toBe("Acme");
+        expect(startInvoiceClient(rows, { client: WORK_LOG_NO_CLIENT })).toBe(WORK_LOG_NO_CLIENT);
+        // Beta has nothing left to bill, so it counts as none chosen: 15 August's is the newest.
+        expect(startInvoiceClient(rows, { client: "Beta" })).toBe("acme");
+        expect(startInvoiceClient(rows, {})).toBe("acme");
+        expect(startInvoiceClient(rows, { toDate: "2026-08-01" })).toBe("Acme");
+        expect(startInvoiceClient(rows, { fromDate: "2026-09-30" })).toBe(WORK_LOG_ALL_CLIENTS);
+      });
+
+      it("ticks a chosen client's work to bill in the dates shown, and names them", () => {
+        expect(pickInvoiceClient(rows, { client: "acme" })).toEqual({
+          clientName: "acme",
+          workIds: ["b"],
+        });
+        expect(pickInvoiceClient(rows, { client: "acme", toDate: "2026-08-01" })).toEqual({
+          clientName: "acme",
+          workIds: [],
+        });
+        for (const client of [undefined, WORK_LOG_NO_CLIENT, "Beta"]) {
+          expect(pickInvoiceClient(rows, { client })).toEqual({ clientName: "", workIds: null });
+        }
       });
 
       it("narrows to one client by its trimmed name, or to entries with none", () => {

@@ -314,6 +314,15 @@ function treeText(): string {
 
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
 
+const shareButton = () => screen.getByTestId("invoice-preview-share-pdf");
+const chooseWorkClient = async (name: string) => {
+  await user().press(screen.getByTestId("draft-invoice-form-work-filters-client"));
+  await user().press(screen.getByRole("radio", { name }));
+};
+const sharePdf = async (number: string) => {
+  await user().press(screen.getByLabelText(`Preview invoice ${number}`));
+  await user().press(shareButton());
+};
 /** Holds the Self Assessment record writes, from the same query client as the screen. */
 function TaxRecordWritesProbe({ onWrites }: { onWrites: (writes: TaxRecordWrites) => void }) {
   onWrites(useTaxRecordWrites());
@@ -973,12 +982,6 @@ const answerAlert = (alertSpy: jest.SpiedFunction<typeof Alert.alert>, index: 0 
     buttons?.[index]?.onPress?.();
   });
 
-/** Finds one work entry by its own search, so only its row draws, and ticks it. */
-async function selectBySearch(entry: WorkLogEntryDto) {
-  await fireEvent.changeText(screen.getByTestId("work-log-list-search"), entry.description);
-  await fireEvent.press(screen.getByTestId(`work-log-list-select-${entry.id}`));
-}
-
 describe("Invoicing screen: invoices (S23 PR C)", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -1063,13 +1066,13 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     expect(voided.getByLabelText("Hours (0 items), 0.00 hrs")).toBeOnTheScreen();
     expect(voided.getByLabelText("Subtotal, £500")).toBeOnTheScreen();
     expect(voided.getByLabelText("Total, £500")).toBeOnTheScreen();
-    // Restore to draft beside the status, and Share as PDF, which writes nothing to the account.
+    // Restore to draft beside the status, and Preview invoice, which writes nothing to the account.
     expect(voided.getAllByRole("button")).toHaveLength(2);
     expect(voided.getByLabelText("Restore INV-0004 to draft")).toBeOnTheScreen();
 
-    // Share as PDF replaces the website print link (S23 follow-ups ruling 3).
+    // Preview invoice replaces the website print link (S23 follow-ups ruling 3).
     for (const id of [DRAFT, ISSUED, PAID, VOID]) {
-      expect(within(screen.getByTestId(card(id))).getByText("Share as PDF")).toBeOnTheScreen();
+      expect(within(screen.getByTestId(card(id))).getByText("Preview invoice")).toBeOnTheScreen();
       expect(within(screen.getByTestId(card(id))).queryAllByRole("link")).toHaveLength(0);
     }
   });
@@ -1135,25 +1138,13 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     await renderInvoicing(api);
     await screen.findByTestId("invoicing-strip");
 
-    // Nothing selected: the draft card says so.
-    expect(screen.getByText("Create invoice INV-0005")).toBeOnTheScreen();
-    expect(screen.getByText("0 selected (0.00 hrs)")).toBeOnTheScreen();
-    // A billed row has no checkbox.
-    expect(screen.queryByTestId(`work-log-list-select-${ENTRY_BILLED_3.id}`)).toBeNull();
-
-    await user().press(
-      screen.getByRole("checkbox", {
-        name: "Select Frontend accessibility pass for draft invoice",
-      }),
-    );
-    await user().press(
-      screen.getByRole("checkbox", { name: "Select Backend contract wiring for draft invoice" }),
-    );
-    // By hand: 10 + 5.5 = 15.50 hrs.
-    expect(screen.getByText("2 selected (15.50 hrs)")).toBeOnTheScreen();
-
     await user().press(screen.getByTestId("invoicing-open-draft"));
     expect(await screen.findByTestId("draft-invoice-sheet")).toBeOnTheScreen();
+    expect(screen.getByText("Create invoice INV-0005")).toBeOnTheScreen();
+    await chooseWorkClient("All clients");
+    await user().press(screen.getByRole("checkbox", { name: "Select all shown (2)" }));
+    // By hand: 10 + 5.5 = 15.50 hrs.
+    expect(screen.getByText("2 selected (15.50 hrs)")).toBeOnTheScreen();
     expect(screen.getByTestId("draft-invoice-form-vat-rate").props.value).toBe("");
     expect(screen.getByText("Payment terms: 30 days")).toBeOnTheScreen();
     // By hand: £625 + £440 = £1,065, no VAT.
@@ -1207,8 +1198,6 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
   it("starts a draft on the newest client's unbilled work when nothing is selected", async () => {
     await renderInvoicing(fakeApi(routesFor({ workLogs: [ENTRY_UNBILLED_1, ENTRY_UNBILLED_2] })));
     await screen.findByTestId("invoicing-strip");
-    expect(screen.getByText("0 selected (0.00 hrs)")).toBeOnTheScreen();
-
     await user().press(screen.getByTestId("invoicing-open-draft"));
     expect(await screen.findByTestId("draft-invoice-sheet")).toBeOnTheScreen();
     // The newest entry names no client, so it is the newest that does: Britannia's 10 hours, £625.
@@ -1216,29 +1205,46 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
       "Britannia Media Ltd",
     );
     expect(screen.getByTestId("draft-invoice-form-total")).toHaveTextContent("£625");
-
-    // Cancelled, the entries it chose are not left ticked for the next draft.
-    await user().press(screen.getByTestId("draft-invoice-form-cancel"));
-    expect(screen.getByText("0 selected (0.00 hrs)")).toBeOnTheScreen();
   });
 
-  it("keeps the entries the person ticked when the draft is cancelled", async () => {
-    await renderInvoicing(fakeApi(routesFor({ workLogs: [ENTRY_UNBILLED_1, ENTRY_UNBILLED_2] })));
+  it("narrows the list, its CSV and the draft it starts by client and dates", async () => {
+    const csv = memoryCsvShare();
+    const albion = { ...ENTRY_UNBILLED_2, clientName: "Albion Retail", date: "2026-11-02" };
+    await renderInvoicing(
+      fakeApi(routesFor({ workLogs: [ENTRY_UNBILLED_1, albion, ENTRY_BILLED_3] })),
+      { csvShare: csv.deps },
+    );
     await screen.findByTestId("invoicing-strip");
-    await selectBySearch(ENTRY_UNBILLED_1);
-    expect(screen.getByText("1 selected (10.00 hrs)")).toBeOnTheScreen();
+    await user().press(screen.getByTestId("work-log-list-filters-client"));
+    await user().press(screen.getByRole("radio", { name: "Albion Retail" }));
+    for (const [part, text] of [
+      ["day", "3"],
+      ["month", "11"],
+      ["year", "2026"],
+    ] as const) {
+      await fireEvent.changeText(screen.getByTestId(`work-log-list-filters-to-${part}`), text);
+    }
+    expect(screen.getByText("Backend contract wiring")).toBeOnTheScreen();
+    expect(screen.queryByText("Discovery workshop")).toBeNull();
+    expect(screen.queryByText("Frontend accessibility pass")).toBeNull();
+
+    await user().press(screen.getByTestId("invoicing-export-work-log"));
+    await settle();
+    expect(csv.shared[0]?.text).toContain("Backend contract wiring");
+    expect(csv.shared[0]?.text).not.toContain("Discovery workshop");
+
     await user().press(screen.getByTestId("invoicing-open-draft"));
-    await user().press(await screen.findByTestId("draft-invoice-form-cancel"));
-    expect(screen.getByText("1 selected (10.00 hrs)")).toBeOnTheScreen();
+    expect(screen.getByTestId("draft-invoice-form-client-name").props.value).toBe("Albion Retail");
+    expect(screen.getByTestId("draft-invoice-form-work-filters-to-day").props.value).toBe("3");
+    expect(screen.getByTestId("draft-invoice-form-total")).toHaveTextContent("£440");
   });
 
-  it("starts a draft on all the unbilled work when no entry names a client", async () => {
+  it("starts with nothing ticked when no entry names a client", async () => {
     const noClient = { ...ENTRY_UNBILLED_1, clientName: null };
     await renderInvoicing(fakeApi(routesFor({ workLogs: [noClient, ENTRY_UNBILLED_2] })));
     await screen.findByTestId("invoicing-strip");
     await user().press(screen.getByTestId("invoicing-open-draft"));
-    // By hand: £625 + £440 = £1,065.
-    expect(await screen.findByTestId("draft-invoice-form-total")).toHaveTextContent("£1,065");
+    expect(await screen.findByText("0 selected (0.00 hrs)")).toBeOnTheScreen();
     expect(screen.getByTestId("draft-invoice-form-client-name").props.value).toBe("");
   });
 
@@ -1256,29 +1262,6 @@ describe("Invoicing screen: invoices (S23 PR C)", () => {
     expect(screen.queryByTestId("invoicing-strip")).toBeNull();
     expect(screen.queryByTestId("work-log-list-search")).toBeNull();
   });
-
-  it("stops the selection at the engine's 200 entries", async () => {
-    const many: Array<WorkLogEntryDto> = Array.from({ length: 201 }, (_, i) => ({
-      ...ENTRY_UNBILLED_2,
-      id: `22222222-2222-4222-8222-${String(300_000_000_000 + i)}`,
-      description: `job-${String(i + 1).padStart(3, "0")}`,
-    }));
-    await renderInvoicing(fakeApi(routesFor({ workLogs: many })));
-    await screen.findByTestId("invoicing-strip");
-    // Each entry is found by its own search (the selection outlives the filter).
-    for (const entry of many.slice(0, 200)) {
-      await selectBySearch(entry);
-    }
-    // By hand: 200 x 5.5 hrs = 1100.00 hrs.
-    expect(screen.getByText("200 selected (1100.00 hrs)")).toBeOnTheScreen();
-    expect(screen.getByTestId("invoicing-selection-full")).toHaveTextContent(
-      "A draft invoice takes up to 200 entries. Clear one to select another.",
-    );
-    const last = rowAt(many, 200);
-    await selectBySearch(last);
-    expect(screen.getByTestId(`work-log-list-select-${last.id}`)).toBeDisabled();
-    expect(screen.getByText("200 selected (1100.00 hrs)")).toBeOnTheScreen();
-  }, 60_000);
 
   it("Delete draft waits for ConfirmDialog, Mark as paid for its sheet; each sends If-Match only when confirmed", async () => {
     const live = liveInvoices();
@@ -2075,7 +2058,7 @@ describe("Invoicing screen: settings and CSV exports (S23 PR D)", () => {
     const pdf = memoryPdfShare();
     await renderInvoicing(fakeApi(routesFor()), { pdfShare: pdf.deps });
     await openInvoices();
-    await user().press(screen.getByLabelText("Share as PDF INV-0002"));
+    await sharePdf("INV-0002");
     await settle();
     expect(pdf.shared).toHaveLength(1);
     expect(pdf.shared[0]?.uri).toBe("file:///data/app/cache/exports/invoice-INV-0002.pdf");
@@ -2084,7 +2067,7 @@ describe("Invoicing screen: settings and CSV exports (S23 PR D)", () => {
     expect(pdf.shared[0]?.html).toContain("Albion Retail");
     expect(pdf.shared[0]?.html).toContain("VAT number GB123456789");
     expect(pdf.files.size).toBe(0);
-    expect(screen.queryByTestId(`${card(ISSUED)}-share-pdf-error`)).toBeNull();
+    expect(screen.queryByTestId("invoice-preview-share-pdf-error")).toBeNull();
   });
 
   it("Show extra detail puts each entry's extra detail in the PDF, and only when on", async () => {
@@ -2099,30 +2082,56 @@ describe("Invoicing screen: settings and CSV exports (S23 PR D)", () => {
     const pdf = memoryPdfShare();
     await renderInvoicing(fakeApi(routesFor({ invoices: withNotes })), { pdfShare: pdf.deps });
     await openInvoices();
-    await user().press(screen.getByLabelText("Share as PDF INV-0002"));
+    await sharePdf("INV-0002");
     await settle();
     expect(pdf.shared[0]?.html).not.toContain("Agenda sent first.");
-    await user().press(screen.getByRole("switch", { name: "Show extra detail" }));
-    await user().press(screen.getByLabelText("Share as PDF INV-0002"));
+    await user().press(screen.getByRole("checkbox", { name: "Show extra detail" }));
+    await user().press(screen.getByTestId("invoice-preview-share-pdf"));
     await settle();
     expect(pdf.shared[1]?.html).toContain('<div class="detail">Agenda sent first.</div>');
+    await user().press(screen.getByTestId("invoice-preview-close"));
+    await user().press(screen.getByLabelText("Preview invoice INV-0002"));
+    expect(screen.getByRole("checkbox", { name: "Show extra detail" })).not.toBeChecked();
   });
 
-  it("a PDF that could not be made shows the line on that invoice only, and leaves no file", async () => {
+  it("a PDF that could not be made says so in its preview only, and leaves no file", async () => {
     const pdf = memoryPdfShare({ printFails: true });
     await renderInvoicing(fakeApi(routesFor()), { pdfShare: pdf.deps });
     await openInvoices();
-    await user().press(screen.getByLabelText("Share as PDF INV-0002"));
+    await sharePdf("INV-0002");
     await settle();
-    expect(screen.getByTestId(`${card(ISSUED)}-share-pdf-error`)).toHaveTextContent(
+    expect(screen.getByTestId("invoice-preview-share-pdf-error")).toHaveTextContent(
       "We could not prepare that PDF. Try again.",
     );
-    expect(screen.queryByTestId(`${card(DRAFT)}-share-pdf-error`)).toBeNull();
+    await user().press(screen.getByTestId("invoice-preview-close"));
+    await user().press(screen.getByLabelText("Preview invoice INV-0001"));
+    expect(screen.queryByTestId("invoice-preview-share-pdf-error")).toBeNull();
     expect(pdf.shared).toEqual([]);
     expect(pdf.files.size).toBe(0);
   });
 
-  it("two Share as PDF taps in one render make one PDF, and the card that started settles", async () => {
+  it("a PDF that fails after its preview is closed says nothing on another invoice", async () => {
+    const pdf = memoryPdfShare();
+    let failPrint: (() => void) | undefined;
+    jest.mocked(pdf.deps.print.printToFile).mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          failPrint = () => reject(new Error("no printer"));
+        }),
+    );
+    await renderInvoicing(fakeApi(routesFor()), { pdfShare: pdf.deps });
+    await openInvoices();
+    await sharePdf("INV-0002");
+    await user().press(screen.getByTestId("invoice-preview-close"));
+    await user().press(screen.getByLabelText("Preview invoice INV-0001"));
+    expect(shareButton()).toBeBusy();
+    await act(async () => failPrint?.());
+    await settle();
+    expect(shareButton()).not.toBeBusy();
+    expect(screen.queryByTestId("invoice-preview-share-pdf-error")).toBeNull();
+  });
+
+  it("two Share as PDF taps in one render make one PDF, and the preview settles", async () => {
     const pdf = memoryPdfShare();
     let closeSheet: (() => void) | undefined;
     jest.mocked(pdf.deps.share.share).mockImplementationOnce(
@@ -2133,27 +2142,24 @@ describe("Invoicing screen: settings and CSV exports (S23 PR D)", () => {
     );
     await renderInvoicing(fakeApi(routesFor()), { pdfShare: pdf.deps });
     await openInvoices();
-    const issued = screen.getByLabelText("Share as PDF INV-0002");
-    const paid = screen.getByLabelText("Share as PDF INV-0003");
+    await user().press(screen.getByLabelText("Preview invoice INV-0002"));
     // Both presses land before React renders again, so both read the same state.
     await act(async () => {
-      void fireEvent.press(issued);
-      void fireEvent.press(paid);
+      void fireEvent.press(shareButton());
+      void fireEvent.press(shareButton());
     });
     await settle();
     expect(pdf.deps.print.printToFile).toHaveBeenCalledTimes(1);
-    expect(screen.getByLabelText("Share as PDF INV-0002")).toBeBusy();
-    expect(screen.getByLabelText("Share as PDF INV-0003")).not.toBeBusy();
+    expect(shareButton()).toBeBusy();
 
-    // The sheet closes: the card that started is idle again, and the next tap works.
+    // The sheet closes: the button is idle again, and the next tap works.
     await act(async () => closeSheet?.());
     await settle();
-    expect(screen.getByLabelText("Share as PDF INV-0002")).not.toBeBusy();
-    expect(screen.getByLabelText("Share as PDF INV-0003")).not.toBeBusy();
-    await user().press(screen.getByLabelText("Share as PDF INV-0003"));
+    expect(shareButton()).not.toBeBusy();
+    await user().press(shareButton());
     await settle();
     expect(pdf.deps.print.printToFile).toHaveBeenCalledTimes(2);
-    expect(screen.getByLabelText("Share as PDF INV-0003")).not.toBeBusy();
+    expect(shareButton()).not.toBeBusy();
   });
 
   it("a share sheet that cannot open shows a plain line and leaves no file", async () => {

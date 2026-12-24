@@ -5,7 +5,9 @@ title: Work log and invoicing
 auth: required
 purpose: |-
   Work log and invoicing when picked as a tab in the phone bottom bar (offered to anyone self-employed or with Self Assessment on), rendering the same Invoicing screen as /page/invoicing.
-  A draft is deleted, never voided, and its amount shows under Unbilled amount; the figures and filters appear with the first entry; a draft starts on the newest client's unbilled work unless entries are picked, and its client name is filled in when they share one.
+  A draft is deleted, never voided, and its amount shows under Unbilled amount; the figures and filters (billed state, words, client, from and to date) appear with the first entry.
+  Create invoice opens a sheet with its own client and date filters, started from the list's or on the client of the newest unbilled work, with that client's work ticked, their name filled in and Select all shown.
+  Preview invoice shows an invoice as it will be sent, with Show extra detail and Share as PDF.
   Home's Log work lands here with its add sheet open when Work log is a tab.
   Offline on a phone that keeps changes, the work log is read from the sealed offline cache, and adding or changing an entry is kept on the phone, marked "Not sent yet", until Flump answers; deletes, invoices and settings still need a connection.
 route_file: apps/mobile/app/(app)/(tabs)/invoicing.tsx

@@ -3,23 +3,27 @@ import {
   createDraftInvoiceTitle,
   DRAFT_INVOICE_FORM,
   paymentTermsLabel,
-  selectedEntriesLabel,
   vatRateLabel,
 } from "@flump/copy/invoicing";
+import {
+  buildCreateInvoiceRequest,
+  filterWorkLogEntries,
+  hasFieldErrors,
+  invoicingMoneyFractionDigits,
+  listClientsToBill,
+  pickInvoiceClient,
+  previewDraftInvoiceTotals,
+  selectUnbilledWorkLogEntries,
+  shouldShowDraftVatRow,
+  startInvoiceClient,
+  validateInvoiceFields,
+  workLogClientFilterValue,
+} from "@flump/finance-engine/invoicing";
 import type {
   CreateInvoicePayload,
   InvoiceFieldErrors,
-  InvoiceLineInput,
-} from "@flump/finance-engine/invoicing";
-import {
-  buildCreateInvoiceRequest,
-  formatWorkLogHours,
-  hasFieldErrors,
-  invoicingMoneyFractionDigits,
-  previewDraftInvoiceTotals,
-  sharedEntryClient,
-  shouldShowDraftVatRow,
-  validateInvoiceFields,
+  InvoicingPageWorkLogEntry,
+  WorkLogNarrowing,
 } from "@flump/finance-engine/invoicing";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
@@ -29,19 +33,17 @@ import { Button } from "../Button/Button";
 import { DateField } from "../DateField/DateField";
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { InvoiceWorkPicker } from "../InvoiceWorkPicker/InvoiceWorkPicker";
 import { formatPounds } from "../Money/Money";
-import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
 import { TextField } from "../TextField/TextField";
 import { createStyles } from "./DraftInvoiceForm.styles";
 
-type DraftInvoiceLine = InvoiceLineInput & { id: string; clientName?: string | null };
-
 export interface DraftInvoiceFormProps {
   /** The engine's next invoice number from saved settings ("INV-0005"). */
   nextInvoiceNumber: string;
-  /** The selected unbilled entries, from the engine's `selectUnbilledWorkLogEntries`. */
-  selectedEntries: ReadonlyArray<DraftInvoiceLine>;
+  entries: ReadonlyArray<InvoicingPageWorkLogEntry>;
+  startFrom: WorkLogNarrowing;
   /** Saved VAT number, shown with the VAT row. */
   vatNumber: string | null;
   /** Saved default payment terms in days. */
@@ -62,9 +64,11 @@ export interface DraftInvoiceFormProps {
 const money = (value: number) => formatPounds(value, invoicingMoneyFractionDigits(value));
 
 /**
- * Create a draft invoice from the selected work log entries, in a native sheet (E12 S23 PR C).
+ * Create a draft invoice from unbilled work log entries, in a native sheet (E12 S23 PR C).
  *
- * Web's six fields (client name, email, issue date, address, VAT rate, payment notes), the live
+ * The work to bill is picked here, as in web's Create invoice dialog: a client chosen in the filter
+ * has their work ticked and their name filled in, and the invoice bills only what is shown. Then
+ * web's six fields (client name, email, issue date, address, VAT rate, payment notes), the live
  * totals from the engine's `previewDraftInvoiceTotals`, the VAT number row whenever a VAT rate is
  * typed, and "Payment terms: N days". The VAT rate is never prefilled. Every check and the request
  * body come from `@flump/finance-engine/invoicing`: a value the contract would refuse shows a field
@@ -72,7 +76,8 @@ const money = (value: number) => formatPounds(value, invoicingMoneyFractionDigit
  */
 export function DraftInvoiceForm({
   nextInvoiceNumber,
-  selectedEntries,
+  entries,
+  startFrom,
   vatNumber,
   paymentTermsDays,
   initialIssueDate,
@@ -88,8 +93,15 @@ export function DraftInvoiceForm({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
-  // The selected work's client, when it is all for one.
-  const [clientName, setClientName] = useState(() => sharedEntryClient(selectedEntries) ?? "");
+  const [narrow, setNarrow] = useState<Required<WorkLogNarrowing>>(() => ({
+    client: startInvoiceClient(entries, startFrom),
+    fromDate: startFrom.fromDate ?? "",
+    toDate: startFrom.toDate ?? "",
+  }));
+  const [selectedIds, setSelectedIds] = useState<ReadonlyArray<string>>(
+    () => pickInvoiceClient(entries, narrow).workIds ?? [],
+  );
+  const [typedName, setTypedName] = useState<string | null>(null);
   const [clientEmail, setClientEmail] = useState("");
   const [issueDate, setIssueDate] = useState<string | null>(initialIssueDate || null);
   const [clientAddress, setClientAddress] = useState("");
@@ -99,10 +111,22 @@ export function DraftInvoiceForm({
   const [dateError, setDateError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
 
+  const choices = useMemo(() => listClientsToBill(entries), [entries]);
+  const { fromDate, toDate } = narrow;
+  const client = workLogClientFilterValue(narrow.client, choices);
+  const shown = useMemo(
+    () => filterWorkLogEntries(entries, "unbilled", "", { client, fromDate, toDate }),
+    [entries, client, fromDate, toDate],
+  );
+  const selectedEntries = useMemo(
+    () => selectUnbilledWorkLogEntries(shown, selectedIds),
+    [shown, selectedIds],
+  );
   const totals = useMemo(
     () => previewDraftInvoiceTotals(selectedEntries, vatRateText),
     [selectedEntries, vatRateText],
   );
+  const clientName = typedName ?? pickInvoiceClient(entries, narrow).clientName;
   const noneSelected = selectedEntries.length === 0;
 
   const clearFieldError = (field: keyof InvoiceFieldErrors) => {
@@ -111,12 +135,32 @@ export function DraftInvoiceForm({
     }
   };
 
+  const changeFilters = (next: WorkLogNarrowing) => {
+    const narrowed = { ...narrow, ...next };
+    setNarrow(narrowed);
+    if (next.client === undefined) {
+      return;
+    }
+    const picked = pickInvoiceClient(entries, narrowed);
+    if (picked.workIds !== null) {
+      setSelectedIds(picked.workIds);
+    }
+    if (typedName === null || typedName.trim() === "") {
+      setTypedName(null);
+      clearFieldError("clientName");
+    }
+  };
+
   const submit = () => {
-    if (offline || saving || noneSelected) {
+    if (offline || saving) {
       return;
     }
     onTry?.();
     setTried(true);
+    if (noneSelected) {
+      onInvalid?.();
+      return;
+    }
     const form = {
       selectedEntryIds: selectedEntries.map((entry) => entry.id),
       clientName,
@@ -152,30 +196,27 @@ export function DraftInvoiceForm({
         <Text accessibilityRole="header" textStyle="heading.md">
           {createDraftInvoiceTitle(nextInvoiceNumber)}
         </Text>
-        <Text color="secondary">{DRAFT_INVOICE_FORM.subtitle}</Text>
-        <StatusBadge
-          label={selectedEntriesLabel(
-            selectedEntries.length,
-            formatWorkLogHours(totals.totalHours),
-          )}
-          testID={`${testID}-selected`}
-        />
+        <Text color="secondary">{DRAFT_INVOICE_FORM.description}</Text>
       </View>
 
       {offline ? (
         <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
       ) : null}
-      {noneSelected ? (
-        <InlineAlert
-          tone="info"
-          message={DRAFT_INVOICE_FORM.noneSelected}
-          testID={`${testID}-none-selected`}
-        />
-      ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
       {tried && hasAnyError ? (
         <InlineAlert haptic={false} message={FIX_FIELDS} testID={`${testID}-fix`} />
       ) : null}
+
+      <InvoiceWorkPicker
+        shown={shown}
+        selected={selectedEntries}
+        onSelect={setSelectedIds}
+        filters={{ client, fromDate, toDate }}
+        choices={choices}
+        onFiltersChange={changeFilters}
+        missing={tried}
+        testID={`${testID}-work`}
+      />
 
       <FormField
         label={DRAFT_INVOICE_FORM.clientNameLabel}
@@ -185,7 +226,7 @@ export function DraftInvoiceForm({
         <TextField
           value={clientName}
           onChangeText={(text) => {
-            setClientName(text);
+            setTypedName(text);
             clearFieldError("clientName");
           }}
           accessibilityLabel={DRAFT_INVOICE_FORM.clientNameLabel}
@@ -320,7 +361,7 @@ export function DraftInvoiceForm({
         <Button
           label={DRAFT_INVOICE_FORM.submit}
           pending={saving}
-          disabled={offline || noneSelected}
+          disabled={offline}
           testID={`${testID}-submit`}
           onPress={submit}
         />

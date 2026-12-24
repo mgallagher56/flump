@@ -1,5 +1,5 @@
 import { INVOICING_FIELD_MESSAGES } from "@flump/finance-engine/invoicing";
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import type { DraftInvoiceFormProps } from "./DraftInvoiceForm";
@@ -14,8 +14,102 @@ async function renderForm(props: DraftInvoiceFormProps) {
   );
 }
 
+const BRITANNIA = draftInvoiceFormStates.twoSelected.entries;
+const clientNameTyped = () =>
+  String(screen.getByTestId("draft-invoice-form-client-name").props.value);
+const beta = (id: string, invoiceId: string | null, description: string) => ({
+  id,
+  date: "2026-11-19",
+  description,
+  hoursWorked: 2,
+  hourlyRate: 80,
+  amount: 160,
+  clientName: "Beta Ltd",
+  invoiceId,
+});
+const WORK = [
+  ...BRITANNIA,
+  beta("22222222-2222-4222-8222-222222222203", null, "Beta review"),
+  beta("22222222-2222-4222-8222-222222222204", "INV", "Already billed"),
+];
+
+async function chooseClient(name: string) {
+  await userEvent.press(screen.getByTestId("draft-invoice-form-work-filters-client"));
+  await userEvent.press(screen.getByRole("radio", { name }));
+}
+
+const formWith = (entries: DraftInvoiceFormProps["entries"]) => (
+  <ThemeProvider scheme="light">
+    <DraftInvoiceForm {...draftInvoiceFormStates.twoSelected} entries={entries} />
+  </ThemeProvider>
+);
+
 describe("DraftInvoiceForm", () => {
   beforeEach(() => jest.useRealTimers());
+
+  it("opens on the newest work's client, with their work ticked and their name filled in", async () => {
+    await renderForm({ ...draftInvoiceFormStates.twoSelected, entries: WORK });
+    expect(screen.getByTestId("draft-invoice-form-client-name").props.value).toBe("Beta Ltd");
+    // By hand: Beta's one entry, 2 hours, £160.
+    expect(screen.getByText("1 selected (2.00 hrs)")).toBeOnTheScreen();
+    expect(screen.getByTestId("draft-invoice-form-total")).toHaveTextContent("£160");
+    expect(screen.queryByText("Already billed")).toBeNull();
+  });
+
+  it("opens on the client and dates the work log is narrowed to", async () => {
+    await renderForm({
+      ...draftInvoiceFormStates.twoSelected,
+      entries: WORK,
+      startFrom: { client: "Britannia Media Ltd", fromDate: "2026-11-18", toDate: "" },
+    });
+    expect(screen.getByTestId("draft-invoice-form-client-name").props.value).toBe(
+      "Britannia Media Ltd",
+    );
+    expect(screen.getByTestId("draft-invoice-form-work-filters-from-day").props.value).toBe("18");
+    // By hand: of Britannia's two entries, only 18 November's 10 hours, £625, is in the range.
+    expect(screen.getByTestId("draft-invoice-form-total")).toHaveTextContent("£625");
+  });
+
+  it("another client ticks their work instead and renames the invoice, until a name is typed", async () => {
+    await renderForm({ ...draftInvoiceFormStates.twoSelected, entries: WORK });
+    await chooseClient("Britannia Media Ltd");
+    expect(clientNameTyped()).toBe("Britannia Media Ltd");
+    expect(screen.getByTestId("draft-invoice-form-total")).toHaveTextContent("£1,065");
+    await fireEvent.changeText(screen.getByTestId("draft-invoice-form-client-name"), "Accounts");
+    await chooseClient("Beta Ltd");
+    expect(clientNameTyped()).toBe("Accounts");
+    expect(screen.getByTestId("draft-invoice-form-total")).toHaveTextContent("£160");
+  });
+
+  it("drops a filled-in name once that client's work is billed somewhere else", async () => {
+    await render(formWith(WORK));
+    expect(clientNameTyped()).toBe("Beta Ltd");
+    await screen.rerender(formWith(BRITANNIA));
+    expect(clientNameTyped()).toBe("");
+    expect(screen.getByText("0 selected (0.00 hrs)")).toBeOnTheScreen();
+  });
+
+  it("bills only what is shown: ticked work the dates leave out drops off", async () => {
+    const onSave = jest.fn();
+    await renderForm({ ...draftInvoiceFormStates.twoSelected, onSave });
+    await fireEvent.changeText(
+      screen.getByTestId("draft-invoice-form-work-filters-from-day"),
+      "18",
+    );
+    await fireEvent.changeText(
+      screen.getByTestId("draft-invoice-form-work-filters-from-month"),
+      "11",
+    );
+    await fireEvent.changeText(
+      screen.getByTestId("draft-invoice-form-work-filters-from-year"),
+      "2026",
+    );
+    expect(screen.getByText("1 selected (10.00 hrs)")).toBeOnTheScreen();
+    await userEvent.press(screen.getByTestId("draft-invoice-form-submit"));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ workLogEntryIds: ["22222222-2222-4222-8222-222222222201"] }),
+    );
+  });
 
   it("shows the next number, the selection, empty VAT and the live totals without VAT", async () => {
     await renderForm(draftInvoiceFormStates.twoSelected);
@@ -54,6 +148,7 @@ describe("DraftInvoiceForm", () => {
     const onSave = jest.fn();
     await renderForm({ ...draftInvoiceFormStates.twoSelected, onSave });
     const user = userEvent.setup();
+    await user.clear(screen.getByTestId("draft-invoice-form-client-name"));
     await user.type(screen.getByTestId("draft-invoice-form-client-name"), "  Albion Retail  ");
     await user.type(screen.getByTestId("draft-invoice-form-client-email"), "ap@albion.example");
     await user.type(screen.getByTestId("draft-invoice-form-vat-rate"), "20");
@@ -78,6 +173,7 @@ describe("DraftInvoiceForm", () => {
     const onInvalid = jest.fn();
     await renderForm({ ...draftInvoiceFormStates.twoSelected, onSave, onInvalid });
     const user = userEvent.setup();
+    await user.clear(screen.getByTestId("draft-invoice-form-client-name"));
     await user.type(screen.getByTestId("draft-invoice-form-client-email"), "not-an-email");
     await user.type(screen.getByTestId("draft-invoice-form-vat-rate"), "100.5");
     await user.press(screen.getByTestId("draft-invoice-form-submit"));
@@ -104,19 +200,22 @@ describe("DraftInvoiceForm", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it("with nothing selected says so and cannot be sent", async () => {
+  it("with nothing ticked keeps the button on, and pressing it asks for an entry", async () => {
     const onSave = jest.fn();
-    await renderForm({ ...draftInvoiceFormStates.noneSelected, onSave });
-    expect(screen.getByTestId("draft-invoice-form-none-selected")).toBeOnTheScreen();
+    const onInvalid = jest.fn();
+    await renderForm({ ...draftInvoiceFormStates.nothingToBill, onSave, onInvalid });
     expect(screen.getByText("0 selected (0.00 hrs)")).toBeOnTheScreen();
-    await userEvent.setup().type(screen.getByTestId("draft-invoice-form-client-name"), "Client");
+    expect(screen.queryByText("Select at least one work log entry.")).toBeNull();
     await userEvent.setup().press(screen.getByTestId("draft-invoice-form-submit"));
+    expect(screen.getByText("Select at least one work log entry.")).toBeOnTheScreen();
+    expect(onInvalid).toHaveBeenCalledTimes(1);
     expect(onSave).not.toHaveBeenCalled();
   });
 
   it("offline keeps typed values, says a connection is needed and sends nothing", async () => {
     const onSave = jest.fn();
     await renderForm({ ...draftInvoiceFormStates.offlineWithError, onSave });
+    await userEvent.setup().clear(screen.getByTestId("draft-invoice-form-client-name"));
     await userEvent.setup().type(screen.getByTestId("draft-invoice-form-client-name"), "Kept");
     expect(screen.getByTestId("draft-invoice-form-offline")).toBeOnTheScreen();
     expect(screen.getByTestId("draft-invoice-form-error")).toBeOnTheScreen();

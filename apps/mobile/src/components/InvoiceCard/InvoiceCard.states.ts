@@ -118,31 +118,8 @@ const handlers = {
   onDeleteDraft: noop,
   onSyncToTax: noop,
   onViewSelfAssessment: noop,
-  onSharePdf: noop,
+  onPreview: noop,
 };
-
-/** The issued invoice with one entry that has extra detail, so its PDF can show it. */
-const withExtraDetail = (() => {
-  const card = cardAt(1);
-  return {
-    ...card,
-    invoice: {
-      ...card.invoice,
-      entries: [
-        {
-          id: "22222222-2222-4222-8222-222222222201",
-          date: "2026-11-05",
-          description: "Design review",
-          hoursWorked: 5,
-          hourlyRate: 80,
-          amount: 400,
-          notes: "Reviewed the checkout flow.",
-          invoiceId: card.invoice.id,
-        },
-      ],
-    },
-  };
-})();
 
 export const invoiceCardStates = {
   draft: { ...handlers, card: cardAt(0) },
@@ -151,13 +128,4 @@ export const invoiceCardStates = {
   paidAdded: { ...handlers, card: cardAt(3) },
   void: { ...handlers, card: cardAt(4) },
   offlineDraft: { ...handlers, card: cardAt(0), offline: true },
-  pdfBusy: { ...handlers, card: cardAt(1), pdf: "busy" },
-  pdfFailed: { ...handlers, card: cardAt(1), pdf: "failed" },
-  extraDetailOff: { ...handlers, card: withExtraDetail, onExtraDetailChange: noop },
-  extraDetailOn: {
-    ...handlers,
-    card: withExtraDetail,
-    extraDetail: true,
-    onExtraDetailChange: noop,
-  },
 } satisfies Record<string, InvoiceCardProps>;

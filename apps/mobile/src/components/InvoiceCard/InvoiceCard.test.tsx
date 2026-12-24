@@ -44,7 +44,7 @@ describe("InvoiceCard", () => {
     expect(screen.getByText("Delete draft")).toBeOnTheScreen();
     expect(screen.queryByText("Mark as paid")).toBeNull();
     expect(screen.queryByText("Add to Self Assessment")).toBeNull();
-    expect(screen.getByText("Share as PDF")).toBeOnTheScreen();
+    expect(screen.getByText("Preview invoice")).toBeOnTheScreen();
   });
 
   it("an issued invoice with VAT shows the VAT number beside the rate, Total with VAT, notes and Mark as paid and Void", async () => {
@@ -98,77 +98,29 @@ describe("InvoiceCard", () => {
     expect(screen.getByLabelText("Hours (0 items), 0.00 hrs")).toBeOnTheScreen();
     expect(screen.getByLabelText("Subtotal, £500")).toBeOnTheScreen();
     expect(screen.getByLabelText("Total, £500")).toBeOnTheScreen();
-    // The undo icon beside the status, and Share as PDF, which writes nothing to the account.
+    // The undo icon beside the status, and Preview invoice, which writes nothing to the account.
     expect(screen.getAllByRole("button")).toHaveLength(2);
     await userEvent.setup().press(screen.getByLabelText("Restore INV-0005 to draft"));
     expect(onRestoreDraft).toHaveBeenCalledWith(
       expect.objectContaining({ invoiceNumber: "INV-0005" }),
     );
-    expect(screen.getByLabelText("Share as PDF INV-0005")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Preview invoice INV-0005")).toBeOnTheScreen();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 
-  it("offline hides every write and keeps Share as PDF, which needs no connection", async () => {
+  it("offline hides every write and keeps Preview invoice, which needs no connection", async () => {
     await renderCard(invoiceCardStates.offlineDraft);
     for (const label of ["Edit draft", "Issue invoice", "Void invoice", "Delete draft"]) {
       expect(screen.queryByText(label)).toBeNull();
     }
-    expect(screen.getByText("Share as PDF")).toBeOnTheScreen();
+    expect(screen.getByText("Preview invoice")).toBeOnTheScreen();
   });
 
-  it("Share as PDF hands the invoice over, and the website print link has gone", async () => {
-    const onSharePdf = jest.fn();
-    await renderCard({ ...invoiceCardStates.issuedWithVat, onSharePdf });
-    await userEvent.setup().press(screen.getByLabelText("Share as PDF INV-0002"));
-    expect(onSharePdf).toHaveBeenCalledWith(expect.objectContaining({ invoiceNumber: "INV-0002" }));
-    expect(screen.queryByText("Print or save as PDF on the website")).toBeNull();
-    expect(screen.queryByText(/website/i)).toBeNull();
-    expect(
-      screen.queryByTestId("invoice-card-33333333-3333-4333-8333-333333333302-share-pdf-error"),
-    ).toBeNull();
-  });
-
-  it("offers Show extra detail beside Share as PDF when an entry has extra detail", async () => {
-    const onExtraDetailChange = jest.fn();
-    await renderCard({ ...invoiceCardStates.extraDetailOff, onExtraDetailChange });
-    const toggle = screen.getByRole("switch", { name: "Show extra detail" });
-    expect(toggle.props.accessibilityState).toEqual(expect.objectContaining({ checked: false }));
-    await userEvent.setup().press(toggle);
-    expect(onExtraDetailChange).toHaveBeenCalledWith(
-      expect.objectContaining({ invoiceNumber: "INV-0002" }),
-      true,
-    );
-  });
-
-  it("shows the switch on when it is on, and turns it off", async () => {
-    const onExtraDetailChange = jest.fn();
-    await renderCard({ ...invoiceCardStates.extraDetailOn, onExtraDetailChange });
-    await userEvent.setup().press(screen.getByRole("switch", { name: "Show extra detail" }));
-    expect(onExtraDetailChange).toHaveBeenCalledWith(expect.anything(), false);
-  });
-
-  it("has no Show extra detail switch when no entry has extra detail", async () => {
-    await renderCard({ ...invoiceCardStates.issuedWithVat, onExtraDetailChange: jest.fn() });
-    expect(screen.queryByRole("switch", { name: "Show extra detail" })).toBeNull();
-  });
-
-  it("while the PDF is being made the button is busy and ignores presses", async () => {
-    const onSharePdf = jest.fn();
-    await renderCard({ ...invoiceCardStates.pdfBusy, onSharePdf });
-    const button = screen.getByLabelText("Share as PDF INV-0002");
-    expect(button).toBeBusy();
-    await userEvent.setup().press(button);
-    expect(onSharePdf).not.toHaveBeenCalled();
-  });
-
-  it("a PDF that could not be made shows the failure line, and the button stays to try again", async () => {
-    const onSharePdf = jest.fn();
-    await renderCard({ ...invoiceCardStates.pdfFailed, onSharePdf });
-    expect(
-      screen.getByTestId("invoice-card-33333333-3333-4333-8333-333333333302-share-pdf-error"),
-    ).toHaveTextContent("We could not prepare that PDF. Try again.");
-    await userEvent.setup().press(screen.getByLabelText("Share as PDF INV-0002"));
-    expect(onSharePdf).toHaveBeenCalledTimes(1);
+  it("Preview invoice hands the invoice over", async () => {
+    const onPreview = jest.fn();
+    await renderCard({ ...invoiceCardStates.issuedWithVat, onPreview });
+    await userEvent.setup().press(screen.getByLabelText("Preview invoice INV-0002"));
+    expect(onPreview).toHaveBeenCalledWith(expect.objectContaining({ invoiceNumber: "INV-0002" }));
   });
 
   it("uses no red token on an issued, unpaid invoice in either theme", async () => {

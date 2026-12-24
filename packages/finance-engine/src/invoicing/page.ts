@@ -347,15 +347,6 @@ export function newestEntryClient(
   return newest?.client ?? null;
 }
 
-/** The one client every entry names, or null when they name several, or any names none. */
-export function sharedEntryClient(
-  entries: ReadonlyArray<Pick<InvoicingPageWorkLogEntry, "clientName">>,
-): string | null {
-  const { clients, hasNoClient } = listWorkLogClients(entries);
-  const [only, another] = clients;
-  return only !== undefined && another === undefined && !hasNoClient ? only : null;
-}
-
 /**
  * The client filter's value to apply: `value` while `choices` still offers it, otherwise every
  * client. A client whose entries were all deleted or billed leaves the filter, so a filter set to
@@ -411,6 +402,47 @@ export function workLogShownSelection(
   return picked === shownUnbilledIds.length || isWorkLogSelectionFull(selectedIds.length)
     ? "all"
     : "some";
+}
+
+type InvoicePickEntry = Pick<
+  InvoicingPageWorkLogEntry,
+  "id" | "invoiceId" | "description" | "clientName" | "notes" | "date"
+>;
+
+/** The clients a draft invoice can be started for: those with work still to bill. */
+export const listClientsToBill = (entries: ReadonlyArray<InvoicePickEntry>): WorkLogClientChoices =>
+  listWorkLogClients(filterWorkLogEntries(entries, "unbilled", ""));
+
+/** The client a draft invoice opens on: the list's own filter, else the newest work's to bill. */
+export function startInvoiceClient(
+  entries: ReadonlyArray<InvoicePickEntry>,
+  { client = WORK_LOG_ALL_CLIENTS, fromDate, toDate }: WorkLogNarrowing,
+): string {
+  const chosen = workLogClientFilterValue(client, listClientsToBill(entries));
+  if (chosen !== WORK_LOG_ALL_CLIENTS) {
+    return chosen;
+  }
+  const toBill = filterWorkLogEntries(entries, "unbilled", "", { fromDate, toDate });
+  return newestEntryClient(toBill) ?? WORK_LOG_ALL_CLIENTS;
+}
+
+/** A client chosen for a draft invoice: the name to bill, and their work to tick (null: no change). */
+export function pickInvoiceClient(
+  entries: ReadonlyArray<InvoicePickEntry>,
+  { client = WORK_LOG_ALL_CLIENTS, fromDate, toDate }: WorkLogNarrowing,
+): { clientName: string; workIds: Array<string> | null } {
+  const chosen = workLogClientFilterValue(client, listClientsToBill(entries));
+  if (chosen === WORK_LOG_ALL_CLIENTS || chosen === WORK_LOG_NO_CLIENT) {
+    return { clientName: "", workIds: null };
+  }
+  const work = filterWorkLogEntries(entries, "unbilled", "", { client: chosen, fromDate, toDate });
+  return {
+    clientName: chosen,
+    workIds: toggleAllShownWorkLogSelection(
+      [],
+      work.map((entry) => entry.id),
+    ),
+  };
 }
 
 /** Returns only unbilled entries whose ids appear in `selectedIds`, preserving input order. */
