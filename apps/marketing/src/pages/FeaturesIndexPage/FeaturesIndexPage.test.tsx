@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
-import { ALL_FEATURE_LINES } from "../../utils/featureIndex";
+import { openFeatureGroups } from "../../utils/featureIndex";
 import { FeaturesIndexPage } from "./FeaturesIndexPage";
 
 const renderPage = () =>
@@ -50,7 +50,9 @@ describe("FeaturesIndexPage", () => {
       ["Connect AI", "/features/ai-connection"],
       ["Settings and your data", null],
     ]);
-    expect(document.querySelectorAll("main details")).toHaveLength(ALL_FEATURE_LINES.length);
+    expect(document.querySelectorAll("main details")).toHaveLength(
+      openFeatureGroups().flatMap((group) => group.lines).length,
+    );
     // The groups sit under their own band heading, not under Start here.
     const band = screen.getByRole("region", { name: "Every feature" });
     expect(within(band).getByRole("heading", { level: 2, name: "Every feature" })).toBeDefined();

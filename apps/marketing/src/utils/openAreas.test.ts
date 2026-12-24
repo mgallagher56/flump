@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
+  isAreaOpen,
   isConnectAiOpen,
   isGroupExpensesOpen,
   isMailingListOpen,
@@ -10,6 +11,17 @@ import {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe("isAreaOpen", () => {
+  it("is open only when a list was read and holds the key", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", null);
+    expect(isAreaOpen("workLog")).toBe(false);
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay"]);
+    expect(isAreaOpen("workLog")).toBe(false);
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "workLog"]);
+    expect(isAreaOpen("workLog")).toBe(true);
+  });
 });
 
 describe("isConnectAiOpen", () => {

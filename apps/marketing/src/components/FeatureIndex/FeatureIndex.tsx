@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import type { FC } from "react";
 import { GROUP_TONES } from "../../utils/areaOrbTones";
 import { useCalmDetails } from "../../utils/calmDetails";
-import { FEATURE_GROUPS, FEATURE_TAG_LABELS } from "../../utils/featureIndex";
+import { FEATURE_TAG_LABELS, openFeatureGroups } from "../../utils/featureIndex";
 import type { FeatureGroup, FeatureLine } from "../../utils/featureIndex";
 import { GlassOrb } from "../GlassOrb/GlassOrb";
 import { SoftCard } from "../SoftCard/SoftCard";
@@ -28,7 +28,7 @@ import {
 } from "./FeatureIndex.styles";
 
 export interface FeatureIndexProps {
-  /** The groups to show. Defaults to every group. */
+  /** The groups to show. Defaults to every group, with the lines open to everyone. */
   groups?: ReadonlyArray<FeatureGroup>;
   /** Where each group's heading links, by group key. Groups without one get a plain heading. */
   groupHrefs?: Readonly<Partial<Record<FeatureGroup["key"], string>>>;
@@ -107,7 +107,7 @@ const Line: FC<{ line: FeatureLine }> = ({ line }) => {
  * Each group carries `data-deal-item`, so the page can deal the cards in.
  */
 export const FeatureIndex: FC<FeatureIndexProps> = ({
-  groups = FEATURE_GROUPS,
+  groups = openFeatureGroups(),
   groupHrefs = {},
   band = "canvas",
 }) => {

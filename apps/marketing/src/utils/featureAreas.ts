@@ -98,11 +98,11 @@ export const MONEY_AREAS: ReadonlyArray<MoneyArea> = [
     path: "/features/accounts",
     menuDescription: "Every account and your net worth",
     h1: "Accounts and net worth",
-    lead: "Every account in one clear view, added up into your net worth.",
+    lead: "Every account in one clear view, with your net worth.",
     facts: [
       {
         title: "One list",
-        text: "Savings, pensions, cards and loans in one list, added up into your net worth.",
+        text: "Savings, pensions, cards and loans in one list, with your net worth.",
       },
       {
         title: "Monthly check-in",

@@ -1,5 +1,7 @@
+import type { FeatureKey } from "@flump/api-contract";
 import { AI_CONNECTION, MONEY_AREAS } from "./featureAreas";
 import type { MoneyAreaKey } from "./featureAreas";
+import { isAreaOpen } from "./openAreas";
 
 /**
  * The grouped index on /features (owner, 26 November 2026, option A): every feature the app offers
@@ -12,6 +14,8 @@ import type { MoneyAreaKey } from "./featureAreas";
  * or when a page is missing from `docs/pages_and_features.md`.
  *
  * Features behind an off switch (households, connected banks) are not listed (owner, same day).
+ * A line added from 24 December 2026 for a feature with its own switch names that switch (`key`), and
+ * the page leaves it out until the switch is on for everyone (`openFeatureGroups`).
  */
 
 /** A quiet label on a line that is off until switched on. */
@@ -36,6 +40,8 @@ export interface FeatureLine {
   /** The page (and section) on this site that says more. */
   more?: { href: string; page: string };
   tag?: FeatureTag;
+  /** The feature's own rollout switch: the line shows only once it is on for everyone. */
+  key?: FeatureKey;
 }
 
 export interface FeatureGroup {
@@ -78,9 +84,9 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
       {
         id: "home-page",
         name: "Your money",
-        line: "See all your figures on one page",
+        line: "See your net worth and your main figures on one page",
         detail: [
-          "Your net worth at the top, with a short summary of each area you use underneath.",
+          "Your net worth is at the top, with a card for areas such as budget, savings and debts underneath.",
           "It also shows when your monthly check-in is due.",
         ],
         app: { page: "dashboard" },
@@ -348,6 +354,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
           "Find it with the Income pages if you are mainly self-employed or use Self Assessment.",
         ],
         app: { page: "invoicing", section: "work-log-panel" },
+        key: "workLog",
       },
       {
         id: "invoices",
@@ -358,6 +365,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
           "Print the invoice or save it as a PDF.",
         ],
         app: { page: "invoicing", section: "invoices-panel" },
+        key: "workLog",
       },
     ],
   },
@@ -688,4 +696,15 @@ export const START_HERE: ReadonlyArray<{ goal: string; lines: ReadonlyArray<stri
   },
 ];
 
+/** Every line the index holds, open or not. The page shows `openFeatureGroups`. */
 export const ALL_FEATURE_LINES: ReadonlyArray<FeatureLine> = FEATURE_GROUPS.flatMap((g) => g.lines);
+
+/**
+ * The groups as the page shows them: a line with its own switch is left out while that switch is
+ * closed, or when the build did not read the switches.
+ */
+export const openFeatureGroups = (): ReadonlyArray<FeatureGroup> =>
+  FEATURE_GROUPS.map((group) => ({
+    ...group,
+    lines: group.lines.filter((line) => line.key === undefined || isAreaOpen(line.key)),
+  }));

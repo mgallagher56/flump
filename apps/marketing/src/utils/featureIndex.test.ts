@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { render } from "../entry-server";
 import { AI_CONNECTION, MONEY_AREAS } from "./featureAreas";
 import {
@@ -10,8 +10,13 @@ import {
   FEATURE_TAG_LABELS,
   PAGES_NOT_LISTED,
   START_HERE,
+  openFeatureGroups,
 } from "./featureIndex";
 import { STATIC_PATHS } from "./toolSlugs";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const REPO = resolve(__dirname, "../../../..");
 const MAP_DIR = resolve(REPO, "docs/system/functionality-map/pages/web");
@@ -99,6 +104,12 @@ describe("featureIndex: one source of truth with the app", () => {
   });
 });
 
+/** The lines the page leaves out with the switches as they are stubbed. */
+const leftOut = () => {
+  const shown = new Set(openFeatureGroups().flatMap((group) => group.lines));
+  return ALL_FEATURE_LINES.filter((line) => !shown.has(line)).map((line) => line.id);
+};
+
 const groupOf = (id: string) => FEATURE_GROUPS.find((g) => g.lines.some((l) => l.id === id));
 
 describe("featureIndex: the page's shape", () => {
@@ -158,7 +169,22 @@ describe("featureIndex: the page's shape", () => {
     expect(JSON.stringify(lines)).not.toMatch(/\bsen[dt]s?\b|e-?mail/i);
   });
 
-  it("lists nothing behind an off switch, and never names a forecast (E16 D5-B)", () => {
+  it("leaves out only the lines with their own switch while it is closed or unread (owner, 24 Dec 2026)", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", null);
+    expect(leftOut()).toEqual(["work-log", "invoices"]);
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "selfAssessment"]);
+    expect(leftOut()).toEqual(["work-log", "invoices"]);
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["workLog"]);
+    expect(leftOut()).toEqual([]);
+  });
+
+  it("points Start here only at lines that always show", () => {
+    const startHere = new Set(START_HERE.flatMap((entry) => entry.lines));
+    const switched = ALL_FEATURE_LINES.filter((line) => line.key).map((line) => line.id);
+    expect(switched.filter((id) => startHere.has(id))).toEqual([]);
+  });
+
+  it("never names households or connected banks, and never names a forecast (E16 D5-B)", () => {
     const all = JSON.stringify(FEATURE_GROUPS);
     expect(all).not.toMatch(/household|connected bank|bank connection|open banking/i);
     expect(all).not.toMatch(/\bforecast/i);

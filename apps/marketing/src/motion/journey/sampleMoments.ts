@@ -9,7 +9,7 @@ import type { SampleMoment } from "../moments/arrive";
  * Each journey sample's own moment, added to its stop's arrive timeline (`pairArrive`), in arrive
  * units from `MOMENT_START` to before `MOMENT_END` (prototype 11's `stops/visuals.tsx` builders):
  * cards dealt into place, the budget bar filling, the payslip opening, a line drawing itself, the
- * Home page's tiles arriving. Time completes every moment (MK2); each is over before the stop
+ * picture's tiles arriving. Time completes every moment (MK2); each is over before the stop
  * rests, and moves by distance and opacity on the calm eases (MK4), except the payslip's approved
  * unfold. Only figures beside an "Example" tag count, once (MK13).
  */
@@ -80,7 +80,7 @@ const debt: SampleMoment = (_kit, tl, root) => {
   return facts;
 };
 
-/** The picture: the Home page's tiles arrive in turn, each figure counting as it comes. */
+/** The picture: its four tiles arrive in turn, each figure counting as it comes. */
 const tiles: SampleMoment = (_kit, tl, root) => {
   const items = all(root, "[data-tile]") as Array<HTMLElement>;
   items.forEach((tile, i) => {

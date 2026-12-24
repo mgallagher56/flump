@@ -1,3 +1,5 @@
+import type { FeatureKey } from "@flump/api-contract";
+
 /** The build replaces `globalThis.__FLUMP_OPEN_AREAS__` with the list, or null (vite.config.ts). */
 type WithOpenAreas = typeof globalThis & { __FLUMP_OPEN_AREAS__?: unknown };
 
@@ -17,11 +19,19 @@ function openAreas(): ReadonlyArray<string> | null {
 }
 
 /**
+ * Whether the area with this rollout key is on for everyone. An unread list counts as closed, so
+ * the site never names a feature with its own switch on a guess.
+ */
+export function isAreaOpen(key: FeatureKey): boolean {
+  return openAreas()?.includes(key) ?? false;
+}
+
+/**
  * Whether Flump Plus is on for everyone, so the site may name it and its prices. An unread list
  * (local builds, tests) counts as closed: the site never offers something for sale on a guess.
  */
 export function isPlusOpen(): boolean {
-  return openAreas()?.includes("plus") ?? false;
+  return isAreaOpen("plus");
 }
 
 /**
@@ -30,7 +40,7 @@ export function isPlusOpen(): boolean {
  * An unread list counts as closed, as for Plus.
  */
 export function isConnectAiOpen(): boolean {
-  return openAreas()?.includes("connectAi") ?? false;
+  return isAreaOpen("connectAi");
 }
 
 /**
@@ -38,7 +48,7 @@ export function isConnectAiOpen(): boolean {
  * as closed, as for Plus: the form answers 404 until the area is on.
  */
 export function isMailingListOpen(): boolean {
-  return openAreas()?.includes("mailingList") ?? false;
+  return isAreaOpen("mailingList");
 }
 
 /**
@@ -46,7 +56,7 @@ export function isMailingListOpen(): boolean {
  * closed, as for Flump Plus: the site never promises what nobody can open yet.
  */
 export function isGroupExpensesOpen(): boolean {
-  return openAreas()?.includes("splitCosts") ?? false;
+  return isAreaOpen("splitCosts");
 }
 
 /**
@@ -54,5 +64,5 @@ export function isGroupExpensesOpen(): boolean {
  * never on sale without Flump Plus, and an unread list counts as closed, as for Plus.
  */
 export function isPlusForTwoOpen(): boolean {
-  return isPlusOpen() && (openAreas()?.includes("plusForTwo") ?? false);
+  return isPlusOpen() && isAreaOpen("plusForTwo");
 }
