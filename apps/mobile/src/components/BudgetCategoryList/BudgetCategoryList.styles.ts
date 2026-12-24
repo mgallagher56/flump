@@ -10,7 +10,7 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       gap: theme.spacing["3"],
       paddingHorizontal: theme.spacing["4"],
-      paddingVertical: theme.spacing["density.rowPadY"],
+      paddingVertical: theme.spacing["density.rowPadY"] + theme.spacing["1"],
     },
     // Large text: the tile and chevron stay by the name, as an account row's.
     rowStacked: { alignItems: "flex-start" },

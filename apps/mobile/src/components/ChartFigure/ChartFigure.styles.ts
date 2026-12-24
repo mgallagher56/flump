@@ -15,6 +15,8 @@ export const panelHeight = (width: number): number => Math.round(chartHeight(wid
 export const CHART_INSET = 6;
 export const STROKE = 2;
 export const POINT_RADIUS = 4;
+/** The end marker: with its ring, half a point inside `CHART_INSET`, so a rounded edge cannot cut it. */
+export const END_RADIUS = 4.5;
 /** The ring round a dot, in the surface colour, or an open dot's edge. */
 export const DOT_RING = 2;
 /** A forecast's line, dashed as web's. */

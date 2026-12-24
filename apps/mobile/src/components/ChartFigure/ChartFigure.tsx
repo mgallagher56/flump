@@ -15,6 +15,7 @@ import {
   chartHeight,
   createStyles,
   DOT_RING,
+  END_RADIUS,
   FORECAST_DASH,
   POINT_RADIUS,
   STROKE,
@@ -139,7 +140,7 @@ export function MonthLine({
           testID={`${testID}-latest`}
           cx={last.x}
           cy={last.y}
-          r={POINT_RADIUS + 1}
+          r={END_RADIUS}
           fill={endCarried ? surface : ink}
           stroke={endCarried ? ink : surface}
           strokeWidth={DOT_RING}
