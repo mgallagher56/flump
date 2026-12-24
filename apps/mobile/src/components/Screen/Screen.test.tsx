@@ -92,6 +92,10 @@ const bottomPadding = () => flat(scroller()?.props.contentContainerStyle).paddin
 /** Every scroll view drawn, the page's first. */
 const scrollViews = () => hostElements().filter((node) => node.type === "RCTScrollView");
 
+/** As `bottomPadding`, for a page with a backdrop, whose scroll view is not its first child. */
+const pageBottomPadding = () => flat(scrollViews()[0]?.props.contentContainerStyle).paddingBottom;
+const footerLift = () => flat(screen.getByTestId("s-footer").props.style).marginBottom;
+
 /** A focused field `y` down the scroll content and `height` high. */
 const focusFieldAt = (y: number, height: number) =>
   jest.spyOn(TextInput.State, "currentlyFocusedInput").mockReturnValue({
@@ -2070,5 +2074,39 @@ describe("a line that answers a press", () => {
 
   it("is shown when no touch came first, as from a screen reader", async () => {
     expect(await showLine({ lineY: 800 })).toBeDefined();
+  });
+
+  it("a footer is held below the page and lifted by the keyboard, and the field above it still shows", async () => {
+    const listeners = keyboardListeners();
+    focusFieldAt(600, 56);
+    const ref = createRef<ScrollViewInstance>();
+    await render(
+      <ThemeProvider scheme="light">
+        <Screen
+          testID="s"
+          keyboardAware
+          scrollRef={ref}
+          footer={<Text>Total</Text>}
+          backdrop={<Text>Wash</Text>}
+        >
+          <Text>Form</Text>
+        </Screen>
+      </ThemeProvider>,
+    );
+    const scrollTo = jest.fn();
+    Object.assign(ref.current ?? {}, { getInnerViewRef: () => ({}), scrollTo });
+    expect(pageBottomPadding()).toBe(0);
+    expect(footerLift()).toBeUndefined();
+    // Decoration only, so never read out.
+    expect(screen.queryByText("Wash")).toBeNull();
+    await openKeyboard(listeners);
+    expect(footerLift()).toBe(336);
+    expect(pageBottomPadding()).toBe(0);
+    // The footer leaves 300 for the page: 600 + 56 + 16 - 300 = 372.
+    await act(async () =>
+      callProp(scrollViews()[0], "onLayout", { nativeEvent: { layout: { height: 300 } } }),
+    );
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 372 }));
+    jest.restoreAllMocks();
   });
 });

@@ -20,6 +20,7 @@ import {
   valuesFromProfile,
   withoutClosedAreaAnswers,
   withoutUkAnswers,
+  withUkAnswers,
 } from "./onboarding.js";
 import type { OnboardingArea, OnboardingValues } from "./onboarding.js";
 import {
@@ -426,6 +427,38 @@ describe("onboarding outside the UK", () => {
     const saved = { annualSalary: 40_000, monthlyTakeHome: 2500 };
     expect(valuesFromProfile({ ...saved, country: "IE" })).toMatchObject({ incomeMode: "net" });
     expect(valuesFromProfile({ ...saved, country: "GB" })).toMatchObject({ incomeMode: "gross" });
+  });
+});
+
+describe("onboarding in the UK", () => {
+  it("asks for a salary alone: a take-home typed before is neither shown nor counted", () => {
+    const saved = valuesFromProfile({ monthlyTakeHome: 2500, country: "GB" });
+    expect(saved).toMatchObject({ incomeMode: "gross", monthlyTakeHome: null });
+    const values = withUkAnswers(v({ incomeMode: "net", monthlyTakeHome: 2500 }));
+    expect(values).toMatchObject({ incomeMode: "gross", monthlyTakeHome: null });
+    expect(deriveOnboardingSummary(values).hasIncome).toBe(false);
+  });
+
+  it("says what comes off the salary each month, adding up to it", () => {
+    const summary = deriveOnboardingSummary(
+      v({
+        grossSalary: 36_000,
+        taxRegion: "ENGLAND",
+        pensionPercent: 5,
+        studentLoanPlan: "PLAN_1",
+      }),
+    );
+    const { tax = 0, studentLoan = 0, pension = 0 } = summary.monthlyDeductions ?? {};
+    expect(pension).toBe(150);
+    expect(studentLoan).toBeGreaterThan(0);
+    expect(summary.monthlyTakeHome + tax + studentLoan + pension).toBe(3000);
+  });
+
+  it("names no deduction where the take-home is typed or there is no income", () => {
+    expect(
+      deriveOnboardingSummary(v({ incomeMode: "net", monthlyTakeHome: 2500 })).monthlyDeductions,
+    ).toBeNull();
+    expect(deriveOnboardingSummary(v({})).monthlyDeductions).toBeNull();
   });
 });
 

@@ -14,5 +14,6 @@ export {
   type StepId,
   withoutClosedAreaAnswers,
   withoutUkAnswers,
+  withUkAnswers,
 } from "@flump/finance-engine/onboarding";
 export { STEP_LABELS } from "@flump/copy/onboarding";

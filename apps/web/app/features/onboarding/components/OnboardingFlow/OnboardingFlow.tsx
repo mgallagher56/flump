@@ -40,6 +40,7 @@ import {
   STEP_LABELS,
   withoutClosedAreaAnswers,
   withoutUkAnswers,
+  withUkAnswers,
 } from "../../types";
 import type { OnboardingArea, OnboardingValues, PickedField } from "../../types";
 import type { StepId } from "../../types";
@@ -120,9 +121,9 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
     setAsked([...asked, ...answered]);
   }
   const openValues = withoutClosedAreaAnswers(form.values, isAreaOn);
-  // Outside the UK take-home pay is typed and no UK tax question is asked.
+  // In the UK a yearly salary is asked; outside it take-home pay is typed, with no UK tax question.
   const ukRules = useUkRules();
-  const values = ukRules ? openValues : withoutUkAnswers(openValues);
+  const values = ukRules ? withUkAnswers(openValues) : withoutUkAnswers(openValues);
   const summary = deriveOnboardingSummary(values, { ukRules });
   // What the last step's switches changed. Finish saves it with the figures.
   const [switches, setSwitches] = useState<SettingsSwitchChoices>({});
@@ -313,7 +314,6 @@ export const OnboardingFlow: FC<OnboardingFlowProps> = ({
                 onBack={back}
                 onNext={next}
                 onSkip={() => skip(step)}
-                ukRules={ukRules}
                 update={form.update}
                 values={values}
               />

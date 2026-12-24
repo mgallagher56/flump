@@ -29,7 +29,7 @@ export const Start: Story = {
     for (let el = picture.parentElement; el && el !== canvasElement; el = el.parentElement) {
       await expect(getComputedStyle(el).overflow).not.toMatch(/hidden|clip/);
     }
-    await userEvent.click(canvas.getByRole("button", { name: "£45,000" }));
+    await userEvent.type(canvas.getByLabelText(/yearly salary before tax/i), "45000");
     await userEvent.selectOptions(canvas.getByLabelText(/where do you pay tax/i), "ENGLAND");
     await userEvent.click(canvas.getByRole("button", { name: /^next/i }));
     await expect(canvas.getByRole("heading", { level: 2, name: /housing/i })).toBeVisible();

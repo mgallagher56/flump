@@ -1,7 +1,7 @@
 /**
  * Saved profiles the setup screen opens with, for its tests and the 200% text checks: a first visit
  * before the tour, a first visit once the tour is seen (skipped or finished), and a return after
- * "Save and exit" with take-home pay and housing saved.
+ * "Save and exit" with a salary and housing saved.
  */
 export const onboardingProfileStates = {
   beforeTour: {
@@ -20,7 +20,7 @@ export const onboardingProfileStates = {
     onboardingCompleted: false,
     updatedAt: "2026-12-01T10:00:00.000Z",
     introsSeen: ["tour"],
-    monthlyTakeHome: 2900,
+    annualSalary: 38_000,
     taxRegion: "SCOTLAND",
     housingStatus: "renting",
     monthlyHousingCost: 950,

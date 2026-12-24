@@ -95,6 +95,44 @@ export const LIVE_SUMMARY = {
   regionAssumption: "Uses England, Wales and Northern Ireland rates.",
 } as const;
 
+/** Phone. The stub at the foot of each set-up step: what the answers come to. */
+export const SETUP_TOTAL = {
+  estimated: "Estimated",
+  notSet: "Not set",
+  takeHome: "Monthly take-home pay",
+  keep: "You keep",
+  tax: "Tax and National Insurance",
+  studentLoan: "Student loan",
+  pension: "Pension",
+  leftOver: "Left over each month",
+  short: "Short each month",
+  shortLine: (comesIn: string, goesOut: string) => `${comesIn} comes in and ${goesOut} goes out.`,
+  rent: "Rent",
+  mortgage: "Mortgage",
+  household: "Household",
+  other: "Other",
+  left: "Left over",
+  netWorth: "Net worth",
+  have: "What you have",
+  owe: "What you owe",
+  /** Under the net worth, which counts the home given on Housing. */
+  homeCounted: (equity: string, mortgage: boolean) =>
+    `Includes ${equity} for your home${mortgage ? ", after its mortgage" : ""}.`,
+  /** Under the net worth while a home's value is given but its mortgage is not. */
+  mortgageMissing: "Your mortgage is not taken off yet. Add what is left to pay on Housing.",
+} as const;
+
+/** Phone. The heading of each step's sheet, and of its groups. */
+export const SETUP_SHEET = {
+  income: "Your pay",
+  housing: "Your month",
+  savings: "Your balances",
+  review: "Your figures",
+  comesIn: "Comes in",
+  aYear: "a year",
+  aMonth: "a month",
+} as const;
+
 export const INCOME = {
   /** Outside the UK, where take-home pay is typed. */
   descriptionOutsideUk:
@@ -104,10 +142,7 @@ export const INCOME = {
   ageLabel: "Your age",
   agePlaceholder: "For example, 32",
   employmentLegend: "How you earn",
-  incomeModeLegend: "How to enter your income",
   grossLabel: "Yearly salary before tax",
-  grossPlaceholder: "For example, 45,000",
-  examplesLabel: "Example salaries",
   takeHomeLabel: "Monthly take-home pay",
   takeHomePlaceholder: "For example, 2,900",
   regionLabel: "Where do you pay tax?",
@@ -135,11 +170,6 @@ export const EMPLOYMENT_OPTIONS_OUTSIDE_UK = [
   { value: "self-employed", label: "Self-employed", description: "You work for yourself" },
 ] as const;
 
-export const INCOME_MODE_OPTIONS = [
-  { value: "gross", label: "Salary before tax", description: "A year" },
-  { value: "net", label: "Take-home pay", description: "A month" },
-] as const;
-
 export const REGION_OPTIONS = [
   { value: "ENGLAND", label: "England" },
   { value: "WALES", label: "Wales" },
@@ -164,8 +194,9 @@ export const HOUSING = {
   homeValuePlaceholder: "For example, 300,000",
   mortgageLabel: "Mortgage left to pay",
   mortgagePlaceholder: "For example, 200,000",
-  otherLabel: "Other monthly spending (bills, food, travel, subscriptions)",
-  otherHint: "A ballpark figure is fine. You can split it into budget categories later.",
+  otherLabel: "Other monthly spending",
+  otherHint:
+    "Bills, food, travel, subscriptions. A ballpark figure is fine. You can split it into budget categories later.",
   otherPlaceholder: "For example, 1,100",
 } as const;
 
@@ -188,14 +219,14 @@ export const COST_FIELD: Partial<Record<HousingStatus, { label: string; hint: st
 export const SAVINGS = {
   description:
     "Ballpark balances are enough to work out your net worth. Leave a box empty if you do not know the figure.",
-  cashLabel: "Cash and ISA savings",
-  /** Outside the UK, where there are no ISAs. */
-  cashLabelOutsideUk: "Cash savings",
+  cashLabel: "Total savings",
   cashPlaceholder: "For example, 5,000",
   potLabel: "Pension pot",
   potPlaceholder: "For example, 15,000",
-  percentLabel: "Your pension contribution (% of pay before tax)",
-  percentHint: "Enter 0 if you do not pay into one.",
+  percentLabel: "Your pension contribution",
+  percentHint: "% of pay before tax. Enter 0 if you do not pay into one.",
+  /** Read out for the phone's field, whose "%" is drawn beside it. */
+  percentSpoken: "Your pension contribution, percentage of pay before tax",
   percentPlaceholder: "For example, 5",
   debtLabel: "Owed on credit cards and loans",
   debtHint: "Do not include a mortgage. Enter 0 if you owe nothing on cards or loans.",
@@ -237,11 +268,26 @@ export const REVIEW_ROWS = {
   homeValue: "What your home is worth",
   mortgage: "Mortgage left to pay",
   other: "Other monthly spending",
-  cash: "Cash and ISA savings",
-  cashOutsideUk: "Cash savings",
+  cash: "Total savings",
   pot: "Pension pot",
   percent: "Pension contribution",
   debt: "Owed on credit cards and loans",
+} as const;
+
+/** Phone. The review's one line for each step: the answers given, in a few words each. */
+export const REVIEW_LINES = {
+  salary: (amount: string) => `${amount} a year`,
+  takeHome: (amount: string) => `${amount} a month`,
+  age: (age: number) => `age ${age}`,
+  studentLoan: (plan: string) => `student loan: ${plan}`,
+  homeWorth: (amount: string) => `home worth ${amount}`,
+  mortgageLeft: (amount: string) => `${amount} left on the mortgage`,
+  payment: (amount: string) => `${amount} a month`,
+  other: (amount: string) => `${amount} other spending`,
+  saved: (amount: string) => `${amount} saved`,
+  pot: (amount: string) => `${amount} in pensions`,
+  contribution: (percent: string) => `${percent} pension contribution`,
+  owed: (amount: string) => `${amount} owed`,
 } as const;
 
 /** The review's housing amount label, per answer. */

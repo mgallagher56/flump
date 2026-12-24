@@ -22,7 +22,7 @@ describe("<SavingsDebtStep />", () => {
   it("starts empty, with a percent field for the pension contribution", () => {
     setup();
     for (const label of [
-      /cash and isa savings/i,
+      /total savings/i,
       /pension pot/i,
       /pension contribution/i,
       /owed on credit cards and loans/i,
@@ -34,7 +34,9 @@ describe("<SavingsDebtStep />", () => {
   it("tells the person to enter 0 when they do not pay into a pension, and keeps 0 as 0", () => {
     setup();
     const field = screen.getByLabelText(/pension contribution/i) as HTMLInputElement;
-    expect(screen.getByText("Enter 0 if you do not pay into one.")).toBeDefined();
+    expect(
+      screen.getByText("% of pay before tax. Enter 0 if you do not pay into one."),
+    ).toBeDefined();
     expect(field.getAttribute("aria-describedby")).toBeTruthy();
     fireEvent.change(field, { target: { value: "0" } });
     expect(field.value).toBe("0");
@@ -55,23 +57,8 @@ describe("<SavingsDebtStep />", () => {
   });
 });
 
-describe("<SavingsDebtStep /> outside the UK", () => {
-  it("asks about cash savings without naming an ISA", () => {
-    render(
-      <StepHarness>
-        {({ values, update }) => (
-          <SavingsDebtStep
-            onBack={vi.fn()}
-            onNext={vi.fn()}
-            onSkip={vi.fn()}
-            ukRules={false}
-            update={update}
-            values={values}
-          />
-        )}
-      </StepHarness>,
-    );
-    expect(screen.getByLabelText(/^cash savings/i)).toBeDefined();
-    expect(screen.queryByText(/ISA/)).toBeNull();
-  });
+it("asks for total savings in words anyone knows, with no ISA named", () => {
+  setup();
+  expect(screen.getByLabelText(/^total savings/i)).toBeDefined();
+  expect(screen.queryByText(/ISA/)).toBeNull();
 });

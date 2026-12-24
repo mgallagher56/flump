@@ -5,6 +5,7 @@ import type { ViewInstance } from "react-native";
 import { FieldFrame } from "../../device/keyboardInset";
 import type { FieldFrameValue } from "../../device/keyboardInset";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { Text } from "../Text/Text";
 import { createStyles } from "./FormField.styles";
 
@@ -17,6 +18,11 @@ export interface FormFieldProps {
   error?: string | null;
   /** The control. */
   children: ReactNode;
+  /**
+   * `stack` (default): the label over the control. `row`: the label and hint at the start and the
+   * control at the end, stacked again at large text (the set-up form's paper).
+   */
+  layout?: "stack" | "row";
   testID?: string;
 }
 
@@ -47,30 +53,58 @@ export function useFieldName(name: string): string {
  * A label, a control, an optional hint and an error read out when it appears. The control inside
  * brings the whole field, its lines included, above the keyboard when it gains focus (`FieldFrame`).
  */
-export function FormField({ label, hint, error, children, testID }: FormFieldProps) {
+export function FormField({
+  label,
+  hint,
+  error,
+  children,
+  layout = "stack",
+  testID,
+}: FormFieldProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const frame = useRef<ViewInstance>(null);
   const frameValue = useMemo<FieldFrameValue>(() => ({ view: frame }), []);
   const resets = useContext(FieldResets);
+  const largeText = useLargeText();
+  const control = (
+    <FieldFrame.Provider value={frameValue}>
+      <FieldError.Provider key={resets} value={error ?? null}>
+        {children}
+      </FieldError.Provider>
+    </FieldFrame.Provider>
+  );
+  const help = hint ? (
+    <Text textStyle="body.sm" color="secondary">
+      {hint}
+    </Text>
+  ) : null;
+  if (layout === "row") {
+    return (
+      <View ref={frame} style={styles.base} testID={testID}>
+        <View style={largeText ? styles.base : styles.row}>
+          <View style={largeText ? null : styles.words}>
+            <Text textStyle="label.md">{label}</Text>
+            {help}
+          </View>
+          {control}
+        </View>
+        {error ? <ErrorLine error={error} /> : null}
+      </View>
+    );
+  }
   return (
     <View ref={frame} style={styles.base} testID={testID}>
       <Text textStyle="label.md">{label}</Text>
-      <FieldFrame.Provider value={frameValue}>
-        <FieldError.Provider key={resets} value={error ?? null}>
-          {children}
-        </FieldError.Provider>
-      </FieldFrame.Provider>
-      {hint ? (
-        <Text textStyle="body.sm" color="secondary">
-          {hint}
-        </Text>
-      ) : null}
-      {error ? (
-        <Text textStyle="body.sm" color="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+      {control}
+      {help}
+      {error ? <ErrorLine error={error} /> : null}
     </View>
   );
 }
+
+const ErrorLine = ({ error }: { error: string }) => (
+  <Text textStyle="body.sm" color="danger" accessibilityLiveRegion="polite">
+    {error}
+  </Text>
+);

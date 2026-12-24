@@ -4422,7 +4422,7 @@ figures:
       - { surface: mobile-pension, path: apps/mobile/src/features/pension/usePensionData.ts }
       - {
           surface: mobile-onboarding,
-          path: apps/mobile/src/components/OnboardingLiveSummary/OnboardingLiveSummary.tsx,
+          path: apps/mobile/src/components/OnboardingTotal/OnboardingTotal.tsx,
           note: "deriveOnboardingSummary, as web onboarding",
         }
     links: [L31]
@@ -5576,7 +5576,7 @@ figures:
         }
       - {
           surface: mobile-onboarding,
-          path: apps/mobile/src/components/OnboardingLiveSummary/OnboardingLiveSummary.tsx,
+          path: apps/mobile/src/components/OnboardingTotal/OnboardingTotal.tsx,
         }
     verdict: not-checked
     note: "Worked out from the answers as typed, before anything is saved; Finish saves the answers and seeds rows from it (buildOnboardingSeedJobs). Added after the audit; not checked by it."

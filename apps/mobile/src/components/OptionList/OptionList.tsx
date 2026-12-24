@@ -3,8 +3,12 @@ import type { Ref } from "react";
 import { Platform, View } from "react-native";
 import { tabPosition } from "../../copy/navigation";
 import { selectionHaptic } from "../../device/haptics";
+import { pressInk } from "../../theme/pressInk";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { pressedStyle } from "../Button/Button.styles";
+import { IconTile } from "../IconTile/IconTile";
+import type { IconTileProps } from "../IconTile/IconTile";
 import { Pressable } from "../Pressable/Pressable";
 import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
@@ -16,6 +20,10 @@ interface Option<T extends string> {
   readonly label: string;
   /** Drawn in place of `label` where the options share a row; `label` is still what is read out. */
   readonly shortLabel?: string;
+  /** A second line under the name (`segmented`). */
+  readonly description?: string;
+  /** The answer's stamp (`stamps`), decorative. */
+  readonly tile?: Readonly<Pick<IconTileProps, "name" | "tone">>;
 }
 
 export interface OptionListProps<T extends string> {
@@ -43,8 +51,10 @@ export interface OptionListProps<T extends string> {
    * `list` (default): a radio row per option. `segmented`: the options side by side in a sunken
    * track with the chosen one raised, web's segmented `Tabs` look (spec 2.6) with the same radio
    * roles, for a short choice that switches the page's view (Residential and Buy to let).
+   * `pills`: short answers that wrap. `stamps`: up to four answers side by side, each with its
+   * `tile`, one under the other at large text. Both are the set-up form's.
    */
-  variant?: "list" | "segmented";
+  variant?: "list" | "segmented" | "pills" | "stamps";
   /** Where the chosen option sits in the list and how tall it is, once drawn (to scroll to it). */
   onChosenLayout?: (top: number, height: number) => void;
   /** Each option's test id is `<testID>-<value>`. */
@@ -75,6 +85,14 @@ export function OptionList<T extends string>({
   const markEdited = useMarkSheetEdited();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const segmented = variant === "segmented";
+  const stamps = variant === "stamps";
+  const largeText = useLargeText();
+  const optionStyle = {
+    list: styles.option,
+    segmented: styles.segment,
+    pills: styles.pill,
+    stamps: largeText ? styles.option : styles.stamp,
+  }[variant];
   // The rows' top in the list and the chosen row's place among them: they arrive in either order.
   const rowsTop = useRef<number | null>(null);
   const chosenRow = useRef<{ y: number; height: number } | null>(null);
@@ -105,7 +123,14 @@ export function OptionList<T extends string>({
       ) : null}
       <View
         testID={testID ? `${testID}-track` : undefined}
-        style={segmented ? styles.track : styles.rows}
+        style={
+          {
+            list: styles.rows,
+            segmented: styles.track,
+            pills: styles.pills,
+            stamps: largeText ? styles.rows : styles.stamps,
+          }[variant]
+        }
         onLayout={
           onChosenLayout
             ? (event) => {
@@ -121,7 +146,9 @@ export function OptionList<T extends string>({
             <Pressable
               key={option.value}
               accessibilityRole="radio"
-              accessibilityLabel={option.label}
+              accessibilityLabel={
+                option.description ? `${option.label}. ${option.description}` : option.label
+              }
               accessibilityHint={tabPosition(index + 1, options.length)}
               accessibilityState={{ checked: chosen }}
               busy={busy}
@@ -136,11 +163,21 @@ export function OptionList<T extends string>({
               }
               testID={testID ? `${testID}-${option.value}` : undefined}
               // Press feedback as the Button's: iOS dims, Android draws a ripple.
-              android_ripple={{ color: theme.colors["surface.subtle"] }}
+              android_ripple={
+                variant === "list"
+                  ? { color: theme.colors["surface.subtle"] }
+                  : pressInk(
+                      theme.colors[
+                        variant === "pills" && chosen ? "primary.foreground" : "text.primary"
+                      ],
+                    )
+              }
               style={({ pressed }) => [
-                segmented ? styles.segment : styles.option,
+                optionStyle,
                 segmented && options.length > 2 ? styles.segmentOfMany : null,
+                option.description && !largeText ? styles.segmentEven : null,
                 segmented && chosen ? styles.segmentChosen : null,
+                variant === "pills" && chosen ? styles.pillChosen : null,
                 pressedStyle(pressed, Platform.OS),
               ]}
               onPress={() => {
@@ -151,7 +188,17 @@ export function OptionList<T extends string>({
                 }
               }}
             >
-              {segmented ? null : (
+              {stamps && option.tile ? (
+                <View style={[styles.stampRing, chosen ? styles.stampRingChosen : null]}>
+                  <IconTile name={option.tile.name} tone={option.tile.tone} growWithText={false} />
+                  {chosen ? (
+                    <View style={styles.stampTick} testID={`option-tick-${option.value}`}>
+                      <View style={styles.tick} />
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+              {variant !== "list" ? null : (
                 <View
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
@@ -164,11 +211,26 @@ export function OptionList<T extends string>({
                 </View>
               )}
               <Text
-                style={segmented ? styles.segmentLabel : styles.label}
-                color={disabled ? "muted" : segmented && !chosen ? "muted" : "primary"}
+                textStyle={stamps ? "label.md" : undefined}
+                wholeWords={stamps}
+                style={[
+                  {
+                    list: styles.label,
+                    segmented: styles.segmentLabel,
+                    pills: styles.pillLabel,
+                    stamps: largeText ? styles.label : styles.stampLabel,
+                  }[variant],
+                  variant === "pills" && chosen ? styles.pillLabelChosen : null,
+                ]}
+                color={disabled || (segmented && !chosen) ? "muted" : "primary"}
               >
                 {option.shortLabel ?? option.label}
               </Text>
+              {segmented && option.description ? (
+                <Text textStyle="body.sm" color="secondary" style={styles.segmentLine}>
+                  {option.description}
+                </Text>
+              ) : null}
             </Pressable>
           );
         })}

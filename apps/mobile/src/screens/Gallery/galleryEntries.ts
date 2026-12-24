@@ -112,6 +112,8 @@ import { usePrice } from "../../components/CurrencyFields/usePrice";
 import type { PriceOptions } from "../../components/CurrencyFields/usePrice";
 import { CurrencyInput } from "../../components/CurrencyInput/CurrencyInput";
 import { currencyInputStates } from "../../components/CurrencyInput/CurrencyInput.states";
+import { DashRule } from "../../components/DashRule/DashRule";
+import { dashRuleStates } from "../../components/DashRule/DashRule.states";
 import { DataList } from "../../components/DataList/DataList";
 import { dataListStates } from "../../components/DataList/DataList.states";
 import { DatedBudgetLines } from "../../components/DatedBudgetLines/DatedBudgetLines";
@@ -277,10 +279,12 @@ import { NetWorthSwitches } from "../../components/NetWorthSwitches/NetWorthSwit
 import { netWorthSwitchesStates } from "../../components/NetWorthSwitches/NetWorthSwitches.states";
 import { NetWorthTrendBars } from "../../components/NetWorthTrendBars/NetWorthTrendBars";
 import { netWorthTrendBarsStates } from "../../components/NetWorthTrendBars/NetWorthTrendBars.states";
-import { OnboardingLiveSummary } from "../../components/OnboardingLiveSummary/OnboardingLiveSummary";
-import { onboardingLiveSummaryStates } from "../../components/OnboardingLiveSummary/OnboardingLiveSummary.states";
+import { OnboardingHeading } from "../../components/OnboardingHeading/OnboardingHeading";
+import { onboardingHeadingStates } from "../../components/OnboardingHeading/OnboardingHeading.states";
 import { OnboardingStepper } from "../../components/OnboardingStepper/OnboardingStepper";
 import { onboardingStepperStates } from "../../components/OnboardingStepper/OnboardingStepper.states";
+import { OnboardingTotal } from "../../components/OnboardingTotal/OnboardingTotal";
+import { onboardingTotalStates } from "../../components/OnboardingTotal/OnboardingTotal.states";
 import { OptionList } from "../../components/OptionList/OptionList";
 import type { OptionListProps } from "../../components/OptionList/OptionList";
 import { optionListStates } from "../../components/OptionList/OptionList.states";
@@ -1002,6 +1006,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("AccountRow", AccountRow, accountRowStates),
   entry("AccountGroup", AccountGroup, accountGroupStates),
   entry("SectionHeader", SectionHeader, sectionHeaderStates),
+  entry("DashRule", DashRule, dashRuleStates),
   entry("DataList", DataList, dataListStates),
   entry("ChartFigure", ChartFigure, chartFigureStates),
   entry("ChartScale", ChartScale, chartScaleStates),
@@ -1146,8 +1151,9 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("FillBar", FillBar, fillBarStates),
   entry("ProgressRing", ProgressRing, progressRingStates),
   entry("HomeEquityLine", HomeEquityLine, homeEquityLineStates),
-  entry("OnboardingLiveSummary", OnboardingLiveSummary, onboardingLiveSummaryStates),
+  entry("OnboardingHeading", OnboardingHeading, onboardingHeadingStates),
   entry("OnboardingStepper", OnboardingStepper, onboardingStepperStates),
+  entry("OnboardingTotal", OnboardingTotal, onboardingTotalStates),
   entry("SetupChecklist", SetupChecklist, setupChecklistStates),
   entry("SheetModal", SheetModalPreview, sheetModalStates),
   entry("BudgetSetupWizard", BudgetSetupWizard, budgetSetupWizardStates),

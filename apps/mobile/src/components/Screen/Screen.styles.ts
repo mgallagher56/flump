@@ -67,6 +67,12 @@ export const createStyles = (theme: Theme, side: number = theme.spacing["page.gu
       borderBottomWidth: 1,
       borderBottomColor: theme.colors["border.subtle"],
     },
+    /** The set-up form's bar on its own wash: no rule, and only the room its buttons need. */
+    headerOnBackdrop: { paddingTop: 0, paddingBottom: 0, borderBottomWidth: 0 },
+    backdrop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+    /** The content ends where the footer starts. */
+    overFooter: { paddingBottom: 0 },
+    footer: { paddingHorizontal: side, paddingBottom: theme.spacing["3"] },
     overlay: {
       position: "absolute",
       left: 0,

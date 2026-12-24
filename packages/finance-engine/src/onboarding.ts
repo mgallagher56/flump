@@ -242,6 +242,14 @@ export function withoutUkAnswers(values: OnboardingValues): OnboardingValues {
 }
 
 /**
+ * The answers as a person in the UK gives them: a yearly salary before tax, never a typed take-home
+ * (owner, 24 December 2026). One typed before then, or carried over from a move, is set aside.
+ */
+export function withUkAnswers(values: OnboardingValues): OnboardingValues {
+  return { ...values, incomeMode: "gross", monthlyTakeHome: null };
+}
+
+/**
  * Stepper overrides from what the user actually did, so a skipped or never-visited step is never
  * shown as complete. Steps after the current one with no outcome keep the stepper default.
  * `steps` is the steps shown (all of them unless an area is not open yet).
@@ -343,6 +351,13 @@ function takeHomeIncludesNote(values: OnboardingValues): string | null {
   return pension ? `Now includes ${pensionPart}` : "Now includes your student loan";
 }
 
+interface MonthlyDeductions {
+  /** Income tax and National Insurance together. */
+  tax: number;
+  studentLoan: number;
+  pension: number;
+}
+
 export interface OnboardingSummary {
   hasIncome: boolean;
   canFinish: boolean;
@@ -362,6 +377,8 @@ export interface OnboardingSummary {
    * published (Scottish 2027/28), or null. The figure is then not available, never £0.
    */
   takeHomeRefusal: string | null;
+  /** What comes off the salary each month, or null where the take-home is typed or not worked out. */
+  monthlyDeductions: MonthlyDeductions | null;
   /** True in take-home mode: the figure is the one typed, not an estimate. */
   takeHomeTyped: boolean;
   monthlyHousing: number;
@@ -398,6 +415,7 @@ export function deriveOnboardingSummary(
 
   let monthlyTakeHome = 0;
   let annualTakeHome = 0;
+  let monthlyDeductions: MonthlyDeductions | null = null;
   let takeHomeNote: string | null = null;
   let takeHomeRefusal: string | null = null;
   if (values.incomeMode === "net") {
@@ -410,6 +428,10 @@ export function deriveOnboardingSummary(
     if (isFigureKnown(takeHome)) {
       monthlyTakeHome = takeHome.value.monthly;
       annualTakeHome = takeHome.value.annual;
+      if (takeHome.value.basis === "worked-out") {
+        const { incomeTax, nationalInsurance, studentLoan, pension } = takeHome.value.monthlyParts;
+        monthlyDeductions = { tax: incomeTax + nationalInsurance, studentLoan, pension };
+      }
       const year = takeHome.value.taxYear;
       const loanNotice = year ? studentLoanThresholdNotPublishedNotice(year) : null;
       if (loanNotice && takeHome.assumptions?.includes(loanNotice)) {
@@ -449,6 +471,7 @@ export function deriveOnboardingSummary(
     annualTakeHome,
     takeHomeNote,
     takeHomeRefusal,
+    monthlyDeductions,
     takeHomeTyped: values.incomeMode === "net",
     monthlyHousing,
     otherOutgoings,
@@ -658,7 +681,7 @@ export function valuesFromProfile(
   }
   if (usesUkRules(profile.country) && (profile.annualSalary ?? 0) > 0) {
     values.grossSalary = profile.annualSalary ?? null;
-  } else if ((profile.monthlyTakeHome ?? 0) > 0) {
+  } else if (!usesUkRules(profile.country) && (profile.monthlyTakeHome ?? 0) > 0) {
     values.incomeMode = "net";
     values.monthlyTakeHome = profile.monthlyTakeHome ?? null;
   }
