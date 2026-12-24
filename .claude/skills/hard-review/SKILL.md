@@ -1,6 +1,6 @@
 ---
 name: hard-review
-description: Several reviewers try to break a change or a design, and only findings proven by a run survive. Use on a PR that is large, or high risk in money or tax figures, sign-in, privacy or migrations, before it is marked ready, on a contested design, or when asked for a hard or adversarial review. Use it in place of pstack:interrogate. Not for routine PRs, because it runs three reviewers.
+description: Several reviewers try to break a change or a design, and only findings proven by a run survive. Use on a PR that is large, or high risk in money or tax figures, sign-in, privacy or migrations, before it opens, on a contested design, or when asked for a hard or adversarial review. Use it in place of pstack:interrogate. Not for routine PRs, because it runs three reviewers.
 ---
 
 # Hard review

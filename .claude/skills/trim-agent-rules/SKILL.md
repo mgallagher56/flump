@@ -9,7 +9,7 @@ This is this repo's copy of pstack's `no-prose` skill, version 0.15.51, by Laure
 
 Audit unstructured agent-facing text in scope, replace enforceable rules with executable code, types, lints, or tests, and keep only prose that proves its value under blinded ablation.
 
-The scope is agent-facing files only, or the ones the caller names. Never touch product docs, audit records or legal text. `AGENTS.md`, `.agents/rules/**`, `.claude/rules/**` and the skills change only in a reviewed PR, after the owner or the coordinator agrees the wording. A new check is a guard change, so get its sign-off first (`AGENTS.md` section 15).
+The scope is agent-facing files only, or the ones the caller names. Never touch product docs, audit records or legal text. Every file in scope changes only in a reviewed PR, after the owner or the coordinator agrees the wording. No step here deletes something that the owner decided. A new check is a guard change, so get its sign-off first (`AGENTS.md` section 15).
 
 ## 1. Inventory and classify
 
@@ -47,5 +47,5 @@ This step makes nine agent runs for each task, so tell the coordinator before yo
 
 1. Report the scorecard across Conditions A, B, and C with medians, replicate spreads, probe pass rates, and byte sizes before and after.
 2. List every doc and skill that was never opened, every leak or blinding defect found in transcripts or artifacts, and every case where extra text helped or hurt.
-3. Propose for deletion every doc, rule, or skill that fails the pre-registered prune rule, and delete it once the owner or the coordinator agrees. Never rationalize keeping prose that missed the bar. Two things are never deleted this way: the operational, risk and policy guardrails of step 2, and anything that the owner decided.
+3. Propose for deletion every doc, rule, or skill that fails the pre-registered prune rule, and delete it once the owner or the coordinator agrees. Never rationalize keeping prose that missed the bar. The operational, risk and policy guardrails of step 2 are never deleted this way.
 4. Convert every recurring failure mode seen across replicates into a test, type, or lint instead of adding new prose.
