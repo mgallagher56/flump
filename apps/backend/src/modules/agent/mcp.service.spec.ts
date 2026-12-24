@@ -768,6 +768,12 @@ describe("McpService.getContextPack follows AI data access", () => {
 });
 
 describe("McpService.getContextPack: notes, the salary and the Markdown (security review)", () => {
+  // The pack carries the time it was made: a real clock can spell a hidden figure (12:30:19.9).
+  beforeEach(() =>
+    vi.useFakeTimers({ now: new Date("2026-11-15T12:00:00.000Z"), toFake: ["Date"] }),
+  );
+  afterEach(() => vi.useRealTimers());
+
   const food = {
     id: "food",
     category: "expenses",

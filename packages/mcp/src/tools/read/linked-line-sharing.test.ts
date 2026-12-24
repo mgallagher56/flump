@@ -2,7 +2,7 @@ import { AI_DATA_SETS } from "@flump/api-contract";
 import type { AiDataSet } from "@flump/api-contract";
 import { profileFactsFromProfile } from "@flump/finance-engine";
 import type { BuildContextPackInput } from "@flump/finance-engine";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { budgetLinkDataSets, notSharedMissing } from "../../data-access.js";
 import { callResult } from "../../testing/call-result.js";
 import { connectTestClient } from "../../testing/client.js";
@@ -91,6 +91,10 @@ const summary = (dataSets: ReadonlyArray<AiDataSet>, data?: BuildContextPackInpu
 
 const snapshot = (dataSets: ReadonlyArray<AiDataSet>, data?: BuildContextPackInput) =>
   call(getFinancialSnapshotResult, dataSets, "get_financial_snapshot", {}, data);
+
+// The answer carries the time it was made: a real clock can spell a hidden figure (05:30:35.153Z).
+beforeEach(() => vi.useFakeTimers({ now: new Date("2026-11-15T12:00:00.000Z"), toFake: ["Date"] }));
+afterEach(() => vi.useRealTimers());
 
 describe("budgetLinkDataSets", () => {
   it("names the set each kind of link reads, and nothing for a typed line", () => {
