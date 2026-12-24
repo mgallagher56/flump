@@ -638,7 +638,7 @@ Signed out, the menu on every page is Home, Calculators and Money guides.
 Component: `BusinessView`. Status: Closed (`business` rollout flag, off). On the phone at `flump://business`, with a connection.
 Once the area is open to a person they can switch Business on in Settings (What you use); it is then in the Income menu on web and phone, and never marked "Coming soon".
 
-A person names one company and lists what it pays for: monthly, yearly, once or pay as you go, and active, planned or ended.
+A person names one company, whose name is then the page title on web and phone, and lists what it pays for: monthly, yearly, once or pay as you go, and active, planned or ended.
 The page leads with the active monthly and yearly costs in a year and a month (`businessCostTotals` in the finance engine), then each cost with its next date, worked out from any one date it is due.
 A cost can be priced in another currency at a typed rate or at what the bank charged, and can be partly for the business, when only that share counts.
 A person also lists each payment, on its own or for one of the costs, with who made it and its receipt (`/app/business/receipts/:id` serves the file).
