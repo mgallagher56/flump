@@ -111,7 +111,7 @@ export function selectMonthsOfCover(
   const keptIncome =
     Math.round(
       budget
-        .filter((row) => row.isIncome && !row.notSet && kept.has(row.id))
+        .filter((row) => row.isIncome && !row.oneOff && !row.notSet && kept.has(row.id))
         .reduce((sum, row) => sum + Math.max(0, budgetRowMonthly(row)), 0) * 100,
     ) / 100;
   const monthlyFromSavings = Math.max(0, Math.round((monthlyEssentials - keptIncome) * 100) / 100);

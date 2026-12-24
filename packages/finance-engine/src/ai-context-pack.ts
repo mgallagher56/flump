@@ -10,7 +10,7 @@ import {
 } from "./anonymise.js";
 import type { BreathingRoomChoices } from "./breathing-room-choices.js";
 import { formatBreathingRoomFigure } from "./breathing-room-wording.js";
-import type { BudgetLineDates } from "./budget-dates.js";
+import type { BudgetBillFields, BudgetLineDates } from "./budget-dates.js";
 import { selectSavedNetWorthSeries } from "./check-in.js";
 import { withClosedAccounts } from "./closed-accounts.js";
 import {
@@ -145,6 +145,10 @@ export interface BudgetEntryItem {
   endMonth?: BudgetLineDates["endMonth"];
   /** Amounts from later months on. Saved rows only: a row of one month is at its amount then. */
   amountChanges?: BudgetLineDates["amountChanges"];
+  /** The months a yearly line is paid in. Only where the line has some. */
+  dueMonths?: BudgetBillFields["dueMonths"];
+  /** True on a line that happens once: set aside from `startMonth`, due in `endMonth`. */
+  oneOff?: BudgetBillFields["oneOff"];
   /**
    * True on a linked line whose saved fact is not set (salary cleared, no rent saved). Its amount
    * is not a figure: it shows "Not set" with an action, and totals that would count it are unknown.

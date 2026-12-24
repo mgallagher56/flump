@@ -814,10 +814,10 @@ describe("Budget", () => {
       const u = user();
       await u.press(screen.getByRole("button", { name: "Edit budget" }));
       await u.press(screen.getByRole("button", { name: "Add to bills" }));
-      const adding = choices().filter((c) => !/Monthly|Weekly|Yearly/.test(c));
+      const adding = choices().filter((c) => !/Monthly|Weekly|Yearly|Once/.test(c));
       await u.press(screen.getByRole("button", { name: "Cancel" }));
       await u.press(screen.getByRole("button", { name: /^Rent, £950 a month/ }));
-      const editing = choices().filter((c) => !/Monthly|Weekly|Yearly/.test(c));
+      const editing = choices().filter((c) => !/Monthly|Weekly|Yearly|Once/.test(c));
       // The page's own order (the engine's budgetPageCategories): the standard ones, then income.
       expect(adding).toEqual(["Housing", "Bills", "Expenses", "Savings", "Income"]);
       expect(editing).toEqual(adding);
@@ -1119,6 +1119,64 @@ describe("Budget", () => {
       expect(keys[2]).not.toBe(keys[0]);
     });
 
+    describe("yearly and one-off bills", () => {
+      const open = { "GET /features": () => ({ features: ["budget", "yearlyBills"] }) };
+
+      it("lists a yearly bill with no month, opens it, and sends only the months picked", async () => {
+        const h = dated({ Energy: { frequency: "annual", amount: 960 } });
+        const energy = h.budgetEntries.find((r) => r.name === "Energy");
+        const patch = jest.fn((body: unknown) => answered(energy, body));
+        await budget(
+          fakeApi(routes(h, { ...open, [`PATCH /budget-entries/${energy?.id}`]: patch })),
+        );
+        await user().press(await screen.findByRole("button", { name: "Add months, Energy" }));
+        expect(await screen.findByTestId("budget-entry-sheet")).toBeOnTheScreen();
+        await user().press(screen.getByRole("checkbox", { name: "Paid in March" }));
+        await press("Save");
+        await settle();
+        const body = patch.mock.calls[0]?.[0];
+        expect(body).toMatchObject({ dueMonths: [3] });
+        expect(body).not.toHaveProperty("oneOff");
+        expect(body).not.toHaveProperty("amount");
+        expect(await screen.findByLabelText("Energy, £960, March 2027")).toBeOnTheScreen();
+      });
+
+      it("turns a one-off back into a monthly entry", async () => {
+        const h = dated({
+          Energy: {
+            frequency: "annual",
+            amount: 600,
+            oneOff: true,
+            startMonth: "2026-11",
+            endMonth: "2027-04",
+          },
+        });
+        const energy = h.budgetEntries.find((r) => r.name === "Energy");
+        const patch = jest.fn((body: unknown) => answered(energy, body));
+        await budget(
+          fakeApi(routes(h, { ...open, [`PATCH /budget-entries/${energy?.id}`]: patch })),
+        );
+        await screen.findByTestId("budget-hero");
+        await openEntry(/^Energy, £600 once, Set aside from November 2026. Due April 2027./);
+        await user().press(screen.getByRole("radio", { name: "Monthly" }));
+        await press("Save");
+        await settle();
+        expect(patch.mock.calls[0]?.[0]).toMatchObject({
+          frequency: "monthly",
+          oneOff: false,
+          startMonth: null,
+          endMonth: null,
+        });
+      });
+
+      it("with the area closed and nothing saved, shows no card", async () => {
+        const h = dated({ Energy: { frequency: "annual", amount: 960 } });
+        await budget(fakeApi(routes(h, { "GET /features": () => ({ features: ["budget"] }) })));
+        await screen.findByTestId("budget-hero");
+        expect(screen.queryByTestId("budget-bills")).toBeNull();
+      });
+    });
+
     describe("entries with dates", () => {
       it("counts this month's entries, lists the others apart, and edits them all", async () => {
         const h = dated({
@@ -1357,6 +1415,80 @@ describe("Budget", () => {
         await press("Save");
         await settle();
         expect(patch.mock.calls[0]?.[0]).toMatchObject({ endMonth: null });
+      });
+
+      it("keeps the saved take-home beside a one-off that becomes regular income", async () => {
+        const spending = RENTER_BUDGET.filter((row) => !row.isIncome);
+        const bonus = { name: "Bonus", category: "income", amount: 600, isIncome: true };
+        const h = renterHousehold([...spending, bonus]);
+        const once = {
+          frequency: "annual" as const,
+          oneOff: true,
+          startMonth: "2030-01",
+          endMonth: "2030-01",
+        };
+        const budgetEntries = h.budgetEntries.map((row) =>
+          row.name === "Bonus" ? { ...row, ...once } : row,
+        );
+        const saved = budgetEntries.find((row) => row.name === "Bonus");
+        const post = jest.fn((body: unknown) => answered(h.budgetEntries[0], body));
+        const patch = jest.fn((body: unknown) => answered(saved, body));
+        await budget(
+          fakeApi(
+            routes(
+              { ...h, budgetEntries },
+              { "POST /budget-entries": post, [`PATCH /budget-entries/${saved?.id}`]: patch },
+            ),
+          ),
+        );
+        await screen.findByTestId("budget-hero");
+        await openEntry(/^Bonus, /);
+        await user().press(screen.getByRole("radio", { name: "Monthly" }));
+        await press("Save");
+        await settle();
+        expect(post.mock.calls.map(([body]) => bodyField(body, "linkKind"))).toEqual(["take_home"]);
+        expect(patch.mock.calls[0]?.[0]).toMatchObject({
+          frequency: "monthly",
+          oneOff: false,
+          startMonth: null,
+          endMonth: null,
+        });
+      });
+
+      it("sends the start chosen for a one-off that becomes regular, even the month it had", async () => {
+        const h = renterHousehold([
+          ...RENTER_BUDGET,
+          { name: "Boiler", category: "expenses", amount: 600 },
+        ]);
+        const once = {
+          frequency: "annual" as const,
+          oneOff: true,
+          startMonth: "2027-01",
+          endMonth: "2027-08",
+        };
+        const budgetEntries = h.budgetEntries.map((row) =>
+          row.name === "Boiler" ? { ...row, ...once } : row,
+        );
+        const saved = budgetEntries.find((row) => row.name === "Boiler");
+        const patch = jest.fn((body: unknown) => answered(saved, body));
+        await budget(
+          fakeApi(
+            routes({ ...h, budgetEntries }, { [`PATCH /budget-entries/${saved?.id}`]: patch }),
+          ),
+        );
+        await screen.findByTestId("budget-hero");
+        await openEntry(/^Boiler, /);
+        await user().press(screen.getByRole("radio", { name: "Monthly" }));
+        await press("Add dates");
+        await pick("start-month", "January");
+        await press("Use these dates");
+        await press("Save");
+        await settle();
+        expect(patch.mock.calls[0]?.[0]).toMatchObject({
+          oneOff: false,
+          startMonth: "2027-01",
+          endMonth: null,
+        });
       });
 
       it("adding income keeps the saved take-home beside it; income that starts later does not", async () => {

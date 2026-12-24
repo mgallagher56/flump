@@ -24,6 +24,12 @@ const accountsCheck = (value: number | null, text: string) => {
   return problem ? amountProblemMessage(problem, false) : null;
 };
 
+const pick = async (list: string, option: string) => {
+  const user = userEvent.setup();
+  await user.press(screen.getByTestId(`budget-entry-form-${list}`));
+  await user.press(screen.getByRole("radio", { name: option }));
+};
+
 describe("BudgetEntryForm", () => {
   it("offline: what was typed stays editable, Save and Delete are off, and one line says why", async () => {
     const onSave = jest.fn();
@@ -346,6 +352,131 @@ describe("BudgetEntryForm", () => {
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ amount: 650, dates: props.initial.dates }),
     );
+  });
+
+  describe("yearly and one-off entries", () => {
+    it("offers Once only while the area is open, or on an entry that already is one", async () => {
+      const { unmount } = await draw(budgetEntryFormStates.add);
+      expect(screen.queryByRole("radio", { name: "Once" })).toBeNull();
+      await unmount();
+      await draw({ ...budgetEntryFormStates.oneOff, canSetBills: false });
+      expect(screen.getByRole("radio", { name: "Once" }).props.accessibilityState).toMatchObject({
+        checked: true,
+      });
+      expect(screen.queryByTestId("budget-entry-form-due")).toBeNull();
+      expect(screen.getByTestId("budget-entry-form-once-text")).toHaveTextContent(/Due/);
+    });
+
+    it("counts a joint cost at the person's share, and refuses a total of £0", async () => {
+      const onSave = jest.fn();
+      const ownership = { ownership: "joint", sharePercent: 50 } as const;
+      const { initial } = budgetEntryFormStates.oneOff;
+      await draw({
+        ...budgetEntryFormStates.oneOff,
+        initial: {
+          ...initial,
+          amount: 1200,
+          dates: { startMonth: "2027-01", endMonth: "2027-08", amountChanges: [] },
+          ownership,
+        },
+        checkAmount: () => null,
+        onSave,
+      });
+      // 1,200 / 8 / 2 = 75.
+      expect(screen.getByTestId("budget-entry-form-once-preview")).toHaveTextContent(
+        /^£75 a month/,
+      );
+      const user = userEvent.setup();
+      await user.clear(screen.getByLabelText("Total"));
+      await user.type(screen.getByLabelText("Total"), "0");
+      await user.press(screen.getByRole("button", { name: "Save" }));
+      expect(onSave).not.toHaveBeenCalled();
+      expect(screen.getByText("Enter an amount more than £0.")).toBeOnTheScreen();
+    });
+
+    it("adds a cost set aside from this month, not essential until the person says so", async () => {
+      const onSave = jest.fn();
+      await draw({ ...budgetEntryFormStates.add, canSetBills: true, month: "2027-01", onSave });
+      const user = userEvent.setup();
+      await user.press(screen.getByRole("radio", { name: "Once" }));
+      await user.type(screen.getByLabelText(/^Name/), "Boiler");
+      await user.type(screen.getByLabelText("Total"), "2400");
+      await user.press(screen.getByRole("button", { name: "Save" }));
+      expect(screen.getByText("Choose a month.")).toBeOnTheScreen();
+      expect(onSave).not.toHaveBeenCalled();
+      await pick("due-month", "August");
+      // January to August is 8 months: 2,400 / 8 = 300.
+      expect(screen.getByTestId("budget-entry-form-once-preview")).toHaveTextContent(
+        "£300 a month counts from January 2027 to August 2027.",
+      );
+      await user.press(screen.getByRole("button", { name: "Save" }));
+      expect(onSave).toHaveBeenCalledWith({
+        name: "Boiler",
+        amount: 2400,
+        frequency: "annual",
+        oneOff: true,
+        category: "bills",
+        isEssential: false,
+        dates: { startMonth: "2027-01", endMonth: "2027-08", amountChanges: [] },
+      });
+    });
+
+    it("asks money in only for the month it arrives", async () => {
+      const onSave = jest.fn();
+      await draw({ ...budgetEntryFormStates.income, canSetBills: true, onSave });
+      const user = userEvent.setup();
+      await user.press(screen.getByRole("radio", { name: "Once" }));
+      expect(screen.getByText("The amount you get after any tax.")).toBeOnTheScreen();
+      expect(screen.queryByTestId("budget-entry-form-from")).toBeNull();
+      await user.type(screen.getByLabelText(/^Name/), "Bonus");
+      await user.type(screen.getByLabelText("Total"), "1500");
+      await pick("due-month", "March");
+      await user.press(screen.getByRole("button", { name: "Save" }));
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          dates: { startMonth: "2027-03", endMonth: "2027-03", amountChanges: [] },
+        }),
+      );
+    });
+
+    it("clears a one-off's months when it becomes monthly", async () => {
+      const onSave = jest.fn();
+      await draw({ ...budgetEntryFormStates.oneOff, onSave });
+      const user = userEvent.setup();
+      await user.press(screen.getByRole("radio", { name: "Monthly" }));
+      await user.press(screen.getByRole("button", { name: "Save" }));
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          frequency: "monthly",
+          oneOff: undefined,
+          dates: NO_BUDGET_DATES,
+        }),
+      );
+    });
+
+    it("saves the months a yearly entry is paid in, and none once it is monthly", async () => {
+      const onSave = jest.fn();
+      await draw({ ...budgetEntryFormStates.yearly, onSave });
+      const user = userEvent.setup();
+      await user.press(screen.getByRole("checkbox", { name: "Paid in September" }));
+      await user.press(screen.getByRole("button", { name: "Save" }));
+      expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ dueMonths: [3, 9] }));
+      await user.press(screen.getByRole("radio", { name: "Monthly" }));
+      expect(screen.queryByRole("checkbox", { name: "Paid in March" })).toBeNull();
+      await user.press(screen.getByRole("button", { name: "Save" }));
+      expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ dueMonths: undefined }));
+    });
+
+    it("with the area closed, only says and removes the months already saved", async () => {
+      const onSave = jest.fn();
+      await draw({ ...budgetEntryFormStates.yearly, canSetBills: false, onSave });
+      expect(screen.getByText("Paid in March.")).toBeOnTheScreen();
+      const user = userEvent.setup();
+      await user.press(screen.getByRole("button", { name: "Remove months" }));
+      expect(screen.queryByText("Paid in March.")).toBeNull();
+      await user.press(screen.getByRole("button", { name: "Save" }));
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ dueMonths: undefined }));
+    });
   });
 
   it("shows what went wrong with the last save", async () => {

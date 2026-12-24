@@ -7,7 +7,11 @@ import {
 } from "./budget-dates.js";
 import type { BudgetMonth } from "./budget-dates.js";
 import { isFigureKnown } from "./picture/figure.js";
-import { budgetRowMonthly, selectBudgetTotals } from "./picture/selectors/budget-totals.js";
+import {
+  budgetRowLanding,
+  budgetRowMonthly,
+  selectBudgetTotals,
+} from "./picture/selectors/budget-totals.js";
 
 /** How far ahead "What changes next" looks: this month's changes are already in the figures. */
 export const BUDGET_CHANGES_AHEAD_MONTHS = 12;
@@ -24,6 +28,8 @@ export interface BudgetLineChange {
   monthlyAfter: number;
   /** A linked line whose saved figure is not set: neither amount is a figure. */
   notSet: boolean;
+  /** Only on a line that happens once: its whole amount at the person's share, and its due month. */
+  oneOff?: { month: BudgetMonth; amount: number };
 }
 
 /** A month whose budget differs from the month before it. */
@@ -54,17 +60,22 @@ function changeInto(row: BudgetEntryItem, month: BudgetMonth): BudgetLineChange 
         : before !== after
           ? "changes"
           : null;
-  return kind === null
-    ? null
-    : {
-        id: row.id,
-        name: row.name,
-        isIncome: row.isIncome,
-        kind,
-        monthlyBefore: before ?? 0,
-        monthlyAfter: after ?? 0,
-        notSet: row.notSet === true,
-      };
+  if (kind === null) {
+    return null;
+  }
+  const change: BudgetLineChange = {
+    id: row.id,
+    name: row.name,
+    isIncome: row.isIncome,
+    kind,
+    monthlyBefore: before ?? 0,
+    monthlyAfter: after ?? 0,
+    notSet: row.notSet === true,
+  };
+  if (row.oneOff && row.endMonth) {
+    change.oneOff = { month: row.endMonth, amount: budgetRowLanding(row, row.endMonth) };
+  }
+  return change;
 }
 
 /**

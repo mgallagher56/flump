@@ -1,4 +1,4 @@
-import { ACCOUNT_OWNERSHIPS, BUDGET_DATES_PROBLEM } from "@flump/api-contract";
+import { ACCOUNT_OWNERSHIPS, BUDGET_BILL_PROBLEM, BUDGET_DATES_PROBLEM } from "@flump/api-contract";
 import type {
   AccountOwnership,
   CreateBudgetEntryRequest,
@@ -8,6 +8,7 @@ import {
   accountFitsBudgetLink,
   BUDGET_ACCOUNT_LINK_CATEGORY,
   BUDGET_HOUSING_CATEGORY,
+  budgetBillProblem,
   budgetDatesProblem,
   defaultIsEssential,
   isBudgetAccountLink,
@@ -21,6 +22,10 @@ import type { AddedRow } from "../../changes/batch-writes";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
+import {
+  DUE_MONTHS_YEARLY_CHECK,
+  ONE_OFF_CHECK,
+} from "../../migrations/AddBudgetEntryBills1798615000000";
 import {
   BUDGET_MONTHS_CHECK,
   LINKED_NO_CHANGES_CHECK,
@@ -193,6 +198,23 @@ type StoredDates = Pick<BudgetEntry, "startMonth" | "endMonth" | "amountChanges"
 
 const NO_DATES: StoredDates = { startMonth: null, endMonth: null, amountChanges: [] };
 
+type StoredBill = Pick<BudgetEntry, "dueMonths" | "oneOff">;
+
+const NO_BILL: StoredBill = { dueMonths: [], oneOff: false };
+
+type BillLine = StoredBill & Pick<BudgetEntry, "frequency" | "linkKind">;
+type BillUpdate = Pick<UpdateBudgetEntryRequest, "frequency" | "linkKind" | "oneOff">;
+
+const canBeBill = (line: BillLine | null, body: BillUpdate): boolean =>
+  (body.frequency ?? line?.frequency) === "annual" &&
+  !(body.linkKind !== undefined ? body.linkKind : line?.linkKind);
+
+export const staysOneOff = (saved: BillLine | null, body: BillUpdate): boolean =>
+  body.oneOff ?? (canBeBill(saved, body) && saved?.oneOff === true);
+
+const datesKept = (saved: (StoredDates & BillLine) | null, body: BillUpdate): StoredDates =>
+  saved === null || (saved.oneOff && !staysOneOff(saved, body)) ? NO_DATES : saved;
+
 /** The 400 for a change of amount sent on a linked line (one home per value). */
 export const LINKED_LINE_CHANGES_MESSAGE =
   "A line linked to a saved figure takes its amount from there, so it cannot have its own changes of amount";
@@ -204,10 +226,10 @@ export const LINKED_LINE_CHANGES_MESSAGE =
  * clears them, and sending some is refused. Changes are stored earliest first.
  */
 function budgetDatesFor(
-  saved: (StoredDates & Pick<BudgetEntry, "linkKind">) | null,
-  body: Pick<UpdateBudgetEntryRequest, "linkKind" | "startMonth" | "endMonth" | "amountChanges">,
+  saved: (StoredDates & BillLine) | null,
+  body: BillUpdate & Pick<UpdateBudgetEntryRequest, "startMonth" | "endMonth" | "amountChanges">,
 ): StoredDates {
-  const line = saved ?? { ...NO_DATES, linkKind: null };
+  const line = { linkKind: null, ...saved, ...datesKept(saved, body) };
   const linked = Boolean(body.linkKind !== undefined ? body.linkKind : line.linkKind);
   if (linked && body.amountChanges !== undefined && body.amountChanges.length > 0) {
     throw new BadRequestException(LINKED_LINE_CHANGES_MESSAGE);
@@ -229,16 +251,61 @@ function budgetDatesFor(
   return dates;
 }
 
+function budgetBillFor(
+  saved: (BillLine & Pick<BudgetEntry, "isIncome">) | null,
+  body: BillUpdate & Pick<UpdateBudgetEntryRequest, "dueMonths" | "isIncome">,
+  dates: StoredDates,
+): StoredBill {
+  const line = saved ?? {
+    ...NO_BILL,
+    frequency: "monthly" as const,
+    linkKind: null,
+    isIncome: false,
+  };
+  const frequency = body.frequency ?? line.frequency;
+  const linkKind = body.linkKind !== undefined ? body.linkKind : line.linkKind;
+  const keeps = canBeBill(saved, body);
+  const oneOff = staysOneOff(saved, body);
+  const bill: StoredBill = {
+    oneOff,
+    dueMonths: [...(body.dueMonths ?? (keeps && !oneOff ? line.dueMonths : []))].sort(
+      (a, b) => a - b,
+    ),
+  };
+  const problem = budgetBillProblem({
+    ...bill,
+    ...dates,
+    frequency,
+    linkKind,
+    isIncome: body.isIncome ?? line.isIncome,
+  });
+  if (problem !== null) {
+    throw new BadRequestException(BUDGET_BILL_PROBLEM[problem]);
+  }
+  return bill;
+}
+
+export function setsNewBudgetBill(
+  saved: StoredBill | null,
+  body: Pick<UpdateBudgetEntryRequest, "dueMonths" | "oneOff">,
+): boolean {
+  const line = saved ?? NO_BILL;
+  return (
+    (body.oneOff === true && !line.oneOff) ||
+    (body.dueMonths ?? []).some((month) => !line.dueMonths.includes(month))
+  );
+}
+
 /**
  * Whether a write sets a date the saved line does not hold (`saved` null for an add). Leaving the
  * dates out, clearing them, sending back the saved ones, removing some of the changes or giving a
  * saved change another amount sets none.
  */
 export function setsNewBudgetDates(
-  saved: StoredDates | null,
-  body: Pick<UpdateBudgetEntryRequest, "startMonth" | "endMonth" | "amountChanges">,
+  saved: (StoredDates & BillLine) | null,
+  body: BillUpdate & Pick<UpdateBudgetEntryRequest, "startMonth" | "endMonth" | "amountChanges">,
 ): boolean {
-  const line = saved ?? NO_DATES;
+  const line = datesKept(saved, body);
   return (
     (body.startMonth ?? line.startMonth) !== line.startMonth ||
     (body.endMonth ?? line.endMonth) !== line.endMonth ||
@@ -259,6 +326,7 @@ function newBudgetEntryRow(userId: string, body: CreateBudgetEntryRequest) {
   }
   assertNameFits(name, null);
   const share = budgetShareFor(null, body);
+  const dates = budgetDatesFor(null, body);
   return {
     userId,
     category: body.category,
@@ -274,7 +342,8 @@ function newBudgetEntryRow(userId: string, body: CreateBudgetEntryRequest) {
     linkKind: body.linkKind ?? null,
     linkAccountId: body.linkAccountId ?? null,
     ...share,
-    ...budgetDatesFor(null, body),
+    ...dates,
+    ...budgetBillFor(null, body, dates),
   };
 }
 
@@ -381,6 +450,7 @@ export async function writeBudgetEntryUpdate(
   // Worked out before any field changes so a refused share or date never reaches the row.
   const share = budgetShareFor(entry, body);
   const dates = budgetDatesFor(entry, body);
+  const bill = budgetBillFor(entry, body, dates);
 
   if (body.category !== undefined) {
     entry.category = body.category;
@@ -436,7 +506,7 @@ export async function writeBudgetEntryUpdate(
     // A linked line stores no amount of its own: the stored 0 is never read.
     entry.amount = 0;
   }
-  Object.assign(entry, share, dates);
+  Object.assign(entry, share, dates, bill);
 
   try {
     return await repository.save(entry);
@@ -634,6 +704,12 @@ function throwLinkWriteError(err: unknown): never {
   }
   if (code === "23514" && constraint === LINKED_NO_CHANGES_CHECK) {
     throw new BadRequestException(LINKED_LINE_CHANGES_MESSAGE);
+  }
+  if (code === "23514" && constraint === DUE_MONTHS_YEARLY_CHECK) {
+    throw new BadRequestException(BUDGET_BILL_PROBLEM.dueMonthsYearly);
+  }
+  if (code === "23514" && constraint === ONE_OFF_CHECK) {
+    throw new BadRequestException(BUDGET_BILL_PROBLEM.oneOffPlain);
   }
   throw err;
 }

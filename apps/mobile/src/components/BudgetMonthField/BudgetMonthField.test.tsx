@@ -27,6 +27,17 @@ describe("BudgetMonthField", () => {
     expect(onChange).toHaveBeenCalledWith("2027-03");
   });
 
+  it.each([
+    [true, "2027-01"],
+    [false, "2026-01"],
+  ])("with ahead %s, January picked over December 2026 gives %s", async (ahead, picked) => {
+    const onChange = jest.fn();
+    const today = "2026-12";
+    await draw({ ...budgetMonthFieldStates.picked, value: today, today, ahead, onChange });
+    await pick("month-field-month", "January");
+    expect(onChange).toHaveBeenLastCalledWith(picked);
+  });
+
   it("changes the year alone, and clears both with No month", async () => {
     const onChange = jest.fn();
     await draw({ ...budgetMonthFieldStates.picked, onChange });

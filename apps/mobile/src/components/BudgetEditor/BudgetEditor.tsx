@@ -21,6 +21,7 @@ interface EditorRow {
   /** Pounds, or null for a linked line that is not set: never £0. */
   amount: number | null;
   frequency: string;
+  oneOff?: boolean;
   /** Where a linked line's figure comes from (web's source line), or that the entry is joint. */
   note?: string;
   /** A saved figure or an account's amount this entry could read, offered under it. */
@@ -120,7 +121,7 @@ export function BudgetEditor({
                   const figure =
                     row.amount === null
                       ? formatPounds(null)
-                      : `${formatPounds(row.amount, fractionDigits)} ${perFrequency(row.frequency)}`;
+                      : `${formatPounds(row.amount, fractionDigits)} ${perFrequency(row.frequency, row.oneOff)}`;
                   // A note's "·" is sight only; a screen reader hears commas.
                   const words = [row.name, figure, row.note?.replaceAll(" · ", ", ")]
                     .filter(Boolean)
@@ -139,7 +140,7 @@ export function BudgetEditor({
                       />
                       {row.amount === null ? null : (
                         <Text textStyle="body.sm" color="secondary">
-                          {perFrequency(row.frequency)}
+                          {perFrequency(row.frequency, row.oneOff)}
                         </Text>
                       )}
                     </View>

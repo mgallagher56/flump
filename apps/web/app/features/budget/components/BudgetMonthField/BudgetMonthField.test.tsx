@@ -38,6 +38,15 @@ describe("BudgetMonthField", () => {
     expect(onChange).toHaveBeenLastCalledWith("2027-11");
   });
 
+  it.each([
+    [true, "2027-01"],
+    [false, "2026-01"],
+  ])("with ahead %s, January picked over December 2026 gives %s", (ahead, picked) => {
+    const onChange = setup({ value: "2026-12", ahead });
+    fireEvent.change(screen.getByLabelText("Starts, month"), { target: { value: "01" } });
+    expect(onChange).toHaveBeenLastCalledWith(picked);
+  });
+
   it("offers a saved year however far away, and keeps the other half of a date", () => {
     const onChange = setup({ value: "2010-05" });
     expect(screen.getByLabelText("Starts, year")).toHaveProperty("value", "2010");

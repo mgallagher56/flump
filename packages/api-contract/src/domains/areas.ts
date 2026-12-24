@@ -150,6 +150,7 @@ export const AREA_PLACE: Readonly<Record<FeatureKey, AreaPlace>> = {
   helpSignposts: always,
   breathingRoomTarget: always,
   taxPot: within("tax"),
+  yearlyBills: always,
   yourYear: always,
   homeWidget: ownSetting,
   mailingList: ownSetting,

@@ -5,7 +5,7 @@ import {
   CreateBudgetEntryChangeRequest,
   CreateBudgetEntryRequest,
   UpdateBudgetEntryRequest,
-} from "./domains/budget.js";
+} from "./domains/budget-requests.js";
 
 const line = { category: "childcare", name: "Nursery", amount: 600 };
 const message = (dates: object): string | undefined =>

@@ -35,6 +35,7 @@ const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
   "retirementSpendingByAge",
   "splitCosts",
   "taxPot",
+  "yearlyBills",
   "yourYear",
 ]);
 

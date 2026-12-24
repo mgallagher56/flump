@@ -51,6 +51,8 @@ const AppBudgetEntry = BudgetEntryDto.pick({
   startMonth: true,
   endMonth: true,
   amountChanges: true,
+  dueMonths: true,
+  oneOff: true,
   // The row's version, sent back as `If-Match` on an edit (S10).
   updatedAt: true,
 })

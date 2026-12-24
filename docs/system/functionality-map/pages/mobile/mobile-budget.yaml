@@ -8,7 +8,7 @@ purpose: |-
   The line under the title, the rates banner, what is left over, money in, going out (spending only) and saved when the budget has savings (each with its working, no captions; take-home pay that is not set opens Income, a housing payment that is not set opens its form or, for a mortgage holder, Mortgage), where the money goes (web's ring and list, each category with its share of going out), Breathing room (its info button explains it and links to the savings accounts; its pencil opens "Edit breathing room": which entries are essential, which accounts it draws on and which income is kept, each change saved at once), the what-if zone with essential spending a month or, with income kept, what is drawn from savings (nothing in it is saved or sent) and the debt help line. ?show=breathing-room, from Savings, opens that section and scrolls to it.
   A saved figure the budget lacks (take-home pay, the housing payment) is offered as a new linked line or in place of an entry the person picks; an entry that matches an account's monthly saving or payment is offered a link to that account, or kept as typed for the visit.
   Under Breathing room, "Your target" is web's: the months of essentials the person types (none suggested), what that comes to, what they have to draw on now and the difference, changed or removed there, kept on the phone offline and sent later (only while the breathingRoomTarget rollout flag, Off by default, is on).
-  Edit budget opens the editor in place, where every entry opens its own form in a sheet: the person's own entries, joint ones with their share (a new entry asks whose it is only in partner mode), and linked lines, which say where the figure comes from, link to the page that keeps it, take a new rent or take-home pay in place, and can become the person's own entry with "Type my own figure"; a category of the person's own can be added, and removed while it is empty; Edit your rent, or what is paid towards a household, sits under Housing; an entry can be given a first month, a last month and later amounts in its sheet (setting new dates only while the budgetDates rollout flag, Off by default, is on; saved dates always count, show and can be removed), so the page counts this month's entries at this month's amounts and lists what changes over the next 12 months, the entries yet to start and those that have ended; adding income or housing keeps the line read from a saved figure beside it; a mortgage holder's housing row opens the app's Mortgage page; Add common budget items (and ?setup=common from setup's Finish) opens the setup wizard, which adds the common entries the budget lacks with empty amounts and then opens the editor.
+  Edit budget opens the editor in place, where every entry opens its own form in a sheet: the person's own entries, joint ones with their share (a new entry asks whose it is only in partner mode), and linked lines, which say where the figure comes from, link to the page that keeps it, take a new rent or take-home pay in place, and can become the person's own entry with "Type my own figure"; a category of the person's own can be added, and removed while it is empty; Edit your rent, or what is paid towards a household, sits under Housing; an entry can be given a first month, a last month and later amounts in its sheet (setting new dates only while the budgetDates rollout flag, Off by default, is on; saved dates always count, show and can be removed), so the page counts this month's entries at this month's amounts and lists what changes over the next 12 months, the entries yet to start and those that have ended; a yearly entry can say the months it is paid in, and an entry can happen once, set aside from one month to the month it is due (setting these only while the yearlyBills rollout flag, Off by default, is on; saved ones always count, show and can be removed), with the next 12 months' yearly and one-off bills listed with what to set aside each month and what needs to be put by already; adding income or housing keeps the line read from a saved figure beside it; a mortgage holder's housing row opens the app's Mortgage page; Add common budget items (and ?setup=common from setup's Finish) opens the setup wizard, which adds the common entries the budget lacks with empty amounts and then opens the editor.
   The wizard and the editor's foot both hold Costs for children, a closed group that adds childcare, uniform and the like one at a time under Children.
   The childcare calculator's "Add to budget" opens the same sheet filled in with its cost a month, as web's.
   The note "Help with living costs" (GOV.UK's benefits calculators, its Council Tax Reduction page and the money guide) sits above the debt help line while the helpSignposts rollout flag, Off by default, is on; it is the same for everyone in the UK and reads no figure.
@@ -73,8 +73,18 @@ sections:
     facts_read:
       - budget-entries
       - budget-entry-dates
+      - budget-entry-bills
     figures_shown:
       - left-over
+
+  - id: yearly-bills
+    component: apps/mobile/src/components/YearlyBills/YearlyBills.tsx
+    facts_read:
+      - budget-entries
+      - budget-entry-dates
+      - budget-entry-bills
+    figures_shown:
+      - budget-bills
 
   - id: setup-wizard
     component: apps/mobile/src/components/BudgetSetupWizard/BudgetSetupWizard.tsx
@@ -87,6 +97,7 @@ sections:
     facts_read:
       - budget-entries
       - custom-budget-categories
+      - budget-entry-bills
 
   - id: child-costs
     component: apps/mobile/src/components/ChildCosts/ChildCosts.tsx
@@ -97,6 +108,7 @@ sections:
     component: apps/mobile/src/components/BudgetEntryForm/BudgetEntryForm.tsx
     facts_read:
       - budget-entries
+      - budget-entry-bills
       - custom-budget-categories
 
   - id: entry-ownership

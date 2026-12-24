@@ -1,6 +1,6 @@
 /**
  * budget-add-entry: on Budget, add a plain expense ("Gym", £40 a month) in edit mode, see the
- * Expenses total and "Left over each month" move by £40, then confirm it survives a reload and the
+ * Expenses total and "Left over" move by £40, then confirm it survives a reload and the
  * /api/budget-entries read-back.
  *
  * Expects the homeowner persona. Its seeded budget (apps/e2e/support/personas.ts, HOMEOWNER):
@@ -24,7 +24,7 @@ const figure = (text: string) =>
   Number(/£([\d,]+)/.exec(text)?.[1]?.replaceAll(",", "") ?? Number.NaN);
 
 await journey("budget-add-entry", async ({ page, step, api, save }) => {
-  const leftOver = page.getByRole("group", { name: "Left over each month" });
+  const leftOver = page.getByRole("group", { name: "Left over", exact: true });
   const expenses = page.getByRole("button", { name: /^Expenses/ });
 
   await step("open Budget and read the seeded figures", async () => {

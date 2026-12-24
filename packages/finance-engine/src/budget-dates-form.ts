@@ -108,8 +108,10 @@ export function pickBudgetMonth(
   month: string,
   value: BudgetMonth | null,
   today: BudgetMonth,
+  ahead = false,
 ): BudgetMonth {
-  const thisYear = Number(today.slice(0, 4));
-  const year = value?.slice(0, 4) ?? String(month < today.slice(5) ? thisYear + 1 : thisYear);
-  return `${year}-${month}`;
+  const year = (value ?? today).slice(0, 4);
+  const picked = `${year}-${month}`;
+  const turnsPast = picked < today && (value === null || (ahead && value >= today));
+  return turnsPast ? `${Number(year) + 1}-${month}` : picked;
 }

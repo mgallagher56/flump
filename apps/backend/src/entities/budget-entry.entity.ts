@@ -48,6 +48,22 @@ import {
   "CHK_budget_entries_linked_no_amount_changes",
   `"link_kind" IS NULL OR "amount_changes" = '[]'::jsonb`,
 )
+@Check(
+  "CHK_budget_entries_due_months",
+  `CASE WHEN jsonb_typeof("due_months") = 'array'
+        THEN jsonb_array_length("due_months") <= 12
+         AND "due_months" <@ '[1,2,3,4,5,6,7,8,9,10,11,12]'::jsonb
+        ELSE false END`,
+)
+@Check(
+  "CHK_budget_entries_due_months_yearly",
+  `"due_months" = '[]'::jsonb OR ("frequency" = 'annual' AND "link_kind" IS NULL AND NOT "one_off")`,
+)
+@Check(
+  "CHK_budget_entries_one_off",
+  `NOT "one_off" OR ("frequency" = 'annual' AND "link_kind" IS NULL AND "start_month" IS NOT NULL
+   AND "end_month" IS NOT NULL AND "amount_changes" = '[]'::jsonb)`,
+)
 // One line per user per profile fact, partial over those two kinds only.
 @Index("UQ_budget_entries_user_link_kind", ["userId", "linkKind"], {
   unique: true,
@@ -140,6 +156,12 @@ export class BudgetEntry {
    */
   @Column({ name: "amount_changes", type: "jsonb", default: () => "'[]'" })
   amountChanges: Array<{ month: string; amount: number }>;
+
+  @Column({ name: "due_months", type: "jsonb", default: () => "'[]'" })
+  dueMonths: Array<number>;
+
+  @Column({ name: "one_off", type: "boolean", default: false })
+  oneOff: boolean;
 
   @Column({ name: "is_default", default: false })
   isDefault: boolean;

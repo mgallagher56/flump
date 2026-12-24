@@ -1,4 +1,5 @@
 import { BUDGET_FREQUENCIES } from "@flump/api-contract";
+import { perFrequency } from "@flump/copy/budget";
 import { budgetAmountInMonth, budgetAmountUpdate } from "@flump/finance-engine";
 import type { BudgetMonth } from "@flump/finance-engine";
 import { Trash2 } from "@flump/icons/web";
@@ -87,22 +88,26 @@ export const WizardEntryRow: FC<WizardEntryRowProps> = ({
               }}
             />
           </div>
-          <Select
-            aria-label={`Frequency for ${entry.name}`}
-            className={frequencySelect()}
-            size="sm"
-            value={entry.frequency}
-            onChange={(e) => {
-              const frequency = oneOf(BUDGET_FREQUENCIES, e.target.value);
-              if (frequency) {
-                onUpdate(entry.id, { frequency });
-              }
-            }}
-          >
-            <option value="monthly">a month</option>
-            <option value="annual">a year</option>
-            <option value="weekly">a week</option>
-          </Select>
+          {entry.oneOff ? (
+            <span className={linkedFigure()}>{perFrequency(entry.frequency, true)}</span>
+          ) : (
+            <Select
+              aria-label={`Frequency for ${entry.name}`}
+              className={frequencySelect()}
+              size="sm"
+              value={entry.frequency}
+              onChange={(e) => {
+                const frequency = oneOf(BUDGET_FREQUENCIES, e.target.value);
+                if (frequency) {
+                  onUpdate(entry.id, { frequency });
+                }
+              }}
+            >
+              <option value="monthly">a month</option>
+              <option value="annual">a year</option>
+              <option value="weekly">a week</option>
+            </Select>
+          )}
         </div>
       )}
       <Button

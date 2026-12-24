@@ -146,8 +146,11 @@ const targetLineIds = (value: JsonValue | undefined): Array<string> => {
  * own), not savings, and not a line linked to take-home pay, housing or a savings account. Dates are
  * not read: the plan itself leaves out a line that has ended and stops one that ends by retirement.
  */
-const isPlanSpendingLine = (entry: Pick<BudgetEntry, "isIncome" | "category" | "linkKind">) =>
+const isPlanSpendingLine = (
+  entry: Pick<BudgetEntry, "isIncome" | "category" | "linkKind" | "oneOff">,
+) =>
   !entry.isIncome &&
+  !entry.oneOff &&
   !isHousingBudgetLine({ category: entry.category }) &&
   // SAVINGS_CATEGORY in the engine's budget totals.
   entry.category.trim().toLowerCase() !== "savings" &&
@@ -186,7 +189,7 @@ async function foreignReference(
   if (lineIds.length > 0) {
     const entries = await em.getRepository(BudgetEntry).find({
       where: { userId, id: In(lineIds.map((l) => l.budgetEntryId)) },
-      select: { id: true, isIncome: true, category: true, linkKind: true },
+      select: { id: true, isIncome: true, category: true, linkKind: true, oneOff: true },
     });
     if (entries.length !== lineIds.length || !entries.every(isPlanSpendingLine)) {
       return { field: "target" };

@@ -368,7 +368,7 @@ export function retirementBudgetLines(
     housing: null,
     accounts: new PortfolioSnapshot([...accounts]),
   })
-    .everyMonth.filter((row) => budgetLineTiming(row, month) !== "ended")
+    .everyMonth.filter((row) => !row.oneOff && budgetLineTiming(row, month) !== "ended")
     .map((row) => budgetLineAt(row, month));
   const lines: Array<RetirementBudgetLine> = [];
   for (const row of resolved) {

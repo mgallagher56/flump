@@ -12,7 +12,7 @@ import {
 import {
   CreateBudgetEntryChangeRequest,
   UpdateBudgetEntryChangeRequest,
-} from "./domains/budget.js";
+} from "./domains/budget-requests.js";
 import {
   AgentUpdateProfileFinanceRequest,
   isValidPayHoursStretch,

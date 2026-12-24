@@ -1,4 +1,5 @@
 import { ACCOUNT_LINK, addToLabel, deleteTitle, EDITOR, perFrequency } from "@flump/copy/budget";
+import { ONCE_OPTION } from "@flump/copy/budgetBills";
 import {
   accountLineSource,
   ADD_CATEGORY,
@@ -18,17 +19,15 @@ import {
   NO_BUDGET_DATES,
   budgetAmountInMonth,
   budgetAmountUpdate,
+  budgetFrequencyChoice,
   defaultIsEssential,
   INCOME_CATEGORY as INCOME,
   isBudgetAccountLink,
   isIncomeEntry,
+  oneOffDraftFor,
+  repeatingLineUpdate,
 } from "@flump/finance-engine";
-import type {
-  BudgetDatesValues,
-  BudgetAccountLinkOffer,
-  BudgetLinkOffer,
-  BudgetMonth,
-} from "@flump/finance-engine";
+import type { BudgetAccountLinkOffer, BudgetLinkOffer, BudgetMonth } from "@flump/finance-engine";
 import { getUkMonth } from "@flump/finance-engine/budget";
 import { MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
 import { Plus, Trash2 } from "@flump/icons/web";
@@ -57,8 +56,10 @@ import { ESSENTIAL_SPENDING_HINT } from "../../essentialSpending";
 import { isNotSetEntry, linkedAccountFor, notSetActionFor } from "../../linkedEntries";
 import type { LinkableAccount } from "../../linkedEntries";
 import { rankCategories } from "../BudgetCategoryList/BudgetCategoryList";
+import { BudgetOneOffDialog } from "../BudgetOneOffDialog/BudgetOneOffDialog";
 import { ChildCosts } from "../ChildCosts/ChildCosts";
 import { EntryDates } from "../EntryDates/EntryDates";
+import type { EntryWhen } from "../EntryDates/EntryDates";
 import { EntryOwnershipField } from "../EntryOwnershipField/EntryOwnershipField";
 import {
   addActions,
@@ -145,6 +146,7 @@ export interface BudgetEditorProps {
   month?: BudgetMonth;
   /** Whether entries offer dates (the `budgetDates` area). Dates already saved always show. */
   canSetDates?: boolean;
+  canSetBills?: boolean;
 }
 
 /** Everyday expenses: where "Add an expense" starts, as on the app. */
@@ -154,6 +156,10 @@ const FREQUENCY_OPTIONS = [
   { value: "monthly", label: perFrequency("monthly") },
   { value: "annual", label: perFrequency("annual") },
   { value: "weekly", label: perFrequency("weekly") },
+] as const;
+const FREQUENCY_AND_ONCE_OPTIONS = [
+  ...FREQUENCY_OPTIONS,
+  { value: ONCE_OPTION.value, label: ONCE_OPTION.label.toLowerCase() },
 ] as const;
 
 /** A safe id fragment from a category name (custom names may hold spaces or symbols). */
@@ -219,6 +225,7 @@ interface EntryRowProps {
   partnerMode?: boolean;
   month: BudgetMonth;
   canSetDates: boolean;
+  canSetBills: boolean;
 }
 
 /** One saved entry, editable where it sits. Text fields save on blur, choices save on change. */
@@ -230,6 +237,7 @@ const EntryRow: FC<EntryRowProps> = ({
   partnerMode = false,
   month,
   canSetDates,
+  canSetBills,
 }) => {
   // The amount that counts this month: a change of amount already in force, else the entry's own.
   const saved = budgetAmountInMonth(
@@ -239,6 +247,7 @@ const EntryRow: FC<EntryRowProps> = ({
   const [name, setName] = useState(entry.name);
   const [amount, setAmount] = useState<number | null>(saved);
   const [pendingEssential, setPendingEssential] = useState(false);
+  const [choosingOnce, setChoosingOnce] = useState(false);
   const seenJoint = useSeenJoint(entry.ownership === "joint");
   // The latest typed amount, read on blur after CurrencyInput's own rounding has run.
   const amountRef = useRef<number | null>(saved);
@@ -308,13 +317,15 @@ const EntryRow: FC<EntryRowProps> = ({
             aria-label={`How often for ${entry.name}`}
             data-testid={`budget-editor-frequency-${entry.id}`}
             id={`budget-editor-frequency-${entry.id}`}
-            options={FREQUENCY_OPTIONS}
+            options={canSetBills || entry.oneOff ? FREQUENCY_AND_ONCE_OPTIONS : FREQUENCY_OPTIONS}
             size="sm"
-            value={entry.frequency}
+            value={budgetFrequencyChoice(entry)}
             onChange={(event) => {
-              const frequency = optionValue(FREQUENCY_OPTIONS, event.target.value);
-              if (frequency) {
-                void onSave(entry.id, { frequency });
+              const choice = optionValue(FREQUENCY_AND_ONCE_OPTIONS, event.target.value);
+              if (choice === "once") {
+                setChoosingOnce(true);
+              } else if (choice) {
+                void onSave(entry.id, repeatingLineUpdate(entry, choice));
               }
             }}
           />
@@ -383,12 +394,24 @@ const EntryRow: FC<EntryRowProps> = ({
         </div>
       ) : null}
       <EntryDates
+        canSetBills={canSetBills}
         canSetDates={canSetDates}
         entry={entry}
         idPrefix={`budget-editor-${entry.id}`}
         month={month}
-        onSave={(dates) => onSave(entry.id, dates)}
+        onSave={(when) => onSave(entry.id, when)}
       />
+      {choosingOnce ? (
+        <BudgetOneOffDialog
+          entryName={entry.name}
+          initial={oneOffDraftFor(entry, saved, month)}
+          isIncome={isIncomeEntry(entry)}
+          share={entry}
+          today={month}
+          onClose={() => setChoosingOnce(false)}
+          onSave={(values) => onSave(entry.id, values)}
+        />
+      ) : null}
     </li>
   );
 };
@@ -421,7 +444,7 @@ interface LinkedEntryRowProps {
   month: BudgetMonth;
   canSetDates: boolean;
   /** Saves the first and last month on the stored row (`entry.linkedRowId`). */
-  onSaveDates: (rowId: string, dates: BudgetDatesValues) => Promise<boolean>;
+  onSaveDates: (rowId: string, dates: EntryWhen) => Promise<boolean>;
 }
 
 const sourceWords = (words: LinkedLineSource, to: string) => (
@@ -651,6 +674,7 @@ interface AddEntryRowProps {
   onAdd: (entry: NewEntryFields) => Promise<boolean>;
   month: BudgetMonth;
   canSetDates: boolean;
+  canSetBills: boolean;
 }
 
 /** What the add row collects: the same fields a saved row shows (owner item 26). */
@@ -662,8 +686,40 @@ interface NewEntryFields {
   ownership: "sole" | "joint";
   sharePercent: number | null;
   /** Only what the person set: an entry with none sends no dates. */
-  dates?: BudgetDatesValues;
+  when?: Omit<EntryWhen, "amount" | "frequency">;
 }
+
+type NewEntryDraft = Omit<NewEntryFields, "amount"> & { amount: number | null };
+
+const emptyDraft = (category: string): NewEntryDraft => ({
+  name: "",
+  amount: null,
+  frequency: "monthly",
+  isEssential: defaultEssential(category),
+  ownership: "sole",
+  sharePercent: null,
+});
+
+const repeatingDraft = (
+  draft: NewEntryDraft,
+  frequency: BudgetEntry["frequency"],
+  category: string,
+): NewEntryDraft => {
+  if (draft.when?.oneOff) {
+    return {
+      ...draft,
+      frequency,
+      isEssential: defaultEssential(category),
+      when: undefined,
+    };
+  }
+  const { dueMonths, ...dates } = draft.when ?? {};
+  return {
+    ...draft,
+    frequency,
+    when: frequency === "annual" || !dueMonths ? draft.when : dates,
+  };
+};
 
 /**
  * The add row at the head of each section: a quiet "Add to …" button beside the heading that opens
@@ -680,6 +736,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
   openRequest = 0,
   month,
   canSetDates,
+  canSetBills,
 }) => {
   const [open, setOpen] = useState(openRequest > 0);
   // A new request (a number above 0 not seen before) opens the row, even one already mounted.
@@ -694,16 +751,22 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
   const openerRef = useRef<HTMLButtonElement>(null);
   // Set when the row closes from an Add or a Cancel, so focus goes back to the opener (UX A3).
   const returnFocus = useRef(false);
-  const [name, setName] = useState("");
-  const [amount, setAmount] = useState<number | null>(null);
-  const [frequency, setFrequency] = useState<BudgetEntry["frequency"]>("monthly");
-  const [isEssential, setIsEssential] = useState(() => defaultEssential(category));
-  const [ownership, setOwnership] = useState<"sole" | "joint">("sole");
-  const [sharePercent, setSharePercent] = useState<number | null>(null);
-  const [dates, setDates] = useState(NO_BUDGET_DATES);
+  const [draft, setDraft] = useState(() => emptyDraft(category));
+  const edit = (update: Partial<NewEntryDraft>) => setDraft((prev) => ({ ...prev, ...update }));
+  const { name, amount, isEssential, ownership, sharePercent, when } = draft;
+  const [choosingOnce, setChoosingOnce] = useState(false);
   const [adding, setAdding] = useState(false);
   const showEssential = category !== INCOME;
   const newLabel = name.trim() || `new entry in ${label}`;
+
+  const saveWhen = async ({
+    amount: total = amount,
+    frequency = draft.frequency,
+    ...next
+  }: EntryWhen) => {
+    edit({ amount: total, frequency, when: { ...when, ...next } });
+    return true;
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -711,15 +774,17 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
     if (!trimmed || adding) {
       return;
     }
+    if (when?.oneOff && !(amount !== null && amount > 0)) {
+      setChoosingOnce(true);
+      return;
+    }
     setAdding(true);
     const added = await onAdd({
+      ...draft,
       name: trimmed,
       amount: amount ?? 0,
-      frequency,
       isEssential: showEssential ? isEssential : true,
-      ownership,
       sharePercent: ownership === "joint" ? sharePercent : null,
-      dates: dates === NO_BUDGET_DATES ? undefined : dates,
     });
     setAdding(false);
     // Keep what was typed when the save failed, so it can be tried again.
@@ -730,13 +795,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
 
   const close = () => {
     returnFocus.current = true;
-    setName("");
-    setAmount(null);
-    setFrequency("monthly");
-    setIsEssential(defaultEssential(category));
-    setOwnership("sole");
-    setSharePercent(null);
-    setDates(NO_BUDGET_DATES);
+    setDraft(emptyDraft(category));
     setOpen(false);
   };
 
@@ -791,7 +850,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
         readOnly={adding}
         size="sm"
         value={name}
-        onChange={(event) => setName(event.target.value)}
+        onChange={(event) => edit({ name: event.target.value })}
       />
       <div className={rowControls()}>
         <div className={amountField()}>
@@ -802,7 +861,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
             readOnly={adding}
             size="sm"
             value={amount}
-            onValueChange={setAmount}
+            onValueChange={(next) => edit({ amount: next })}
           />
         </div>
         <div className={frequencyField()}>
@@ -811,13 +870,15 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
             data-testid={`budget-editor-new-frequency-${slug}`}
             disabled={adding}
             id={`budget-editor-new-frequency-${slug}`}
-            options={FREQUENCY_OPTIONS}
+            options={canSetBills ? FREQUENCY_AND_ONCE_OPTIONS : FREQUENCY_OPTIONS}
             size="sm"
-            value={frequency}
+            value={budgetFrequencyChoice({ ...when, frequency: draft.frequency })}
             onChange={(event) => {
-              const next = optionValue(FREQUENCY_OPTIONS, event.target.value);
-              if (next) {
-                setFrequency(next);
+              const next = optionValue(FREQUENCY_AND_ONCE_OPTIONS, event.target.value);
+              if (next === "once") {
+                setChoosingOnce(true);
+              } else if (next) {
+                setDraft((prev) => repeatingDraft(prev, next, category));
               }
             }}
           />
@@ -831,7 +892,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
               disabled={adding}
               id={`budget-editor-new-essential-${slug}`}
               label="Essential"
-              onChange={(event) => setIsEssential(event.target.checked)}
+              onChange={(event) => edit({ isEssential: event.target.checked })}
             />
           ) : null}
         </div>
@@ -846,21 +907,40 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
             ownership={ownership}
             sharePercent={sharePercent}
             onChange={(nextOwnership, nextShare) => {
-              setOwnership(nextOwnership);
-              setSharePercent(nextShare);
+              edit({ ownership: nextOwnership, sharePercent: nextShare });
             }}
           />
         </div>
       ) : null}
-      {canSetDates && !adding ? (
+      {(canSetDates || canSetBills) && !adding ? (
         <EntryDates
-          canSetDates
-          entry={{ name: name.trim(), frequency, ...dates }}
+          canSetBills={canSetBills}
+          canSetDates={canSetDates}
+          entry={{
+            ...when,
+            name: name.trim(),
+            amount,
+            frequency: draft.frequency,
+            isIncome: category === INCOME,
+            ownership,
+            sharePercent,
+          }}
           idPrefix={`budget-editor-new-${slug}`}
           month={month}
-          onSave={async (next) => {
-            setDates(next);
-            return true;
+          onSave={saveWhen}
+        />
+      ) : null}
+      {choosingOnce ? (
+        <BudgetOneOffDialog
+          entryName={name.trim()}
+          initial={oneOffDraftFor({ ...when }, amount, month)}
+          isIncome={category === INCOME}
+          share={draft}
+          today={month}
+          onClose={() => setChoosingOnce(false)}
+          onSave={async (values) => {
+            edit({ isEssential: false });
+            return saveWhen(values);
           }}
         />
       ) : null}
@@ -926,6 +1006,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   addRequest = 0,
   month: monthProp,
   canSetDates = false,
+  canSetBills = false,
 }) => {
   const [thisMonth] = useState(() => getUkMonth(new Date()));
   const month = monthProp ?? thisMonth;
@@ -1066,7 +1147,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
           sharePercent: fields.sharePercent,
           notes: null,
           isDefault: false,
-          ...fields.dates,
+          ...fields.when,
         };
         await (options ? onAdd(entry, options) : onAdd(entry));
         // The new row on the page is the confirmation, so no message.
@@ -1091,7 +1172,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
       isEssential: true,
       ownership: "sole",
       sharePercent: null,
-      dates: endMonth ? { ...NO_BUDGET_DATES, endMonth } : undefined,
+      when: endMonth ? { ...NO_BUDGET_DATES, endMonth } : undefined,
     });
   };
 
@@ -1201,6 +1282,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
       linkOffer={linkOfferFor(entry)}
       onRemove={setToRemove}
       onSave={save}
+      canSetBills={canSetBills}
       canSetDates={canSetDates}
       month={month}
     />
@@ -1258,6 +1340,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
                   label={label}
                   slug={slug}
                   onAdd={add(category)}
+                  canSetBills={canSetBills}
                   canSetDates={canSetDates}
                   month={month}
                 />
@@ -1357,7 +1440,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
                   { maximumFractionDigits: 0 },
                 )}
               </span>{" "}
-              {perFrequency(toRemove.frequency)}, {EDITOR.deleteTail}
+              {perFrequency(toRemove.frequency, toRemove.oneOff)}, {EDITOR.deleteTail}
             </p>
           ) : (
             ""

@@ -61,6 +61,9 @@ const billsOrder = () => {
     );
 };
 
+const optionValues = (id: string) =>
+  Array.from(screen.getByTestId<HTMLSelectElement>(id).options, (option) => option.value);
+
 describe("BudgetEditor", () => {
   it("shows Money in first, then categories in the read view's order", () => {
     setup();
@@ -1250,5 +1253,116 @@ describe("BudgetEditor", () => {
         frequency: "annual",
       }),
     );
+  });
+
+  describe("yearly and one-off entries", () => {
+    const boiler = row({
+      id: "b-9",
+      name: "Boiler",
+      category: "bills",
+      amount: 2400,
+      frequency: "annual",
+      oneOff: true,
+      startMonth: "2027-01",
+      endMonth: "2027-08",
+    });
+
+    it("offers Once only while the area is open, or on an entry that already is one", () => {
+      setup({ entries: [...entries, boiler] });
+      expect(optionValues("budget-editor-frequency-b-1")).toEqual(["monthly", "annual", "weekly"]);
+      expect(optionValues("budget-editor-frequency-b-9")).toContain("once");
+      expect(screen.getByTestId<HTMLSelectElement>("budget-editor-frequency-b-9").value).toBe(
+        "once",
+      );
+    });
+
+    it("asks for the months before a saved entry becomes a one-off", async () => {
+      const { onUpdate } = setup({ canSetBills: true, month: "2027-01" });
+      const select = screen.getByTestId<HTMLSelectElement>("budget-editor-frequency-b-3");
+      fireEvent.change(select, { target: { value: "once" } });
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(select.value).toBe("monthly");
+      expect(onUpdate).not.toHaveBeenCalled();
+      fireEvent.change(select, { target: { value: "once" } });
+      fireEvent.change(screen.getByLabelText("Due, month"), { target: { value: "04" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() =>
+        expect(onUpdate).toHaveBeenCalledWith("b-3", {
+          amount: 40,
+          frequency: "annual",
+          dueMonths: [],
+          oneOff: true,
+          startMonth: "2027-01",
+          endMonth: "2027-04",
+          amountChanges: [],
+        }),
+      );
+    });
+
+    it("clears the months of a one-off that becomes monthly", async () => {
+      const { onUpdate } = setup({ canSetBills: true, entries: [boiler] });
+      fireEvent.change(screen.getByTestId("budget-editor-frequency-b-9"), {
+        target: { value: "monthly" },
+      });
+      await waitFor(() =>
+        expect(onUpdate).toHaveBeenCalledWith("b-9", {
+          frequency: "monthly",
+          oneOff: false,
+          startMonth: null,
+          endMonth: null,
+        }),
+      );
+    });
+
+    it("adds a one-off as not essential", async () => {
+      const { onAdd } = setup({ canSetBills: true, month: "2027-01" });
+      fireEvent.click(screen.getByTestId("budget-editor-open-add-bills"));
+      fireEvent.change(screen.getByLabelText("New entry name in Bills"), {
+        target: { value: "Boiler" },
+      });
+      fireEvent.change(screen.getByTestId("budget-editor-new-frequency-bills"), {
+        target: { value: "once" },
+      });
+      fireEvent.change(screen.getByLabelText("Total"), { target: { value: "2400" } });
+      fireEvent.change(screen.getByLabelText("Due, month"), { target: { value: "08" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(
+        await screen.findByText("Set aside from January 2027. Due August 2027."),
+      ).toBeDefined();
+      expect(onAdd).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByTestId("budget-editor-add-bills"));
+      await waitFor(() =>
+        expect(onAdd).toHaveBeenCalledWith(
+          expect.objectContaining({
+            name: "Boiler",
+            amount: 2400,
+            frequency: "annual",
+            isEssential: false,
+            oneOff: true,
+            startMonth: "2027-01",
+            endMonth: "2027-08",
+          }),
+        ),
+      );
+    });
+
+    it("drops the months of a new yearly entry that becomes monthly", async () => {
+      const { onAdd } = setup({ canSetBills: true });
+      fireEvent.click(screen.getByTestId("budget-editor-open-add-bills"));
+      fireEvent.change(screen.getByLabelText("New entry name in Bills"), {
+        target: { value: "Water" },
+      });
+      const select = screen.getByTestId("budget-editor-new-frequency-bills");
+      fireEvent.change(select, { target: { value: "annual" } });
+      fireEvent.click(screen.getByRole("button", { name: "Add months, Water" }));
+      fireEvent.click(screen.getByRole("button", { name: "March" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save months" }));
+      expect(await screen.findByText("Paid in March.")).toBeDefined();
+      fireEvent.change(select, { target: { value: "monthly" } });
+      expect(screen.queryByText("Paid in March.")).toBeNull();
+      fireEvent.click(screen.getByTestId("budget-editor-add-bills"));
+      await waitFor(() => expect(onAdd).toHaveBeenCalled());
+      expect(onAdd.mock.calls[0]?.[0]).not.toHaveProperty("dueMonths");
+    });
   });
 });

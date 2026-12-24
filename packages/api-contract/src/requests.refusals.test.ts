@@ -8,7 +8,7 @@ import {
   UpdateAccountRequest,
 } from "./domains/accounts.js";
 import { UpdateAiDataAccessRequest } from "./domains/ai-data-access.js";
-import { CreateBudgetEntryRequest } from "./domains/budget.js";
+import { CreateBudgetEntryRequest } from "./domains/budget-requests.js";
 import {
   RepayBusinessPaymentsRequest,
   SaveBusinessCostRequest,

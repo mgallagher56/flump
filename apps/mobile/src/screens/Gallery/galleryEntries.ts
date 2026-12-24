@@ -147,6 +147,8 @@ import { draftInvoiceFormStates } from "../../components/DraftInvoiceForm/DraftI
 import { DrawIn } from "../../components/DrawIn/DrawIn";
 import type { DrawInProps } from "../../components/DrawIn/DrawIn";
 import { drawInStates } from "../../components/DrawIn/DrawIn.states";
+import { DueMonthsField } from "../../components/DueMonthsField/DueMonthsField";
+import { dueMonthsFieldStates } from "../../components/DueMonthsField/DueMonthsField.states";
 import { EarlierMonthForm } from "../../components/EarlierMonthForm/EarlierMonthForm";
 import { earlierMonthFormStates } from "../../components/EarlierMonthForm/EarlierMonthForm.states";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
@@ -543,6 +545,8 @@ import { YearBars } from "../../components/YearBars/YearBars";
 import { yearBarsStates } from "../../components/YearBars/YearBars.states";
 import { YearByYear } from "../../components/YearByYear/YearByYear";
 import { yearByYearStates } from "../../components/YearByYear/YearByYear.states";
+import { YearlyBills } from "../../components/YearlyBills/YearlyBills";
+import { yearlyBillsStates } from "../../components/YearlyBills/YearlyBills.states";
 import { YearPartsChooser } from "../../components/YearPartsChooser/YearPartsChooser";
 import { yearPartsChooserStates } from "../../components/YearPartsChooser/YearPartsChooser.states";
 import {
@@ -1116,6 +1120,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("BudgetMonthField", BudgetMonthField, budgetMonthFieldStates),
   entry("BudgetDatesForm", BudgetDatesForm, budgetDatesFormStates),
   entry("DatedBudgetLines", DatedBudgetLines, datedBudgetLinesStates),
+  entry("DueMonthsField", DueMonthsField, dueMonthsFieldStates),
+  entry("YearlyBills", YearlyBills, yearlyBillsStates),
   entry("DebtList", DebtList, debtListStates),
   entry("PayExtraTool", PayExtraTool, payExtraToolStates),
   entry("MortgageDetails", MortgageDetails, mortgageDetailsStates),

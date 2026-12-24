@@ -64,6 +64,52 @@ describe("EntryDates", () => {
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Dates removed."));
   });
 
+  it("opens the months of a yearly entry, beside its dates", async () => {
+    const { onSave } = setup({
+      canSetBills: true,
+      entry: { ...plain, frequency: "annual", dueMonths: [3] },
+    });
+    expect(screen.getByText("Paid in March.")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Add dates, Nursery" })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Change months, Nursery" }));
+    fireEvent.click(screen.getByRole("button", { name: "June" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save months" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ dueMonths: [3, 6] }));
+  });
+
+  it("offers a one-off its own form only", async () => {
+    const { onSave } = setup({
+      canSetBills: true,
+      entry: {
+        name: "Boiler",
+        frequency: "annual",
+        amount: 2400,
+        oneOff: true,
+        startMonth: "2027-01",
+        endMonth: "2027-08",
+      },
+    });
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Change, Boiler" }));
+    fireEvent.change(screen.getByLabelText("Due, month"), { target: { value: "06" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: 2400, startMonth: "2027-01", endMonth: "2027-06" }),
+      ),
+    );
+  });
+
+  it("with bills switched off, only says and removes the months already saved", async () => {
+    const { onSave, view } = setup({ entry: { ...plain, frequency: "annual", dueMonths: [3] } });
+    fireEvent.click(screen.getByRole("button", { name: "Remove months, Nursery" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ dueMonths: [] }));
+    view.rerender(
+      <EntryDates canSetDates entry={plain} idPrefix="row" month="2026-12" onSave={onSave} />,
+    );
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Months removed."));
+  });
+
   it("offers nothing on a line Flump adds itself, and says when it gives way", () => {
     setup({ entry: { ...plain, endMonth: "2027-08" }, linked: true, onSave: undefined });
     expect(

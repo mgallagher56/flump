@@ -6,21 +6,40 @@ import {
   DATES,
   EDITOR,
   FREQUENCY_OPTIONS,
+  paidInText,
 } from "@flump/copy/budget";
+import {
+  DUE_MONTHS,
+  ONCE_OPTION,
+  ONE_OFF,
+  oneOffPreview,
+  oneOffProblemText,
+} from "@flump/copy/budgetBills";
 import {
   budgetAmountInMonth,
   budgetAmountUpdate,
+  budgetFrequencyChoice,
+  budgetRowMonthly,
   NO_BUDGET_DATES,
+  oneOffDraftFor,
+  oneOffDraftProblems,
+  oneOffFromDraft,
 } from "@flump/finance-engine/budget";
-import type { BudgetDatesValues, BudgetMonth } from "@flump/finance-engine/budget";
+import type {
+  BudgetDatesValues,
+  BudgetMonth,
+  OneOffDraftProblem,
+} from "@flump/finance-engine/budget";
 import { MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
 import { useMemo, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { BudgetDatesForm } from "../BudgetDatesForm/BudgetDatesForm";
+import { BudgetMonthField } from "../BudgetMonthField/BudgetMonthField";
 import { Button } from "../Button/Button";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
+import { DueMonthsField } from "../DueMonthsField/DueMonthsField";
 import { EntryOwnershipField, isShareValid } from "../EntryOwnershipField/EntryOwnershipField";
 import type { EntryOwnership } from "../EntryOwnershipField/EntryOwnershipField";
 import { FormField } from "../FormField/FormField";
@@ -34,6 +53,8 @@ import { createStyles } from "./BudgetEntryForm.styles";
 
 type Frequency = (typeof FREQUENCY_OPTIONS)[number]["value"];
 
+const FREQUENCY_AND_ONCE_OPTIONS = [...FREQUENCY_OPTIONS, ONCE_OPTION] as const;
+
 /** What the form edits, as saved. `amount` is null until one is typed: blank is never £0. */
 export interface EntryValues {
   name: string;
@@ -42,6 +63,9 @@ export interface EntryValues {
   /** When the entry counts, and its later amounts. Left out for none. */
   dates?: BudgetDatesValues;
   frequency: Frequency;
+  dueMonths?: ReadonlyArray<number>;
+  oneOff?: boolean;
+  isIncome?: boolean;
   category: string;
   isEssential: boolean;
   /** Whose it is, and the share a joint entry counts at. Left out where the form does not ask. */
@@ -49,7 +73,11 @@ export interface EntryValues {
 }
 
 /** A form that passed its checks: a name and an amount. */
-export type ValidEntryValues = EntryValues & { amount: number; dates: BudgetDatesValues };
+export type ValidEntryValues = Omit<EntryValues, "dueMonths" | "isIncome"> & {
+  amount: number;
+  dates: BudgetDatesValues;
+  dueMonths?: Array<number>;
+};
 
 export interface BudgetEntryFormProps {
   mode: "add" | "edit";
@@ -58,6 +86,7 @@ export interface BudgetEntryFormProps {
   month: BudgetMonth;
   /** Whether new dates can be set; saved ones show, and can be removed, either way. */
   canSetDates?: boolean;
+  canSetBills?: boolean;
   /** The existing categories an entry may sit in, in the editor's order. */
   categories: ReadonlyArray<string>;
   /** A save or delete is running: the buttons say so and ignore presses. */
@@ -125,6 +154,7 @@ export function BudgetEntryForm({
   initial,
   month: thisMonth,
   canSetDates = false,
+  canSetBills = false,
   categories,
   saving = false,
   note,
@@ -146,7 +176,15 @@ export function BudgetEntryForm({
   // The month the form opened in: the amount shown is the one in force then, so a form left open
   // past midnight never saves it as the next month's.
   const [month] = useState(thisMonth);
-  const initialDates = initial.dates ?? NO_BUDGET_DATES;
+  const initialDates = initial.oneOff ? NO_BUDGET_DATES : (initial.dates ?? NO_BUDGET_DATES);
+  const [once, setOnce] = useState(() => {
+    const { dueMonth, fromMonth } = oneOffDraftFor(
+      { ...initial.dates, oneOff: initial.oneOff },
+      null,
+      month,
+    );
+    return { dueMonth, fromMonth };
+  });
   // `values.amount` is the amount in force this month, as typed; `own` is the entry's own.
   const [own, setOwn] = useState(initial.amount);
   const [dates, setDates] = useState(initialDates);
@@ -183,7 +221,7 @@ export function BudgetEntryForm({
   const nameProblem =
     values.name.trim() === "" ? EDITOR.nameMissing : nameTooLong ? EDITOR.nameTooLong : null;
   const nameError = tried ? nameProblem : null;
-  const amountProblem =
+  const typedProblem =
     values.amount === null && amountText.trim() === ""
       ? EDITOR.amountMissing
       : checkAmount
@@ -191,10 +229,27 @@ export function BudgetEntryForm({
         : values.amount === null
           ? EDITOR.amountMissing
           : null;
+  const amountProblem =
+    typedProblem ??
+    (values.oneOff && !(values.amount !== null && values.amount > 0)
+      ? oneOffProblemText("amount")
+      : null);
+  const isIncome =
+    values.category === INCOME || (initial.isIncome === true && initial.category !== INCOME);
+  const oneOffDraft = { amount: values.amount, ...once };
+  const oneOffProblems = values.oneOff ? oneOffDraftProblems(oneOffDraft, isIncome) : [];
+  const oneOff = values.oneOff ? oneOffFromDraft(oneOffDraft, isIncome) : null;
+  const monthProblem = (...kinds: Array<OneOffDraftProblem>) => {
+    const problem = tried ? kinds.find((kind) => oneOffProblems.includes(kind)) : undefined;
+    return problem ? oneOffProblemText(problem) : null;
+  };
   const amountOk = values.amount !== null && amountProblem === null;
   const amountError = tried || amountTried ? amountProblem : null;
   const shareOk = values.ownership === undefined || isShareValid(values.ownership);
-  const invalid = nameError !== null || amountError !== null || (tried && !shareOk);
+  const invalid =
+    nameError !== null ||
+    amountError !== null ||
+    (tried && (!shareOk || oneOffProblems.length > 0));
   const options = categories.map((c) => ({ value: c, label: categoryLabel(c) }));
 
   const title = mode === "add" ? addToLabel(initial.category) : EDITOR.editTitle;
@@ -238,7 +293,51 @@ export function BudgetEntryForm({
       onInvalid?.();
       return;
     }
-    onSave({ ...values, name, ...withTyped(values.amount) });
+    const { dueMonths = [], isIncome: _isIncome, ...entry } = values;
+    if (values.oneOff) {
+      if (!oneOff) {
+        onInvalid?.();
+        return;
+      }
+      const { startMonth, endMonth, amountChanges } = oneOff;
+      onSave({
+        ...entry,
+        name,
+        amount: oneOff.amount,
+        frequency: oneOff.frequency,
+        dates: { startMonth, endMonth, amountChanges },
+      });
+      return;
+    }
+    onSave({
+      ...entry,
+      name,
+      dueMonths: values.frequency === "annual" && dueMonths.length > 0 ? [...dueMonths] : undefined,
+      ...withTyped(values.amount),
+    });
+  };
+
+  const chooseFrequency = (choice: (typeof FREQUENCY_AND_ONCE_OPTIONS)[number]["value"]) => {
+    if (choice === "once") {
+      setValues((v) => ({
+        ...v,
+        frequency: "annual",
+        oneOff: true,
+        isEssential: mode === "add" ? false : v.isEssential,
+      }));
+      return;
+    }
+    setValues((v) => ({
+      ...v,
+      frequency: choice,
+      oneOff: undefined,
+      isEssential: mode === "add" && v.oneOff ? initial.isEssential : v.isEssential,
+    }));
+  };
+  const removeDueMonths = () => {
+    markEdited();
+    set("dueMonths", []);
+    AccessibilityInfo.announceForAccessibility(DUE_MONTHS.removed);
   };
 
   if (settingDates) {
@@ -261,6 +360,7 @@ export function BudgetEntryForm({
   }
   // Said from what is in the amount box, as it would be saved.
   const shownDates = values.amount === null ? dates : withTyped(values.amount).dates;
+  const savedMonthsText = paidInText(values.dueMonths);
   const datesText = budgetDatesText({ ...shownDates, frequency: values.frequency }, month);
 
   return (
@@ -296,7 +396,11 @@ export function BudgetEntryForm({
           testID={`${testID}-name`}
         />
       </FormField>
-      <FormField label={EDITOR.amount} error={amountError}>
+      <FormField
+        label={values.oneOff ? ONE_OFF.total : EDITOR.amount}
+        hint={values.oneOff && isIncome ? ONE_OFF.incomeHint : undefined}
+        error={amountError}
+      >
         <CurrencyInput
           editable={!saving}
           value={values.amount}
@@ -305,18 +409,84 @@ export function BudgetEntryForm({
             setAmountText(text);
             setAmountTried(false);
           }}
-          accessibilityLabel={EDITOR.amount}
+          accessibilityLabel={values.oneOff ? ONE_OFF.total : EDITOR.amount}
           testID={`${testID}-amount`}
         />
       </FormField>
       <OptionList
         label={EDITOR.frequency}
         disabled={saving}
-        options={FREQUENCY_OPTIONS}
-        value={values.frequency}
-        onChange={(frequency) => set("frequency", frequency)}
+        options={canSetBills || initial.oneOff ? FREQUENCY_AND_ONCE_OPTIONS : FREQUENCY_OPTIONS}
+        value={budgetFrequencyChoice({ frequency: values.frequency, oneOff: values.oneOff })}
+        onChange={chooseFrequency}
         testID={`${testID}-frequency`}
       />
+      {values.oneOff && !canSetBills ? (
+        <Text color="secondary" tabular testID={`${testID}-once-text`}>
+          {oneOff && budgetDatesText(oneOff, month)}
+        </Text>
+      ) : values.oneOff ? (
+        <View style={styles.once} testID={`${testID}-once`}>
+          <BudgetMonthField
+            ahead
+            label={isIncome ? ONE_OFF.arrives : ONE_OFF.due}
+            emptyLabel={DATES.chooseMonth}
+            error={monthProblem("dueMonth")}
+            today={month}
+            value={once.dueMonth}
+            onChange={(dueMonth) => setOnce((was) => ({ ...was, dueMonth }))}
+            testID={`${testID}-due`}
+          />
+          {isIncome ? null : (
+            <BudgetMonthField
+              ahead
+              label={ONE_OFF.from}
+              hint={ONE_OFF.fromInfo}
+              emptyLabel={DATES.chooseMonth}
+              error={monthProblem("fromMonth", "fromAfterDue")}
+              today={month}
+              value={once.fromMonth}
+              onChange={(fromMonth) => setOnce((was) => ({ ...was, fromMonth }))}
+              testID={`${testID}-from`}
+            />
+          )}
+          {oneOff?.startMonth && oneOff.endMonth ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              textStyle="body.sm"
+              color="secondary"
+              tabular
+              testID={`${testID}-once-preview`}
+            >
+              {oneOffPreview(
+                budgetRowMonthly({ ...values.ownership, ...oneOff }),
+                oneOff.startMonth,
+                oneOff.endMonth,
+              )}
+            </Text>
+          ) : null}
+        </View>
+      ) : values.frequency !== "annual" ? null : canSetBills ? (
+        <DueMonthsField
+          value={values.dueMonths ?? []}
+          disabled={saving}
+          onChange={(dueMonths) => set("dueMonths", dueMonths)}
+          testID={`${testID}-due-months`}
+        />
+      ) : savedMonthsText ? (
+        <View style={styles.dates} testID={`${testID}-saved-months`}>
+          <Text color="secondary">{`${savedMonthsText}.`}</Text>
+          <Button
+            label={DUE_MONTHS.remove}
+            variant="outline"
+            size="sm"
+            disabled={saving}
+            style={styles.start}
+            testID={`${testID}-remove-months`}
+            onPress={removeDueMonths}
+          />
+        </View>
+      ) : null}
       <OptionList
         label={EDITOR.category}
         disabled={saving}
@@ -344,7 +514,7 @@ export function BudgetEntryForm({
           testID={`${testID}-ownership`}
         />
       ) : null}
-      {canSetDates || datesText ? (
+      {!values.oneOff && (canSetDates || datesText) ? (
         <View style={styles.dates} testID={`${testID}-dates`}>
           <Text textStyle="label.md">{DATES.heading}</Text>
           {datesText ? (

@@ -328,6 +328,8 @@ const budgetEntry = (i: number, frequency: string): McpBudgetEntry => ({
   startMonth: null,
   endMonth: null,
   amountChanges: [],
+  dueMonths: [],
+  oneOff: false,
   updatedAt: AT,
 });
 

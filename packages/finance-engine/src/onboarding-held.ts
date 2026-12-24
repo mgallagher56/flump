@@ -18,6 +18,7 @@ interface HeldEntry {
   name?: string | null;
   category: string;
   isIncome: boolean;
+  oneOff?: boolean | null;
 }
 
 /** What an account stands in for, or null when set-up's question is about something else. */
@@ -49,8 +50,9 @@ function entryKind(entry: HeldEntry): string | null {
 export function heldSeedKeys(
   jobs: ReadonlyArray<OnboardingSeedJob>,
   accounts: ReadonlyArray<HeldAccount>,
-  entries: ReadonlyArray<HeldEntry>,
+  allEntries: ReadonlyArray<HeldEntry>,
 ): Array<string> {
+  const entries = allEntries.filter((entry) => !entry.oneOff);
   const accountKeys = new Set(accounts.map((account) => `account:${account.name}`));
   const entryKeys = new Set(entries.map((entry) => `entry:${entry.name}`));
   const own = new Set(jobs.map((job) => job.key));

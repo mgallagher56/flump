@@ -2695,6 +2695,47 @@ facts:
     verdict: holds
     note: "Budget lines with dates (owner, 22 Dec 2026). Saved dates always count; the budgetDates area gates only setting them."
 
+  - id: budget-entry-bills
+    name: The months a yearly budget line is paid in, and a line that happens once
+    area: budget
+    source_of_truth:
+      {
+        ref: budget_entries.due_months,
+        path: apps/backend/src/entities/budget-entry.entity.ts,
+        note: "with one_off; a one-off is stored as yearly, set aside from start_month and due in end_month, with no changes of amount and no link",
+      }
+    writers:
+      - {
+          surface: budget,
+          path: apps/backend/src/modules/budget/budget-writes.ts,
+          note: "checked with the saved line by the engine's one rule (budgetBillProblem); setting one needs the yearlyBills area",
+        }
+    readers:
+      - {
+          surface: picture,
+          path: packages/finance-engine/src/picture/selectors/budget-totals.ts,
+          note: "budgetRowMonthly splits a one-off over its months and keeps a yearly line at a twelfth; budgetRowLanding says what lands in a month",
+        }
+      - {
+          surface: budget,
+          path: packages/finance-engine/src/budget-bills.ts,
+          note: "the bills of the next 12 months, what to set aside and what to have put by already",
+        }
+      - {
+          surface: retirement,
+          path: packages/finance-engine/src/retirement-input.ts,
+          note: "a one-off is never counted",
+        }
+      - {
+          surface: mcp-read,
+          path: packages/mcp/src/tools/read/listBudgetEntries.ts,
+          note: "both as stored; an assistant cannot set either",
+        }
+      - { surface: export, path: apps/backend/src/modules/privacy/account-export.service.ts }
+    links: []
+    verdict: holds
+    note: "Yearly and one-off bills (owner, 22 Dec 2026). Saved ones always count; the yearlyBills area gates only setting them."
+
   - id: budget-entry-link-account
     name: Which account a savings or debt budget line reads
     area: budget
@@ -3969,6 +4010,7 @@ figures:
         budget-entry-link-kind,
         budget-entry-link-account,
         budget-entry-dates,
+        budget-entry-bills,
         custom-budget-categories,
         salary,
         typed-take-home,
@@ -3997,6 +4039,25 @@ figures:
       prompt stands in for a figure, the ranked category totals, the page's rows with linked lines
       in place, the breathing room basis count and the what-if illustration) moved into the engine
       in E12 S10 with no figure change.
+  - id: budget-bills
+    name: The next 12 months' yearly and one-off bills, what to set aside each month and what needs to be put by already
+    area: budget
+    computed_by: { function: selectBudgetBills, path: packages/finance-engine/src/budget-bills.ts }
+    inputs: [budget-entries, budget-entry-dates, budget-entry-bills, ownership-share]
+    shown_on:
+      - {
+          surface: budget,
+          path: apps/web/app/features/budget/components/YearlyBills/YearlyBills.tsx,
+          note: "fetched after the page, only for someone with the yearlyBills area or a saved bill",
+        }
+      - {
+          surface: mobile-budget,
+          path: apps/mobile/src/components/YearlyBills/YearlyBills.tsx,
+          note: "the page's own bills, from selectBudgetPageFromRows",
+        }
+    links: []
+    verdict: holds
+    note: "Yearly and one-off bills (24 Dec 2026). Costs only. The amount to have put by already is the largest gap, over the next 12 months, between the bills due by a month and what is set aside by then; it is never saved."
   - id: debt-page
     name: The Debt page's saved figures, flags and pay-extra what-if
     area: accounts
@@ -5210,6 +5271,7 @@ figures:
       [
         budget-entries,
         budget-entry-dates,
+        budget-entry-bills,
         housing-cost,
         account-balance,
         account-monthly-amount,

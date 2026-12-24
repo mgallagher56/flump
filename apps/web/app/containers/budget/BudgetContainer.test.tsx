@@ -1497,6 +1497,43 @@ describe("BudgetContainer", () => {
       }
     };
 
+    it("keeps the take-home it added when a one-off becomes regular income", async () => {
+      const bonus = row({
+        id: "bonus",
+        name: "Bonus",
+        category: "income",
+        isIncome: true,
+        amount: 600,
+        frequency: "annual",
+        oneOff: true,
+        startMonth: "2027-01",
+        endMonth: "2027-01",
+      });
+      echoCreates(1);
+      vi.mocked(apiFetch).mockResolvedValueOnce({
+        ...bonus,
+        frequency: "monthly",
+        oneOff: false,
+        startMonth: null,
+        endMonth: null,
+      });
+      mockLoaderData = {
+        ...baseLoaderData,
+        budgetEntries: [...spendingOnly, bonus],
+        userProfile: salaryProfile,
+      };
+      render(<BudgetContainer />);
+      fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+      fireEvent.change(screen.getByTestId("budget-editor-frequency-bonus"), {
+        target: { value: "monthly" },
+      });
+      await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2));
+      expect(posted()).toEqual([
+        expect.objectContaining({ isIncome: true, amount: 0, linkKind: "take_home" }),
+      ]);
+      expect(vi.mocked(apiFetch).mock.calls[1]?.[0]).toBe("/budget-entries/bonus");
+    });
+
     it("keeps the take-home it added when the person adds their own income entry", async () => {
       // Salary saved, Groceries £300 only: the engine adds the take-home line. Adding "Child
       // benefit £100" first saves that line linked to the take-home (£0 stored), then the entry,
@@ -2941,6 +2978,33 @@ describe("BudgetContainer behaviour around saved data", () => {
       await screen.findByRole("tab", { name: "Household" });
       fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
       expect(screen.queryByRole("tab", { name: "Household" })).toBeNull();
+    });
+  });
+
+  describe("yearly and one-off bills", () => {
+    const insurance = row({
+      id: "ins",
+      name: "Car insurance",
+      category: "bills",
+      amount: 600,
+      frequency: "annual",
+    });
+
+    it("lists a yearly bill with no month, and opens its months in the editor", async () => {
+      mockLoaderData = { ...baseLoaderData, budgetEntries: [insurance] };
+      showBudget(["budget", "yearlyBills"]);
+      fireEvent.click(await screen.findByRole("button", { name: "Add months, Car insurance" }));
+      await waitFor(() => expect(document.activeElement?.id).toBe("budget-editor-ins-months-btn"));
+    });
+
+    it("while the area is off, shows the card only for months already saved", async () => {
+      mockLoaderData = { ...baseLoaderData, budgetEntries: [insurance] };
+      const { unmount } = showBudget(["budget"]);
+      expect(screen.queryByText("Yearly and one-off bills")).toBeNull();
+      unmount();
+      mockLoaderData = { ...baseLoaderData, budgetEntries: [{ ...insurance, dueMonths: [3] }] };
+      showBudget(["budget"]);
+      expect(await screen.findByText("Yearly and one-off bills")).toBeDefined();
     });
   });
 });

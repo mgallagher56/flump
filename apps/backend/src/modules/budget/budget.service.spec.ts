@@ -1,8 +1,16 @@
-import { BUDGET_DATES_PROBLEM, MAX_BUDGET_CATEGORY_NAME_LENGTH } from "@flump/api-contract";
-import type { UpdateBudgetEntryRequest } from "@flump/api-contract";
+import {
+  BUDGET_BILL_PROBLEM,
+  BUDGET_DATES_PROBLEM,
+  MAX_BUDGET_CATEGORY_NAME_LENGTH,
+} from "@flump/api-contract";
+import type { FeatureKey, UpdateBudgetEntryRequest } from "@flump/api-contract";
 import { BUDGET_ACCOUNT_LINK_CATEGORY } from "@flump/finance-engine";
 import { BadRequestException, HttpException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vite-plus/test";
+import {
+  DUE_MONTHS_YEARLY_CHECK,
+  ONE_OFF_CHECK,
+} from "../../migrations/AddBudgetEntryBills1798615000000";
 import {
   BUDGET_MONTHS_CHECK,
   LINKED_NO_CHANGES_CHECK,
@@ -26,10 +34,10 @@ const build = (
   budget = createInMemoryRepository(),
   accounts = createInMemoryRepository(),
   profiles = createInMemoryRepository(),
-  datesOn = true,
+  areas: ReadonlyArray<FeatureKey> = ["budgetDates", "yearlyBills"],
 ) => ({
   service: new BudgetService(budget as never, profiles as never, accounts as never, {
-    isEnabled: async (key) => key === "budgetDates" && datesOn,
+    isEnabled: async (key) => areas.includes(key),
   }),
   budget,
   accounts,
@@ -328,6 +336,8 @@ describe("BudgetService dates (budget lines that start, end or change)", () => {
   it.each([
     [BUDGET_MONTHS_CHECK, BUDGET_DATES_PROBLEM.order],
     [LINKED_NO_CHANGES_CHECK, LINKED_LINE_CHANGES_MESSAGE],
+    [DUE_MONTHS_YEARLY_CHECK, BUDGET_BILL_PROBLEM.dueMonthsYearly],
+    [ONE_OFF_CHECK, BUDGET_BILL_PROBLEM.oneOffPlain],
   ])("answers 400 when a save at the same moment made %s fail", async (constraint, message) => {
     const { service, budget } = build();
     budget.save.mockRejectedValueOnce(
@@ -341,7 +351,7 @@ describe("BudgetService dates (budget lines that start, end or change)", () => {
   it("with the area off refuses to set a date (404), and still saves and clears", async () => {
     const budget = createInMemoryRepository();
     const { id } = await build(budget).service.createEntry(USER, nursery);
-    const off = build(budget, undefined, undefined, false).service;
+    const off = build(budget, undefined, undefined, []).service;
     expect(status(await caught(off.createEntry(USER, nursery)))).toBe(404);
     for (const body of [
       { startMonth: "2027-02" },
@@ -369,7 +379,7 @@ describe("BudgetService dates (budget lines that start, end or change)", () => {
   it("with the area off, takes the last month before a saved line of the same kind starts, and no other", async () => {
     const budget = createInMemoryRepository();
     const on = build(budget).service;
-    const off = build(budget, undefined, undefined, false).service;
+    const off = build(budget, undefined, undefined, []).service;
     const job = { category: "income", name: "New job", amount: 2600, isIncome: true };
     const pay = { ...job, name: "Pay", amount: 2000 };
     await on.createEntry(USER, { ...job, startMonth: "2027-03" });
@@ -388,5 +398,158 @@ describe("BudgetService dates (budget lines that start, end or change)", () => {
     }
     const other = ["user", "2"].join("-");
     expect(status(await caught(off.createEntry(other, { ...pay, endMonth: "2027-02" })))).toBe(404);
+  });
+});
+
+describe("BudgetService yearly and one-off bills", () => {
+  const insurance = {
+    category: "bills",
+    name: "Car insurance",
+    amount: 600,
+    frequency: "annual" as const,
+    dueMonths: [9, 3],
+  };
+  const boiler = {
+    category: "housing",
+    name: "New boiler",
+    amount: 2400,
+    frequency: "annual" as const,
+    startMonth: "2027-01",
+    endMonth: "2027-08",
+    oneOff: true,
+  };
+
+  it("stores the months in order, and none on a line that says nothing", async () => {
+    const { service } = build();
+    expect(await service.createEntry(USER, insurance)).toMatchObject({
+      dueMonths: [3, 9],
+      oneOff: false,
+    });
+    expect(await service.createEntry(USER, boiler)).toMatchObject({ dueMonths: [], oneOff: true });
+    expect(await service.createEntry(USER, spending)).toMatchObject({
+      dueMonths: [],
+      oneOff: false,
+    });
+  });
+
+  it("keeps the months an update leaves out, and lets them go when the line stops being yearly", async () => {
+    const { service } = build();
+    const { id } = await service.createEntry(USER, insurance);
+    expect(await service.updateEntry(USER, id, { amount: 640 }, undefined)).toMatchObject({
+      dueMonths: [3, 9],
+    });
+    expect(await service.updateEntry(USER, id, { frequency: "monthly" }, undefined)).toMatchObject({
+      frequency: "monthly",
+      dueMonths: [],
+    });
+  });
+
+  it("makes a one-off a yearly or monthly line again, and lets it be linked", async () => {
+    const { service } = build();
+    const { id } = await service.createEntry(USER, boiler);
+    expect(
+      await service.updateEntry(USER, id, { oneOff: false, dueMonths: [8] }, undefined),
+    ).toMatchObject({ oneOff: false, dueMonths: [8] });
+    const { startMonth, endMonth } = boiler;
+    const again = { oneOff: true, dueMonths: [], startMonth, endMonth };
+    expect(await service.updateEntry(USER, id, again, undefined)).toMatchObject(again);
+    expect(await service.updateEntry(USER, id, { linkKind: "housing" }, undefined)).toMatchObject({
+      linkKind: "housing",
+      oneOff: false,
+    });
+  });
+
+  it("leaves a one-off's months behind when it stops being one, whoever sends the change", async () => {
+    const { service } = build();
+    const none = { oneOff: false, startMonth: null, endMonth: null };
+    for (const body of [{ frequency: "monthly" as const }, { oneOff: false }]) {
+      const { id } = await service.createEntry(USER, boiler);
+      expect(await service.updateEntry(USER, id, body, undefined)).toMatchObject(none);
+    }
+    const { id } = await service.createEntry(USER, boiler);
+    const dated = { frequency: "monthly" as const, startMonth: "2027-03" };
+    expect(await service.updateEntry(USER, id, dated, undefined)).toMatchObject({
+      ...none,
+      ...dated,
+    });
+  });
+
+  it("refuses an update that contradicts the saved line, and leaves it as it was", async () => {
+    const { service, budget } = build();
+    const oneOff = await service.createEntry(USER, boiler);
+    const monthly = await service.createEntry(USER, spending);
+    budget.save.mockClear();
+    const refused = (id: string, body: UpdateBudgetEntryRequest) =>
+      caught(service.updateEntry(USER, id, body, undefined));
+    const cases: Array<[string, UpdateBudgetEntryRequest, string]> = [
+      [oneOff.id, { endMonth: null }, BUDGET_BILL_PROBLEM.oneOffMonths],
+      [
+        oneOff.id,
+        { amountChanges: [{ month: "2027-02", amount: 1 }] },
+        BUDGET_BILL_PROBLEM.oneOffPlain,
+      ],
+      [oneOff.id, { dueMonths: [8] }, BUDGET_BILL_PROBLEM.dueMonthsYearly],
+      [oneOff.id, { isIncome: true }, BUDGET_BILL_PROBLEM.oneOffIncome],
+      [monthly.id, { dueMonths: [8] }, BUDGET_BILL_PROBLEM.dueMonthsYearly],
+      [monthly.id, { frequency: "annual", dueMonths: [8, 8] }, BUDGET_BILL_PROBLEM.dueMonths],
+    ];
+    for (const [id, body, message] of cases) {
+      const error = await refused(id, body);
+      expect(status(error)).toBe(400);
+      expect(error).toMatchObject({ message });
+    }
+    expect(budget.save).not.toHaveBeenCalled();
+  });
+
+  it("with the area off refuses a new month, one-off or date of one (404), and still saves and clears", async () => {
+    const budget = createInMemoryRepository();
+    const on = build(budget).service;
+    const yearly = await on.createEntry(USER, insurance);
+    const oneOff = await on.createEntry(USER, boiler);
+    const off = build(budget, undefined, undefined, ["budgetDates"]).service;
+    expect(status(await caught(off.createEntry(USER, insurance)))).toBe(404);
+    expect(status(await caught(off.createEntry(USER, boiler)))).toBe(404);
+    const gated: Array<[string, UpdateBudgetEntryRequest]> = [
+      [yearly.id, { dueMonths: [3, 10] }],
+      [yearly.id, { oneOff: true, startMonth: "2027-01", endMonth: "2027-02", dueMonths: [] }],
+      [oneOff.id, { endMonth: "2027-09" }],
+    ];
+    for (const [id, body] of gated) {
+      expect(status(await caught(off.updateEntry(USER, id, body, undefined)))).toBe(404);
+    }
+    const kept = { name: "Insurance", dueMonths: [9, 3] };
+    expect(await off.updateEntry(USER, yearly.id, kept, undefined)).toMatchObject({
+      name: "Insurance",
+      dueMonths: [3, 9],
+    });
+    const same = { amount: 2500, oneOff: true, startMonth: "2027-01", endMonth: "2027-08" };
+    expect(await off.updateEntry(USER, oneOff.id, same, undefined)).toMatchObject(same);
+    expect(await off.updateEntry(USER, yearly.id, { dueMonths: [] }, undefined)).toMatchObject({
+      dueMonths: [],
+    });
+  });
+
+  it("needs only its own area, and never opens the dates of another line", async () => {
+    const only = build(undefined, undefined, undefined, ["yearlyBills"]).service;
+    expect(await only.createEntry(USER, boiler)).toMatchObject({ oneOff: true });
+    expect(await only.createEntry(USER, insurance)).toMatchObject({ dueMonths: [3, 9] });
+    expect(
+      status(await caught(only.createEntry(USER, { ...insurance, startMonth: "2027-01" }))),
+    ).toBe(404);
+    const { id } = await only.createEntry(USER, boiler);
+    for (const body of [
+      { frequency: "monthly" as const, startMonth: "2028-01" },
+      { oneOff: false, startMonth: boiler.startMonth },
+    ]) {
+      expect(status(await caught(only.updateEntry(USER, id, body, undefined)))).toBe(404);
+    }
+  });
+
+  it("never ends a line where a one-off starts, with the dates area off", async () => {
+    const budget = createInMemoryRepository();
+    await build(budget).service.createEntry(USER, boiler);
+    const off = build(budget, undefined, undefined, []).service;
+    const repairs = { category: "housing", name: "Repairs", amount: 50, endMonth: "2026-12" };
+    expect(status(await caught(off.createEntry(USER, repairs)))).toBe(404);
   });
 });

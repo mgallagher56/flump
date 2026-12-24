@@ -29,6 +29,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useContext, useMemo } from "react";
 import type { ChangeToCheck, ClashField } from "../../components/ChangesToCheck/ChangesToCheck";
 import { EDIT_FIELD_LABELS, OFFLINE_EDITS } from "../../copy/offline";
+import { MONTH_NAMES } from "../../copy/payoffGoal";
 import { checkInMonthOf } from "../../data/checkInEdit";
 import { fieldValues } from "../../data/outbox";
 import type { EditFields, FieldValue, Outbox, QueuedEdit } from "../../data/outbox";
@@ -85,6 +86,9 @@ function shownChange(value: FieldValue): string | null {
     : null;
 }
 
+const shownDueMonth = (value: FieldValue): string | null =>
+  (typeof value === "number" && MONTH_NAMES[value - 1]) || null;
+
 /** A yearly amount of the retirement plan with its age: "£20,000 from age 75"; null when not one. */
 function shownAmountFromAge(value: FieldValue): string | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -129,6 +133,9 @@ function shownSet(field: string, value: FieldValue): string | null {
     }
     if (field === "amountChanges") {
       return shownList(value, shownChange);
+    }
+    if (field === "dueMonths") {
+      return shownList(value, shownDueMonth);
     }
     if (field === "spendingSteps") {
       return shownList(value, shownAmountFromAge);

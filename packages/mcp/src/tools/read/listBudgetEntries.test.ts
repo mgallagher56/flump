@@ -100,6 +100,24 @@ describe("list_budget_entries", () => {
     expect(out.provenance.rows).toBe("budget_entries");
   });
 
+  it("says the months a yearly entry is paid in, and that a one-off happens once", async () => {
+    const yearly = entry({ id: "b-car", amount: 600, frequency: "annual", dueMonths: [3, 9] });
+    const oneOff = entry({
+      id: "b-boiler",
+      amount: 2400,
+      frequency: "annual",
+      startMonth: "2027-01",
+      endMonth: "2027-08",
+      oneOff: true,
+    });
+    h = await connectTestClient({ ...emptyUser, budgetEntries: [yearly, oneOff] }, { token: FULL });
+    const out = await callResult(listBudgetEntriesResult, h, "list_budget_entries", {});
+    expect(out.result.rows).toMatchObject([
+      { amountGbp: 600, dueMonths: [3, 9] },
+      { amountGbp: 2400, oneOff: true, endMonth: "2027-08" },
+    ]);
+  });
+
   it("gives an anonymised token neutral labels for names and custom categories", async () => {
     h = await connectTestClient({ ...emptyUser, budgetEntries: ENTRIES }, { token: ANON });
     const out = await callResult(listBudgetEntriesResult, h, "list_budget_entries", {});

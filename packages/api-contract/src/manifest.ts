@@ -24,7 +24,7 @@ import {
   AddBudgetCategoryRequest,
   CreateBudgetEntryRequest,
   UpdateBudgetEntryRequest,
-} from "./domains/budget.js";
+} from "./domains/budget-requests.js";
 import {
   BusinessCostRemovedResponse,
   BusinessPaymentRemovedResponse,

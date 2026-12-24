@@ -1,10 +1,12 @@
 import { countsTowardBreathingRoom } from "./account-category.js";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import { breathingRoomChoicesFromProfile } from "./breathing-room-choices.js";
+import { selectBudgetBills } from "./budget-bills.js";
+import type { BudgetBills } from "./budget-bills.js";
 import { selectBudgetChangesAhead } from "./budget-changes.js";
 import type { BudgetMonthChange } from "./budget-changes.js";
 import { budgetLineAt, budgetLineMonths, budgetLineTiming } from "./budget-dates.js";
-import type { BudgetLineDates, BudgetMonth } from "./budget-dates.js";
+import type { BudgetBillFields, BudgetLineDates, BudgetMonth } from "./budget-dates.js";
 import { applyBudgetEntryShare } from "./budget-entry-share.js";
 import type { BudgetEntryShareInput } from "./budget-entry-share.js";
 import { budgetCountsWorkedOutTakeHome } from "./home-strip.js";
@@ -25,7 +27,7 @@ import {
   DEBT_CATEGORY,
   SAVINGS_CATEGORY,
 } from "./picture/selectors/budget-totals.js";
-import type { BudgetTotals } from "./picture/selectors/budget-totals.js";
+import type { BudgetAmountRow, BudgetTotals } from "./picture/selectors/budget-totals.js";
 import type { HousingPayment } from "./picture/selectors/housing-cost.js";
 import {
   accountFitsBudgetLink,
@@ -75,7 +77,8 @@ export const STANDARD_BUDGET_CATEGORIES: ReadonlyArray<string> = [
 ];
 
 /** A budget row as the page holds it: a saved row, or a linked line the engine made. */
-export interface BudgetPageEntry {
+export interface BudgetPageEntry
+  extends Pick<BudgetLineDates, "startMonth" | "endMonth">, BudgetBillFields {
   id: string;
   name: string;
   category: string;
@@ -111,9 +114,7 @@ export function isIncomeCategory(
 }
 
 /** An entry's monthly figure as a list shows it: its monthly amount at the person's share. */
-export function budgetEntryShownMonthly(
-  entry: Pick<BudgetPageEntry, "amount" | "frequency" | "ownership" | "sharePercent">,
-): number {
+export function budgetEntryShownMonthly(entry: BudgetAmountRow): number {
   return Math.abs(budgetRowMonthly(entry));
 }
 
@@ -355,18 +356,26 @@ export function budgetLinesOutsideMonth<
  * person's share, as the figure beside them. `madeFromSavedFigure` marks a line Flump adds.
  */
 export function listedEntryDates(
-  row: BudgetLineDates & {
-    frequency: string;
-    linked?: string | null;
-    linkedRowId?: string | null;
-  },
-  saved: (BudgetLineDates & BudgetEntryShareInput & { frequency: string }) | undefined,
-): BudgetLineDates & { frequency: string; madeFromSavedFigure: boolean } {
-  const { startMonth, endMonth, frequency, amountChanges } = saved ?? row;
+  row: BudgetLineDates &
+    BudgetBillFields & {
+      frequency: string;
+      isIncome?: boolean;
+      linked?: string | null;
+      linkedRowId?: string | null;
+    },
+  saved:
+    | (BudgetLineDates & BudgetEntryShareInput & BudgetBillFields & { frequency: string })
+    | undefined,
+): BudgetLineDates &
+  BudgetBillFields & { frequency: string; isIncome?: boolean; madeFromSavedFigure: boolean } {
+  const { startMonth, endMonth, frequency, amountChanges, dueMonths, oneOff } = saved ?? row;
   return {
     startMonth,
     endMonth,
     frequency,
+    isIncome: row.isIncome,
+    dueMonths,
+    oneOff,
     amountChanges: amountChanges?.map((change) => ({
       ...change,
       amount: applyBudgetEntryShare(change.amount, saved ?? {}),
@@ -567,7 +576,7 @@ export interface BreathingRoomBasisFacts<A, E> {
     fixedReason: BreathingRoomFixedReason | null;
     counted: boolean;
   }>;
-  /** Income rows above £0 a month, which the person may choose to keep. */
+  /** Income rows above £0 a month, which the person may choose to keep. Never one that arrives once. */
   income: Array<{ entry: E; monthly: number }>;
 }
 
@@ -602,7 +611,7 @@ export function selectBreathingRoomBasis<A extends RawAccount, E extends BudgetP
     ];
   });
   const income = entries.flatMap((entry) => {
-    const monthly = entry.isIncome && !entry.notSet ? budgetRowMonthly(entry) : 0;
+    const monthly = entry.isIncome && !entry.oneOff && !entry.notSet ? budgetRowMonthly(entry) : 0;
     return monthly > 0 ? [{ entry, monthly }] : [];
   });
   return { drawOn, spending, income };
@@ -671,7 +680,7 @@ export function runwaySetup<A extends RawAccount & { id: string }, E extends Bud
   // Take-home pay is the income that stops, so a linked line is left out unless the person chose
   // to keep it in Breathing room's choices.
   const otherIncome = entries.flatMap((entry) =>
-    entry.isIncome && (!entry.linked || keptIds.has(entry.id))
+    entry.isIncome && !entry.oneOff && (!entry.linked || keptIds.has(entry.id))
       ? [{ entry, monthly: budgetRowMonthly(entry) }]
       : [],
   );
@@ -818,6 +827,8 @@ export interface BudgetPage<A, E> extends BudgetPageFigures {
   ended: Array<E | LinkedBudgetPageRow>;
   /** "What changes next": the next 12 months in which a line starts, ends or changes. */
   changesAhead: Array<BudgetMonthChange>;
+  /** "Yearly and one-off bills": what lands in the next 12 months and what to set aside. */
+  bills: BudgetBills;
   /** "Where your money goes", in its fixed order, each with its entries and their source lines. */
   categories: Array<
     BudgetCategoryRank & {
@@ -869,6 +880,7 @@ export function selectBudgetPage<
     rows,
     ...budgetLinesOutsideMonth(input.saved, figures.budgetRowsEveryMonth, input.month),
     changesAhead: selectBudgetChangesAhead(figures.budgetRowsEveryMonth, input.month),
+    bills: selectBudgetBills(figures.budgetRowsEveryMonth, input.month),
     categories,
     basis: selectBreathingRoomBasis(rows, accounts, details),
     runway: selectRunwayIllustration({

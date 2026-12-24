@@ -31,6 +31,8 @@ import {
 
 const AmountChanges = z.array(z.strictObject({ month: BudgetMonth, amount: z.number().finite() }));
 
+const DueMonths = z.array(z.number().int().min(1).max(12));
+
 /** A deleted budget entry, re-parsed before it is put back. */
 export const BudgetEntrySnapshot = z.strictObject({
   id: Uuid,
@@ -50,6 +52,8 @@ export const BudgetEntrySnapshot = z.strictObject({
   startMonth: BudgetMonth.nullable().default(null),
   endMonth: BudgetMonth.nullable().default(null),
   amountChanges: AmountChanges.default([]),
+  dueMonths: DueMonths.default([]),
+  oneOff: z.boolean().default(false),
   isDefault: z.boolean(),
   createdAt: IsoDateTime,
 });
@@ -77,6 +81,9 @@ const PriorShare = z.object({
   ownership: z.enum(["sole", "joint"]),
   sharePercent: z.number().nullable(),
   amountChanges: AmountChanges.default([]),
+  dueMonths: DueMonths.default([]),
+  oneOff: z.boolean().default(false),
+  isIncome: z.boolean().default(false),
 });
 
 /** Fields whose change makes the write check a linked line's link against other rows. */
@@ -84,6 +91,8 @@ const LINK_RULE_FIELDS = ["linkKind", "category", "isIncome"] as const;
 
 /** Fields whose change would alter a line's later amounts. */
 const LATER_AMOUNT_FIELDS = ["amount", "frequency", "linkKind"] as const;
+
+const BILL_FIELDS = ["frequency", "linkKind"] as const;
 
 type Add = z.infer<typeof CreateBudgetEntryChangeRequest>;
 type Edit = z.infer<typeof UpdateBudgetEntryChangeRequest>;
@@ -119,6 +128,8 @@ const toPrior = (row: BudgetEntry): JsonObject => ({
   linkKind: row.linkKind,
   linkAccountId: row.linkAccountId,
   amountChanges: row.amountChanges.map(({ month, amount }) => ({ month, amount })),
+  dueMonths: row.dueMonths,
+  oneOff: row.oneOff,
 });
 
 const reviewValue = (value: JsonValue | undefined): ReviewValue =>
@@ -131,7 +142,8 @@ const reviewValue = (value: JsonValue | undefined): ReviewValue =>
 
 function projectFields(change: StagedChange, current: JsonObject | null): Array<ReviewField> {
   const fields = change.fields ?? {};
-  const before = current ?? change.prior ?? {};
+  const line = current ?? change.prior ?? {};
+  const before = line.oneOff === true ? { ...line, frequency: "once" } : line;
   if (change.action === "delete") {
     return FIELD_FORMATS.map(([name, format]) => ({
       name,
@@ -235,6 +247,16 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
       if (field !== undefined) {
         return { field };
       }
+    }
+    if (prior.data.oneOff || prior.data.dueMonths.length > 0) {
+      const field = BILL_FIELDS.find((key) => (change.fields[key] ?? null) !== null);
+      if (field !== undefined) {
+        return { field };
+      }
+    }
+    const { isIncome } = change.fields;
+    if (prior.data.oneOff && isIncome !== undefined && isIncome !== prior.data.isIncome) {
+      return { field: "isIncome" };
     }
     if (linkKind !== null && LINK_RULE_FIELDS.some((key) => change.fields[key] !== undefined)) {
       return dryRun();
@@ -408,6 +430,8 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
         startMonth: row.startMonth,
         endMonth: row.endMonth,
         amountChanges: row.amountChanges.map(({ month, amount }) => ({ month, amount })),
+        dueMonths: row.dueMonths,
+        oneOff: row.oneOff,
         isDefault: row.isDefault,
         createdAt: row.createdAt.toISOString(),
       },
@@ -441,6 +465,8 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
       startMonth: snapshot.startMonth,
       endMonth: snapshot.endMonth,
       amountChanges: snapshot.amountChanges,
+      dueMonths: snapshot.dueMonths,
+      oneOff: snapshot.oneOff,
       isDefault: snapshot.isDefault,
       createdAt: new Date(snapshot.createdAt),
     });

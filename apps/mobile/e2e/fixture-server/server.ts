@@ -1429,6 +1429,8 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
         startMonth: body.startMonth ?? null,
         endMonth: body.endMonth ?? null,
         amountChanges: body.linkKind ? [] : (body.amountChanges ?? []),
+        dueMonths: body.dueMonths ?? [],
+        oneOff: body.oneOff ?? false,
         createdAt: iso(),
         updatedAt: iso(),
       };

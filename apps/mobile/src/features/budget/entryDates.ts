@@ -1,5 +1,6 @@
 import { sortedAmountChanges } from "@flump/finance-engine/budget";
 import type { BudgetDatesValues } from "@flump/finance-engine/budget";
+import type { ValidEntryValues } from "../../components/BudgetEntryForm/BudgetEntryForm";
 import type { AppBudgetEntry } from "../../data/budget";
 
 /** A saved row's dates, every part said. */
@@ -34,5 +35,24 @@ export function changedDates(
     ...(JSON.stringify(next.amountChanges) === JSON.stringify(was.amountChanges)
       ? null
       : { amountChanges: next.amountChanges }),
+  };
+}
+
+type EntryBill = Pick<ValidEntryValues, "dueMonths" | "oneOff">;
+
+export function addedBill({ dueMonths = [], oneOff }: EntryBill) {
+  return {
+    ...(dueMonths.length > 0 ? { dueMonths } : null),
+    ...(oneOff ? { oneOff } : null),
+  };
+}
+
+export function changedBill(
+  { dueMonths = [], oneOff = false }: EntryBill,
+  was: AppBudgetEntry,
+): Partial<Required<EntryBill>> {
+  return {
+    ...(dueMonths.join() === (was.dueMonths ?? []).join() ? null : { dueMonths }),
+    ...(oneOff === (was.oneOff ?? false) ? null : { oneOff }),
   };
 }

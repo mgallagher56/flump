@@ -12,6 +12,8 @@ export * from "./birth-year.js";
 export * from "./breathing-room-choices.js";
 export * from "./breathing-room-target.js";
 export * from "./breathing-room-wording.js";
+export * from "./budget-bills.js";
+export * from "./budget-bills-form.js";
 export * from "./budget-changes.js";
 export * from "./budget-dates.js";
 export * from "./budget-dates-form.js";

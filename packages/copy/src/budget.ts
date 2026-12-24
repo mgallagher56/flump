@@ -20,6 +20,7 @@ import type {
 } from "@flump/finance-engine/budget";
 import { budgetLineTiming, sortedAmountChanges } from "@flump/finance-engine/budget-dates";
 import type {
+  BudgetBillFields,
   BudgetDatesProblem,
   BudgetLineDates,
   BudgetMonth,
@@ -311,8 +312,11 @@ export function addToLabel(category: string): string {
     : `Add to ${categoryLabel(category).toLowerCase()}`;
 }
 
-/** The editor's "a month", "a year", "a week" after a figure. */
-export function perFrequency(frequency: string): string {
+/** "a month", "a year", "a week" after a figure, or "once" for a line that happens once. */
+export function perFrequency(frequency: string, oneOff?: boolean | null): string {
+  if (oneOff) {
+    return "once";
+  }
   if (frequency === "annual") {
     return "a year";
   }
@@ -328,10 +332,15 @@ export function deleteTitle(name: string): string {
 }
 
 /** Phone (web marks up the figure itself). The delete confirmation body: "Rent, £950 a month, will be deleted from your budget. ..." */
-export function deleteMessage(name: string, amount: number | null, frequency: string): string {
+export function deleteMessage(
+  name: string,
+  amount: number | null,
+  frequency: string,
+  oneOff?: boolean | null,
+): string {
   return amount === null
     ? `${name} ${EDITOR.deleteTail}`
-    : `${name}, ${pounds(amount)} ${perFrequency(frequency)}, ${EDITOR.deleteTail}`;
+    : `${name}, ${pounds(amount)} ${perFrequency(frequency, oneOff)}, ${EDITOR.deleteTail}`;
 }
 
 /** Phone. A choice's hint: "£8,200" for a balance, "£150 a month" for income. */
@@ -550,6 +559,17 @@ export const exactMoney = (value: number) =>
 export const budgetMonthLabel = (month: BudgetMonth): string =>
   formatMonthYear(`${month}-01`, { month: "long" });
 
+/** "March" from 3. */
+export const calendarMonthName = (month: number): string =>
+  budgetMonthLabel(`2026-${String(month).padStart(2, "0")}`).split(" ")[0] ?? "";
+
+/** "Paid in March, June and September", or undefined when no month is said. */
+export function paidInText(months: ReadonlyArray<number> | null | undefined): string | undefined {
+  const names = (months ?? []).map(calendarMonthName);
+  const last = names.pop();
+  return last && `Paid in ${names.length > 0 ? `${names.join(", ")} and ${last}` : last}`;
+}
+
 /** The dates of one budget line (budget lines with dates, 22 Dec 2026): the form's words. */
 export const DATES = {
   add: "Add dates",
@@ -603,10 +623,15 @@ export const DATES_PROBLEM: Record<BudgetDatesProblem | "amount", string> = {
  * saved figure, which counts until the person's own line starts.
  */
 export function budgetDatesText(
-  line: BudgetLineDates & { frequency: string; madeFromSavedFigure?: boolean },
+  line: BudgetLineDates &
+    BudgetBillFields & { frequency: string; isIncome?: boolean; madeFromSavedFigure?: boolean },
   month: BudgetMonth,
 ): string | undefined {
-  const parts: Array<string> = [];
+  if (line.oneOff && line.startMonth && line.endMonth) {
+    return oneOffText({ ...line, startMonth: line.startMonth, endMonth: line.endMonth }, month);
+  }
+  const paidIn = paidInText(line.dueMonths);
+  const parts: Array<string> = paidIn ? [paidIn] : [];
   if (line.startMonth) {
     parts.push(
       `${line.startMonth > month ? "Starts" : "Started"} ${budgetMonthLabel(line.startMonth)}`,
@@ -624,6 +649,21 @@ export function budgetDatesText(
     );
   }
   return parts.length > 0 ? `${parts.join(". ")}.` : undefined;
+}
+
+function oneOffText(
+  line: { startMonth: BudgetMonth; endMonth: BudgetMonth; isIncome?: boolean },
+  month: BudgetMonth,
+): string {
+  const due = budgetMonthLabel(line.endMonth);
+  const isPast = line.endMonth < month;
+  if (line.isIncome) {
+    return `${isPast ? "Arrived" : "Arrives"} ${due}.`;
+  }
+  const dueText = `${isPast ? "Was due" : "Due"} ${due}.`;
+  return line.startMonth === line.endMonth
+    ? dueText
+    : `Set aside from ${budgetMonthLabel(line.startMonth)}. ${dueText}`;
 }
 
 /** The lines this month leaves out, and what changes over the next year. */
@@ -645,6 +685,9 @@ export const entryCount = (count: number): string =>
 
 /** What happens to a line in a month: "Starts, £850 a month", "£900 to £950 a month". */
 export function budgetChangeText(change: BudgetLineChange): string {
+  if (change.oneOff) {
+    return oneOffChangeText(change, change.oneOff);
+  }
   if (change.kind === "changes") {
     return `${exactMoney(change.monthlyBefore)} to ${exactMoney(change.monthlyAfter)} a month`;
   }
@@ -654,4 +697,20 @@ export function budgetChangeText(change: BudgetLineChange): string {
   }
   const monthly = change.kind === "starts" ? change.monthlyAfter : change.monthlyBefore;
   return `${word}, ${exactMoney(monthly)} a month`;
+}
+
+function oneOffChangeText(
+  change: BudgetLineChange,
+  { month, amount }: NonNullable<BudgetLineChange["oneOff"]>,
+): string {
+  const starts = change.kind === "starts";
+  const monthly = starts ? change.monthlyAfter : change.monthlyBefore;
+  if (monthly === amount) {
+    return starts
+      ? `${exactMoney(amount)} ${change.isIncome ? "arrives" : "is due"} this month`
+      : `Only counted in ${budgetMonthLabel(month)}`;
+  }
+  return starts
+    ? `${exactMoney(monthly)} a month is set aside from this month`
+    : `Due ${budgetMonthLabel(month)}, so ${exactMoney(monthly)} a month is no longer set aside`;
 }

@@ -14,6 +14,7 @@ import {
 } from "@flump/copy/budget";
 import {
   linkedBudgetEntry,
+  lineNowRepeating,
   linkedLineToKeep,
   listedEntryDates,
   BUDGET_ACCOUNT_LINK_CATEGORY,
@@ -78,6 +79,7 @@ import { DatedBudgetLines } from "~/features/budget/components/DatedBudgetLines/
 import { GoingOutShareLabel } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel";
 import { goingOutShareWithAmount } from "~/features/budget/components/GoingOutShareLabel/GoingOutShareLabel.styles";
 import { RunwayCalculator } from "~/features/budget/components/RunwayCalculator/RunwayCalculator";
+import type { YearlyBillsProps } from "~/features/budget/components/YearlyBills/YearlyBills";
 import { linkedSourceText, pageBudgetEntries } from "~/features/budget/linkedEntries";
 import type { LinkableAccount } from "~/features/budget/linkedEntries";
 import { missingWizardCommonItems } from "~/features/budget/wizardCommonItems";
@@ -148,6 +150,12 @@ const BreathingRoomTargetPart = lazy<FC<BreathingRoomTargetPartProps>>(() =>
     () => nothing,
   ),
 );
+const YearlyBills = lazy<FC<YearlyBillsProps>>(() =>
+  import("~/features/budget/components/YearlyBills/YearlyBills").then(
+    (module) => ({ default: module.YearlyBills }),
+    () => nothing,
+  ),
+);
 
 /* The Household view (E34 C5), only for someone in a household. */
 const loadHouseholdView = () =>
@@ -173,6 +181,7 @@ const BudgetContainer: FC = () => {
   const features = useRolloutFeatures();
   // Setting dates is behind its own area; dates already saved count and show whether it is on.
   const canSetDates = isFeatureOn(features, "budgetDates");
+  const canSetBills = features?.includes("yearlyBills") === true;
   // Unknown flags (null) count as off: the note stays hidden until the owner opens it.
   const showLivingCostsHelp = ukRules && features?.includes("helpSignposts") === true;
   // The person's own Breathing room target. Unread flags (null) hide it: it is not open yet.
@@ -332,6 +341,8 @@ const BudgetContainer: FC = () => {
     () => budgetLinesOutsideMonth(entries, picture.budgetRowsEveryMonth, month),
     [entries, picture, month],
   );
+  const showsBills =
+    canSetBills || entries.some((entry) => entry.oneOff || (entry.dueMonths ?? []).length > 0);
   const changesAhead = useMemo(
     () => selectBudgetChangesAhead(picture.budgetRowsEveryMonth, month),
     [picture, month],
@@ -528,24 +539,28 @@ const BudgetContainer: FC = () => {
   // An entry the person adds themselves (editor add row, wizard). Where it would take the place of
   // the take-home or housing line Flump adds, that line is saved first so it stays
   // (`linkedLineToKeep`). A figure typed over that line replaces it, so it is saved alone.
+  const keepLinkedLine = async (entry: Parameters<typeof linkedLineToKeep>[0]) => {
+    const kept = linkedLineToKeep(
+      entry,
+      savedEntriesRef.current,
+      {
+        takeHome: picture.takeHome,
+        housingPayment: picture.housingPayment,
+        everyMonth: picture.budgetRowsEveryMonth,
+      },
+      month,
+    );
+    if (kept) {
+      await addSavedFigureEntry(kept);
+    }
+  };
+
   const addOwnEntry = async (
     entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">,
     options?: { replacesLinkedLine?: boolean; idempotencyKey?: string },
   ) => {
-    const kept = options?.replacesLinkedLine
-      ? null
-      : linkedLineToKeep(
-          entry,
-          savedEntriesRef.current,
-          {
-            takeHome: picture.takeHome,
-            housingPayment: picture.housingPayment,
-            everyMonth: picture.budgetRowsEveryMonth,
-          },
-          month,
-        );
-    if (kept) {
-      await addSavedFigureEntry(kept);
+    if (!options?.replacesLinkedLine) {
+      await keepLinkedLine(entry);
     }
     await addEntry(entry, options?.idempotencyKey);
   };
@@ -553,6 +568,10 @@ const BudgetContainer: FC = () => {
   const updateEntry = async (id: string, update: Partial<BudgetEntry>) => {
     try {
       const current = entries.find((e) => e.id === id);
+      const repeating = lineNowRepeating(current, update);
+      if (repeating) {
+        await keepLinkedLine(repeating);
+      }
       const updated = await apiFetch(`/budget-entries/${id}`, {
         method: "PATCH",
         body: writableEntryFields(update),
@@ -692,6 +711,14 @@ const BudgetContainer: FC = () => {
       setChoosingEntry(false);
       setAddRequest(0);
       focusAfterSwitch.current = "#budget-editor-heading";
+    });
+  };
+
+  const addMonths = (id: string) => {
+    showEditor(() => {
+      setChoosingEntry(false);
+      setAddRequest(0);
+      focusAfterSwitch.current = `[id="budget-editor-${id}-months-btn"]`;
     });
   };
 
@@ -936,6 +963,7 @@ const BudgetContainer: FC = () => {
                 onSaveHousing={handleSaveHousing}
                 onFinishEditing={finishEditing}
                 addRequest={addRequest}
+                canSetBills={canSetBills}
                 canSetDates={canSetDates}
                 month={month}
               />
@@ -988,6 +1016,16 @@ const BudgetContainer: FC = () => {
               onToggleCategory={(cat) => setOpenCategory((prev) => (prev === cat ? null : cat))}
             />
           )}
+
+          {view === "budget" && showsBills ? (
+            <Suspense fallback={null}>
+              <YearlyBills
+                month={month}
+                rows={picture.budgetRowsEveryMonth}
+                onAddMonths={canSetBills ? addMonths : undefined}
+              />
+            </Suspense>
+          ) : null}
 
           {view === "budget" && !isBudgetEmpty && (
             <DatedBudgetLines changes={changesAhead} month={month} {...outsideMonth} />
