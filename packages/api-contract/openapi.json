@@ -14575,8 +14575,8 @@
                           "retirementSpendingByAge",
                           "splitCosts",
                           "taxPot",
-                          "yearlyBills",
                           "yearPlan",
+                          "yearlyBills",
                           "yourYear"
                         ],
                         "type": "string"
@@ -14712,8 +14712,8 @@
                               "retirementSpendingByAge",
                               "splitCosts",
                               "taxPot",
-                              "yearlyBills",
                               "yearPlan",
+                              "yearlyBills",
                               "yourYear"
                             ],
                             "type": "string"
@@ -15326,8 +15326,8 @@
                         "retirementSpendingByAge",
                         "splitCosts",
                         "taxPot",
-                        "yearlyBills",
                         "yearPlan",
+                        "yearlyBills",
                         "yourYear"
                       ],
                       "type": "string"
@@ -15572,8 +15572,8 @@
                           "retirementSpendingByAge",
                           "splitCosts",
                           "taxPot",
-                          "yearlyBills",
                           "yearPlan",
+                          "yearlyBills",
                           "yourYear"
                         ],
                         "type": "string"

@@ -86,8 +86,8 @@ const CLOSED_HERE: ReadonlyArray<string> = [
   "retirementSpendingByAge",
   "splitCosts",
   "taxPot",
-  "yearlyBills",
   "yearPlan",
+  "yearlyBills",
   "yourYear",
 ];
 
