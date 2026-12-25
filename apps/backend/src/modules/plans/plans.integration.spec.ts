@@ -10,7 +10,7 @@ import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { SavedPlan } from "../../entities/saved-plan.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
-import { AddPlans1798640000000, PLANS_DOWN_REFUSAL } from "../../migrations/AddPlans1798640000000";
+import { AddPlans1798685000000, PLANS_DOWN_REFUSAL } from "../../migrations/AddPlans1798685000000";
 import { decryptName } from "../../security/name-cipher";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
@@ -120,7 +120,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("saved plans (real Po
   };
   const run = (direction: "up" | "down") =>
     ds.transaction(async (em) => {
-      await new AddPlans1798640000000()[direction](must(em.queryRunner, "a query runner"));
+      await new AddPlans1798685000000()[direction](must(em.queryRunner, "a query runner"));
     });
   const plansTable = (): Promise<Array<{ present: boolean }>> =>
     ds.query(`SELECT to_regclass('"plans"') IS NOT NULL AS "present"`);

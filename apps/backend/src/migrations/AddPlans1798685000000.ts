@@ -5,8 +5,8 @@ import { takeMigrationLock } from "../config/migration-lock";
 
 export const PLANS_DOWN_REFUSAL = "plans has rows; reverting would delete people's saved plans";
 
-export class AddPlans1798640000000 implements MigrationInterface {
-  name = "AddPlans1798640000000";
+export class AddPlans1798685000000 implements MigrationInterface {
+  name = "AddPlans1798685000000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);
