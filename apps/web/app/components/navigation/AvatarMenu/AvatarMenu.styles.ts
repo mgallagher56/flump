@@ -32,8 +32,19 @@ const control = {
   },
 } as const;
 
-/** The avatar: a link to Profile. */
-export const avatarLink = cva({ base: { ...control, padding: "1" } });
+/**
+ * The avatar: a link to Profile. On a touch screen it reaches over the arrow too, since a first tap
+ * on either opens the menu: one target wider than 44px, not two narrow ones side by side.
+ */
+export const avatarLink = cva({
+  base: {
+    ...control,
+    padding: "1",
+    "@media (pointer: coarse)": {
+      _after: { content: '""', position: "absolute", inset: "0" },
+    },
+  },
+});
 
 /** The arrow beside it, which opens the menu. */
 export const trigger = cva({

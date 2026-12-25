@@ -26,7 +26,7 @@ excluded_routes:
   - route_file: apps/web/app/routes/app.onboarding.mortgage-with-property.ts
     reason: Onboarding resource action endpoint creating a linked mortgage and property.
   - route_file: apps/web/app/routes/app.send-feedback.ts
-    reason: Resource action endpoint for the Send feedback dialog (avatar menu and footer); posts one note to the API with the session's token. No UI.
+    reason: Resource action endpoint for the Send feedback dialog (All features grid and footer); posts one note to the API with the session's token. No UI.
   - route_file: apps/web/app/routes/app.home-charts.ts
     reason: Resource route that hands Home the rows behind its charts through the signed-in session, once the page has loaded; no UI.
   - route_file: apps/web/app/routes/app.business.receipts.$id.tsx
