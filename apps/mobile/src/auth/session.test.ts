@@ -523,6 +523,26 @@ describe("sign-out", () => {
     expect(session.getState()).toEqual({ status: "signedOut", notice: null });
   });
 
+  it("drops the access token before anything hears of the sign-out, and a refresh then brings none back", async () => {
+    const h = harness();
+    const session = await signedOutSession(h);
+    await session.signIn();
+    const atSigningOut: Array<{ access: string | null; refresh: Promise<unknown> }> = [];
+    session.subscribe((state) => {
+      if (state.status === "signingOut") {
+        // A request answered 401 now asks for a refresh, as `@flump/api-client` does.
+        atSigningOut.push({ access: session.getAccessToken(), refresh: session.refresh() });
+      }
+    });
+    h.workos.refresh.mockClear();
+    await session.signOut();
+    expect(atSigningOut).toHaveLength(1);
+    expect(atSigningOut[0]?.access).toBeNull();
+    await expect(atSigningOut[0]?.refresh).resolves.toBe("ended");
+    expect(h.workos.refresh).not.toHaveBeenCalled();
+    expect(session.getAccessToken()).toBeNull();
+  });
+
   it("an expired access token: one refresh in memory, never saved, then one more try with the new token", async () => {
     const h = harness();
     const session = await signedOutSession(h);
