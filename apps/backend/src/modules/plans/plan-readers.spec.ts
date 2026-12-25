@@ -23,7 +23,7 @@ describe("who reads saved plans", () => {
       "modules/budget/budget.service.ts",
       "modules/plans/plan-writes.ts",
       "modules/plans/saved-plans.service.ts",
-      "modules/privacy/user-data-registry.ts",
+      "modules/plans/user-data.ts",
     ]);
   });
 });

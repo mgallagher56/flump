@@ -18,7 +18,8 @@ import { z } from "zod";
 import { parseRows } from "../common/parse-rows";
 import { resolveDbConfig } from "../config/db.config";
 import { purgeTable } from "./retention";
-import type { Queryable, RetentionPolicy } from "./retention";
+import type { Queryable } from "./retention";
+import type { RetentionPolicy } from "./retention-policy";
 
 /** Privacy notice 0.11, "How long we keep it": "Counting visits: 25 months". */
 const UMAMI_RETENTION_MONTHS = 25;

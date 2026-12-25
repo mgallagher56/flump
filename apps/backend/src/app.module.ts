@@ -44,7 +44,6 @@ import { workLogHandler } from "./modules/invoicing/work-log-change.handler";
 import { LegalNoticesModule } from "./modules/legal-notices/legal-notices.module";
 import { NewsEmailsModule } from "./modules/news-emails/news-emails.module";
 import { PlansModule } from "./modules/plans/plans.module";
-import { FLUMP_USER_DATA } from "./modules/privacy/flump-user-data";
 import { PrivacyModule } from "./modules/privacy/privacy.module";
 import { UserDataWriteFenceInterceptor } from "./modules/privacy/user-data-write-fence";
 import { payHoursEntryHandler } from "./modules/profile/pay-hours-entry-change.handler";
@@ -64,6 +63,8 @@ import { ViewAccessModule } from "./modules/view-access/view-access.module";
 import { WorkspaceModule } from "./modules/workspace/workspace.module";
 import { ObservabilityModule } from "./observability/observability.module";
 import { slowQueryOptions } from "./observability/slow-query.logger";
+import { FLUMP_USER_DATA } from "./product/flump-user-data";
+import { FLUMP_RETENTION_POLICIES } from "./product/retention-policies";
 import { NoStoreInterceptor } from "./security/no-store.interceptor";
 import { SecurityModule } from "./security/security.module";
 import { UserDataModule } from "./user-data/user-data.module";
@@ -136,7 +137,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     NewsEmailsModule,
     FeedbackModule,
     FeaturesModule,
-    RetentionModule,
+    RetentionModule.forRoot(FLUMP_RETENTION_POLICIES),
     HouseholdModule,
     SplitCostsModule,
     BusinessModule,

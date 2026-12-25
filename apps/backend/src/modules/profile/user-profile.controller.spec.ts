@@ -28,6 +28,7 @@ import { PlanService } from "../../billing/plan.service";
 import { featureDisabledException } from "../../features/feature-gate.interceptor";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
+import { FLUMP_USER_DATA } from "../../product/flump-user-data";
 import {
   ADDRESS_KEYED_RATE_LIMIT_CLASSES,
   FAIL_CLOSED_RATE_LIMIT_CLASSES,
@@ -144,6 +145,8 @@ describe("UserProfileController", () => {
           dataSource,
           { revokeAll: vi.fn().mockResolvedValue(undefined) },
           { isErased: vi.fn().mockResolvedValue(false) },
+          { requirePlus: vi.fn() },
+          FLUMP_USER_DATA,
         ] as unknown as ConstructorParameters<typeof UserProfileService>),
       ),
       unused,
@@ -313,6 +316,8 @@ describe("UserProfileController", () => {
             { transaction: vi.fn() },
             { revokeAll: vi.fn() },
             { isErased: vi.fn().mockResolvedValue(false) },
+            { requirePlus: vi.fn() },
+            FLUMP_USER_DATA,
           ] as unknown as ConstructorParameters<typeof UserProfileService>),
         ),
         unused,
@@ -875,6 +880,8 @@ describe("GET /user-profile/email rate limiting (HTTP, SecurityModule)", () => {
         { transaction: vi.fn() },
         { revokeAll: vi.fn() },
         { isErased: vi.fn().mockResolvedValue(false) },
+        { requirePlus: vi.fn() },
+        FLUMP_USER_DATA,
       ] as unknown as ConstructorParameters<typeof UserProfileService>),
     );
     const moduleRef = await Test.createTestingModule({

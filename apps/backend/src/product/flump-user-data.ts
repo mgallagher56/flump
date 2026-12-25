@@ -1,23 +1,17 @@
 import { ACCOUNT_EXPORT_SCHEMA_VERSION, ACCOUNT_EXPORT_SECTIONS } from "@flump/api-contract";
-import type { AccountExportKey } from "@flump/api-contract";
 import { In } from "typeorm";
 import type { EntityManager } from "typeorm";
-import { AccountDetail } from "../../entities/account-detail.entity";
-import { AccountGoal } from "../../entities/account-goal.entity";
-import { Account } from "../../entities/account.entity";
-import { SplitPerson } from "../../entities/split-person.entity";
-import { Transaction } from "../../entities/transaction.entity";
-import type { RemovedCounts, UserData } from "../../user-data/user-data";
-import { exportNotes } from "./export-notes";
-import { leaveHousehold } from "./household-leave";
-import { forgetSplitCosts } from "./split-costs-leave";
-import { USER_DATA_REGISTRY, USER_LINKED_TABLES } from "./user-data-registry";
-import { forgetViewedAccess } from "./view-access-leave";
-
-/** Type guard for an export section key from query parameters. */
-export function isAccountExportKey(value: string): value is AccountExportKey {
-  return Object.hasOwn(ACCOUNT_EXPORT_SECTIONS, value);
-}
+import { AccountDetail } from "../entities/account-detail.entity";
+import { AccountGoal } from "../entities/account-goal.entity";
+import { Account } from "../entities/account.entity";
+import { SplitPerson } from "../entities/split-person.entity";
+import { Transaction } from "../entities/transaction.entity";
+import { exportNotes } from "../modules/privacy/export-notes";
+import { leaveHousehold } from "../modules/privacy/household-leave";
+import { forgetSplitCosts } from "../modules/privacy/split-costs-leave";
+import { forgetViewedAccess } from "../modules/privacy/view-access-leave";
+import type { RemovedCounts, UserData } from "../user-data/user-data";
+import { CASCADE_ONLY_TABLES, USER_DATA_REGISTRY, USER_LINKED_TABLES } from "./user-data-registry";
 
 /**
  * Rows keyed to the user's account ids, whatever their user_id (the same belt and braces the reset
@@ -45,6 +39,7 @@ async function removeAccountStrays(manager: EntityManager, userId: string): Prom
 export const FLUMP_USER_DATA: UserData = {
   tables: USER_DATA_REGISTRY,
   linkedTables: USER_LINKED_TABLES,
+  cascadeOnlyTables: CASCADE_ONLY_TABLES,
   export: {
     schemaVersion: ACCOUNT_EXPORT_SCHEMA_VERSION,
     sections: Object.keys(ACCOUNT_EXPORT_SECTIONS),

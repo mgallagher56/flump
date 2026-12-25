@@ -30,7 +30,7 @@ From 23 December 2026, a change is described where it applies in this document, 
 
 Decisions: open. The owner decides the items under "Open for the owner" at the end. Nothing here invents an answer to them.
 
-Sources: [`data-map.md`](./data-map.md), `apps/backend/src/modules/privacy/user-data-registry.ts`, `docs/system/value-map.yaml`, `docs/audit/plans/DECISIONS.md`.
+Sources: [`data-map.md`](./data-map.md), `apps/backend/src/product/user-data-registry.ts`, `docs/system/value-map.yaml`, `docs/audit/plans/DECISIONS.md`.
 
 ## Controller
 
@@ -116,7 +116,7 @@ The user's AI provider is not Flump's processor: the user chooses it and holds t
 
 ## How retention is applied
 
-The periods above are policies in `apps/backend/src/jobs/retention.ts`. Since 25 November 2026 (D5 revised) the backend runs them itself, a few minutes after each start and then daily, behind a lock so that several instances run them once; it also sweeps expired request counters every 15 minutes. The run is recorded (times and counts only) in `retention_runs`, and `/health/ready` shows its age. `RETENTION_SCHEDULE_ENABLED=false` stops it. A Railway cron service running `bun run retention:purge` is an optional second trigger; none exists today. The same run also deletes visit counts past 25 months from the self-hosted Umami's own database (row 19) once `UMAMI_DATABASE_URL` is set; that part keeps no record in `retention_runs` and logs its counts instead. The project was created on 3 November 2026, so no period had lapsed before this change. **Until it is deployed and a run is confirmed, the timed lines rely on this code being live by 3 December 2026.** The backup job and its 35-day bucket rule in `docs/runbooks/backup-restore.md` do not exist yet either. Rollback copies a migration keeps (`liability_sign_backfill`, `invoice_tax_record_category_backfill`, which holds tax record ids and their earlier category, and the like) are kept up to 90 days by the same job and are not in the export.
+The periods above are policies in the `retention-policies.ts` file of the feature each table belongs to, listed in `apps/backend/src/product/retention-policies.ts`. Since 25 November 2026 (D5 revised) the backend runs them itself, a few minutes after each start and then daily, behind a lock so that several instances run them once; it also sweeps expired request counters every 15 minutes. The run is recorded (times and counts only) in `retention_runs`, and `/health/ready` shows its age. `RETENTION_SCHEDULE_ENABLED=false` stops it. A Railway cron service running `bun run retention:purge` is an optional second trigger; none exists today. The same run also deletes visit counts past 25 months from the self-hosted Umami's own database (row 19) once `UMAMI_DATABASE_URL` is set; that part keeps no record in `retention_runs` and logs its counts instead. The project was created on 3 November 2026, so no period had lapsed before this change. **Until it is deployed and a run is confirmed, the timed lines rely on this code being live by 3 December 2026.** The backup job and its 35-day bucket rule in `docs/runbooks/backup-restore.md` do not exist yet either. Rollback copies a migration keeps (`liability_sign_backfill`, `invoice_tax_record_category_backfill`, which holds tax record ids and their earlier category, and the like) are kept up to 90 days by the same job and are not in the export.
 
 ## Security measures (summary)
 

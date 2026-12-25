@@ -217,6 +217,11 @@ export interface UserData {
   tables: ReadonlyArray<UserDataTable>;
   /** The tables that link to a person and are not a section of the export. */
   linkedTables: ReadonlyArray<UserLinkedTable>;
+  /**
+   * Tables with no entity that reference one of `tables`, each erased by an ON DELETE CASCADE from
+   * that parent (a table name), with the reason they are not exported.
+   */
+  cascadeOnlyTables: Readonly<Record<string, { parent: string; reason: string }>>;
   export: {
     schemaVersion: number;
     /** The document's section keys, in order. Each has one entry in `tables`. */

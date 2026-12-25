@@ -15,6 +15,7 @@ import { AgentAuditService } from "../../src/modules/agent/agent-audit.service";
 import { writeConnectedSnapshot } from "../../src/modules/snapshots/connected-write";
 import { londonDate, londonYearMonth, monthKey } from "../../src/modules/snapshots/london-date";
 import { writeSnapshotRows } from "../../src/modules/snapshots/snapshot-write";
+import { FLUMP_RETENTION_POLICIES } from "../../src/product/retention-policies";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
@@ -1085,7 +1086,10 @@ describe.skipIf(dbMode === "skip")("authz: imports controller (real Postgres)", 
     // BE-06: the retention job (a Railway cron command) owns the 13-month purge.
     const runner = h.dataSource.createQueryRunner();
     try {
-      expect((await runRetentionPurge(runner)).deleted.agent_audit_events).toBe(1);
+      expect(
+        (await runRetentionPurge(runner, new Date(), FLUMP_RETENTION_POLICIES)).deleted
+          .agent_audit_events,
+      ).toBe(1);
     } finally {
       await runner.release();
     }

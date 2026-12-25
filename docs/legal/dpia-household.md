@@ -166,7 +166,7 @@ Today one person may record a joint mortgage, and so their partner's liability, 
 
 - **Export** (`apps/backend/src/modules/privacy/account-export.service.ts`): a person's own records, and notes saying whether they are in a household, since when, their own sharing choices and which of their own accounts they share. Never the other member's shared accounts, never a field that says which of them exist.
 - **Deletion** (`apps/backend/src/modules/privacy/account-deletion.service.ts`): removes the person and their records, and closes the household by the same function as leaving (`apps/backend/src/modules/privacy/household-leave.ts`). The remaining member's records are untouched. No message is sent to them.
-- **Registry.** Every table and column is in `USER_DATA_REGISTRY` (`apps/backend/src/modules/privacy/user-data-registry.ts`) and `docs/system/value-map.yaml` so the tests that tie export and deletion to the schema cover them.
+- **Registry.** Every table and column is in `USER_DATA_REGISTRY` (`apps/backend/src/product/user-data-registry.ts`) and `docs/system/value-map.yaml` so the tests that tie export and deletion to the schema cover them.
 
 ### 5.5 Leaving without telling the other person, and transparency
 

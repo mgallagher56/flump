@@ -58,7 +58,7 @@ import {
   csvExportFileName,
   exportFileName,
 } from "../privacy/account-export.service";
-import { isAccountExportKey } from "../privacy/flump-user-data";
+import { isAccountExportKey } from "./account-export-key";
 import { EmailChangeService } from "./email-change.service";
 import { legalDocumentResponse } from "./legal-documents";
 import { PayHistoryService } from "./pay-history.service";

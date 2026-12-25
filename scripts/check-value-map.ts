@@ -2,7 +2,7 @@
  * One home per value (system audit November 2026, slice 1, owner decision 11).
  *
  * Fails when docs/system/value-map.yaml stops being true:
- * - a column of a table in the user-data registry is not tied to a fact or marked as no fact
+ * - a column of a table that holds user data is not tied to a fact or marked as no fact
  *   (unmapped-column), or the tie names a fact the map does not have;
  * - a browser storage or cookie key in the code is not listed in the map (unmapped-storage-key),
  *   or a listed key is no longer in the code (dead-storage-key);
@@ -58,8 +58,9 @@ import type {
 const repoRoot = resolve(import.meta.dir, "..");
 const MAP = "docs/system/value-map.yaml";
 const ENTITIES = "apps/backend/src/entities";
-const REGISTRY = "apps/backend/src/modules/privacy/user-data-registry.ts";
-/** Where the registry's common reasons (`OWNER`, `ROW_ID`) are written. */
+/** Each feature describes its own tables: any `table({ entity, ... })` call under here is read. */
+const TABLE_ENTRIES = "apps/backend/src";
+/** Where those files' common reasons (`OWNER`, `ROW_ID`) are written. */
 const REASONS = "apps/backend/src/user-data/user-data.ts";
 const FINDINGS = "docs/audit/system-2026-11/FINDINGS.md";
 const baselinePath = resolve(import.meta.dir, "value-map-baseline.json");
@@ -164,12 +165,23 @@ for (const root of FORMULA_ROOTS) {
 
 // --- Structural rules --------------------------------------------------------------------------
 
+const registry = [...sourceFiles(resolve(repoRoot, TABLE_ENTRIES))].map(rel).flatMap((file) => {
+  const text = read(file);
+  return /\btable[<(]/.test(text) ? readRegistry(file, text, read(REASONS)) : [];
+});
+if (registry.length === 0) {
+  console.error(
+    `FAIL no table({ entity, ... }) entry was found under ${TABLE_ENTRIES}, so no column was checked. Point TABLE_ENTRIES in this script at where the features describe their tables.`,
+  );
+  process.exit(1);
+}
+
 const problems = [
   ...validateMap(map, repo),
   ...checkCoverage({
     map,
     entities,
-    registry: readRegistry(REGISTRY, read(REGISTRY), read(REASONS)),
+    registry,
     foundKeys,
   }),
 ];

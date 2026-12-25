@@ -25,6 +25,7 @@ vi.mock("@flump/mcp", async (importOriginal) => {
 });
 
 import { DEV_BYPASS_TOKEN, DEV_USER } from "../../auth/dev-bypass.verifier";
+import { FLUMP_USER_DATA } from "../../product/flump-user-data";
 import { caught } from "../../testing/caught";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { financeServiceWithIntake } from "../../testing/finance-service";
@@ -1155,6 +1156,7 @@ describe("McpService.getContextPack for a brand-new user", () => {
       {} as never,
       { isErased: async () => false } as never,
       { requirePlus: async () => undefined },
+      FLUMP_USER_DATA,
     );
     const dataService = agentData(
       budget as never,

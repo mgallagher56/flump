@@ -16,17 +16,13 @@ import { AUDIT_DELETE_SETTING, allowAuditDelete } from "../audit/audit-delete-gu
 import { recordAuditEvent } from "../audit/audit-events";
 import { grantConsent, withdrawConsent } from "../audit/consents";
 import { typeOrmOptionsFromEnv } from "../config/typeorm.options";
+import { FLUMP_RETENTION_POLICIES } from "../product/retention-policies";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../testing/dbTestMode";
 import { emptyTables } from "../testing/emptyTables";
 import { must } from "../testing/must";
-import {
-  discardConnection,
-  RETENTION_LOCK_KEY,
-  RETENTION_POLICIES,
-  runRetentionPurge,
-} from "./retention";
-import type { RetentionPolicy } from "./retention";
+import { discardConnection, RETENTION_LOCK_KEY, runRetentionPurge } from "./retention";
+import type { RetentionPolicy } from "./retention-policy";
 import { RetentionScheduler } from "./retention.scheduler";
 
 // BE-06 (H12, M-PRIV2; rulings D4, D5) on real Postgres: the retention job deletes exactly the rows
@@ -416,7 +412,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     it("deletes every row past its cutoff and keeps the rest", async () => {
       await seed();
-      const report = await runRetentionPurge(runner, NOW);
+      const report = await runRetentionPurge(runner, NOW, FLUMP_RETENTION_POLICIES);
       expect(report).toEqual({
         skipped: false,
         deleted: {
@@ -547,14 +543,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     it("is safe to run twice: the second run deletes nothing", async () => {
       await seed();
-      await runRetentionPurge(runner, NOW);
-      const second = await runRetentionPurge(runner, NOW);
+      await runRetentionPurge(runner, NOW, FLUMP_RETENTION_POLICIES);
+      const second = await runRetentionPurge(runner, NOW, FLUMP_RETENTION_POLICIES);
       expect(Object.values(second.deleted).every((n) => n === 0)).toBe(true);
     });
 
     it("covers every policy table in the report", async () => {
-      const report = await runRetentionPurge(runner, NOW);
-      expect(Object.keys(report.deleted)).toEqual(RETENTION_POLICIES.map((p) => p.name));
+      const report = await runRetentionPurge(runner, NOW, FLUMP_RETENTION_POLICIES);
+      expect(Object.keys(report.deleted)).toEqual(FLUMP_RETENTION_POLICIES.map((p) => p.name));
     });
 
     it("skips while another run holds the lock", async () => {
@@ -563,7 +559,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       await other.connect();
       try {
         await other.query("SELECT pg_advisory_lock($1)", [RETENTION_LOCK_KEY]);
-        expect((await runRetentionPurge(runner, NOW)).skipped).toBe(true);
+        expect((await runRetentionPurge(runner, NOW, FLUMP_RETENTION_POLICIES)).skipped).toBe(true);
         expect(await count("audit_events")).toBe(2);
       } finally {
         await other.query("SELECT pg_advisory_unlock($1)", [RETENTION_LOCK_KEY]);
@@ -586,7 +582,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     it("records each complete run: when, by what, and counts only", async () => {
       await seed();
-      await runRetentionPurge(runner, NOW, RETENTION_POLICIES, { trigger: "schedule" });
+      await runRetentionPurge(runner, NOW, FLUMP_RETENTION_POLICIES, { trigger: "schedule" });
       const [row] = await lastRun();
       expect(row).toMatchObject({
         last_attempt_at: NOW.toISOString(),
@@ -601,7 +597,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         rate_limit_buckets_expired: 1,
       });
       // A later command run replaces the one row.
-      await runRetentionPurge(runner, at(DAY_MS));
+      await runRetentionPurge(runner, at(DAY_MS), FLUMP_RETENTION_POLICIES);
       expect(await lastRun()).toEqual([
         expect.objectContaining({
           last_success_at: at(DAY_MS).toISOString(),
@@ -612,19 +608,24 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     it("skips a run within a day of the last success, and runs at a day", async () => {
-      await runRetentionPurge(runner, NOW, RETENTION_POLICIES, { trigger: "schedule" });
+      await runRetentionPurge(runner, NOW, FLUMP_RETENTION_POLICIES, { trigger: "schedule" });
       await seed();
       const opts = { trigger: "schedule" as const, skipIfSucceededWithinMs: DAY_MS };
-      const early = await runRetentionPurge(runner, at(DAY_MS - 1000), RETENTION_POLICIES, opts);
+      const early = await runRetentionPurge(
+        runner,
+        at(DAY_MS - 1000),
+        FLUMP_RETENTION_POLICIES,
+        opts,
+      );
       expect(early).toMatchObject({ skipped: true, skipReason: "recent" });
       expect(await count("audit_events")).toBe(2);
-      const due = await runRetentionPurge(runner, at(DAY_MS), RETENTION_POLICIES, opts);
+      const due = await runRetentionPurge(runner, at(DAY_MS), FLUMP_RETENTION_POLICIES, opts);
       expect(due.skipped).toBe(false);
       expect((await lastRun())[0].last_success_at).toBe(at(DAY_MS).toISOString());
     });
 
     it("a failed run is recorded as failed and keeps the last success", async () => {
-      await runRetentionPurge(runner, NOW);
+      await runRetentionPurge(runner, NOW, FLUMP_RETENTION_POLICIES);
       const broken: RetentionPolicy = {
         name: "broken",
         table: "audit_events",
@@ -640,7 +641,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         }),
       ]);
       // The lock was released: the next run goes ahead.
-      expect((await runRetentionPurge(runner, at(2 * DAY_MS))).skipped).toBe(false);
+      expect(
+        (await runRetentionPurge(runner, at(2 * DAY_MS), FLUMP_RETENTION_POLICIES)).skipped,
+      ).toBe(false);
     });
 
     it("never removes a live request counter when the app clock runs ahead of the database", async () => {
@@ -651,7 +654,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       );
       // The app thinks it is a day later than the database does.
       const ahead = new Date(Date.now() + DAY_MS);
-      const counters = RETENTION_POLICIES.filter((p) => p.table === "rate_limit_buckets");
+      const counters = FLUMP_RETENTION_POLICIES.filter((p) => p.table === "rate_limit_buckets");
       const report = await runRetentionPurge(runner, ahead, counters);
       expect(report.deleted).toEqual({ rate_limit_buckets_expired: 1 });
       expect(
@@ -699,12 +702,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           lines.push(String(m));
         });
         const errors = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
-        const a = new RetentionScheduler(ds);
-        const b = new RetentionScheduler(ds);
+        const a = new RetentionScheduler(ds, FLUMP_RETENTION_POLICIES);
+        const b = new RetentionScheduler(ds, FLUMP_RETENTION_POLICIES);
         await Promise.all([a.check(NOW), b.check(NOW)]);
         expect(errors).not.toHaveBeenCalled();
         // One run's lines: one per policy plus the inactive count. The other instance skipped.
-        expect(lines).toHaveLength(RETENTION_POLICIES.length + 1);
+        expect(lines).toHaveLength(FLUMP_RETENTION_POLICIES.length + 1);
         for (const line of lines) {
           expect(line).toMatch(/^retention ([a-z_]+ deleted=\d+|inactive_accounts_due=\d+)$/);
         }
@@ -719,7 +722,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
       it("does nothing while RETENTION_SCHEDULE_ENABLED is false, read at each check", async () => {
         await seed();
-        const scheduler = new RetentionScheduler(ds);
+        const scheduler = new RetentionScheduler(ds, FLUMP_RETENTION_POLICIES);
         process.env.RETENTION_SCHEDULE_ENABLED = "false";
         await scheduler.check(NOW);
         expect(await count("audit_events")).toBe(2);
@@ -732,9 +735,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
 
       it("sweeps expired request counters at every check, even between daily runs", async () => {
-        await runRetentionPurge(runner, NOW);
+        await runRetentionPurge(runner, NOW, FLUMP_RETENTION_POLICIES);
         await seed();
-        const scheduler = new RetentionScheduler(ds);
+        const scheduler = new RetentionScheduler(ds, FLUMP_RETENTION_POLICIES);
         // An hour later the daily purge is not due, but counters whose window has passed go. The
         // one expiring at exactly that hour is kept.
         await scheduler.check(at(60 * 60 * 1000));
@@ -754,7 +757,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
        SELECT $1, 'account.deleted', ${ago("14 months")} FROM generate_series(1, 5003)`,
         [OWNER_ID],
       );
-      const report = await runRetentionPurge(runner, NOW);
+      const report = await runRetentionPurge(runner, NOW, FLUMP_RETENTION_POLICIES);
       expect(report.deleted.audit_events).toBe(5003);
       expect(await count("audit_events")).toBe(0);
     });
@@ -809,7 +812,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         `INSERT INTO audit_events (user_id, action, created_at) VALUES ($1, 'mcp_token.minted', ${ago("14 months")}), ($1, 'mcp_token.minted', ${ago("1 day")})`,
         [OWNER_ID],
       );
-      const report = await runRetentionPurge(runner, NOW);
+      const report = await runRetentionPurge(runner, NOW, FLUMP_RETENTION_POLICIES);
       expect(report.deleted.audit_events).toBe(1);
       await expect(runner.query("DELETE FROM audit_events")).rejects.toThrow(
         /deleted only by retention or erasure/,

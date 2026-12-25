@@ -2,8 +2,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { AUDIT_ACTIONS } from "../entities/audit-event.entity";
-import { USER_DATA_REGISTRY } from "../modules/privacy/user-data-registry";
 import { runWithRequestContext } from "../observability/request-context";
+import { USER_DATA_REGISTRY } from "../product/user-data-registry";
 import { recordAuditEvent, sanitiseAuditMetadata } from "./audit-events";
 
 function managerWith(insert = vi.fn().mockResolvedValue(undefined)) {

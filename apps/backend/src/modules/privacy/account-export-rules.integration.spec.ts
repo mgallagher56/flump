@@ -20,13 +20,13 @@ import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { ImportBatch } from "../../entities/import-batch.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
+import { FLUMP_USER_DATA } from "../../product/flump-user-data";
 import { InMemoryReceiptObjectStore, newReceiptKey } from "../../receipts/receipt-object-store";
 import { writeName } from "../../security/name-cipher";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { at, must } from "../../testing/must";
 import { AccountExportService } from "./account-export.service";
-import { FLUMP_USER_DATA } from "./flump-user-data";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const PERSON = ["user", "export", String(Date.now())].join("_");

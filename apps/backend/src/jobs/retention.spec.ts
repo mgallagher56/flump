@@ -1,9 +1,9 @@
 import { getMetadataArgsStorage } from "typeorm";
 import { describe, expect, it } from "vite-plus/test";
 import { ENTITIES } from "../config/typeorm.options";
+import { FLUMP_RETENTION_POLICIES } from "../product/retention-policies";
 import {
   describeRetentionReport,
-  RETENTION_POLICIES,
   RetentionLockNotReleasedError,
   runRetentionPurge,
 } from "./retention";
@@ -23,7 +23,7 @@ describe("retention policies (BE-06, D4)", () => {
       .filter((t) => columns.some((c) => c.target === t.target && c.options.name === "expires_at"))
       .map((t) => t.name);
     const covered = new Set([
-      ...RETENTION_POLICIES.map((p) => p.table),
+      ...FLUMP_RETENTION_POLICIES.map((p) => p.table),
       ...Object.keys(EXPIRES_AT_NOT_RETENTION),
     ]);
     expect(tables.length).toBeGreaterThan(0);
@@ -31,7 +31,7 @@ describe("retention policies (BE-06, D4)", () => {
   });
 
   it("a clear policy blanks rows and stops them matching, so its batch loop ends", () => {
-    const clears = RETENTION_POLICIES.filter((p) => p.clear);
+    const clears = FLUMP_RETENTION_POLICIES.filter((p) => p.clear);
     expect(clears.map((p) => p.name)).toEqual([
       "ask_usage_stale_pending",
       "receipt_reads_stale_pending",
@@ -49,7 +49,7 @@ describe("retention policies (BE-06, D4)", () => {
   });
 
   it("deletes a feedback note 12 months after it was sent (owner, 11 Dec 2026)", () => {
-    const policy = RETENTION_POLICIES.find((p) => p.name === "feedback_reports");
+    const policy = FLUMP_RETENTION_POLICIES.find((p) => p.name === "feedback_reports");
     // A plain DELETE on created_at, strictly older than 12 months: a note sent at
     // 2025-11-14T03:15:00Z is kept by a run at 2026-11-14T03:15:00Z and goes at the next run
     // (the integration spec checks both sides of that edge against Postgres).
@@ -63,9 +63,9 @@ describe("retention policies (BE-06, D4)", () => {
   });
 
   it("names are unique and every policy says why", () => {
-    const names = RETENTION_POLICIES.map((p) => p.name);
+    const names = FLUMP_RETENTION_POLICIES.map((p) => p.name);
     expect(new Set(names).size).toBe(names.length);
-    for (const p of RETENTION_POLICIES) {
+    for (const p of FLUMP_RETENTION_POLICIES) {
       expect(p.reason.length).toBeGreaterThan(10);
       expect(p.where).toContain("$1");
     }
@@ -171,13 +171,13 @@ function fakeDb(failDelete = false): { db: Queryable; calls: Array<string> } {
 
 describe("retention and the audit_events delete guard (SEC-F)", () => {
   const NOW = new Date("2026-11-15T03:15:00Z");
-  const audit = RETENTION_POLICIES.filter((p) => p.table === "audit_events");
-  const other = RETENTION_POLICIES.filter((p) => p.name === "import_batches");
+  const audit = FLUMP_RETENTION_POLICIES.filter((p) => p.table === "audit_events");
+  const other = FLUMP_RETENTION_POLICIES.filter((p) => p.name === "import_batches");
 
   it("only audit_events is marked for the guarded delete", () => {
-    expect(RETENTION_POLICIES.filter((p) => p.guardedAuditDelete).map((p) => p.table)).toEqual([
-      "audit_events",
-    ]);
+    expect(
+      FLUMP_RETENTION_POLICIES.filter((p) => p.guardedAuditDelete).map((p) => p.table),
+    ).toEqual(["audit_events"]);
   });
 
   it("declares the retention reason inside a transaction around each audit_events batch", async () => {

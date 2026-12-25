@@ -2,6 +2,8 @@ import { Logger, ServiceUnavailableException } from "@nestjs/common";
 import type { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { InMemoryIdentityAdapter, WorkOSIdentityAdapter } from "../../identity/identity.adapter";
+import { FLUMP_USER_DATA } from "../../product/flump-user-data";
+import { USER_DATA_REGISTRY, USER_LINKED_TABLES } from "../../product/user-data-registry";
 import {
   countingRevenueCatCleanup,
   CountingRevenueCatCleanup,
@@ -14,14 +16,12 @@ import type { BeforeErasure } from "../../user-data/user-data";
 import { BankConsentBeforeErasure } from "../banking/bank-consent-before-erasure";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "./account-deletion.service";
-import { FLUMP_USER_DATA } from "./flump-user-data";
 import { TOMBSTONE_KEY_ENV_VAR, tombstoneSubjectHash } from "./tombstone-key";
 import {
   DATA_LOCK_STATEMENT,
   DATA_LOCK_WAIT_RESET_STATEMENT,
   DATA_LOCK_WAIT_STATEMENT,
 } from "./user-data-lock";
-import { USER_DATA_REGISTRY, USER_LINKED_TABLES } from "./user-data-registry";
 
 /** A DataSource stand-in: every delete reports one row; one tombstone row is kept in memory. */
 function fakeDataSource() {

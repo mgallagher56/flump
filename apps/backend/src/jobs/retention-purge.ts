@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import { DataSource } from "typeorm";
 import { cliDataSourceOptions } from "../data-source.options";
+import { FLUMP_RETENTION_POLICIES } from "../product/retention-policies";
 import { describeRetentionReport, runRetentionPurge } from "./retention";
 
 /**
@@ -20,7 +21,9 @@ async function main(): Promise<void> {
   const runner = ds.createQueryRunner();
   try {
     await runner.connect();
-    const report = await runRetentionPurge(runner, new Date(), undefined, { trigger: "command" });
+    const report = await runRetentionPurge(runner, new Date(), FLUMP_RETENTION_POLICIES, {
+      trigger: "command",
+    });
     for (const line of describeRetentionReport(report)) {
       // oxlint-disable-next-line eslint/no-console -- CLI job: the report is its output.
       console.log(line);

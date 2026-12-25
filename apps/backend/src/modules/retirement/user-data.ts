@@ -1,0 +1,57 @@
+import { RetirementPlan } from "../../entities/retirement-plan.entity";
+import { GIVEN_ONCE, OWNER, ROW_ID, WRITTEN_AT, table } from "../../user-data/user-data";
+
+export const RETIREMENT_PLAN = table({
+  entity: RetirementPlan,
+  key: "retirementPlan",
+  deleteOnErasure: true,
+  export: {
+    shape: "object",
+    columns: [
+      "id",
+      "retirementAge",
+      "planToAge",
+      "target",
+      "housingOverride",
+      "statePensionAge",
+      "statePensionAnnualForecastGbp",
+      "statePensionQualifyingYears",
+      "growthRates",
+      "inflationRate",
+      "cashSavingsNominalRate",
+      "realRentGrowthRate",
+      "excludedAccountIds",
+      "spendingSteps",
+      "finalSalaryPensions",
+      "createdAt",
+      "updatedAt",
+    ],
+    excluded: { userId: GIVEN_ONCE },
+    orderBy: ["id"],
+    batchSize: 1,
+    holds: "data",
+  },
+  reset: {
+    kind: "financial-clear",
+    reason: "retirement plan targets and assumptions are financial data",
+  },
+  valueMap: {
+    facts: {
+      retirementAge: "retirement-plan",
+      planToAge: "retirement-plan",
+      target: "retirement-plan",
+      housingOverride: "retirement-plan",
+      statePensionAge: "retirement-plan",
+      statePensionAnnualForecastGbp: "retirement-plan",
+      statePensionQualifyingYears: "retirement-plan",
+      growthRates: "investment-return",
+      inflationRate: "retirement-plan",
+      cashSavingsNominalRate: "retirement-plan",
+      realRentGrowthRate: "retirement-plan",
+      excludedAccountIds: "retirement-plan",
+      spendingSteps: "retirement-plan",
+      finalSalaryPensions: "retirement-plan",
+    },
+    notFacts: { id: ROW_ID, userId: OWNER, createdAt: WRITTEN_AT, updatedAt: WRITTEN_AT },
+  },
+});

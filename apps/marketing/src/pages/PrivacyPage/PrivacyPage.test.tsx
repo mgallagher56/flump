@@ -224,7 +224,7 @@ describe("PrivacyPage", () => {
     expect(kept).toContain("undo an update to Flump: up to 90 days");
     expect(kept).toContain("do not use Flump for 24 months");
     // Privacy notice 0.8 (owner, 11 December 2026, revised 11:15 PM): the retention purge deletes a
-    // note 12 months after created_at (retention.ts feedback_reports); the owner or erasure may
+    // note 12 months after created_at (feedback/retention-policies.ts); the owner or erasure may
     // delete it sooner; a financial reset keeps it (USER_DATA_REGISTRY reset "keep").
     expect(kept).toContain(
       "Notes you send from the app: for 12 months after you send them, or less if we delete them or you delete your account. Deleting your financial data does not delete them. A summary already in our list of planned work stays, as it does not identify you.",
@@ -520,7 +520,7 @@ describe("PrivacyPage", () => {
     expect(sectionText("Who we share data with")).toContain(
       "It receives the whole receipt you chose. It does not use it to train its AI models.",
     );
-    // receipt_reads: 13 months (retention.ts), kept on a financial reset, deleted on erasure.
+    // receipt_reads: 13 months (retention-policies.ts), kept on a financial reset, deleted on erasure.
     expect(sectionText("How long we keep it")).toContain(
       "The log of receipts read: 13 months, or until you delete your account if that is sooner. Deleting your financial data does not delete it.",
     );

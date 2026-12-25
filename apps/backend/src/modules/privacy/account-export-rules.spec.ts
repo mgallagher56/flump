@@ -3,12 +3,12 @@ import { DataSource, EntityManager, Repository } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { SplitPerson } from "../../entities/split-person.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
+import { FLUMP_USER_DATA } from "../../product/flump-user-data";
+import { USER_DATA_REGISTRY } from "../../product/user-data-registry";
 import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { must } from "../../testing/must";
 import { rowsOfUser } from "../../user-data/user-data";
 import { AccountExportService, ExportDeadlineError } from "./account-export.service";
-import { FLUMP_USER_DATA } from "./flump-user-data";
-import { USER_DATA_REGISTRY } from "./user-data-registry";
 
 const PERSON = ["user", "export", "rules"].join("_");
 
