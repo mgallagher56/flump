@@ -64,6 +64,10 @@ const FEATURE_CLOSE =
 const HERO_PARTS =
   /marketing\/src\/(components\/(LitCtas|SceneStage)\/|utils\/areaOrbTones)|packages\/ui\/src\/(primitives\/StatusBadge\/|hooks\/useScenePower)/;
 
+// The bars and name marks the examples on Home, the feature pages and their area charts are drawn
+// with, in one file: apart, each is a tiny chunk of its own, and Home has no first-load script budget left.
+const EXAMPLE_BARS = /\/(PersonMark|BalanceBars|SplitBar)\//;
+
 export default defineConfig(({ command, isSsrBuild }) => ({
   plugins: lazyPlugins(() => [oneStyledSystem(__dirname), react(), themeInitScript()]),
   define: {
@@ -117,6 +121,7 @@ export default defineConfig(({ command, isSsrBuild }) => ({
                 { name: "page-parts", test: PAGE_PARTS },
                 { name: "feature-close", test: FEATURE_CLOSE },
                 { name: "hero-parts", test: HERO_PARTS },
+                { name: "example-bars", test: EXAMPLE_BARS },
               ],
             },
           },

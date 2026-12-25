@@ -59,6 +59,15 @@ describe("Plus routes", () => {
     });
   });
 
+  it("the Plus page opens at its order form for somebody who came to buy", async () => {
+    const response = await plusLoader(args("/app/plus?order=1"));
+    expect(response).toBeInstanceOf(Response);
+    expect(response instanceof Response && response.headers.get("Location")).toBe(
+      "/app/plus#plus-order",
+    );
+    expect(backendFetch).not.toHaveBeenCalled();
+  });
+
   it("the Plus page offers no move when that cannot be read", async () => {
     answer({
       "/me/entitlements": FREE,

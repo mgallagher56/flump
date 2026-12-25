@@ -76,11 +76,6 @@ export function isPlusForTwoOpen(): boolean {
   return isPlusOpen() && isAreaOpen("plusForTwo");
 }
 
-/** Whether people keep their goals in order, which Year plan shows, so neither is any use alone. */
-export function isGoalOrderOpen(): boolean {
-  return isAreaOpen("goalsInOrder") && isAreaOpen("yearPlan");
-}
-
 /**
  * What the first example, Renting, needs open. The web app offers an example only then, and its
  * page answers 404 with none to offer. A test holds this to `@flump/example`, whose figures would

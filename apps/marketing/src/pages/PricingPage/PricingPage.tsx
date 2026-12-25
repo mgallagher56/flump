@@ -16,7 +16,6 @@ import { useGsapMoment } from "../../motion/useGsapMoment";
 import {
   isAreaOpen,
   isConnectAiOpen,
-  isGoalOrderOpen,
   isGroupExpensesOpen,
   isPlusForTwoOpen,
   isPlusOpen,
@@ -28,7 +27,7 @@ import {
   PLUS_SAVED_PLANS,
   plusPricesSentence,
 } from "../../utils/pricing";
-import { SIGN_UP_LABEL, signUpHref } from "../../utils/site";
+import { plusSignUpHref, SIGN_UP_LABEL, signUpHref } from "../../utils/site";
 import {
   featureIcon,
   featureItem,
@@ -110,7 +109,10 @@ function plusFeatures(connectAiOpen: boolean): ReadonlyArray<string> {
       ? ["Your own charts on Home: add more kinds and choose what each one counts"]
       : []),
     ...(isAreaOpen("plans") ? [`Up to ${PLUS_SAVED_PLANS} saved plans`] : []),
-    ...(isGoalOrderOpen() ? ["Keep your goals in the order you choose"] : []),
+    // Year plan shows the order, so neither is any use alone.
+    ...(isAreaOpen("goalsInOrder") && isAreaOpen("yearPlan")
+      ? ["Keep your goals in the order you choose"]
+      : []),
     ...(connectAiOpen
       ? ["Connect AI: ask Claude, ChatGPT or another AI assistant about the figures you have saved"]
       : []),
@@ -126,8 +128,12 @@ export const PLUS_TERMS_NOTE =
 const PLUS_FOR_TWO_TERMS_NOTE =
   "If you move from a plan for one to a plan for two, you can change your mind within 14 days of moving and get a full refund of what you paid to move.";
 
-/** Where Plus is bought. */
-export const PLUS_WHERE_NOTE = "You can upgrade in the Flump web app, in Settings under Your plan.";
+/** The words of the button that buys Plus, as the app's own Plus page says them. */
+const GET_PLUS_LABEL = "Get Flump Plus";
+
+/** What the button leads to, and the way for somebody who has an account. */
+export const PLUS_WHERE_NOTE =
+  "You create an account first, then choose how you pay. If you have an account, you can upgrade in the Flump web app, in Settings under Your plan.";
 
 export interface PricingPageProps {
   /** Whether Flump Plus is on for everyone; read from the build (`isPlusOpen`) when not given. */
@@ -204,7 +210,7 @@ export const PricingPage: FC<PricingPageProps> = ({
               </div>
               {renderFeatures(freeFeatures)}
               <div className={planActions}>
-                <Button asChild size="lg" variant="primary">
+                <Button asChild size="lg" variant={plusOpen ? "outline" : "primary"}>
                   <a href={signUpHref()}>{SIGN_UP_LABEL}</a>
                 </Button>
               </div>
@@ -249,7 +255,12 @@ export const PricingPage: FC<PricingPageProps> = ({
                 <p className={planNote}>
                   {forTwoOpen ? `${PLUS_TERMS_NOTE} ${PLUS_FOR_TWO_TERMS_NOTE}` : PLUS_TERMS_NOTE}
                 </p>
-                <p className={planNote}>{PLUS_WHERE_NOTE}</p>
+                <div className={planActions}>
+                  <Button asChild size="lg" variant="primary">
+                    <a href={plusSignUpHref()}>{GET_PLUS_LABEL}</a>
+                  </Button>
+                  <p className={planNote}>{PLUS_WHERE_NOTE}</p>
+                </div>
               </SoftCard>
             )}
           </div>

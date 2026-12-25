@@ -98,7 +98,7 @@ Header: the logo, **Features** (a menu of the five areas, Connect AI and "All fe
 The phone menu adds **Contact**.
 Pages with their own rollout switch (`utils/switchedPages.ts`: Working for yourself, Group expenses, A budget for two) follow Connect AI in the menu and the footer while their switch is on.
 Footer: Product (the five areas, Connect AI, All features, Mobile app, Pricing), Company (Security and privacy, How we check our figures, Contact, Sign in) and Legal (Privacy, Terms, Cookies and storage, Accessibility).
-The call to action is **Get started** (`signUpHref` in `utils/site.ts`), to the web app's sign-up page.
+The call to action is **Get started** (`signUpHref` in `utils/site.ts`), to the web app's sign-up page. The pricing page adds **Get Flump Plus** once Plus is open.
 
 #### `/`
 
@@ -208,12 +208,12 @@ Shows with charts how two people share a budget, on invented figures (`utils/for
 Component: `PricingPage`. Status: Usable.
 
 Until the `plus` rollout area is on for everyone (public open-areas list, read at build), shows one plan (**Flump**, price **Free**) covering all five areas with your own typed figures, and names no paid plan.
-Once it is, shows **Flump** (free, up to 3 invoices a month and 20 receipts a tax year) then **Flump Plus** (everything in Flump, Connect AI once the `connectAi` area is on for everyone too, no invoice or receipt limits) at £4.99 a month or £44.99 a year, with the key terms in brief and "upgrade in the web app, Settings, Your plan".
+Once it is, shows **Flump** (free, up to 3 invoices a month and 20 receipts a tax year) then **Flump Plus** (everything in Flump, Connect AI once the `connectAi` area is on for everyone too, no invoice or receipt limits) at £4.99 a month or £44.99 a year, with the key terms in brief and **Get Flump Plus** (`plusSignUpHref`), which goes to sign-up and then the web app's order form.
 The free plan also names Group expenses, always free to use, once the `splitCosts` area is on for everyone.
 Flump Plus also names the plan for two, £7.49 a month or £64.99 a year, and its refund after a move, once `plusForTwo` is on for everyone too.
 Prices and limits come from `packages/business-details`.
 The two plans sit side by side from 768px, one above the other on a phone.
-No billing toggle and no buy button.
+No billing toggle.
 The free plan card ends on "Get started".
 
 #### `/security`

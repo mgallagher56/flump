@@ -38,6 +38,13 @@ await journey("plus", async (j) => {
     await expect(checkout).toBeInViewport();
   });
 
+  await step("somebody who came to buy starts at the form", async () => {
+    // Where sign-up sends them from the pricing page's "Get Flump Plus".
+    await open(page, "/app/plus?order=1");
+    await expect(page).toHaveURL(/\/app\/plus#plus-order$/);
+    await expect(page.getByRole("heading", { name: "Choose your plan" })).toBeInViewport();
+  });
+
   await step("Monthly shows its key terms, and the tick turns the button on", async () => {
     await page.getByRole("radio", { name: /^Monthly/ }).check();
     await expect(terms).toContainText("Flump Plus monthly.");

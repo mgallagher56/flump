@@ -58,6 +58,6 @@ excluded_routes:
   - route_file: apps/web/app/routes/sign-in.check.tsx
     reason: The human check alone, for the small web view on the phone app's own sign-in screen (OWN_SIGN_IN, off); nobody is sent here.
   - route_file: apps/web/app/routes/signup._index.tsx
-    reason: Pure redirect route sending the browser to WorkOS sign-up.
+    reason: Pure redirect route sending the browser to WorkOS sign-up, then to Home, a shared group or, with plan=plus, the Flump Plus order form.
   - route_file: apps/web/app/routes/split.$token.tsx
     reason: Pure redirect route storing an expense share link's secret in an HttpOnly cookie and redirecting to /split.

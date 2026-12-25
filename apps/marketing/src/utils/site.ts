@@ -23,6 +23,11 @@ export function signUpHref(appUrl: string = getAppUrl()): string {
   return `${appUrl}/signup`;
 }
 
+/** Where "Get Flump Plus" goes: sign-up, which then opens the web app's order form (owner, 25 Dec 2026). */
+export function plusSignUpHref(appUrl: string = getAppUrl()): string {
+  return `${signUpHref(appUrl)}?plan=plus`;
+}
+
 /** Where somebody picks an example to look around the web app with, before making an account. */
 export function exampleHref(appUrl: string = getAppUrl()): string {
   return `${appUrl}/example`;

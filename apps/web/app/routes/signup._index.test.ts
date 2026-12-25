@@ -52,12 +52,25 @@ describe("signup route", () => {
     expect(vi.mocked(getSignUpUrl).mock.lastCall?.[0]).toBe(expected);
   });
 
+  it.each([
+    ["?plan=plus", "/app/plus?order=1"],
+    ["?plan=pro", "/app"],
+    ["?plan=PLUS", "/app"],
+    ["?plan=//evil.example", "/app"],
+    ["?plan=plus&returnTo=https://evil.example", "/app/plus?order=1"],
+  ])("asked with %s, goes on to %s", async (search, expected) => {
+    await call(`/signup${search}`);
+    expect(vi.mocked(getSignUpUrl).mock.lastCall?.[0]).toBe(expected);
+  });
+
   it("uses Flump's own page for both while it is on", async () => {
     vi.stubEnv("OWN_SIGN_IN", "true");
     const response = await call("/signup");
     expect(response.headers.get("Location")).toBe("/sign-in?returnTo=%2Fapp");
     const fromGroup = await call("/signup?returnTo=%2Fsplit");
     expect(fromGroup.headers.get("Location")).toBe("/sign-in?returnTo=%2Fsplit");
+    const forPlus = await call("/signup?plan=plus");
+    expect(forPlus.headers.get("Location")).toBe("/sign-in?returnTo=%2Fapp%2Fplus%3Forder%3D1");
     vi.unstubAllEnvs();
   });
 });

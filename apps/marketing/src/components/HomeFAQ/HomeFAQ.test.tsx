@@ -214,7 +214,7 @@ describe("HomeFAQ pricing and AI answers", () => {
   it("names the saved plans each plan has, as the pricing page does, once people can save them", () => {
     const open = homeFaqs({ plusOpen: true, connectAiOpen: false, plansOpen: true });
     expect(answer(open, "pricing")).toMatch(
-      /has no limit on them\. The free plan also saves one plan and Flump Plus saves up to 100\.$/,
+      /has no limit on them\. The free plan saves one plan and Flump Plus up to 100\.$/,
     );
     // With Flump Plus closed nothing is limited.
     const closed = homeFaqs({ plusOpen: false, connectAiOpen: false, plansOpen: true });

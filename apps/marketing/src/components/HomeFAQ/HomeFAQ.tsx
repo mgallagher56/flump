@@ -60,7 +60,7 @@ export function homeFaqs({
       id: "pricing",
       q: "Is Flump free?",
       a: plusOpen
-        ? `Yes. Flump is free to use, with up to ${FREE_PLAN_LIMITS_PHRASE}. Flump Plus costs ${plusPricesSentence()} and has no limit on them.${plansOpen ? ` The free plan also saves one plan and Flump Plus saves up to ${PLUS_SAVED_PLANS}.` : ""}`
+        ? `Yes. Flump is free to use, with up to ${FREE_PLAN_LIMITS_PHRASE}. Flump Plus costs ${plusPricesSentence()} and has no limit on them.${plansOpen ? ` The free plan saves one plan and Flump Plus up to ${PLUS_SAVED_PLANS}.` : ""}`
         : "Yes. Flump is free to use.",
     },
     {

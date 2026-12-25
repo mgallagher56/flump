@@ -192,7 +192,7 @@ describe("PricingPage (D10 b)", () => {
       expect(container.textContent).not.toMatch(/free during the beta/i);
     });
 
-    it("lists Plus's two prices, its terms in brief and where to upgrade, with no buy button", () => {
+    it("lists Plus's two prices and its terms in brief, with one button that signs up and goes on to the order", () => {
       const { container } = renderPage({ plusOpen: true });
       const plus = htmlElement(container.querySelector('[data-plan="plus"]'));
       expect(within(plus).getByRole("heading", { name: "Flump Plus" })).toBeDefined();
@@ -207,7 +207,15 @@ describe("PricingPage (D10 b)", () => {
       expect(within(plus).getByText(PLUS_TERMS_NOTE)).toBeDefined();
       expect(within(plus).getByText(PLUS_WHERE_NOTE)).toBeDefined();
       expect(within(plus).queryByRole("button")).toBeNull();
-      expect(within(plus).queryByRole("link")).toBeNull();
+      const links = within(plus).getAllByRole("link");
+      expect(links.map((a) => a.textContent)).toEqual(["Get Flump Plus"]);
+      // The web app's sign-up knows `plan=plus` (apps/web signup._index.test.ts).
+      expect(links[0]?.getAttribute("href")).toMatch(/\/signup\?plan=plus$/);
+      expect(links[0]?.getAttribute("data-variant")).toBe("primary");
+      const start = screen.getByRole("main").querySelector('[data-plan="free"] a');
+      expect(start?.getAttribute("href")).toMatch(/\/signup$/);
+      expect(start?.getAttribute("data-variant")).toBe("outline");
+      expectPageRules(screen.getByRole("main"), { projectionNotices: 0 });
       expect(screen.queryByRole("switch")).toBeNull();
     });
 

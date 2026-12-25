@@ -1,9 +1,11 @@
 import type { ReactElement } from "react";
-import { data, useLoaderData } from "react-router";
+import { data, redirect, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { useCameFromSetUp } from "~/features/ai-set-up/useCarriesOnSetUp";
+import { PLUS_ORDER_ID } from "~/features/plus/components/PlusBuyBar/PlusBuyBar";
 import { PlusPage } from "~/features/plus/components/PlusPage/PlusPage";
 import { billingAction, readEntitlements } from "~/features/plus/plus.server";
+import { PLUS_PAGE_PATH } from "~/features/plus/plusCopy";
 import { readPlusSharing } from "~/features/plus/plusSharing.server";
 import { useBillingSession } from "~/features/plus/useBillingSession";
 import { useRootData } from "~/hooks/useRootData";
@@ -21,6 +23,10 @@ export const loader = async (args: LoaderFunctionArgs) => {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
   if (!accessToken) {
     throwRouteError(new BackendError("unauthorised", "/me/entitlements"));
+  }
+  // Straight from the pricing page: open at the order form.
+  if (args.url.searchParams.get("order") === "1") {
+    return redirect(`${PLUS_PAGE_PATH}#${PLUS_ORDER_ID}`);
   }
   try {
     const [entitlements, sharing] = await Promise.all([

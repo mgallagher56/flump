@@ -6,7 +6,7 @@ import {
   trackUmamiPageView,
 } from "@repo/ui/analytics";
 import type { PrivacySignals, UmamiPayload } from "@repo/ui/analytics";
-import { SIGN_UP_LABEL, signUpHref } from "./site";
+import { plusSignUpHref, SIGN_UP_LABEL, signUpHref } from "./site";
 import { canonicalPath } from "./toolSlugs";
 
 /**
@@ -36,22 +36,22 @@ export function marketingBeforeSend(
   return { ...payload, title: "", referrer: referrerOrigin(payload.referrer) };
 }
 
-/** True for a "Get started" link: the sign-up address and the button's words. */
+/** True for a "Get started" link (the sign-up address and the button's words) or "Get Flump Plus". */
 function isSignUpLink(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) {
     return false;
   }
   const link = target.closest("a");
+  const href = link?.getAttribute("href");
   return (
-    link !== null &&
-    link.getAttribute("href") === signUpHref() &&
-    link.textContent?.trim() === SIGN_UP_LABEL
+    href === plusSignUpHref() ||
+    (href === signUpHref() && link?.textContent?.trim() === SIGN_UP_LABEL)
   );
 }
 
 /**
- * Counts a press of any "Get started" link, with the page it was on. One listener for the
- * whole document, so every sign-up link (they all use `signUpHref` and `SIGN_UP_LABEL`) is
+ * Counts a press of any sign-up link, with the page it was on. One listener for the whole
+ * document, so each (they all use `signUpHref` and `SIGN_UP_LABEL`, or `plusSignUpHref`) is
  * covered without each knowing about counting. Returns the remover.
  */
 export function watchSignUpPresses(doc: Document = document): () => void {

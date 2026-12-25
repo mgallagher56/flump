@@ -1,6 +1,7 @@
 import { configure, getSignUpUrl } from "@workos-inc/authkit-react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
+import { PLUS_ORDER_PATH } from "~/features/plus/plusCopy";
 import { isOwnSignInOn, toSignIn } from "~/features/sign-in/signInSwitch.server";
 import { isSplitReturnPath } from "~/features/split-costs/splitCosts";
 
@@ -13,7 +14,9 @@ export const loader = async ({ request, url: reqUrl }: LoaderFunctionArgs) => {
   }
   // Someone who came from a shared group goes back to it (never an open redirect).
   const requested = reqUrl.searchParams.get("returnTo");
-  const returnTo = isSplitReturnPath(requested) ? requested : "/app";
+  const home = isSplitReturnPath(requested) ? requested : "/app";
+  // The pricing page's "Get Flump Plus" goes on to the order form (owner, 25 December 2026).
+  const returnTo = reqUrl.searchParams.get("plan") === "plus" ? PLUS_ORDER_PATH : home;
   // A code makes the account too, so there is one page for both.
   if (isOwnSignInOn(process.env)) {
     return toSignIn(returnTo);
