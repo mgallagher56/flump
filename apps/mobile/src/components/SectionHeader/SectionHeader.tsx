@@ -3,7 +3,8 @@ import type { ReactNode, Ref } from "react";
 import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import { useLargeText } from "../../theme/useTextScale";
+import { useLargeText, useTextScale } from "../../theme/useTextScale";
+import { MAX_ICON_SCALE } from "../Icon/Icon.styles";
 import { IconTile } from "../IconTile/IconTile";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { Text } from "../Text/Text";
@@ -40,8 +41,8 @@ export interface SectionHeaderProps {
 /**
  * Opens a section on a screen, as web's `SectionHeader` (E17 5A, W1 2.14): the stamp tile, then the
  * title over one line of description, on a 2 point rule in `border.section`, so each section reads
- * as its own block. The tile sits at the top, so a description that wraps does not centre it; a title
- * alone sits level with the tile.
+ * as its own block. The tile sits at the top, so a description that wraps does not centre it; the title is
+ * centred on the tile, with or without a description.
  */
 export function SectionHeader({
   title,
@@ -56,6 +57,12 @@ export function SectionHeader({
   const styles = useMemo(() => createStyles(theme), [theme]);
   // At large text the stamp keeps its size, so the words have the width (as `ListRow`).
   const largeText = useLargeText();
+  const textScale = useTextScale();
+  // The tile's side, as `IconTile` works it out: the title line is shorter, so the title is centred
+  // in a box this tall and sits level with the tile over a description too.
+  const tileSide = largeText
+    ? 40
+    : Math.round(40 * Math.min(Math.max(textScale, 1), MAX_ICON_SCALE));
   return (
     <View style={styles.base} testID={testID}>
       {tile ? (
@@ -80,9 +87,11 @@ export function SectionHeader({
             largeText ? styles.textLarge : null,
           ]}
         >
-          <Text ref={headingRef} accessibilityRole="header" textStyle="heading.md">
-            {title}
-          </Text>
+          <View style={tile ? { minHeight: tileSide, justifyContent: "center" } : undefined}>
+            <Text ref={headingRef} accessibilityRole="header" textStyle="heading.md">
+              {title}
+            </Text>
+          </View>
           {description ? (
             <Text
               textStyle="body.sm"

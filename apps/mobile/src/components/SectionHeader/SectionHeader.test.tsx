@@ -22,7 +22,7 @@ const brush = (hex: string) => ({
   payload: (0xff_00_00_00 | Number.parseInt(hex.slice(1), 16)) >>> 0,
 });
 const boxOf = (testID: string) => viewStyle(screen.getByTestId(testID, HIDDEN).props.style);
-const wordsStyle = () => viewStyle(screen.getByRole("header").parent?.props.style);
+const wordsStyle = () => viewStyle(screen.getByRole("header").parent?.parent?.props.style);
 
 describe("SectionHeader", () => {
   it("its stamp stops growing at large text, so the heading has the room", async () => {
@@ -78,7 +78,7 @@ describe("SectionHeader", () => {
     expect(glyphStroke()).toEqual(brush("#c26a18"));
   });
 
-  it("a title alone sits level with the tile; over a description both start at the top", async () => {
+  it("a title alone sits level with the tile; over a description the title keeps the tile's height and the words start at the top", async () => {
     const { description, ...alone } = sectionHeaderStates.withTile;
     expect(description).toBeTruthy();
     const view = await render(
@@ -86,13 +86,19 @@ describe("SectionHeader", () => {
         <SectionHeader {...alone} />
       </ThemeProvider>,
     );
-    expect(screen.getByRole("header").parent).toHaveStyle({ alignSelf: "center" });
+    expect(screen.getByRole("header").parent?.parent).toHaveStyle({ alignSelf: "center" });
     await view.rerender(
       <ThemeProvider scheme="light" textScale={1.1}>
         <SectionHeader {...alone} description={description} />
       </ThemeProvider>,
     );
-    expect(screen.getByRole("header").parent).not.toHaveStyle({ alignSelf: "center" });
+    expect(screen.getByRole("header").parent?.parent).not.toHaveStyle({ alignSelf: "center" });
+    // The title sits in a box as tall as the tile, centred, so it is level with the tile.
+    expect(viewStyle(screen.getByRole("header").parent?.props.style)).toMatchObject({
+      // 44 points: the tile's 40, grown with the test's 110% text.
+      minHeight: 44,
+      justifyContent: "center",
+    });
   });
 
   it("puts its button beside the words, which wrap above it when they need the room", async () => {
@@ -105,7 +111,7 @@ describe("SectionHeader", () => {
       </ThemeProvider>,
     );
     const button = screen.getByRole("button", { name: "Add a goal" });
-    const words = screen.getByRole("header").parent;
+    const words = screen.getByRole("header").parent?.parent;
     expect(button.parent?.parent).toBe(words?.parent);
     expect(words?.parent).toHaveStyle({ flexDirection: "row", flexWrap: "wrap" });
   });
@@ -121,7 +127,7 @@ describe("SectionHeader", () => {
     expect(wordsStyle()).toMatchObject({ flexGrow: 0, flexShrink: 1, flexBasis: "auto" });
     expect(wordsStyle().flex).toBeUndefined();
     expect(wordsStyle().minWidth).toBeUndefined();
-    expect(screen.getByRole("header").parent?.parent).toHaveStyle({
+    expect(screen.getByRole("header").parent?.parent?.parent).toHaveStyle({
       justifyContent: "space-between",
     });
     await view.rerender(
@@ -146,7 +152,7 @@ describe("SectionHeader", () => {
           />
         </ThemeProvider>,
       );
-      const words = screen.getByRole("header").parent;
+      const words = screen.getByRole("header").parent?.parent;
       expect(words?.parent).toHaveStyle({ flexDirection: direction });
     },
   );
