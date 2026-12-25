@@ -1,4 +1,4 @@
-import { ACCOUNT_FORM, QUICK_BALANCE } from "@flump/copy/accountForms";
+import { ACCOUNT_FORM, CLOSE_ACCOUNT, QUICK_BALANCE } from "@flump/copy/accountForms";
 import {
   ACCOUNTS,
   isaAllowanceRowId,
@@ -32,6 +32,7 @@ import { Toast } from "../../components/Toast/Toast";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS, rowNotes } from "../../copy/offline";
 import { useUkRules } from "../../country/ukRules";
+import { useAccountWrites } from "../../data/accountWrites";
 import { isFeatureOn, useFeatures } from "../../data/features";
 import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
@@ -105,6 +106,8 @@ export function Accounts({
   // A change made from here (an estimate's mortgage link, an edit) and kept on this phone is said
   // once back here.
   const kept = useKeptAccountNotice();
+  // Said here, not in the list: the row reopened goes, and its list with it when it was the last.
+  const [reopened, setReopened] = useState<{ message: string; count: number } | null>(null);
   if (state.status === "error" && state.problem === "termsNotAccepted") {
     return (
       <TermsRequired
@@ -123,8 +126,17 @@ export function Accounts({
       <Screen edges={TAB_EDGES} column="wide" testID="accounts" onRefresh={refresh}>
         <Toast message={notice} tone="notice" testID="accounts-notice" />
         {kept ? <Toast key={kept.count} message={kept.message} testID="accounts-kept" /> : null}
+        {reopened ? (
+          <Toast key={reopened.count} message={reopened.message} testID="accounts-reopened" />
+        ) : null}
         <Body
           state={state}
+          onReopened={(name) =>
+            setReopened((last) => ({
+              message: `${CLOSE_ACCOUNT.rowReopened(name)}. ${CLOSE_ACCOUNT.rowReopenedNext}`,
+              count: (last?.count ?? 0) + 1,
+            }))
+          }
           onOpenAccount={onOpenAccount}
           onUpdateBalance={onUpdateBalance}
           onEditAccount={onEditAccount}
@@ -142,6 +154,7 @@ export function Accounts({
 
 function Body({
   state,
+  onReopened,
   onOpenAccount,
   onUpdateBalance,
   onEditAccount,
@@ -153,6 +166,7 @@ function Body({
   onOpenSavings,
 }: {
   state: Exclude<AccountsListState, { status: "notSetUp" }>;
+  onReopened: (name: string) => void;
 } & Pick<
   AccountsProps,
   | "onOpenAccount"
@@ -166,6 +180,7 @@ function Body({
   | "onOpenSavings"
 >) {
   const ukRules = useUkRules();
+  const writes = useAccountWrites();
   // Saved figures shown offline (E12 S7): adding writes, so no way in is offered.
   const offline = useContext(ShellContext)?.offline ?? false;
   const offersCheckIn = isFeatureOn(useFeatures({ enabled: !offline }), "checkIn");
@@ -233,7 +248,24 @@ function Body({
     ) : null;
   }
   const { list } = state;
-  const closed = <ClosedAccounts accounts={state.closed} onOpenAccount={onOpenAccount} />;
+  const closed = (
+    <ClosedAccounts
+      accounts={state.closed}
+      waiting={waiting}
+      onOpenAccount={onOpenAccount}
+      onReopen={
+        offline
+          ? undefined
+          : async (account) => {
+              const result = await writes.setClosed(account.id, false, account.updatedAt);
+              if (result.status === "saved") {
+                onReopened(account.name);
+              }
+              return result;
+            }
+      }
+    />
+  );
   if (!list) {
     return (
       <>

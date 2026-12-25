@@ -22,6 +22,7 @@ import {
   accountDetail,
   accountLink,
   accountName,
+  accountRowAction,
   listInCard,
 } from "./AccountRows.styles";
 
@@ -86,6 +87,8 @@ export interface AccountRowsItem {
   fractionDigits?: MoneyProps["fractionDigits"];
   /** A line under the figure. */
   valueDetail?: ReactNode;
+  /** The row's one button, in the figure's place: only for a row with no figure. */
+  action?: ReactNode;
 }
 
 export interface AccountRowsProps {
@@ -107,7 +110,8 @@ export interface AccountRowsProps {
 /**
  * Every list of accounts in the app (owner, 22 December 2026): the account's icon, its name with
  * the type under it, one figure and an arrow. The whole row opens the account's page, where its
- * details are changed and it is deleted, so a row carries no buttons.
+ * details are changed and it is deleted, so a row carries no buttons. A closed account is the
+ * exception: it has no figure, and its row can reopen it (owner, 25 December 2026).
  */
 export const AccountRows: FC<AccountRowsProps> = ({
   rows,
@@ -155,6 +159,7 @@ export const AccountRows: FC<AccountRowsProps> = ({
     value: row.value,
     valueProps: { size: "sm", fractionDigits: row.fractionDigits },
     valueSecondary: row.valueDetail,
+    valueDisplay: row.action ? <span className={accountRowAction()}>{row.action}</span> : undefined,
   }));
   return (
     <Card grain="standard" material="glass" padding="none">

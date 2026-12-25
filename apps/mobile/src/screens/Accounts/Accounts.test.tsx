@@ -22,7 +22,13 @@ import { refreshControl } from "../../testing/refresh";
 import { HideAmountsChoiceContext } from "../../theme/hideAmounts";
 import { Accounts } from "./Accounts";
 
-async function accounts(api: ReturnType<typeof fakeApi>, notice: string | null = null) {
+const OFFLINE_SHELL = { offline: true } as never;
+
+async function accounts(
+  api: ReturnType<typeof fakeApi>,
+  notice: string | null = null,
+  offline = false,
+) {
   const props = {
     onSignOut: jest.fn(),
     onOpenAccount: jest.fn(),
@@ -38,7 +44,9 @@ async function accounts(api: ReturnType<typeof fakeApi>, notice: string | null =
   const probe = pageActionsProbe();
   const { ui } = withApi(
     probe.wrap(
-      <Accounts {...props} marketingOrigin="https://m.test.invalid" notice={notice} now={NOW} />,
+      <ShellContext.Provider value={offline ? OFFLINE_SHELL : null}>
+        <Accounts {...props} marketingOrigin="https://m.test.invalid" notice={notice} now={NOW} />
+      </ShellContext.Provider>,
     ),
     api.client,
   );
@@ -734,11 +742,10 @@ describe("Accounts: Hide amounts groups by kind, so no sign is given away (S18 f
 describe("Accounts with saved figures offline (E12 S7 with S8)", () => {
   it("offers no way to add: no Add account and no Add an estimate, the sentence kept", async () => {
     jest.useFakeTimers();
-    const shell = { offline: true } as never;
     const probe = pageActionsProbe();
     const { ui } = withApi(
       probe.wrap(
-        <ShellContext.Provider value={shell}>
+        <ShellContext.Provider value={OFFLINE_SHELL}>
           <Accounts
             onSignOut={jest.fn()}
             onOpenAccount={jest.fn()}
@@ -849,6 +856,53 @@ describe("Accounts with one closed", () => {
     await user.press(screen.getByRole("button", { name: "Closed accounts" }));
     await user.press(screen.getByRole("link", { name: "Old saver, Closed on 2 Nov 2026" }));
     expect(onOpenAccount.mock.calls).toEqual([[h.idOf("Old saver")]]);
+  });
+
+  it("Reopen puts it back in the list and says its balance starts at £0", async () => {
+    const h = household([
+      { name: "Cash", type: "Saving", balance: 5320, oct: 5000 },
+      { ...OLD, closedOn: "2026-11-02" },
+    ]);
+    const id = h.idOf("Old saver");
+    let reopened = false;
+    const api = fakeApi(
+      routes(h, {
+        "GET /accounts": () =>
+          h.accounts.map((a) => (a.id === id && reopened ? { ...a, closedOn: null } : a)),
+        [`PATCH /accounts/${id}`]: () => {
+          reopened = true;
+          return { id };
+        },
+      }),
+    );
+    const { onOpenAccount } = await accounts(api);
+    await screen.findByTestId("accounts-hero");
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(screen.getByRole("button", { name: "Closed accounts" }));
+    await user.press(screen.getByRole("button", { name: "Reopen Old saver" }));
+    await settle();
+    expect(api.calls.filter((c) => c.method === "PATCH").map((c) => c.body)).toEqual([
+      { closed: false },
+    ]);
+    expect(await screen.findByTestId("accounts-reopened")).toHaveTextContent(
+      "Old saver reopened. Its balance is £0 until you update it.",
+    );
+    expect(rowsIn("accounts-own")).toHaveLength(2);
+    expect(screen.queryByTestId("accounts-closed")).toBeNull();
+    expect(onOpenAccount).not.toHaveBeenCalled();
+  });
+
+  it("offline, the closed ones are listed and none can be reopened", async () => {
+    const h = household([
+      { name: "Cash", type: "Saving", balance: 5320, oct: 5000 },
+      { ...OLD, closedOn: "2026-11-02" },
+    ]);
+    await accounts(fakeApi(routes(h)), null, true);
+    await screen.findByTestId("accounts-hero");
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(screen.getByRole("button", { name: "Closed accounts" }));
+    expect(screen.getByRole("link", { name: /^Old saver/ })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /^Reopen/ })).toBeNull();
   });
 
   it("with only closed ones, the empty page still leads to them", async () => {

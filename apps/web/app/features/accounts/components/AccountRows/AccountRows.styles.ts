@@ -67,3 +67,6 @@ export const accountExtraLink = cva({
     _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
   },
 });
+
+/** A row's button (`action`), above the link that covers the row. */
+export const accountRowAction = cva({ base: { position: "relative", zIndex: "1" } });

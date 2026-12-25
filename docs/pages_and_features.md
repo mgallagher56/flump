@@ -481,7 +481,7 @@ Component: `AccountsContainer`. Status: Usable.
   Every account is listed, with no "Show all", and the link to the ISA allowance shows once.
 - **Account management**: Add, edit, and delete accounts via `AddEditAccountsDialog` (balances, rates, joint ownership share % gated by Partner mode while keeping already-joint items visible, and one combined "Home or property" form for a home and its mortgage: the two rows stay apart in the list, either opens the same form, and saving or deleting both goes through `POST /accounts/home-pair` and `POST /accounts/home-pair/delete` in one transaction).
 - **Money they already had** (`HeldBeforeField`, 24 December 2026): a switch on every form that adds an account (Accounts, Savings, Debt, Pension and the phone's account form), on to start. On, the account's first balance counts in earlier months too, so net worth does not move; off (a bonus, say), its whole balance is a change this month. Home, net worth history, Your year, the check-in summary and the AI connection all follow the one answer, and Edit account changes it.
-- **Closed accounts** (`ClosedAccounts`): under the open ones, shut to how many there are, each with the day it closed and no figure. Closed accounts are in no total of today, form, goal or check-in question.
+- **Closed accounts** (`ClosedAccounts`): under the open ones, shut to how many there are, each with the day it closed, no figure and a **Reopen** button, which opens it again at £0 without asking (owner, 25 December 2026). The row opens the account's page. Closed accounts are in no total of today, form, goal or check-in question.
 - **Monthly check-in**: Opens `CheckInSheet` (`?checkIn=1`) to record month-end balances across accounts and view the **"Month in brief"** summary (`CheckInSummary`). For a household member (behind the household switch), a joint account not connected to a bank also shows `HouseholdMatch`: "Match a shared account", then "Use £X from your household", which fills the field and never saves.
 - **Me / Household switch** (E34 C4, household members only when the household switch is on): `HouseholdViewSwitch` toggles between Me and `HouseholdAccountsView` (`GET /household/view` only, grouping shared accounts into what is owned and what is owed, with shared pensions shown side by side, never merged). When the two people use different currencies, each sees it in their own, converted at today's rate, with the original amounts, the rate and its date.
 
@@ -992,7 +992,7 @@ Screen: `AccountDetail`, `AccountForm`.
 
 One account's balance, joint whole and share, **Update balance** and **Edit** together, its saved details as web's, balance history chart and every month (open from the start); add, edit and delete with web's fields and rules (a mortgage can add the home's value with it).
 A savings or investment account's goals, with add, change and remove; goals saved earlier on other types can be changed or removed.
-**Close account** and **Reopen account** as on web, with a connection only, and the Accounts tab lists the closed ones under the open ones.
+**Close account** and **Reopen account** as on web, with a connection only, and the Accounts tab lists the closed ones under the open ones, each with **Reopen**.
 
 #### `/accounts/history`
 

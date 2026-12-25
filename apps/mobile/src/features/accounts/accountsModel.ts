@@ -238,6 +238,8 @@ export interface ClosedAccountRow {
   type: string;
   /** "YYYY-MM-DD". */
   closedOn: string;
+  /** Its version, so a change made elsewhere since is not written over. */
+  updatedAt?: string | null;
 }
 
 export const buildClosedRows = (closed: ReadonlyArray<AppAccount>): Array<ClosedAccountRow> =>
@@ -246,6 +248,7 @@ export const buildClosedRows = (closed: ReadonlyArray<AppAccount>): Array<Closed
     name: account.name ?? "",
     type: account.type,
     closedOn: account.closedOn ?? "",
+    updatedAt: account.updatedAt,
   }));
 
 /** One point of a drawn line: its height as a fraction of the plot, and whether it is carried. */
