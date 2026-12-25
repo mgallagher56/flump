@@ -94,8 +94,7 @@ export function resolveSelectedTaxYear(
   return years.includes(currentTaxYear) ? currentTaxYear : (years.at(-1) ?? currentTaxYear);
 }
 
-/** "2026/27" as it sits in a URL: "2026-27". A tax year, never money, so it may go in a link. */
-export const taxYearToParam = (taxYear: string): string => taxYear.replace("/", "-");
+export { taxYearToParam } from "./uk-tax-year-calendar.js";
 
 /** The tax year in a `?year=2026-27` param, or null when it is missing or not a supported year. */
 export function taxYearFromParam(param: string | null | undefined): string | null {

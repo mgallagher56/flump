@@ -29,9 +29,6 @@ export {
 /** Where accounts, and so each rental property's share, are kept. */
 export const ACCOUNTS_PATH = "/app/accounts";
 
-/** Where the salary is saved. */
-export const SALARY_SETTINGS_PATH = "/app/profile#settings-age-and-pay";
-
 /** Each income source's seal glyph: the "Income sources" rows and the records groups. */
 export const SOURCE_ICON: Record<TaxSource, IconComponent> = {
   "self-employed": Laptop,

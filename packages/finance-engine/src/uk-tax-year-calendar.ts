@@ -163,3 +163,6 @@ export function ratesContextForYear(year: string, today: UkTaxYearContext): UkTa
 export function compareTaxYearLabels(a: string, b: string): number {
   return Number.parseInt(a.slice(0, 4), 10) - Number.parseInt(b.slice(0, 4), 10);
 }
+
+/** "2026/27" as it sits in a URL: "2026-27". A tax year, never money, so it may go in a link. */
+export const taxYearToParam = (taxYear: string): string => taxYear.replace("/", "-");

@@ -73,11 +73,11 @@ import { mtdNoticeCopy } from "~/features/tax/mtdNotice";
 import {
   addableEstimateFact,
   ESTIMATE_MISSING_PROMPT,
-  SALARY_SETTINGS_PATH,
   recordTypeCounts,
   SOURCE_ICON,
   SOURCE_LABEL,
 } from "~/features/tax/tax-labels";
+import { SALARY_SETTINGS_PATH } from "~/features/tax/tax-paths";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { DEFAULT_PROFILE, useUserProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.self-assessment";

@@ -90,28 +90,8 @@ export function allowanceLine(allowances: { trading: boolean; property: boolean 
   return null;
 }
 
-/** One prompt per fact the estimate needs. */
-export const ESTIMATE_MISSING_PROMPT = {
-  annualSalary: {
-    prompt:
-      "Add your salary to see an estimated tax bill. It decides the tax band your other income falls in.",
-    actionLabel: "Add salary",
-  },
-  selfEmploymentRecords: {
-    prompt: "Add your self-employed income for this tax year to see an estimated tax bill.",
-    actionLabel: "Add self-employed income",
-  },
-} as const;
-
-export type EstimateMissingFact = keyof typeof ESTIMATE_MISSING_PROMPT;
-
-/** The first missing fact a person can add, or null. */
-export const addableEstimateFact = (
-  missing: ReadonlyArray<string> | null | undefined,
-): EstimateMissingFact | null =>
-  (missing ?? []).find(
-    (m): m is EstimateMissingFact => m === "annualSalary" || m === "selfEmploymentRecords",
-  ) ?? null;
+export { addableEstimateFact, ESTIMATE_MISSING_PROMPT } from "./estimateMissing.js";
+export type { EstimateMissingFact } from "./estimateMissing.js";
 
 /** The strip of three under the bill. */
 export const STRIP = {
