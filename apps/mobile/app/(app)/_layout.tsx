@@ -1,6 +1,7 @@
 import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { ACCOUNT, HISTORY } from "@flump/copy/accounts";
 import { SET_UP_START } from "@flump/copy/aiSetUp";
+import { BUSINESS_PAGE } from "@flump/copy/business";
 import { HEADER } from "@flump/copy/onboarding";
 import { SPLIT_COSTS_PAGE } from "@flump/copy/splitCosts";
 import { YOUR_YEAR } from "@flump/copy/yourYear";
@@ -19,6 +20,7 @@ import { usePhoneTabs } from "../../src/navigation/phoneTabs";
 import { useSharedGroupWithoutAccount } from "../../src/navigation/sharedGroupPages";
 import { SidebarFrame } from "../../src/navigation/sidebarFrame";
 import { useSignedInStackOptions } from "../../src/navigation/signedInStackOptions";
+import { SpacesProvider } from "../../src/navigation/spaces";
 import { DisplayCurrencyProvider } from "../../src/screens/DisplayCurrencyProvider/DisplayCurrencyProvider";
 import { ExampleNotice } from "../../src/screens/ExampleNotice/ExampleNotice";
 import { HideAmountsProvider } from "../../src/screens/HideAmountsProvider/HideAmountsProvider";
@@ -99,6 +101,12 @@ function SignedInStack() {
       <Stack.Screen name="page/[key]" />
       {/* The page sets the tool's name. */}
       <Stack.Screen name="calculators/[slug]" />
+      {/* The business has its own tabs and header. One copy, so a link never piles up a second. */}
+      <Stack.Screen
+        name="business"
+        dangerouslySingular
+        options={{ headerShown: false, title: BUSINESS_PAGE.title }}
+      />
       <Stack.Screen name="split" options={{ title: SPLIT_COSTS_PAGE.title }} />
       <Stack.Screen name="+not-found" />
     </Stack>
@@ -124,9 +132,11 @@ export default function SignedInLayout() {
         <HideAmountsProvider>
           <CountryProvider>
             <PageHelpAskContext.Provider value={renderAppAskSection}>
-              <SidebarFrame>
-                <SignedInStack />
-              </SidebarFrame>
+              <SpacesProvider>
+                <SidebarFrame>
+                  <SignedInStack />
+                </SidebarFrame>
+              </SpacesProvider>
             </PageHelpAskContext.Provider>
           </CountryProvider>
         </HideAmountsProvider>

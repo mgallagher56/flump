@@ -14,6 +14,7 @@ import type {
   BusinessCostInput,
   BusinessPaymentInput,
 } from "@flump/finance-engine/business-costs";
+import { BUSINESS_ADD } from "./spaces.js";
 
 export const BUSINESS_PAGE = {
   title: "Business",
@@ -24,24 +25,33 @@ export const BUSINESS_PAGE = {
     "List what it pays for and see what that comes to in a month and a year. It stays apart from your own money.",
   start: "Name your business",
   editName: "Edit name",
-  addCost: "Add a cost",
+  addCost: BUSINESS_ADD.cost,
   yearTitle: "Regular costs a year",
   yearExplain:
     "Each active monthly cost is multiplied by 12 and added to the active yearly costs. Planned and ended costs are left out, and so is anything paid once or as you go.",
   record: "This is your own record, not the company's accounts.",
-  activeTitle: "Costs",
+  costsTitle: "Costs",
+  /** The browser tab's title. */
+  costsTab: "Business costs",
+  costsDescription: "See what your company pays for and when each cost is next due.",
+  comingUpTitle: "Coming up",
+  activeTitle: "Active costs",
   plannedTitle: "Planned costs",
   plannedDescription: "Not in the totals until you mark them as active.",
   endedTitle: "Ended costs",
   noActiveTitle: "No active costs",
   noActiveDescription: "Add what the company pays for, such as software, insurance or fees.",
   varies: "Varies",
-  addPayment: "Add a payment",
+  addPayment: BUSINESS_ADD.payment,
   owedTitle: "Owed back to you",
   owedDescription:
     "The business's part of what you paid with your own money and have not marked as paid back.",
   repay: "Mark as paid back",
   paymentsTitle: "Payments",
+  /** The browser tab's title. */
+  paymentsTab: "Business payments",
+  paymentsDescription: "See what has been paid for the business and what it owes you.",
+  allPaymentsTitle: "All payments",
   noPaymentsTitle: "No payments yet",
   noPaymentsDescription: "Add what has been paid and its receipt if you have one.",
   owed: "owed back to you",

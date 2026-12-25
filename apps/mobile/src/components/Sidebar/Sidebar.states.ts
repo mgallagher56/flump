@@ -1,4 +1,7 @@
+import { createElement } from "react";
 import { moreEntries, moreFooterEntries } from "../../navigation/pageSwitches";
+import { SpaceSwitch } from "../SpaceSwitch/SpaceSwitch";
+import { spaceSwitchStates } from "../SpaceSwitch/SpaceSwitch.states";
 import type { SidebarProps } from "./Sidebar";
 
 const noop = () => undefined;
@@ -60,6 +63,16 @@ export const sidebarStates = {
     currentAtRoot: true,
     profileName: null,
     menu: null,
+    ...base,
+  },
+  /** The switch, with a long business name, in place of the app's name. */
+  spaceSwitch: {
+    entries: moreEntries(null, { hasBusiness: true }),
+    currentKey: "accounts",
+    currentAtRoot: true,
+    profileName: "Sam Taylor",
+    menu,
+    spaceSwitch: createElement(SpaceSwitch, spaceSwitchStates.longName),
     ...base,
   },
   /** Add's menu open on Accounts, beside the sidebar over a scrim. */

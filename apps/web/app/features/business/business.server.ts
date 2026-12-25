@@ -21,6 +21,7 @@ import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, REFUSED_STATUS, versionEtag } from "~/services/conflict";
 import { receiptFileFrom, receiptUpload, receiptUploadError } from "~/services/receipts.server";
+import { forgetRootBusiness } from "~/services/root-business.server";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 import { BUSINESS_INTENTS } from "./business";
@@ -94,13 +95,19 @@ export async function businessAction(args: ActionFunctionArgs) {
   try {
     switch (intent) {
       case "save-business": {
-        await backendFetch("/business", {
-          accessToken,
-          schema: BusinessResponse,
-          method: "PUT",
-          body: payloadOf(SaveBusinessRequest),
-          ifMatch,
-        });
+        try {
+          await backendFetch("/business", {
+            accessToken,
+            schema: BusinessResponse,
+            method: "PUT",
+            body: payloadOf(SaveBusinessRequest),
+            ifMatch,
+          });
+        } finally {
+          // Also after a failure: a save whose answer was lost, or one refused as the name had
+          // changed on another device, leaves a new name for the header to show.
+          forgetRootBusiness(accessToken);
+        }
         break;
       }
       case "add-cost": {

@@ -698,6 +698,8 @@ export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
   profile: "Your details and the facts the figures use; each line names the page that uses them.",
   plus: "Choosing and paying for Flump Plus, the paid plan: what it adds is on the pricing page.",
   business: "Behind an off switch (22 December 2026): gets its line when it opens to everyone.",
+  "business-costs": "Part of 'business': what the company pays for.",
+  "business-payments": "Part of 'business': each payment, its receipt and what the company owes.",
   "your-year": "Behind an off switch (23 December 2026): gets its line when it opens to everyone.",
   "year-plan": "Behind an off switch (24 December 2026): gets its line when it opens to everyone.",
   "plan-a-change":

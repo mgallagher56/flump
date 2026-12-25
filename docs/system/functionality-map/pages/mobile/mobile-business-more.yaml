@@ -1,0 +1,13 @@
+id: mobile-business-more
+app: mobile
+route: /business/more
+title: More (business)
+auth: required
+purpose: |-
+  The person's own Profile and Settings, the colour theme, Send feedback and Sign out, reached from the business's bar.
+  With no business yet, or beside the tablet's side menu, it opens the business's Home.
+route_file: apps/mobile/app/(app)/business/more.tsx
+
+sections:
+  - id: more
+    component: apps/mobile/src/screens/More/More.tsx

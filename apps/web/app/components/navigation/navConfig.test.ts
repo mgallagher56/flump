@@ -149,6 +149,15 @@ describe("navConfig", () => {
     ]);
   });
 
+  it("leaves Business out once it is set up: the switch leads to it", () => {
+    const income = filterNavRoutes(AUTH_NAV_ROUTES, ["business"], {
+      features: FEATURE_KEYS,
+      hasBusiness: true,
+    }).find((route) => route.key === "taxAndPay");
+    expect(income).toMatchObject({ route: "/app/take-home" });
+    expect(income?.children).toBeUndefined();
+  });
+
   it("has at most six top-level items", () => {
     expect(AUTH_NAV_ROUTES.length).toBeLessThanOrEqual(6);
   });

@@ -4,6 +4,7 @@ import { isUnder } from "../buildNavManifest";
 import {
   ACCOUNTS_ROUTE,
   AUTH_NAV_ROUTES,
+  BUSINESS_NAV_ROUTES,
   exampleAccountRows,
   filterNavRoutes,
   HOME_NAV_ROUTE,
@@ -19,6 +20,10 @@ export interface AppMenuFacts {
   enabledPages: Array<string>;
   features?: RolloutFeatures;
   country?: string | null;
+  /** Inside the business: its own pages, then Settings. */
+  business?: boolean;
+  /** The person has set up a business: the switch leads to it, and their own menu leaves it out. */
+  hasBusiness?: boolean;
   /** Looking around with an example, which has no settings of its own. */
   isExample?: boolean;
 }
@@ -68,6 +73,8 @@ export function appMenuEntries({
   enabledPages,
   features = null,
   country,
+  business = false,
+  hasBusiness = false,
   isExample = false,
 }: AppMenuFacts): Array<NavRouteItem> {
   const rows = MENU_FOOTER_ROUTES.filter((row) => isMenuRowInCountry(row, country)).map(
@@ -76,12 +83,16 @@ export function appMenuEntries({
       comingSoon: "feature" in row && !isFeatureOn(features, row.feature),
     }),
   );
+  const settings = rows.filter((row) => row.key === "settings");
+  if (business) {
+    return [...BUSINESS_NAV_ROUTES, ...settings];
+  }
   const tools = rows.filter(inTools);
   return [
     HOME_NAV_ROUTE,
-    ...filterNavRoutes(AUTH_NAV_ROUTES, enabledPages, { features, country }),
+    ...filterNavRoutes(AUTH_NAV_ROUTES, enabledPages, { features, country, hasBusiness }),
     ...rows.filter((row) => row.key === "accounts"),
     ...(tools.length > 0 ? [{ key: "toolsAndGuides", icon: tools[0].icon, children: tools }] : []),
-    ...(isExample ? exampleAccountRows(features) : rows.filter((row) => row.key === "settings")),
+    ...(isExample ? exampleAccountRows(features) : settings),
   ];
 }

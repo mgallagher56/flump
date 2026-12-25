@@ -23,6 +23,7 @@ import { featureGroups } from "./AllFeatures/featureGroups";
 import { areaTabsFor, buildNavManifest } from "./buildNavManifest";
 import {
   AUTH_NAV_ROUTES,
+  BUSINESS_BAR_TABS,
   DEFAULT_BOTTOM_BAR_TABS,
   filterNavRoutes,
   MENU_FOOTER_ROUTES,
@@ -50,6 +51,7 @@ interface MobilePage {
   webRoute: string;
 }
 interface MobileNav {
+  BUSINESS_TABS: ReadonlyArray<MobileTab>;
   TABS: ReadonlyArray<MobileTab>;
   MORE_FOOTER: ReadonlyArray<MobilePage>;
 }
@@ -124,6 +126,16 @@ describe("the mobile tab bar mirrors DEFAULT_BOTTOM_BAR_TABS plus More", () => {
     const more = TABS.at(-1);
     // buildBottomBarItems: label "more" (no locale entry, so its fallback), the Ellipsis icon.
     expect([more.label, lucideIcon(more.icon)]).toEqual(["More", Ellipsis]);
+  });
+
+  it("has web's bar for the business, then More", async () => {
+    const { BUSINESS_TABS } = await loadMobile();
+    expect(
+      BUSINESS_TABS.map((tab) => [tab.key, tab.label, tab.webRoute, lucideIcon(tab.icon)]),
+    ).toEqual([
+      ...BUSINESS_BAR_TABS.map((tab) => [tab.key, EN[tab.labelKey], tab.to, tab.icon]),
+      ["more", "More", undefined, Ellipsis],
+    ]);
   });
 });
 

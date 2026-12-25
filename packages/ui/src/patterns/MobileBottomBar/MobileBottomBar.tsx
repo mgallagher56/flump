@@ -5,6 +5,7 @@ import type { AppNavItem, AppNavRenderLink } from "../AppShell/AppNav.types";
 import {
   mobileBottomBarIcon,
   mobileBottomBarLabel,
+  mobileBottomBarItem,
   mobileBottomBarLink,
   mobileBottomBarList,
   mobileBottomBarRoot,
@@ -34,7 +35,7 @@ export const MobileBottomBar: FC<MobileBottomBarProps> = ({
       {items.slice(0, MOBILE_BOTTOM_BAR_SLOTS).map((item) => {
         const current = isActiveItem(item, activeKey);
         return (
-          <li key={item.key}>
+          <li className={mobileBottomBarItem()} key={item.key}>
             {renderLink(
               item,
               mobileBottomBarLink(),

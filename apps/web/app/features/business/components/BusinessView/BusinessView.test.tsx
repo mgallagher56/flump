@@ -1,14 +1,27 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ACME, IDLE, TODAY } from "../../business.fixtures";
 import { BusinessView } from "./BusinessView";
 import type { BusinessViewProps } from "./BusinessView";
 
-const show = (over: Partial<BusinessViewProps> = {}) => {
+vi.mock("react-router", async () => await vi.importActual("react-router"));
+
+const show = (page: BusinessViewProps["page"], over: Partial<BusinessViewProps> = {}) => {
   const save = vi.fn<BusinessViewProps["save"]>();
   render(
-    <BusinessView {...ACME} currency="GBP" save={save} state={IDLE} today={TODAY} {...over} />,
+    <MemoryRouter>
+      <BusinessView
+        {...ACME}
+        currency="GBP"
+        page={page}
+        save={save}
+        state={IDLE}
+        today={TODAY}
+        {...over}
+      />
+    </MemoryRouter>,
   );
   return { save, user: userEvent.setup() };
 };
@@ -21,14 +34,14 @@ describe("BusinessView", () => {
   beforeEach(() => localStorage.clear());
 
   it("adds up the active monthly and yearly costs only", () => {
-    show();
+    show("home");
     expect(screen.getByText("£1,454.60")).toBeDefined();
     expect(screen.getByText("£121.22 a month, from 3 costs")).toBeDefined();
   });
 
   it("lists what is active, soonest first, with the business's share of each", () => {
-    show();
-    expect(rowsOf("Costs")).toEqual([
+    show("costs");
+    expect(rowsOf("Active costs")).toEqual([
       expect.stringMatching(/^HostingPaid to Railway, next due 3 Jan 2027.*£4\.60.*a month$/),
       expect.stringMatching(/^SoftwareNext due 13 Jan 2027, 60% of £180\.00.*£108\.00.*a month$/),
       expect.stringMatching(/^Insurance.*£103\.40.*a year$/),
@@ -37,7 +50,7 @@ describe("BusinessView", () => {
   });
 
   it("keeps planned and ended costs apart", async () => {
-    const { user } = show();
+    const { user } = show("costs");
     expect(rowsOf("Planned costs")).toEqual([
       expect.stringMatching(/^App storePaid to Apple, priced at (US)?\$99\.00.*£75\.00.*a year$/),
     ]);
@@ -46,13 +59,43 @@ describe("BusinessView", () => {
     expect(rowsOf("Ended costs")).toEqual([expect.stringMatching(/^Old host.*£5\.00/)]);
   });
 
-  it("starts with a name, then says where costs will go", () => {
-    show({ business: null, costs: [] });
-    expect(screen.getByRole("button", { name: "Name your business" })).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Add a cost" })).toBeNull();
-    cleanup();
-    show({ costs: [] });
-    expect(screen.getByText("No active costs")).toBeDefined();
-    expect(screen.queryByText("Regular costs a year")).toBeNull();
+  it("shows on Home what is owed and the next dates, soonest first, and no cost without one", () => {
+    show("home");
+    expect(rowsOf("Owed back to you")).toEqual([expect.stringContaining("£604.60")]);
+    expect(rowsOf("Coming up")).toEqual([
+      expect.stringMatching(/^Hosting/),
+      expect.stringMatching(/^Software/),
+    ]);
+    expect(screen.queryByRole("list", { name: "Active costs" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "All payments" })).toBeNull();
+  });
+
+  it("heads each page with its own name, and only Home with the company's", () => {
+    for (const [page, heading] of [
+      ["home", "Acme Ltd"],
+      ["costs", "Costs"],
+      ["payments", "Payments"],
+    ] as const) {
+      show(page);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(heading);
+      expect(screen.queryByRole("button", { name: "Edit name" }) !== null).toBe(page === "home");
+      cleanup();
+    }
+  });
+
+  it("starts with a name on every page, then says where costs will go", () => {
+    for (const page of ["home", "costs", "payments"] as const) {
+      show(page, { business: null, costs: [], payments: [] });
+      expect(screen.getByRole("heading", { level: 1, name: "Business" })).toBeDefined();
+      expect(screen.getByRole("button", { name: "Name your business" })).toBeDefined();
+      expect(screen.queryByRole("button", { name: /^Add a/ })).toBeNull();
+      cleanup();
+    }
+    for (const page of ["home", "costs"] as const) {
+      show(page, { costs: [] });
+      expect(screen.getByText("No active costs")).toBeDefined();
+      expect(screen.queryByText("Regular costs a year")).toBeNull();
+      cleanup();
+    }
   });
 });

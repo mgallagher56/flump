@@ -17,13 +17,15 @@ import { AllFeaturesButton } from "~/components/navigation/AllFeaturesButton/All
 import AvatarMenu from "~/components/navigation/AvatarMenu/AvatarMenu";
 import {
   areaTabsFor,
+  businessTabs,
   buildNavManifest,
   findActiveAreaKey,
-  findActiveNavKey,
+  isUnder,
   topBarItems,
 } from "~/components/navigation/buildNavManifest";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { createRenderNavLink } from "~/components/navigation/renderNavLink";
+import { SpaceSwitchSlot } from "~/components/navigation/SpaceSwitch/SpaceSwitchSlot";
 import UserLogin from "~/components/navigation/UserLogin/UserLogin";
 import { useResponsive } from "~/context/ResponsiveContext";
 import { LazyExampleBar } from "~/features/example/lazyExample";
@@ -31,6 +33,7 @@ import { useCodeOnOpen } from "~/hooks/useCodeOnOpen";
 import { useExample } from "~/hooks/useExample";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useRootUser } from "~/hooks/useRootUser";
+import { useSpaces } from "~/hooks/useSpaces";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { useThemeContext } from "~/ThemeContext";
 import { areaFor, hasOrbs } from "~/utils/areaFor";
@@ -61,6 +64,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   const { profile } = useUserProfile();
   const features = useRolloutFeatures();
   const example = useExample();
+  const { canSwitch, inBusiness, switchedOffHere } = useSpaces();
   const { pathname } = useLocation();
   // On phones the top bar keeps its menu button beside the bottom bar's More (owner ruling
   // 2026-11-14): both open the same grid of every page.
@@ -78,14 +82,19 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         enabledPages: profile.enabledPages || [],
         features,
         country: profile.country,
+        business: inBusiness,
+        hasBusiness: canSwitch,
         t,
       }),
-    [user, profile.enabledPages, profile.country, features, t],
+    [user, profile.enabledPages, profile.country, features, canSwitch, inBusiness, t],
   );
   const renderLink = useMemo(() => createRenderNavLink(), []);
   const areas = useMemo(() => topBarItems(items), [items]);
   const activeKey = findActiveAreaKey(items, pathname);
-  const areaTabs = useMemo(() => areaTabsFor(t, items, pathname), [t, items, pathname]);
+  const areaTabs = useMemo(
+    () => (switchedOffHere ? businessTabs(t) : areaTabsFor(t, items, pathname)),
+    [t, items, pathname, switchedOffHere],
+  );
   const linksRef = useRef<HTMLUListElement>(null);
   useSlidingMarker(linksRef, {
     selector: ':scope > li > [aria-current="page"]',
@@ -129,7 +138,8 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         actions={
           <>
             {showPause && <PauseMotionButton />}
-            {!!user && <AllFeaturesButton />}
+            {/* The business has three pages, all beside the button already. */}
+            {!!user && !inBusiness && <AllFeaturesButton />}
             {!!user && <AddButton />}
             {/* One 44px button up to navRoomy; from there the three-way switch shows. */}
             <ThemeToggle
@@ -143,7 +153,9 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
               <ThemeToggle onChange={setPreference} preference={preference} />
             </div>
             {/* Accounts is the data every area reads, not a menu area (owner, 12 Dec 2026). */}
-            {!!user && <AccountsLink comingSoon={!isFeatureOn(features, "accountsList")} />}
+            {!!user && !inBusiness && (
+              <AccountsLink comingSoon={!isFeatureOn(features, "accountsList")} />
+            )}
             {/* An example has no profile, settings or sign-out: All features has what it does have. */}
             {!!user && !example && <AvatarMenu user={user} />}
             {!user && (
@@ -158,7 +170,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         items={areas}
         // The logo never marks the current page: the inline "Home" or the phone's bottom bar
         // already does, and a second mark under the logo read as an underline (P46).
-        logo={<HomeLogo renderLink={renderHomeLogoLink} />}
+        logo={canSwitch ? <SpaceSwitchSlot /> : <HomeLogo renderLink={renderHomeLogoLink} />}
         menuControls={user ? ALL_FEATURES_ID : "mobile-nav-drawer"}
         menuExpanded={drawerOpen}
         // One menu at each width, never two (owner, 18 Dec 2026): the inline links wait for
@@ -177,8 +189,9 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
       {/* The area's pages, in place of a menu under its name (owner, 23 Dec 2026). */}
       {areaTabs && (
         <AreaTabs
-          activeKey={findActiveNavKey(items, pathname)}
-          className={notBesideSideMenu()}
+          activeKey={areaTabs.items.find((page) => isUnder(pathname, page.href))?.key}
+          // The side menu lists an area's pages itself, but not these.
+          className={switchedOffHere ? undefined : notBesideSideMenu()}
           items={areaTabs.items}
           // A new area is a new row, so its line does not slide in from the last one's place.
           key={areaTabs.label}

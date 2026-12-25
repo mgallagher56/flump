@@ -18,6 +18,8 @@ export interface ChromeRootData {
   marketingUrl: string;
   /** How many imports wait for this person to review them. */
   waitingImports?: number;
+  /** The name of the person's business: null when they have none, undefined when it is not known. */
+  businessName?: string | null;
   /** The example somebody with no account is looking around with. */
   example?: ExampleShown | null;
 }

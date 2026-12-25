@@ -6,6 +6,7 @@ import { useOpenTab } from "./openTab";
 import { areaHomeKey, areaPagesFor } from "./pageSwitches";
 import { areaTabPathFor, usePhoneTabs } from "./phoneTabs";
 import { useSidebarNav } from "./sidebarMode";
+import { useSpaces } from "./spaces";
 
 /** Pages with a route of their own rather than `/page/<key>` or a tab, by the route's name. */
 const PAGE_KEY_BY_ROUTE = new Map([
@@ -23,6 +24,23 @@ const pageKeyOf = (name: string, key?: string): string | undefined =>
 interface StackRoute {
   readonly name: string;
   readonly params?: { readonly key?: unknown };
+}
+
+/** A navigator, as far as this file reads it. */
+interface Navigator {
+  getState(): { readonly type?: string; readonly routes: ReadonlyArray<StackRoute> } | undefined;
+  getParent(): Navigator | undefined;
+}
+
+/** The stack the page is in: Business before it is set up is in its own tabs, inside the stack. */
+function stackRoutes(navigation: Navigator): ReadonlyArray<StackRoute> {
+  for (let at: Navigator | undefined = navigation; at; at = at.getParent()) {
+    const state = at.getState();
+    if (state?.type === "stack") {
+      return state.routes;
+    }
+  }
+  return [];
 }
 
 /** How many pages of the area whose first page is `home` lie right under the top of the stack. */
@@ -63,7 +81,7 @@ function useOpenAreaPage(): (key: string) => void {
         router.push(page);
         return;
       }
-      const beneath = pagesOfAreaBeneath(navigation.getState()?.routes ?? [], areaHomeKey(key));
+      const beneath = pagesOfAreaBeneath(stackRoutes(navigation), areaHomeKey(key));
       if (beneath > 0) {
         router.dismiss(beneath);
       }
@@ -81,6 +99,7 @@ function useOpenAreaPage(): (key: string) => void {
 function AreaPagesRow({ pageKey }: { pageKey: string }) {
   const { profile, features, waiting } = usePhoneTabs();
   const sidebar = useSidebarNav();
+  const { hasBusiness } = useSpaces();
   const openAreaPage = useOpenAreaPage();
   const area =
     waiting || sidebar
@@ -88,6 +107,7 @@ function AreaPagesRow({ pageKey }: { pageKey: string }) {
       : areaPagesFor(pageKey, profile.data?.enabledPages, {
           features,
           country: profile.data?.country,
+          hasBusiness,
         });
   if (!area) {
     return null;

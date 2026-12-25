@@ -219,6 +219,7 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
         icon: ClipboardList,
       },
       {
+        // The way to set one up. From then on the switch leads to it (`hasBusiness`).
         key: "business",
         route: "/app/business",
         icon: Receipt,
@@ -277,11 +278,25 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
   },
 ];
 
+/** The business's own first page. Every page under it is the business's. */
+export const BUSINESS_ROUTE = "/app/business";
+export const BUSINESS_COSTS_ROUTE = `${BUSINESS_ROUTE}/costs`;
+export const BUSINESS_PAYMENTS_ROUTE = `${BUSINESS_ROUTE}/payments`;
+
+/** The business's whole menu, in place of the person's own (owner, 24 December 2026). */
+export const BUSINESS_NAV_ROUTES = [
+  { key: "home", route: BUSINESS_ROUTE, icon: House },
+  { key: "costs", route: BUSINESS_COSTS_ROUTE, icon: Briefcase },
+  { key: "payments", route: BUSINESS_PAYMENTS_ROUTE, icon: Receipt },
+] as const satisfies ReadonlyArray<NavRouteItem & { route: string; icon: IconComponent }>;
+
 export interface NavRouteFacts {
   /** The areas on for this person (rollout flags); absent or null shows every area. */
   features?: RolloutFeatures;
   /** The person's country: an area it does not have is left out, never marked "Coming soon". */
   country?: string | null;
+  /** The person has set up a business, so the switch leads to it and their own menu leaves it out. */
+  hasBusiness?: boolean;
 }
 
 /** An item's area: its own `feature`, else its page's flag when it is a page. */
@@ -315,7 +330,8 @@ export function filterNavRoutes(
     return area === undefined || featureAllowedInCountry(area, facts.country);
   };
   const marked = (item: NavRouteItem): Array<NavRouteItem> => {
-    if (!isChosen(item) || !inCountry(item)) {
+    const behindSwitch = item.key === "business" && facts.hasBusiness;
+    if (behindSwitch || !isChosen(item) || !inCountry(item)) {
       return [];
     }
     if (item.onlyOnceOpen) {
@@ -424,6 +440,11 @@ export function bottomBarTabs(
     ...middle.filter((key) => isPhoneTabAreaOn(key, features)).map((key) => PHONE_TABS[key]),
   ];
 }
+
+/** The phone bar inside the business. */
+export const BUSINESS_BAR_TABS: ReadonlyArray<BottomBarTab> = BUSINESS_NAV_ROUTES.map(
+  ({ key, route, icon }) => ({ key, labelKey: key, to: route, icon }),
+);
 
 /** The default bar (Home, Budget, Income, Savings): signed out and the mobile app. */
 export const DEFAULT_BOTTOM_BAR_TABS: ReadonlyArray<BottomBarTab> = bottomBarTabs(null);

@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect } from "react";
 import type { FC } from "react";
+import { useLoadedCode } from "~/hooks/useLoadedCode";
 import { loadedSideMenu, loadSideMenu } from "./sideMenuCode";
 import { restoreSideMenuRail } from "./sideMenuRail";
 import { sideMenuPanel, sideMenuPlace } from "./SideMenuSlot.styles";
@@ -10,24 +11,7 @@ import { sideMenuPanel, sideMenuPlace } from "./SideMenuSlot.styles";
  * failed. Until then the place shows what the server sent, whose links work without it, or nothing.
  */
 export const SideMenuSlot: FC = () => {
-  const [{ Menu }, setCode] = useState(() => ({ Menu: loadedSideMenu() }));
-  useEffect(() => {
-    if (Menu) {
-      return;
-    }
-    let live = true;
-    loadSideMenu().then(
-      (Late) => {
-        if (live) {
-          setCode({ Menu: Late });
-        }
-      },
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [Menu]);
+  const { value: Menu } = useLoadedCode({ loaded: loadedSideMenu, load: loadSideMenu });
   // The error page draws a new <html>, which the head script does not run for.
   useLayoutEffect(restoreSideMenuRail, []);
   return (

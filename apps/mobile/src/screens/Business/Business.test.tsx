@@ -7,6 +7,7 @@ import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { Business } from "./Business";
+import type { BusinessPageName } from "./Business";
 
 const noop = () => undefined;
 const now = () => new Date(`${TODAY}T12:00:00.000Z`);
@@ -18,7 +19,7 @@ const down = () => fail("unavailable", 503);
 const without = { ...ACME, costs: ACME.costs.filter((c) => c.id !== HOSTING) };
 
 const page = (offline: boolean) => (
-  <Business offline={offline} onRetry={noop} onSignOut={noop} now={now} />
+  <Business page="costs" offline={offline} onRetry={noop} onSignOut={noop} now={now} />
 );
 
 let held: BusinessOverviewResponse;
@@ -26,13 +27,17 @@ beforeEach(() => {
   held = ACME;
 });
 
-async function show(routes: Parameters<typeof fakeApi>[0] = {}, offline = false) {
+async function show(
+  routes: Parameters<typeof fakeApi>[0] = {},
+  offline = false,
+  page: BusinessPageName = "costs",
+) {
   const api = fakeApi({
     "GET /user-profile": () => ({ currency: "GBP" }),
     "GET /business": () => held,
     ...routes,
   });
-  const props = { offline, onRetry: jest.fn(), onSignOut: jest.fn(), now };
+  const props = { page, offline, onRetry: jest.fn(), onSignOut: jest.fn(), now };
   const tree = withApi(<Business {...props} />, api.client);
   await render(tree.ui);
   const sent = () => api.calls.filter((c) => c.method !== "GET");
@@ -64,13 +69,10 @@ describe("Business", () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it("shows what the regular costs come to, and each cost under its status", async () => {
+  it("shows each cost under its status", async () => {
     const { user } = await show();
-    // (4.60 + 60% of 180.00) x 12 + 103.40 = 1,454.60.
-    expect(await screen.findByText("£1,454.60")).toBeOnTheScreen();
-    expect(screen.getByText("£121.22 a month, from 3 costs")).toBeOnTheScreen();
     expect(
-      screen.getByRole("button", {
+      await screen.findByRole("button", {
         name: "Hosting, Paid to Railway, next due 3 Jan 2027, £4.60, a month",
       }),
     ).toBeOnTheScreen();
@@ -79,6 +81,20 @@ describe("Business", () => {
     expect(screen.queryByText("Old host")).toBeNull();
     await user.press(screen.getByText("Ended costs"));
     expect(screen.getByText("Old host")).toBeOnTheScreen();
+  });
+
+  it("shows Home the year's figure, what is owed back and what is due next, not every cost", async () => {
+    await show({}, false, "home");
+    // (4.60 + 60% of 180.00) x 12 + 103.40 = 1,454.60.
+    expect(await screen.findByText("£1,454.60")).toBeOnTheScreen();
+    expect(screen.getByText("£121.22 a month, from 3 costs")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Owed back to you" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Coming up" })).toBeOnTheScreen();
+    expect(screen.getByText("Hosting")).toBeOnTheScreen();
+    // Paid as it is used, so it has no date to come.
+    expect(screen.queryByText("Usage")).toBeNull();
+    expect(screen.queryByText("App store")).toBeNull();
+    expect(screen.queryByRole("header", { name: "All payments" })).toBeNull();
   });
 
   it("lines the older payments' control up with the payments above it", async () => {
@@ -94,7 +110,7 @@ describe("Business", () => {
         id: `${paid.id.slice(0, -1)}${i}`,
       })),
     };
-    await show();
+    await show({}, false, "payments");
     const control = await screen.findByTestId("business-older-payments-toggle");
     expect(viewStyle(control.props.style).paddingHorizontal).toBe(16);
   });
@@ -114,6 +130,22 @@ describe("Business", () => {
     expect(screen.getByText("Business name saved")).toBeOnTheScreen();
     expect(sent()).toMatchObject([{ method: "PUT", body: { name: "Acme Ltd" } }]);
     expect(sent()[0]?.ifMatch).toBeUndefined();
+  });
+
+  it("keeps an add's key from one page of the business to another", async () => {
+    const routes = { "POST /business/costs": down };
+    const first = await show(routes);
+    await add(first.user);
+    await first.user.press(form("submit"));
+    await screen.findByText(FAILED);
+    await screen.unmount();
+    const second = await show({ "POST /business/costs": () => ({ cost: ACME.costs[0] }) });
+    await add(second.user);
+    await second.user.press(form("submit"));
+    await screen.findByText("Cost added");
+    const keyOf = (sent: ReturnType<typeof first.sent>) => sent[0]?.idempotencyKey;
+    expect(keyOf(first.sent())).toBeTruthy();
+    expect(keyOf(second.sent())).toBe(keyOf(first.sent()));
   });
 
   it("keeps an add's key through lost answers and a new form, until Flump has answered", async () => {
@@ -212,16 +244,20 @@ describe("Business", () => {
 
   it("keeps the typed name when it was changed somewhere else, and saves over the latest", async () => {
     let first = true;
-    const { sent, user } = await show({
-      "PUT /business": () => {
-        if (!first) {
-          return { business: ACME.business };
-        }
-        first = false;
-        held = { ...ACME, business: { ...ACME.business, name: "Beta", updatedAt: LATER } };
-        return fail("client", 412);
+    const { sent, user } = await show(
+      {
+        "PUT /business": () => {
+          if (!first) {
+            return { business: ACME.business };
+          }
+          first = false;
+          held = { ...ACME, business: { ...ACME.business, name: "Beta", updatedAt: LATER } };
+          return fail("client", 412);
+        },
       },
-    });
+      false,
+      "home",
+    );
     await user.press(await screen.findByTestId("business-edit-name"));
     await user.type(screen.getByTestId("business-name-form-name"), " 2");
     await user.press(screen.getByTestId("business-name-form-submit"));

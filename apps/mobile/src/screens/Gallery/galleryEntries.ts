@@ -558,6 +558,8 @@ import { SimulatorSplitLayout } from "../../components/SimulatorSplitLayout/Simu
 import { simulatorSplitLayoutStates } from "../../components/SimulatorSplitLayout/SimulatorSplitLayout.states";
 import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { skeletonStates } from "../../components/Skeleton/Skeleton.states";
+import { SpaceSwitch } from "../../components/SpaceSwitch/SpaceSwitch";
+import { spaceSwitchStates } from "../../components/SpaceSwitch/SpaceSwitch.states";
 import { SplitCostForm } from "../../components/SplitCostForm/SplitCostForm";
 import { splitCostFormStates } from "../../components/SplitCostForm/SplitCostForm.states";
 import { SplitEditGroupForm } from "../../components/SplitEditGroupForm/SplitEditGroupForm";
@@ -1170,6 +1172,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PageHelp", PageHelp, pageHelpStates),
   entry("AskSection", AskSection, askSectionStates),
   entry("AreaTabs", AreaTabs, areaTabsStates),
+  entry("SpaceSwitch", SpaceSwitch, spaceSwitchStates),
   entry("AskAnswer", AskAnswer, askAnswerStates),
   entry("AccountRow", AccountRow, accountRowStates),
   entry("AccountGroup", AccountGroup, accountGroupStates),

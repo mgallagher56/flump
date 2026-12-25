@@ -37,7 +37,7 @@ it("shows whole pounds in the columns, and says where the pence are", async () =
   expect(january.getByText("£2,050")).toBeDefined();
   expect(screen.getByText(/Shown to the nearest pound/)).toBeDefined();
   await userEvent.click(month(/January 2027/));
-  expect(january.getByText("£2,050.40")).toBeDefined();
+  expect(await january.findByText("£2,050.40")).toBeDefined();
 });
 
 it("never shows £0 for money in that was not entered", () => {

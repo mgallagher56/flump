@@ -11,7 +11,7 @@ import {
   usePageArrival,
 } from "@repo/ui";
 import { css, cx } from "@repo/ui/styled-system/css";
-import { Fragment, lazy, Suspense, useEffect, useRef } from "react";
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import {
@@ -51,11 +51,12 @@ import { useIsFocusedShell } from "./features/onboarding/focusedShell";
 import { useCountPageViews } from "./hooks/useCountPageViews";
 import { ExampleContext, useExample } from "./hooks/useExample";
 import { useHydrated } from "./hooks/useHydrated";
-import { RolloutFeaturesContext } from "./hooks/useRolloutFeatures";
+import { RolloutFeaturesContext, useRolloutFeatures } from "./hooks/useRolloutFeatures";
 import { RefusedRootDataContext, refusedRootDataFrom, useRootData } from "./hooks/useRootData";
 import { forgetRootUserOnAuthError, useRootUser } from "./hooks/useRootUser";
 import { useRouteFocus } from "./hooks/useRouteFocus";
 import { useScrollRestoreAfterGrowth } from "./hooks/useScrollRestoreAfterGrowth";
+import { BusinessSpaceContext, hasBusinessSpace } from "./hooks/useSpaces";
 import { CountryContext } from "./hooks/useUkRules";
 import { useSavedProfile } from "./hooks/useUserProfile";
 import type { UserProfile } from "./hooks/useUserProfile";
@@ -80,9 +81,10 @@ import styles from "./index.css?url";
 import { sentryPublicEnv } from "./observability/env";
 import { securityMiddleware } from "./security/middleware.server";
 import { useNonce } from "./security/nonce";
-import { areaGateMiddleware } from "./services/area-gate.server";
+import { areaGate } from "./services/area-gate.server";
 import { ACCOUNT_ERASED_PATH, BackendError, isAccountErased } from "./services/backend-error";
 import { displayCurrencyMiddleware } from "./services/display-currency.server";
+import { loadFrameBusinessName } from "./services/root-business.server";
 import { loadRootFeatures } from "./services/root-features.server";
 import { loadWaitingImports } from "./services/root-imports.server";
 import { loadRootProfile } from "./services/root-profile.server";
@@ -124,7 +126,9 @@ export const middleware = [
   securityMiddleware,
   exampleGateMiddleware,
   termsGateMiddleware,
-  areaGateMiddleware,
+  areaGate(async (accessToken, person) => ({
+    businessName: await loadFrameBusinessName(accessToken, person),
+  })),
 ];
 
 // A save refused with 412 reloads the profile too, so the next save sends its latest version.
@@ -207,6 +211,13 @@ export const loader = async (args: LoaderFunctionArgs) => {
       ? await loadWaitingImports(accessToken, args.url.pathname, args.request.signal)
       : 0;
 
+  const businessName = await loadFrameBusinessName(accessToken, {
+    profile: userProfile,
+    features,
+    pathname: args.url.pathname,
+    signal: args.request.signal,
+  });
+
   return {
     isMobileClient: isMobileRequest(args.request),
     locale,
@@ -219,6 +230,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     // The areas on for this person (rollout flags), or null when not known.
     features,
     waitingImports,
+    businessName,
     termsUpcoming,
     // The example somebody with no account is looking around with, or null.
     example: await exampleShown(accessToken),
@@ -264,6 +276,30 @@ function RouteOutlet() {
   return <Outlet />;
 }
 
+interface PersonContextsProps {
+  user: unknown;
+  profile: UserProfile;
+  children: ReactNode;
+}
+
+/** What the chrome and every page read about the person: their country, and their business. */
+function PersonContexts({ user, profile, children }: PersonContextsProps) {
+  const features = useRolloutFeatures();
+  const businessName = useRootData()?.businessName;
+  // Only for someone with Business on who has set one up (owner, 24 December 2026). A name that
+  // could not be read keeps the switch: one failed read must not take the business's menu away.
+  const canSwitch = Boolean(user) && hasBusinessSpace(profile, features) && businessName !== null;
+  const space = useMemo(
+    () => ({ canSwitch, businessName: businessName ?? null }),
+    [canSwitch, businessName],
+  );
+  return (
+    <CountryContext.Provider value={profile.country}>
+      <BusinessSpaceContext.Provider value={space}>{children}</BusinessSpaceContext.Provider>
+    </CountryContext.Provider>
+  );
+}
+
 interface AppShellProps {
   user: unknown;
   /** A focused flow (onboarding) draws its own header, so the shell leaves out the app nav. */
@@ -303,7 +339,7 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
   // onboarding provide none, so their headers carry no orbs.
   const area = areaFor(useLocation().pathname);
   return (
-    <CountryContext.Provider value={profile.country}>
+    <PersonContexts profile={profile} user={user}>
       <VisuallyHidden as="a" focusable href="#main-content">
         Skip to content
       </VisuallyHidden>
@@ -412,7 +448,7 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
           </PageActionsProvider>
         </DialogStandInContext.Provider>
       </div>
-    </CountryContext.Provider>
+    </PersonContexts>
   );
 }
 

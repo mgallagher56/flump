@@ -7,6 +7,8 @@ import type { RolloutFeatures } from "~/utils/rollout";
 import enCommon from "../../../public/locales/en/common.json";
 import {
   AUTH_NAV_ROUTES,
+  BUSINESS_NAV_ROUTES,
+  BUSINESS_ROUTE,
   DEFAULT_BOTTOM_BAR_TABS,
   filterNavRoutes,
   HOME_NAV_ROUTE,
@@ -70,6 +72,10 @@ export interface NavManifestOptions {
   features?: RolloutFeatures;
   /** The person's country: an area it does not have is left out. */
   country?: string | null;
+  /** Inside the business: its own pages take the place of the person's. */
+  business?: boolean;
+  /** The person has set up a business: the switch leads to it, and no menu of theirs does. */
+  hasBusiness?: boolean;
   t: Translate;
 }
 
@@ -79,6 +85,8 @@ export function buildNavManifest({
   enabledPages,
   features = null,
   country,
+  business = false,
+  hasBusiness = false,
   t,
 }: NavManifestOptions): Array<AppNavItem> {
   // "Home" is a real nav item at every width (owner ruling): inline wherever links are inline (from
@@ -86,13 +94,19 @@ export function buildNavManifest({
   if (!signedIn) {
     return SIGNED_OUT_NAV_ROUTES.map((route) => toItem(t, route));
   }
-  const routes = filterNavRoutes(AUTH_NAV_ROUTES, enabledPages, { features, country });
+  if (business) {
+    return BUSINESS_NAV_ROUTES.map((route) => toItem(t, route));
+  }
+  const routes = filterNavRoutes(AUTH_NAV_ROUTES, enabledPages, { features, country, hasBusiness });
   return [HOME_NAV_ROUTE, ...routes].map((route) => toItem(t, route));
 }
 
-/** Whether `pathname` is the page at `href` or one under it. */
+/** The two Homes: every page of theirs sits under them, so each is marked only on itself. */
+const HOMES: ReadonlySet<string> = new Set(["/", BUSINESS_ROUTE]);
+
+/** Whether `pathname` is the page at `href` or, unless that is a Home, one under it. */
 export const isUnder = (pathname: string, href: string): boolean =>
-  href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  HOMES.has(href) ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
 /** The page an area's name opens: its first one, passing over any not open to the person yet. */
 const areaHref = (item: AppNavItem): string =>
@@ -148,6 +162,16 @@ export function areaTabsFor(
     }),
   };
 }
+
+/** The same row for the pages of a business that no menu lists (`switchedOffHere`). */
+export const businessTabs = (t: Translate): AreaTabsContent => ({
+  label: label(t, "business"),
+  items: BUSINESS_NAV_ROUTES.map(({ key, route }) => ({
+    key,
+    label: label(t, route === BUSINESS_ROUTE ? "business" : key),
+    href: route,
+  })),
+});
 
 /** Key of the manifest entry (child first, then top level) that owns `pathname`. */
 export function findActiveNavKey(items: Array<AppNavItem>, pathname: string): string | undefined {

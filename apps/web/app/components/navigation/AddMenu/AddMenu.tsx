@@ -2,10 +2,15 @@ import { Menu } from "@repo/ui";
 import { useEffect, useState } from "react";
 import type { FC, ReactElement } from "react";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { useSpaces } from "~/hooks/useSpaces";
 import { useSavedProfile } from "~/hooks/useUserProfile";
 import { ADD_BUTTON_ID } from "../AddButton/addButtonId";
 import { addMenuActionsFor } from "../quickActions";
-import { buildQuickActionsMenu, useRunEntry } from "../QuickActionsButton/QuickActionsButton";
+import {
+  buildBusinessAddMenu,
+  buildQuickActionsMenu,
+  useRunEntry,
+} from "../QuickActionsButton/QuickActionsButton";
 import { quickActionsMenu } from "../QuickActionsButton/QuickActionsButton.styles";
 
 interface AddMenuProps {
@@ -35,6 +40,7 @@ export const AddMenu: FC<AddMenuProps> = ({
   }, [takesFocus]);
   const profile = useSavedProfile();
   const features = useRolloutFeatures();
+  const { inBusiness } = useSpaces();
   const run = useRunEntry(ADD_BUTTON_ID);
   return (
     <Menu
@@ -42,11 +48,15 @@ export const AddMenu: FC<AddMenuProps> = ({
       aria-label="Add"
       className={quickActionsMenu()}
       id="add-menu"
-      items={buildQuickActionsMenu({
-        pageActions: [],
-        quickActions: addMenuActionsFor(profile, features),
-        run,
-      })}
+      items={
+        inBusiness
+          ? buildBusinessAddMenu([], run)
+          : buildQuickActionsMenu({
+              pageActions: [],
+              quickActions: addMenuActionsFor(profile, features),
+              run,
+            })
+      }
       open={open}
       onOpenChange={setOpen}
       trigger={trigger}

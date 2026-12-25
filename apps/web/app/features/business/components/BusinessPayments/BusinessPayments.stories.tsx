@@ -15,7 +15,6 @@ const meta: Meta<typeof BusinessPayments> = {
     money: (amount, currency = "GBP") => formatCurrency(amount, currency, { fractionDigits: 2 }),
     addPayment: { id: "story-add-payment", label: "Add a payment", icon: Plus, onSelect: fn() },
     onOpen: fn(),
-    onRepay: fn(),
   },
 };
 

@@ -1,0 +1,17 @@
+id: mobile-business-costs
+app: mobile
+route: /business/costs
+title: Costs
+auth: required
+purpose: |-
+  List what the company pays for, each with its amount, how often it is paid and its next date.
+  Planned and ended costs are kept apart and left out of the totals.
+  Closed until the business rollout flag is on. Needs a connection.
+route_file: apps/mobile/app/(app)/business/costs.tsx
+
+sections:
+  - id: costs
+    component: apps/mobile/src/screens/Business/Business.tsx
+
+  - id: cost-form
+    component: apps/mobile/src/components/BusinessCostForm/BusinessCostForm.tsx

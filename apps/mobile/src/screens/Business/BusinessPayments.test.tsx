@@ -63,6 +63,7 @@ async function show(routes: Parameters<typeof fakeApi>[0] = {}) {
   };
   const tree = withApi(
     <Business
+      page="payments"
       offline={false}
       onRetry={noop}
       onSignOut={noop}

@@ -30,7 +30,11 @@ import AccountDetailRoute from "../../app/(app)/accounts/[id]";
 import NetWorthHistoryRoute from "../../app/(app)/accounts/history";
 import YourYearRoute from "../../app/(app)/accounts/your-year";
 import AiSetUpRoute from "../../app/(app)/ai-set-up";
-import BusinessRoute from "../../app/(app)/business";
+import BusinessLayout from "../../app/(app)/business/_layout";
+import BusinessCostsRoute from "../../app/(app)/business/costs";
+import BusinessRoute from "../../app/(app)/business/index";
+import BusinessMoreRoute from "../../app/(app)/business/more";
+import BusinessPaymentsRoute from "../../app/(app)/business/payments";
 import CalculatorRoute from "../../app/(app)/calculators/[slug]";
 import CheckInRoute from "../../app/(app)/check-in";
 import ImportReviewRoute from "../../app/(app)/imports/[id]";
@@ -220,7 +224,11 @@ async function openApp(
       "(app)/imports/index": ImportsRoute,
       "(app)/split-costs/index": SplitCostsRoute,
       "(app)/split": () => <Text>Shared group stand-in</Text>,
-      "(app)/business": BusinessRoute,
+      "(app)/business/_layout": BusinessLayout,
+      "(app)/business/index": BusinessRoute,
+      "(app)/business/costs": BusinessCostsRoute,
+      "(app)/business/payments": BusinessPaymentsRoute,
+      "(app)/business/more": BusinessMoreRoute,
       "(app)/imports/[id]": ImportReviewRoute,
       "(app)/learn/[slug]": LearnGuideRoute,
       "(app)/self-assessment/[source]": SelfAssessmentSourceRoute,
@@ -1520,6 +1528,92 @@ describe("the signed-in routes", () => {
     expect(screen.queryByRole("header", { name: "Business" })).toBeNull();
   });
 
+  describe("the switch between Personal and the business", () => {
+    it("has no switch, and one plain page with Back, until the business has a name", async () => {
+      await openWithBusiness("/business", { business: null, costs: [], payments: [] });
+      expect(await screen.findByTestId("business-start")).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Back" })).toBeOnTheScreen();
+      expect(screen.queryByTestId("space-switch")).toBeNull();
+      expect(screen.queryByTestId("tab-costs")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Quick actions" })).toBeNull();
+    });
+
+    it("keeps the pages of a business switched off in Settings in reach, and Back leaves from any", async () => {
+      const { router } = await openWithBusiness("/more", undefined, ["budget"]);
+      await screen.findByTestId("more-row-settings");
+      await act(async () => appRouter.push("/business"));
+      const user = userEvent.setup();
+      await user.press(await screen.findByTestId("tab-payments"));
+      await user.press(screen.getByTestId("tab-costs"));
+      expect(await screen.findByRole("header", { name: "Active costs" })).toBeOnTheScreen();
+      expect(screen.queryByTestId("space-switch")).toBeNull();
+      expect(within(screen.getByTestId("business-bar")).queryByTestId("tab-more")).toBeNull();
+      await user.press(screen.getByRole("button", { name: "Back" }));
+      expect(router.getPathname()).toBe("/more");
+      expect(appStack(router)).toEqual(["(tabs)"]);
+    });
+
+    it("opens the business's More from a link once its name is read", async () => {
+      const { router } = await openWithBusiness("/business/more");
+      expect(await screen.findByTestId("more-row-settings")).toBeOnTheScreen();
+      expect(router.getPathname()).toBe("/business/more");
+    });
+
+    it("sends that link to the business when it has no name yet", async () => {
+      const { router } = await openWithBusiness("/business/more", {
+        business: null,
+        costs: [],
+        payments: [],
+      });
+      expect(await screen.findByTestId("business-start")).toBeOnTheScreen();
+      expect(router.getPathname()).toBe("/business");
+    });
+
+    it("goes to the business, round its own tabs, and back", async () => {
+      const { router } = await openWithBusiness("/more");
+      const user = userEvent.setup();
+      expect(await theSwitch()).toHaveProp(
+        "accessibilityLabel",
+        "Personal. Switch between personal and business",
+      );
+      // It has its own menu now, so the person's leaves it out.
+      expect(screen.queryByRole("link", { name: "Business" })).toBeNull();
+      await user.press(await theSwitch());
+      await user.press(screen.getByTestId("space-switch-business"));
+      expect(await screen.findByTestId("business-year")).toBeOnTheScreen();
+      expect(appStack(router)).toEqual(["(tabs)", "business"]);
+      expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+
+      await user.press(screen.getByTestId("tab-costs"));
+      expect(await screen.findByRole("header", { name: "Active costs" })).toBeOnTheScreen();
+      expect(router.getPathname()).toBe("/business/costs");
+      await user.press(screen.getByTestId("tab-payments"));
+      expect(await screen.findByRole("header", { name: "All payments" })).toBeOnTheScreen();
+      expect(router.getPathname()).toBe("/business/payments");
+      await user.press(screen.getByTestId("tab-more"));
+      expect(await screen.findByTestId("more-row-settings")).toBeOnTheScreen();
+      expect(screen.queryByTestId("more-row-budget")).toBeNull();
+
+      await user.press(await theSwitch());
+      await user.press(screen.getByTestId("space-switch-personal"));
+      expect(router.getPathname()).toBe("/");
+      expect(appStack(router)).toEqual(["(tabs)"]);
+    });
+
+    it("offers only the business's adds inside it", async () => {
+      await openWithBusiness("/business/payments");
+      await screen.findByRole("header", { name: "All payments" });
+      await openMenu();
+      expect(menuIds()).toEqual([
+        "quick-actions-page-business-payment",
+        "quick-actions-page-business-cost",
+      ]);
+      expect(screen.queryByTestId("quick-actions-choose")).toBeNull();
+      await userEvent.setup().press(screen.getByTestId("quick-actions-page-business-cost"));
+      expect(await screen.findByTestId("business-cost-form-name")).toBeOnTheScreen();
+    });
+  });
+
   it("restored offline, the imports list says so and reads nothing", async () => {
     const { api } = await openApp("/imports", { status: "restoredOffline" });
     expect(await screen.findByText("We could not reach Flump")).toBeOnTheScreen();
@@ -2315,6 +2409,20 @@ describe("the signed-in routes", () => {
   });
 });
 
+/** The app for a person with Business on, whose business is `business`. */
+const openWithBusiness = (
+  at: string,
+  business: object = { ...ACME },
+  enabledPages = ["budget", "business"],
+) => {
+  data.profile.enabledPages = enabledPages;
+  return openApp(at, { status: "signedIn" }, data, undefined, {
+    "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    "GET /business": () => business,
+  });
+};
+const theSwitch = () => screen.findByTestId("space-switch");
+
 async function measureTabBar(height: number) {
   for (const bar of screen.queryAllByTestId("tab-bar-dock", { includeHiddenElements: true })) {
     if (bar.parent) {
@@ -2560,6 +2668,33 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     });
     await (open ? screen.findByTestId("business") : screen.findByText(/coming soon/i));
     expect(backButton() === null).toBe(open && enabledPages.includes("business"));
+  });
+
+  it("switches from the sidebar, whose rows are then the business's", async () => {
+    data.profile.enabledPages = ["budget", "business"];
+    const { router } = await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /business": () => ({ ...ACME }),
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    const user = userEvent.setup();
+    // The one switch is in the sidebar, not in the page's header too.
+    await user.press(await screen.findByTestId("space-switch"));
+    await user.press(screen.getByTestId("space-switch-business"));
+    expect(await screen.findByTestId("business-year")).toBeOnTheScreen();
+    expect(screen.queryByTestId("sidebar-row-budget")).toBeNull();
+    expect(screen.getByTestId("sidebar-row-home")).toBeSelected();
+    await user.press(screen.getByTestId("sidebar-row-costs"));
+    expect(router.getPathname()).toBe("/business/costs");
+    expect(screen.getByTestId("sidebar-row-costs")).toBeSelected();
+    expect(backButton()).toBeNull();
+    // Settings is the person's, and Back returns to the business.
+    await user.press(screen.getByTestId("sidebar-row-settings"));
+    expect(appStack(router)).toEqual(["(tabs)", "business", "settings/index"]);
+    expect(backButton()).not.toBeNull();
+    // Switching from a page over the business leaves none of it behind.
+    await user.press(screen.getByTestId("space-switch"));
+    await user.press(screen.getByTestId("space-switch-business"));
+    expect(appStack(router)).toEqual(["(tabs)", "business"]);
   });
 
   it("from a page pushed over the tabs, Settings replaces it, with Back to the tabs", async () => {

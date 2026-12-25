@@ -41,7 +41,7 @@ it("opens a short month to say where the difference could come from", async () =
   expect(opener("March 2027").textContent).toContain("Car insurance £600");
   expect(opener("March 2027").textContent).toContain("Short by £400");
   await userEvent.click(opener("March 2027"));
-  const detail = within(screen.getByRole("region", { name: "March 2027" }));
+  const detail = within(await screen.findByRole("region", { name: "March 2027" }));
   expect(detail.getByText("£400 left over from earlier months, if you keep it.")).toBeDefined();
   expect(detail.getByText("Rent")).toBeDefined();
   await userEvent.click(opener("April 2027"));

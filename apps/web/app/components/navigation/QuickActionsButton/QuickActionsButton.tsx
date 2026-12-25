@@ -8,6 +8,7 @@ import type { FC } from "react";
 import { useNavigate } from "react-router";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useScrollingDown } from "~/hooks/useScrollingDown";
+import { useSpaces } from "~/hooks/useSpaces";
 import {
   QUICK_ACTION_ICONS,
   QUICK_ACTION_ROUTES,
@@ -16,6 +17,7 @@ import {
   quickActionsFor,
 } from "../quickActions";
 import type { QuickActionsProfile } from "../quickActions";
+import { BUSINESS_ADDS } from "./businessAdds";
 import { quickActionsMenu, quickActionsSpot } from "./QuickActionsButton.styles";
 
 const QUICK_ACTIONS_COPY = {
@@ -44,6 +46,32 @@ const primaryFirst = (actions: ReadonlyArray<PageAction>): Array<PageAction> => 
   ...actions.filter((a) => (a.variant ?? "primary") !== "primary"),
 ];
 
+type Run = QuickActionsMenuInput["run"];
+
+const pageEntry = (action: PageAction, run: Run): MenuEntry => ({
+  id: `quick-page-${action.id}`,
+  label: action.label,
+  icon: action.icon,
+  onSelect: () => run({ onSelect: action.onSelect, href: action.href }),
+});
+
+/** The menu inside the business: what the page adds, then what the other pages do. */
+export function buildBusinessAddMenu(
+  pageActions: ReadonlyArray<PageAction>,
+  run: Run,
+): Array<MenuEntry> {
+  const here = new Set(pageActions.map((action) => action.id));
+  return [
+    ...pageActions.map((action) => pageEntry(action, run)),
+    ...BUSINESS_ADDS.filter(({ id }) => !here.has(id)).map(({ id, label, icon, href }) => ({
+      id: `quick-${id}`,
+      label,
+      icon,
+      onSelect: () => run({ href }),
+    })),
+  ];
+}
+
 /**
  * The menu: "On this page" (the page's own main actions, the main one first), "Your quick actions" (without any the
  * page already lists) and the link to choose them in Settings. A part with nothing in it is left
@@ -64,12 +92,7 @@ export function buildQuickActionsMenu({
       label: QUICK_ACTIONS_COPY.onThisPage,
     });
     for (const action of primaryFirst(pageActions)) {
-      entries.push({
-        id: `quick-page-${action.id}`,
-        label: action.label,
-        icon: action.icon,
-        onSelect: () => run({ onSelect: action.onSelect, href: action.href }),
-      });
+      entries.push(pageEntry(action, run));
     }
   }
   if (yours.length > 0) {
@@ -140,6 +163,7 @@ export const QuickActionsButton: FC<QuickActionsButtonProps> = ({ user, profile 
   const pageActions = useRegisteredPageActions();
   const [open, setOpen] = useState(false);
   const features = useRolloutFeatures();
+  const { inBusiness } = useSpaces();
   const run = useRunEntry(QUICK_ACTIONS_BUTTON_ID);
   const scrollingDown = useScrollingDown();
 
@@ -154,11 +178,15 @@ export const QuickActionsButton: FC<QuickActionsButtonProps> = ({ user, profile 
         aria-label={QUICK_ACTIONS_COPY.button}
         className={quickActionsMenu()}
         id="quick-actions-menu"
-        items={buildQuickActionsMenu({
-          pageActions,
-          quickActions: quickActionsFor(profile, features),
-          run,
-        })}
+        items={
+          inBusiness
+            ? buildBusinessAddMenu(pageActions, run)
+            : buildQuickActionsMenu({
+                pageActions,
+                quickActions: quickActionsFor(profile, features),
+                run,
+              })
+        }
         open={open}
         side="top"
         onOpenChange={setOpen}

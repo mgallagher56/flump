@@ -25,4 +25,14 @@ export const quickActionsMenuStates = {
   },
   /** An empty saved pick on a page with no action: only "Choose quick actions". */
   chooseOnly: { pageActions: [], quickActions: [], ...handlers },
+  /** Inside a business: only what it can add. */
+  business: {
+    ...handlers,
+    pageActions: [
+      { id: "business-cost", label: "Add a cost" },
+      { id: "business-payment", label: "Add a payment" },
+    ],
+    quickActions: [],
+    onChoose: undefined,
+  },
 } satisfies Record<string, QuickActionsMenuProps>;

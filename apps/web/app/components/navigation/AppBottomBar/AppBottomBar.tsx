@@ -5,9 +5,10 @@ import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { useResponsive } from "~/context/ResponsiveContext";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
+import { useSpaces } from "~/hooks/useSpaces";
 import { ALL_FEATURES_ID } from "../AllFeatures/allFeaturesId";
 import { buildBottomBarItems, findActiveBottomBarKey, MORE_NAV_KEY } from "../buildNavManifest";
-import { bottomBarTabs, DEFAULT_BOTTOM_BAR_TABS } from "../navConfig";
+import { bottomBarTabs, BUSINESS_BAR_TABS, DEFAULT_BOTTOM_BAR_TABS } from "../navConfig";
 import type { PhoneBarProfile } from "../navConfig";
 import { createRenderNavLink } from "../renderNavLink";
 
@@ -33,10 +34,13 @@ export const AppBottomBar: FC<AppBottomBarProps> = ({ user, profile, onMoreClick
 
   // A missing profile keeps the default bar, like the mobile app's.
   const features = useRolloutFeatures();
-  const tabs = useMemo(
-    () => (user && profile ? bottomBarTabs(profile, features) : DEFAULT_BOTTOM_BAR_TABS),
-    [user, profile, features],
-  );
+  const { inBusiness } = useSpaces();
+  const tabs = useMemo(() => {
+    if (inBusiness) {
+      return BUSINESS_BAR_TABS;
+    }
+    return user && profile ? bottomBarTabs(profile, features) : DEFAULT_BOTTOM_BAR_TABS;
+  }, [inBusiness, user, profile, features]);
   const items = useMemo(() => buildBottomBarItems(t, tabs), [t, tabs]);
   const renderLink = useMemo(
     () =>

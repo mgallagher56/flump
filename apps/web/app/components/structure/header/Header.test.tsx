@@ -7,6 +7,7 @@ import { AppBottomBar } from "~/components/navigation/AppBottomBar/AppBottomBar"
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { ResponsiveProvider } from "~/context/ResponsiveContext";
 import { resetRememberedRootUser } from "~/hooks/useRootUser";
+import { BusinessSpaceContext } from "~/hooks/useSpaces";
 import customRender from "~/testUtils/customRender";
 
 import Header from "./Header";
@@ -170,6 +171,32 @@ describe("<Header />", () => {
     hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/app/self-assessment");
     expect(hrefs).not.toContain("/app/invoicing");
+  });
+
+  test("links the pages of a business that is switched off, on those pages only", () => {
+    mocks.mockUseLoaderData.mockReturnValue({
+      user: mockUser,
+      userProfile: { enabledPages: ["budget"] },
+    });
+    const show = (pathname: string, businessName: string | null) => {
+      mocks.pathname = pathname;
+      const { unmount } = customRender(
+        <BusinessSpaceContext.Provider value={{ canSwitch: false, businessName }}>
+          <Header />
+        </BusinessSpaceContext.Provider>,
+      );
+      const row = screen.queryByRole("navigation", { name: "business pages" });
+      const hrefs = row && Array.from(row.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+      unmount();
+      return hrefs;
+    };
+    expect(show("/app/business/costs", "Acme Ltd")).toEqual([
+      "/app/business",
+      "/app/business/costs",
+      "/app/business/payments",
+    ]);
+    expect(show("/app/business", null)).toBeNull();
+    expect(show("/app/budget", "Acme Ltd")).toBeNull();
   });
 
   test("the top bar links each area and opens no menu; the area's row marks the page in view", () => {

@@ -1,0 +1,47 @@
+id: business-payments
+app: web
+route: /app/business/payments
+title: Business payments
+auth: required
+purpose: |-
+  List each payment with its receipt, see what the company owes you for what you paid yourself, and mark it as paid back.
+  See what was paid each month as bars, up to the last twelve, once two months hold a payment.
+  Closed until the business rollout flag is on. Once the person switches Business on in Settings it is one of the Income pages. When the business has a name, the switch at the start of the top bar leads to it instead.
+route_file: apps/web/app/routes/app.business_.payments.tsx
+
+sections:
+  - id: view
+    component: apps/web/app/features/business/components/BusinessView/BusinessView.tsx
+    facts_read:
+      - business
+
+  - id: owed-back
+    component: apps/web/app/features/business/components/BusinessOwed/BusinessOwed.tsx
+    facts_read:
+      - business-payments
+
+  - id: payments
+    component: apps/web/app/features/business/components/BusinessPayments/BusinessPayments.tsx
+    facts_read:
+      - business-payments
+
+  - id: paid-each-month
+    component: apps/web/app/components/charts/HistoryBars/HistoryBars.tsx
+    facts_read:
+      - business-payments
+
+  - id: name
+    component: apps/web/app/features/business/components/BusinessNameDialog/BusinessNameDialog.tsx
+    facts_read:
+      - business
+
+  - id: payment-form
+    component: apps/web/app/features/business/components/BusinessPaymentDialog/BusinessPaymentDialog.tsx
+    facts_read:
+      - business-costs
+      - business-payments
+
+  - id: repay-form
+    component: apps/web/app/features/business/components/BusinessRepayDialog/BusinessRepayDialog.tsx
+    facts_read:
+      - business-payments

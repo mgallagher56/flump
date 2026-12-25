@@ -24,6 +24,12 @@ const withAsk = (children: ReactNode) => (
   </RolloutFeaturesContext.Provider>
 );
 
+/** Presses the button. The help's code is fetched just after the page draws. */
+const openHelp = async () => {
+  fireEvent.click(screen.getByTestId("page-help-button"));
+  return await screen.findByRole("dialog");
+};
+
 describe("<PageHelp />", () => {
   it("opens the page's help from the button, and the close icon closes it", async () => {
     render(<PageHelp page="budget" />);
@@ -32,7 +38,7 @@ describe("<PageHelp />", () => {
     const button = screen.getByRole("button", { name: "How this page works" });
     expect(button.textContent?.trim()).toBe("");
     fireEvent.click(button);
-    const dialog = screen.getByRole("dialog", { name: "How Budget works" });
+    const dialog = await screen.findByRole("dialog", { name: "How Budget works" });
     expect(dialog.textContent).toContain("Open a category to see where your money goes");
     // No "open this again" note and no Close text button (Marc, 20 Dec 2026, H10).
     expect(dialog.textContent).not.toContain("Open this again");
@@ -56,15 +62,15 @@ describe("<PageHelp />", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("keeps a page with no example to one column: a section's chip, Home's heading alone", () => {
+  it("keeps a page with no example to one column: a section's chip, Home's heading alone", async () => {
     const { unmount } = render(<PageHelp page="tax" />);
-    fireEvent.click(screen.getByTestId("page-help-button"));
+    await openHelp();
     expect(screen.getByTestId("intro-chip").textContent).toBe("Self Assessment");
     // No large stamp filling half the dialog (Marc, 18 Dec 2026): the chip carries the icon.
     expect(screen.getByRole("dialog").querySelector("[data-intro-tiles]")).toBeNull();
     unmount();
     render(<PageHelp page="home" />);
-    fireEvent.click(screen.getByTestId("page-help-button"));
+    await openHelp();
     const home = screen.getByRole("dialog", { name: "How Home works" });
     expect(screen.queryByTestId("intro-chip")).toBeNull();
     // With no chip, the heading is the drawn title beside the close icon, and is drawn once.
@@ -72,10 +78,10 @@ describe("<PageHelp />", () => {
     expect(home.textContent?.match(/How Home works/g)).toHaveLength(1);
   });
 
-  it("has a help for every page that offers one", () => {
+  it("has a help for every page that offers one", async () => {
     for (const page of PAGE_HELP_KEYS) {
       const { unmount } = render(<PageHelp page={page} />);
-      fireEvent.click(screen.getByTestId("page-help-button"));
+      await openHelp();
       expect(screen.getByRole("dialog").id).toBe(`page-help-${page}`);
       unmount();
     }
@@ -83,7 +89,7 @@ describe("<PageHelp />", () => {
 
   it("ends with Ask about this page where the page has questions and AI questions are open", async () => {
     const { unmount } = render(withAsk(<PageHelp page="budget" />));
-    fireEvent.click(screen.getByTestId("page-help-button"));
+    await openHelp();
     const section = await screen.findByRole("region", { name: "Ask about this page" });
     expect(section.textContent).toContain("How can I improve my budget?");
     // At the foot of the help.
@@ -96,7 +102,7 @@ describe("<PageHelp />", () => {
     for (const page of ["debt", "tax", "mortgage", "home", "pay"] as const) {
       askStatus.mockClear();
       const other = render(withAsk(<PageHelp page={page} />));
-      fireEvent.click(screen.getByTestId("page-help-button"));
+      await openHelp();
       expect(screen.queryByTestId("ask-section")).toBeNull();
       expect(askStatus).not.toHaveBeenCalled();
       other.unmount();
@@ -105,9 +111,9 @@ describe("<PageHelp />", () => {
 });
 
 describe("<PageHelp /> outside the UK", () => {
-  it("explains Income by the typed take-home pay", () => {
+  it("explains Income by the typed take-home pay", async () => {
     render(<PageHelp page="pay" />, { wrapper: OutsideUk });
-    fireEvent.click(screen.getByTestId("page-help-button"));
+    await openHelp();
     const dialog = screen.getByRole("dialog", { name: "How Income works" });
     expect(dialog.textContent).toContain("Enter your monthly take-home pay in Profile");
     // The payslip example beside it names a salary, as a payslip anywhere does.
@@ -123,12 +129,11 @@ describe("<PageHelp /> offline", () => {
       throw new TypeError("Failed to fetch dynamically imported module");
     });
     vi.doMock("../IntroPicture/introPictureFile", () => ({
-      fetchedIntroPicture: () => null,
       fetchIntroPicture,
     }));
     const { PageHelp: Offline } = await import("./PageHelp");
     render(<Offline page="budget" />);
-    expect(fetchIntroPicture).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(fetchIntroPicture).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByTestId("page-help-button"));
     const dialog = screen.getByRole("dialog", { name: "How Budget works" });
     expect(dialog.textContent).toContain("Open a category to see where your money goes");

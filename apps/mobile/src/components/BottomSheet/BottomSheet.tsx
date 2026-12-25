@@ -2,6 +2,7 @@ import { HOME_SECTIONS } from "@flump/copy/homeCards";
 import { useEffect, useMemo, useRef } from "react";
 import type { ComponentRef, ReactNode } from "react";
 import { Platform, ScrollView, StatusBar, View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import type { IntroTile } from "../../illustrations/introVisuals";
@@ -20,7 +21,10 @@ export interface BottomSheetProps {
   onClose: () => void;
   /** iOS only: the sheet has left the screen. */
   onDismiss?: () => void;
+  /** The button that closes it. "Done" where the sheet saves as it goes. */
+  closeLabel?: string;
   children: ReactNode;
+  /** Pinned over the closing button, so only for what must be seen at once, such as a failed save. */
   notice?: ReactNode;
   /** Buttons in place of Done, for a sheet that saves on a press. */
   foot?: ReactNode;
@@ -40,6 +44,7 @@ export function BottomSheet({
   title,
   onClose,
   onDismiss,
+  closeLabel = HOME_SECTIONS.done,
   children,
   notice,
   foot,
@@ -61,6 +66,7 @@ export function BottomSheet({
     }
     read.current = step;
   }, [visible, step]);
+  const list = useRef<ScrollViewInstance | null>(null);
   return (
     <SheetModal
       form={step}
@@ -72,7 +78,11 @@ export function BottomSheet({
       animationType={motion.system || motion.chosen ? "none" : "slide"}
       onRequestClose={onClose}
       onDismiss={onDismiss}
-      onShow={() => focusScreenReader(heading.current)}
+      onShow={() => {
+        focusScreenReader(heading.current);
+        // Where the list is taller than its room (large text), its bar says that there is more.
+        list.current?.flashScrollIndicators();
+      }}
       testID={testID}
     >
       <SafeAreaView
@@ -95,7 +105,13 @@ export function BottomSheet({
           accessibilityViewIsModal
           testID={`${testID}-sheet`}
         >
-          <ScrollView key={step} style={styles.list} contentContainerStyle={styles.listContent}>
+          <ScrollView
+            key={step}
+            ref={list}
+            style={styles.list}
+            contentContainerStyle={styles.listContent}
+            testID={`${testID}-list`}
+          >
             <View
               ref={heading}
               accessible
@@ -115,9 +131,7 @@ export function BottomSheet({
           </ScrollView>
           <View style={styles.foot}>
             {notice}
-            {foot ?? (
-              <Button label={HOME_SECTIONS.done} testID={`${testID}-done`} onPress={onClose} />
-            )}
+            {foot ?? <Button label={closeLabel} testID={`${testID}-done`} onPress={onClose} />}
           </View>
         </SafeAreaView>
       </SafeAreaView>

@@ -1,4 +1,4 @@
-# Business: Alex starts a business, adds a monthly cost, pays one out of their own pocket, and is paid back.
+# Business: Alex starts a business, adds a monthly cost, pays one out of their own pocket, is paid back, and switches to Personal.
 appId: io.flump.app
 ---
 - runFlow:
@@ -26,6 +26,14 @@ appId: io.flump.app
     file: steps/press.yaml
     env:
       BUTTON: "business-name-form-submit"
+# Named, so the switch and the business's own tabs appear.
+- extendedWaitUntil:
+    visible:
+      id: "space-switch"
+    timeout: 30000
+- takeScreenshot: business-switch
+- tapOn:
+    id: "tab-costs"
 - extendedWaitUntil:
     visible:
       id: "business-add-cost"
@@ -48,6 +56,12 @@ appId: io.flump.app
     env:
       BUTTON: "business-cost-form-submit"
 - extendedWaitUntil:
+    notVisible:
+      id: "business-cost-form-submit"
+    timeout: 30000
+- tapOn:
+    id: "tab-home"
+- extendedWaitUntil:
     visible:
       id: "business-year"
     timeout: 30000
@@ -56,6 +70,8 @@ appId: io.flump.app
     id: "business-year-group"
     text: ".*, £180\\.00, .*"
 - takeScreenshot: business-year-180
+- tapOn:
+    id: "tab-payments"
 - runFlow:
     file: steps/press.yaml
     env:
@@ -102,6 +118,16 @@ appId: io.flump.app
       id: "business-owed-total"
     timeout: 30000
 - takeScreenshot: business-paid-back
+- tapOn:
+    id: "space-switch"
+- takeScreenshot: business-switch-open
+- tapOn:
+    id: "space-switch-personal"
+- extendedWaitUntil:
+    visible:
+      id: "tab-budget"
+    timeout: 30000
+- takeScreenshot: business-back-in-personal
 - runScript:
     file: scripts/read.js
     env:
