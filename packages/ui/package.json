@@ -35,6 +35,7 @@
     "./testing": "./src/testing/index.ts",
     "./testing/app-look": "./src/testing/appLookRules.ts",
     "./home-charts": "./src/charts/homeCharts/shapes.ts",
+    "./home-charts/color": "./src/charts/homeCharts/sceneColor.ts",
     "./illustration-data": "./src/primitives/Illustration/Illustration.documents.ts",
     "./*": "./src/*.tsx"
   },

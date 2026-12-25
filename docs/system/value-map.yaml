@@ -3512,15 +3512,20 @@ facts:
       { ref: user_profiles.home_charts, path: apps/backend/src/entities/user-profile.entity.ts }
     writers:
       - {
+          surface: dashboard,
+          path: apps/web/app/features/home-charts/useHomeChartChoices.ts,
+          note: "Add a chart, and each chart's menu: change, move or take off, saved at once",
+        }
+      - {
           surface: mobile-home,
           path: apps/mobile/src/screens/Home/HomeCharts.tsx,
-          note: "Add a chart, and each chart's options in a sheet: change, move or take off, saved at once",
+          note: "The same changes from a sheet; both surfaces work them out with homeChartChoices",
         }
     readers:
       - {
-          surface: mobile-home,
+          surface: dashboard,
           path: packages/api-contract/src/domains/home-chart-choices.ts,
-          note: "resolveHomeCharts: the charts to draw, in order",
+          note: "resolveHomeCharts: the charts to draw, in order; web and the mobile app call it",
         }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
     verdict: holds
@@ -4085,6 +4090,11 @@ figures:
         work-log-entries,
       ]
     shown_on:
+      - {
+          surface: dashboard,
+          path: apps/web/app/features/home-charts/components/HomeChartCard/HomeChartCard.tsx,
+          note: "worked out in the browser from rows the /app/home-charts route sends, and not stored",
+        }
       - {
           surface: mobile-home,
           path: apps/mobile/src/features/home/useHomeChartData.ts,

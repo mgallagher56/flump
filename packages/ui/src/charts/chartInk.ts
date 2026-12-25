@@ -16,4 +16,6 @@ export const CHART_INK = {
   text: "var(--colors-text-primary)",
   /** Chart surface, for ring strokes around overlapping marks. */
   surface: "var(--colors-surface-card)",
+  /** The faintest panel on that surface. */
+  subtle: "var(--colors-surface-subtle)",
 } as const;
