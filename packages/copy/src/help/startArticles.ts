@@ -92,4 +92,38 @@ export const START_ARTICLES = [
     related: ["set-up-flump", "add-an-account"],
     parts: ["web/settings.what-you-use", "mobile/mobile-more-page.what-you-use"],
   },
+  {
+    id: "change-the-colour",
+    topic: "start",
+    title: "Change the colour of Flump",
+    answer:
+      "With Flump Plus, you can pick the colour of your Flump. Choose one of six, or any colour of your own.",
+    words: "color theme appearance look pink blue purple green mint customise personalise wheel",
+    web: {
+      open: { label: "Open Settings", path: "/app/settings" },
+      steps: [
+        "Select your picture or initials at the top, then **Settings**.",
+        "Under **Colour**, choose a colour. It is saved straight away.",
+        "For any other colour, choose **Your own**. Move the wheel or the sliders, then select **Use this colour**.",
+      ],
+    },
+    questions: [
+      {
+        question: "Why have my charts not changed?",
+        answer: "Charts keep their own colours, so each kind of account looks the same everywhere.",
+      },
+      {
+        question: "Why does my colour look lighter or darker than the one I picked?",
+        answer: "Flump changes how light it is where it needs to, so you can read every word.",
+      },
+      {
+        question: "What happens if my Flump Plus ends?",
+        answer:
+          "Flump goes back to mint. Your colour is kept, and it comes back if you have Flump Plus again.",
+      },
+    ],
+    related: ["choose-what-you-see"],
+    parts: ["web/settings.app-colour-setting"],
+    feature: "appColours",
+  },
 ] as const satisfies ReadonlyArray<HelpArticle>;
