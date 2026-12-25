@@ -18,6 +18,7 @@ import {
   selectedToCopy,
   YEAR_BY_YEAR_GROUPS,
   yearByYearCell,
+  yearByYearGroups,
   yearByYearNotes,
 } from "./taxYearTools.js";
 
@@ -140,4 +141,54 @@ it("names the year in what it asks and what it says after", () => {
   );
   expect(deleteTaxYearTitle(1200, "2026/27")).toBe("Delete all 1,200 records for 2026/27?");
   expect(recordsDeleted("2026/27")).toBe("Records for 2026/27 deleted");
+});
+
+describe("the year by year lines with a pension payment", () => {
+  it("take the relief off in one line, after the allowance the workings start from", () => {
+    const record = { frequency: "annual", date: "2026-04-06", endDate: null, notes: null } as const;
+    const { estimates } = selectSelfAssessmentPage({
+      records: [
+        {
+          ...record,
+          id: "work",
+          name: "Work",
+          source: "self-employed",
+          type: "income",
+          category: "self_employed_income",
+          amount: 111_000,
+        },
+        {
+          ...record,
+          id: "sipp",
+          name: "SIPP",
+          source: "savings",
+          type: "expense",
+          category: "personal_pension",
+          amount: 8000,
+        },
+      ],
+      accounts: [],
+      facts: {
+        annualSalary: null,
+        employmentType: "self-employed",
+        taxRegion: "ENGLAND",
+        isSalarySacrifice: null,
+      },
+      chosenYear: "2026/27",
+      currentTaxYear: "2026/27",
+    });
+    const year = { result: estimates.results["2026/27"], refused: false, salaryKnown: false };
+    // Profit 110,000 after the 1,000 trading allowance: the allowance falls by 5,000 to 7,570. The
+    // 10,000 with the top-up restores it: 10,000 x 20% + 5,000 x 40% = 4,000.
+    expect(yearByYearCell(line("personalAllowance"), year)).toEqual({
+      kind: "amount",
+      value: 7570,
+    });
+    expect(yearByYearCell(line("pensionRelief"), year)).toEqual({ kind: "amount", value: -4000 });
+    const shown = (results: typeof estimates.results) =>
+      yearByYearGroups(results).flatMap((g) => g.lines.map((l) => l.field));
+    expect(shown(estimates.results)).toContain("pensionRelief");
+    // No line of £0 for someone who has recorded no pension payment.
+    expect(shown({})).not.toContain("pensionRelief");
+  });
 });

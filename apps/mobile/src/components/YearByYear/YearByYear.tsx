@@ -3,6 +3,7 @@ import {
   YEAR_BY_YEAR,
   YEAR_BY_YEAR_GROUPS,
   yearByYearCell,
+  yearByYearGroups,
   yearByYearNotes,
 } from "@flump/copy/taxYearTools";
 import type { YearByYearCell } from "@flump/copy/taxYearTools";
@@ -70,7 +71,7 @@ export function YearByYear({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const columns = columnsFor(years.length, useWindowDimensions().width, useLargeText());
   const [section, setSection] = useState(ALL);
-  const groups = YEAR_BY_YEAR_GROUPS.filter((g) => section === ALL || g.heading === section);
+  const groups = yearByYearGroups(results).filter((g) => section === ALL || g.heading === section);
   return (
     <View style={styles.base} testID={testID}>
       <Text textStyle="body.sm" color="secondary">

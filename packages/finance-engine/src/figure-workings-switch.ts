@@ -32,7 +32,7 @@ type WithRuleSourceLinksFlag = typeof globalThis & { __FLUMP_OMIT_RULE_SOURCE_LI
 
 /**
  * Whether the rule sources registry (uk-rule-sources.ts) carries its page links. Each link is
- * written as `RULE_SOURCE_LINKS_BUILT ? "https://..." : ""`, so where the flag is replaced with
+ * chosen by it (`RULE_SOURCE_LINKS_BUILT ? "https://..." : ""`), so where the flag is replaced with
  * `true` the minifier drops the URLs and every link is "". Statuses and notes never depend on it,
  * so the figures and their unverified flags are the same either way.
  */

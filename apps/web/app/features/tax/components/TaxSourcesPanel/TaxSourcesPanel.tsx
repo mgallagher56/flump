@@ -56,11 +56,12 @@ export const TaxSourcesPanel: FC<TaxSourcesPanelProps> = ({
   const labels = Object.fromEntries(SOURCE_OPTIONS.map((o) => [o.value, o.label]));
   // With one source outside PAYE, its income less expenses is the strip's "Income after expenses": the
   // row keeps its name and count and leaves the figure to the strip, beside the bill it sets.
-  const showTotal = new Set(
-    selfAssessmentSourceRows(records, taxYear)
-      .filter((row) => row.showTotal)
-      .map((row) => row.source),
-  );
+  const rows = selfAssessmentSourceRows(records, taxYear);
+  // A year with only pension payments has no source to list, so only the menu shows.
+  if (rows.length === 0 && btlAccounts.length === 0) {
+    return action ? <div id="tax-sources-action">{action}</div> : null;
+  }
+  const showTotal = new Set(rows.filter((row) => row.showTotal).map((row) => row.source));
 
   return (
     // No visible heading or intro (Marc, 20 Dec 2026, A10): the rows name their sources. The

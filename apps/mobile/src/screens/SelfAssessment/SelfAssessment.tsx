@@ -1,5 +1,6 @@
 import { sectionSwitchUpdate } from "@flump/api-contract";
 import { mtdNoticeCopy } from "@flump/copy/mtdNotice";
+import { PENSION_PAYMENT_FORM } from "@flump/copy/pensionPayments";
 import {
   ADD_MENU,
   addableEstimateFact,
@@ -14,6 +15,7 @@ import {
   otherDatesHeading,
   PAGE,
   RECORD_FORM,
+  RECORD_GROUP_LABEL,
   RECORDS,
   recordCount,
   recordTypeCounts,
@@ -35,7 +37,10 @@ import {
 import {
   getCategoriesForSource,
   getTaxYearForRecordDate,
+  isPersonalPensionRecord,
   isRecordActiveInTaxYear,
+  PERSONAL_PENSION_CATEGORY,
+  recordGroup,
   ratesContextForYear,
   estimateShareNotice,
   selectTaxPot,
@@ -66,6 +71,8 @@ import { formatWholePounds, spokenPounds } from "../../components/Money/Money";
 import { MtdNotice } from "../../components/MtdNotice/MtdNotice";
 import { OptionList } from "../../components/OptionList/OptionList";
 import { PaymentDates } from "../../components/PaymentDates/PaymentDates";
+import { PensionPaymentForm } from "../../components/PensionPaymentForm/PensionPaymentForm";
+import { PensionPaymentsCard } from "../../components/PensionPaymentsCard/PensionPaymentsCard";
 import { Pressable } from "../../components/Pressable/Pressable";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
 import { ReceiptViewerSheet } from "../../components/ReceiptViewerSheet/ReceiptViewerSheet";
@@ -338,6 +345,8 @@ export type RecordSheetState =
       source: TaxSource;
       type: "income" | "expense";
       requestKey: string;
+      /** A payment into the person's own pension, which has its own form. */
+      pensionPayment?: true;
       after?: Pick<TaxRecordValues, "name" | "date" | "frequency">;
     }
   | { mode: "edit"; id: string }
@@ -358,6 +367,7 @@ const SOURCE_TILE = {
   rental: "house",
   savings: "piggy-bank",
   paye: "briefcase",
+  pension: "landmark",
 } as const;
 
 function Ready({
@@ -395,6 +405,14 @@ function Ready({
   useReceiptNoticeShown(receiptNotice, onMessage);
   const openAdd = (source: TaxSource, type: "income" | "expense") =>
     setSheet({ mode: "add", source, type, requestKey: Crypto.randomUUID() });
+  const openAddPensionPayment = () =>
+    setSheet({
+      mode: "add",
+      source: "savings",
+      type: "expense",
+      pensionPayment: true,
+      requestKey: Crypto.randomUUID(),
+    });
   const intro = useSectionIntroProfile();
   const showToast = (message: string, tone?: ToastTone) => {
     toasts.current += 1;
@@ -422,7 +440,12 @@ function Ready({
       (r) => r.source !== "paye" && r.type === "income" && isRecordActiveInTaxYear(r, taxYear),
     )?.source ?? "self-employed";
   const addMenu = (
-    <AddMenu onAdd={openAdd} onCopy={() => setCopying(true)} testID="self-assessment-add" />
+    <AddMenu
+      onAdd={openAdd}
+      onAddPensionPayment={openAddPensionPayment}
+      onCopy={() => setCopying(true)}
+      testID="self-assessment-add"
+    />
   );
 
   let summary: ReactNode;
@@ -585,6 +608,16 @@ function Ready({
           ))}
           {page.hasRecordsInYear ? addMenu : null}
         </View>
+      ) : page.hasRecordsInYear ? (
+        // A year with pension payments and no income yet.
+        addMenu
+      ) : null}
+      {page.pension ? (
+        <PensionPaymentsCard
+          payments={page.pension}
+          onAdd={openAddPensionPayment}
+          testID="self-assessment-pension"
+        />
       ) : null}
       <MtdNotice
         copy={mtdNoticeCopy(mtdPosition)}
@@ -608,7 +641,7 @@ function Ready({
         >
           {page.recordSources.map((source) => {
             const groupRecords = records.filter(
-              (r) => r.source === source && isRecordActiveInTaxYear(r, taxYear),
+              (r) => recordGroup(r) === source && isRecordActiveInTaxYear(r, taxYear),
             );
             return (
               <View key={source} style={styles.group} testID={`self-assessment-records-${source}`}>
@@ -623,7 +656,7 @@ function Ready({
                   />
                   <View style={styles.groupTitles}>
                     <Text accessibilityRole="header" textStyle="heading.sm">
-                      {SOURCE_LABEL[source]}
+                      {RECORD_GROUP_LABEL[source]}
                     </Text>
                     <Text
                       textStyle="body.sm"
@@ -936,10 +969,12 @@ function SourceRow({ row, onPress }: { row: SelfAssessmentSourceRow; onPress: ()
  */
 function AddMenu({
   onAdd,
+  onAddPensionPayment,
   onCopy,
   testID,
 }: {
   onAdd: (source: TaxSource, type: "income" | "expense") => void;
+  onAddPensionPayment: () => void;
   onCopy: () => void;
   testID: string;
 }) {
@@ -984,6 +1019,16 @@ function AddMenu({
               }}
             />
           ))}
+          <Button
+            label={ADD_MENU.pension}
+            variant="outline"
+            size="sm"
+            testID={`${testID}-pension`}
+            onPress={() => {
+              setOpen(false);
+              onAddPensionPayment();
+            }}
+          />
           <Button
             label={ADD_MENU.copyFromLastYear}
             variant="outline"
@@ -1244,10 +1289,10 @@ export function RecordSheet({
     ? null
     : sheet.mode === "add"
       ? {
-          name: "",
+          name: sheet.pensionPayment ? PENSION_PAYMENT_FORM.defaultName : "",
           source: sheet.source,
           type: sheet.type,
-          category: "",
+          category: sheet.pensionPayment ? PERSONAL_PENSION_CATEGORY : "",
           amount: null,
           date: sheet.after?.date ?? firstDayOf(taxYear),
           frequency: sheet.after?.frequency ?? "monthly",
@@ -1268,46 +1313,63 @@ export function RecordSheet({
     >
       {sheet && initial ? (
         <Screen testID="tax-record-sheet" keyboardAware sheet ref={sheetScroll}>
-          <ReceiptViewerSheet key={sheetKey}>
-            {(view) => (
-              <TaxRecordForm
-                mode={sheet.mode}
-                initial={withCategory(initial)}
-                accounts={accounts}
-                addedName={sheet.mode === "add" ? sheet.after?.name : null}
-                savedReceipt={
-                  record?.hasReceipt
-                    ? {
-                        name: receiptName(record.receiptFilename, record.receiptMimeType),
-                        mimeType: record.receiptMimeType ?? null,
-                      }
-                    : null
-                }
-                {...receiptPick}
-                receiptReading={readingOn ? readingClient : null}
-                onViewReceipt={
-                  view && record
-                    ? () =>
-                        view({
-                          path: taxReceiptPath(record.id),
-                          recordName: record.name,
-                          filename: receiptName(record.receiptFilename, record.receiptMimeType),
+          {isPersonalPensionRecord(initial) ? (
+            <PensionPaymentForm
+              key={sheetKey}
+              mode={sheet.mode}
+              initial={initial}
+              accounts={accounts}
+              saving={saving}
+              error={error}
+              offline={offline}
+              onSave={(values) => void save(values, { kind: "keep" })}
+              onTry={() => setError(null)}
+              onInvalid={() => sheetScroll.current?.scrollToTop()}
+              onCancel={onClose}
+              onDelete={() => setConfirming(true)}
+            />
+          ) : (
+            <ReceiptViewerSheet key={sheetKey}>
+              {(view) => (
+                <TaxRecordForm
+                  mode={sheet.mode}
+                  initial={withCategory(initial)}
+                  accounts={accounts}
+                  addedName={sheet.mode === "add" ? sheet.after?.name : null}
+                  savedReceipt={
+                    record?.hasReceipt
+                      ? {
+                          name: receiptName(record.receiptFilename, record.receiptMimeType),
                           mimeType: record.receiptMimeType ?? null,
-                        })
-                    : undefined
-                }
-                saving={saving}
-                error={error}
-                offline={offline}
-                onSave={(values, receipt) => void save(values, receipt)}
-                onSaveAndAddAnother={(values, receipt) => void save(values, receipt, true)}
-                onTry={() => setError(null)}
-                onInvalid={() => sheetScroll.current?.scrollToTop()}
-                onCancel={onClose}
-                onDelete={() => setConfirming(true)}
-              />
-            )}
-          </ReceiptViewerSheet>
+                        }
+                      : null
+                  }
+                  {...receiptPick}
+                  receiptReading={readingOn ? readingClient : null}
+                  onViewReceipt={
+                    view && record
+                      ? () =>
+                          view({
+                            path: taxReceiptPath(record.id),
+                            recordName: record.name,
+                            filename: receiptName(record.receiptFilename, record.receiptMimeType),
+                            mimeType: record.receiptMimeType ?? null,
+                          })
+                      : undefined
+                  }
+                  saving={saving}
+                  error={error}
+                  offline={offline}
+                  onSave={(values, receipt) => void save(values, receipt)}
+                  onSaveAndAddAnother={(values, receipt) => void save(values, receipt, true)}
+                  onTry={() => setError(null)}
+                  onInvalid={() => sheetScroll.current?.scrollToTop()}
+                  onCancel={onClose}
+                  onDelete={() => setConfirming(true)}
+                />
+              )}
+            </ReceiptViewerSheet>
+          )}
           {record ? (
             <ConfirmDialog
               visible={confirming}

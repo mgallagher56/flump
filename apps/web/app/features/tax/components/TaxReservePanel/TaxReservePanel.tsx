@@ -1,3 +1,4 @@
+import { pensionPaymentLines } from "@flump/copy/pensionPayments";
 import {
   ALLOWANCE_IGNORES_BROUGHT_FORWARD,
   repaymentLine,
@@ -142,8 +143,17 @@ export const TaxReservePanel: FC<TaxReservePanelProps> = ({
               ) : null}
               {/* A line in the workings, not a banner: the bill above stays at £0. */}
               {workings.repayment !== null ? (
-                <p className={taperLine()}>{repaymentLine(workings.repayment)}</p>
+                <p className={taperLine()}>
+                  {repaymentLine(workings.repayment, workings.repaymentFrom)}
+                </p>
               ) : null}
+              {workings.pension
+                ? pensionPaymentLines(workings.pension).map((note) => (
+                    <p className={taperLine()} key={note}>
+                      {note}
+                    </p>
+                  ))
+                : null}
               {/* The Class 4 annual maximum, and the Class 1 it assumes (engine sentence). */}
               {workings.class4Note ? <p className={taperLine()}>{workings.class4Note}</p> : null}
               {workings.allowanceIgnoresBroughtForward ? (

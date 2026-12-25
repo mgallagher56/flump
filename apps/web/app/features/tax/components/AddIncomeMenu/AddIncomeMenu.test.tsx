@@ -5,13 +5,17 @@ import { AddIncomeMenu } from "./AddIncomeMenu";
 
 describe("AddIncomeMenu", () => {
   it("is one button until opened", () => {
-    render(<AddIncomeMenu onAdd={vi.fn()} onCopyFromLastYear={vi.fn()} />);
+    render(
+      <AddIncomeMenu onAdd={vi.fn()} onAddPensionPayment={vi.fn()} onCopyFromLastYear={vi.fn()} />,
+    );
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Add income or expense" })).toBeDefined();
   });
 
   it("keeps the button within its card and lets the label wrap at 320px (P48)", () => {
-    render(<AddIncomeMenu onAdd={vi.fn()} onCopyFromLastYear={vi.fn()} />);
+    render(
+      <AddIncomeMenu onAdd={vi.fn()} onAddPensionPayment={vi.fn()} onCopyFromLastYear={vi.fn()} />,
+    );
     const button = screen.getByRole("button", { name: "Add income or expense" });
     expect(button.className).toContain("max-w_100%");
     expect(button.className).not.toContain("nowrap");
@@ -21,7 +25,9 @@ describe("AddIncomeMenu", () => {
     const user = userEvent.setup();
     const onAdd = vi.fn();
     const onCopy = vi.fn();
-    render(<AddIncomeMenu onAdd={onAdd} onCopyFromLastYear={onCopy} />);
+    render(
+      <AddIncomeMenu onAdd={onAdd} onAddPensionPayment={vi.fn()} onCopyFromLastYear={onCopy} />,
+    );
 
     await user.click(screen.getByRole("button", { name: "Add income or expense" }));
     await user.click(await screen.findByRole("menuitem", { name: "Rental income" }));
@@ -35,7 +41,9 @@ describe("AddIncomeMenu", () => {
   it("adds income or an expense, and a PAYE bonus or benefit instead of a payslip", async () => {
     const user = userEvent.setup();
     const onAdd = vi.fn();
-    render(<AddIncomeMenu onAdd={onAdd} onCopyFromLastYear={vi.fn()} />);
+    render(
+      <AddIncomeMenu onAdd={onAdd} onAddPensionPayment={vi.fn()} onCopyFromLastYear={vi.fn()} />,
+    );
 
     await user.click(screen.getByRole("button", { name: "Add income or expense" }));
     expect(screen.queryByRole("menuitem", { name: "Payslip" })).toBeNull();
@@ -48,5 +56,24 @@ describe("AddIncomeMenu", () => {
     await user.click(screen.getByRole("button", { name: "Add income or expense" }));
     await user.click(await screen.findByRole("menuitem", { name: "Expense" }));
     expect(onAdd).toHaveBeenCalledWith("self-employed", "expense");
+  });
+
+  it("opens the pension payment form from its own item", async () => {
+    const user = userEvent.setup();
+    const onAdd = vi.fn();
+    const onAddPensionPayment = vi.fn();
+    render(
+      <AddIncomeMenu
+        onAdd={onAdd}
+        onAddPensionPayment={onAddPensionPayment}
+        onCopyFromLastYear={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Add income or expense" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Pension payment you make yourself" }),
+    );
+    expect(onAddPensionPayment).toHaveBeenCalledOnce();
+    expect(onAdd).not.toHaveBeenCalled();
   });
 });

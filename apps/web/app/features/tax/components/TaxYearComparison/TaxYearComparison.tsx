@@ -2,6 +2,7 @@ import {
   YEAR_BY_YEAR,
   YEAR_BY_YEAR_GROUPS,
   yearByYearCell,
+  yearByYearGroups,
   yearByYearNotes,
 } from "@flump/copy/taxYearTools";
 import type { YearByYearCell } from "@flump/copy/taxYearTools";
@@ -19,7 +20,7 @@ import {
   useTableFilter,
 } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { Fragment } from "react";
+import { Fragment, useMemo } from "react";
 import type { FC, ReactNode } from "react";
 import { NotSet } from "~/features/feedback/components/NotSet/NotSet";
 import {
@@ -81,7 +82,7 @@ export const TaxYearComparison: FC<TaxYearComparisonProps> = ({
     filterValues,
     setFilter,
   } = useTableFilter({
-    rows: YEAR_BY_YEAR_GROUPS,
+    rows: useMemo(() => yearByYearGroups(results), [results]),
     filters: { section: (g) => g.heading },
   });
   return (

@@ -30,7 +30,13 @@ const SELF_EMPLOYED_IDS = [
   "other_expenses",
 ];
 const PAYE_IDS = ["paye_salary", "paye_bonus", "paye_benefit", "paye_pension"];
-const SAVINGS_IDS = ["savings_interest", "dividend_income", "isa_interest", "investment_fees"];
+const SAVINGS_IDS = [
+  "savings_interest",
+  "dividend_income",
+  "isa_interest",
+  "investment_fees",
+  "personal_pension",
+];
 
 const ids = (list: Array<{ id: string }>) => list.map((c) => c.id);
 
@@ -63,7 +69,10 @@ describe("getCategoriesForSource", () => {
 
   it("lists only the expense categories when asked for expenses", () => {
     expect(ids(getCategoriesForSource("paye", "expense"))).toEqual(["paye_pension"]);
-    expect(ids(getCategoriesForSource("savings", "expense"))).toEqual(["investment_fees"]);
+    expect(ids(getCategoriesForSource("savings", "expense"))).toEqual([
+      "investment_fees",
+      "personal_pension",
+    ]);
     expect(ids(getCategoriesForSource("rental", "expense"))).toEqual(RENTAL_IDS.slice(1));
     expect(ids(getCategoriesForSource("self-employed", "expense"))).toEqual(
       SELF_EMPLOYED_IDS.slice(1),

@@ -375,6 +375,10 @@ import { PayOverTime } from "../../components/PayOverTime/PayOverTime";
 import { payOverTimeStates } from "../../components/PayOverTime/PayOverTime.states";
 import { PensionDetails } from "../../components/PensionDetails/PensionDetails";
 import { pensionDetailsStates } from "../../components/PensionDetails/PensionDetails.states";
+import { PensionPaymentForm } from "../../components/PensionPaymentForm/PensionPaymentForm";
+import { pensionPaymentFormStates } from "../../components/PensionPaymentForm/PensionPaymentForm.states";
+import { PensionPaymentsCard } from "../../components/PensionPaymentsCard/PensionPaymentsCard";
+import { pensionPaymentsCardStates } from "../../components/PensionPaymentsCard/PensionPaymentsCard.states";
 import { PensionRules } from "../../components/PensionRules/PensionRules";
 import { pensionRulesStates } from "../../components/PensionRules/PensionRules.states";
 import { PercentInput } from "../../components/PercentInput/PercentInput";
@@ -1246,6 +1250,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("RateDatesForm", RateDatesForm, rateDatesFormStates),
   entry("YearByYear", YearByYear, yearByYearStates),
   entry("TaxPotCard", TaxPotCard, taxPotCardStates),
+  entry("PensionPaymentsCard", PensionPaymentsCard, pensionPaymentsCardStates),
   entry("WorkTimerCard", WorkTimerCard, workTimerCardStates),
   entry("WidgetPreview", WidgetPreview, widgetPreviewStates),
   entry("SavingsList", SavingsList, savingsListStates),
@@ -1284,6 +1289,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ReceiptSourceSheet", ReceiptSourceSheetPreview, receiptSourceSheetStates),
   entry("TaxRecordForm", TaxRecordForm, taxRecordFormStates),
   entry("ToolLeadCard", ToolLeadCard, toolLeadCardStates),
+  entry("PensionPaymentForm", PensionPaymentForm, pensionPaymentFormStates),
   entry("ToolList", ToolList, toolListStates),
   entry("ToolOutcome", ToolOutcome, toolOutcomeStates),
   entry("ToolInputs", ToolInputs, toolInputsStates),

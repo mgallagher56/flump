@@ -7,7 +7,7 @@ const meta: Meta<typeof AddIncomeMenu> = {
   title: "3. Patterns/Tax/AddIncomeMenu",
   component: AddIncomeMenu,
   tags: ["autodocs"],
-  args: { onAdd: fn(), onCopyFromLastYear: fn() },
+  args: { onAdd: fn(), onAddPensionPayment: fn(), onCopyFromLastYear: fn() },
 };
 
 export default meta;

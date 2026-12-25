@@ -12,6 +12,7 @@ import {
   getCurrentUKTaxYear,
   isRecordActiveInTaxYear,
   rateDatesOnlyMortgages,
+  recordGroup,
   selectSelfAssessmentSource,
   taxYearToParam,
 } from "@flump/finance-engine";
@@ -268,7 +269,7 @@ const TaxSourceContainer: FC = () => {
         {recordCount > 0 ? (
           <TaxRecordsTable
             caption={sourceRecordsFor(label, taxYear)}
-            include={(r) => r.source === source && isRecordActiveInTaxYear(r, taxYear)}
+            include={(r) => recordGroup(r) === source && isRecordActiveInTaxYear(r, taxYear)}
             records={records}
             taxYear={taxYear}
             onAdd={() => editor.openAdd(source, "income")}

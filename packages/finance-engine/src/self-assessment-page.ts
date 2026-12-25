@@ -16,11 +16,13 @@ import {
   getRecordAnnualTotalForTaxYear,
   getTaxYearForRecordDate,
   incomeOutsidePaye,
+  isPersonalPensionRecord,
   isRecordActiveInTaxYear,
   recordedTotalsForTaxYear,
   rentalSharesFromAccounts,
 } from "./tax-calculator.js";
 import type {
+  PensionPaymentsRelief,
   RentalShareAccount,
   RentalShares,
   TaxCalculationResult,
@@ -41,7 +43,14 @@ import {
 } from "./uk-self-assessment.js";
 import type { AllowanceComparison, PaymentsOnAccountReason } from "./uk-self-assessment.js";
 import { getLatestSupportedUkTaxYear, isSupportedUkTaxYear } from "./uk-tax-year-calendar.js";
-import { getUkTaxYearRules, roundPence, scottishRatesRefusal } from "./uk-tax-year.js";
+import {
+  getUkTaxYearRules,
+  PENSION_RELIEF_BASIC_AMOUNT_GBP,
+  reliefAtSourceGrossUp,
+  resolveUkTaxYear,
+  roundPence,
+  scottishRatesRefusal,
+} from "./uk-tax-year.js";
 
 // ---------------------------------------------------------------------------
 // Tax years
@@ -224,7 +233,7 @@ export function selfAssessmentIncomeBars(
   records: ReadonlyArray<TaxRecordFields>,
   currentTaxYear: string,
 ): Array<HistoryBar> {
-  const outsidePaye = records.filter((r) => r.source !== "paye");
+  const outsidePaye = records.filter((r) => r.source !== "paye" && !isPersonalPensionRecord(r));
   const years = SUPPORTED_UK_TAX_YEARS.filter(
     (year) => year <= currentTaxYear && outsidePaye.some((r) => isRecordActiveInTaxYear(r, year)),
   );
@@ -251,6 +260,13 @@ export interface SelfAssessmentSourceSummary {
   net: number;
 }
 
+/** What a record is listed under: its source, or `pension` for a payment into the person's own pension. */
+export type TaxRecordGroup = TaxSource | "pension";
+
+/** A pension payment is filed under savings but belongs to no income, so it is listed on its own. */
+export const recordGroup = (record: { source: TaxSource; category: string }): TaxRecordGroup =>
+  isPersonalPensionRecord(record) ? "pension" : record.source;
+
 /** One source's record count and income less expenses for the year. */
 export function selfAssessmentSourceSummary(
   records: ReadonlyArray<TaxRecordFields>,
@@ -258,7 +274,7 @@ export function selfAssessmentSourceSummary(
   taxYear: string,
 ): SelfAssessmentSourceSummary {
   const inSource = records.filter(
-    (r) => r.source === source && isRecordActiveInTaxYear(r, taxYear),
+    (r) => recordGroup(r) === source && isRecordActiveInTaxYear(r, taxYear),
   );
   const net = inSource.reduce((sum, r) => {
     const yearly = getRecordAnnualTotalForTaxYear(r, taxYear);
@@ -283,8 +299,9 @@ export function selfAssessmentSourceRows(
 ): Array<SelfAssessmentSourceRow> {
   const nonPayeSources = new Set<TaxSource>();
   for (const r of records) {
-    if (r.source !== "paye" && isRecordActiveInTaxYear(r, taxYear)) {
-      nonPayeSources.add(r.source);
+    const group = recordGroup(r);
+    if (group !== "paye" && group !== "pension" && isRecordActiveInTaxYear(r, taxYear)) {
+      nonPayeSources.add(group);
     }
   }
   const rows: Array<SelfAssessmentSourceRow> = [];
@@ -321,6 +338,7 @@ export type SelfAssessmentWorkingKey =
   | "section24Credit"
   | "savingsTax"
   | "dividendTax"
+  | "pensionRelief"
   | "taxForYear"
   | "payeTaken"
   | "bill";
@@ -342,7 +360,10 @@ export interface SelfAssessmentWorkingRow {
  */
 export interface TaperNote {
   kind: "in-band" | "approaching";
+  /** Total income, less the pension payments that get relief (adjusted net income). */
   totalIncome: number;
+  /** True when pension payments came off it. */
+  afterPensionPayments?: true;
 }
 
 const LATEST_RULES = getUkTaxYearRules(getLatestSupportedUkTaxYear());
@@ -353,20 +374,108 @@ export const TAPER_NOTE_END = LATEST_RULES.taperEnd;
 /** From here the taper line says the allowance reduces above the taper start. */
 export const TAPER_NOTE_FROM = 90_000;
 
-export function personalAllowanceTaperNote(totalIncome: number): TaperNote | null {
-  if (totalIncome >= TAPER_NOTE_START && totalIncome <= TAPER_NOTE_END) {
-    return { kind: "in-band", totalIncome };
+export function personalAllowanceTaperNote(income: number, relieved = 0): TaperNote | null {
+  const totalIncome = income - relieved;
+  if (totalIncome < TAPER_NOTE_FROM || totalIncome > TAPER_NOTE_END) {
+    return null;
   }
-  if (totalIncome >= TAPER_NOTE_FROM && totalIncome < TAPER_NOTE_START) {
-    return { kind: "approaching", totalIncome };
+  const note: TaperNote = {
+    kind: totalIncome >= TAPER_NOTE_START ? "in-band" : "approaching",
+    totalIncome,
+  };
+  return relieved > 0 ? { ...note, afterPensionPayments: true } : note;
+}
+
+/** What the workings say about the year's payments into the person's own pension. */
+export interface PensionPaymentsNote extends PensionPaymentsRelief {
+  /** The Personal Allowance after the relief, when the relief changed it. */
+  allowanceAfter: number | null;
+  /** The top-up on the part that gets relief. */
+  topUp: number;
+  /** The payments, with the top-up, are over what gets relief. */
+  overLimit: boolean;
+  /** What gets relief however low the year's earnings are (FA 2004 s.190(3)). */
+  basicAmount: number;
+  /**
+   * The year's standard annual allowance, when the payments that get relief and any logged employee
+   * pension come to more. `towardsAllowance` is what they come to.
+   */
+  annualAllowance: number | null;
+  towardsAllowance: number;
+}
+
+/** A payment into the person's own pension with the provider's basic rate top-up: `paid` / 0.8. */
+export function pensionPaymentWithTopUp(paid: number, taxYear: string): number {
+  return roundPence(paid * reliefAtSourceGrossUp(getUkTaxYearRules(resolveUkTaxYear(taxYear))));
+}
+
+/** A year's payments into the person's own pension, as the page lists them. */
+export interface PensionPaymentsSummary {
+  paid: number;
+  topUp: number;
+  withTopUp: number;
+  /** What they do to the estimate; null when there is none. */
+  note: PensionPaymentsNote | null;
+}
+
+/** The year's pension payments, known with or without an estimate; null when there are none. */
+export function pensionPaymentsSummary(
+  records: ReadonlyArray<TaxRecordFields>,
+  taxYear: string,
+  result: TaxCalculationResult | undefined,
+): PensionPaymentsSummary | null {
+  const paid = roundPence(
+    records
+      .filter(isPersonalPensionRecord)
+      .reduce((sum, r) => sum + getRecordAnnualTotalForTaxYear(r, taxYear), 0),
+  );
+  if (paid <= 0) {
+    return null;
   }
-  return null;
+  const withTopUp = pensionPaymentWithTopUp(paid, taxYear);
+  return {
+    paid,
+    topUp: roundPence(withTopUp - paid),
+    withTopUp,
+    note: result ? pensionPaymentsNote(result) : null,
+  };
+}
+
+/** The pension payments' figures for the workings and the page, or null when there are none. */
+export function pensionPaymentsNote(result: TaxCalculationResult): PensionPaymentsNote | null {
+  const relief = result.pensionPayments;
+  if (relief.paid <= 0) {
+    return null;
+  }
+  const towardsAllowance = relief.relieved + result.payeExpenses;
+  const allowance = getUkTaxYearRules(resolveUkTaxYear(result.taxYear)).pensionAnnualAllowance;
+  return {
+    ...relief,
+    allowanceAfter:
+      result.personalAllowance === relief.allowanceWithout ? null : result.personalAllowance,
+    topUp: roundPence(
+      relief.relieved -
+        relief.relieved /
+          reliefAtSourceGrossUp(getUkTaxYearRules(resolveUkTaxYear(result.taxYear))),
+    ),
+    overLimit: relief.withTopUp > relief.relieved,
+    basicAmount: PENSION_RELIEF_BASIC_AMOUNT_GBP,
+    annualAllowance: towardsAllowance > allowance ? allowance : null,
+    towardsAllowance,
+  };
 }
 
 export interface SelfAssessmentWorkings {
   rows: Array<SelfAssessmentWorkingRow>;
-  /** PAYE tax the mortgage interest credit is expected to repay, when there is any. */
+  /** PAYE tax expected to be repaid, when there is any. */
   repayment: number | null;
+  /**
+   * What the repayment comes from: the pension relief when there would be none without it, else the
+   * mortgage interest credit.
+   */
+  repaymentFrom: "mortgageCredit" | "pensionRelief";
+  /** The year's payments into the person's own pension, or null when there are none. */
+  pension: PensionPaymentsNote | null;
   /** The engine's Class 4 annual maximum sentence, when it applies. */
   class4Note: string | null;
   /** The property allowance was used, so finance costs brought forward are not used this year. */
@@ -424,6 +533,7 @@ export function selfAssessmentWorkings(
     amount: number | null,
     emphasis: SelfAssessmentWorkingRow["emphasis"] = "none",
   ): SelfAssessmentWorkingRow => ({ key, amount, emphasis });
+  const { allowanceWithout } = result.pensionPayments;
   const rows: Array<SelfAssessmentWorkingRow> = [
     row(
       "salary",
@@ -433,8 +543,9 @@ export function selfAssessmentWorkings(
     row("rentalProfitShare", result.rentalProfitBeforeInterestShare),
     row("savingsAndDividends", result.savingsInterestGross + result.dividendIncomeGross),
     row("totalIncome", result.totalGrossIncome, "subtotal"),
-    row("personalAllowance", result.personalAllowance),
-    row("taxableIncome", result.totalTaxableIncome),
+    // As they are without any pension payment, like the tax lines below: the relief is one line.
+    row("personalAllowance", allowanceWithout),
+    row("taxableIncome", Math.max(0, result.totalGrossIncome - allowanceWithout)),
   ];
   const firstTaxLine = rows.length;
   // With a PAYE salary the workings show the tax on it and take it off again as the tax PAYE took,
@@ -460,6 +571,10 @@ export function selfAssessmentWorkings(
   if (result.dividendTaxDue > 0) {
     rows.push(row("dividendTax", result.dividendTaxDue));
   }
+  const { extraRelief, relieved } = result.pensionPayments;
+  if (extraRelief > 0) {
+    rows.push(row("pensionRelief", -extraRelief));
+  }
   if (withPaye) {
     // In whole pounds, so the year's tax less the PAYE tax is the bill as shown, to the pound.
     // With a repayment the bill is £0 and the year's tax is below the PAYE tax, by the repayment.
@@ -476,12 +591,17 @@ export function selfAssessmentWorkings(
   return {
     rows,
     repayment: result.estimatedRepayment > 0 ? result.estimatedRepayment : null,
+    repaymentFrom:
+      extraRelief > 0 && extraRelief >= result.estimatedRepayment
+        ? "pensionRelief"
+        : "mortgageCredit",
+    pension: pensionPaymentsNote(result),
     class4Note: class4AnnualMaximumNote(result),
     allowanceIgnoresBroughtForward:
       result.propertyAllowanceUsed > 0 && result.financeCostsBroughtForward > 0,
     financeCostsCarriedForward:
       result.financeCostsCarriedForward > 0 ? result.financeCostsCarriedForward : null,
-    taper: personalAllowanceTaperNote(totalIncome),
+    taper: personalAllowanceTaperNote(totalIncome, relieved),
     rounding: workingsRounding(taxLines, rows[leadsTo]?.amount ?? 0),
   };
 }
@@ -701,6 +821,8 @@ export interface SelfAssessmentPage<R extends TaxRecordFields> {
   /** null when there is no estimate or no bill. */
   payments: SelfAssessmentPaymentPlans | null;
   sources: Array<SelfAssessmentSourceRow>;
+  /** The year's payments into the person's own pension; null when there are none. */
+  pension: PensionPaymentsSummary | null;
   /** Income by tax year; empty until three years have a figure. */
   incomeBars: Array<HistoryBar>;
   shareNotice: RentalShareNotice | null;
@@ -710,7 +832,7 @@ export interface SelfAssessmentPage<R extends TaxRecordFields> {
   /** True when any record is active in the shown year. */
   hasRecordsInYear: boolean;
   /** The sources the records drawer groups the year's records by, in the page's order. */
-  recordSources: Array<TaxSource>;
+  recordSources: Array<TaxRecordGroup>;
   /** Records that count towards none of the years on offer, listed under every year. */
   otherDateRecords: Array<R>;
 }
@@ -748,6 +870,7 @@ export function selectSelfAssessmentPage<R extends TaxRecordFields>(
       ? selfAssessmentPaymentPlans(result.netAdditionalTaxToPay, taxYear, result.payeTaxDue)
       : null,
     sources: selfAssessmentSourceRows(records, taxYear),
+    pension: pensionPaymentsSummary(records, taxYear, result),
     incomeBars: selfAssessmentIncomeBars({ ...facts, accounts }, records, currentTaxYear),
     shareNotice: rentalShareNotice(accounts, records, taxYear),
     shareNotices: Object.fromEntries(
@@ -758,8 +881,8 @@ export function selectSelfAssessmentPage<R extends TaxRecordFields>(
     ),
     shareLines: rentalShareLines(accounts, records, taxYear),
     hasRecordsInYear: records.some(isActive),
-    recordSources: SELF_ASSESSMENT_SOURCE_ORDER.filter((source) =>
-      records.some((r) => r.source === source && isActive(r)),
+    recordSources: [...SELF_ASSESSMENT_SOURCE_ORDER, "pension" as const].filter((group) =>
+      records.some((r) => recordGroup(r) === group && isActive(r)),
     ),
     otherDateRecords: records.filter(
       (r) => !years.some((year) => isRecordActiveInTaxYear(r, year)),
@@ -878,8 +1001,7 @@ export function selectSelfAssessmentSource(input: SelfAssessmentSourceInput): Se
     refusalNotice: inputs.status === "refused" ? inputs.refusal.notice : null,
     income,
     expenses,
-    recordCount: records.filter((r) => r.source === source && isRecordActiveInTaxYear(r, taxYear))
-      .length,
+    recordCount: selfAssessmentSourceSummary(records, source, taxYear).count,
     comparison,
     rentalShare: uniformRentalShare(accounts, records, taxYear),
     shareNotice: source === "rental" ? rentalShareNotice(accounts, records, taxYear) : null,

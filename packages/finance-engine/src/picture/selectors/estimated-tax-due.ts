@@ -113,6 +113,13 @@ function estimatedTaxDueWorking(
       `Includes a ${formatWorkingPounds(Math.round(result.rentalPropertyTaxCredit))} finance cost tax credit.`,
     );
   }
+  const pensionRelief =
+    result.pensionPayments.extraRelief > 0
+      ? [
+          `Takes off ${formatWorkingPounds(Math.round(result.pensionPayments.extraRelief))} of extra tax relief on pension payments.`,
+        ]
+      : [];
+  baseNotes.push(...pensionRelief);
   // Why Class 4 is lower than the profit's own 6% and 2%: the same sentence as the Tax page, at
   // the rounding the working itself shows. When that sentence is there, how the maximum is
   // reached follows it. That working is in pence, so the sentence and the sum move to pence with
@@ -141,7 +148,7 @@ function estimatedTaxDueWorking(
           ]
         : [];
     const class4 = class4AnnualMaximumShortNote(result, { showPence });
-    return [rates, ...credit, ...(class4 === null ? [] : [class4])];
+    return [rates, ...credit, ...pensionRelief, ...(class4 === null ? [] : [class4])];
   };
 
   let working: FigureWorking;

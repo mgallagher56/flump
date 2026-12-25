@@ -612,6 +612,74 @@ describe("SelfAssessment", () => {
       expect(screen.getByText("Saved")).toBeOnTheScreen();
     });
 
+    it("adds a pension payment: a savings expense with its category, shown with its relief", async () => {
+      const profit = taxRecord({ id: IDS.trading, name: "Design work", amount: 5000 });
+      let records: Array<TaxRecordDto> = [profit];
+      const post = jest.fn((body: unknown) => {
+        const saved = taxRecord({ id: IDS.expense, ...CreateTaxRecordRequest.parse(body) });
+        records = [profit, saved];
+        return saved;
+      });
+      const api = fakeApi(
+        routesFor({
+          overrides: { "GET /tax-records": () => records, "POST /tax-records": post },
+        }),
+      );
+      await selfAssessment(api);
+      await screen.findByTestId("self-assessment-hero");
+      expect(screen.queryByTestId("self-assessment-pension")).toBeNull();
+      await user().press(screen.getByRole("button", { name: "Add income or expense" }));
+      await user().press(screen.getByRole("button", { name: "Pension payment you make yourself" }));
+      await user().type(await screen.findByTestId("pension-payment-form-amount"), "8000");
+      await user().press(screen.getByText("One-off"));
+      await user().press(screen.getByTestId("pension-payment-form-save"));
+      await settle();
+      const sent = api.calls.filter((c) => c.method === "POST");
+      expect(sent).toHaveLength(1);
+      expect(sent[0]?.body).toEqual({
+        name: "Pension payment",
+        source: "savings",
+        type: "expense",
+        category: "personal_pension",
+        amount: 8000,
+        date: "2026-04-06",
+        frequency: "one-off",
+        endDate: null,
+        notes: null,
+        accountId: null,
+      });
+      // £60,000 less the £1,000 trading allowance: £8,730 of it is above the 20% band, so £10,000
+      // with the top-up moves all of that from 40% to 20%.
+      expect(
+        await screen.findByTestId("self-assessment-pension-figures-row-extra-relief"),
+      ).toHaveAccessibleName(/£1,746/);
+      // It is a group of its own, never a savings source.
+      expect(screen.queryByTestId("self-assessment-source-savings")).toBeNull();
+      await user().press(screen.getByTestId("self-assessment-records-toggle"));
+      expect(screen.getByTestId("self-assessment-records-pension-counts")).toBeOnTheScreen();
+    });
+
+    it("keeps the add menu in a year that has only pension payments, and opens one in its own form", async () => {
+      const payment = taxRecord({
+        id: IDS.expense,
+        name: "SIPP",
+        source: "savings",
+        type: "expense",
+        category: "personal_pension",
+        amount: 80,
+      });
+      await selfAssessment(fakeApi(routesFor({ records: [payment] })));
+      expect(await screen.findByTestId("self-assessment-pension")).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Add income or expense" })).toBeOnTheScreen();
+      const toggle = screen.getByTestId("self-assessment-records-toggle");
+      if (!screen.queryByText("SIPP")) {
+        await user().press(toggle);
+      }
+      await user().press(screen.getByText("SIPP"));
+      expect(await screen.findByTestId("pension-payment-form")).toBeOnTheScreen();
+      expect(screen.queryByTestId("tax-record-form")).toBeNull();
+    });
+
     it("edits a linked record: a PATCH with If-Match, an unchanged link left alone", async () => {
       const linked = taxRecord({
         id: IDS.rentB,

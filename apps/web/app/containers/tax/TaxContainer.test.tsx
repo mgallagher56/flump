@@ -596,6 +596,46 @@ describe("TaxContainer, opted in", () => {
       expect(screen.queryByRole("button", { name: /^Delete all records/ })).toBeNull();
     });
 
+    describe("pension payments", () => {
+      const payment: TaxRecord = {
+        ...mockRecords[0],
+        id: "rec-sipp",
+        name: "SIPP",
+        source: "savings",
+        type: "expense",
+        category: "personal_pension",
+        amount: 80,
+        endDate: null,
+      };
+
+      afterEach(() => {
+        mockLoaderRecords = mockRecords;
+      });
+
+      it("shows the year's payments and lists them in a group of their own", async () => {
+        mockLoaderRecords = [...mockRecords, payment];
+        const { container } = render(<TaxContainer />);
+        openRecords();
+        const panel = await screen.findByRole("region", { name: "Pension payments" });
+        // £80 a month from 6 April 2024: 12 payments, £960, and £1,200 with the top-up.
+        expect(panel.textContent).toContain("£960");
+        expect(panel.textContent).toContain("£1,200");
+        const group = container.querySelector("[data-testid='tax-records-pension']");
+        expect(group?.textContent).toContain("SIPP");
+        // A pension payment is not savings income: that group holds the other savings records only.
+        const savings = container.querySelector("[data-testid='tax-records-savings']");
+        expect(savings?.textContent ?? "").not.toContain("SIPP");
+      });
+
+      it("opens the pension payment form from the add menu, and shows no panel without payments", async () => {
+        const user = userEvent.setup();
+        render(<TaxContainer />);
+        expect(screen.queryByRole("region", { name: "Pension payments" })).toBeNull();
+        await pickFromMenu(user, "Add income or expense", "Pension payment you make yourself");
+        expect(await screen.findByRole("dialog", { name: "Add a pension payment" })).toBeDefined();
+      });
+    });
+
     it("lists records dated outside the years on offer under Other dates, with their actions", async () => {
       const user = userEvent.setup();
       const oldRecord: TaxRecord = {

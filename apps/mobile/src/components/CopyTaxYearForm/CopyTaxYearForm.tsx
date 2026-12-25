@@ -1,8 +1,8 @@
 import {
   FREQUENCY_OPTIONS,
   RECORD_FORM,
+  RECORD_GROUP_LABEL,
   RECORD_TYPE,
-  SOURCE_LABEL,
 } from "@flump/copy/selfAssessment";
 import {
   amountIn,
@@ -23,6 +23,7 @@ import {
   copyTaxYearRequest,
   copyTaxYearRows,
   getPreviousTaxYear,
+  recordGroup,
 } from "@flump/finance-engine/self-assessment";
 import type {
   CopyTaxYearRequest,
@@ -293,7 +294,7 @@ export function CopyTaxYearForm({
                   <TickBox
                     label={record.name}
                     accessibilityLabel={copyRecordName(record.name)}
-                    hint={[SOURCE_LABEL[record.source], RECORD_TYPE[record.type], how]
+                    hint={[RECORD_GROUP_LABEL[recordGroup(record)], RECORD_TYPE[record.type], how]
                       .filter(Boolean)
                       .join(", ")}
                     checked={row.selected}

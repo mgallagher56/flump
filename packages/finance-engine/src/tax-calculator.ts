@@ -20,6 +20,8 @@ import {
   getUkTaxYearForDate,
   getUkTaxYearRules,
   propertyRatesFor,
+  PENSION_RELIEF_BASIC_AMOUNT_GBP,
+  reliefAtSourceGrossUp,
   resolveUkTaxYear,
   roundPence,
 } from "./uk-tax-year.js";
@@ -104,6 +106,21 @@ export const isFinanceCostsBroughtForwardRecord = (record: {
   category: string;
 }): boolean =>
   record.source === "rental" && record.category === FINANCE_COSTS_BROUGHT_FORWARD_CATEGORY;
+
+/**
+ * What a person pays into their own pension (a personal pension or SIPP) under relief at source.
+ * The amount is what they paid, before the provider's top-up. It is filed under savings, since the
+ * API's list of sources cannot grow while installed phone apps refuse one they do not know.
+ */
+export const PERSONAL_PENSION_CATEGORY = "personal_pension";
+
+/** A pension payment the person made themselves: never a cost of any income. */
+export const isPersonalPensionRecord = (record: { source: string; category: string }): boolean =>
+  record.source === "savings" && record.category === PERSONAL_PENSION_CATEGORY;
+
+/** An expense record that is no cost of the year, so no total of income after expenses counts it. */
+export const isNotACostRecord = (record: { source: string; category: string }): boolean =>
+  isFinanceCostsBroughtForwardRecord(record) || isPersonalPensionRecord(record);
 
 interface TaxCategory {
   id: string;
@@ -200,6 +217,7 @@ const SAVINGS_CATEGORY_IDS = [
   "dividend_income",
   "isa_interest",
   "investment_fees",
+  PERSONAL_PENSION_CATEGORY,
 ] as const;
 
 export const SAVINGS_CATEGORIES = /* @__PURE__ */ namedCategories(SAVINGS_CATEGORY_IDS, {
@@ -207,6 +225,10 @@ export const SAVINGS_CATEGORIES = /* @__PURE__ */ namedCategories(SAVINGS_CATEGO
   dividend_income: { name: "Dividends from shares", type: "income" },
   isa_interest: { name: "ISA interest and returns (tax-free)", type: "income" },
   investment_fees: { name: "Investment management fees (not taken off for tax)", type: "expense" },
+  [PERSONAL_PENSION_CATEGORY]: {
+    name: "Payments into your own pension or SIPP",
+    type: "expense",
+  },
 });
 
 /** Every category with its source. Pure for the same reason: a top-level spread is kept otherwise. */
@@ -375,7 +397,8 @@ interface RecordedTotals {
 
 /**
  * Income and costs recorded for one tax year, as entered, before any allowance. Finance costs
- * brought forward are left out: they are not a cost of the year. Optionally for one source.
+ * brought forward and pension payments are left out: neither is a cost of the year. Optionally for
+ * one source.
  */
 export function recordedTotalsForTaxYear(
   records: ReadonlyArray<TaxRecordFields>,
@@ -388,7 +411,7 @@ export function recordedTotalsForTaxYear(
     if (source !== undefined && r.source !== source) {
       continue;
     }
-    if (isFinanceCostsBroughtForwardRecord(r)) {
+    if (isNotACostRecord(r)) {
       continue;
     }
     const yearly = getRecordAnnualTotalForTaxYear(r, taxYear);
@@ -613,6 +636,28 @@ export interface UkTaxCalculationOptions {
   isSalarySacrifice?: boolean;
 }
 
+/**
+ * A year's payments into the person's own pension under relief at source, and what they do to the
+ * bill. Rules: docs/audit/plans/decisions/2026-12-24-pension-payments.md.
+ */
+export interface PensionPaymentsRelief {
+  /** What the person paid. */
+  paid: number;
+  /** The same with the basic rate top-up, before the limit: `paid` / 0.8 (FA 2004 s.192(1)). */
+  withTopUp: number;
+  /**
+   * The most that gets relief, top-up included: the year's UK earnings, or 3,600 if that is more,
+   * less what a net-pay pension already used (FA 2004 s.190).
+   */
+  limit: number;
+  /** The part that gets relief, top-up included: `withTopUp`, never more than `limit`. */
+  relieved: number;
+  /** Income Tax the payments save on top of the top-up. */
+  extraRelief: number;
+  /** The Personal Allowance as it would be without the payments. */
+  allowanceWithout: number;
+}
+
 export interface TaxCalculationResult {
   taxYear: string;
   payeSalary: number;
@@ -689,8 +734,12 @@ export interface TaxCalculationResult {
   allowanceOnSavings: number;
   allowanceOnDividends: number;
   totalTaxableIncome: number;
+  /** Payments into the person's own pension, with the top-up and the relief they bring. */
+  pensionPayments: PensionPaymentsRelief;
 
   // Tax breakdowns
+  // Each line is the tax as it would be without the pension payments, so the lines less
+  // `pensionPayments.extraRelief` add up to the bill.
   payeTaxDue: number; // Base tax on PAYE salary alone
   /**
    * Tax on the salary and the self-employed profit together, with the allowance tapered by those two
@@ -745,8 +794,9 @@ export interface TaxCalculationResult {
   netAdditionalTaxToPay: number; // totalTaxDue - PAYE tax already paid
   /**
    * PAYE tax beyond the year's whole bill, which would be repaid: totalTaxDue below the PAYE tax.
-   * It happens when the finance cost credit is more than the tax on the rent and there is too
-   * little other tax for it to come off (the Scottish 19% starter rate). 0 otherwise.
+   * It happens when the extra relief on pension payments is more than the rest of the bill, or when
+   * the finance cost credit is more than the tax on the rent and there is too little other tax for
+   * it to come off (the Scottish 19% starter rate). 0 otherwise.
    */
   estimatedRepayment: number;
   /**
@@ -754,6 +804,34 @@ export interface TaxCalculationResult {
    * account towards the next year when they apply. PAYE tax counts as taken at source.
    */
   payments: SelfAssessmentPayments;
+}
+
+/** The tax lines that stay as they are without pension relief, which has a line of its own. */
+type TaxLines = Pick<
+  TaxCalculationResult,
+  | "savingsTaxDue"
+  | "dividendTaxDue"
+  | "seTaxDue"
+  | "allowanceTaperTaxDue"
+  | "rentalPropertyTaxDueBeforeCredit"
+  | "rentalPropertyTaxCredit"
+  | "rentalPropertyTaxDueAfterCredit"
+>;
+
+/** One working of the year's tax: its tax lines, and everything else. */
+interface AssessedYear {
+  lines: TaxLines;
+  year: Omit<TaxCalculationResult, keyof TaxLines | "pensionPayments">;
+}
+
+/** One of the two ways the year's property income can be taxed. */
+interface PropertyRoute {
+  rentalProfitBeforeInterestShare: number;
+  /** Finance costs that earn the Section 24 credit on this route, brought-forward included. */
+  creditableFinanceCosts: number;
+  propertyAllowanceUsed: number;
+  /** The same year without the rent, used only to split the bill. */
+  isWithoutRental?: boolean;
 }
 
 export function calculateUKTax(
@@ -786,6 +864,7 @@ export function calculateUKTax(
   let isaInterestGross = 0;
   let dividendIncomeGross = 0;
   let savingsExpenses = 0;
+  let pensionPaid = 0;
 
   const rentalRecordValues = new Map<string, Array<number>>();
   const seRecordValues = new Map<string, Array<number>>();
@@ -922,6 +1001,8 @@ export function calculateUKTax(
       dividendIncomeGross += sum;
     } else if (catId === "investment_fees") {
       savingsExpenses += sum;
+    } else if (catId === PERSONAL_PENSION_CATEGORY) {
+      pensionPaid += sum;
     }
   }
 
@@ -1022,7 +1103,21 @@ export function calculateUKTax(
   // amount is already the person's own, so the ownership share is not applied to it.
   const financeCostsBroughtForward =
     Math.max(0, options.financeCostsBroughtForward ?? 0) + financeCostsBroughtForwardRecords;
-  const withCosts = assess({
+
+  // Payments into the person's own pension. Relief is given up to the year's UK earnings, or the
+  // basic amount if that is more (FA 2004 s.190): pay with bonuses and taxable benefits (s.189(2)(a))
+  // and trading profit, never rent, interest or dividends. Contributions under net pay use the same
+  // limit; an amount sacrificed is not pay, so it only lowers the earnings.
+  const ukEarnings = Math.max(0, basePayeSalary + payeExtrasRecords - sacrificed) + seProfit;
+  const netPayPension = payeExpenses - sacrificed;
+  const reliefLimit = Math.max(
+    0,
+    Math.max(PENSION_RELIEF_BASIC_AMOUNT_GBP, ukEarnings) - netPayPension,
+  );
+  const pensionWithTopUp = roundPence(pensionPaid * reliefAtSourceGrossUp(yearRules));
+  const pensionRelieved = roundPence(Math.min(pensionWithTopUp, reliefLimit));
+
+  const withCosts = assessWithRelief({
     rentalProfitBeforeInterestShare: rentalProfitBeforeInterestShareRecorded,
     creditableFinanceCosts: rentalMortgageInterestShare + financeCostsBroughtForward,
     propertyAllowanceUsed: 0,
@@ -1031,7 +1126,7 @@ export function calculateUKTax(
   if (allowanceRoute.allowanceUsed === 0) {
     return { ...withCosts, propertyRoutesTie: true };
   }
-  const withAllowance = assess({
+  const withAllowance = assessWithRelief({
     rentalProfitBeforeInterestShare: allowanceRoute.profit,
     creditableFinanceCosts: 0,
     propertyAllowanceUsed: allowanceRoute.allowanceUsed,
@@ -1042,14 +1137,35 @@ export function calculateUKTax(
   }
   return withAllowance.totalTaxDue < withCosts.totalTaxDue ? withAllowance : withCosts;
 
-  function assess(property: {
-    rentalProfitBeforeInterestShare: number;
-    /** Finance costs that earn the Section 24 credit on this route, brought-forward included. */
-    creditableFinanceCosts: number;
-    propertyAllowanceUsed: number;
-    /** The same year without the rent, used only to split the bill. */
-    isWithoutRental?: boolean;
-  }): TaxCalculationResult {
+  /**
+   * The year with the pension payments' relief. The year is worked out twice, without the payments
+   * and with them: the second is the real one, so it gives the bill, the allowances used and what
+   * carries forward. The tax lines stay the first one's and the difference is one figure, since the
+   * relief belongs to no one income (the raised band limits and allowance apply to all of it).
+   */
+  function assessWithRelief(property: PropertyRoute): TaxCalculationResult {
+    const without = assess(property);
+    const { year } = pensionRelieved === 0 ? without : assess(property, pensionRelieved);
+    return {
+      ...year,
+      ...without.lines,
+      pensionPayments: {
+        paid: pensionPaid,
+        withTopUp: pensionWithTopUp,
+        limit: reliefLimit,
+        relieved: pensionRelieved,
+        extraRelief: roundPence(without.year.totalIncomeTaxDue - year.totalIncomeTaxDue),
+        allowanceWithout: without.year.personalAllowance,
+      },
+    };
+  }
+
+  /**
+   * The year's tax on one property route. `relieved` is the pension payments that get relief, with
+   * the top-up: they raise the basic rate limit and every limit above it (FA 2004 s.192(4), and
+   * (4A) in Scotland) and lower the adjusted net income the allowance is tapered by (ITA 2007 s.58).
+   */
+  function assess(property: PropertyRoute, relieved = 0): AssessedYear {
     const { rentalProfitBeforeInterestShare, creditableFinanceCosts } = property;
 
     // Net taxable savings interest before PSA
@@ -1065,7 +1181,7 @@ export function calculateUKTax(
     // Personal Allowance, tapered above the year's taper start.
     const taperedAllowance = (income: number): number =>
       calculatePersonalAllowanceForYear(income, yearRules);
-    const personalAllowance = taperedAllowance(totalGrossIncome);
+    const personalAllowance = taperedAllowance(totalGrossIncome - relieved);
 
     // Tax the employer deducts under PAYE: the employer only sees the salary, so it is taxed with
     // the allowance tapered by the salary alone. Any further taper from other income is part of the
@@ -1078,10 +1194,12 @@ export function calculateUKTax(
     let personalSavingsAllowance = yearRules.savings.psaBasic;
     // Band is chosen from taxable income (after the tapered personal allowance), against the
     // shared EWNI thresholds: higher above basicRateBandWidth, additional above additionalRateThreshold.
+    // Pension relief raises both, for a Scottish taxpayer too: s.12B(8) tests their income as if
+    // they were not one.
     const taxableForPsa = Math.max(0, totalGrossIncome - personalAllowance);
-    if (taxableForPsa > ewni.additionalRateThreshold) {
+    if (taxableForPsa > ewni.additionalRateThreshold + relieved) {
       personalSavingsAllowance = yearRules.savings.psaAdditional;
-    } else if (taxableForPsa > ewni.basicRateBandWidth) {
+    } else if (taxableForPsa > ewni.basicRateBandWidth + relieved) {
       personalSavingsAllowance = yearRules.savings.psaHigher;
     }
 
@@ -1116,23 +1234,24 @@ export function calculateUKTax(
         effectivePayeSalary + seProfit - personalAllowance,
       );
       const nonSavingsTax = propertyRates
-        ? incomeTaxOn(otherNonSavingsTaxable) +
-          ukIncomeTaxOn(nonSavingsTaxable, propertyRates) -
-          ukIncomeTaxOn(otherNonSavingsTaxable, propertyRates)
-        : incomeTaxOn(nonSavingsTaxable);
+        ? incomeTaxOn(otherNonSavingsTaxable, relieved) +
+          ukIncomeTaxOn(nonSavingsTaxable, propertyRates, relieved) -
+          ukIncomeTaxOn(otherNonSavingsTaxable, propertyRates, relieved)
+        : incomeTaxOn(nonSavingsTaxable, relieved);
 
       // Savings tax (stacked above non-savings income), at the savings rates: the main rates up
       // to 2026/27, their own from 2027/28 (FA 2026 s.5).
       const zeroRatedTop = nonSavingsTaxable + startingRateUsed + psaUsed;
       const savingsTax =
-        ukIncomeTaxOn(zeroRatedTop + taxableSavingsInterest, yearRules.savingsRates) -
-        ukIncomeTaxOn(zeroRatedTop, yearRules.savingsRates);
+        ukIncomeTaxOn(zeroRatedTop + taxableSavingsInterest, yearRules.savingsRates, relieved) -
+        ukIncomeTaxOn(zeroRatedTop, yearRules.savingsRates, relieved);
       // Dividend tax (stacked at top of all income, taxed at the year's dividend rates)
       const dividendTax = calculateDividendTaxForStack(
         nonSavingsTaxable + savingsAfterAllowance,
         taxableDividends,
         dividendAllowanceUsed,
         yearRules,
+        relieved,
       );
       return {
         nonSavingsTax,
@@ -1166,6 +1285,7 @@ export function calculateUKTax(
       savings: netTaxableSavingsInterest,
       dividends: dividendIncomeGross,
       personalSavingsAllowance,
+      bandExtension: relieved,
       otherIncomeFirst: allowanceGoesToOtherIncomeFirst(yearRules)
         ? effectivePayeSalary + seProfit
         : undefined,
@@ -1269,8 +1389,8 @@ export function calculateUKTax(
             isWithoutRental: true,
           })
         : null;
-    const savingsTaxShown = withoutRental ? withoutRental.savingsTaxDue : savingsTaxDue;
-    const dividendTaxShown = withoutRental ? withoutRental.dividendTaxDue : dividendTaxDue;
+    const savingsTaxShown = withoutRental ? withoutRental.lines.savingsTaxDue : savingsTaxDue;
+    const dividendTaxShown = withoutRental ? withoutRental.lines.dividendTaxDue : dividendTaxDue;
     const rentalPropertyTaxDueBeforeCredit = Math.max(
       0,
       nonSavingsIncomeTaxBeforeCredit -
@@ -1299,92 +1419,99 @@ export function calculateUKTax(
     const totalTaxable = Math.max(0, totalGrossIncome - personalAllowance);
 
     return {
-      taxYear,
-      payeSalary: effectivePayeSalary,
-      propertyOwnershipShare: unlinkedShare,
-
-      payeIncomeGross,
-      payeExpenses,
-      effectivePayeSalary,
-
-      rentalIncomeGross,
-      rentalExpensesExclInterest,
-      rentalMortgageInterest,
-      rentalProfitBeforeInterest,
-      rentalProfitPostInterest,
-      rentalIncomeGrossShare,
-      rentalExpensesExclInterestShare,
-      rentalMortgageInterestShare,
-      rentalProfitBeforeInterestShare,
-      rentalProfitPostInterestShare: Math.max(
-        0,
-        rentalProfitBeforeInterestShareRecorded - rentalMortgageInterestShare,
-      ),
-
-      seIncomeGross,
-      seExpenses,
-      seProfit,
-      tradingAllowanceUsed: trading.allowanceUsed,
-      propertyAllowanceUsed: property.propertyAllowanceUsed,
-      propertyRoutesTie: false,
-
-      savingsInterestGross,
-      isaInterestGross,
-      dividendIncomeGross,
-      savingsExpenses,
-      personalSavingsAllowance,
-      dividendAllowance,
-      taxableSavingsInterest,
-      taxableDividends,
-      startingRateForSavingsUsed: lowest.startingRateUsed,
-      personalSavingsAllowanceUsed: lowest.psaUsed,
-      dividendAllowanceUsed: lowest.dividendAllowanceUsed,
-      savingsTaxDue: savingsTaxShown,
-      dividendTaxDue: dividendTaxShown,
-
-      totalGrossIncome,
-      personalAllowance,
-      allowanceOnNonSavings: allocation.onNonSavings,
-      allowanceOnSavings: allocation.onSavings,
-      allowanceOnDividends: allocation.onDividends,
-      totalTaxableIncome: totalTaxable,
-      payeTaxDue,
-      seTaxDue,
-      allowanceTaperTaxDue,
-      seClass4NIDue,
-      class4BeforeAnnualMaximum,
-      class1AssumedAtMainRate,
-      class4AnnualMaximumApplied: seClass4NIDue < class4BeforeAnnualMaximum,
-      class4AnnualMaximum,
-      rentalPropertyTaxDueBeforeCredit,
-      rentalPropertyTaxCredit,
-      rentalPropertyTaxDueAfterCredit,
-      financeCostsBroughtForward,
-      financeCostsCarriedForward,
-      totalIncomeTaxDue,
-      totalNIDue,
-      totalTaxDue,
-      netAdditionalTaxToPay,
-      estimatedRepayment,
-      payments: calculateSelfAssessmentPayments({
+      lines: {
+        savingsTaxDue: savingsTaxShown,
+        dividendTaxDue: dividendTaxShown,
+        seTaxDue,
+        allowanceTaperTaxDue,
+        rentalPropertyTaxDueBeforeCredit,
+        rentalPropertyTaxCredit,
+        rentalPropertyTaxDueAfterCredit,
+      },
+      year: {
         taxYear,
-        bill: netAdditionalTaxToPay,
-        taxDeductedAtSource: payeTaxDue,
-      }),
+        payeSalary: effectivePayeSalary,
+        propertyOwnershipShare: unlinkedShare,
+
+        payeIncomeGross,
+        payeExpenses,
+        effectivePayeSalary,
+
+        rentalIncomeGross,
+        rentalExpensesExclInterest,
+        rentalMortgageInterest,
+        rentalProfitBeforeInterest,
+        rentalProfitPostInterest,
+        rentalIncomeGrossShare,
+        rentalExpensesExclInterestShare,
+        rentalMortgageInterestShare,
+        rentalProfitBeforeInterestShare,
+        rentalProfitPostInterestShare: Math.max(
+          0,
+          rentalProfitBeforeInterestShareRecorded - rentalMortgageInterestShare,
+        ),
+
+        seIncomeGross,
+        seExpenses,
+        seProfit,
+        tradingAllowanceUsed: trading.allowanceUsed,
+        propertyAllowanceUsed: property.propertyAllowanceUsed,
+        propertyRoutesTie: false,
+
+        savingsInterestGross,
+        isaInterestGross,
+        dividendIncomeGross,
+        savingsExpenses,
+        personalSavingsAllowance,
+        dividendAllowance,
+        taxableSavingsInterest,
+        taxableDividends,
+        startingRateForSavingsUsed: lowest.startingRateUsed,
+        personalSavingsAllowanceUsed: lowest.psaUsed,
+        dividendAllowanceUsed: lowest.dividendAllowanceUsed,
+
+        totalGrossIncome,
+        personalAllowance,
+        allowanceOnNonSavings: allocation.onNonSavings,
+        allowanceOnSavings: allocation.onSavings,
+        allowanceOnDividends: allocation.onDividends,
+        totalTaxableIncome: totalTaxable,
+        payeTaxDue,
+        seClass4NIDue,
+        class4BeforeAnnualMaximum,
+        class1AssumedAtMainRate,
+        class4AnnualMaximumApplied: seClass4NIDue < class4BeforeAnnualMaximum,
+        class4AnnualMaximum,
+        financeCostsBroughtForward,
+        financeCostsCarriedForward,
+        totalIncomeTaxDue,
+        totalNIDue,
+        totalTaxDue,
+        netAdditionalTaxToPay,
+        estimatedRepayment,
+        payments: calculateSelfAssessmentPayments({
+          taxYear,
+          bill: netAdditionalTaxToPay,
+          taxDeductedAtSource: payeTaxDue,
+        }),
+      },
     };
   }
 
   /** Income Tax on taxable non-savings income, at the year's bands for the person's region. */
-  function incomeTaxOn(taxable: number): number {
-    return calculateIncomeTaxOnTaxable(taxable, yearRules, region).total;
+  function incomeTaxOn(taxable: number, bandExtension = 0): number {
+    return calculateIncomeTaxOnTaxable(taxable, yearRules, region, { bandExtension }).total;
   }
 
   /**
    * Income Tax on the UK bands at the given UK rates (savings or property), which savings interest
    * uses whatever the region (ITA 2007 s.11A(1A): Scottish rates are for non-savings income only).
    */
-  function ukIncomeTaxOn(taxable: number, rates: UkIncomeRates): number {
-    return calculateIncomeTaxOnTaxable(taxable, yearRules, "ENGLAND_NI_WALES", { rates }).total;
+  function ukIncomeTaxOn(taxable: number, rates: UkIncomeRates, bandExtension: number): number {
+    return calculateIncomeTaxOnTaxable(taxable, yearRules, "ENGLAND_NI_WALES", {
+      rates,
+      bandExtension,
+    }).total;
   }
 }
 
@@ -1393,14 +1520,15 @@ function calculateDividendTaxForStack(
   dividends: number,
   allowanceUsed: number,
   rules: UkTaxYearRules,
+  bandExtension: number,
 ): number {
   if (dividends <= 0) {
     return 0;
   }
   const rates = rules.dividends;
   // Both are taxable-income thresholds, the same band edges calculateIncomeTaxOnTaxable uses.
-  const basicThreshold = rules.ewni.basicRateBandWidth;
-  const higherThreshold = rules.ewni.additionalRateThreshold;
+  const basicThreshold = rules.ewni.basicRateBandWidth + bandExtension;
+  const higherThreshold = rules.ewni.additionalRateThreshold + bandExtension;
 
   const basicDividendRate = rates.basicRate;
   const higherDividendRate = rates.higherRate;

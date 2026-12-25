@@ -4,7 +4,8 @@ import { useState } from "react";
 import { act } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { PreparedReceipt } from "~/containers/tax/receipt-file";
-import { RECORD_DATE_RANGE_ERROR, TaxRecordDialog } from "./TaxRecordDialog";
+import { RECORD_DATE_RANGE_ERROR } from "../../recordDates";
+import { TaxRecordDialog } from "./TaxRecordDialog";
 import type { TaxRecordDraft } from "./TaxRecordDialog";
 
 // Lets a test hold a file "being prepared" and settle it when it chooses; the real one otherwise.

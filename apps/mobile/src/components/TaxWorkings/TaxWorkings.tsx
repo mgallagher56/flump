@@ -1,3 +1,4 @@
+import { pensionPaymentLines } from "@flump/copy/pensionPayments";
 import {
   ALLOWANCE_IGNORES_BROUGHT_FORWARD,
   carriedForwardLine,
@@ -66,7 +67,15 @@ export function TaxWorkings({
       });
     }
     if (workings.repayment !== null) {
-      notes.push({ key: "repayment", text: repaymentLine(workings.repayment) });
+      notes.push({
+        key: "repayment",
+        text: repaymentLine(workings.repayment, workings.repaymentFrom),
+      });
+    }
+    if (workings.pension) {
+      for (const [i, text] of pensionPaymentLines(workings.pension).entries()) {
+        notes.push({ key: `pension-${i}`, text });
+      }
     }
     if (workings.class4Note) {
       notes.push({ key: "class4", text: workings.class4Note });

@@ -1,6 +1,7 @@
 import {
   broughtForwardRuleError,
   LEGACY_PAYE_SALARY_CATEGORY,
+  PERSONAL_PENSION_CATEGORY,
   RECEIPT_ERROR_CODES,
   taxCategoryError,
 } from "@flump/api-contract";
@@ -154,13 +155,17 @@ export const rethrowAccountLinkError = (err: unknown): never => {
  * and costs belong to a let property: its rental Property account, or a mortgage (the loan whose
  * interest is a finance cost). Savings interest is paid by a savings or investment account, the
  * two groups the engine's `categorizeAccountType` names (cash and stocks and shares ISAs
- * included). PAYE and self-employed records describe no account.
+ * included). A payment into the person's own pension goes to a pension account, and nothing else
+ * does. PAYE and self-employed records describe no account.
  */
-export const accountFitsSource = (
-  source: unknown,
+export const accountFitsRecord = (
+  { source, category: recordCategory }: { source?: unknown; category?: unknown },
   account: Pick<Account, "type" | "accountSubtype">,
 ): boolean => {
   const category = categorizeAccountType(account.type);
+  if (source === "savings" && recordCategory === PERSONAL_PENSION_CATEGORY) {
+    return category === "pensions";
+  }
   if (source === "rental") {
     return (
       (category === "property" && account.accountSubtype === "rental") || category === "mortgages"
@@ -219,7 +224,7 @@ const taxRecordNotFound = () => new NotFoundException("Tax record not found");
 
 /**
  * A record's `accountId`, when it is a string, must name one of the same user's accounts that
- * fits the record's source (slice 7); null or absent means no link. Every refusal is the same
+ * fits the record (slice 7); null or absent means no link. Every refusal is the same
  * 400, so it never says whether another user's account id exists. Accounts are looked up once
  * per id for a bulk write.
  */
@@ -244,7 +249,7 @@ export async function assertTaxAccountLinks(
       found.set(accountId, await accounts.findOne({ where: { id: accountId, userId } }));
     }
     const account = found.get(accountId);
-    if (!account || !accountFitsSource(record.source, account)) {
+    if (!account || !accountFitsRecord(record, account)) {
       throw accountLinkRefusal();
     }
   }
@@ -308,8 +313,13 @@ export async function writeTaxRecordUpdate(
   const picked = pickTaxRecordFields(body);
   Object.assign(record, picked);
   assertMergedTaxRecordRules(record, picked);
-  // The link is checked on the merged record too: a new source can stop fitting the account.
-  if (picked.accountId !== undefined || picked.source !== undefined) {
+  // The link is checked on the merged record too: a new source or category can stop fitting the
+  // account.
+  if (
+    picked.accountId !== undefined ||
+    picked.source !== undefined ||
+    picked.category !== undefined
+  ) {
     await assertTaxAccountLinks(repos.accounts, userId, [record]);
   }
   withAnnualEndDate(record);
@@ -326,7 +336,7 @@ export function assertMergedTaxRecordRules(
   picked: Partial<TaxRecord>,
 ): void {
   assertBroughtForwardRules(record);
-  if (picked.category !== undefined || picked.source !== undefined) {
+  if (picked.category !== undefined || picked.source !== undefined || picked.type !== undefined) {
     assertKnownCategory(record);
   }
 }
