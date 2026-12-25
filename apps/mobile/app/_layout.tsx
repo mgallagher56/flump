@@ -10,6 +10,7 @@ import { SessionProvider, useSession } from "../src/auth/SessionProvider";
 import { startApp } from "../src/auth/startApp";
 import { HOME_TITLE } from "../src/copy/brand";
 import { ApiProvider } from "../src/data/ApiProvider";
+import { AppColourProvider } from "../src/data/AppColourProvider";
 import { OutboxProvider } from "../src/data/OutboxProvider";
 import { startQuietReads } from "../src/data/retirementPlan";
 import { useSessionQueryClient } from "../src/data/sessionQueryClient";
@@ -25,7 +26,7 @@ import { useCountScreenViews } from "../src/navigation/useCountScreenViews";
 import { UpdateRequired } from "../src/screens/UpdateRequired/UpdateRequired";
 import { MotionProvider } from "../src/theme/MotionProvider/MotionProvider";
 import { SectionOpenProvider } from "../src/theme/SectionOpenProvider/SectionOpenProvider";
-import { holdSplashScreen, useSplashHandoff } from "../src/theme/splashHandoff";
+import { holdSplashScreen, useRootCanvas, useSplashHandoff } from "../src/theme/splashHandoff";
 import { ThemeProvider, useTheme } from "../src/theme/ThemeProvider/ThemeProvider";
 
 /** Required, not imported, so it loads only once its native modules are known (`startApp.ts`). */
@@ -56,6 +57,11 @@ function SplashRoot({ children }: { children: ReactNode }) {
       {children}
     </View>
   );
+}
+
+function RootCanvas() {
+  useRootCanvas();
+  return null;
 }
 
 function ThemedStack() {
@@ -141,7 +147,10 @@ function DataLayer({ children }: { children: ReactNode }) {
         queryClient={queryClient}
         offline={app?.state.status !== "signedIn"}
       >
-        {children}
+        <AppColourProvider>
+          <RootCanvas />
+          {children}
+        </AppColourProvider>
       </OutboxProvider>
     </ApiProvider>
   );

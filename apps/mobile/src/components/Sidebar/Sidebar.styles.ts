@@ -163,6 +163,14 @@ export const createStyles = (theme: Theme) =>
     },
     brandRail: { alignItems: "center", paddingLeft: 0 },
     brandRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing["3"] },
+    // At large text the Plus tag drops under the name.
+    brandName: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      flexShrink: 1,
+      alignItems: "center",
+      gap: theme.spacing["2"],
+    },
     brandRowRail: { flexDirection: "column", gap: theme.spacing["1"] },
     // A row of its own, so a name has the menu's width.
     space: { flexDirection: "row" },

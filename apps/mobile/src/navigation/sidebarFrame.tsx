@@ -142,6 +142,7 @@ function SidebarNav({
       currentAtRoot={place?.atRoot ?? false}
       onOpen={inBusiness ? openFromBusiness : openFromSidebar}
       profileName={profileFullName(data)}
+      hasPlusLook={data?.plusLook}
       // The in-app Send feedback form, as More opens it; the note's source is `mobile.sidebar`.
       onSendFeedback={() => router.push("/feedback?from=sidebar")}
       onSignOut={shell.signOut}

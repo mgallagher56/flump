@@ -70,6 +70,9 @@ export const AppProfile = UserProfileResponse.pick({
     netWorthCountsPension: UserProfileResponse.shape.netWorthCountsPension.unwrap().optional(),
     // Clear view in place of Home (web and phone share it): an older backend that leaves it out is off.
     clearView: UserProfileResponse.shape.clearView.unwrap().optional(),
+    // The app's colour, and whether Plus shows it: an older backend that leaves them out is mint.
+    appColour: UserProfileResponse.shape.appColour.unwrap().optional(),
+    plusLook: UserProfileResponse.shape.plusLook,
   })
   .loose();
 export type AppProfile = ReturnType<typeof AppProfile.parse>;

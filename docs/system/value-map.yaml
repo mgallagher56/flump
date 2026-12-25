@@ -3712,11 +3712,20 @@ facts:
           path: apps/web/app/features/settings/components/AppColourSetting/AppColourSetting.tsx,
           note: "General, Colour",
         }
+      - {
+          surface: mobile-settings,
+          path: apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx,
+        }
     readers:
       - {
           surface: settings,
           path: apps/web/app/features/app-colours/appColour.ts,
           note: "shownAppColour: the colour every web page shows, or mint without Flump Plus",
+        }
+      - {
+          surface: mobile-settings,
+          path: apps/mobile/src/data/AppColourProvider.tsx,
+          note: "the colour every page of the phone app shows, by the same rule",
         }
       - { surface: export, path: apps/backend/src/modules/profile/user-data.ts }
     verdict: holds

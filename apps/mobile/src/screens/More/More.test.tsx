@@ -143,6 +143,16 @@ describe("More", () => {
     expect(screen.getByTestId("more-row-profile-tile", HIDDEN)).toBeTruthy();
   });
 
+  it("tags Profile for a person on Flump Plus, and for nobody else", async () => {
+    await more({ hasPlusLook: true });
+    expect(screen.getByRole("link", { name: "Profile, Plus" })).toBeOnTheScreen();
+    expect(screen.getByTestId("more-plus-tag")).toHaveTextContent("Plus");
+    await screen.unmount();
+    await more();
+    expect(screen.getByRole("link", { name: "Profile" })).toBeOnTheScreen();
+    expect(screen.queryByTestId("more-plus-tag")).toBeNull();
+  });
+
   it("opens a page by its key, and Sign out asks through onSignOut", async () => {
     const { onOpenPage, onSignOut } = await more();
     const user = userEvent.setup();

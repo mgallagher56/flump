@@ -12,6 +12,7 @@ import {
   QUICK_ACTIONS,
   SAVE,
 } from "@flump/copy/settings";
+import { appColours } from "@flump/tokens/app-colours";
 import { durations, light } from "@flump/tokens/native";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
@@ -41,6 +42,7 @@ const props = (over: Partial<SettingsPreferencesProps> = {}): SettingsPreference
   onRetry: jest.fn(),
   onSignOut: jest.fn(),
   marketingOrigin: "https://m.test.invalid",
+  onOpenPlus: jest.fn(),
   ...over,
 });
 
@@ -95,6 +97,8 @@ async function chooseDay(user: ReturnType<typeof userEvent.setup>, day: string) 
 /** The second tab's field: its picker, and the switched-off note when it holds such a page. */
 const taxSlot = () => within(screen.getByTestId("settings-phone-tab-field-2"));
 
+const ownColourSave = () => screen.getByRole("button", { name: "Use this colour" });
+
 describe("SettingsPreferences", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -105,11 +109,12 @@ describe("SettingsPreferences", () => {
     jest.restoreAllMocks();
   });
 
-  it("shows the view, Phone tabs, Quick actions, net worth choices and check-in day in order", async () => {
+  it("shows the view, colour, Phone tabs, Quick actions, net worth choices and check-in day in order", async () => {
     await preferencesPage(fakeApi(routes(household(OWNER))));
     await arrive();
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
       VIEW_CHOICE.title,
+      "Colour",
       "Phone tabs",
       "Quick actions",
       "What counts in your net worth",
@@ -136,6 +141,93 @@ describe("SettingsPreferences", () => {
     await settle();
     expect(patches(api).map((c) => c.body)).toEqual([{ clearView: true }]);
     expect(clearViewOption()).toBeChecked();
+  });
+
+  it("saves a colour as soon as it is picked, for somebody on Flump Plus", async () => {
+    const saved = household(OWNER);
+    const profile = { ...saved.profile, plusLook: true, appColour: "rose" };
+    const api = fakeApi(
+      routes(
+        { ...saved, profile },
+        { "PATCH /user-profile": (body) => patchProfile(profile, body) },
+      ),
+    );
+    await preferencesPage(api);
+    await arrive();
+    expect(screen.getByRole("radio", { name: "Rose" })).toBeChecked();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(screen.getByRole("radio", { name: "Sky" }));
+    await settle();
+    await user.press(screen.getByRole("radio", { name: "Mint" }));
+    await settle();
+    expect(patches(api).map((c) => c.body)).toEqual([{ appColour: "sky" }, { appColour: null }]);
+    expect(screen.getByRole("radio", { name: "Mint" })).toBeChecked();
+  });
+
+  it("saves a colour of the person's own, and keeps the wheel open when that fails", async () => {
+    const saved = household(OWNER);
+    const profile = { ...saved.profile, plusLook: true, appColour: "sky" };
+    let up = false;
+    const api = fakeApi(
+      routes(
+        { ...saved, profile },
+        {
+          "PATCH /user-profile": (body) => (up ? patchProfile(profile, body) : fail("unavailable")),
+        },
+      ),
+    );
+    await preferencesPage(api);
+    await arrive();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(screen.getByRole("radio", { name: "Your own" }));
+    await user.press(ownColourSave());
+    await settle();
+    expect(screen.getByTestId("settings-colour")).toHaveTextContent(/could not/);
+    expect(ownColourSave()).toBeEnabled();
+    up = true;
+    await user.press(ownColourSave());
+    await settle();
+    expect(patches(api).at(-1)?.body).toEqual({ appColour: appColours.sky.swatch[1] });
+    expect(ownColourSave()).toBeDisabled();
+  });
+
+  it("shows mint once Plus has ended, whatever is saved, and opens the plan", async () => {
+    const saved = household(OWNER);
+    const profile = { ...saved.profile, plusLook: false, appColour: "rose" };
+    const onOpenPlus = jest.fn();
+    await preferencesPage(fakeApi(routes({ ...saved, profile })), { onOpenPlus });
+    await arrive();
+    expect(screen.getByRole("radio", { name: "Mint" })).toBeChecked();
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(screen.getByRole("link", { name: "See Flump Plus" }));
+    expect(onOpenPlus).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["Plus", ["checkIn", "appColours"]],
+    ["the colours", ["checkIn", "plus"]],
+  ])("leaves the colours out until %s is known to be open", async (_what, features) => {
+    await preferencesPage(
+      fakeApi(routes(household(OWNER), { "GET /features": () => ({ features }) })),
+    );
+    await arrive();
+    expect(screen.getByTestId("settings-phone-tabs")).toBeOnTheScreen();
+    expect(screen.queryByTestId("settings-colour")).toBeNull();
+  });
+
+  it("offline shows the colour and saves none", async () => {
+    const saved = household(OWNER);
+    const profile = { ...saved.profile, plusLook: true, appColour: "rose" };
+    const api = fakeApi(routes({ ...saved, profile }));
+    const { queryClient } = await preferencesPage(api);
+    await arrive();
+    await screen.rerender(
+      withApi(<SettingsPreferences {...props({ offline: true })} />, api.client, queryClient).ui,
+    );
+    await settle();
+    expect(screen.getByRole("radio", { name: "Rose" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Sky" })).toBeDisabled();
   });
 
   it("leaves the view out until its area is known to be open", async () => {

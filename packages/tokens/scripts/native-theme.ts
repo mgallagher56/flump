@@ -4,6 +4,7 @@
  * `build-native-tokens.ts` writes the result to `src/native.generated.ts`; the tests regenerate it
  * in memory and compare byte for byte. The translation rules are docs/ux/CROSS-PLATFORM.md section 2.
  */
+import { appColourNames, appColourTokens } from "../src/appColours.js";
 import {
   colors,
   durations,
@@ -124,8 +125,17 @@ for (const [category, tree] of Object.entries(semanticTokens)) {
 
 const REF = /\{([^}]+)\}/g;
 
+/** The colours a pick replaces, by path without `colors.` (`appColourTokens`). */
+type Picked = Readonly<Record<string, string>>;
+const MINT: Picked = {};
+
 /** Replace every `{category.path}` reference with its concrete value for the theme. */
-export function resolve(value: unknown, theme: Theme, trail: Array<string> = []): string {
+export function resolve(
+  value: unknown,
+  theme: Theme,
+  trail: Array<string> = [],
+  picked: Picked = MINT,
+): string {
   const raw = pick(value, theme);
   if (typeof raw !== "string") {
     throw new Error(`Cannot resolve token value: ${JSON.stringify(raw)}`);
@@ -134,11 +144,15 @@ export function resolve(value: unknown, theme: Theme, trail: Array<string> = [])
     if (trail.includes(ref)) {
       throw new Error(`Circular token reference: ${ref}`);
     }
+    const own = ref.startsWith("colors.") ? picked[ref.slice("colors.".length)] : undefined;
+    if (own !== undefined) {
+      return own;
+    }
     const target = semantic.has(ref) ? semantic.get(ref) : primitive.get(ref);
     if (target === undefined) {
       throw new Error(`Unresolved token reference: {${ref}}`);
     }
-    return resolve(target, theme, [...trail, ref]);
+    return resolve(target, theme, [...trail, ref], picked);
   });
 }
 
@@ -240,17 +254,17 @@ export function toNativeColour(value: string): string {
 /** Semantic colour paths, sorted: the `ColorKey` union. */
 export const colorKeys = sorted(flatten(semanticTokens.colors as Node)).map(([k]) => k);
 
-function themeColors(theme: Theme): Record<string, string> {
+function themeColors(theme: Theme, picked: Picked): Record<string, string> {
   return Object.fromEntries(
-    colorKeys.map((key) => [key, toNativeColour(resolve(semantic.get(`colors.${key}`), theme))]),
+    colorKeys.map((key) => [key, toNativeColour(resolve(`{colors.${key}}`, theme, [], picked))]),
   );
 }
 
-function themeShadows(theme: Theme): Record<string, string> {
+function themeShadows(theme: Theme, picked: Picked): Record<string, string> {
   return Object.fromEntries(
     sorted(flatten(semanticTokens.shadows as Node))
       .filter(([key]) => !LEGACY_SHADOWS.has(key))
-      .map(([key, value]) => [key, toNativeColour(resolve(value, theme))]),
+      .map(([key, value]) => [key, toNativeColour(resolve(value, theme, [], picked))]),
   );
 }
 
@@ -260,11 +274,11 @@ function themeShadows(theme: Theme): Record<string, string> {
  */
 const NATIVE_STAMP_SHADOWS = ["stamp", "stampSmall"] as const;
 
-function themeStampShadows(theme: Theme): Record<string, string> {
+function themeStampShadows(theme: Theme, picked: Picked): Record<string, string> {
   return Object.fromEntries(
     NATIVE_STAMP_SHADOWS.map((key) => [
       key,
-      toNativeColour(resolve(stampShadows[key].value, theme)),
+      toNativeColour(resolve(stampShadows[key].value, theme, [], picked)),
     ]),
   );
 }
@@ -383,11 +397,11 @@ export function toNativeGradient(value: string): NativeGradient {
   return { type: "radial", cx: round4(cx), cy: round4(cy), r: round4(r), stops: toStops(rest) };
 }
 
-function themeGradients(theme: Theme): Record<string, NativeGradient> {
+function themeGradients(theme: Theme, picked: Picked): Record<string, NativeGradient> {
   return Object.fromEntries(
     NATIVE_GRADIENTS.map((key) => [
       key,
-      toNativeGradient(toNativeColour(resolve(materialGradients[key].value, theme))),
+      toNativeGradient(toNativeColour(resolve(materialGradients[key].value, theme, [], picked))),
     ]),
   );
 }
@@ -415,22 +429,34 @@ function lengths(category: "spacing" | "radii" | "sizes"): Record<string, number
 const numbers = (tree: Node, convert: (v: string) => number): Record<string, number> =>
   Object.fromEntries(sorted(flatten(tree)).map(([k, v]) => [k, convert(String(v))]));
 
+const themeSet = (theme: Theme, picked: Picked = MINT) => ({
+  colors: themeColors(theme, picked),
+  shadows: Object.fromEntries(
+    sorted(Object.entries({ ...themeShadows(theme, picked), ...themeStampShadows(theme, picked) })),
+  ),
+  gradients: themeGradients(theme, picked),
+});
+
+/** What differs from `base`, so a colour's set holds only what it changes. */
+const changed = <T>(base: Record<string, T>, own: Record<string, T>): Record<string, T> =>
+  Object.fromEntries(
+    Object.entries(own).filter(([key, v]) => JSON.stringify(v) !== JSON.stringify(base[key])),
+  );
+
+function pickedSet(theme: Theme, picked: Picked) {
+  const base = themeSet(theme);
+  const own = themeSet(theme, picked);
+  return {
+    colors: changed(base.colors, own.colors),
+    shadows: changed(base.shadows, own.shadows),
+    gradients: changed(base.gradients, own.gradients),
+  };
+}
+
 function buildTheme() {
   return {
-    light: {
-      colors: themeColors("light"),
-      shadows: Object.fromEntries(
-        sorted(Object.entries({ ...themeShadows("light"), ...themeStampShadows("light") })),
-      ),
-      gradients: themeGradients("light"),
-    },
-    dark: {
-      colors: themeColors("dark"),
-      shadows: Object.fromEntries(
-        sorted(Object.entries({ ...themeShadows("dark"), ...themeStampShadows("dark") })),
-      ),
-      gradients: themeGradients("dark"),
-    },
+    light: themeSet("light"),
+    dark: themeSet("dark"),
     spacing: lengths("spacing"),
     radii: lengths("radii"),
     sizes: lengths("sizes"),
@@ -492,7 +518,11 @@ function literal(value: unknown, indent: string): string {
   if (Array.isArray(value)) {
     return `[${value.map((v) => literal(v, indent)).join(", ")}]`;
   }
-  const lines = Object.entries(value as Node).map(([k, v]) => {
+  const entries = Object.entries(value as Node);
+  if (entries.length === 0) {
+    return "{}";
+  }
+  const lines = entries.map(([k, v]) => {
     const key = IDENT.test(k) ? k : JSON.stringify(k);
     const line = `${inner}${key}: ${literal(v, inner)},`;
     // A string too long for one line moves under its key, as Oxfmt prints it (never for keys
@@ -541,4 +571,23 @@ export function renderNativeTokens(): string {
     ).map(([name, value]) => `export const ${name} = ${literal(value, "")} as const;`),
   ];
   return `${sections.join("\n\n")}\n`;
+}
+
+/** The colours people can pick, as what each one changes in `light` and `dark`. */
+export function renderNativeAppColours(): string {
+  const sets = Object.fromEntries(
+    appColourNames.map((name) => {
+      const tokens = appColourTokens(name);
+      return [
+        name,
+        { light: pickedSet("light", tokens.light), dark: pickedSet("dark", tokens.dark) },
+      ];
+    }),
+  );
+  return `${[
+    `/**\n * The app colours people can pick, for the phone: generated, do not edit.\n *\n * Source: packages/tokens/src/appColours.ts.\n * Regenerate: bun run --cwd packages/tokens generate:tokens\n */`,
+    `import type { AppColourName } from "./appColours.js";\nimport type { NativeTheme } from "./native.generated.js";`,
+    `/** What a colour changes in one theme; everything else stays as mint has it. */\nexport type NativeAppColour = {\n  readonly [Part in keyof NativeTheme]: Partial<NativeTheme[Part]>;\n};`,
+    `export const nativeAppColours: Readonly<\n  Record<AppColourName, { readonly light: NativeAppColour; readonly dark: NativeAppColour }>\n> = ${literal(sets, "")};`,
+  ].join("\n\n")}\n`;
 }

@@ -1,4 +1,5 @@
-import { NEWS_EMAIL_CONSENT } from "@flump/api-contract";
+import { NEWS_EMAIL_CONSENT, resolveAppColour } from "@flump/api-contract";
+import { APP_COLOUR } from "@flump/copy/appColours";
 import { VIEW_CHOICE } from "@flump/copy/clearView";
 import { DATE_REMINDERS } from "@flump/copy/dateReminders";
 import {
@@ -24,6 +25,7 @@ import type { ReactNode } from "react";
 import { Linking } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 import { useCheckInReminder, useDateReminders } from "../../auth/SessionProvider";
+import { AppColourSetting } from "../../components/AppColourSetting/AppColourSetting";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { CheckInEmailReminder } from "../../components/CheckInEmailReminder/CheckInEmailReminder";
@@ -78,6 +80,8 @@ export interface SettingsPreferencesProps {
    * actions picker (the plus menu's "Choose quick actions").
    */
   focus?: PreferencesFocus;
+  /** Opens "Your plan", for somebody without Flump Plus. */
+  onOpenPlus: () => void;
   /** Device check-in reminder controller; defaults to the session's reminder. */
   reminder?: CheckInReminder;
   /** Date reminders controller; defaults to the session's. */
@@ -111,6 +115,7 @@ export function SettingsPreferences({
   onSignOut,
   marketingOrigin,
   focus,
+  onOpenPlus,
   reminder,
   dateReminders,
   now = systemNow,
@@ -132,6 +137,7 @@ export function SettingsPreferences({
           choices={choices}
           accounts={accounts.data}
           focus={focus}
+          onOpenPlus={onOpenPlus}
           offline={offline}
           reminder={reminder}
           dateReminders={dateReminders}
@@ -147,6 +153,7 @@ function PreferencesForm({
   choices,
   accounts,
   focus,
+  onOpenPlus,
   offline,
   reminder,
   dateReminders,
@@ -156,6 +163,7 @@ function PreferencesForm({
   choices: NetWorthChoicesAvailable | null;
   accounts: ReadonlyArray<ReminderAccount> | undefined;
   focus?: PreferencesFocus;
+  onOpenPlus: () => void;
   offline: boolean;
   reminder?: CheckInReminder;
   dateReminders?: DateReminders;
@@ -202,6 +210,9 @@ function PreferencesForm({
         />
       ) : null}
       {features?.includes("clearView") ? <ViewChoice profile={profile} saves={saves} /> : null}
+      {features?.includes("appColours") && features.includes("plus") ? (
+        <Colour profile={profile} saves={saves} onOpenPlus={onOpenPlus} />
+      ) : null}
       <PhoneTabs profile={profile} saves={saves} features={features} />
       <QuickActions
         profile={profile}
@@ -288,6 +299,36 @@ function ViewChoice({ profile, saves }: { profile: AppProfile; saves: ProfileSav
         disabled={saves.offline}
         testID="settings-view-choice"
         onChange={(next) => void saves.save("view", { clearView: next === "clear" })}
+      />
+    </Group>
+  );
+}
+
+/** Web's "Colour": shown only while it and Plus are known to be open. Never saved offline. */
+function Colour({
+  profile,
+  saves,
+  onOpenPlus,
+}: {
+  profile: AppProfile;
+  saves: ProfileSaves;
+  onOpenPlus: () => void;
+}) {
+  const hasPlus = profile.plusLook === true;
+  const saved = hasPlus ? profile.appColour : null;
+  const shown = saves.pending.appColour === undefined ? saved : saves.pending.appColour;
+  return (
+    <Group title={APP_COLOUR.title} error={saves.errors.colour} testID="settings-colour">
+      <AppColourSetting
+        colour={resolveAppColour(shown)}
+        hasPlus={hasPlus}
+        busy={saves.busy.has("colour")}
+        disabled={saves.offline}
+        // The server checks Plus as it saves, so it never waits on the phone to be sent later.
+        onChange={(next) =>
+          void saves.save("colour", { appColour: next }, undefined, { online: true })
+        }
+        onOpenPlus={onOpenPlus}
       />
     </Group>
   );

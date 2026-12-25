@@ -37,6 +37,8 @@ import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { usePageLayout } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { ColourWheel } from "../ColourWheel/ColourWheel";
+import { colourWheelStates } from "../ColourWheel/ColourWheel.states";
 import { FormField } from "../FormField/FormField";
 import type { OrbArea } from "../OrbGroup/OrbGroup.styles";
 import { sheetUp } from "../SheetModal/openSheets";
@@ -2502,5 +2504,22 @@ describe("a line that answers a press", () => {
     );
     expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ y: 372 }));
     jest.restoreAllMocks();
+  });
+
+  it("stops scrolling while a finger is on the colour wheel, and starts again", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <Screen>
+          <ColourWheel {...colourWheelStates.orchid} />
+        </Screen>
+      </ThemeProvider>,
+    );
+    const wheel = screen.getByTestId("colour-wheel", { includeHiddenElements: true });
+    const touch = { nativeEvent: { locationX: 9, locationY: 9, pageX: 9, pageY: 9 } };
+    expect(scrollViews()[0]).toHaveProp("scrollEnabled", true);
+    await fireEvent(wheel, "responderGrant", touch);
+    expect(scrollViews()[0]).toHaveProp("scrollEnabled", false);
+    await fireEvent(wheel, "responderRelease", touch);
+    expect(scrollViews()[0]).toHaveProp("scrollEnabled", true);
   });
 });

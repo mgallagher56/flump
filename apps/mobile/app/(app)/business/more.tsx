@@ -31,6 +31,7 @@ export default function BusinessMoreRoute() {
       onSignOut={shell.signOut}
       onSendFeedback={() => router.push("/feedback?from=more")}
       profileName={profileFullName(profile.data)}
+      hasPlusLook={profile.data?.plusLook}
       profilePicture={parseProfileSummary(profile.data)?.avatarUrl}
     />
   );

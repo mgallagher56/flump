@@ -453,6 +453,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onRetry={noop}
         onSignOut={noop}
         marketingOrigin={ORIGIN}
+        onOpenPlus={noop}
       />
     ),
   },

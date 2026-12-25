@@ -2,10 +2,12 @@ import type { FeatureKey } from "@flump/api-contract";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { EXAMPLE_LEAVE } from "@flump/copy/menuWords";
 import { PLAN } from "@flump/copy/plan";
+import { PLUS_TAG } from "@flump/copy/plusTag";
 import { useMemo } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { IconTile } from "../../components/IconTile/IconTile";
 import { ListRow } from "../../components/ListRow/ListRow";
+import { PlusTag } from "../../components/PlusTag/PlusTag";
 import { Pressable } from "../../components/Pressable/Pressable";
 import { isShownPicture, ProfilePicture } from "../../components/ProfilePicture/ProfilePicture";
 import { Screen } from "../../components/Screen/Screen";
@@ -35,6 +37,8 @@ export interface MoreProps {
   profilePicture?: string | null;
   /** The person's full name, for the initials shown when their picture cannot be drawn. */
   profileName?: string | null;
+  /** Whether the person has Flump Plus: the tag under Profile. */
+  hasPlusLook?: boolean;
   /**
    * The pages the person has switched on (the profile's `enabledPages`). Missing until the profile
    * has been read, or when it cannot be: the default set, Self Assessment off.
@@ -70,6 +74,7 @@ export function More({
   onSendFeedback,
   profilePicture,
   profileName,
+  hasPlusLook = false,
   enabledPages,
   features = null,
   country,
@@ -105,7 +110,11 @@ export function More({
                   key={page.key}
                   accessibilityRole="link"
                   // Named here, or the picture's own name would be read out as part of it.
-                  accessibilityLabel={page.key === "profile" ? page.label : undefined}
+                  accessibilityLabel={
+                    page.key === "profile"
+                      ? [page.label, ...(hasPlusLook ? [PLUS_TAG] : [])].join(", ")
+                      : undefined
+                  }
                   testID={`more-row-${page.key}`}
                   style={({ pressed }) => [
                     styles.tile,
@@ -146,6 +155,9 @@ export function More({
                         testID={`more-row-${page.key}-plus`}
                       />
                     </View>
+                  ) : null}
+                  {page.key === "profile" && hasPlusLook ? (
+                    <PlusTag testID="more-plus-tag" />
                   ) : null}
                   {page.key === "imports" && waitingImports > 0 ? (
                     <View style={styles.tileBadge}>

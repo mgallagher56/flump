@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import type { Ref } from "react";
+import type { ReactElement, Ref } from "react";
 import { Platform, View } from "react-native";
 import { tabPosition } from "../../copy/navigation";
 import { selectionHaptic } from "../../device/haptics";
@@ -24,6 +24,10 @@ interface Option<T extends string> {
   readonly description?: string;
   /** The answer's stamp (`stamps`), decorative. */
   readonly tile?: Readonly<Pick<IconTileProps, "name" | "tone">>;
+  /** The colour it stands for (`list`), or a drawing of several, after the radio mark, decorative. */
+  readonly swatch?: string | ReactElement;
+  /** This one cannot be chosen, whatever the others can. */
+  readonly disabled?: boolean;
 }
 
 export interface OptionListProps<T extends string> {
@@ -144,6 +148,7 @@ export function OptionList<T extends string>({
       >
         {options.map((option, index) => {
           const chosen = option.value === value;
+          const off = disabled || option.disabled === true;
           return (
             <Pressable
               key={option.value}
@@ -154,7 +159,7 @@ export function OptionList<T extends string>({
               accessibilityHint={tabPosition(index + 1, options.length)}
               accessibilityState={{ checked: chosen }}
               busy={busy}
-              disabled={disabled}
+              disabled={off}
               onLayout={
                 chosen && onChosenLayout
                   ? (event) => {
@@ -185,7 +190,7 @@ export function OptionList<T extends string>({
               onPress={() => {
                 if (chosen) {
                   onKeep?.();
-                } else if (!disabled) {
+                } else if (!off) {
                   markEdited();
                   selectionHaptic();
                   onChange(option.value);
@@ -214,6 +219,20 @@ export function OptionList<T extends string>({
                   ) : null}
                 </View>
               )}
+              {variant === "list" && option.swatch ? (
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  testID={`option-swatch-${option.value}`}
+                  // Inline: the colour comes with the option.
+                  style={[
+                    styles.swatch,
+                    typeof option.swatch === "string" ? { backgroundColor: option.swatch } : null,
+                  ]}
+                >
+                  {typeof option.swatch === "string" ? null : option.swatch}
+                </View>
+              ) : null}
               <Text
                 textStyle={stamps ? "label.md" : undefined}
                 wholeWords={stamps}
@@ -226,7 +245,7 @@ export function OptionList<T extends string>({
                   }[variant],
                   variant === "pills" && chosen ? styles.pillLabelChosen : null,
                 ]}
-                color={disabled || (segmented && !chosen) ? "muted" : "primary"}
+                color={off || (segmented && !chosen) ? "muted" : "primary"}
               >
                 {option.shortLabel ?? option.label}
               </Text>

@@ -1,3 +1,4 @@
+import { appColours } from "@flump/tokens/app-colours";
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { selectionAsync } from "expo-haptics";
@@ -63,6 +64,23 @@ describe("OptionList", () => {
     await user.press(screen.getByRole("radio", { name: "System" }));
     expect(onChange.mock.calls).toEqual([["dark"]]);
     expect(selectionAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a colour beside its name, and one option can be off by itself", async () => {
+    const onChange = jest.fn();
+    await render(
+      <ThemeProvider scheme="light">
+        <OptionList {...optionListStates.colours} onChange={onChange} />
+      </ThemeProvider>,
+    );
+    expect(styleOf("option-swatch-sky")).toMatchObject({
+      backgroundColor: appColours.sky.swatch[1],
+    });
+    expect(screen.getByRole("radio", { name: "Mint" }).props.accessibilityState).not.toMatchObject({
+      disabled: true,
+    });
+    await userEvent.setup().press(screen.getByRole("radio", { name: "Sky" }));
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("disabled, every option ignores presses, says it is disabled, and the choice is unchanged", async () => {

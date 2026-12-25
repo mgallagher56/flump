@@ -4,6 +4,7 @@ import {
   colorKeys,
   compareKeys,
   flatten,
+  renderNativeAppColours,
   renderNativeTokens,
   resolve,
   toBezier,
@@ -12,10 +13,14 @@ import {
   toNumber,
   toSize,
 } from "../scripts/native-theme.js";
+import { appColourNames, appColours, appColourTokens } from "./appColours.js";
 import { BOTH, KNOWN_FAILURES, PASSING_PAIRS, pairContrast, pairLabel } from "./contrast.js";
 import type { Theme } from "./contrast.js";
 import { colors, semanticTokens, textStyles } from "./index.js";
+import { nativeAppColours } from "./native-app-colours.generated.js";
 import * as native from "./native.generated.js";
+import { nativeColour, nativeOwnColour } from "./nativeOwnColour.js";
+import { ownColourValues } from "./ownColour.js";
 
 const committed = readFileSync(new URL("./native.generated.ts", import.meta.url), "utf8");
 const themes = { light: native.light, dark: native.dark };
@@ -276,6 +281,43 @@ const nativeColor = (path: string, theme: Theme): string => {
   }
   return value;
 };
+
+describe("the app colours on the phone", () => {
+  const file = new URL("./native-app-colours.generated.ts", import.meta.url);
+
+  it("are the committed file", () => {
+    expect(readFileSync(file, "utf8")).toBe(renderNativeAppColours());
+  });
+
+  it.each(appColourNames)("%s changes the colours the website changes, and no others", (name) => {
+    for (const theme of ["light", "dark"] as const) {
+      const mint: Readonly<Record<string, string>> = native[theme].colors;
+      expect(nativeAppColours[name][theme].colors).toEqual(
+        Object.fromEntries(
+          Object.entries(appColourTokens(name)[theme]).filter(
+            ([path, value]) => mint[path] !== value,
+          ),
+        ),
+      );
+    }
+  });
+
+  it.each(appColourNames)("%s comes out the same worked out on the phone", (name) => {
+    expect(nativeColour(appColours[name])).toEqual(nativeAppColours[name]);
+  });
+
+  it("include a person's own colour, in its shadows and gradients too", () => {
+    const { light, dark } = nativeOwnColour("#d5a0d8");
+    const own = ownColourValues("#d5a0d8");
+    expect(light.colors["surface.hero"]).toBe(own.light.hero);
+    expect(light.shadows.focus).toBe(`0 0 0 2px ${own.light.card}, 0 0 0 4px ${own.light.primary}`);
+    expect(dark.colors["primary.solid"]).toBe(own.dark.primary);
+  });
+
+  it("carry a colour into the shadows drawn with it", () => {
+    expect(nativeAppColours.sky.light.shadows.focus).toContain(appColours.sky.light.primary);
+  });
+});
 
 describe("contrast matrix on the generated native theme", () => {
   it.each(PASSING_PAIRS)("$fg on $bg >= $min ($role, $themes)", (pair) => {

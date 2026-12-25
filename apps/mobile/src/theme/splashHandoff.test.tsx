@@ -1,9 +1,10 @@
+import { appColours } from "@flump/tokens/app-colours";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
 import { View } from "react-native";
-import { holdSplashScreen, useSplashHandoff } from "./splashHandoff";
-import { ThemeProvider } from "./ThemeProvider/ThemeProvider";
+import { holdSplashScreen, useRootCanvas, useSplashHandoff } from "./splashHandoff";
+import { ColouredTheme, ThemeProvider } from "./ThemeProvider/ThemeProvider";
 
 jest.mock("expo-splash-screen", () => ({
   preventAutoHideAsync: jest.fn(() => Promise.resolve(true)),
@@ -13,6 +14,7 @@ jest.mock("expo-system-ui", () => ({ setBackgroundColorAsync: jest.fn(() => Prom
 
 function Probe() {
   const onLayout = useSplashHandoff();
+  useRootCanvas();
   return <View testID="root" onLayout={onLayout} />;
 }
 
@@ -48,5 +50,16 @@ describe("splash hand-off", () => {
       </ThemeProvider>,
     );
     expect(SystemUI.setBackgroundColorAsync).toHaveBeenCalledWith(canvas);
+  });
+
+  it("paints it in the colour the person picked", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <ColouredTheme colour="sky">
+          <Probe />
+        </ColouredTheme>
+      </ThemeProvider>,
+    );
+    expect(SystemUI.setBackgroundColorAsync).toHaveBeenLastCalledWith(appColours.sky.light.canvas);
   });
 });

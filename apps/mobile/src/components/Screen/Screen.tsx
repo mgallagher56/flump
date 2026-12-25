@@ -59,6 +59,7 @@ import {
 } from "../../navigation/scrollingTitle";
 import type { ScrollingTitle } from "../../navigation/scrollingTitle";
 import { ShowInPage } from "../../navigation/showInPage";
+import { HoldScrollContext } from "../../theme/holdScroll";
 import {
   PageAreaWidthContext,
   PAGE_COLUMN_MAX,
@@ -938,6 +939,7 @@ export function Screen({
     showLine(held.line);
     return true;
   };
+  const [scrollHeld, setScrollHeld] = useState(false);
   const refresh = useCallback(async () => {
     if (!onRefresh) {
       return;
@@ -997,51 +999,54 @@ export function Screen({
     },
   };
   const page = scrolls ? (
-    <StickyPinnedContext.Provider value={sticky}>
-      <ScrollView
-        ref={setScroller}
-        // Persist taps on every Screen so buttons on non-form screens and inside nested modal sheets
-        // act on the first tap while a keyboard is open.
-        keyboardShouldPersistTaps="handled"
-        // Dragging the page puts the keyboard away, as people expect on both platforms. iOS's
-        // number pads also get a Done button above them (`numericKeyboardProps`); the e2e flows tap that,
-        // not a drag (subflows/hide-keyboard.yaml).
-        keyboardDismissMode="on-drag"
-        stickyHeaderIndices={stickyHeader ? [scrollingTitle ? 1 : 0] : undefined}
-        StickyHeaderComponent={stickyHeader ? StickyHeaderSlot : undefined}
-        contentContainerStyle={[
-          content,
-          // Below the content: the page's own space, plus keyboard height, any bottom overlay height
-          // and the quick actions plus.
-          keyboardAware || room > 0 || overlayRoom > 0 || quickActionsRoom > 0
-            ? {
-                paddingBottom:
-                  (footer ? 0 : theme.spacing["page.top.sm"]) +
-                  room +
-                  overlayRoom +
-                  quickActionsRoom,
-              }
-            : null,
-        ]}
-        {...keyboardProps}
-        refreshControl={
-          onRefresh ? (
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={refresh}
-              tintColor={theme.colors["text.secondary"]}
-              colors={[theme.colors.primary]}
-              progressBackgroundColor={theme.colors["surface.card"]}
-            />
-          ) : undefined
-        }
-      >
-        {titleNode}
-        {stickyNode}
-        {body}
-        {footNode}
-      </ScrollView>
-    </StickyPinnedContext.Provider>
+    <HoldScrollContext.Provider value={setScrollHeld}>
+      <StickyPinnedContext.Provider value={sticky}>
+        <ScrollView
+          ref={setScroller}
+          scrollEnabled={!scrollHeld}
+          // Persist taps on every Screen so buttons on non-form screens and inside nested modal sheets
+          // act on the first tap while a keyboard is open.
+          keyboardShouldPersistTaps="handled"
+          // Dragging the page puts the keyboard away, as people expect on both platforms. iOS's
+          // number pads also get a Done button above them (`numericKeyboardProps`); the e2e flows tap that,
+          // not a drag (subflows/hide-keyboard.yaml).
+          keyboardDismissMode="on-drag"
+          stickyHeaderIndices={stickyHeader ? [scrollingTitle ? 1 : 0] : undefined}
+          StickyHeaderComponent={stickyHeader ? StickyHeaderSlot : undefined}
+          contentContainerStyle={[
+            content,
+            // Below the content: the page's own space, plus keyboard height, any bottom overlay height
+            // and the quick actions plus.
+            keyboardAware || room > 0 || overlayRoom > 0 || quickActionsRoom > 0
+              ? {
+                  paddingBottom:
+                    (footer ? 0 : theme.spacing["page.top.sm"]) +
+                    room +
+                    overlayRoom +
+                    quickActionsRoom,
+                }
+              : null,
+          ]}
+          {...keyboardProps}
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={refresh}
+                tintColor={theme.colors["text.secondary"]}
+                colors={[theme.colors.primary]}
+                progressBackgroundColor={theme.colors["surface.card"]}
+              />
+            ) : undefined
+          }
+        >
+          {titleNode}
+          {stickyNode}
+          {body}
+          {footNode}
+        </ScrollView>
+      </StickyPinnedContext.Provider>
+    </HoldScrollContext.Provider>
   ) : (
     <View style={content}>
       {titleNode}
