@@ -279,6 +279,7 @@ describe("businessYear", () => {
       // From an earlier year: paid back on the first day, and still owed.
       ownerPayment(2, "2025-02-01", "2026-01-01"),
       ownerPayment(4, "2025-02-02", null),
+      // Paid back on the last day, and the day after it.
       ownerPayment(8, "2026-05-01", "2026-12-31"),
       ownerPayment(16, "2026-05-02", "2027-01-01"),
       // Paid after the year.

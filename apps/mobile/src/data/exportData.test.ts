@@ -1,4 +1,10 @@
-import { createExportData, EXPORT_FOLDER, PRINT_FOLDER, sweepExports } from "./exportData";
+import {
+  createExportData,
+  createYearPack,
+  EXPORT_FOLDER,
+  PRINT_FOLDER,
+  sweepExports,
+} from "./exportData";
 import type { ExportFiles, ShareSheet } from "./exportData";
 
 const CACHE = "file:///data/app/cache/";
@@ -99,17 +105,27 @@ function setUp(
       return (over.refresh ?? "refreshed") as "refreshed" | "ended" | "retryable";
     }),
   };
-  const run = createExportData({
+  const deps = {
     apiBaseUrl: API,
     session,
     files: fs,
     share: share.sheet,
     clientHeader: "mobile/1.0.0 (ios)",
-  });
-  return { fs, share, session, run, setToken };
+  };
+  return {
+    fs,
+    share,
+    session,
+    run: createExportData(deps),
+    yearPack: createYearPack(deps),
+    setToken,
+  };
 }
 
 const GONE = JSON.stringify({ code: "account_deleted", message: "This account was deleted." });
+
+const tokenOf = (sid: string, n: number) =>
+  `h.${Buffer.from(JSON.stringify({ sid, n })).toString("base64url")}.s`;
 
 describe("exportData", () => {
   it("downloads with the bearer token into the cache folder, shares the server's file name, then deletes it", async () => {
@@ -152,6 +168,33 @@ describe("exportData", () => {
     // With no name from the server, the plain one is still a CSV.
     expect(await run("csv")).toBe("shared");
     expect(share.sheet.share).toHaveBeenLastCalledWith(`${FOLDER}flump-export.csv`, type);
+    expect([...fs.files]).toEqual([]);
+  });
+
+  it("downloads and shares a business's year pack as a ZIP, then deletes it", async () => {
+    const { fs, share, yearPack } = setUp([
+      { status: 401 },
+      {
+        status: 200,
+        headers: {
+          "Content-Disposition": 'attachment; filename="business-year-pack-2026-11-30.zip"',
+        },
+      },
+      { status: 200, headers: ATTACHMENT },
+      { status: 429 },
+    ]);
+    const type = { mimeType: "application/zip", UTI: "public.zip-archive" };
+    const period = { from: "2025-12-01", to: "2026-11-30" };
+    const url = `${API}/v1/business/year-pack?from=2025-12-01&to=2026-11-30`;
+    expect(await yearPack(period)).toBe("shared");
+    expect(fs.downloads.map((d) => d.url)).toEqual([url, url]);
+    expect(share.sheet.share).toHaveBeenCalledWith(
+      `${FOLDER}business-year-pack-2026-11-30.zip`,
+      type,
+    );
+    expect(await yearPack(period)).toBe("shared");
+    expect(share.sheet.share).toHaveBeenLastCalledWith(`${FOLDER}business-year-pack.zip`, type);
+    expect(await yearPack(period)).toBe("rateLimited");
     expect([...fs.files]).toEqual([]);
   });
 
@@ -295,6 +338,19 @@ describe("exportData", () => {
   it("a download that throws (no network, a full disk) is failed", async () => {
     const { fs, run } = setUp([new Error("offline")]);
     expect(await run()).toBe("failed");
+    expect([...fs.files]).toEqual([]);
+  });
+
+  it.each([
+    ["another request refreshed the token", "s1", "shared"],
+    ["somebody signed in again", "s2", "failed"],
+  ])("when %s while the file came in", async (_name, sid, outcome) => {
+    const during = jest.fn();
+    const { run, setToken, fs } = setUp([{ status: 200, headers: ATTACHMENT, during }], {
+      token: tokenOf("s1", 1),
+    });
+    during.mockImplementation(() => setToken(tokenOf(sid, 2)));
+    expect(await run()).toBe(outcome);
     expect([...fs.files]).toEqual([]);
   });
 

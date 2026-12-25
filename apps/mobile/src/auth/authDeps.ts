@@ -22,7 +22,7 @@ import { createDeleteAccount, DELETE_TIMEOUT_MS } from "../data/deleteAccount";
 import { createDeviceCacheStore, createDeviceOutboxStore } from "../data/deviceCache";
 import { createDeviceFiles, createShareSheet, createSweepFiles } from "../data/deviceFiles";
 import { createConfirmEmailChange, createStartEmailChange } from "../data/emailChange";
-import { createExportData, sweepExports } from "../data/exportData";
+import { createExportData, createYearPack, sweepExports } from "../data/exportData";
 import { sweepHttpCache } from "../data/httpCacheSweep";
 import { IMPORT_WRITE_TIMEOUT_MS } from "../data/imports";
 import { createOfflineCache } from "../data/offlineCache";
@@ -396,14 +396,16 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     },
   });
   late.session = session;
+  const downloads = {
+    apiBaseUrl: config.api.apiBaseUrl,
+    session,
+    files,
+    share: createShareSheet(),
+    clientHeader: `mobile/${version} (${platform})`,
+  };
   const accountData: AccountDataActions = {
-    exportData: createExportData({
-      apiBaseUrl: config.api.apiBaseUrl,
-      session,
-      files,
-      share: createShareSheet(),
-      clientHeader: `mobile/${version} (${platform})`,
-    }),
+    exportData: createExportData(downloads),
+    yearPack: createYearPack(downloads),
     deleteAccount: createDeleteAccount(deletionApi),
     startEmailChange: createStartEmailChange(deletionApi),
     confirmEmailChange: createConfirmEmailChange(deletionApi),

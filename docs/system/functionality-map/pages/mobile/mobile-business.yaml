@@ -5,6 +5,7 @@ title: Business
 auth: required
 purpose: |-
   The business's Home: name your company, and see what its regular costs come to in a year and a month, what it owes you, which costs and dates are next, what is in its bank today and how many months of regular costs that covers.
+  Share a year of payments, money in and receipts as one file for your accountant.
   Until the company has a name this is one of the Income pages in More, with Back, and offers to name it.
   After that a switch at the start of the header of each tab, and of the tablet's side menu, goes between Personal and the company, which has its own bar of Home, Costs, Payments and More. Its add button adds a cost, a payment, money in or a date.
   None of it counts in your budget, net worth or Self Assessment, and it says nothing about what can be claimed.
@@ -33,6 +34,12 @@ sections:
     component: apps/mobile/src/components/BusinessBalanceForm/BusinessBalanceForm.tsx
     facts_read:
       - business
+
+  - id: year-form
+    component: apps/mobile/src/components/BusinessYearForm/BusinessYearForm.tsx
+    facts_read:
+      - business-money-in
+      - business-payments
 
   - id: name
     component: apps/mobile/src/components/BusinessNameForm/BusinessNameForm.tsx

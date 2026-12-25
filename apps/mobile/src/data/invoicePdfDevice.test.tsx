@@ -19,7 +19,7 @@ jest.mock("expo", () => ({ requireOptionalNativeModule: jest.fn(() => ({})) }));
 jest.mock("expo-file-system/legacy", () => ({
   cacheDirectory: "file:///var/mobile/Containers/Data/Application/A1/Library/Caches/",
   deleteAsync: jest.fn(async () => {}),
-  downloadAsync: jest.fn(),
+  createDownloadResumable: jest.fn(),
   FileSystemSessionType: { FOREGROUND: 1 },
   makeDirectoryAsync: jest.fn(async () => {}),
   moveAsync: jest.fn(async () => {}),

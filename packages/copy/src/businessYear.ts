@@ -16,7 +16,7 @@ export const BUSINESS_YEAR = {
   holds: "What it will have in it",
   payments: "Payments",
   noReceipt: "Payments with no receipt",
-  paid: "Paid by you or the business",
+  paid: "The business's part of what was paid",
   sales: "Sales",
   owed: "Owed to you on the last day",
   record:
@@ -25,6 +25,10 @@ export const BUSINESS_YEAR = {
   pending: "Preparing your file",
   done: "Your download has started.",
   close: "Close",
+  /** Phone. Said before the file is shared, as for the data export. */
+  sharing: "Once you share the file, Flump can no longer protect it.",
+  /** Phone. On the form when the connection drops. */
+  offline: "Making the file needs a connection. Try again once you reconnect.",
 } as const;
 
 export interface BusinessPeriodProblems {
