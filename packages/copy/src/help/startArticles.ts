@@ -6,7 +6,7 @@ export const START_ARTICLES = [
     topic: "start",
     title: "Set up Flump",
     answer:
-      "Set-up asks about your pay, your month and your balances. Skip anything you do not have to hand, and add it later.",
+      "Set-up asks about your pay, your housing costs, and your savings and debts. Start with your pay and add the rest later if you like.",
     words:
       "getting started begin new sign up register first time join onboarding wizard start again",
     phone: {

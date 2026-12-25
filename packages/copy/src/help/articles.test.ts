@@ -61,6 +61,11 @@ describe("help articles", () => {
 
 const ids = (open: ReadonlyArray<HelpArticle>) => open.map((article) => article.id);
 
+const deletingQuestions = (isOpen: boolean) =>
+  openHelpArticles(() => isOpen)
+    .find((article) => article.id === "delete-your-account")
+    ?.questions?.map((one) => one.question);
+
 describe("openHelpArticles", () => {
   it("leaves out the articles of an area that is off", () => {
     const open = ids(openHelpArticles((feature) => feature !== "selfAssessment"));
@@ -72,6 +77,11 @@ describe("openHelpArticles", () => {
     const open = ids(openHelpArticles(() => false));
     expect(open).toContain("delete-your-account");
     expect(open).not.toContain("add-a-bill");
+  });
+
+  it("leaves out a question about something that is off", () => {
+    expect(deletingQuestions(false)).not.toContain("Does this cancel Flump Plus?");
+    expect(deletingQuestions(true)).toContain("Does this cancel Flump Plus?");
   });
 });
 

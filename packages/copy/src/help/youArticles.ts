@@ -135,6 +135,7 @@ export const YOU_ARTICLES = [
     },
     questions: [
       {
+        feature: "plus",
         question: "Does this cancel Flump Plus?",
         answer:
           "If you bought Flump Plus in the App Store or Google Play, cancel it there too. Deleting your account does not cancel it.",

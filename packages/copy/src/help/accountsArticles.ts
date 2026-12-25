@@ -6,7 +6,7 @@ export const ACCOUNTS_ARTICLES = [
     topic: "accounts",
     title: "Add an account",
     answer:
-      "Add your bank accounts, savings, pensions, property and debts on the Accounts page. Each one counts towards your net worth.",
+      "Add your bank accounts, savings, pensions, property and debts on the Accounts page. Pensions count towards your net worth once you turn them on in Settings.",
     words: "new bank create isa credit card loan mortgage house car asset balance link connect",
     phone: {
       open: { label: "Open Accounts", path: "/accounts" },

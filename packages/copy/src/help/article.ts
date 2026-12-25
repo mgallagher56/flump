@@ -29,6 +29,13 @@ export interface HelpWay {
   readonly steps: ReadonlyArray<string>;
 }
 
+export interface HelpQuestion {
+  readonly question: string;
+  readonly answer: string;
+  /** The rollout switch of what it is about. The question is hidden until that is on. */
+  readonly feature?: FeatureKey;
+}
+
 export interface HelpArticle {
   /** The address on the site, which never changes once it is published. */
   readonly id: string;
@@ -40,7 +47,7 @@ export interface HelpArticle {
   readonly words: string;
   readonly phone?: HelpWay;
   readonly web?: HelpWay;
-  readonly questions?: ReadonlyArray<{ readonly question: string; readonly answer: string }>;
+  readonly questions?: ReadonlyArray<HelpQuestion>;
   readonly related: ReadonlyArray<string>;
   /** The parts of the features map this explains, as `app/page.section`. */
   readonly parts: ReadonlyArray<string>;
