@@ -1,3 +1,5 @@
+import { isProductionLike } from "../auth/mcp-access";
+
 export const DEV_CORS_ORIGINS: ReadonlyArray<string> = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
@@ -27,7 +29,7 @@ function assertHttpOrigin(value: string): void {
 }
 
 /**
- * Resolve the CORS allow-list. In production a missing list allows no cross-origin
+ * Resolve the CORS allow-list. In production or on Railway a missing list allows no cross-origin
  * origins (logged loudly, never a boot failure) and has no localhost fallback; elsewhere the dev defaults apply when unset.
  */
 export function resolveCorsOrigins(env: Record<string, string | undefined>): Array<string> {
@@ -37,7 +39,7 @@ export function resolveCorsOrigins(env: Record<string, string | undefined>): Arr
     .filter((o) => o.length > 0);
 
   if (origins.length === 0) {
-    if (env.NODE_ENV === "production") {
+    if (isProductionLike(env)) {
       // oxlint-disable-next-line eslint/no-console -- boot-time warning before the Nest logger exists; the spec spies on console.error.
       console.error(
         "CORS_ALLOWED_ORIGINS is not set in production: NO cross-origin browser requests will be allowed. Set it to a comma-separated list of exact origins.",

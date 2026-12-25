@@ -13,7 +13,9 @@ import type { BaseRoute } from "@flump/api-contract";
 import type { INestApplication } from "@nestjs/common";
 import { json, raw, Router } from "express";
 import helmet from "helmet";
+import { isProductionLike } from "../auth/mcp-access";
 import { resolveCorsOrigins } from "./cors.config";
+import type { BackendEnv } from "./env.schema";
 import { v1AliasMiddleware } from "./v1-alias.middleware";
 
 export const DEFAULT_JSON_LIMIT = "1mb";
@@ -66,7 +68,21 @@ export function resolveTrustProxyHops(env: Record<string, string | undefined>): 
   if (explicit !== undefined) {
     return explicit;
   }
-  return env.RAILWAY_ENVIRONMENT || env.NODE_ENV === "production" ? 1 : undefined;
+  return isProductionLike(env) ? 1 : undefined;
+}
+
+export function securityEnv(
+  env: Pick<
+    BackendEnv,
+    "NODE_ENV" | "RAILWAY_ENVIRONMENT" | "CORS_ALLOWED_ORIGINS" | "TRUST_PROXY_HOPS"
+  >,
+): Record<string, string | undefined> {
+  return {
+    NODE_ENV: env.NODE_ENV,
+    RAILWAY_ENVIRONMENT: env.RAILWAY_ENVIRONMENT,
+    CORS_ALLOWED_ORIGINS: env.CORS_ALLOWED_ORIGINS,
+    TRUST_PROXY_HOPS: env.TRUST_PROXY_HOPS?.toString(),
+  };
 }
 
 /** What the contract's receipt routes take: any receipt, or a photo only. */

@@ -18,6 +18,16 @@ describe("resolveCorsOrigins", () => {
     err.mockRestore();
   });
 
+  it("has no localhost fallback on Railway, whatever NODE_ENV says", () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(resolveCorsOrigins({ RAILWAY_ENVIRONMENT: "staging" })).toEqual([]);
+    expect(resolveCorsOrigins({ NODE_ENV: "development", RAILWAY_ENVIRONMENT: "staging" })).toEqual(
+      [],
+    );
+    expect(String(err.mock.calls[0]?.[0])).toContain("CORS_ALLOWED_ORIGINS");
+    err.mockRestore();
+  });
+
   it("still rejects malformed entries in production", () => {
     expect(() =>
       resolveCorsOrigins({ NODE_ENV: "production", CORS_ALLOWED_ORIGINS: "not-an-origin" }),
