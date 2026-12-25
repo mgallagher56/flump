@@ -61,7 +61,10 @@ describe("SharedGroup", () => {
   beforeEach(() => {
     alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
   });
-  afterEach(() => alert.mockRestore());
+  afterEach(() => {
+    jest.useRealTimers();
+    alert.mockRestore();
+  });
 
   it("signed out, shows the group and offers an account, sending the secret only in the body", async () => {
     const reader = guest();
@@ -87,13 +90,13 @@ describe("SharedGroup", () => {
   });
 
   it("promises the least when it cannot tell what is open", async () => {
+    jest.useFakeTimers();
     let up = false;
     const { queryClient } = await show(guest(), {
       "GET /features/public": () => (up ? { features: ["splitCosts"] } : fail("server", 503)),
     });
-    // The read is tried twice more first.
-    const other = { name: "What else Flump does" };
-    expect(await screen.findByRole("header", other, { timeout: 4500 })).toBeOnTheScreen();
+    await act(async () => jest.advanceTimersByTimeAsync(10_000));
+    expect(screen.getByRole("header", { name: "What else Flump does" })).toBeOnTheScreen();
     expect(screen.queryByText("Start a group of your own")).toBeNull();
     // Never kept as the answer: reading the page again asks again.
     up = true;

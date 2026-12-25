@@ -50,6 +50,8 @@ describe("emptyPlanDraft", () => {
           "ukRules",
           "mine",
           "second",
+          "rates",
+          "firstMonths",
         ].includes(key) &&
         value !== null &&
         value !== "" &&

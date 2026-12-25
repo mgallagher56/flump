@@ -4,7 +4,7 @@ A person tries changes to their budget and sees the next two years beside their 
 
 ## Sub-features
 
-- `pc-starters` ten ways to start: a big cost, lower pay, new hours or a new job, income stopped, a cost that went up, moving home, having a child, and adding, changing or stopping a line.
+- `pc-starters` eleven ways to start: a big cost, lower pay, new hours or a new job, going self-employed, income stopped, a cost that went up, moving home, having a child, and adding, changing or stopping a line.
 - `pc-try` the five "Things you could try" on the Year plan, each a form in a new plan, for Flump Plus.
 - `pc-result` both sides worked out as the person types, before anything is saved.
 - `pc-save` one saved plan on the free plan, and more with Flump Plus.
@@ -22,6 +22,7 @@ Preconditions:
 - Start the run with `V up --admin`. Shipped journey: `V drive plan-a-change <run-id>`, with the homeowner persona. It switches on `Budget dates`, `Yearly and one-off bills`, `Plan a change` and `Flump Plus`.
 - `V drive plan-a-change-pay-and-home <run-id>` works out new hours and a bought home in one plan. It leaves `Flump Plus` off and can run again on the same run.
 - `V drive plan-a-change-having-a-child <run-id>` works out leave pay, Child Benefit and childcare in one plan, and checks that the saved plan names no leave. It can run again on the same run.
+- `V drive plan-a-change-self-employed <run-id>` works out the tax on new work beside a job that stops, and checks that the saved plan holds only its lines. It can run again on the same run.
 - `V drive plan-a-change-things-to-try <run-id>` opens the list from the Year plan, pauses a cost and sets more aside. It switches on `Flump Plus` at the end to see the note, so drive it last or on a new run.
 - `V drive plan-a-change` needs a run with no saved plan. A second drive on the same run fails at the first step, so start a new run.
 

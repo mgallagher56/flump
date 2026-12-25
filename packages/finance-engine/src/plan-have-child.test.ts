@@ -30,6 +30,7 @@ import { planDraftProblems } from "./plan-starters.js";
 import type { PlanDraftWords } from "./plan-starters.js";
 import { CHILD_WORDS } from "./testing/childWords.js";
 import { MOVE_WORDS } from "./testing/moveWords.js";
+import { SELF_EMPLOYED_WORDS } from "./testing/selfEmployedWords.js";
 
 const PROFILE: StoredProfile = {
   employmentType: "employed",
@@ -102,6 +103,7 @@ const WORDS: PlanDraftWords = {
   monthlyPayments: (name) => name,
   stillIn: "",
   ...MOVE_WORDS,
+  ...SELF_EMPLOYED_WORDS,
   ...CHILD_WORDS,
   extraMoney: "Extra money",
 };

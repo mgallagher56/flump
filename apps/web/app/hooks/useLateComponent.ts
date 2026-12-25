@@ -44,10 +44,10 @@ export const useLateComponent = <Component>(
     return () => document.removeEventListener("click", movedOn, true);
   }, [isWaiting]);
 
-  /** Calls `onReady` at once when the file is here, or when it arrives. */
-  const open = (onReady: () => void, onFail: () => void) => {
+  /** Calls `onReady` with the file at once when it is here, or when it arrives. */
+  const open = (onReady: (component: Component) => void, onFail: () => void) => {
     if (Late) {
-      onReady();
+      onReady(Late);
       return;
     }
     press.current += 1;
@@ -62,7 +62,7 @@ export const useLateComponent = <Component>(
     fetchFile().then(
       (component) => {
         setLate(() => component);
-        settle(onReady);
+        settle(() => onReady(component));
       },
       () => settle(onFail),
     );

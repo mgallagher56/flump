@@ -7,13 +7,10 @@ import type { PlanBudgetLine } from "./plan-changes.js";
 import { emptyHaveChildDraft, withHaveChild } from "./plan-have-child.js";
 import type { MoveHomeDraft } from "./plan-move-home.js";
 import { canWorkOutNewPay, withNewPay } from "./plan-new-pay.js";
+import { selfEmployedRates } from "./plan-self-employed.js";
+import type { PlanStarter } from "./plan-starter-names.js";
 import { lastPlanMonth, planDraftChanges, planDraftProblems } from "./plan-starters.js";
-import type {
-  PlanDraftField,
-  PlanDraftOptions,
-  PlanStarter,
-  PlanStarterDraft,
-} from "./plan-starters.js";
+import type { PlanDraftField, PlanDraftOptions, PlanStarterDraft } from "./plan-starters.js";
 import { tryDraftOnSaved } from "./plan-try.js";
 
 type OwnedLine = PlanBudgetLine & { ownership?: string | null };
@@ -67,6 +64,20 @@ export function emptyPlanDraft(starter: PlanStarter, pay: PayPage | null): PlanS
         salary: null,
         amount: null,
         ...NO_MONTHS,
+      };
+    case "selfEmployed":
+      return {
+        starter,
+        month: null,
+        lines: [],
+        by: null,
+        profit: null,
+        firstMonths: {},
+        profitAfter: null,
+        jobFirst: null,
+        jobLater: null,
+        taxTaken: null,
+        rates: selfEmployedRates(pay),
       };
     case "moveHome":
       return {
@@ -126,6 +137,9 @@ export const planDraftOnSaved = (
 ): PlanStarterDraft => {
   if (draft.starter === "tryOne") {
     return tryDraftOnSaved(draft, lines);
+  }
+  if (draft.starter === "selfEmployed") {
+    return { ...draft, rates: selfEmployedRates(pay) };
   }
   if (draft.starter === "newPay") {
     return withNewPay(pay, { ...draft, joint: isJointPlanLine(lines, draft.line?.ref) });

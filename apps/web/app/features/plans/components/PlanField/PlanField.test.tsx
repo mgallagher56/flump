@@ -1,4 +1,4 @@
-import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChangeForms";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";

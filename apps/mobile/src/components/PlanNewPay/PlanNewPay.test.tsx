@@ -1,6 +1,6 @@
 import { ZONE } from "@flump/copy/pay";
-import { PLAN_FORM, PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
-import { PLAN_NEW_PAY } from "@flump/copy/planAChangeForms";
+import { PLAN_FORM } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM, PLAN_NEW_PAY } from "@flump/copy/planAChangeForms";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
 import { Dimensions } from "react-native";

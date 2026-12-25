@@ -1,5 +1,5 @@
 import { PLAN_FORM } from "@flump/copy/planAChange";
-import type { PlanDraftField } from "@flump/finance-engine/plans";
+import type { PlanDraftField, ProfitMonth } from "@flump/finance-engine/plans";
 import { useEffect } from "react";
 import { budgetAmountProblem } from "../../features/budget/entryRequests";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
@@ -28,6 +28,12 @@ export type PlanMoneyName = Extract<
   | "support"
   | "childcare"
   | "childCosts"
+  | ProfitMonth
+  | "profit"
+  | "profitAfter"
+  | "jobFirst"
+  | "taxTaken"
+  | "jobLater"
 >;
 
 export interface PlanFieldForm {

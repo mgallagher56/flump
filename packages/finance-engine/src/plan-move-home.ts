@@ -13,10 +13,6 @@ import type {
   UkPropertyTaxJurisdiction,
 } from "./uk-property-transaction-tax.js";
 
-/** Whether a line is one a move can stop: the home itself and its bills. */
-export const isHomeLine = (line: { isIncome: boolean; category: string }): boolean =>
-  !line.isIncome && (line.category === "housing" || line.category === "bills");
-
 export const MAX_MORTGAGE_YEARS = 50;
 export const MAX_MORTGAGE_RATE = 30;
 

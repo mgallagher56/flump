@@ -1,5 +1,5 @@
 import type { PlanDto } from "@flump/api-contract";
-import { PLAN_A_CHANGE, PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_A_CHANGE } from "@flump/copy/planAChange";
 import { act, cleanup, render, screen, userEvent } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { Alert } from "react-native";
@@ -136,7 +136,7 @@ describe("Plan a change", () => {
     expect(name.props.value).toBe("New sofa");
     await user().clear(name);
     await press("plan-name-form-save");
-    expect(screen.getByText(PLAN_FORM_PROBLEM.name)).toBeOnTheScreen();
+    expect(screen.getByText(PLAN_A_CHANGE.nameProblem)).toBeOnTheScreen();
     await user().type(name, "Sofa bed");
     await press("plan-name-form-save");
     expect(api.calls.filter(({ method }) => method === "PUT")).toEqual([

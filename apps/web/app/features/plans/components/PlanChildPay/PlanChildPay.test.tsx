@@ -1,6 +1,6 @@
 import { LEAVE_TYPE_NAME, PARENTAL_LEAVE } from "@flump/copy/parentalLeave";
-import { PLAN_FORM, PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
-import { PLAN_HAVE_CHILD } from "@flump/copy/planAChangeForms";
+import { PLAN_FORM } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM, PLAN_HAVE_CHILD } from "@flump/copy/planAChangeForms";
 import type { HaveChildDraft, PayPage, PlanDraftField } from "@flump/finance-engine/plans";
 import { DELTA_PANEL_COPY } from "@repo/ui";
 import { render, screen, within } from "@testing-library/react";

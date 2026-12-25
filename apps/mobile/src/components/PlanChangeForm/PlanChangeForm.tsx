@@ -1,12 +1,13 @@
 import { FIX_FIELDS } from "@flump/copy/accountForms";
 import { categoryLabel, DATES, EDITOR, FREQUENCY_OPTIONS } from "@flump/copy/budget";
-import { PLAN_A_CHANGE, PLAN_FORM, PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
-import { PLAN_HAVE_CHILD, PLAN_MOVE_HOME } from "@flump/copy/planAChangeForms";
+import { PLAN_FORM } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM, PLAN_MOVE_HOME, planFullWords } from "@flump/copy/planAChangeForms";
 import { planFormWords, THINGS_TO_TRY } from "@flump/copy/thingsToTry";
 import { MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
 import {
   asksTryAmount,
   bigCostTotal,
+  hasSelfEmployedRates,
   needsTryEnd,
   planFormProblems,
   withPayLine,
@@ -38,6 +39,7 @@ import { PlanMoneyField } from "../PlanMoneyField/PlanMoneyField";
 import type { PlanFieldForm, PlanMoneyName } from "../PlanMoneyField/PlanMoneyField";
 import { PlanMoveHome } from "../PlanMoveHome/PlanMoveHome";
 import { PlanNewPay } from "../PlanNewPay/PlanNewPay";
+import { PlanSelfEmployed } from "../PlanSelfEmployed/PlanSelfEmployed";
 import { PlanTryResult } from "../PlanTryResult/PlanTryResult";
 import { SelectField } from "../SelectField/SelectField";
 import { Switch } from "../Switch/Switch";
@@ -89,7 +91,7 @@ interface Form
 
 type DatedDraft = Exclude<
   PlanStarterDraft,
-  { starter: "bigCost" | "moveHome" | "haveChild" | "tryOne" }
+  { starter: "bigCost" | "selfEmployed" | "moveHome" | "haveChild" | "tryOne" }
 >;
 
 const INCOME = "income";
@@ -158,14 +160,11 @@ export function PlanChangeForm({
       ) : null}
       <Questions draft={draft} form={form} />
       {noRoom ? (
-        <InlineAlert
-          tone="info"
-          message={draft.starter === "haveChild" ? PLAN_HAVE_CHILD.full : PLAN_A_CHANGE.full}
-          testID={`${testID}-full`}
-        />
+        <InlineAlert tone="info" message={planFullWords(draft.starter)} testID={`${testID}-full`} />
       ) : null}
       <View style={styles.actions}>
-        {draft.starter === "tryOne" && hasNothingToTry(draft, lines) ? null : (
+        {(draft.starter === "tryOne" && hasNothingToTry(draft, lines)) ||
+        (draft.starter === "selfEmployed" && !hasSelfEmployedRates(draft)) ? null : (
           <Button
             label={editing ? PLAN_FORM.update : PLAN_FORM.add}
             testID={`${testID}-submit`}
@@ -191,6 +190,8 @@ function Questions({ draft, form }: { draft: PlanStarterDraft; form: Form }) {
       return <LowerPay draft={draft} form={form} />;
     case "newPay":
       return <NewPay draft={draft} form={form} />;
+    case "selfEmployed":
+      return <SelfEmployed draft={draft} form={form} />;
     case "moveHome":
       return <MoveHome draft={draft} form={form} />;
     case "haveChild":
@@ -319,6 +320,20 @@ function NewPay({ draft, form }: PartProps<"newPay">) {
       />
       <Months draft={draft} form={form} />
     </>
+  );
+}
+
+function SelfEmployed({ draft, form }: PartProps<"selfEmployed">) {
+  const { lines, thisMonth, hasNotice, onChange } = form;
+  return (
+    <PlanSelfEmployed
+      draft={draft}
+      offered={lines.income.filter(({ oneOff }) => !oneOff)}
+      thisMonth={thisMonth}
+      form={form}
+      hasNotice={hasNotice}
+      onDraft={onChange}
+    />
   );
 }
 

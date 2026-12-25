@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import { selectPayPage } from "./pay-page.js";
+import { isHomeLine } from "./plan-draft-parts.js";
 import { emptyPlanDraft, withHomeWay } from "./plan-drafts.js";
 import {
-  isHomeLine,
   moveHomeChanges,
   moveHomeLoan,
   moveHomePayment,

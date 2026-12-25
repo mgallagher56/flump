@@ -12,6 +12,7 @@ import type { NewPayDraft } from "./plan-new-pay.js";
 import { planDraftChanges, planDraftProblems } from "./plan-starters.js";
 import { CHILD_WORDS } from "./testing/childWords.js";
 import { MOVE_WORDS } from "./testing/moveWords.js";
+import { SELF_EMPLOYED_WORDS } from "./testing/selfEmployedWords.js";
 
 const PROFILE = {
   taxRegion: "ENGLAND" as const,
@@ -71,6 +72,7 @@ describe("new hours or a new job", () => {
           monthlyPayments: (name) => name,
           stillIn: "",
           ...MOVE_WORDS,
+          ...SELF_EMPLOYED_WORDS,
           ...CHILD_WORDS,
           extraMoney: "Extra money",
         },

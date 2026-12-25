@@ -1,7 +1,7 @@
 import { STAMP_DUTY } from "@flump/copy/mortgageEstimates";
 import { ZONE } from "@flump/copy/pay";
-import { PLAN_FORM_PROBLEM, PLAN_LINE_WORDS } from "@flump/copy/planAChange";
-import { PLAN_MOVE_HOME } from "@flump/copy/planAChangeForms";
+import { PLAN_LINE_WORDS } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM, PLAN_MOVE_HOME } from "@flump/copy/planAChangeForms";
 import { moveHomeChanges } from "@flump/finance-engine/plans";
 import type { MoveHomeDraft } from "@flump/finance-engine/plans";
 import { render, screen, userEvent, within } from "@testing-library/react-native";

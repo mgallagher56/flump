@@ -2,11 +2,13 @@ import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import { comparePlan } from "./plan-comparison.js";
 import { emptyPlanDraft } from "./plan-drafts.js";
-import { PLAN_STARTERS, planDraftChanges, planDraftProblems } from "./plan-starters.js";
+import { PLAN_STARTERS } from "./plan-starter-names.js";
+import { planDraftChanges, planDraftProblems } from "./plan-starters.js";
 import { emptyTryDraft, fitsTry, PLAN_TRIES, tryDraftOnSaved, tryResult } from "./plan-try.js";
 import type { PlanTry, TryDraft } from "./plan-try.js";
 import { CHILD_WORDS } from "./testing/childWords.js";
 import { MOVE_WORDS } from "./testing/moveWords.js";
+import { SELF_EMPLOYED_WORDS } from "./testing/selfEmployedWords.js";
 
 const thisMonth = "2027-01";
 
@@ -56,6 +58,7 @@ function changesOf(draft: TryDraft) {
       stillIn: "",
       extraMoney: "Extra money",
       ...MOVE_WORDS,
+      ...SELF_EMPLOYED_WORDS,
       ...CHILD_WORDS,
     },
   });

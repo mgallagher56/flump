@@ -1,11 +1,17 @@
 import { STAMP_DUTY } from "@flump/copy/mortgageEstimates";
-import { PLAN_FORM, PLAN_FORM_PROBLEM, PLAN_LINE_WORDS } from "@flump/copy/planAChange";
-import { PLAN_HAVE_CHILD, PLAN_MOVE_HOME, PLAN_NEW_PAY } from "@flump/copy/planAChangeForms";
+import { PLAN_FORM, PLAN_LINE_WORDS } from "@flump/copy/planAChange";
+import {
+  PLAN_FORM_PROBLEM,
+  PLAN_HAVE_CHILD,
+  PLAN_MOVE_HOME,
+  PLAN_NEW_PAY,
+} from "@flump/copy/planAChangeForms";
 import {
   emptyPlanDraft,
   PLAN_STARTERS,
   planDraftOf,
   planFormChanges,
+  planPay,
 } from "@flump/finance-engine/plans";
 import type {
   PayPage,
@@ -451,5 +457,11 @@ describe("<PlanChangeForm />", () => {
     await user.click(screen.getByRole("radio", { name: PLAN_MOVE_HOME.buyWay }));
     expect(type(new RegExp(PLAN_MOVE_HOME.tax))).toBeDefined();
     expect(screen.queryByText(STAMP_DUTY.place)).toBeNull();
+  });
+
+  it("offers nothing to add when the tax cannot be worked out", () => {
+    open("selfEmployed", { pay: planPay({ taxRegion: "SCOTLAND" }, new Date("2027-05-15")) });
+    expect(screen.queryByRole("button", { name: "Add to plan" })).toBeNull();
+    expect(press("Cancel")).toBeDefined();
   });
 });

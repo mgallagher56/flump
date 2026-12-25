@@ -31,3 +31,7 @@ export const spendingLine = (
   frequency: "monthly",
   ...over,
 });
+
+/** Whether a line is one a move can stop: the home itself and its bills. */
+export const isHomeLine = (line: { isIncome: boolean; category: string }): boolean =>
+  !line.isIncome && (line.category === "housing" || line.category === "bills");

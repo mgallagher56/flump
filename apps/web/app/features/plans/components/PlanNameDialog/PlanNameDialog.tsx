@@ -1,4 +1,4 @@
-import { PLAN_A_CHANGE, PLAN_FORM, PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_A_CHANGE, PLAN_FORM } from "@flump/copy/planAChange";
 import { MAX_PLAN_NAME_LENGTH } from "@flump/finance-engine/plan-change";
 import {
   Button,
@@ -59,7 +59,7 @@ export const PlanNameDialog: FC<PlanNameDialogProps> = ({
       <form noValidate className={nameForm()} ref={formRef} onSubmit={submit}>
         <FormField
           required
-          error={shown(trimmed ? undefined : PLAN_FORM_PROBLEM.name)}
+          error={shown(trimmed ? undefined : PLAN_A_CHANGE.nameProblem)}
           id="plan-name-field"
           label={PLAN_A_CHANGE.name}
         >

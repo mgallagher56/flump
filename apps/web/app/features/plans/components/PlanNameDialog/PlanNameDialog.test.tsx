@@ -1,4 +1,4 @@
-import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_A_CHANGE } from "@flump/copy/planAChange";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -16,7 +16,7 @@ describe("<PlanNameDialog />", () => {
   it("asks for a name before it saves, and saves it without spaces around it", async () => {
     const { user, onSave, onName } = setup();
     await user.click(save());
-    expect(screen.getByText(PLAN_FORM_PROBLEM.name)).toBeDefined();
+    expect(screen.getByText(PLAN_A_CHANGE.nameProblem)).toBeDefined();
     expect(onSave).not.toHaveBeenCalled();
     await user.type(box(), " Van ");
     expect(onName).toHaveBeenLastCalledWith(" Van ");
