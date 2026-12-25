@@ -1,4 +1,5 @@
 import { AI_DATA_SETS } from "@flump/api-contract";
+import { CONNECTED_APPS } from "@flump/copy/connectAi";
 import { STAGED_BATCH } from "@flump/finance-engine/imports-fixtures";
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Alert, Dimensions, Linking } from "react-native";
@@ -558,6 +559,53 @@ describe("ConnectAi connected apps", () => {
 
     await waitFor(() => expect(screen.getByTestId("connected-apps-needs-data")).toBeOnTheScreen());
     expect(screen.getByTestId(`approve-app-${APP_ID}`)).toBeDisabled();
+  });
+
+  it("opens a closed Connected apps when approving at the top fails, with the reason", async () => {
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "GET /ai-data-access": () => SHARING,
+      "GET /mcp-connections": () => fakePage([app()], null),
+      [`POST /mcp-connections/${APP_ID}/approve`]: () =>
+        fail("client", 409, "ai_data_access_required"),
+      [`DELETE /mcp-connections/${APP_ID}`]: () => fail("server"),
+    });
+    jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => {
+      buttons?.find((b) => b.style !== "cancel")?.onPress?.();
+    });
+    const { ui } = renderScreen(api);
+    await render(ui);
+    const user = userEvent.setup();
+    await user.press(await screen.findByTestId("connected-apps-toggle"));
+    expect(screen.getByTestId("connected-apps-toggle")).toBeCollapsed();
+    await user.press(screen.getByTestId("waiting-app-approve"));
+    await waitFor(() => expect(screen.getByTestId("connected-apps-toggle")).toBeExpanded());
+    expect(screen.getByTestId("waiting-app-request-error")).toHaveTextContent(
+      CONNECTED_APPS.needsData,
+    );
+    // A later failure in the list is said there only.
+    await user.press(screen.getByTestId(`disconnect-app-${APP_ID}`));
+    await waitFor(() =>
+      expect(screen.getByTestId("connected-apps-error")).toHaveTextContent(
+        CONNECTED_APPS.disconnectFailed,
+      ),
+    );
+    expect(screen.queryByTestId("waiting-app-request-error")).toBeNull();
+  });
+
+  it("opens a closed Connected apps from See the apps waiting", async () => {
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "GET /ai-data-access": () => SHARING,
+      "GET /mcp-connections": () =>
+        fakePage([app(), app({ id: "00000000-0000-4000-8000-000000000822" })], null),
+    });
+    const { ui } = renderScreen(api);
+    await render(ui);
+    const user = userEvent.setup();
+    await user.press(await screen.findByTestId("connected-apps-toggle"));
+    await user.press(screen.getByTestId("waiting-app-see-all"));
+    expect(screen.getByTestId("connected-apps-toggle")).toBeExpanded();
   });
 
   it("offers Imports once an app is approved", async () => {

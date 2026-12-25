@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { readingWidth } from "~/features/settings/components/ConnectAiTab/ConnectAiTab.styles";
+import type { McpConnectedApp } from "../../mcpConnectedApp";
 import { McpConnectedAppsCard } from "./McpConnectedAppsCard";
-import type { McpConnectedApp } from "./McpConnectedAppsCard";
 
 const apps: Array<McpConnectedApp> = [
   {

@@ -29,6 +29,7 @@ import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { Switch } from "../../components/Switch/Switch";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
+import { WaitingAppRequest } from "../../components/WaitingAppRequest/WaitingAppRequest";
 import { CHECK_IN } from "../../copy/checkIn";
 import { isFeatureOn, useFeaturesRead } from "../../data/features";
 import { useWaitingImports } from "../../data/imports";
@@ -69,8 +70,8 @@ interface ToastState {
 }
 
 /**
- * Connect AI screen (E12 S16, plan 9.10j), as web's tab: Imports first, once a connection may propose
- * changes or an import waits, then connecting an AI app as three steps in page order (owner, 24
+ * Connect AI screen (E12 S16, plan 9.10j), as web's tab: any approval request, then Imports, once a
+ * connection may propose changes or an import waits, then connecting an AI app as three steps in page order (owner, 24
  * December 2026): what AI can use, adding Flump in the AI app, and approving the app here. Then any
  * tokens made earlier and copying a summary for any AI assistant. Never wrapped in
  * `OfflineReading` and never cached offline.
@@ -99,6 +100,7 @@ export function ConnectAi({
     imports.waiting > 0 ? WAITING_IMPORTS.line(imports.waiting) : IMPORTS_SECTION.description;
   const scroll = useRef<ScrollViewInstance>(null);
   const dataAccessY = useRef(0);
+  const connectedAppsY = useRef(0);
   const motion = useMotionPreference();
   const glide = !motion.system && !motion.chosen;
   const skeleton = useDelayedLoading(data.loading && data.tokens === null);
@@ -113,6 +115,10 @@ export function ConnectAi({
   if (setupOpen === null && connectedApps.apps) {
     setSetupOpen(!connectedApps.apps.some((app) => app.status === "approved"));
   }
+
+  const [appsOpen, setAppsOpen] = useState(true);
+  // The hook keeps one message for every action, so the request shows only its own.
+  const [errorAtTop, setErrorAtTop] = useState(false);
 
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastCount = useRef(0);
@@ -195,8 +201,21 @@ export function ConnectAi({
   // Unknown until read (or when the read failed): the server then decides (409).
   const needsData = access?.dataSets.length === 0;
   const showPersonalDetails = access?.showPersonalDetails ?? false;
+  const sharedNames = access?.dataSets.map((set) => AI_DATA_SET_NAME[set]);
   const scrollToDataAccess = () =>
     scroll.current?.scrollTo({ y: dataAccessY.current, animated: glide });
+  const goToConnectedApps = () => {
+    setAppsOpen(true);
+    scroll.current?.scrollTo({ y: connectedAppsY.current, animated: glide });
+  };
+  const approveFromRequest = async (id: string) => {
+    setErrorAtTop(true);
+    const ok = await connectedApps.approve(id);
+    if (!ok) {
+      setAppsOpen(true);
+    }
+    return ok;
+  };
   // An approved app stages imports as a token with staging does. The section waits while Imports is
   // not open to this person, as on web.
   const canStage =
@@ -257,6 +276,17 @@ export function ConnectAi({
       {plusTagged ? (
         <StatusBadge label={PLAN.plusName} tone="info" testID="connect-ai-plus" />
       ) : null}
+      <WaitingAppRequest
+        apps={connectedApps.apps}
+        needsData={needsData}
+        sharedNames={sharedNames}
+        sharesDetails={showPersonalDetails}
+        onApprove={approveFromRequest}
+        error={errorAtTop ? connectedApps.error : null}
+        onGoToDataAccess={scrollToDataAccess}
+        onGoToApps={goToConnectedApps}
+        onNotify={notify}
+      />
       {canStage || imports.waiting > 0 ? (
         <View style={styles.section} testID="connect-ai-imports">
           <CollapsibleSection
@@ -315,13 +345,24 @@ export function ConnectAi({
         loadFailed={connectedApps.loadFailed}
         onReload={() => void connectedApps.refresh()}
         sharesDetails={showPersonalDetails}
-        onApprove={connectedApps.approve}
-        onDisconnect={connectedApps.disconnect}
+        onApprove={(id) => {
+          setErrorAtTop(false);
+          return connectedApps.approve(id);
+        }}
+        onDisconnect={(id) => {
+          setErrorAtTop(false);
+          return connectedApps.disconnect(id);
+        }}
         error={connectedApps.error}
         needsData={needsData}
-        sharedNames={access?.dataSets.map((set) => AI_DATA_SET_NAME[set])}
+        sharedNames={sharedNames}
         step={AI_APP_SETUP.stepLabel(3)}
+        open={appsOpen}
+        onOpenChange={setAppsOpen}
         onGoToDataAccess={scrollToDataAccess}
+        onLayout={(event) => {
+          connectedAppsY.current = event.nativeEvent.layout.y;
+        }}
         onNotify={notify}
       />
 

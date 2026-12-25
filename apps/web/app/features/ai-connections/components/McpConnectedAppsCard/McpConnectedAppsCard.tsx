@@ -1,54 +1,24 @@
 import {
   CONNECTED_APPS,
-  connectedAppApproveTitle,
   connectedAppDisconnectTitle,
+  connectedAppName,
   formatConnectedAppTime,
 } from "@flump/copy/connectAi";
 import { Link2 } from "@flump/icons/web";
-import {
-  Button,
-  Card,
-  CollapsibleSection,
-  ConfirmDialog,
-  StatusBadge,
-  useOptionalToast,
-} from "@repo/ui";
-import { useCallback, useState } from "react";
+import { Button, Card, CollapsibleSection, ConfirmDialog, StatusBadge } from "@repo/ui";
+import { useState } from "react";
 import type { FC, ReactNode } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
+import type { McpConnectedApp, McpConnectedAppStatus } from "../../mcpConnectedApp";
+import { useNotify } from "../../useNotify";
 import { AI_DATA_ACCESS_ANCHOR } from "../AiDataAccessCard/AiDataAccessCard";
+import { ApproveAppDialog } from "../ApproveAppDialog/ApproveAppDialog";
 import { LoadFailed } from "../LoadFailed/LoadFailed";
 import { setupLink } from "../McpConnectionCard/McpConnectionCard.styles";
 import { appCell, appDetails, appLabel, appList, appRow } from "./McpConnectedAppsCard.styles";
 
-/** Where an AI app connected through Flump sign-in stands. */
-type McpConnectedAppStatus = "pending" | "approved" | "revoked";
-
-/** One AI app connected through Flump sign-in, as the card shows it. */
-export interface McpConnectedApp {
-  id: string;
-  clientId: string;
-  /** The app's name from its metadata, or the host it connects from; null when unknown. */
-  clientName: string | null;
-  status: McpConnectedAppStatus;
-  /** When it first connected. */
-  createdAt: string;
-  lastUsedAt: string | null;
-}
-
 /** The card's words, shared with the phone's Connect AI screen. */
 export const CONNECTED_APPS_COPY = CONNECTED_APPS;
-
-/** The only messages the card shows; anything else falls back to a fixed line. */
-const SAFE_MESSAGES = new Set<string>([
-  CONNECTED_APPS_COPY.needsData,
-  CONNECTED_APPS_COPY.approveFailed,
-  CONNECTED_APPS_COPY.disconnectFailed,
-]);
-
-/** The app's name as shown: its own name or host, else a fixed label. */
-const appName = (app: Pick<McpConnectedApp, "clientName">) =>
-  app.clientName ?? CONNECTED_APPS_COPY.unnamed;
 
 const STATUS_LABEL: Record<McpConnectedAppStatus, string> = {
   pending: CONNECTED_APPS_COPY.pending,
@@ -80,16 +50,6 @@ export interface McpConnectedAppsCardProps {
   titleAddon?: ReactNode;
 }
 
-/** A positive toast through the app's ToastProvider; a no-op without one (isolated tests). */
-const useNotify = () => {
-  const toast = useOptionalToast()?.toast;
-  return useCallback((title: string) => toast?.({ title, tone: "positive" }), [toast]);
-};
-
-/** The hook's message when it is one of the safe ones above, else the fallback. */
-const safe = (error: unknown, fallback: string) =>
-  error instanceof Error && SAFE_MESSAGES.has(error.message) ? error.message : fallback;
-
 /**
  * Connected apps (Settings, Connect AI): the AI apps connected through Flump sign-in. Each new one
  * waits for approval, which names the app and says what it can read and that it may propose changes
@@ -102,8 +62,8 @@ export const McpConnectedAppsCard: FC<McpConnectedAppsCardProps> = ({
   onApprove,
   onDisconnect,
   sharesData,
-  sharedNames = [],
-  sharesDetails = false,
+  sharedNames,
+  sharesDetails,
   titleAddon,
 }) => {
   const notify = useNotify();
@@ -112,28 +72,22 @@ export const McpConnectedAppsCard: FC<McpConnectedAppsCardProps> = ({
   const [pending, setPending] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const needsData = sharesData === false;
-  const confirm = async (
-    target: McpConnectedApp | null,
-    action: (id: string) => Promise<void>,
-    fallback: string,
-    toast: string,
-    close: () => void,
-  ) => {
-    if (!target) {
+  const disconnect = async () => {
+    if (!disconnectTarget) {
       return;
     }
     setPending(true);
     setDialogError(null);
     try {
-      await action(target.id);
-    } catch (error) {
-      setDialogError(safe(error, fallback));
+      await onDisconnect(disconnectTarget.id);
+    } catch {
+      setDialogError(CONNECTED_APPS_COPY.disconnectFailed);
       return;
     } finally {
       setPending(false);
     }
-    close();
-    notify(toast);
+    setDisconnectTarget(null);
+    notify(CONNECTED_APPS_COPY.disconnectedToast);
   };
 
   return (
@@ -180,7 +134,7 @@ export const McpConnectedAppsCard: FC<McpConnectedAppsCardProps> = ({
             id="connected-apps-list"
           >
             {apps.map((app) => {
-              const name = appName(app);
+              const name = connectedAppName(app.clientName);
               return (
                 <li
                   className={appRow()}
@@ -220,10 +174,7 @@ export const McpConnectedAppsCard: FC<McpConnectedAppsCardProps> = ({
                           size="sm"
                           type="button"
                           variant="primary"
-                          onClick={() => {
-                            setDialogError(null);
-                            setApproveTarget(app);
-                          }}
+                          onClick={() => setApproveTarget(app)}
                         >
                           {CONNECTED_APPS_COPY.approve}
                         </Button>
@@ -251,40 +202,12 @@ export const McpConnectedAppsCard: FC<McpConnectedAppsCardProps> = ({
         )}
       </Card>
 
-      <ConfirmDialog
-        // Focus starts on Cancel, so Enter alone never lets an app read figures.
-        scope="bulk"
-        confirmLabel={CONNECTED_APPS_COPY.approveConfirm}
-        description={
-          <>
-            {sharedNames.length > 0
-              ? CONNECTED_APPS_COPY.approveReads(sharedNames)
-              : CONNECTED_APPS_COPY.approveMessage}
-            {sharesDetails ? ` ${CONNECTED_APPS_COPY.approveDetails}` : null}
-          </>
-        }
-        error={dialogError}
-        id="approve-app-dialog"
-        open={approveTarget !== null}
-        pending={pending}
-        pendingLabel="Approving"
-        title={connectedAppApproveTitle(
-          approveTarget ? appName(approveTarget) : CONNECTED_APPS_COPY.unnamed,
-        )}
-        onConfirm={() =>
-          confirm(
-            approveTarget,
-            onApprove,
-            CONNECTED_APPS_COPY.approveFailed,
-            CONNECTED_APPS_COPY.approvedToast,
-            () => setApproveTarget(null),
-          )
-        }
-        onOpenChange={(open) => {
-          if (!open && !pending) {
-            setApproveTarget(null);
-          }
-        }}
+      <ApproveAppDialog
+        app={approveTarget}
+        sharedNames={sharedNames}
+        sharesDetails={sharesDetails}
+        onApprove={onApprove}
+        onClose={() => setApproveTarget(null)}
       />
 
       <ConfirmDialog
@@ -296,19 +219,9 @@ export const McpConnectedAppsCard: FC<McpConnectedAppsCardProps> = ({
         open={disconnectTarget !== null}
         pending={pending}
         pendingLabel="Disconnecting"
-        title={connectedAppDisconnectTitle(
-          disconnectTarget ? appName(disconnectTarget) : CONNECTED_APPS_COPY.unnamed,
-        )}
+        title={connectedAppDisconnectTitle(connectedAppName(disconnectTarget?.clientName ?? null))}
         tone="danger"
-        onConfirm={() =>
-          confirm(
-            disconnectTarget,
-            onDisconnect,
-            CONNECTED_APPS_COPY.disconnectFailed,
-            CONNECTED_APPS_COPY.disconnectedToast,
-            () => setDisconnectTarget(null),
-          )
-        }
+        onConfirm={disconnect}
         onOpenChange={(open) => {
           if (!open && !pending) {
             setDisconnectTarget(null);

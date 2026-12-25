@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import type { McpConnectedApp } from "../../mcpConnectedApp";
 import { CONNECTED_APPS_COPY, formatWhen, McpConnectedAppsCard } from "./McpConnectedAppsCard";
-import type { McpConnectedApp, McpConnectedAppsCardProps } from "./McpConnectedAppsCard";
+import type { McpConnectedAppsCardProps } from "./McpConnectedAppsCard";
 
 const app = (over: Partial<McpConnectedApp> = {}): McpConnectedApp => ({
   id: "c1",

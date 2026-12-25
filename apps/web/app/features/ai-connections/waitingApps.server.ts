@@ -2,7 +2,7 @@ import { McpConnectionListResponse } from "@flump/api-contract";
 import { backendFetchAll } from "~/services/backend-client.server";
 import { loadRootFeatures } from "~/services/root-features.server";
 import { isFeatureOn } from "~/utils/rollout";
-import type { McpConnectedApp } from "./components/McpConnectedAppsCard/McpConnectedAppsCard";
+import type { McpConnectedApp } from "./mcpConnectedApp";
 
 const WAIT_MS = 1500;
 

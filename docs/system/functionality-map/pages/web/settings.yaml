@@ -9,6 +9,7 @@ purpose: |-
   Opened by the phone app (app=1), it leaves out Your plan and anything about paying for Plus.
   Deleting the account warns, while Plus is open, that a plan bought in a store is cancelled there.
   Connect AI is three steps: What AI can use, Add Flump to your AI app (pick the app for its own steps, the address to copy and what to put in each box), and Connected apps, where a waiting app is approved.
+  While one waits, its request heads the page with an Approve button.
   An approved app can read what is shared and propose changes, which the person reviews and saves.
   Tokens made before 24 December 2026 stay listed so they can be disconnected; none can be created.
   Outside the UK the Data tab names no tax records and Connect AI names no tax code.

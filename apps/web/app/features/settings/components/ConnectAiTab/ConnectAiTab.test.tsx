@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { McpConnectedApp } from "~/features/ai-connections/components/McpConnectedAppsCard/McpConnectedAppsCard";
+import type { McpConnectedApp } from "~/features/ai-connections/mcpConnectedApp";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { WaitingImportsContext } from "~/hooks/useWaitingImports";
 import { ConnectAiTab } from "./ConnectAiTab";
@@ -194,6 +194,25 @@ describe("<ConnectAiTab />", () => {
     connected.apps = [app()];
     render(<ConnectAiTab />);
     expect(screen.getByTestId("settings-imports-link")).toBeDefined();
+  });
+
+  it("opens with the request of an app that waits, above everything else, until it is approved", () => {
+    connected.apps = [app({ status: "pending" })];
+    const { rerender } = render(
+      <WaitingImportsContext.Provider value={1}>
+        <ConnectAiTab />
+      </WaitingImportsContext.Provider>,
+    );
+    expect(screen.getByTestId("settings-connect-ai-tab").firstElementChild?.id).toBe(
+      "waiting-app-request",
+    );
+    connected.apps = [app()];
+    rerender(
+      <WaitingImportsContext.Provider value={1}>
+        <ConnectAiTab />
+      </WaitingImportsContext.Provider>,
+    );
+    expect(screen.queryByTestId("waiting-app-request")).toBeNull();
   });
 
   it("connects Connected apps to its API, holding back Approve while nothing is shared", () => {

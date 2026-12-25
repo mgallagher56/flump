@@ -149,9 +149,25 @@ export const CONNECTED_APPS = {
   disconnectFailed: "The app could not be disconnected. Try again in a moment.",
 } as const;
 
+/** An app's name as shown: its own name or host, else a fixed label. */
+export const connectedAppName = (clientName: string | null): string =>
+  clientName ?? CONNECTED_APPS.unnamed;
+
+/** The approve step's words: what the app could read as things stand, and what it can propose. */
+export const approveAppMessage = (
+  sharedNames: ReadonlyArray<string> = [],
+  sharesDetails = false,
+): string =>
+  [
+    sharedNames.length > 0
+      ? CONNECTED_APPS.approveReads(sharedNames)
+      : CONNECTED_APPS.approveMessage,
+    ...(sharesDetails ? [CONNECTED_APPS.approveDetails] : []),
+  ].join(" ");
+
 /**
- * Home, while an AI app waits for approval: someone signed in to this account from it, and it can
- * read nothing until it is approved in Connect AI.
+ * While an AI app waits for approval: someone signed in to this account from it, and it can read
+ * nothing until it is approved. Home links to Connect AI, which heads its page with the request.
  */
 export const WAITING_APP = {
   heading: "AI app waiting for approval",
@@ -159,6 +175,14 @@ export const WAITING_APP = {
   many: (count: number) =>
     `${countFormat.format(count)} AI apps are waiting for your approval. They can read nothing until then.`,
   action: "Review in Connect AI",
+  /**
+   * Connect AI only. Anyone can send a sign-in link from their own AI app, and it carries the same
+   * name, so only the person knows whether they started it.
+   */
+  check:
+    "Approve it only if you have just connected it yourself. If not, disconnect it under Connected apps below.",
+  /** Connect AI, when several wait: down to the list, where each has its own Approve. */
+  seeAll: "See the apps waiting",
 } as const;
 
 /** The confirm titles: the action and the app's name. */
