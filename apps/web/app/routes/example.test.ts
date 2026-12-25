@@ -125,6 +125,15 @@ describe("the page in place of a form or a setting", () => {
 });
 
 describe("Connect AI's own page", () => {
+  it("opens in an example with two addresses and nothing of the session's", async () => {
+    session({ id: "example-renting" });
+    vi.mocked(exampleShown).mockResolvedValue({ id: "renting", offered: ["renting"] });
+    const page = await connectAiLoader(args("/app/connect-ai"));
+    expect(Object.keys(page).sort()).toEqual(["guideUrl", "serverUrl"]);
+    expect(page.guideUrl).toMatch(/\/features\/ai-connection#setup$/);
+    expect(page.serverUrl).toMatch(/\/mcp$/);
+  });
+
   it("sends the signed-in app to the settings tab", async () => {
     session({ id: "real" });
     expect(await answer(async () => connectAiLoader(args("/app/connect-ai")))).toMatchObject({

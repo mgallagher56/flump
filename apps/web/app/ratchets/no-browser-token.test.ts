@@ -136,6 +136,10 @@ const NOT_EXERCISED: Record<string, string> = {};
  */
 const ERROR_PATH_ONLY: Record<string, string> = {
   "routes/$.tsx": "catch-all route: its loader always throws a 404 Response",
+  "routes/app.connect-ai.tsx":
+    "sends anybody signed in to Settings; example.test.ts reads all it returns in an example",
+  "routes/example._index.tsx":
+    "sends anybody signed in to Home; example.test.ts reads all it returns to a visitor",
   "routes/split.join.tsx":
     "redirects without its cookie, which a Request here cannot carry; split-link.server.test.ts reads its answer",
 };
