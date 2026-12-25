@@ -426,8 +426,8 @@ export const isIdempotentRoute = (route: RouteDefinition): boolean =>
  *   withdraws as it stands now; the client sends no figure it read earlier, and a withdrawal must
  *   never be refused as out of date.
  * - `newsEmails.update`: joins or leaves the news list, for the same reason.
- * - `viewAccess.update`: what a person lets somebody see, sent whole as they now want it. Showing
- *   less must never be refused as out of date, and showing more needs a recent sign-in.
+ * - `viewAccess.update`: the parts to add or take away, never the list as the client last read it, so
+ *   an old page cannot put back what was removed. Showing less must never be refused as out of date.
  */
 export const UNCONDITIONAL_UPDATE_ROUTES = [
   "profile.updateChecklist",

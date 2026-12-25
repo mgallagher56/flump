@@ -72,6 +72,37 @@ const ROWS: ViewAccessRows = {
   ],
 };
 
+/** A flat let for 12,000 a year, held at a share. */
+const RENT = taxRecord({
+  id: "t-rent",
+  type: "income",
+  source: "rental",
+  category: "rental_income",
+  name: "Flat rent",
+  amount: 12_000,
+  frequency: "one-off",
+  date: "2026-06-01",
+});
+const withRent = (sharePercent: number): ViewAccessRows => ({
+  ...ROWS,
+  accounts: [account("Flat", "Property", 200_000, { isRental: true, sharePercent })],
+  taxRecords: [...(ROWS.taxRecords ?? []), RENT],
+});
+
+/** A budget with no income line of its own, and a saving line that reads an account. */
+const linked = (monthlyContribution: number, balance: number): ViewAccessRows => ({
+  ...ROWS,
+  accounts: [account("Rainy day pot", "Saving", balance, { monthlyContribution })],
+  budgetEntries: [
+    budgetEntry("b-rent", "housing", "Rent to Alex", 1200, { isEssential: true }),
+    {
+      ...budgetEntry("b-save", "savings", "Into the pot", 0),
+      linkKind: "savings",
+      linkAccountId: "id-of-Rainy day pot",
+    },
+  ],
+});
+
 const NOTHING: ViewAccessChoice = { parts: [], taxYears: [] };
 const figures = (choice: Partial<ViewAccessChoice>, rows: ViewAccessRows = ROWS) =>
   selectViewAccessFigures(rows, { ...NOTHING, ...choice });
@@ -193,21 +224,6 @@ describe("selectViewAccessFigures", () => {
   });
 
   it("sends no estimate for a year with rent unless the accounts are ticked, whatever the share", () => {
-    const rent = taxRecord({
-      id: "t-rent",
-      type: "income",
-      source: "rental",
-      category: "rental_income",
-      name: "Flat rent",
-      amount: 12_000,
-      frequency: "one-off",
-      date: "2026-06-01",
-    });
-    const withRent = (sharePercent: number): ViewAccessRows => ({
-      ...ROWS,
-      accounts: [account("Flat", "Property", 200_000, { isRental: true, sharePercent })],
-      taxRecords: [...(ROWS.taxRecords ?? []), rent],
-    });
     const choice: ViewAccessChoice = { parts: ["pay"], taxYears: ["2026/27", "2025/26"] };
     const [year, lastYear] = figures(choice, withRent(50)).taxYears;
     expect(year?.records.map((record) => record.name)).toContain("Flat rent");
@@ -220,18 +236,6 @@ describe("selectViewAccessFigures", () => {
   });
 
   it("shows the budget as the person sees it, with the lines filled in from pay and an account", () => {
-    const linked = (monthlyContribution: number, balance: number): ViewAccessRows => ({
-      ...ROWS,
-      accounts: [account("Rainy day pot", "Saving", balance, { monthlyContribution })],
-      budgetEntries: [
-        budgetEntry("b-rent", "housing", "Rent to Alex", 1200, { isEssential: true }),
-        {
-          ...budgetEntry("b-save", "savings", "Into the pot", 0),
-          linkKind: "savings",
-          linkAccountId: "id-of-Rainy day pot",
-        },
-      ],
-    });
     const { budget, accounts, pay } = figures({ parts: ["budget"] }, linked(111, 6000));
     const takeHome = figures({ parts: ["pay"] }).pay?.takeHomeMonthly;
     expect(budget?.moneyIn.rows).toEqual([

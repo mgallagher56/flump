@@ -50603,28 +50603,57 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "add": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "parts": {
+                        "items": {
+                          "enum": ["pay", "accounts", "budget"],
+                          "type": "string"
+                        },
+                        "maxItems": 3,
+                        "type": "array"
+                      },
+                      "taxYears": {
+                        "items": {
+                          "pattern": "^\\d{4}\\/\\d{2}$",
+                          "type": "string"
+                        },
+                        "maxItems": 20,
+                        "type": "array"
+                      }
+                    },
+                    "required": ["parts", "taxYears"],
+                    "type": "object"
+                  },
                   "months": {
                     "enum": [1, 3, 12],
                     "type": "number"
                   },
-                  "parts": {
-                    "items": {
-                      "enum": ["pay", "accounts", "budget"],
-                      "type": "string"
+                  "remove": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "parts": {
+                        "items": {
+                          "enum": ["pay", "accounts", "budget"],
+                          "type": "string"
+                        },
+                        "maxItems": 3,
+                        "type": "array"
+                      },
+                      "taxYears": {
+                        "items": {
+                          "pattern": "^\\d{4}\\/\\d{2}$",
+                          "type": "string"
+                        },
+                        "maxItems": 20,
+                        "type": "array"
+                      }
                     },
-                    "maxItems": 3,
-                    "type": "array"
-                  },
-                  "taxYears": {
-                    "items": {
-                      "pattern": "^\\d{4}\\/\\d{2}$",
-                      "type": "string"
-                    },
-                    "maxItems": 20,
-                    "type": "array"
+                    "required": ["parts", "taxYears"],
+                    "type": "object"
                   }
                 },
-                "required": ["parts", "taxYears"],
                 "type": "object"
               }
             }

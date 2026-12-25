@@ -15,8 +15,6 @@ import { TAX_RECORD_TYPES } from "./tax.js";
 export const VIEW_ACCESS_LINK_TTL_DAYS = 7;
 /** How many a person can have open at once, until the price is decided. */
 export const VIEW_ACCESS_MAX_OPEN = 5;
-/** How long the giver can still see who had access after it ends. */
-export const VIEW_ACCESS_RECORD_MONTHS = 13;
 
 export const VIEW_ACCESS_KINDS = ["accountant", "adviser", "other"] as const;
 export const ViewAccessKind = z.enum(VIEW_ACCESS_KINDS);
@@ -103,12 +101,22 @@ export const GiveViewAccessResponse = z.strictObject({
 export type GiveViewAccessResponse = z.infer<typeof GiveViewAccessResponse>;
 
 /**
- * PATCH /view-access/:id. Adding a part or a tax year, or sending `months` (a new end, counted from
- * today), needs a recent sign-in. Taking parts away does not.
+ * PATCH /view-access/:id. Says what to add and what to take away, never the whole list, so a page
+ * left open cannot put back what was removed on another. Adding, or sending `months` (a new end,
+ * counted from today), needs a recent sign-in. Taking away does not.
  */
 export const UpdateViewAccessRequest = z
-  .strictObject({ ...choiceFields, months: ViewAccessMonths.optional() })
-  .refine(choosesSomething, { message: CHOOSE_SOMETHING, path: ["parts"] });
+  .strictObject({
+    add: z.strictObject(choiceFields).optional(),
+    remove: z.strictObject(choiceFields).optional(),
+    months: ViewAccessMonths.optional(),
+  })
+  .refine(
+    ({ add, remove }) =>
+      !add?.parts.some((part) => remove?.parts.includes(part)) &&
+      !add?.taxYears.some((year) => remove?.taxYears.includes(year)),
+    { message: "Add or remove a thing, not both", path: ["add"] },
+  );
 export type UpdateViewAccessRequest = z.infer<typeof UpdateViewAccessRequest>;
 
 /** Stopping and leaving: the same answer when there was nothing left to end. */

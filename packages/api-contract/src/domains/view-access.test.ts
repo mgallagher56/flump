@@ -19,6 +19,8 @@ const GIVE = {
   months: 3,
 };
 
+const accepts = (body: object) => UpdateViewAccessRequest.safeParse(body).success;
+
 describe("view-only access requests", () => {
   it("offers exactly the parts the engine knows how to leave out", () => {
     expect(VIEW_ACCESS_PART_KEYS).toEqual(VIEW_ACCESS_PARTS);
@@ -41,10 +43,14 @@ describe("view-only access requests", () => {
   });
 
   it("refuses a change that leaves nothing to see", () => {
-    expect(UpdateViewAccessRequest.safeParse({ parts: [], taxYears: [] }).success).toBe(false);
-    expect(UpdateViewAccessRequest.safeParse({ parts: [], taxYears: ["2026/27"] }).success).toBe(
-      true,
-    );
+    const pay = { parts: ["pay"], taxYears: [] };
+    const year = { parts: [], taxYears: ["2026/27"] };
+    expect(accepts({ add: pay, remove: year, months: 1 })).toBe(true);
+    expect(accepts({ remove: year })).toBe(true);
+    expect(accepts({ add: pay, remove: pay })).toBe(false);
+    expect(accepts({ add: year, remove: year })).toBe(false);
+    // The whole list is never sent: an old page would put back what was removed.
+    expect(accepts(pay)).toBe(false);
   });
 });
 

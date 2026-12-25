@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { createInterface } from "node:readline/promises";
 import { DataSource } from "typeorm";
 import { cliDataSourceOptions } from "../data-source.options";
-import { removeViewerAddress } from "../modules/privacy/view-access-leave";
+import { removeViewerAddress } from "../integrity/view-access-address";
 
 /**
  * Removes the email address of somebody given view-only access, when they email us to ask (runbook:

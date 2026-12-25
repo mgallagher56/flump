@@ -43,6 +43,13 @@ const tooManyOpen = () =>
     message: "You have shared with as many people as you can. Stop one to share with another.",
   });
 
+const nothingLeft = () =>
+  new ConflictException({
+    statusCode: 409,
+    error: "nothing_left",
+    message: "That would leave nothing to see. Stop the access instead.",
+  });
+
 const taxYearWithoutRecords = () =>
   new BadRequestException({
     statusCode: 400,
@@ -141,26 +148,29 @@ export class ViewAccessService {
       if (!row || !isInForce(row, now)) {
         throw viewAccessNotFound();
       }
-      const newYears = added(row.taxYears, body.taxYears);
-      if (
-        body.months !== undefined ||
-        newYears.length > 0 ||
-        added(row.parts, body.parts).length > 0
-      ) {
+      // Worked out from the row as it is now, not as the page that sent this last saw it.
+      const newParts = added(row.parts, body.add?.parts ?? []);
+      const newYears = added(row.taxYears, body.add?.taxYears ?? []);
+      if (body.months !== undefined || newYears.length > 0 || newParts.length > 0) {
         assertRecentLogin(user);
+      }
+      const parts = added(body.remove?.parts ?? [], [...row.parts, ...newParts]);
+      const taxYears = added(body.remove?.taxYears ?? [], [...row.taxYears, ...newYears]);
+      if (parts.length + taxYears.length === 0) {
+        throw nothingLeft();
       }
       await this.assertHasRecords(m, user.id, newYears, now);
       const endsOn = body.months === undefined ? row.endsOn : viewAccessEnd(now, body.months);
       if (
         endsOn === row.endsOn &&
-        sameValues(row.parts, body.parts) &&
-        sameValues(row.taxYears, body.taxYears)
+        sameValues(row.parts, parts) &&
+        sameValues(row.taxYears, taxYears)
       ) {
         return viewAccessDto(row, now);
       }
       const change = {
-        parts: body.parts,
-        taxYears: body.taxYears,
+        parts,
+        taxYears,
         endsOn,
         updatedAt: now,
       };

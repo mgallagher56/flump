@@ -11,7 +11,7 @@ import {
   ViewedAccessListResponse,
   ViewedAccessResponse,
 } from "@flump/api-contract";
-import type { GiveViewAccessRequest } from "@flump/api-contract";
+import type { GiveViewAccessRequest, UpdateViewAccessRequest } from "@flump/api-contract";
 import { FLUMP_TOOLS } from "@flump/mcp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { hashInviteToken } from "../../src/common/invite-token";
@@ -26,9 +26,9 @@ import {
   InMemoryIdentityAdapter,
   USER_IDENTITY_ADAPTER,
 } from "../../src/identity/identity.adapter";
+import { removeViewerAddress } from "../../src/integrity/view-access-address";
 import { AccountDeletionService } from "../../src/modules/privacy/account-deletion.service";
 import { lockUserData } from "../../src/modules/privacy/user-data-lock";
-import { removeViewerAddress } from "../../src/modules/privacy/view-access-leave";
 import { ViewAccessFigures } from "../../src/modules/view-access/view-access-figures";
 import { ViewAccessService } from "../../src/modules/view-access/view-access.service";
 import { ViewedAccessService } from "../../src/modules/view-access/viewed-access.service";
@@ -339,7 +339,7 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
         const seen: Array<{ route: RouteName; status: number; body: object }> = [];
         for (const [route, body] of [
           ["look", undefined],
-          ["update", { ...EVERYTHING }],
+          ["update", { add: EVERYTHING }],
           ["stop", {}],
           ["leave", {}],
         ] as const) {
@@ -356,7 +356,7 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
       // The giver is not a viewer, and the viewer is not the giver.
       expect((await run("look", h.tokens.a, { id })).status).toBe(404);
       await run("leave", h.tokens.a, { id, body: {} });
-      expect((await run("update", h.tokens.b, { id, body: EVERYTHING })).status).toBe(404);
+      expect((await run("update", h.tokens.b, { id, body: { add: EVERYTHING } })).status).toBe(404);
       await run("stop", h.tokens.b, { id, body: {} });
       expect(await rowOf(id)).toEqual(before);
       expect((await given(c)).items).toEqual([]);
@@ -434,24 +434,26 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
   describe("changing", () => {
     it("showing less never needs a recent sign-in; showing more or a new end does", async () => {
       const id = await givenByB();
-      const change = (body: object) => run("update", h.tokens.stale, { id, body });
+      // B again, signed in an hour ago.
+      const change = (body: UpdateViewAccessRequest) => run("update", h.tokens.stale, { id, body });
       for (const body of [
-        { parts: ["pay", "budget", "accounts"], taxYears: ["2024/25"] },
-        { parts: ["pay", "accounts"], taxYears: [] },
-        { parts: ["pay"], taxYears: ["2024/25", "2025/26"] },
-        { parts: ["pay"], taxYears: ["2024/25"], months: 1 },
-      ]) {
+        { add: { parts: ["accounts"], taxYears: [] } },
+        { add: { parts: [], taxYears: ["2025/26"] } },
+        { remove: { parts: ["budget"], taxYears: [] }, months: 1 },
+      ] satisfies Array<UpdateViewAccessRequest>) {
         await refused(change(body), 403, "recent_login_required");
       }
       expect((await rowOf(id)).parts).toEqual(["pay", "budget"]);
-      const less = await change({ parts: ["pay"], taxYears: [] });
+      const less = await change({ remove: { parts: ["budget"], taxYears: ["2024/25"] } });
       expect(less.status).toBe(200);
       expect(parseBody(ViewAccessDto, less.body)).toMatchObject({ parts: ["pay"], taxYears: [] });
+      await refused(change({ remove: { parts: ["pay"], taxYears: [] } }), 409, "nothing_left");
       // Signed in just now: more is fine, but not a tax year with no records.
-      const more = { parts: ["pay", "accounts"], taxYears: ["2024/25"] };
+      const more = { add: { parts: ["accounts"], taxYears: ["2024/25"] } };
       expect((await run("update", h.tokens.b, { id, body: more })).status).toBe(200);
+      const noRecords = { add: { parts: [], taxYears: ["2025/26"] } };
       await refused(
-        run("update", h.tokens.b, { id, body: { ...more, taxYears: ["2024/25", "2025/26"] } }),
+        run("update", h.tokens.b, { id, body: noRecords }),
         400,
         "tax_year_without_records",
       );
@@ -462,10 +464,29 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
       ]);
     });
 
+    it("an old page that takes one thing away does not put back another", async () => {
+      const { access } = await give();
+      const change = (remove: UpdateViewAccessRequest["remove"]) =>
+        run("update", h.tokens.a, { id: access.id, body: { remove } });
+      // Two pages, both opened while everything was shared, one after the other and then at once.
+      await change({ parts: ["accounts"], taxYears: [] });
+      await change({ parts: [], taxYears: ["2024/25"] });
+      expect(await rowOf(access.id)).toMatchObject({
+        parts: ["pay", "budget"],
+        taxYears: ["2025/26"],
+      });
+      await Promise.all([
+        change({ parts: ["pay"], taxYears: [] }),
+        change({ parts: [], taxYears: ["2025/26"] }),
+      ]);
+      expect(await rowOf(access.id)).toMatchObject({ parts: ["budget"], taxYears: [] });
+    });
+
     it("what was taken away is gone from the very next look", async () => {
       const id = await shared();
       expect((await look(id)).figures.accounts).not.toBeNull();
-      await run("update", h.tokens.a, { id, body: { parts: ["budget"], taxYears: [] } });
+      const remove = { parts: ["pay", "accounts"], taxYears: EVERYTHING.taxYears };
+      await run("update", h.tokens.a, { id, body: { remove } });
       const after = await look(id);
       expect(after.figures.accounts).toBeNull();
       expect(after.text).not.toMatch(/Zebra|Xylophone|Walrus/);
@@ -474,7 +495,7 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
     it("access that has ended cannot be changed back", async () => {
       const id = await shared();
       await run("stop", h.tokens.a, { id, body: {} });
-      const body = { ...EVERYTHING, months: 12 };
+      const body = { add: EVERYTHING, months: 12 };
       expect((await run("update", h.tokens.a, { id, body })).status).toBe(404);
       expect((await run("look", h.tokens.b, { id })).status).toBe(404);
     });
@@ -784,8 +805,9 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
       const read = figures.read.bind(figures);
       const spy = vi.spyOn(figures, "read").mockImplementationOnce(async (...args) => {
         const answer = await read(...args);
-        const less = { parts: ["budget" as const], taxYears: [] };
-        await giving().update({ id: USER_A, authTime: undefined }, id, less);
+        await giving().update({ id: USER_A, authTime: undefined }, id, {
+          remove: { parts: ["pay", "accounts"], taxYears: EVERYTHING.taxYears },
+        });
         return answer;
       });
       const { figures: sent, text } = await look(id);

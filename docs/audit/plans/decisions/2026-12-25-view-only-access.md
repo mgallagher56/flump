@@ -10,6 +10,7 @@ What follows, chosen by Claude:
 - **After the link is opened, access belongs to that account**, so a viewer who later changes their email keeps it until it ends.
 - **A person can have five accesses open at once** until the owner decides the price.
 - **Reducing access, and stopping it, never ask for a recent sign-in.** Giving, adding a part or a tax year, and choosing a later end do.
+- **A change to an access says what to add or take away**, never the whole list, so a page left open cannot put back something that was removed on another.
 - **The viewer cannot tell a stopped access from one that ran out.** Both are "not found".
 - **It ships behind the `viewAccess` switch, off for everyone.** While it is off the server refuses giving, opening and looking. Seeing what you gave, stopping it and leaving stay open, as with Flump Plus for two.
 - **The budget is sent as the person sees it.** Flump fills in some of its lines: take-home pay, the mortgage payment, and an account's monthly payment or saving. They are part of the budget, and without them its totals would be wrong. So a viewer with the budget alone can see those lines, but not the salary, the deductions or any balance. The words beside the tick for the budget must say this before the area opens, and the preview shows the lines.

@@ -11,7 +11,7 @@
  * writes the one-row `retention_runs` record (counts only).
  */
 
-import { IDEMPOTENCY_KEY_TTL_HOURS, VIEW_ACCESS_RECORD_MONTHS } from "@flump/api-contract";
+import { IDEMPOTENCY_KEY_TTL_HOURS } from "@flump/api-contract";
 import { z } from "zod";
 import { allowAuditDelete } from "../audit/audit-delete-guard";
 import { parseRows } from "../common/parse-rows";
@@ -188,10 +188,11 @@ export const RETENTION_POLICIES: ReadonlyArray<RetentionPolicy> = [
   {
     name: "view_accesses_ended",
     table: "view_accesses",
-    // Both ends are UK dates, so they are compared with the UK date. LEAST passes over a null.
+    // Both ends are calendar dates. The date in UTC is never ahead of the person's own, so a record
+    // can go some hours late and never early. LEAST passes over a null.
     where: `"link_expires_at" IS NULL
             AND LEAST("ended_on", "ends_on")
-                < ($1::timestamptz AT TIME ZONE 'Europe/London')::date - interval '${VIEW_ACCESS_RECORD_MONTHS} months'`,
+                < ($1::timestamptz AT TIME ZONE 'UTC')::date - interval '13 months'`,
     reason:
       "the giver can see who had view-only access for 13 months after it ends, like audit records (D4)",
   },
