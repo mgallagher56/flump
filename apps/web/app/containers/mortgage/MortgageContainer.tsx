@@ -49,7 +49,6 @@ import {
   CollapsibleDrawer,
   DELTA_PANEL_COPY,
   PageSection,
-  EmptyState,
   HeroFigure,
   KpiCard,
   KpiStrip,
@@ -63,6 +62,7 @@ import {
   Tabs,
   useOptionalToast,
 } from "@repo/ui";
+import { EmptyStateFrame } from "@repo/ui/patterns/EmptyState/EmptyState.frame";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { useLoaderData, useNavigate, useRevalidator, useSearchParams } from "react-router";
@@ -1009,7 +1009,8 @@ const MortgageContainer: FC = () => {
           {editDialog}
           <div className={partialStack()}>
             {header}
-            <EmptyState
+            {/* The frame alone: Mortgage has no empty picture, so it never loads the drawings. */}
+            <EmptyStateFrame
               action={<Button onClick={openAddMortgage}>{empty.action}</Button>}
               description={empty.description}
               id="mortgage-empty"

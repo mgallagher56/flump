@@ -21,34 +21,21 @@ import {
   PageHeader,
   PageSection,
   ProjectionNotice,
-  useOrbArea,
   VisuallyHidden,
 } from "@repo/ui";
-import { EmptyStateFrame } from "@repo/ui/patterns/EmptyState/EmptyState.frame";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
+import { LateEmptyState } from "~/components/structure/LateEmptyState/LateEmptyState";
 import type { GoalOrderSaves } from "../../useGoalOrder";
 import type { YearStart } from "../../useYearStart";
 import { GoalsInOrderSection } from "../GoalsInOrderSection/GoalsInOrderSection";
 import { MoneyInOutSection } from "../MoneyInOutSection/MoneyInOutSection";
 import { YearPlanControls } from "../YearPlanControls/YearPlanControls";
 import { YearPlanMonths } from "../YearPlanMonths/YearPlanMonths";
-import { emptyPicture, endingLayout, noIncome } from "./YearPlanPage.styles";
+import { endingLayout, noIncome } from "./YearPlanPage.styles";
 
 const BUDGET_PATH = "/app/budget";
-
-/**
- * The empty page's picture, loaded only when there is no budget to plan from: the drawings are
- * heavy, and most visits never show one. It is decoration, so where its file cannot be fetched its
- * space stays empty.
- */
-const EmptyPicture = lazy<FC>(() =>
-  import("../YearPlanEmptyPicture/YearPlanEmptyPicture").then(
-    (module) => ({ default: module.YearPlanEmptyPicture }),
-    () => ({ default: () => null }),
-  ),
-);
 
 export interface YearPlanPageProps {
   facts: YearPlanFacts;
@@ -121,32 +108,21 @@ export const YearPlanPage: FC<YearPlanPageProps> = ({
       }),
     [facts, bills, yearStart.month, yearsAhead],
   );
-  // As `EmptyState` does: pictures and orbs belong to the app's areas, so a story shows neither.
-  const hasPicture = useOrbArea() !== undefined;
   const header = <PageHeader description={YEAR_PLAN.description} title={YEAR_PLAN.title} />;
 
   if (facts.lines.length === 0) {
     return (
       <PageBody id="year-plan">
         {header}
-        <EmptyStateFrame
+        <LateEmptyState
           action={
             <Button asChild>
               <Link to={BUDGET_PATH}>{YEAR_PLAN.toBudget}</Link>
             </Button>
           }
-          artwork={
-            hasPicture ? (
-              <div className={emptyPicture()}>
-                <Suspense fallback={null}>
-                  <EmptyPicture />
-                </Suspense>
-              </div>
-            ) : null
-          }
           description={YEAR_PLAN.empty}
           id="year-plan-empty"
-          showOrbs={hasPicture}
+          scene="feature-budget"
           title={YEAR_PLAN.emptyTitle}
         />
       </PageBody>

@@ -1,6 +1,6 @@
 import type { YearPlanFacts } from "@flump/finance-engine";
 import { OrbAreaProvider } from "@repo/ui";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vite-plus/test";
@@ -135,36 +135,6 @@ it("draws the budget picture on the empty page in the app, once its file is here
   await waitFor(() =>
     expect(container.querySelector('svg[data-scene="feature-budget"]')).not.toBeNull(),
   );
-});
-
-it("keeps the words and the link when the picture cannot be fetched", async () => {
-  const PICTURE = "../YearPlanEmptyPicture/YearPlanEmptyPicture";
-  vi.resetModules();
-  vi.doMock(PICTURE, () => {
-    throw new TypeError("Failed to fetch dynamically imported module");
-  });
-  const offline = await import("./YearPlanPage");
-  const ui = await import("@repo/ui");
-  const router = await import("react-router");
-  const { container } = render(
-    <router.MemoryRouter>
-      <ui.OrbAreaProvider value="budget">
-        <offline.YearPlanPage
-          facts={{ ...HOUSEHOLD_FACTS, lines: [] }}
-          showsMoneyInOut
-          ukRules
-          yearStart={{ month: 1, onChange: onStartChange, error: null }}
-        />
-      </ui.OrbAreaProvider>
-    </router.MemoryRouter>,
-  );
-  await act(async () => {
-    await vi.dynamicImportSettled();
-  });
-  expect(screen.getByRole("link", { name: "Go to Budget" })).toBeDefined();
-  expect(container.querySelector("#year-plan-empty-illustration")).not.toBeNull();
-  expect(container.querySelector("svg[data-scene]")).toBeNull();
-  vi.doUnmock(PICTURE);
 });
 
 it("says when a choice of start could not be saved", () => {

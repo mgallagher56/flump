@@ -26,14 +26,3 @@ export const endingLayout = sva({
 });
 
 export const noIncome = cva({ base: { m: "0", textStyle: "body.md", color: "text.secondary" } });
-
-/** The picture's own size (a 300 by 200 grid, never under 280 wide), kept while it loads. */
-export const emptyPicture = cva({
-  base: {
-    width: "300px",
-    minWidth: "280px",
-    maxWidth: "100%",
-    flexShrink: 0,
-    aspectRatio: "3 / 2",
-  },
-});
