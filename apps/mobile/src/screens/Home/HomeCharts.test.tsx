@@ -1,5 +1,5 @@
 import { newHomeChart } from "@flump/api-contract";
-import { HOME_CHARTS } from "@flump/copy/homeCharts";
+import { HOME_CHART_EMPTY, HOME_CHARTS } from "@flump/copy/homeCharts";
 import { HOME_CHARTS_PLUS_NOTE } from "@flump/copy/plan";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
@@ -31,6 +31,7 @@ const SAVED = household(
 );
 
 interface Choices {
+  enabledPages?: ReadonlyArray<string>;
   homeCharts?: ReadonlyArray<unknown> | null;
   homeDefaultCharts?: ReadonlyArray<string> | null;
 }
@@ -180,6 +181,30 @@ describe("the charts on Home", () => {
       homeCharts: [{ type: "pie" }, { type: "blocks" }, { type: "line", months: 6 }],
     });
     expect(shown()).toHaveLength(3);
+  });
+
+  it("reads the retirement plan and invoices only for areas that are open, and offers only those", async () => {
+    const shut = saved();
+    await home(shut);
+    await press("home-charts-add");
+    expect(screen.queryByTestId("add-chart-invoiceMonths")).toBeNull();
+    expect(screen.queryByTestId("add-chart-pensionPath")).toBeNull();
+    const read = shut.calls.map(({ path }) => path);
+    expect(read).not.toContain("/retirement-plan");
+    expect(read.some((path) => path.startsWith("/invoices"))).toBe(false);
+    await screen.unmount();
+
+    await home(
+      saved({ enabledPages: ["pension"] }, true, {
+        "GET /features": () => ({ features: [...FEATURES, "retirement"] }),
+        "GET /retirement-plan": () => fail("server", 500, "internal"),
+      }),
+    );
+    await giveUp();
+    await press("home-charts-add");
+    expect(screen.getByTestId("add-chart-pensionPath")).toHaveAccessibleName(
+      `Pension path. ${HOME_CHART_EMPTY.notRead}`,
+    );
   });
 
   it("a kind this app does not know goes back with the rest of the list, for the backend to check", async () => {

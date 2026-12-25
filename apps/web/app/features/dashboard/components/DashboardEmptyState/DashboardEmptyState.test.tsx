@@ -33,14 +33,14 @@ describe("<DashboardEmptyState />", () => {
     expect(screen.queryByRole("link", { name: "Add an account" })).toBeNull();
   });
 
-  it("offers to reopen the checklist when every section is hidden", () => {
-    const onChooseWidgets = vi.fn();
+  it("opens the list to add from when every card is off", () => {
+    const onAdd = vi.fn();
     render(
       <MemoryRouter>
-        <DashboardEmptyState reason="hidden" onChooseWidgets={onChooseWidgets} />
+        <DashboardEmptyState reason="hidden" onAdd={onAdd} />
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Choose what shows here" }));
-    expect(onChooseWidgets).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Add a card or chart" }));
+    expect(onAdd).toHaveBeenCalledOnce();
   });
 });

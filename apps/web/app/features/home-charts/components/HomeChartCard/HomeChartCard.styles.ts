@@ -1,13 +1,13 @@
 import { cva } from "@repo/ui/styled-system/css";
 
-/** One of Home's chart cards. A narrow page shows every chart full width. */
+/** One of Home's chart cards, as tall as its place on the page. */
 export const chartCard = cva({
-  base: { display: "flex", flexDirection: "column", position: "relative", minWidth: 0 },
-  variants: {
-    width: {
-      half: {},
-      full: { gridColumn: "1 / -1" },
-    },
+  base: {
+    display: "flex",
+    flexDirection: "column",
+    gridRow: "1 / -1",
+    position: "relative",
+    minWidth: 0,
   },
 });
 

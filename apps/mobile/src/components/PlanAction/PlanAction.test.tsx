@@ -167,7 +167,7 @@ describe("PlanAction", () => {
     });
 
     it("offers no plans while everything Plus adds is closed", async () => {
-      await show({ ...states.free, benefits: plusBenefitsOn(() => false, true) });
+      await show({ ...states.free, benefits: plusBenefitsOn(() => false, { country: "GB" }) });
       expect(screen.queryByRole("button", { name: /Buy Flump Plus|See plans/ })).toBeNull();
       expect(screen.getByRole("button", { name: "Restore purchases" })).toBeOnTheScreen();
     });

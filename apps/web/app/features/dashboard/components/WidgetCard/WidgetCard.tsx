@@ -7,9 +7,9 @@ import type { FigureWorkingId } from "@repo/ui";
 import { ArrowRight } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
-import type { DashboardWidgetKey } from "~/utils/pageConfig";
 import type { HomeCardLineView } from "../../homeCardLines";
-import { SECTION_COLOURS, SECTION_TILE_TONE } from "../../sectionColours";
+import { SECTION_TILE_TONE } from "../../sectionColours";
+import type { SectionColour } from "../../sectionColours";
 import { HomeLineGraph } from "../HomeLineGraph/HomeLineGraph";
 import {
   widgetCard,
@@ -35,8 +35,10 @@ interface WidgetCardLink {
 }
 
 export interface WidgetCardProps {
-  /** The section, e.g. "debt". Builds the ids and picks the section's colour. */
-  id: DashboardWidgetKey;
+  /** What the card is for, e.g. "debt". Builds the ids. */
+  id: string;
+  /** One colour per section, on the top edge and the icon tile (see sectionColours.ts). */
+  colour: SectionColour;
   /** The section's name, shown as the card heading. */
   title: string;
   icon: IconComponent;
@@ -47,6 +49,8 @@ export interface WidgetCardProps {
   /** One line of text. */
   line: ReactNode;
   graph?: HomeCardLineView | null;
+  /** More under the line of text, such as a bar or a few facts. */
+  more?: ReactNode;
   /** The card's one link. */
   link: WidgetCardLink;
   /** Engine-built working explaining how the card's figure is calculated (W5 / G15). */
@@ -61,12 +65,14 @@ export interface WidgetCardProps {
  */
 export const WidgetCard: FC<WidgetCardProps> = ({
   id,
+  colour,
   title,
   icon,
   label,
   figure,
   line,
   graph: savedGraph = null,
+  more = null,
   link,
   working,
   workingId,
@@ -74,8 +80,6 @@ export const WidgetCard: FC<WidgetCardProps> = ({
   const lightRef = usePointerLight<HTMLElement>();
   const cardId = `widget-card-${id}`;
   const titleId = `${cardId}-title`;
-  // One colour per section, on the top edge and the icon tile (see sectionColours.ts).
-  const colour = SECTION_COLOURS[id];
   const graph = figure === null ? null : savedGraph;
   const hasGraph = graph !== null;
   return (
@@ -132,6 +136,7 @@ export const WidgetCard: FC<WidgetCardProps> = ({
         ) : (
           <p className={widgetLine()}>{line}</p>
         )}
+        {more}
       </div>
       {graph ? (
         <div className={widgetGraph()}>

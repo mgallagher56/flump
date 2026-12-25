@@ -382,6 +382,18 @@ export const graduationCap: NativeGlyph = {
   ],
 };
 
+export const gripVertical: NativeGlyph = {
+  lucide: "GripVertical",
+  parts: [
+    { role: "stem", d: "M9 5h.01", w: 3.4 },
+    { role: "stem", d: "M15 5h.01", w: 3.4 },
+    { role: "stem", d: "M9 12h.01", w: 3.4 },
+    { role: "stem", d: "M15 12h.01", w: 3.4 },
+    { role: "stem", d: "M9 19h.01", w: 3.4 },
+    { role: "stem", d: "M15 19h.01", w: 3.4 },
+  ],
+};
+
 export const handCoins: NativeGlyph = {
   lucide: "HandCoins",
   parts: [
@@ -628,6 +640,15 @@ export const monitor: NativeGlyph = {
 export const moon: NativeGlyph = {
   lucide: "Moon",
   parts: [{ role: "body", d: "M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.5 6.5 0 0 0 10 10Z" }],
+};
+
+export const moveHorizontal: NativeGlyph = {
+  lucide: "MoveHorizontal",
+  parts: [
+    { role: "stem", d: "M2 12h20" },
+    { role: "stem", d: "m6 8-4 4 4 4" },
+    { role: "stem", d: "m18 8 4 4-4 4" },
+  ],
 };
 
 export const pause: NativeGlyph = {
@@ -964,6 +985,7 @@ export const nativeGlyphs = {
   filter,
   folder,
   "graduation-cap": graduationCap,
+  "grip-vertical": gripVertical,
   "hand-coins": handCoins,
   history,
   house,
@@ -988,6 +1010,7 @@ export const nativeGlyphs = {
   "message-square": messageSquare,
   monitor,
   moon,
+  "move-horizontal": moveHorizontal,
   pause,
   pencil,
   percent,

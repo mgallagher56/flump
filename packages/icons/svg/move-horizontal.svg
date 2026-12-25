@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+  data-lucide="MoveHorizontal"
+  data-label="Width"
+  data-group="Actions"
+  data-tone="neutral"
+  data-unlabelled="true">
+  <path data-role="stem" d="M2 12h20"/>
+  <path data-role="stem" d="m6 8-4 4 4 4"/>
+  <path data-role="stem" d="m18 8 4 4-4 4"/>
+</svg>

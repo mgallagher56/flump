@@ -45,6 +45,7 @@ export default function PlusRoute(): ReactElement {
     <PlusPage
       cameFromSetUp={useCameFromSetUp()}
       canMoveTo={canMoveTo}
+      enabledPages={profile?.enabledPages}
       entitlements={entitlements}
       outcome={billing.outcome}
       pending={billing.pending}

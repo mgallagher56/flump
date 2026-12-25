@@ -24,7 +24,9 @@ import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { loadHomeApps } from "~/features/ai-connections/waitingApps.server";
 import { HomeDashboard } from "~/features/dashboard/components/HomeDashboard/HomeDashboard";
 import { homeCardLineViews } from "~/features/dashboard/homeCardLines";
+import { loadCardsOnHome } from "~/features/dashboard/homeExtraCards.server";
 import { priorNetWorth } from "~/features/dashboard/netWorthDelta";
+import { planHomeCharts } from "~/features/home-charts/homeCharts.server";
 import { loadHouseholdPageView } from "~/features/household/household.server";
 import {
   canOfferFigures,
@@ -74,6 +76,10 @@ export function describeMissingTakeHome(profile: TakeHomeProfile | undefined): s
 }
 
 export const loader = async (args: LoaderFunctionArgs) => {
+  const workspace = await loadWorkspacePicture(args, {
+    ensureSignedIn: false,
+    includeCheckIns: true,
+  });
   const {
     accounts,
     closedAccounts,
@@ -86,7 +92,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     picture,
     latestCheckInMonth,
     latestStartedCheckInMonth,
-  } = await loadWorkspacePicture(args, { ensureSignedIn: false, includeCheckIns: true });
+  } = workspace;
 
   if (!user || !picture) {
     // Back from WorkOS half way through "Sign in again": on to signing in, then to where they were.
@@ -238,6 +244,12 @@ export const loader = async (args: LoaderFunctionArgs) => {
         loadHomeApps(accessToken, args.request.signal),
       ])
     : [null, { waiting: [], hasApproved: null, features: null }];
+  const [homeCharts, extraCards] = accessToken
+    ? await Promise.all([
+        planHomeCharts(workspace, apps.features, accessToken, args.request.signal),
+        loadCardsOnHome(workspace, apps.features, accessToken, args.request.signal),
+      ])
+    : [null, []];
 
   const hasAccounts = Array.isArray(accounts) && accounts.length > 0;
   const hasBudget =
@@ -371,6 +383,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
     },
     debtData: picture.debtSummary,
     cardLines,
+    homeCharts,
+    extraCards,
     // Which net worth choices apply, for the hero's edit button (H6): Settings' rule.
     netWorthChoices: Array.isArray(accounts) ? netWorthChoicesAvailable(accounts) : null,
   };
@@ -404,6 +418,8 @@ const Index = (): ReactElement => {
   const appsWaiting = "appsWaiting" in data ? data.appsWaiting : undefined;
   const canOffer = "canOfferFigures" in data && data.canOfferFigures;
   const cardLines = "cardLines" in data ? data.cardLines : null;
+  const homeCharts = "homeCharts" in data ? data.homeCharts : null;
+  const extraCards = "extraCards" in data ? data.extraCards : undefined;
   const finishSetupAt = "finishSetupAt" in data ? data.finishSetupAt : null;
   const netWorthChoices = "netWorthChoices" in data ? data.netWorthChoices : null;
 
@@ -452,6 +468,8 @@ const Index = (): ReactElement => {
           completedSteps,
         }}
         cardLines={cardLines}
+        charts={homeCharts ?? null}
+        extraCards={extraCards}
         debtData={debtData ?? null}
         netWorthChoices={netWorthChoices ?? null}
         forecastData={forecastData}

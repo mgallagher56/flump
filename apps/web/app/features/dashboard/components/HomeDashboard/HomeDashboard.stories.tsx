@@ -63,9 +63,17 @@ export const Populated: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByRole("heading", { level: 1, name: "Your money" })[0]).toBeDefined();
     await expect(canvas.getAllByText("£320 since October")[0]).toBeDefined();
-    // "Choose what shows here" sits at the end of the cards it changes (H2).
-    const [button] = canvas.getAllByRole("button", { name: "Choose what shows here" });
-    await expect(button?.closest("#dashboard-sections")).not.toBeNull();
+  },
+};
+
+/** "Change this page": each card has a handle, a width and a way off. */
+export const Arranging: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const button of canvas.getAllByRole("button", { name: "Change this page" })) {
+      await userEvent.click(button);
+    }
+    await expect((await canvas.findAllByRole("button", { name: "Move Budget" }))[0]).toBeVisible();
   },
 };
 

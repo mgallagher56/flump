@@ -41,7 +41,7 @@ export interface HomeChartWorkDay {
 type HomeChartPay = Pick<SavedPayChange, "kind" | "amount" | "startMonth" | "current">;
 
 /** The saved figures the charts are drawn from. Null for a part that could not be read. */
-export interface HomeChartData {
+export interface HomeChartSavedData {
   /** The UK date, "YYYY-MM-DD". */
   today: string;
   /** Every account net worth counts, closed ones too: they count in the months before they closed. */
@@ -79,6 +79,29 @@ export type HomeChartNeed =
   | "goals"
   | "dates"
   | "work"
+  /** Pay before tax: a typed take-home amount cannot be split. */
+  | "salary"
+  | "yearlyBills"
+  | "debts"
+  /** A card or loan has no interest rate saved. */
+  | "debtRates"
+  /** The payments do not clear what is owed within 30 years. */
+  | "debtsNotCleared"
+  /** The retirement plan has too little to work anything out. */
+  | "retirement"
+  /** The tax on the income in retirement cannot be worked out. */
+  | "retirementTax"
+  /** The person is at or past their retirement age. */
+  | "retired"
+  /** A home and its mortgage, with a value, balance, rate and years left. */
+  | "mortgage"
+  /** More than one property could be the one the mortgage is on. */
+  | "whichHome"
+  | "interestOnly"
+  | "allowances"
+  | "invoices"
+  /** The chart's area is closed to the person, or they turned it off. */
+  | "closed"
   /** Every account the chart could draw is one the person does not count in net worth. */
   | "notCounted"
   /** The mortgages are at least what the property is worth, and there is nothing else. */

@@ -39,8 +39,10 @@ const idleStore: UsePlusPurchaseResult<PlanPackage> = {
 
 const ORIGIN = "https://flump.io";
 const FREE = { plus: false, until: null, source: null, shared: false } as const;
-const EVERYTHING = plusBenefitsOn(() => true, true);
-const JUST_WORK = plusBenefitsOn((area) => area === "workLog" || area === "selfAssessment", true);
+const EVERYTHING = plusBenefitsOn(() => true, { country: "GB" });
+const JUST_WORK = plusBenefitsOn((area) => area === "workLog" || area === "selfAssessment", {
+  country: "GB",
+});
 const onFree = { entitlements: FREE, marketingOrigin: ORIGIN, benefits: JUST_WORK };
 const UNTIL = "2027-12-20T10:00:00.000Z";
 

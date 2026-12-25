@@ -5,7 +5,7 @@ import { getUkTaxYearForDate, isSupportedUkTaxYear } from "../uk-tax-year-calend
 import { emptyChart, FEWEST_MONTHS } from "./types.js";
 import type {
   HomeChartChoice,
-  HomeChartData,
+  HomeChartSavedData,
   HomeChartEmpty,
   HomeChartMonth,
   HomeChartResult,
@@ -32,7 +32,7 @@ export interface BarFigures extends HomeChartResult<"bar"> {
 function takeHomeIn(
   month: HomeChartMonth,
   thisMonth: HomeChartMonth,
-  { facts, pay, payHistory }: HomeChartData,
+  { facts, pay, payHistory }: HomeChartSavedData,
 ): { monthly: number; estimated: boolean } | null {
   const inForce = [...(payHistory ?? [])]
     .filter(({ startMonth }) => startMonth && startMonth <= month)
@@ -67,7 +67,7 @@ function takeHomeIn(
 
 export function selectBars(
   choice: HomeChartChoice,
-  data: HomeChartData,
+  data: HomeChartSavedData,
 ): BarFigures | HomeChartEmpty {
   const ofPay = choice.source === "pay";
   if (ofPay && !data.payHistory) {

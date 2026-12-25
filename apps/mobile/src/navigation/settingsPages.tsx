@@ -7,10 +7,10 @@ import { PlanAction } from "../components/PlanAction/PlanAction";
 import { ReceiptReadingSetting } from "../components/ReceiptReadingSetting/ReceiptReadingSetting";
 import { VisitCountSetting } from "../components/VisitCountSetting/VisitCountSetting";
 import { loadUmamiConfig } from "../config";
-import { useUkRules } from "../country/ukRules";
 import { askFlagOn, useAskClient } from "../data/ask";
 import { isFeatureOn, isPlusForTwoOn, useFeatures, useFeaturesRead } from "../data/features";
 import { useHouseholdMembership } from "../data/household";
+import { useProfile } from "../data/profile";
 import { useReceiptReadingClient } from "../data/receiptReading";
 import { useVisitCountingState } from "../device/visitCounting";
 import { plusPurchases } from "../features/plus/plusPurchases";
@@ -140,7 +140,7 @@ function StorePlanAction({
 }) {
   const shell = useShell();
   const features = useFeatures({ enabled: !shell.offline });
-  const ukRules = useUkRules();
+  const profile = useProfile({ enabled: !shell.offline });
   // With the switches unread, only the invoices are named: another area could be closed.
   const isOpen = (area: FeatureKey) => features?.includes(area) ?? area === "workLog";
   const store = usePlusPurchase({ forTwo: isPlusForTwoOn(features) });
@@ -149,7 +149,7 @@ function StorePlanAction({
       entitlements={entitlements}
       store={store}
       marketingOrigin={shell.marketingOrigin}
-      benefits={plusBenefitsOn(isOpen, ukRules)}
+      benefits={plusBenefitsOn(isOpen, profile.data ?? {})}
       askOpen={askFlagOn(features)}
       onPaying={onPaying}
     />

@@ -2,11 +2,6 @@ import { cva } from "@repo/ui/styled-system/css";
 
 const BESIDE = "minmax(0, 1fr) clamp(11.5rem, 100% - 17.5rem, 60%)";
 
-const PAIR = "@container sections (min-width: 58.5rem)";
-const ALONE = "@container sections (min-width: 29rem)";
-const LAST_ODD = "&:last-child:nth-child(odd)";
-const IN_LAST_ODD = "[data-section-card]:last-child:nth-child(odd) &";
-
 export const widgetCard = cva({
   base: {
     position: "relative",
@@ -19,7 +14,7 @@ export const widgetCard = cva({
     // keeps room for the figure; 16px from sm and 20px from md as before.
     p: { base: "3", sm: "16px", md: "20px" },
     display: "grid",
-    gridRow: "span 4",
+    gridRow: "1 / -1",
     gridTemplateRows: "subgrid",
     gridTemplateColumns: "minmax(0, 1fr)",
     // No shared gap: each layer sets its own space, so the label sits with its figure (4px) and
@@ -100,8 +95,8 @@ export const widgetCard = cva({
   variants: {
     graph: {
       true: {
-        [PAIR]: { gridTemplateColumns: BESIDE, columnGap: "5" },
-        [ALONE]: { [LAST_ODD]: { gridTemplateColumns: BESIDE, columnGap: "5" } },
+        _homeTwoCharts: { gridTemplateColumns: BESIDE, columnGap: "5" },
+        _homeWideCard: { gridTemplateColumns: BESIDE, columnGap: "5" },
       },
       false: {},
     },
@@ -247,8 +242,8 @@ export const widgetText = cva({
       true: {
         gridRow: "2",
         marginBottom: "3.5",
-        [PAIR]: { gridRow: "2 / 4", marginBottom: "0" },
-        [ALONE]: { [IN_LAST_ODD]: { gridRow: "2 / 4", marginBottom: "0" } },
+        _homeTwoCharts: { gridRow: "2 / 4", marginBottom: "0" },
+        _homeWideCard: { gridRow: "2 / 4", marginBottom: "0" },
       },
       false: {},
     },
@@ -259,8 +254,8 @@ export const widgetGraph = cva({
   base: {
     display: "grid",
     gridRow: "3",
-    [PAIR]: { gridColumn: "2", gridRow: "2 / 5" },
-    [ALONE]: { [IN_LAST_ODD]: { gridColumn: "2", gridRow: "2 / 5" } },
+    _homeTwoCharts: { gridColumn: "2", gridRow: "2 / 5" },
+    _homeWideCard: { gridColumn: "2", gridRow: "2 / 5" },
   },
 });
 

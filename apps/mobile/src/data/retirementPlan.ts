@@ -75,9 +75,9 @@ const planQuery = (api: ApiClient | null) => ({
 });
 
 /** The one plan query. */
-export function useRetirementPlan() {
+export function useRetirementPlan({ enabled = true }: { enabled?: boolean } = {}) {
   const api = useApi();
-  return useQuery(planQuery(api));
+  return useQuery({ ...planQuery(api), enabled });
 }
 
 /**

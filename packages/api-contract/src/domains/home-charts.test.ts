@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
+import { FEATURE_KEYS } from "./features.js";
 import {
+  closedHomeCharts,
   homeChartChoices,
   isPlainDefault,
   newHomeChart,
@@ -192,7 +194,8 @@ describe("homeChartChoices", () => {
   });
 
   it("a chart taken off elsewhere meanwhile: moving it moves no other, changing it puts it back", () => {
-    const { change, move } = homeChartChoices({ homeCharts: [line, own] }, true, all);
+    const { arrange, change, move } = homeChartChoices({ homeCharts: [line, own] }, true, all);
+    expect(arrange([own.id, "gone"])).toEqual({ homeCharts: [own, line] });
     expect(move("gone", 1)).toEqual({ homeCharts: [line, own] });
     expect(change(newHomeChart("pie", "gone"))).toEqual({
       homeCharts: [line, own, newHomeChart("pie", "gone")],
@@ -217,5 +220,30 @@ describe("homeChartChoices", () => {
       homeDefaultCharts: null,
     });
     expect(homeChartChoices({}, false, all).bringBack()).toEqual({ homeDefaultCharts: null });
+  });
+});
+
+describe("closedHomeCharts", () => {
+  const features = [...FEATURE_KEYS];
+  const enabledPages = ["debt", "pension", "mortgage", "invoicing"];
+
+  it("closes none once every area is open and on", () => {
+    expect(closedHomeCharts({ features, enabledPages })).toEqual([]);
+  });
+
+  it("closes a chart with its area, or with the person's own switch", () => {
+    expect(closedHomeCharts({ features: ["homeCharts"], enabledPages })).toHaveLength(8);
+    expect(closedHomeCharts({ features, enabledPages: ["pension"] })).toEqual([
+      "debtPath",
+      "homePath",
+      "invoiceMonths",
+    ]);
+  });
+
+  it("closes the charts of UK pay and tax to someone who lives elsewhere", () => {
+    const closed = closedHomeCharts({ features, enabledPages, country: "IE" });
+    expect(closed).toContain("paySplit");
+    expect(closed).toContain("allowances");
+    expect(closed).not.toContain("debtPath");
   });
 });

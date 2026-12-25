@@ -6,7 +6,7 @@ const meta: Meta<typeof DashboardEmptyState> = {
   title: "3. Patterns/Dashboard/DashboardEmptyState",
   component: DashboardEmptyState,
   parameters: { layout: "padded" },
-  args: { reason: "setup", onChooseWidgets: fn() },
+  args: { reason: "setup", onAdd: fn() },
 };
 
 export default meta;
@@ -24,12 +24,12 @@ export const AllHidden: Story = {
   args: { reason: "hidden" },
   play: async ({ canvasElement, args }) => {
     const button = within(canvasElement).getAllByRole("button", {
-      name: "Choose what shows here",
+      name: "Add a card or chart",
     })[0];
     if (!button) {
-      throw new Error("Choose button missing");
+      throw new Error("Add button missing");
     }
     await userEvent.click(button);
-    await expect(args.onChooseWidgets).toHaveBeenCalled();
+    await expect(args.onAdd).toHaveBeenCalled();
   },
 };

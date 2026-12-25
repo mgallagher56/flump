@@ -6,31 +6,44 @@ import type {
   HomeChartWidth,
 } from "@flump/api-contract";
 import type {
+  AllowanceKey,
+  AllowancesFigures,
   BarFigures,
+  BillMonthsFigures,
   BlocksFigures,
   BudgetPieKey,
   DateAhead,
   DateAheadKind,
   DatesAheadFigures,
   DaysWorkedFigures,
+  DebtPathFigures,
   GoalMarksFigures,
   HomeChartFigures,
   HomeChartGroup,
   HomeChartNeed,
   HomeChartPart,
+  HomePathFigures,
   InAndOutFigures,
+  InvoiceMonthsFigures,
   LineFigures,
   OwnAndOweFigures,
+  PaySplitFigures,
+  PensionPathFigures,
   PieFigures,
+  RetirementIncomeFigures,
+  RetirementIncomeSource,
   StepsFigures,
   TaxStepsFigures,
   ThenAndNowFigures,
 } from "@flump/finance-engine/home-charts";
+import { roundEstimate } from "@flump/finance-engine/savings";
 import { formatCurrency } from "@flump/format";
 import { formatMonth, sentences } from "./accounts.js";
 import { leftOutSentence } from "./home.js";
 import { longDate } from "./longDate.js";
 import { taxYearInWords } from "./mtdNotice.js";
+import { PAY_PART_LABELS } from "./pay.js";
+import { TAX_ALLOWANCES } from "./taxAllowances.js";
 
 export { HOME_CHART_NAMES } from "./homeChartNames.js";
 
@@ -88,9 +101,11 @@ export const HOME_CHART_AREAS: ReadonlyArray<{
   types: ReadonlyArray<HomeChartType>;
 }> = [
   { name: "Net worth", types: ["line", "steps", "ownAndOwe", "blocks", "thenAndNow"] },
-  { name: "Budget and income", types: ["pie", "bar", "inAndOut"] },
-  { name: "Savings and dates", types: ["goalMarks", "datesAhead"] },
-  { name: "Tax and work", types: ["taxSteps", "daysWorked"] },
+  { name: "Budget and income", types: ["pie", "bar", "paySplit", "inAndOut", "billMonths"] },
+  { name: "Savings and dates", types: ["goalMarks", "allowances", "datesAhead"] },
+  { name: "Retirement", types: ["retirementIncome", "pensionPath"] },
+  { name: "Debt and home", types: ["debtPath", "homePath"] },
+  { name: "Tax and work", types: ["taxSteps", "daysWorked", "invoiceMonths"] },
 ];
 
 export const HOME_CHART_SOURCE_NAMES: Readonly<Record<HomeChartSource, string>> = {
@@ -104,6 +119,11 @@ export const HOME_CHART_SOURCE_NAMES: Readonly<Record<HomeChartSource, string>> 
   earnings: "Earnings",
   thisYear: "This tax year",
   lastYear: "Last tax year",
+  debts: "Cards and loans",
+  retirement: "Your retirement plan",
+  mortgage: "Your home and mortgage",
+  allowances: "Your tax allowances",
+  invoices: "Your invoices",
 };
 
 export const HOME_CHART_VIEW_NAMES: Readonly<Record<HomeChartView, string>> = {
@@ -212,6 +232,9 @@ export function dateAheadName({ kind, name, change }: DateAhead): string {
     ? `${name || "A budget line"} ${change ?? "changes"}`
     : DATE_NAMES[kind];
 }
+
+/** "£206,000": what could be years from now, rounded as its own page rounds it. */
+export const farAhead = (amount: number): string => pounds(roundEstimate(amount));
 
 /** "£970 less owed", "£380 more", or "No change". */
 export function changeInWords(change: number, owed: boolean): string {
@@ -702,6 +725,200 @@ function taxWords(tax: TaxStepsFigures): HomeChartWords {
   };
 }
 
+const inTodaysPrices = "in today's prices";
+
+function paySplitWords({ total, kept, shares }: PaySplitFigures): HomeChartWords {
+  return {
+    title: `You keep ${pounds(kept)} of ${pounds(total)} a month`,
+    note: "This is a month's pay before tax, split into where it goes.",
+    foot: null,
+    badge: "unverified",
+    table: table(
+      ["Part", "Amount", "Share"],
+      shares.map(({ part, amount, share }) => [
+        words(PAY_PART_LABELS[part]),
+        money(amount),
+        { text: share, sort: amount },
+      ]),
+    ),
+  };
+}
+
+function billWords({ months, total }: BillMonthsFigures): HomeChartWords {
+  return {
+    title: `${pounds(total)} of bills due in the next ${count(months.length, "month")}`,
+    note: "This counts yearly and one-off bills, each in the month it is due. Regular monthly costs are not counted.",
+    foot: null,
+    badge: null,
+    table: table(
+      ["Month", "Bills", "Amount"],
+      months
+        .filter(({ amount }) => amount > 0)
+        .map(({ month: key, bills, amount }) => [
+          month(key),
+          words(bills.map(({ name }) => name).join(", ")),
+          money(amount),
+        ]),
+    ),
+  };
+}
+
+function debtPathWords(debt: DebtPathFigures): HomeChartWords {
+  return {
+    title: `Your cards and loans reach ${pounds(0)} in ${formatMonth(debt.endMonth)}`,
+    note: sentences(
+      `This assumes you keep paying ${exact(debt.monthly)} a month and borrow nothing more.`,
+      debt.paymentsEstimated ? "A payment you have not saved is estimated." : "",
+      debt.assumedRate === null
+        ? ""
+        : `It uses a rate of ${debt.assumedRate}% once a 0% deal ends, where you have not saved one.`,
+      debt.leavesOutOverdraft ? "Your overdraft is not counted." : "",
+    ),
+    foot: null,
+    badge: "estimate",
+    table: table(
+      ["Month", "Owed"],
+      debt.points.map(({ month: key, owed }) => [month(key), money(Math.round(owed))]),
+    ),
+  };
+}
+
+export const RETIREMENT_SOURCE_NAMES: Readonly<Record<RetirementIncomeSource, string>> = {
+  statePension: "State Pension",
+  pensions: "Your pensions",
+  otherPots: "ISAs, investments and savings",
+};
+
+/** The parts of a month's pay, named as Income names them. */
+export const PAY_SPLIT_LABELS = PAY_PART_LABELS;
+
+/** The mark on the bar at the person's own target. */
+export const retirementTarget = (target: number): string => `Target ${pounds(target)}`;
+
+function retirementIncomeWords(income: RetirementIncomeFigures): HomeChartWords {
+  return {
+    title: `${farAhead(income.yearly)} a year at ${income.age} ${inTodaysPrices}`,
+    note: sentences(
+      income.target === null ? "" : `Your target is ${pounds(income.target)} a year.`,
+      "This is after income tax, at the first age when every part has started.",
+    ),
+    foot: null,
+    badge: "estimate",
+    table: table(
+      ["Where it comes from", "A year"],
+      income.sources.map(({ source, amount }) => [
+        words(RETIREMENT_SOURCE_NAMES[source]),
+        money(roundEstimate(amount)),
+      ]),
+    ),
+  };
+}
+
+function pensionPathWords({ points, retirementAge }: PensionPathFigures): HomeChartWords {
+  const last = points.at(-1)?.pots;
+  return {
+    title: `Your pots could come to ${farAhead(last?.lower ?? 0)} to ${farAhead(last?.higher ?? 0)} by ${retirementAge}`,
+    note: sentences(
+      `This counts the pensions, savings and investments in your retirement plan, ${inTodaysPrices}.`,
+      "The line is your middle growth rate. The shaded area runs from your lower rate to your higher one.",
+    ),
+    foot: null,
+    badge: "estimate",
+    table: table(
+      ["Age", "Lower", "Middle", "Higher"],
+      points.map(({ age, pots }) => [
+        { text: `${age}`, sort: age },
+        money(roundEstimate(pots.lower)),
+        money(roundEstimate(pots.middle)),
+        money(roundEstimate(pots.higher)),
+      ]),
+    ),
+  };
+}
+
+export const HOME_PATH = { yours: "Yours", owed: "Owed to the lender" } as const;
+
+function homePathWords({ points, value, rate, isJoint }: HomePathFigures): HomeChartWords {
+  return {
+    title: `${pounds(points[0]?.yours ?? 0)} of your home is yours now`,
+    note: sentences(
+      `This keeps its value at ${pounds(value)} and your rate at ${rate}% until the mortgage ends in ${formatMonth(points.at(-1)?.month ?? "")}.`,
+      isJoint ? "The amounts are for the whole home, not your share." : "",
+    ),
+    foot: null,
+    badge: "estimate",
+    table: table(
+      ["Month", HOME_PATH.yours, HOME_PATH.owed],
+      points.map(({ month: key, yours, owed }) => [
+        month(key),
+        money(Math.round(yours)),
+        money(Math.round(owed)),
+      ]),
+    ),
+  };
+}
+
+/** The names the Savings page gives them. */
+export const ALLOWANCE_NAMES: Readonly<Record<AllowanceKey, string>> = {
+  isa: TAX_ALLOWANCES.isa,
+  savingsInterest: TAX_ALLOWANCES.savingsInterest,
+  dividends: TAX_ALLOWANCES.dividends,
+};
+
+/** "£1,350 of £20,000". */
+export const allowanceUse = (used: number, allowance: number): string =>
+  `${pounds(used)} of ${pounds(allowance)}`;
+
+function allowancesWords({ allowances, taxYear }: AllowancesFigures): HomeChartWords {
+  const [first] = allowances;
+  return {
+    title:
+      first && allowances.length === 1
+        ? `${ALLOWANCE_NAMES[first.key]}: ${allowanceUse(first.used, first.allowance)} used`
+        : `${count(allowances.length, "tax allowance")} and what you have used`,
+    note: sentences(
+      `This is for the ${taxYearInWords(taxYear)} tax year, from your saved figures.`,
+      first?.key === "isa" ? "What you paid into an ISA comes from your monthly saving." : "",
+      allowances.length < Object.keys(ALLOWANCE_NAMES).length
+        ? "An allowance your saved figures cannot answer is not shown."
+        : "",
+    ),
+    foot: null,
+    badge: "unverified",
+    table: table(
+      ["Allowance", "Used", "Limit"],
+      allowances.map(({ key, used, allowance }) => [
+        words(ALLOWANCE_NAMES[key]),
+        money(used),
+        money(allowance),
+      ]),
+    ),
+  };
+}
+
+export const INVOICE_MONTHS = { paid: "Paid", waiting: "Waiting to be paid" } as const;
+
+function invoiceWords(invoices: InvoiceMonthsFigures): HomeChartWords {
+  const { months, paid, waiting, waitingOutside } = invoices;
+  return {
+    title:
+      waiting > 0
+        ? `${pounds(waiting)} is waiting to be paid`
+        : `${pounds(paid)} paid in the last ${count(months.length, "month")}`,
+    note: sentences(
+      "A paid invoice is in the month it was paid.",
+      waiting > 0 ? "One still waiting is in the month it was sent." : "",
+      waitingOutside > 0 ? `${pounds(waitingOutside)} of it was sent outside these months.` : "",
+    ),
+    foot: null,
+    badge: null,
+    table: table(
+      ["Month", INVOICE_MONTHS.paid, INVOICE_MONTHS.waiting],
+      months.map((m) => [month(m.month), money(m.paid), money(m.waiting)]),
+    ),
+  };
+}
+
 /** A chart's words, or null while it has nothing to draw. */
 export function homeChartWords(
   { leftOut, months }: Pick<HomeChart, "leftOut" | "months">,
@@ -734,6 +951,22 @@ export function homeChartWords(
       return daysWords(figures);
     case "taxSteps":
       return taxWords(figures);
+    case "paySplit":
+      return paySplitWords(figures);
+    case "billMonths":
+      return billWords(figures);
+    case "debtPath":
+      return debtPathWords(figures);
+    case "retirementIncome":
+      return retirementIncomeWords(figures);
+    case "pensionPath":
+      return pensionPathWords(figures);
+    case "homePath":
+      return homePathWords(figures);
+    case "allowances":
+      return allowancesWords(figures);
+    case "invoiceMonths":
+      return invoiceWords(figures);
   }
 }
 
@@ -755,4 +988,22 @@ export const HOME_CHART_EMPTY: Readonly<Record<HomeChartNeed, string>> = {
   noEquity: "Your mortgage is at least what your property is worth, so there is nothing to draw.",
   notRead: "We could not read these figures. Try again later.",
   leftOut: "Everything this chart could count is left out.",
+  salary: "Add your salary before tax on Income to draw this chart.",
+  yearlyBills: "Add a yearly or one-off bill to your budget to draw this chart.",
+  debts: "You have no cards or loans saved, so there is nothing to draw.",
+  debtRates: "Add the interest rate of each card and loan to draw this chart.",
+  debtsNotCleared:
+    "At the payments you have saved, your cards and loans would not be paid off within 30 years.",
+  retirement: "Add to your retirement plan to draw this chart.",
+  retirementTax: "We cannot work out the tax on this income, so there is nothing to draw.",
+  retired: "This chart covers the years before you retire.",
+  mortgage:
+    "Add your home's value and your mortgage's balance, rate and years left to draw this chart.",
+  whichHome:
+    "You have more than one property. Open the Mortgage page and choose the one it is on to draw this chart.",
+  interestOnly:
+    "Your mortgage is interest-only, so its balance stays the same and there is nothing to draw.",
+  allowances: "Your saved figures do not show any allowance used this tax year.",
+  invoices: "No invoice was paid or sent in this time.",
+  closed: "This part of Flump is not on for you.",
 };

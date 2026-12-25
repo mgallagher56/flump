@@ -1,7 +1,12 @@
 import { addCheckInMonths } from "../check-in.js";
 import { getUkCalendarDate } from "../uk-tax-year-calendar.js";
 import { emptyChart, sumOf } from "./types.js";
-import type { HomeChartChoice, HomeChartData, HomeChartEmpty, HomeChartResult } from "./types.js";
+import type {
+  HomeChartChoice,
+  HomeChartSavedData,
+  HomeChartEmpty,
+  HomeChartResult,
+} from "./types.js";
 
 export interface WorkedDay {
   /** "YYYY-MM-DD". */
@@ -41,7 +46,7 @@ function roundUp(value: number): number {
 /** The work log day by day, darker for more hours or more earned. */
 export function selectDaysWorked(
   choice: HomeChartChoice,
-  data: HomeChartData,
+  data: HomeChartSavedData,
 ): DaysWorkedFigures | HomeChartEmpty {
   const of = choice.source === "earnings" ? "earnings" : "hours";
   if (!data.work) {

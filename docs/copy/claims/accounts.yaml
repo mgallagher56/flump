@@ -143,9 +143,9 @@
   fact: "A person chooses which sections Home shows and their order, and can turn areas off and on in Settings."
   proof:
     - test: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.test.tsx
-      has: "hides a section through Choose what shows here and writes only dashboardWidgets"
+      has: "takes a card off Home and brings it back from the list, keeping its place in the order"
     - test: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.test.tsx
-      has: "moves a section from the chooser and writes only dashboardWidgetOrder"
+      has: "moves a card from its handle's menu, says where it went and keeps focus on it"
     - test: apps/web/app/features/settings/components/WhatYouUseTab/WhatYouUseTab.test.tsx
       has: "switched off, it says what is kept, until another switch changes"
   lines:

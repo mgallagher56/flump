@@ -2,15 +2,20 @@ import type { HomeChartType } from "@flump/api-contract";
 import {
   ArrowUpDown,
   Banknote,
+  Calendar,
   CalendarCheck,
   CalendarDays,
   ChartLine,
   ChartPie,
   Coins,
+  CreditCard,
+  HandCoins,
+  Home,
   LayoutGrid,
   PiggyBank,
   Receipt,
   Scale,
+  ShieldCheck,
   TrendingUp,
 } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
@@ -32,4 +37,12 @@ export const HOME_CHART_ICONS: Readonly<
   datesAhead: { icon: CalendarDays, domain: "budget" },
   daysWorked: { icon: CalendarCheck, domain: "pay" },
   taxSteps: { icon: Receipt, domain: "tax" },
+  paySplit: { icon: ChartPie, domain: "pay" },
+  billMonths: { icon: Calendar, domain: "budget" },
+  debtPath: { icon: CreditCard, domain: "debt" },
+  retirementIncome: { icon: HandCoins, domain: "pension" },
+  pensionPath: { icon: ChartLine, domain: "pension" },
+  homePath: { icon: Home, domain: "mortgage" },
+  allowances: { icon: ShieldCheck, domain: "savings" },
+  invoiceMonths: { icon: Banknote, domain: "pay" },
 };

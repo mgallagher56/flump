@@ -1,7 +1,6 @@
-import { homeChartData } from "./data.js";
-import type { HomeChartRows } from "./data.js";
 import type { selectHomeChart } from "./index.js";
-import type { HomeChartData } from "./types.js";
+import { homeChartDataInFull } from "./worked-out.js";
+import type { EveryHomeChartRow, HomeChartData } from "./worked-out.js";
 
 /** A balance recorded for one account in one month ("2026-06"). */
 export const recorded = (accountId: string, month: string, value: number) => ({
@@ -13,7 +12,7 @@ export const recorded = (accountId: string, month: string, value: number) => ({
 
 const NOW = new Date("2026-12-24T12:00:00Z");
 
-const ACCOUNTS: HomeChartRows["accounts"] = [
+const ACCOUNTS: EveryHomeChartRow["accounts"] = [
   { id: "home", name: "Home", type: "Property", balance: 240_000 },
   { id: "mortgage", name: "Mortgage", type: "Mortgage", balance: 148_000 },
   { id: "isa", name: "Shares ISA", type: "Investment", balance: 8200 },
@@ -22,7 +21,7 @@ const ACCOUNTS: HomeChartRows["accounts"] = [
   { id: "card", name: "Card", type: "Credit Card", balance: 1850 },
 ];
 
-const DETAILS: HomeChartRows["accountDetails"] = [
+const DETAILS: EveryHomeChartRow["accountDetails"] = [
   recorded("home", "2025-12", 234_000),
   recorded("mortgage", "2025-12", 151_000),
   recorded("isa", "2025-12", 5900),
@@ -32,7 +31,7 @@ const DETAILS: HomeChartRows["accountDetails"] = [
   recorded("card", "2026-06", 1400),
 ];
 
-const PROFILE: HomeChartRows["profile"] = {
+const PROFILE: EveryHomeChartRow["profile"] = {
   country: "GB",
   annualSalary: 38_400,
   employmentType: "employed",
@@ -43,8 +42,8 @@ const PROFILE: HomeChartRows["profile"] = {
 };
 
 /** One household's saved rows, a year apart, with any part replaced. */
-export const chartData = (rows: Partial<HomeChartRows> = {}): HomeChartData =>
-  homeChartData({
+export const chartData = (rows: Partial<EveryHomeChartRow> = {}): HomeChartData =>
+  homeChartDataInFull({
     now: NOW,
     checkedIn: true,
     profile: PROFILE,
@@ -54,10 +53,13 @@ export const chartData = (rows: Partial<HomeChartRows> = {}): HomeChartData =>
     goals: [],
     payHistory: [],
     work: [],
+    retirement: null,
+    invoices: [],
+    closed: [],
     ...rows,
   });
 
-export const chartProfile = (changes: Partial<NonNullable<HomeChartRows["profile"]>>) => ({
+export const chartProfile = (changes: Partial<NonNullable<EveryHomeChartRow["profile"]>>) => ({
   ...PROFILE,
   ...changes,
 });

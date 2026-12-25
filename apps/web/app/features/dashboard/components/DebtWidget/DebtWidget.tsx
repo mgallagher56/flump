@@ -3,6 +3,7 @@ import type { FC } from "react";
 import { QUICK_ACTION_ROUTES } from "~/components/navigation/quickActions";
 import type { DebtSummary } from "~/utils/debtSummary";
 import type { HomeCardLineView } from "../../homeCardLines";
+import { SECTION_COLOURS } from "../../sectionColours";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
 
@@ -41,6 +42,7 @@ export const DebtWidget: FC<DebtWidgetProps> = ({ data = null, graph = null }) =
 
   return (
     <WidgetCard
+      colour={SECTION_COLOURS.debt}
       figure={date ? <span data-figure-kind="date">{date}</span> : null}
       graph={hasDebt ? graph : null}
       icon={WIDGET_ICONS.debt}

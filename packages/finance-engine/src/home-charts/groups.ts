@@ -7,7 +7,7 @@ import { sumOf } from "./types.js";
 import type {
   HomeChartAccount,
   HomeChartChoice,
-  HomeChartData,
+  HomeChartSavedData,
   HomeChartMonth,
   HomeChartPart,
 } from "./types.js";
@@ -66,7 +66,7 @@ function amountOf(index: AccountIndex, id: string, value: number, owed: boolean)
 }
 
 /** What each open account stands at today. */
-export function amountsToday(data: HomeChartData): Array<AccountAmount> {
+export function amountsToday(data: HomeChartSavedData): Array<AccountAmount> {
   const index = indexOf(data.accounts);
   return data.balances.map(({ accountId, value, owed }) => amountOf(index, accountId, value, owed));
 }
@@ -180,7 +180,7 @@ export function monthsCovered(
 
 /** The months a chart covers, split by account with the ones left out taken away. */
 export function accountMonths(
-  data: HomeChartData,
+  data: HomeChartSavedData,
   choice: Pick<HomeChartChoice, "leftOut" | "months">,
 ): Array<AccountMonth> | null {
   const covered = monthsCovered(data.series, choice.months ?? null);

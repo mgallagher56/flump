@@ -6,11 +6,12 @@ auth: required
 purpose: |-
   Someone who chose Clear view in Settings goes to that page instead, while the clearView rollout flag is on.
   One notice first: an AI app waiting for approval (it opens Connect AI), with none an import waiting for review, or with neither the monthly check-in prompt when it is due; then setup prompts, then your net worth card heading the section cards, full width, with its change since last month and recent trend; the whole card opens your net worth history (chart and table) while that area is open, and a pencil in its corner changes what counts in net worth in place, with the same choices as Settings (the info pop-up says what the figure leaves out).
-  Summary cards for each enabled money area follow in two columns at every width and can be shown, hidden and reordered ("Choose what shows here" sits at the end of the cards); a card's add link opens that area's own add form (Cards and loans, Savings, Pension), and the Self Assessment card's "Unverified estimate" badge opens the full estimate sentence.
+  One section follows, with cards and charts mixed in the person's own order: two columns on a narrow page and three from about 1,400px, where Home alone is wider than other pages (up to 1,760px).
+  "Change this page" lets a person drag any of them, or use the menu on its handle, and "Add a card or chart" lists every one there is; a card's add link opens that area's own add form (Cards and loans, Savings, Pension), and the Self Assessment card's "Unverified estimate" badge opens the full estimate sentence.
   The Cards and loans, Mortgage, Savings and Pension cards draw a small graph of up to 12 recorded months and a dotted estimate for the next 12, with the amount and month at each end.
-  With the homeCharts switch on, a Charts section follows the cards.
+  With the homeCharts switch on, charts are in that section too.
   It starts with up to three free charts (budget, what you own, dates ahead), each shown once it has figures, and anyone can move them, take them off and put them back.
-  With Flump Plus a person can add any of twelve kinds and choose what each one shows.
+  With Flump Plus a person can add any of twenty kinds and choose what each one shows.
   The switch is off.
   Home has no left over and what you owe strip (owner, 21 Dec 2026), as Budget shows the left over and the Cards and loans card what is owed.
   Accounts has no card, as it is the data the areas share.
@@ -78,6 +79,7 @@ sections:
     component: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.tsx
     facts_read:
       - enabled-pages-and-widgets
+      - home-layout
       - account-balance
       - balance-history
       - account-rate
@@ -100,14 +102,44 @@ sections:
       - estimated-tax
       - home-card-lines
 
-  - id: visibility-sheet
-    component: apps/web/app/features/dashboard/components/WidgetVisibilityPanel/WidgetVisibilityPanel.tsx
+  # "Change this page": the handles on each card and chart, and the list to add from.
+  - id: change-page
+    component: apps/web/app/features/dashboard/components/HomePanels/HomePanels.tsx
     facts_read:
       - enabled-pages-and-widgets
+      - home-layout
+      - home-charts
+
+  # The cards a person adds beside their sections, and one for any account they follow. The list to
+  # add from reads them all from the /app/home-cards resource route.
+  - id: added-cards
+    component: apps/web/app/features/dashboard/components/ExtraCard/ExtraCard.tsx
+    facts_read:
+      - home-layout
+      - account-balance
+      - balance-history
+      - ownership-share
+      - account-goal
+      - salary
+      - typed-take-home
+      - budget-entries
+      - budget-entry-dates
+      - budget-entry-bills
+      - breathing-room-target
+      - retirement-plan
+      - work-log-entries
+      - invoices
+      - tax-records
+      - tax-pot-account
+      - saved-plans
+      - business-costs
+      - business-payments
+    figures_shown:
+      - home-added-card-figures
 
   # Loads after the page, from the /app/home-charts resource route.
   - id: charts
-    component: apps/web/app/features/home-charts/components/HomeCharts/HomeCharts.tsx
+    component: apps/web/app/features/home-charts/components/HomeChartCard/HomeChartCard.tsx
     facts_read:
       - home-charts
       - account-balance
@@ -121,6 +153,17 @@ sections:
       - salary
       - pay-history
       - work-log-entries
+      - typed-take-home
+      - budget-entry-bills
+      - account-rate
+      - account-monthly-amount
+      - mortgage-term-and-fix-end
+      - repayment-type
+      - pension-rates
+      - retirement-plan
+      - birth-year
+      - tax-records
+      - invoices
     figures_shown:
       - home-chart-figures
 

@@ -17,4 +17,12 @@ export const HOME_CHART_ICONS: Readonly<
   datesAhead: { name: "calendar-days", tone: "rose" },
   daysWorked: { name: "calendar-check", tone: "rose" },
   taxSteps: { name: "receipt", tone: "violet" },
+  paySplit: { name: "chart-pie", tone: "rose" },
+  billMonths: { name: "calendar-days", tone: "rose" },
+  debtPath: { name: "credit-card", tone: "rose" },
+  retirementIncome: { name: "hand-coins", tone: "violet" },
+  pensionPath: { name: "chart-line", tone: "violet" },
+  homePath: { name: "house", tone: "accent" },
+  allowances: { name: "shield-check", tone: "sage" },
+  invoiceMonths: { name: "banknote", tone: "rose" },
 };

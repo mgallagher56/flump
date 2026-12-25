@@ -11,6 +11,7 @@ import {
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "./budget.js";
 import { GoalOrder } from "./goal-order.js";
 import { DefaultHomeChartList, HomeChartList } from "./home-charts.js";
+import { HomeLayout } from "./home-layout.js";
 import { INTRO_KEYS } from "./intro.js";
 import { PHONE_TAB_COUNT, PHONE_TAB_KEYS } from "./phone-tabs.js";
 import {
@@ -224,6 +225,8 @@ export const UpdateProfileRequest = z.strictObject({
   homeDefaultCharts: DefaultHomeChartList.nullish(),
   /** Home: the person's own charts, in order (null = the default ones). Part of Flump Plus. */
   homeCharts: HomeChartList.nullish(),
+  /** Home: its cards and charts in one order (null = cards, then charts, in their own orders). */
+  homeLayout: HomeLayout.nullish(),
   /** Show Clear view, plain lists on one page, in place of Home. False is Full view. */
   clearView: z.boolean().optional(),
   /** The intro for new users: the tour and the section intros the person has seen. */
@@ -329,6 +332,7 @@ const REFUSED_PROFILE_FIELDS = {
   quickActions: refused,
   homeDefaultCharts: refused,
   homeCharts: refused,
+  homeLayout: refused,
   clearView: refused,
   introsSeen: refused,
   yourYearHidden: refused,

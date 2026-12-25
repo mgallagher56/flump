@@ -2,7 +2,12 @@ import { addBudgetMonths } from "../budget-dates.js";
 import { DATE_REMINDER_KINDS, reminderDatesAhead } from "../date-reminders.js";
 import type { DateReminderKind } from "../date-reminders.js";
 import { emptyChart } from "./types.js";
-import type { HomeChartChoice, HomeChartData, HomeChartEmpty, HomeChartResult } from "./types.js";
+import type {
+  HomeChartChoice,
+  HomeChartSavedData,
+  HomeChartEmpty,
+  HomeChartResult,
+} from "./types.js";
 
 const DATE_AHEAD_KINDS = [...DATE_REMINDER_KINDS, "budgetLine"] as const;
 export type DateAheadKind = DateReminderKind | "budgetLine";
@@ -49,7 +54,7 @@ type Dated = Omit<DateAhead, "at">;
  */
 export function selectDatesAhead(
   choice: HomeChartChoice,
-  data: HomeChartData,
+  data: HomeChartSavedData,
 ): DatesAheadFigures | HomeChartEmpty {
   const thisMonth = data.today.slice(0, 7);
   const span = Math.max(1, choice.months ?? 1);

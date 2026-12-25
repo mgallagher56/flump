@@ -265,7 +265,7 @@ dark, as a full-page JPEG and a first-view `-fold` JPEG (quality 60), and record
 - `renter` and `mortgage` (the homeowner): every signed-in page, plus each secondary tab as
   `<page>--<tab>`;
 - `dialogs` (homeowner, viewport shots): add and edit dialogs, the budget wizard, the check-in
-  sheet, "Choose what shows here", the self assessment record forms, delete account, the mobile
+  sheet, the list to add to Home, the self assessment record forms, delete account, the mobile
   nav. Nothing is ever saved, deleted or finished;
 - `onboarding`: each step, moving on with Next only;
 - `out` (signed out web app) and `mkt` (marketing site).

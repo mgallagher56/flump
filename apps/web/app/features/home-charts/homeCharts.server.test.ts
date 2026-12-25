@@ -1,12 +1,14 @@
+import { newHomeChart } from "@flump/api-contract";
 import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { loadHomeCharts } from "./homeCharts.server";
+import { loadHomeCharts, planHomeCharts } from "./homeCharts.server";
 
 const mocks = vi.hoisted(() => ({
   features: vi.fn(),
   entitlements: vi.fn(),
   workspace: vi.fn(),
   work: vi.fn(),
+  plan: vi.fn(),
   goals: vi.fn(),
 }));
 vi.mock("~/utils/auth.server", () => ({
@@ -16,6 +18,7 @@ vi.mock("~/utils/auth.server", () => ({
 vi.mock("~/services/root-features.server", () => ({ loadRootFeatures: mocks.features }));
 vi.mock("~/services/backend-client.server", () => ({
   loadWorkspacePicture: mocks.workspace,
+  backendFetch: mocks.plan,
   backendFetchAll: mocks.work,
 }));
 vi.mock("~/features/plus/plus.server", () => ({ readEntitlements: mocks.entitlements }));
@@ -110,5 +113,120 @@ describe("loadHomeCharts", () => {
     mocks.features.mockResolvedValue(["homeCharts"]);
     expect((await (await load()).json()).chartData.work).toEqual([]);
     expect(mocks.work).not.toHaveBeenCalled();
+  });
+});
+
+const asked = (): Array<string> =>
+  [...mocks.work.mock.calls, ...mocks.plan.mock.calls].map(([path]) => String(path));
+const needs = async () => {
+  const { workedOut } = (await (await load()).json()).chartData;
+  return { pensionPath: workedOut.pensionPath.need, invoiceMonths: workedOut.invoiceMonths.need };
+};
+
+describe("the charts that need more than Home's own rows", () => {
+  beforeEach(() => {
+    mocks.work.mockReset().mockRejectedValue(new Error("down"));
+    mocks.plan.mockReset().mockRejectedValue(new Error("down"));
+  });
+
+  it("asks for neither the plan nor the invoices while their areas are closed", async () => {
+    mocks.features.mockResolvedValue(["homeCharts"]);
+    expect(await needs()).toEqual({ pensionPath: "closed", invoiceMonths: "closed" });
+    expect(asked()).toEqual([]);
+  });
+
+  it("says when they could not be read, and still sends the other charts", async () => {
+    mocks.features.mockResolvedValue(["homeCharts", "retirement", "workLog"]);
+    mocks.workspace.mockResolvedValue({
+      ...(await mocks.workspace()),
+      userProfile: { country: "GB", enabledPages: ["pension", "invoicing"] },
+    });
+    expect(await needs()).toEqual({ pensionPath: "notRead", invoiceMonths: "notRead" });
+    expect(asked()).toEqual(expect.arrayContaining(["/retirement-plan", "/invoices"]));
+  });
+
+  it("sends no client's name with the invoices", async () => {
+    mocks.features.mockResolvedValue(["homeCharts", "workLog"]);
+    mocks.workspace.mockResolvedValue({
+      ...(await mocks.workspace()),
+      userProfile: { country: "GB", enabledPages: ["invoicing"] },
+    });
+    mocks.work.mockImplementation(async (path: string) =>
+      path === "/invoices"
+        ? [
+            {
+              status: "issued",
+              issueDate: new Date().toISOString().slice(0, 10),
+              subtotal: 40,
+              total: 40,
+              clientName: "Acme",
+            },
+          ]
+        : [],
+    );
+    const body = await (await load()).json();
+    expect(body.chartData.workedOut.invoiceMonths.waiting).toBe(40);
+    expect(JSON.stringify(body)).not.toContain("Acme");
+  });
+});
+
+const plan = async (
+  homeCharts: Array<unknown> | null,
+  features: Parameters<typeof planHomeCharts>[1] = ["homeCharts", "plus"],
+) =>
+  planHomeCharts(
+    {
+      ...(await mocks.workspace()),
+      userProfile: { country: "GB", homeCharts, homeDefaultCharts: null },
+    },
+    features,
+    "token",
+    new AbortController().signal,
+  );
+
+describe("planHomeCharts", () => {
+  const own = { ...newHomeChart("goalMarks", "mine"), width: "full" };
+
+  beforeEach(() => {
+    mocks.entitlements.mockReset().mockResolvedValue({ plus: true });
+    mocks.workspace.mockResolvedValue({
+      accounts: [{ id: "a", name: "Saver", type: "Saving", balance: 100 }],
+      closedAccounts: [],
+      accountDetails: [],
+      budgetEntries: [],
+      taxRecords: [],
+      latestCheckInMonth: null,
+    });
+  });
+
+  it("is null while the charts are closed to this person", async () => {
+    expect(await plan(null, ["plus"])).toBeNull();
+  });
+
+  it("keeps a place for each default chart that has something to draw", async () => {
+    const { places } = (await plan(null)) ?? {};
+    expect(places?.map(({ id, isShown }) => [id, isShown])).toEqual([
+      ["pie", false],
+      ["blocks", true],
+      ["datesAhead", false],
+    ]);
+    // No charts of their own, so whether they have Flump Plus is not asked.
+    expect(mocks.entitlements).not.toHaveBeenCalled();
+  });
+
+  it("keeps the place and width of a chart of the person's own, with Flump Plus", async () => {
+    expect(await plan([own])).toEqual({ places: [{ id: "mine", width: "full", isShown: true }] });
+  });
+
+  it.each([
+    ["without Flump Plus", () => mocks.entitlements.mockResolvedValue({ plus: false })],
+    ["when that cannot be read", () => mocks.entitlements.mockRejectedValue(new Error("down"))],
+  ])("goes back to the default charts %s", async (_, set) => {
+    set();
+    expect((await plan([own]))?.places.map(({ id }) => id)).toEqual([
+      "pie",
+      "blocks",
+      "datesAhead",
+    ]);
   });
 });

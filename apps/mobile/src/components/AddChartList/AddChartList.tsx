@@ -7,7 +7,7 @@ import {
   HOME_CHARTS,
 } from "@flump/copy/homeCharts";
 import { HOME_CHARTS_PLUS_NOTE, PLUS_PROMPT_LINK } from "@flump/copy/plan";
-import { selectHomeChart } from "@flump/finance-engine/home-charts";
+import { isChartClosed, selectHomeChart } from "@flump/finance-engine/home-charts";
 import type { HomeChartData, HomeChartFigures } from "@flump/finance-engine/home-charts";
 import { homeChartScene } from "@repo/ui/home-charts";
 import { useMemo } from "react";
@@ -135,6 +135,10 @@ export function AddChartList({
 }: AddChartListProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const areas = HOME_CHART_AREAS.map(({ name, types }) => ({
+    name,
+    types: types.filter((type) => !isChartClosed(type, data)),
+  })).filter(({ types }) => types.length > 0);
   return (
     <>
       <Text color="secondary">{isFull ? HOME_CHARTS.most : HOME_CHARTS.addHint}</Text>
@@ -152,7 +156,7 @@ export function AddChartList({
           />
         </View>
       ) : null}
-      {HOME_CHART_AREAS.map(({ name, types }) => (
+      {areas.map(({ name, types }) => (
         <View key={name} style={styles.area}>
           <Text accessibilityRole="header" textStyle="heading.sm">
             {name}

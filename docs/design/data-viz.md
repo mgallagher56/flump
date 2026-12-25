@@ -98,7 +98,7 @@ Assign a colour to an entity once (for example by its position in a stable, sort
 
 ### The charts people put on Home
 
-Home's "Charts" section offers twelve kinds: Pie, Line, Bar, What moved it, Own and owe, Blocks, Goal marks, Then and now, In and out, Dates ahead, Days worked and Tax steps (owner, 24 Dec 2026). `selectHomeChart` works out the figures, `homeChartWords` writes the title, sentence and table, and `packages/ui/src/charts/homeCharts` lays each one out once as a list of shapes. The web and the phone only draw that list, so a change to a chart is made there.
+Home's "Charts" section offers twenty kinds: Pie, Line, Bar, What moved it, Own and owe, Blocks, Goal marks, Then and now, In and out, Dates ahead, Days worked and Tax steps (owner, 24 Dec 2026), then Pay split, Bills by month, Debt countdown, Retirement income, Pension path, Your home, Allowances used and Invoices by month (owner, 25 Dec 2026). `selectHomeChart` works out the figures, `homeChartWords` writes the title, sentence and table, and `packages/ui/src/charts/homeCharts` lays each one out once as a list of shapes. The web and the phone only draw that list, so a change to a chart is made there.
 
 - **Three are free.** Pie (the budget), Blocks (what is owned) and Dates ahead show from the start, because none needs months of records. Each stays hidden until it has figures. Adding a chart or changing one is Flump Plus.
 - **The title is the finding** and the smaller line names the chart, so two pies are told apart. The menu on each card holds every action, and on the phone its button opens them in a sheet.
@@ -107,7 +107,10 @@ Home's "Charts" section offers twelve kinds: Pie, Line, Bar, What moved it, Own 
 - **A pointer or a tap reads out a row of that table**, never a figure the table lacks. On the phone the charts do not respond to touch: the table holds every amount.
 - **With amounts hidden**, the phone does not draw a chart, because its shape alone tells one month from another. The card keeps its name and says why.
 - **Debts** are "less owed" and "more owed", never plus and minus. A saved goal date that has passed is not pointed out.
-- **Dots still mean a forecast.** Only In and out draws them, for the months ahead.
+- **Dots still mean a forecast.** In and out draws them for the months ahead, and Debt countdown, Pension path and Your home draw their whole line that way.
+- **A chart belongs to its area.** One whose area is switched off or closed is not offered and not drawn (`closedHomeCharts`).
+- **Allowances used says what has been used and the full amount only**, never what is left or when the year ends.
+- **Pension path counts every pot in the retirement plan**, savings and investments included, and its sentence says so.
 - **Three months at least** for a line, bars or Own and owe (E7). What moved it and Then and now compare two dates.
 - **What a chart leaves out is said in its note**: a part the person took out, even one now at £0, and any account they do not count in net worth.
 - **Outside the UK** pay bars show only the take-home pay typed in.

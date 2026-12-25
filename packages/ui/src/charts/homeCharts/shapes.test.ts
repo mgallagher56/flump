@@ -22,6 +22,14 @@ const CHOICES = {
   datesAhead: { source: "dates", leftOut: [], months: 18 },
   daysWorked: { source: "hours", leftOut: [], months: 3 },
   taxSteps: { source: "thisYear", leftOut: [], months: null },
+  paySplit: { source: "pay", leftOut: [], months: null },
+  billMonths: { source: "budget", leftOut: [], months: null },
+  debtPath: { source: "debts", leftOut: [], months: null },
+  retirementIncome: { source: "retirement", leftOut: [], months: null },
+  pensionPath: { source: "retirement", leftOut: [], months: null },
+  homePath: { source: "mortgage", leftOut: [], months: null },
+  allowances: { source: "allowances", leftOut: [], months: null },
+  invoiceMonths: { source: "invoices", leftOut: [], months: 6 },
 } satisfies Record<string, Required<HomeChartChoice>>;
 type ChartType = keyof typeof CHOICES;
 const TYPES = Object.keys(CHOICES).filter((key): key is ChartType => key in CHOICES);
@@ -104,7 +112,7 @@ describe("homeChartScene", () => {
     const dotted = TYPES.filter((type) =>
       sceneOf(type).marks.some((mark) => "dotted" in mark && mark.dotted),
     );
-    expect(dotted).toEqual(["inAndOut"]);
+    expect(dotted).toEqual(["inAndOut", "debtPath", "pensionPath", "homePath"]);
   });
 
   it("writes the last amount over its own bar when there are few of them", () => {

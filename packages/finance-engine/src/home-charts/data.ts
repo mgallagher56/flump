@@ -8,13 +8,13 @@ import {
 import { heldPay } from "../pay-history.js";
 import type { PayAnswers, SavedPayChange } from "../pay-history.js";
 import { buildFinancialPicture, financialPictureInputFromRows } from "../picture/build.js";
-import type { FinancialPictureRows } from "../picture/build.js";
+import type { FinancialPicture, FinancialPictureRows } from "../picture/build.js";
 import { isFigureKnown } from "../picture/figure.js";
 import { PortfolioSnapshot } from "../portfolio.js";
 import { goalMonthOf, selectSavingsGoals } from "../savings-goals.js";
 import type { SavingsGoalRecord } from "../savings-goals.js";
 import { getUkCalendarDate } from "../uk-tax-year-calendar.js";
-import type { HomeChartBalance, HomeChartData, HomeChartWorkDay } from "./types.js";
+import type { HomeChartBalance, HomeChartSavedData, HomeChartWorkDay } from "./types.js";
 
 export interface HomeChartRows extends FinancialPictureRows {
   profile?: (FinancialPictureRows["profile"] & PayAnswers) | null;
@@ -27,7 +27,10 @@ export interface HomeChartRows extends FinancialPictureRows {
 }
 
 /** The saved rows as the charts read them, under the person's own net worth choices. */
-export function homeChartData(rows: HomeChartRows): HomeChartData {
+export function readChartRows(rows: HomeChartRows): {
+  data: HomeChartSavedData;
+  picture: FinancialPicture;
+} {
   const today = getUkCalendarDate(rows.now);
   const currentMonth = today.slice(0, 7);
   const accounts = rows.accounts ?? [];
@@ -46,7 +49,7 @@ export function homeChartData(rows: HomeChartRows): HomeChartData {
     ...facts
   } = input.profile;
   const snapshot = new PortfolioSnapshot([...accounts], [...details]);
-  return {
+  const data: HomeChartSavedData = {
     today,
     accounts: everyAccount.map(({ id, name, type }) => ({ id, name, type })),
     balances: snapshot
@@ -84,4 +87,5 @@ export function homeChartData(rows: HomeChartRows): HomeChartData {
       })) ?? null,
     work: rows.work,
   };
+  return { data, picture };
 }

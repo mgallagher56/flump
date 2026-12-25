@@ -12,7 +12,6 @@ import type { RolloutFeatures } from "~/utils/rollout";
 import type { HomeCardLineView } from "../../homeCardLines";
 import { HomeDashboard } from "./HomeDashboard";
 import type { HomeDashboardProps } from "./HomeDashboard";
-import { showHideButton } from "./HomeDashboard.styles";
 
 // The global test setup stubs Link to its children; these tests need real anchors.
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -58,6 +57,7 @@ vi.mock("~/hooks/useUserProfile", async (importOriginal) => {
         "tax",
       ]);
       const [order, setOrder] = useState<Array<string>>(mockSavedOrder.current);
+      const [layout, setLayout] = useState<Array<{ key: string }> | null>(null);
       return {
         profile: {
           id: "1",
@@ -68,10 +68,12 @@ vi.mock("~/hooks/useUserProfile", async (importOriginal) => {
           employmentType: mockEmploymentType.current,
           dashboardWidgets: widgets,
           dashboardWidgetOrder: order,
+          homeLayout: layout,
         },
         updateProfile: async (updates: {
           dashboardWidgets?: Array<string>;
           dashboardWidgetOrder?: Array<string>;
+          homeLayout?: Array<{ key: string }>;
         }) => {
           await mockUpdateProfile(updates);
           if (updates.dashboardWidgets) {
@@ -79,6 +81,9 @@ vi.mock("~/hooks/useUserProfile", async (importOriginal) => {
           }
           if (updates.dashboardWidgetOrder) {
             setOrder(updates.dashboardWidgetOrder);
+          }
+          if (updates.homeLayout) {
+            setLayout(updates.homeLayout);
           }
         },
         markChecklistStep: mockMarkChecklistStep,
@@ -215,6 +220,21 @@ const NET_WORTH_WORKING = {
   parts: [{ labelKey: "own", label: "what you own", sign: "+", amount: 50_000 }],
   total: 50_000,
 } as const;
+
+const drawnCards = () =>
+  Array.from(document.querySelectorAll<HTMLElement>("[data-section-card]")).map(
+    (card) => card.dataset["sectionCard"],
+  );
+
+const changePage = async () => {
+  fireEvent.click(screen.getByRole("button", { name: "Change this page" }));
+  await screen.findByRole("region", { name: "Changing this page" });
+};
+
+const moveBy = async (name: string, to: string) => {
+  fireEvent.click(screen.getByRole("button", { name: `Move ${name}` }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: to }));
+};
 
 const firstViewFigures = (container: HTMLElement): number => {
   const hero = screen.getByTestId("hero-figure");
@@ -732,23 +752,14 @@ describe("HomeDashboard", () => {
     expect(sections.textContent).not.toContain("A short summary of each area");
     // The net worth card, then the grid of cards straight after it.
     const hero = within(sections).getByTestId("hero-figure");
-    const grid = hero.nextElementSibling;
-    if (!(grid instanceof HTMLElement)) {
-      throw new Error("No grid after the net worth card");
-    }
+    const grid = within(sections).getByRole("list");
+    expect(hero.nextElementSibling?.contains(grid)).toBe(true);
     expect(grid.querySelector("[data-section-card]")).not.toBeNull();
     // The page's background bubbles rest behind this row.
     expect(
       grid.closest("[data-card-row=tall]") ?? grid.querySelector("[data-card-row=tall]"),
     ).not.toBeNull();
     expect(grid.className).toContain("grid-tc_repeat(2,_minmax(0,_1fr))");
-    // "Choose what shows here" sits at the end of the cards, with its words at every width.
-    const button = within(sections).getByRole("button", { name: "Choose what shows here" });
-    expect(grid.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-    expect(button.textContent).toBe("Choose what shows here");
-    expect(button.className).toContain(showHideButton());
   });
 
   it("shows no notice when every card is a saved fact", () => {
@@ -871,95 +882,50 @@ describe("HomeDashboard", () => {
     expect(userFacingText(container)).not.toMatch(FORBIDDEN);
   });
 
-  it("hides a section through Choose what shows here and writes only dashboardWidgets", async () => {
+  it("takes a card off Home and brings it back from the list, keeping its place in the order", async () => {
     renderDashboard(withDebt);
-    fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: /^Cards and loans/ }));
+    await changePage();
+    fireEvent.click(screen.getByRole("button", { name: "Take Mortgage off Home" }));
+    expect(drawnCards()).not.toContain("mortgage");
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
-    const payload = mockUpdateProfile.mock.calls[0]?.[0];
-    expect(Object.keys(payload)).toEqual(["dashboardWidgets"]);
-    expect(payload.dashboardWidgets).not.toContain("debt");
-    // The mocked save still names "accounts" (an older pick): the new save leaves it out.
-    expect(payload.dashboardWidgets).not.toContain("accounts");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
-    await waitFor(() => expect(screen.queryByTestId("widget-card-debt")).toBeNull());
+    expect(mockUpdateProfile.mock.calls[0]?.[0].dashboardWidgets).not.toContain("mortgage");
+    fireEvent.click(screen.getByRole("button", { name: "Add a card or chart" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add a card or chart" });
+    const mortgage = within(dialog).getByRole("button", { name: /^Mortgage/ });
+    expect(mortgage.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(mortgage);
+    await waitFor(() => expect(mortgage.getAttribute("aria-pressed")).toBe("true"));
+    expect(drawnCards()).toEqual(["debt", "savings", "pension", "tax", "budget", "mortgage"]);
+    // Accounts is no section, so the list never offers it.
+    expect(within(dialog).queryByRole("button", { name: /^Accounts/ })).toBeNull();
   });
 
-  it("keeps saved sections for switched-off pages when another section is toggled", async () => {
+  it("keeps the choice and the place of a section whose page is off", async () => {
     mockEnabledPages.current = ["accounts", "budget", "savings", "pension", "tax", "debt"];
     try {
       renderDashboard(withDebt);
-      fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-      const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
-      fireEvent.click(within(dialog).getByRole("checkbox", { name: /^Cards and loans/ }));
+      await changePage();
+      await moveBy("Savings", "Move one earlier");
       await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
       const payload = mockUpdateProfile.mock.calls[0]?.[0];
-      expect(payload.dashboardWidgets).not.toContain("debt");
-      // The mortgage page is off, but its saved choice survives for when it is switched back on.
-      expect(payload.dashboardWidgets).toContain("mortgage");
+      expect(payload.dashboardWidgetOrder.slice(0, 3)).toEqual(["savings", "mortgage", "debt"]);
+      expect(payload.dashboardWidgets).toBeUndefined();
+      expect(payload.homeLayout).toContainEqual({ key: "mortgage" });
     } finally {
       mockEnabledPages.current = null;
     }
   });
 
-  it("restores the choice and says the dashboard is unchanged when saving fails", async () => {
-    mockUpdateProfile.mockRejectedValueOnce(new Error("offline"));
-    renderDashboard(withDebt);
-    fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: /^Cards and loans/ }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(
-      /We could not save that change\. Your dashboard is unchanged\. Try again\./,
-    );
-    expect(
-      (within(dialog).getByRole("checkbox", { name: /^Cards and loans/ }) as HTMLInputElement)
-        .checked,
-    ).toBe(true);
-  });
-
-  it("marks as showing exactly the sections the dashboard draws, first rows first", async () => {
-    renderDashboard(withDebt);
-    fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
-    const drawn = Array.from(document.querySelectorAll("[data-section-card]")).map((card) =>
-      card.getAttribute("data-section-card"),
-    );
-    const showing = within(dialog)
-      .getAllByText("Showing")
-      .map((el) => (el as HTMLElement).id.replaceAll(/^widget-visibility-|-status$/g, ""));
-    expect(showing).toEqual(drawn);
-    // Rows follow the card order, so the shown sections are the first ticked rows.
-    const rows = within(dialog)
-      .getAllByRole("checkbox")
-      .map((box) => (box as HTMLElement).id.replace(/^widget-visibility-/, ""));
-    expect(rows.slice(0, drawn.length)).toEqual(drawn);
-  });
-
-  it("allows unticking and re-ticking any section without a four-widget cap", async () => {
-    renderDashboard(withDebt);
-    fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
-    for (const name of [/^Savings/, /^Budget/, /^Self Assessment/]) {
-      fireEvent.click(within(dialog).getByRole("checkbox", { name }));
-    }
-    const savings = within(dialog).getByRole("checkbox", {
-      name: /^Savings/,
-    }) as HTMLInputElement;
-    await waitFor(() => expect(savings.checked).toBe(false));
-    expect(savings.disabled).toBe(false);
-    // Accounts is no section, so the panel never offers it.
-    expect(within(dialog).queryByRole("checkbox", { name: /^Accounts/ })).toBeNull();
-  });
-
-  it("shows the all-hidden empty state that reopens the choices", async () => {
+  it("shows the empty state once every card is off, which opens the list", async () => {
     renderDashboard(noDebt);
-    fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
-    for (const box of within(dialog).getAllByRole("checkbox")) {
-      fireEvent.click(box);
+    await changePage();
+    for (const button of screen.getAllByRole("button", { name: /^Take .* off Home$/ })) {
+      fireEvent.click(button);
     }
-    await waitFor(() => expect(screen.getByText(/Every section is hidden/)).toBeTruthy());
+    expect(screen.getByText(/You have taken every card and chart off/)).toBeTruthy();
+    const [, fromEmpty] = screen.getAllByRole("button", { name: "Add a card or chart" });
+    fireEvent.click(fromEmpty as HTMLElement);
+    expect(await screen.findByRole("dialog", { name: "Add a card or chart" })).toBeTruthy();
   });
 
   it("draws the cards in the saved order, with sections it does not name after them", () => {
@@ -967,114 +933,68 @@ describe("HomeDashboard", () => {
     mockSavedOrder.current = ["tax", "accounts", "budget"];
     try {
       renderDashboard(withDebt);
-      const drawn = Array.from(document.querySelectorAll("[data-section-card]")).map((card) =>
-        card.getAttribute("data-section-card"),
-      );
-      expect(drawn).toEqual(["tax", "budget", "debt", "mortgage", "savings", "pension"]);
+      expect(drawnCards()).toEqual(["tax", "budget", "debt", "mortgage", "savings", "pension"]);
     } finally {
       mockSavedOrder.current = [];
     }
   });
 
-  it("moves a section from the chooser and writes only dashboardWidgetOrder", async () => {
+  it("moves a card from its handle's menu, says where it went and keeps focus on it", async () => {
     renderDashboard(withDebt);
-    fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Move Budget up" }));
+    await changePage();
+    await moveBy("Budget", "Move to the top");
+    expect(drawnCards()[0]).toBe("budget");
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
     const payload = mockUpdateProfile.mock.calls[0]?.[0];
-    expect(Object.keys(payload)).toEqual(["dashboardWidgetOrder"]);
-    // Default: debt, mortgage, savings, pension, tax, budget. Budget swaps with tax.
-    expect(payload.dashboardWidgetOrder).toEqual([
-      "debt",
-      "mortgage",
-      "savings",
-      "pension",
-      "budget",
-      "tax",
-    ]);
-    const drawn = Array.from(document.querySelectorAll("[data-section-card]")).map((card) =>
-      card.getAttribute("data-section-card"),
-    );
-    expect(drawn.indexOf("budget")).toBeLessThan(drawn.indexOf("tax"));
-  });
-
-  it("keeps a hidden section's place in the order", async () => {
-    renderDashboard(withDebt);
-    fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: /^Cards and loans/ }));
-    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
-    fireEvent.click(within(dialog).getByRole("button", { name: "Move Mortgage up" }));
-    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(2));
-    const order = mockUpdateProfile.mock.calls[1]?.[0].dashboardWidgetOrder;
-    expect(order.slice(0, 2)).toEqual(["mortgage", "debt"]);
-  });
-
-  it("moves past a switched-off page in one step and keeps that page's place", async () => {
-    // Mortgage page off: the panel shows debt, savings, ... Savings up swaps with debt; mortgage,
-    // between them in the full order, stays second.
-    mockEnabledPages.current = ["accounts", "budget", "savings", "pension", "tax", "debt"];
-    try {
-      renderDashboard(withDebt);
-      fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-      const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
-      fireEvent.click(within(dialog).getByRole("button", { name: "Move Savings up" }));
-      await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
-      expect(mockUpdateProfile.mock.calls[0]?.[0].dashboardWidgetOrder.slice(0, 3)).toEqual([
-        "savings",
-        "mortgage",
-        "debt",
-      ]);
-    } finally {
-      mockEnabledPages.current = null;
-    }
+    expect(payload.dashboardWidgetOrder[0]).toBe("budget");
+    expect(payload.homeLayout[0]).toEqual({ key: "budget" });
+    expect(screen.getByText("Budget is now 1 of 6.")).toBeTruthy();
+    await waitFor(() => expect(document.activeElement?.id).toBe("home-move-budget"));
   });
 
   it("puts the default order back and saves it", async () => {
     mockSavedOrder.current = ["budget"];
     try {
       renderDashboard(withDebt);
-      fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-      const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
-      fireEvent.click(within(dialog).getByRole("button", { name: "Reset to default order" }));
+      await changePage();
+      fireEvent.click(screen.getByRole("button", { name: "Reset to default order" }));
       await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
-      expect(mockUpdateProfile.mock.calls[0]?.[0]).toEqual({ dashboardWidgetOrder: [] });
-      await waitFor(() =>
-        expect(
-          document.querySelector("[data-section-card]")?.getAttribute("data-section-card"),
-        ).toBe("debt"),
-      );
+      expect(mockUpdateProfile.mock.calls[0]?.[0].dashboardWidgetOrder).toEqual([]);
+      expect(drawnCards()[0]).toBe("debt");
+      expect(screen.queryByRole("button", { name: "Reset to default order" })).toBeNull();
     } finally {
       mockSavedOrder.current = [];
     }
   });
 
-  it("puts the order back and says the dashboard is unchanged when saving the order fails", async () => {
+  it("puts the page back and says so when a change is not saved", async () => {
     mockUpdateProfile.mockRejectedValueOnce(new Error("offline"));
     renderDashboard(withDebt);
-    fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Move Mortgage up" }));
+    await changePage();
+    await moveBy("Mortgage", "Move one earlier");
     expect((await screen.findByRole("alert")).textContent).toMatch(
-      /We could not save that change\. Your dashboard is unchanged\. Try again\./,
+      /We could not save that change\. Your page is as it was before\. Try again\./,
     );
-    expect(document.querySelector("[data-section-card]")?.getAttribute("data-section-card")).toBe(
-      "debt",
-    );
+    expect(drawnCards()[0]).toBe("debt");
   });
 
-  it("keeps the order in this session only when choices are not persisted", async () => {
+  it("keeps changes in this session only when they are not persisted", async () => {
     renderDashboard({ ...withDebt, persistVisibility: false });
-    fireEvent.click(screen.getByRole("button", { name: /Choose what shows here/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Choose what shows here" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Move Mortgage up" }));
-    await waitFor(() =>
-      expect(document.querySelector("[data-section-card]")?.getAttribute("data-section-card")).toBe(
-        "mortgage",
-      ),
-    );
+    await changePage();
+    await moveBy("Mortgage", "Move one earlier");
+    expect(drawnCards()[0]).toBe("mortgage");
     expect(mockUpdateProfile).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the page as it was with Done, and focus to the button that began it", async () => {
+    renderDashboard(withDebt);
+    await changePage();
+    expect(screen.queryByRole("button", { name: "Change this page" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("button", { name: "Move Budget" })).toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Change this page" })),
+    );
   });
 
   it("shows the stale-rates banner when the calendar is past the latest supported tax year", () => {

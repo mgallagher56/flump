@@ -69,6 +69,17 @@ const pageFrom = (cameFromSetUp: boolean) => (
   <PlusPage cameFromSetUp={cameFromSetUp} entitlements={FREE} onCheckout={vi.fn()} />
 );
 
+/** What the Plus page says about charts to a person with these areas on. */
+const chartsFor = (enabledPages: ReadonlyArray<string>) => {
+  const { unmount } = withFeatures(
+    ["plus", "homeCharts", "debt", "workLog"],
+    <PlusPage enabledPages={enabledPages} entitlements={FREE} onCheckout={vi.fn()} />,
+  );
+  const words = screen.getByTestId("plus-charts").textContent;
+  unmount();
+  return words;
+};
+
 describe("<PlusPage />", () => {
   it("leads back to where they came from: Settings, or set-up from a file", () => {
     withFeatures(["plus"], pageFrom(false)).unmount();
@@ -109,6 +120,13 @@ describe("<PlusPage />", () => {
     expect(screen.queryByTestId("plus-key-terms")).toBeNull();
     expect(checkout().disabled).toBe(true);
     expect(whyOff()).toBe("Choose how you pay to continue.");
+  });
+
+  it("counts the charts of the areas this person has on", () => {
+    expect(chartsFor(["invoicing"])).toContain("Invoices by month");
+    expect(chartsFor(["invoicing"])).not.toContain("Debt countdown");
+    expect(chartsFor(["debt"])).toContain("Debt countdown");
+    expect(chartsFor(["debt"])).not.toContain("Invoices by month");
   });
 
   it("leads every button to the order form's heading, which can take focus", () => {

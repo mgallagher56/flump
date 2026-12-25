@@ -152,6 +152,11 @@
       "import": "./dist/home-charts/example.js",
       "default": "./src/home-charts/example.ts"
     },
+    "./home-extra-cards": {
+      "types": "./dist/home-extra-cards/index.d.ts",
+      "import": "./dist/home-extra-cards/index.js",
+      "default": "./src/home-extra-cards/index.ts"
+    },
     "./home-strip": {
       "types": "./dist/home-strip-entry.d.ts",
       "import": "./dist/home-strip-entry.js",

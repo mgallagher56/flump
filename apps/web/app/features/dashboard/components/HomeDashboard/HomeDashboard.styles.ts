@@ -1,52 +1,7 @@
 import { cva } from "@repo/ui/styled-system/css";
 
-/**
- * The sections block: the net worth card first, full width, then the section cards, the "Choose
- * what shows here" control and the one notice (H2, 20 December 2026).
- */
-export const sectionsRegion = cva({
-  base: {
-    display: "flex",
-    flexDirection: "column",
-    gap: { base: "3", md: "5" },
-    minWidth: 0,
-  },
-});
-
-/**
- * The section cards, two columns at every width, phones included, so more show at once (H2). The
- * cards fit a 320px screen: each card steps its padding and figure down by its own width.
- */
-export const widgetGrid = cva({
-  base: {
-    display: "grid",
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-    alignItems: "stretch",
-    containerType: "inline-size",
-    containerName: "sections",
-    // 12px apart on a phone, stacked or side by side (the control gap check), 20px from md.
-    gap: { base: "3", md: "5" },
-    minWidth: 0,
-  },
-  variants: {
-    // An odd last card spans both columns, so the grid never leaves a hole (R2-4).
-    odd: {
-      true: { "& > :last-child": { gridColumn: "1 / -1" } },
-      false: {},
-    },
-  },
-  defaultVariants: { odd: false },
-});
-
-/** The row under the cards that holds "Choose what shows here", at its end. */
-export const sectionsFoot = cva({
-  base: { display: "flex", justifyContent: "flex-end", minWidth: 0 },
-});
-
-/** "Choose what shows here": a small quiet control with its icon and words at every width. */
-export const showHideButton = cva({
-  base: { gap: "2" },
-});
+/** Home alone is wider than other pages, from where three columns fit (owner, 25 December 2026). */
+export const dashboardPage = cva({ base: { "2xl": { maxWidth: "110rem" } } });
 
 /** The page header: the h1 with the page's help button. */
 export const dashboardHeader = cva({

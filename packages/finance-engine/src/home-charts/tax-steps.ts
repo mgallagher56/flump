@@ -10,7 +10,12 @@ import {
 } from "../uk-tax-year.js";
 import { calculateUkTax } from "../uk-tax.js";
 import { emptyChart, roundPennies } from "./types.js";
-import type { HomeChartChoice, HomeChartData, HomeChartEmpty, HomeChartResult } from "./types.js";
+import type {
+  HomeChartChoice,
+  HomeChartSavedData,
+  HomeChartEmpty,
+  HomeChartResult,
+} from "./types.js";
 
 export interface TaxStep {
   /** The rate as a fraction: 0.2 is 20%. */
@@ -53,7 +58,7 @@ const yearBefore = (taxYear: string): string => {
  */
 export function selectTaxSteps(
   choice: HomeChartChoice,
-  data: HomeChartData,
+  data: HomeChartSavedData,
 ): TaxStepsFigures | HomeChartEmpty {
   const thisYear = getUkTaxYearForDate(data.today);
   const taxYear = choice.source === "lastYear" ? yearBefore(thisYear) : thisYear;

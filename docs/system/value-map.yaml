@@ -3532,8 +3532,8 @@ facts:
     writers:
       - {
           surface: dashboard,
-          path: apps/web/app/features/home-charts/useHomeChartChoices.ts,
-          note: "Add a chart, and each chart's menu: change, move or take off, saved at once",
+          path: apps/web/app/features/dashboard/useHomeChoices.ts,
+          note: "Add a chart, and each chart's menu: change or take off, saved at once",
         }
       - {
           surface: mobile-home,
@@ -3549,6 +3549,27 @@ facts:
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
     verdict: holds
     note: Marc, 24 Dec 2026. Two columns so the two choices never overwrite each other. home_default_charts holds the free charts that show, or null for DEFAULT_HOME_CHARTS. home_charts holds the person's own, kinds and settings only, never an amount or a name; saving it needs Flump Plus, and it is kept but not shown when Plus ends. The homeCharts rollout switch is off. The financial reset clears home_charts, whose charts can name deleted accounts. Not sent to AI tools.
+
+  - id: home-layout
+    name: The order of Home's cards and charts, and how wide a card is
+    area: preferences
+    source_of_truth:
+      { ref: user_profiles.home_layout, path: apps/backend/src/entities/user-profile.entity.ts }
+    writers:
+      - {
+          surface: dashboard,
+          path: apps/web/app/features/dashboard/useHomeChoices.ts,
+          note: "Change this page: move, widen, add or take off a card or chart, saved at once",
+        }
+    readers:
+      - {
+          surface: dashboard,
+          path: packages/api-contract/src/domains/home-layout-choices.ts,
+          note: "resolveHomeLayout: everything on Home in one order",
+        }
+      - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+    verdict: holds
+    note: Marc, 25 Dec 2026. Keys and a card's width only, never an amount or a name; an account's key is its id. Which sections and charts show, and the order within each, stay in dashboard_widgets, dashboard_widget_order and the two chart lists, so a phone that knows only those stays in step. Null is the sections and then the charts. The financial reset clears it, as it can name deleted accounts. Not sent to AI tools.
 
   - id: your-year-parts
     name: The parts of Your year the person hid
@@ -4149,6 +4170,17 @@ figures:
         salary,
         pay-history,
         work-log-entries,
+        typed-take-home,
+        budget-entry-bills,
+        account-rate,
+        account-monthly-amount,
+        mortgage-term-and-fix-end,
+        repayment-type,
+        pension-rates,
+        retirement-plan,
+        birth-year,
+        tax-records,
+        invoices,
       ]
     shown_on:
       - {
@@ -4163,7 +4195,48 @@ figures:
         }
     links: []
     verdict: holds
-    note: One selector for each of the twelve kinds, all built on the engine's own totals (net worth shares, budget totals, monthly amounts, income tax bands). Tax steps counts pay only and is labelled an unverified estimate.
+    note: One selector for each of the twenty kinds, all built on the engine's own totals (net worth shares, budget totals, monthly amounts, income tax bands). Tax steps counts pay only and is labelled an unverified estimate, and so are Pay split and Allowances used. The retirement charts call the same projection as the Retirement page. The charts that need tax years or a projection are worked out on the web server (homeChartDataInFull) and on the phone from its own rows.
+
+  - id: home-added-card-figures
+    name: The figures on each card a person adds to Home
+    area: accounts
+    computed_by:
+      {
+        function: selectHomeExtraCards,
+        path: packages/finance-engine/src/home-extra-cards/select.ts,
+      }
+    other_paths: []
+    inputs:
+      [
+        home-layout,
+        account-balance,
+        balance-history,
+        ownership-share,
+        account-goal,
+        salary,
+        typed-take-home,
+        budget-entries,
+        budget-entry-dates,
+        budget-entry-bills,
+        breathing-room-target,
+        retirement-plan,
+        work-log-entries,
+        invoices,
+        tax-records,
+        tax-pot-account,
+        saved-plans,
+        business-costs,
+        business-payments,
+      ]
+    shown_on:
+      - {
+          surface: dashboard,
+          path: apps/web/app/features/dashboard/components/ExtraCard/ExtraCard.tsx,
+          note: "worked out on the web server, which reads only what the cards on Home need, and not stored",
+        }
+    links: []
+    verdict: holds
+    note: One selector for each card, built on the totals its own page shows (budget, breathing room, retirement, tax pot, allowances, year plan). selectAccountCards does the cards that follow one account. Take-home pay and the tax pot are labelled unverified estimates.
 
   - id: clear-view-lists
     name: Clear view's four lists, their totals and the other totals

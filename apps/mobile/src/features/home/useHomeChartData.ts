@@ -1,14 +1,16 @@
-import { homeChartData } from "@flump/finance-engine/home-charts";
-import type { HomeChartData, HomeChartRows } from "@flump/finance-engine/home-charts";
+import { closedHomeCharts } from "@flump/api-contract";
+import { homeChartDataInFull } from "@flump/finance-engine/home-charts";
+import type { EveryHomeChartRow, HomeChartData } from "@flump/finance-engine/home-charts";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import { useAccountGoalsQuery } from "../../data/accountGoals";
 import { useEntitlements } from "../../data/entitlements";
 import { isFeatureOn } from "../../data/features";
 import type { RolloutFeatures } from "../../data/features";
-import { useWorkLogsQuery } from "../../data/invoicing";
+import { useInvoicesQuery, useWorkLogsQuery } from "../../data/invoicing";
 import { usePayHistory } from "../../data/payHistory";
 import { queryKeys } from "../../data/queryKeys";
+import { useRetirementPlan } from "../../data/retirementPlan";
 import type { HomeTaxRecords } from "./useHomeCards";
 import type { HomeDataState } from "./useHomeData";
 
@@ -50,6 +52,20 @@ export function useHomeChartData({
   const online = !offline;
   const enforcesPlus = isFeatureOn(features, "plus");
   const logsWork = isFeatureOn(features, "workLog");
+  const { profile } = rows;
+  const closed = useMemo(
+    () =>
+      closedHomeCharts({
+        features: features ?? [],
+        enabledPages: profile?.enabledPages,
+        country: profile?.country,
+      }),
+    [features, profile?.enabledPages, profile?.country],
+  );
+  const plansRetirement = !closed.includes("retirementIncome");
+  const sendsInvoices = !closed.includes("invoiceMonths");
+  const retirement = useRetirementPlan({ enabled: online && plansRetirement });
+  const invoices = useInvoicesQuery({ enabled: online && sendsInvoices });
   const goals = useAccountGoalsQuery({ enabled: online });
   const payHistory = usePayHistory(profileVersion, online);
   const work = useWorkLogsQuery({ enabled: online && logsWork });
@@ -60,6 +76,8 @@ export function useHomeChartData({
       settled(payHistory) &&
       taxRecords.status !== "waiting" &&
       (!logsWork || settled(work)) &&
+      (!plansRetirement || settled(retirement)) &&
+      (!sendsInvoices || settled(invoices)) &&
       (!enforcesPlus || settled(entitlements)));
   // A failed read forgets its error while it is tried again. The charts, and an editor open over
   // them, stay up through that: only the first answers are waited for.
@@ -72,7 +90,7 @@ export function useHomeChartData({
     if (waits) {
       return null;
     }
-    const saved: HomeChartRows = {
+    const saved: EveryHomeChartRow = {
       ...rows,
       checkedIn,
       taxRecords: taxRecords.data,
@@ -85,10 +103,36 @@ export function useHomeChartData({
             amount,
           })) ?? null)
         : [],
+      retirement:
+        retirement.data === undefined
+          ? null
+          : {
+              plan: retirement.data,
+              parts: {
+                countSpendingSteps: features?.includes("retirementSpendingByAge") === true,
+                countLifetimeIsaBonus: features?.includes("retirementLifetimeIsa") === true,
+                countFinalSalary: features?.includes("retirementFinalSalary") === true,
+              },
+            },
+      invoices: invoices.data ?? null,
+      closed,
       now: rows.today,
     };
-    return homeChartData(saved);
-  }, [waits, rows, checkedIn, taxRecords.data, goals.data, payHistory.data, logsWork, work.data]);
+    return homeChartDataInFull(saved);
+  }, [
+    waits,
+    rows,
+    checkedIn,
+    taxRecords.data,
+    goals.data,
+    payHistory.data,
+    logsWork,
+    work.data,
+    retirement.data,
+    invoices.data,
+    closed,
+    features,
+  ]);
   return { data, plan: enforcesPlus ? (entitlements.data?.plus ?? null) : true };
 }
 
@@ -101,6 +145,8 @@ export function useRefreshHomeCharts(): () => Promise<void> {
         queryKeys.accountGoals(),
         queryKeys.payHistory(null).slice(0, -1),
         queryKeys.workLogs(),
+        queryKeys.retirementPlan(),
+        queryKeys.invoices(),
         queryKeys.entitlements(),
       ].map((queryKey) => queryClient.refetchQueries({ queryKey, type: "active" })),
     );

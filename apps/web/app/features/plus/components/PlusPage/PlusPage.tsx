@@ -20,7 +20,7 @@ import {
 import type { PlanPeople } from "~/features/plus/plusPlans";
 import { usePlusForTwoOn, usePlusOn } from "~/features/plus/usePlusOn";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
-import { useUkRules } from "~/hooks/useUkRules";
+import { useCountry } from "~/hooks/useUkRules";
 import { isFeatureOn } from "~/utils/rollout";
 import { PlusBenefits } from "../PlusBenefits/PlusBenefits";
 import { PLUS_ORDER_ID, PlusBuyBar } from "../PlusBuyBar/PlusBuyBar";
@@ -47,6 +47,8 @@ export interface PlusPageProps {
   cameFromSetUp?: boolean;
   /** Their main work is their own: what Plus adds for that comes first. */
   worksForSelf?: boolean;
+  /** The pages and switches they have on, which decide the charts Home offers them. */
+  enabledPages?: ReadonlyArray<string> | null;
 }
 
 /** Buying Plus: for one or, while the plan for two is on sale, for two. */
@@ -106,18 +108,19 @@ export const PlusPage: FC<PlusPageProps> = ({
   outcome = null,
   cameFromSetUp = false,
   worksForSelf = false,
+  enabledPages = null,
 }) => {
   const plusOn = usePlusOn();
   const forTwoOn = usePlusForTwoOn();
   const features = useRolloutFeatures();
-  const ukRules = useUkRules();
+  const country = useCountry();
   if (!plusOn) {
     return null;
   }
   const canMove = forTwoOn && onMoveToTwo !== undefined && canMoveTo.length > 0;
   // No second way to pay while a payment waits to be confirmed.
   const canBuy = !entitlements.plus && outcome !== "plus_confirming";
-  const on = plusBenefitsOn((area) => isFeatureOn(features, area), ukRules);
+  const on = plusBenefitsOn((area) => isFeatureOn(features, area), { country, enabledPages });
   const newPlan = (
     <NewPlan forTwoOn={forTwoOn} outcome={outcome} pending={pending} onCheckout={onCheckout} />
   );

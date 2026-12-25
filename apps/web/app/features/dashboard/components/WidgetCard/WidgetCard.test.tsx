@@ -7,6 +7,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { pandaCss } from "../../../../../test/pandaCssgen";
 import type { HomeCardLineView } from "../../homeCardLines";
+import { SECTION_COLOURS } from "../../sectionColours";
 import { WidgetCard } from "./WidgetCard";
 import type { WidgetCardProps } from "./WidgetCard";
 
@@ -16,6 +17,7 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 const LINE = "Across your savings and investment accounts.";
 
 const props: WidgetCardProps = {
+  colour: "sage",
   id: "savings",
   title: "Savings",
   icon: PiggyBank,
@@ -169,7 +171,7 @@ describe("WidgetCard", () => {
 
   it("gives every section a top edge of the same weight, so none looks missing", () => {
     for (const id of HOME_SECTION_ORDER) {
-      const { unmount } = renderCard({ id });
+      const { unmount } = renderCard({ id, colour: SECTION_COLOURS[id] });
       const card = screen.getByTestId(`widget-card-${id}`);
       expect(card.className).toContain("bd-t-w_4px");
       expect(card.className).not.toMatch(/bd-t-c_(surface|border)/);
