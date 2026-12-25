@@ -68,17 +68,22 @@ export async function runGoalIntent(
  * has. With no token, or on a failure, the list is empty and never blocks the page: the goals then
  * show none, and nothing saved changes.
  */
-export async function loadUserGoals(
+export const loadUserGoals = async (
   accessToken: string | null | undefined,
   signal: AbortSignal,
-): Promise<AccountGoalListResponse["goals"]> {
+): Promise<AccountGoalListResponse["goals"]> => (await readUserGoals(accessToken, signal)) ?? [];
+
+export async function readUserGoals(
+  accessToken: string | null | undefined,
+  signal: AbortSignal,
+): Promise<AccountGoalListResponse["goals"] | null> {
   if (!accessToken) {
-    return [];
+    return null;
   }
   const response = await backendFetch("/account-goals", {
     accessToken,
     signal,
     schema: AccountGoalListResponse,
   }).catch((): null => null);
-  return response?.goals ?? [];
+  return response?.goals ?? null;
 }

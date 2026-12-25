@@ -43,7 +43,7 @@ Web application (apps/web)
 ├── /app/accounts/history           # Net worth history across months and monthly check-in sheet
 ├── /app/accounts/your-year         # Recorded balances one calendar year at a time (yourYear flag, off)
 ├── /app/budget                     # Budget overview, breathing room, housing cost link, categories, and setup wizard
-├── /app/year-plan                  # The budget as twelve months side by side, and the year by group (yearPlan and moneyInOut flags, off)
+├── /app/year-plan                  # The budget as twelve months side by side, and the year by group (yearPlan, moneyInOut and goalsInOrder flags, off)
 ├── /app/plan-a-change              # Saved plans: changes tried on the budget beside your own figures (plans flag, off)
 ├── /app/plan-a-change/new          # A new plan
 ├── /app/plan-a-change/:plan        # One saved plan
@@ -530,6 +530,7 @@ Component: `YearPlanPage`. Closed until the `yearPlan` rollout flag is on; the w
 - **Where the year could end**: what the savings entries would set aside from next month, marked as an estimate. What would be left over is a separate figure beside it.
 - **Month by month**: money in, going out, saved and left over, twelve columns on a wide page and a row a month on a narrow one. A month opens to its entries; a short one says where the difference could come from.
 - **Money in and out** (`MoneyInOutSection`, behind the `moneyInOut` flag): the same twelve months added up by budget group, each opening to its entries, largest first.
+- **Goals in order** (`GoalsInOrderSection`, behind the `goalsInOrder` flag): savings goals and debts in the order the person gives them, with the month each could be done if what the budget leaves goes to the first, then the next. The order starts empty. Moving one sets the order being tried beside the saved one, in months, and "Keep this order" saves it (Flump Plus). Your savings and Cards and loans link to it.
 - **Things you could try** (`ThingsToTry`, last on the page while the `plans` flag is on): the same five rows for everyone, with no figure on a row. Each opens a new plan with one empty form. Part of Flump Plus.
 - A month with an entry that is not set reads "Not set", never £0. A past month shows the budget as it is now, and is left out of the estimate.
 
@@ -975,7 +976,7 @@ Your year, as web's `/app/accounts/your-year` and closed by the same flag: **Cho
 
 Screen: `YearPlan`.
 
-Year plan and Money in and out, as web's `/app/year-plan` and closed by the same flags: the estimate, the start month, how yearly bills count, a row a month that opens to its entries, then the year by group. Opened from a row on the Budget tab, or from More. "Things you could try" is last, as on web, while the `plans` flag is on. Offline it shows the saved figures and the start month cannot be changed. **Hide amounts** covers every figure and bar here.
+Year plan and Money in and out, as web's `/app/year-plan` and closed by the same flags: the estimate, the start month, how yearly bills count, a row a month that opens to its entries, then the year by group, then Goals in order. Opened from a row on the Budget tab, or from More. "Things you could try" is last, as on web, while the `plans` flag is on. Offline it shows the saved figures and neither the start month nor the goal order can be saved. **Hide amounts** covers every figure and bar here.
 
 #### `/plan-a-change`
 

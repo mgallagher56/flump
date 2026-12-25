@@ -2,13 +2,8 @@ import type { PlanDto } from "@flump/api-contract";
 import { SavePlanRequest } from "@flump/api-contract";
 import { LATE_PART } from "@flump/copy/latePart";
 import { TRY_PLUS_NOTE } from "@flump/copy/plan";
-import {
-  PLAN_A_CHANGE,
-  PLAN_FORM,
-  PLAN_NEW_PAY,
-  PLAN_RESULT,
-  PLAN_USE,
-} from "@flump/copy/planAChange";
+import { PLAN_A_CHANGE, PLAN_FORM, PLAN_RESULT, PLAN_USE } from "@flump/copy/planAChange";
+import { PLAN_NEW_PAY } from "@flump/copy/planAChangeForms";
 import { THINGS_TO_TRY, TRY_NAME } from "@flump/copy/thingsToTry";
 import type { PlanChange } from "@flump/finance-engine/plans";
 import { ToastProvider } from "@repo/ui";

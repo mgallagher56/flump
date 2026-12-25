@@ -79,6 +79,7 @@ import {
   PLUS_FOR_TWO_DOWN_REFUSAL,
 } from "./AddPlusForTwo1798475400000";
 import { AddProfileFacts1794355723000 } from "./AddProfileFacts1794355723000";
+import { AddProfileGoalOrder1798720000000 } from "./AddProfileGoalOrder1798720000000";
 import { AddProfileYearStartMonth1798620000000 } from "./AddProfileYearStartMonth1798620000000";
 import { AddRateLimitBuckets1794632012000 } from "./AddRateLimitBuckets1794632012000";
 import {
@@ -2307,6 +2308,27 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       expect(await targetColumn()).toEqual([]);
       await runUpInTransaction(new AddBreathingRoomTarget1798472000000());
       expect(await targetColumn()).toEqual([{ is_nullable: "YES" }]);
+    });
+  });
+
+  describe("AddProfileGoalOrder1798720000000 (the person's order of goals and debts)", () => {
+    it("leaves existing profiles with none, keeps an order, and runs twice", async () => {
+      await ds.runMigrations();
+      await runMigrationDown(new AddProfileGoalOrder1798720000000());
+      await expect(ds.query("SELECT goal_order FROM user_profiles")).rejects.toThrow(/goal_order/);
+      await ds.query("INSERT INTO user_profiles (user_id) VALUES ('existing')");
+      await runUpInTransaction(new AddProfileGoalOrder1798720000000());
+      const order = [{ kind: "goal", id: "g1" }];
+      await ds.query("INSERT INTO user_profiles (user_id, goal_order) VALUES ('new', $1)", [
+        JSON.stringify(order),
+      ]);
+      await runUpInTransaction(new AddProfileGoalOrder1798720000000());
+      expect(
+        await ds.query("SELECT user_id, goal_order FROM user_profiles ORDER BY user_id"),
+      ).toEqual([
+        { user_id: "existing", goal_order: null },
+        { user_id: "new", goal_order: order },
+      ]);
     });
   });
 

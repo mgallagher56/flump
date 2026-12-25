@@ -2,6 +2,7 @@ import { BackendError } from "@flump/api-client";
 import type { ContractSchema } from "@flump/api-client";
 import { RECEIPT_ERROR_CODES, RECEIPT_FILENAME_HEADER } from "@flump/api-contract";
 import { RECEIPT } from "@flump/copy/selfAssessment";
+import { isPlusRefusal } from "./problems";
 import { ifMatchFor } from "./profile";
 import type { ReadyReceipt, ReceiptDevice } from "./receiptFiles";
 
@@ -12,15 +13,6 @@ import type { ReadyReceipt, ReceiptDevice } from "./receiptFiles";
 export type ReceiptUploadProblem =
   | { kind: "note"; message: string }
   | { kind: "error"; message: string };
-
-const PLUS_REQUIRED = "plus_required";
-const PLAN_LIMIT_REACHED = "plan_limit_reached";
-
-/** Web's `isPlusRefusal`: a 403 for a Flump Plus feature or a free-plan limit. */
-const isPlusRefusal = (error: unknown) =>
-  error instanceof BackendError &&
-  error.status === 403 &&
-  (error.code === PLUS_REQUIRED || error.code === PLAN_LIMIT_REACHED);
 
 /** Web's `receiptUploadError`: why the receipt alone did not save, never a code or server words. */
 function receiptUploadError(error: unknown): string {

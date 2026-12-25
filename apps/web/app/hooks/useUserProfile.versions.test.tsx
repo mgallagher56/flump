@@ -27,6 +27,7 @@ describe("normalizeProfile", () => {
       id: "",
       userId: "",
       firstName: null,
+      goalOrder: null,
       lastName: null,
       email: null,
       avatarUrl: null,

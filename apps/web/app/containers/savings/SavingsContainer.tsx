@@ -52,6 +52,7 @@ import {
   goalChangeFields,
   goalCreateFields,
 } from "~/features/savings/goalFormFields";
+import { GoalsInOrderLink } from "~/features/year-plan/components/GoalsInOrderLink/GoalsInOrderLink";
 import { useAddParam } from "~/hooks/useAddParam";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
@@ -301,6 +302,7 @@ const SavingsContainer: FC = () => {
             showAccount
             status={goalOutcome.status}
           />
+          {goals.goals.length > 0 ? <GoalsInOrderLink /> : null}
 
           {/* Open below the saved figures (Marc, 22 December 2026): the chart needs no button. */}
           {hasOwnAccounts ? (

@@ -9,9 +9,7 @@ import {
   PLAN_A_CHANGE,
   PLAN_FORM,
   PLAN_FORM_PROBLEM,
-  PLAN_HAVE_CHILD,
   PLAN_LINE_WORDS,
-  PLAN_MOVE_HOME,
   PLAN_RESULT,
   PLAN_STARTER_DETAIL,
   PLAN_STARTER_NAME,
@@ -19,6 +17,7 @@ import {
   planChangeWords,
   shortMonthsWords,
 } from "./planAChange.js";
+import { PLAN_HAVE_CHILD, PLAN_MOVE_HOME } from "./planAChangeForms.js";
 
 const rent = { line: { link: "housing" }, lineName: "Rent" } as const;
 const id = "00000000-0000-4000-8000-000000000001";

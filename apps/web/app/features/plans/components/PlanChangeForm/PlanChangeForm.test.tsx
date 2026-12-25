@@ -1,12 +1,6 @@
 import { STAMP_DUTY } from "@flump/copy/mortgageEstimates";
-import {
-  PLAN_FORM,
-  PLAN_FORM_PROBLEM,
-  PLAN_HAVE_CHILD,
-  PLAN_LINE_WORDS,
-  PLAN_MOVE_HOME,
-  PLAN_NEW_PAY,
-} from "@flump/copy/planAChange";
+import { PLAN_FORM, PLAN_FORM_PROBLEM, PLAN_LINE_WORDS } from "@flump/copy/planAChange";
+import { PLAN_HAVE_CHILD, PLAN_MOVE_HOME, PLAN_NEW_PAY } from "@flump/copy/planAChangeForms";
 import {
   emptyPlanDraft,
   PLAN_STARTERS,

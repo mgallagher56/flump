@@ -32,6 +32,7 @@ describe("response shapes", () => {
         "employmentType",
         "enabledPages",
         "firstName",
+        "goalOrder",
         "hasMortgage",
         "hasPayLine",
         "hasRentalIncome",

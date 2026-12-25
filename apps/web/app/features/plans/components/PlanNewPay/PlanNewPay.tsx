@@ -1,4 +1,5 @@
-import { PLAN_FORM, PLAN_NEW_PAY as COPY } from "@flump/copy/planAChange";
+import { PLAN_FORM } from "@flump/copy/planAChange";
+import { PLAN_NEW_PAY as COPY } from "@flump/copy/planAChangeForms";
 import { MAX_WEEKLY_HOURS, newPayEstimate, withNewPay } from "@flump/finance-engine/plans";
 import type { NewPayDraft, PayPage, PlanDraftField } from "@flump/finance-engine/plans";
 import {

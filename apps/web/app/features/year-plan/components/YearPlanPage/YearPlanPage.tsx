@@ -10,7 +10,7 @@ import {
   yearPlanRange,
 } from "@flump/copy/yearPlan";
 import { isFigureKnown, selectYearPlan, yearPlanFromMonth } from "@flump/finance-engine";
-import type { YearPlan, YearPlanBills, YearPlanFacts } from "@flump/finance-engine";
+import type { GoalOrderFacts, YearPlan, YearPlanBills, YearPlanFacts } from "@flump/finance-engine";
 import { CalendarDays } from "@flump/icons/web";
 import {
   Button,
@@ -27,7 +27,9 @@ import {
 import { useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
+import type { GoalOrderSaves } from "../../useGoalOrder";
 import type { YearStart } from "../../useYearStart";
+import { GoalsInOrderSection } from "../GoalsInOrderSection/GoalsInOrderSection";
 import { MoneyInOutSection } from "../MoneyInOutSection/MoneyInOutSection";
 import { YearPlanControls } from "../YearPlanControls/YearPlanControls";
 import { YearPlanMonths } from "../YearPlanMonths/YearPlanMonths";
@@ -40,6 +42,7 @@ export interface YearPlanPageProps {
   yearStart: YearStart;
   ukRules: boolean;
   showsMoneyInOut: boolean;
+  goals?: { facts: GoalOrderFacts | null; order: GoalOrderSaves; onRetry: () => void };
   children?: ReactNode;
 }
 
@@ -90,6 +93,7 @@ export const YearPlanPage: FC<YearPlanPageProps> = ({
   yearStart,
   ukRules,
   showsMoneyInOut,
+  goals,
   children,
 }) => {
   const [yearsAhead, setYearsAhead] = useState<0 | 1>(0);
@@ -162,6 +166,7 @@ export const YearPlanPage: FC<YearPlanPageProps> = ({
         />
       </PageSection>
       {showsMoneyInOut ? <MoneyInOutSection plan={plan} /> : null}
+      {goals ? <GoalsInOrderSection {...goals} /> : null}
       {children}
     </PageBody>
   );

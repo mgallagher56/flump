@@ -204,10 +204,10 @@ export {
   type YearPlanFigures,
   yearPlanFromMonth,
   type YearPlanFacts,
-  yearPlanFactsFromRows,
   type YearPlanInput,
   type YearPlanLine,
   type YearPlanLineKind,
   type YearPlanMonth,
   type YearPlanShortMonth,
 } from "./year-plan.js";
+export { yearPlanFactsFromRows } from "./year-plan-facts.js";

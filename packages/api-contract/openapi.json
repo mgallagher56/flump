@@ -14659,6 +14659,7 @@
                           "dateReminders",
                           "driveReceipts",
                           "exampleView",
+                          "goalsInOrder",
                           "helpSignposts",
                           "homeWidget",
                           "mailingList",
@@ -14798,6 +14799,7 @@
                               "dateReminders",
                               "driveReceipts",
                               "exampleView",
+                              "goalsInOrder",
                               "helpSignposts",
                               "homeWidget",
                               "mailingList",
@@ -15414,6 +15416,7 @@
                         "dateReminders",
                         "driveReceipts",
                         "exampleView",
+                        "goalsInOrder",
                         "helpSignposts",
                         "homeWidget",
                         "mailingList",
@@ -15662,6 +15665,7 @@
                           "dateReminders",
                           "driveReceipts",
                           "exampleView",
+                          "goalsInOrder",
                           "helpSignposts",
                           "homeWidget",
                           "mailingList",
@@ -44070,6 +44074,30 @@
                     "firstName": {
                       "type": ["string", "null"]
                     },
+                    "goalOrder": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["kind", "id"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "hasMortgage": {
                       "type": "boolean"
                     },
@@ -44413,6 +44441,7 @@
                     "introsSeen",
                     "yourYearHidden",
                     "yearStartMonth",
+                    "goalOrder",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -44671,6 +44700,33 @@
                       {
                         "maxLength": 120,
                         "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "goalOrder": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "kind": {
+                              "enum": ["goal", "debt"],
+                              "type": "string"
+                            }
+                          },
+                          "required": ["kind", "id"],
+                          "type": "object"
+                        },
+                        "maxItems": 30,
+                        "type": "array"
                       },
                       {
                         "type": "null"
@@ -45130,6 +45186,30 @@
                     "firstName": {
                       "type": ["string", "null"]
                     },
+                    "goalOrder": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["kind", "id"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "hasMortgage": {
                       "type": "boolean"
                     },
@@ -45473,6 +45553,7 @@
                     "introsSeen",
                     "yourYearHidden",
                     "yearStartMonth",
+                    "goalOrder",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -45751,6 +45832,30 @@
                     "firstName": {
                       "type": ["string", "null"]
                     },
+                    "goalOrder": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["kind", "id"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "hasMortgage": {
                       "type": "boolean"
                     },
@@ -46094,6 +46199,7 @@
                     "introsSeen",
                     "yourYearHidden",
                     "yearStartMonth",
+                    "goalOrder",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -48253,6 +48359,30 @@
                         "firstName": {
                           "type": ["string", "null"]
                         },
+                        "goalOrder": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "hasMortgage": {
                           "type": "boolean"
                         },
@@ -48596,6 +48726,7 @@
                         "introsSeen",
                         "yourYearHidden",
                         "yearStartMonth",
+                        "goalOrder",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -51582,6 +51713,30 @@
                         "firstName": {
                           "type": ["string", "null"]
                         },
+                        "goalOrder": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["kind", "id"],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "hasMortgage": {
                           "type": "boolean"
                         },
@@ -51925,6 +52080,7 @@
                         "introsSeen",
                         "yourYearHidden",
                         "yearStartMonth",
+                        "goalOrder",
                         "createdAt",
                         "updatedAt"
                       ],

@@ -1,5 +1,6 @@
 import { STAMP_DUTY } from "@flump/copy/mortgageEstimates";
-import { PLAN_MOVE_HOME as COPY, PLAN_LINE_WORDS } from "@flump/copy/planAChange";
+import { PLAN_LINE_WORDS } from "@flump/copy/planAChange";
+import { PLAN_MOVE_HOME as COPY } from "@flump/copy/planAChangeForms";
 import {
   asksFirstTime,
   MAX_MORTGAGE_RATE,

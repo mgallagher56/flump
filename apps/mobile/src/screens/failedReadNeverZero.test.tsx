@@ -229,6 +229,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onAddDebt={noop}
         onEditDebt={noop}
         onOpenAccount={noop}
+        onOpenGoalsInOrder={noop}
         onOpenPayoffMonth={noop}
         onOpenBudget={noop}
         now={NOW}
@@ -282,6 +283,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onAddAccount={noop}
         onEditAccount={noop}
         onOpenAccount={noop}
+        onOpenGoalsInOrder={noop}
         onOpenBreathingRoom={noop}
         now={NOW}
       />

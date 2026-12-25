@@ -60,6 +60,7 @@ export const AppProfile = UserProfileResponse.pick({
     // The parts of "Your year" the person hid (web and phone share them): absent stays absent.
     yourYearHidden: UserProfileResponse.shape.yourYearHidden.unwrap().optional(),
     yearStartMonth: UserProfileResponse.shape.yearStartMonth.unwrap().optional(),
+    goalOrder: UserProfileResponse.shape.goalOrder.unwrap().optional(),
     // The pension choice: absent stays absent, so a profile with none saved reads as the app's
     // default (pensions left out) through netWorthBasisFromProfile, as on web.
     netWorthCountsPension: UserProfileResponse.shape.netWorthCountsPension.unwrap().optional(),
@@ -373,7 +374,7 @@ export function profileBody(
 type SaveResult = "saved" | "kept" | "conflict" | "failed";
 export type SaveProfile = (
   update: ProfileUpdate,
-  options?: { online?: boolean },
+  options?: { online?: boolean; onFailed?: (error: unknown) => void },
 ) => Promise<SaveResult>;
 
 export async function profileLanded(
@@ -406,7 +407,7 @@ export function useSaveProfile(): SaveProfile {
   const later = outbox?.offline ? outbox.outbox : null;
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   return useCallback<SaveProfile>(
-    (update, { online = false } = {}) => {
+    (update, { online = false, onFailed } = {}) => {
       const key = queryKeys.userProfile();
       const run = async (): Promise<SaveResult> => {
         if (online && outbox?.outbox.waitsFor(PROFILE_ROW)) {
@@ -464,6 +465,7 @@ export function useSaveProfile(): SaveProfile {
             return keep(outbox.outbox);
           }
           if (!isConflict(error)) {
+            onFailed?.(error);
             return "failed";
           }
           // The saved profile is read again, so the control shows it and the next save sends it.

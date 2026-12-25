@@ -12,6 +12,7 @@ import {
   Uuid,
 } from "../primitives.js";
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "./budget.js";
+import { GoalOrder, SavedGoalOrder } from "./goal-order.js";
 import { INTRO_KEYS } from "./intro.js";
 import { PHONE_TAB_COUNT, PHONE_TAB_KEYS } from "./phone-tabs.js";
 import { QUICK_ACTION_KEYS, QUICK_ACTION_MAX } from "./quick-actions.js";
@@ -407,6 +408,7 @@ export const UpdateProfileRequest = z.strictObject({
   yourYearHidden: YourYearHidden.nullish(),
   /** Year plan: the month the year starts, 1 to 12. Null shows the next 12 months. */
   yearStartMonth: z.number().int().min(1).max(12).nullish(),
+  goalOrder: GoalOrder.nullish(),
 });
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
 
@@ -506,6 +508,7 @@ const REFUSED_PROFILE_FIELDS = {
   payPaidFrom: refused,
   payCorrection: refused,
   yearStartMonth: refused,
+  goalOrder: refused,
 } satisfies Record<RefusedProfileField, typeof refused>;
 
 /**
@@ -703,6 +706,7 @@ export const UserProfileDto = z.strictObject({
   hasPayLine: z.boolean().optional(),
   /** Year plan: the month the year starts, 1 to 12, or null for the next 12 months. */
   yearStartMonth: z.number().int().nullable().default(null),
+  goalOrder: SavedGoalOrder.nullable().default(null),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });

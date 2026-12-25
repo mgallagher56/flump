@@ -10,5 +10,6 @@ export * from "./plan-new-pay.js";
 export * from "./plan-starters.js";
 export * from "./plan-try.js";
 export * from "./plan-use.js";
-export { type YearPlanFacts, yearPlanFactsFromRows, type YearPlanMonth } from "./year-plan.js";
+export { type YearPlanFacts, type YearPlanMonth } from "./year-plan.js";
+export { yearPlanFactsFromRows } from "./year-plan-facts.js";
 export { type PayPage } from "./pay-page.js";

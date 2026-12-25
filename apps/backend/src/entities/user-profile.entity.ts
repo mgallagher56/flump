@@ -1,3 +1,4 @@
+import type { GoalOrderEntry } from "@flump/api-contract";
 import type { PayBasis, PayFrequency } from "@flump/finance-engine";
 import {
   Column,
@@ -392,6 +393,9 @@ export class UserProfile {
 
   @Column({ name: "year_start_month", type: "smallint", nullable: true })
   yearStartMonth: number | null;
+
+  @Column({ name: "goal_order", type: "jsonb", nullable: true })
+  goalOrder: Array<GoalOrderEntry> | null;
 
   /**
    * Last authenticated request, at day precision (BE-06, ruling D4: accounts inactive for 24 months

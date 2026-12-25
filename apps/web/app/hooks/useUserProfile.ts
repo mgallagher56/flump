@@ -116,6 +116,7 @@ export interface UserProfile {
   /** "Your year": the parts the person hid; null for none. */
   yourYearHidden?: Array<string> | null;
   yearStartMonth?: number | null;
+  goalOrder?: Array<{ kind: string; id: string }> | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -161,6 +162,7 @@ export const DEFAULT_PROFILE: UserProfile = {
   introsSeen: [],
   yourYearHidden: null,
   yearStartMonth: null,
+  goalOrder: null,
   createdAt: "",
   updatedAt: "",
 };
@@ -258,6 +260,7 @@ export const normalizeProfile = (p: Partial<UserProfile>): UserProfile => ({
   introsSeen: Array.isArray(p.introsSeen) ? p.introsSeen : [],
   yourYearHidden: Array.isArray(p.yourYearHidden) ? p.yourYearHidden : null,
   yearStartMonth: p.yearStartMonth ?? null,
+  goalOrder: p.goalOrder ?? null,
 });
 
 function messageFrom(err: unknown, fallback: string): Error {

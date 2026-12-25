@@ -6,6 +6,7 @@ import type { EntityManager, EntityTarget, ObjectLiteral } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { withdrawAllConsents } from "../../audit/consents";
 import { accountDeletedException } from "../../auth/recent-login";
+import { PlanService } from "../../billing/plan.service";
 import { safeErrorSummary } from "../../common/log-safe";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
@@ -82,6 +83,7 @@ export class UserProfileService implements ProfileLifecycle {
     @Inject(BANK_CONSENT_REVOKER)
     private readonly bankConsentRevoker: BankConsentRevoker,
     private readonly accountDeletion: AccountDeletionService,
+    @Inject(PlanService) private readonly planService: Pick<PlanService, "requirePlus">,
   ) {}
 
   /** Bank-revoke seam (BE-04): never blocks the reset; a failure is logged without detail. */
@@ -242,6 +244,9 @@ export class UserProfileService implements ProfileLifecycle {
     email?: string,
     expectedVersion?: Date,
   ): Promise<ProfileView> {
+    if (body.goalOrder && body.goalOrder.length > 0) {
+      await this.planService.requirePlus(userId);
+    }
     if (!expectedVersion) {
       await this.findOrCreateProfile(userId, PROFILE_UPDATE_DEFAULTS(userId));
     }

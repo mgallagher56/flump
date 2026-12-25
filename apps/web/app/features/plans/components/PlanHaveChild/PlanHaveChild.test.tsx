@@ -1,5 +1,6 @@
 import { CHILD_BENEFIT } from "@flump/copy/childBenefit";
-import { PLAN_FORM, PLAN_FORM_PROBLEM, PLAN_HAVE_CHILD } from "@flump/copy/planAChange";
+import { PLAN_FORM, PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_HAVE_CHILD } from "@flump/copy/planAChangeForms";
 import { withChildLeaveType } from "@flump/finance-engine/plans";
 import type { HaveChildDraft, PayPage, PlanDraftField } from "@flump/finance-engine/plans";
 import { DELTA_PANEL_COPY } from "@repo/ui";

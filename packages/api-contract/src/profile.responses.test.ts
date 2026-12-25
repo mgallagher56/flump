@@ -121,6 +121,7 @@ describe("profile response schemas", () => {
       introsSeen: [],
       yourYearHidden: null,
       yearStartMonth: null,
+      goalOrder: null,
     };
     const picked = { ...sent, phoneTabs: ["tax", "accounts", "mortgage"] };
     expect(checkServerResponse(UserProfileResponse, picked)).toEqual({ ok: true });
@@ -154,6 +155,7 @@ describe("profile response schemas", () => {
       quickActions: null,
       yourYearHidden: null,
       yearStartMonth: null,
+      goalOrder: null,
     };
     expect(
       checkServerResponse(UserProfileResponse, { ...sent, introsSeen: ["tour", "tax"] }),
@@ -182,6 +184,13 @@ describe("profile response schemas", () => {
     expect(checkServerResponse(UserProfileResponse, older).ok).toBe(false);
   });
 
+  it("goalOrder: an order, null, or a later kind is read; an older server's silence is null", () => {
+    const { goalOrder: _sent, ...older } = UserProfileResponse.parse(profile);
+    expect(UserProfileResponse.parse(older).goalOrder).toBeNull();
+    const goalOrder = [{ kind: "later", id: "x" }];
+    expect(UserProfileResponse.parse({ ...older, goalOrder }).goalOrder).toEqual(goalOrder);
+  });
+
   it("yourYearHidden: the server sends the list or null; a later key is still read", () => {
     const sent = {
       ...profile,
@@ -190,6 +199,7 @@ describe("profile response schemas", () => {
       quickActions: null,
       introsSeen: [],
       yearStartMonth: null,
+      goalOrder: null,
     };
     for (const yourYearHidden of [null, [], ["own", "years"]]) {
       expect(checkServerResponse(UserProfileResponse, { ...sent, yourYearHidden })).toEqual({
@@ -212,6 +222,7 @@ describe("profile response schemas", () => {
       introsSeen: [],
       yourYearHidden: null,
       yearStartMonth: null,
+      goalOrder: null,
     };
     const picked = { ...sent, quickActions: ["logWork", "addDebt"] };
     expect(checkServerResponse(UserProfileResponse, picked)).toEqual({ ok: true });

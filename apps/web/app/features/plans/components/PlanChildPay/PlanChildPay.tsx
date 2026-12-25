@@ -8,7 +8,8 @@ import {
   leaveNote,
   PARENTAL_LEAVE,
 } from "@flump/copy/parentalLeave";
-import { PLAN_FORM, PLAN_HAVE_CHILD as COPY } from "@flump/copy/planAChange";
+import { PLAN_FORM } from "@flump/copy/planAChange";
+import { PLAN_HAVE_CHILD as COPY } from "@flump/copy/planAChangeForms";
 import { UK_LEAVE_TYPES } from "@flump/finance-engine/pay";
 import type { ParentalLeavePlan } from "@flump/finance-engine/pay";
 import {

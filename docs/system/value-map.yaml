@@ -3529,6 +3529,24 @@ facts:
     verdict: holds
     note: 'Owner, 22 Dec 2026 ("Allow the user to choose"). 1 to 12, or null for the next 12 months. Saved through PATCH /user-profile, never by an AI connection. It moves no other figure.'
 
+  - id: goal-order
+    name: The order the person gives their own goals and debts
+    area: preferences
+    source_of_truth:
+      { ref: user_profiles.goal_order, path: apps/backend/src/entities/user-profile.entity.ts }
+    writers:
+      - { surface: year-plan, path: apps/web/app/features/year-plan/useGoalOrder.ts }
+      - { surface: mobile-year-plan, path: apps/mobile/src/features/budget/useGoalOrder.ts }
+    readers:
+      - {
+          surface: year-plan,
+          path: packages/finance-engine/src/goals-in-order.ts,
+          note: "currentGoalOrder: ids that no longer exist are passed over; web and the mobile app call it",
+        }
+      - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+    verdict: holds
+    note: Owner, 24 Dec 2026 (advice policy v1.10). Goal and debt ids, or null for none. Flump never sets, sorts or suggests an order. Saved through PATCH /user-profile, never by an AI connection. A saved order needs Flump Plus; clearing it does not.
+
   - id: enabled-pages-and-widgets
     name: Enabled pages and dashboard widgets
     area: preferences
@@ -4741,6 +4759,37 @@ figures:
       - { surface: mobile-year-plan, path: apps/mobile/src/components/MoneyInOut/MoneyInOut.tsx }
     verdict: holds
     note: "The year plan's own twelve months added up, so the two sections of the page agree. Shares of going out are Budget's goingOutShare."
+
+  - id: goals-in-order
+    name: The month each goal and debt could be done, in the person's own order
+    area: budget
+    computed_by:
+      { function: selectGoalsInOrder, path: packages/finance-engine/src/goals-in-order.ts }
+    other_paths: []
+    inputs:
+      [
+        goal-order,
+        account-goal,
+        budget-entries,
+        account-balance,
+        account-rate,
+        account-monthly-amount,
+        ownership-share,
+      ]
+    shown_on:
+      - {
+          surface: year-plan,
+          path: apps/web/app/features/year-plan/components/GoalsInOrderSection/GoalsInOrderSection.tsx,
+        }
+      - {
+          surface: mobile-year-plan,
+          path: apps/mobile/src/components/GoalsInOrder/GoalsInOrder.tsx,
+        }
+    verdict: holds
+    note: >-
+      What is left is Budget's own left over. The month at the payment made now is Savings' own
+      month for a goal and the debt pages' own for a debt. A payment that may not be in the budget
+      gives no month in the order, so the same money is not counted twice.
 
   - id: safe-to-spend
     name: Safe to spend

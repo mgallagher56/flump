@@ -1,8 +1,6 @@
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import { addBudgetMonths, budgetLinesInMonth } from "./budget-dates.js";
 import type { BudgetMonth } from "./budget-dates.js";
-import { budgetFiguresFromRows } from "./budget-page.js";
-import type { BudgetPageRows } from "./budget-page.js";
 import { figureKnown, figureUnknown, isFigureKnown } from "./picture/figure.js";
 import type { Figure } from "./picture/figure.js";
 import type { MissingKey } from "./picture/input.js";
@@ -12,7 +10,6 @@ import {
   SAVINGS_CATEGORY,
   selectBudgetTotals,
 } from "./picture/selectors/budget-totals.js";
-import { selectSavingsTotals } from "./picture/selectors/savings-totals.js";
 
 /** How many months a year plan shows. */
 export const YEAR_PLAN_MONTHS = 12;
@@ -109,17 +106,6 @@ export interface YearPlanInput {
 
 /** What a year plan reads from the saved rows. */
 export type YearPlanFacts = Pick<YearPlanInput, "lines" | "savings" | "thisMonth">;
-
-/** Those facts, with no savings figure where the person has no savings account. */
-export function yearPlanFactsFromRows(rows: BudgetPageRows): YearPlanFacts {
-  const { snapshot, month, figures } = budgetFiguresFromRows(rows);
-  const savings = selectSavingsTotals(snapshot);
-  return {
-    lines: figures.linked.everyMonth,
-    savings: savings.accountCount > 0 ? savings.balance : null,
-    thisMonth: month,
-  };
-}
 
 /** The first month of the plan: this month when no start is chosen, else the latest start. */
 export function yearPlanFromMonth(

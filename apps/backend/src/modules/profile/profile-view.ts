@@ -1,4 +1,6 @@
 import {
+  GOAL_ORDER_LIMIT,
+  GoalOrder,
   DASHBOARD_SECTION_KEYS,
   isIntroKey,
   isYourYearPart,
@@ -8,7 +10,11 @@ import {
   PHONE_TAB_COUNT,
   QUICK_ACTION_MAX,
 } from "@flump/api-contract";
-import type { UpdateChecklistRequest, UpdateProfileRequest } from "@flump/api-contract";
+import type {
+  GoalOrderEntry,
+  UpdateChecklistRequest,
+  UpdateProfileRequest,
+} from "@flump/api-contract";
 import {
   apiPayFrequency,
   isBreathingRoomTarget,
@@ -169,6 +175,19 @@ export function yearStartMonthOrNull(value: unknown): number | null {
   throw new BadRequestException("yearStartMonth must be a whole month from 1 to 12 or null");
 }
 
+export function goalOrderOrNull(value: unknown): Array<GoalOrderEntry> | null {
+  if (value === null) {
+    return null;
+  }
+  const order = GoalOrder.safeParse(value);
+  if (!order.success) {
+    throw new BadRequestException(
+      `goalOrder must be null or up to ${GOAL_ORDER_LIMIT} different goals and debts`,
+    );
+  }
+  return order.data.length > 0 ? order.data : null;
+}
+
 /**
  * The parts of "Your year" the person hid: known part keys, each once. Null shows every part.
  * Anything else is a 400.
@@ -269,6 +288,7 @@ export function formatProfileRow(profile: UserProfile) {
     introsSeen: Array.isArray(profile.introsSeen) ? profile.introsSeen : [],
     yourYearHidden: Array.isArray(profile.yourYearHidden) ? profile.yourYearHidden : null,
     yearStartMonth: profile.yearStartMonth ?? null,
+    goalOrder: profile.goalOrder ?? null,
     studentLoanPlans: profile.studentLoanPlans ?? null,
     housingStatus: profile.housingStatus ?? null,
     monthlyHousingCost: profile.monthlyHousingCost ?? null,
@@ -430,6 +450,7 @@ export function clearFinancialProfileFields(profile: UserProfile): void {
   profile.birthYear = null;
   profile.childBenefitChildren = null;
   profile.taxPotAccountId = null;
+  profile.goalOrder = null;
   profile.studentLoanPlans = null;
   profile.housingStatus = null;
   profile.monthlyHousingCost = null;
