@@ -92,7 +92,9 @@ function createDrags(first: ListNow) {
     };
     const putBack = () => {
       letGo();
-      rows.forEach((row) => slide(row.key, 0));
+      for (const row of rows) {
+        slide(row.key, 0);
+      }
     };
 
     return PanResponder.create({

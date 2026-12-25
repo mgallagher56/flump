@@ -91,7 +91,7 @@ describe("homeGridBands", () => {
   it("holds every item once, in columns that end together, whatever the mix", () => {
     for (const mix of [1, 2, 3, 4, 5].flatMap(mixes)) {
       const bands = homeGridBands(mix);
-      const held = bands.flat(2).map(({ index }) => index);
+      const held = bands.flat().flatMap((column) => column.map(({ index }) => index));
       expect(held).toHaveLength(mix.length);
       expect(new Set(held)).toEqual(new Set(mix.keys()));
       for (const [left = [], right] of bands) {
