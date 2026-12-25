@@ -229,7 +229,7 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
       id={AI_DATA_ACCESS_ANCHOR}
       title={AI_DATA_ACCESS.title}
       titleAddon={titleAddon}
-      tone="neutral"
+      tone="teal"
     >
       <Card grain="standard" className={sectionCard()}>
         <PendingReveal

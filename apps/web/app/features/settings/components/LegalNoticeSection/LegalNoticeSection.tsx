@@ -77,7 +77,7 @@ export const LegalNoticeSection: FC<LegalNoticeSectionProps> = ({
       icon={Scale}
       id="settings-legal-notices"
       title="Legal change emails"
-      tone="neutral"
+      tone="sky"
     >
       <Card grain="standard" className={noticeCard()}>
         <SegmentedControl

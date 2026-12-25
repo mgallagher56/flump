@@ -58,7 +58,7 @@ export const ViewSetting: FC<ViewSettingProps> = ({ clearView, onSave }) => {
       icon={Eye}
       id="settings-view"
       title={VIEW_CHOICE.title}
-      tone="neutral"
+      tone="sky"
     >
       <Card className={sectionCard()} grain="standard">
         <RadioCardGroup

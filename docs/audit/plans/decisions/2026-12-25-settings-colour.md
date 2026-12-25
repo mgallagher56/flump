@@ -1,0 +1,8 @@
+# More colour on Settings (2026-12-25)
+
+The owner asked "should we add a bit more color to the settings page as well?", then for Fable's suggestions, then for more options. Shown six pictures, they chose "C: bubbles behind the cards": "Still bubbles rest behind the card edges, and the icon circles are lightly tinted."
+
+- **Bubbles.** From 1024px, where each card stands beside its section's name, two still bubbles rest behind the first card's top edge. From 1280px another stands behind the outer edge of a card that is second down its tab, or fifth, eighth and so on, whether or not the tab opens with a card. Below 1024px, and on a tab that does not open with such a card (for example What you use, Connect AI with an app waiting for approval, or Data with view-only access), Settings has the same group beside its title as every other page. The first choice showed a wide screen only, so the owner was asked about these places with a picture of them, and chose "Yes, beside the title there" (25 December 2026). This ends the rule that Settings has no bubbles, on the website only.
+- **Icon circles.** Each is washed with 16% of its own ink, so that every icon keeps 3:1 in both themes (the picture showed 26%, which did not).
+- **Tones.** Three cool ones only, by subject: teal, sky and petrol. Sections that delete something stay plain and have no bubble, so nothing makes them more inviting. So does one with no card for a bubble to rest behind (View-only access). "What you use" keeps each feature's own colour.
+- **Profile** shares Settings' area, so it has the group beside its title too, by the same second answer.

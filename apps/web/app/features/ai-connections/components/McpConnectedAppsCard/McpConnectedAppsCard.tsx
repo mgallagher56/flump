@@ -99,7 +99,7 @@ export const McpConnectedAppsCard: FC<McpConnectedAppsCardProps> = ({
       id="connected-apps-card"
       title={CONNECTED_APPS_COPY.title}
       titleAddon={titleAddon}
-      tone="neutral"
+      tone="sky"
     >
       <Card grain="standard" className={sectionCard()}>
         {needsData && apps?.some((a) => a.status === "pending") ? (

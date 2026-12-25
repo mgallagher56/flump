@@ -181,7 +181,7 @@ export const NetWorthChoices: FC<NetWorthChoicesProps> = ({
       icon={Scale}
       id={NET_WORTH_CHOICES_ID}
       title={NET_WORTH_CHOICES_TITLE}
-      tone="neutral"
+      tone="teal"
     >
       <Card grain="standard" className={sectionCard()}>
         {switches}

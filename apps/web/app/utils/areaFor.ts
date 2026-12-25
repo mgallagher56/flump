@@ -48,9 +48,9 @@ export function areaFor(pathname: string): OrbArea {
 }
 
 /**
- * Whether the area's page header shows the drifting orbs: every area but Settings (A4) and
- * onboarding, which draws its own art and no page header.
+ * Whether the area's page header shows the orbs: every area but onboarding, which draws its own art
+ * and no page header.
  */
 export function hasOrbs(area: OrbArea): boolean {
-  return area !== "settings" && area !== "onboarding";
+  return area !== "onboarding";
 }

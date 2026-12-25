@@ -57,6 +57,7 @@ export const PageSection: FC<PageSectionProps> = ({
   const headingId = headingIdProp ?? generatedId;
   const beside = useContext(BesideContext);
   const slots = pageSection({ beside });
+  const besideLook = header.tone === "neutral" ? "plain" : "tinted";
   return (
     <section
       aria-labelledby={headingId}
@@ -65,7 +66,9 @@ export const PageSection: FC<PageSectionProps> = ({
       id={id}
     >
       <SectionHeader {...header} headingId={headingId} id={`${id}-header`} ruled={!beside} />
-      <div className={slots.content}>{children}</div>
+      <div className={slots.content} data-beside={beside ? besideLook : undefined}>
+        {children}
+      </div>
     </section>
   );
 };

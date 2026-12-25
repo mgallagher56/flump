@@ -131,7 +131,7 @@ export const PhoneTabsSetting: FC<PhoneTabsSettingProps> = ({
       icon={LayoutGrid}
       id={PHONE_TABS_SETTING_ID}
       title={PHONE_TABS_TITLE}
-      tone="neutral"
+      tone="accent"
     >
       <Card grain="standard" className={sectionCard()}>
         <div className={slotGrid()}>

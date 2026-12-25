@@ -82,6 +82,8 @@ export const VIEW_ACCESS_FORM = {
   giveTitle: "Give view-only access",
   giveLead: "Let someone look at the parts you tick.",
   changeTitle: "Change view-only access",
+  /** The title as the page's heading: a line never ends inside "view-only". */
+  changeHeading: "Change view-\u2060only access",
   who: "Who is it for?",
   kindMissing: "Choose who it is for.",
   email: "Their email address",

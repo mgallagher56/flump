@@ -167,7 +167,7 @@ export const ChangeViewAccessPage: FC<ChangeViewAccessPageProps> = ({
           <PageHeader
             description={accessName(access)}
             orbs="settings"
-            title={VIEW_ACCESS_FORM.changeTitle}
+            title={VIEW_ACCESS_FORM.changeHeading}
           />
         </div>
         {stop.stopped ? (

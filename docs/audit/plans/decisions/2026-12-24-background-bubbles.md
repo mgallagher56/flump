@@ -1,5 +1,7 @@
 # Background bubbles in the apps (24 December 2026)
 
+Superseded by [More colour on Settings](2026-12-25-settings-colour.md), for the website's Settings page only.
+
 The owner said that the app's page backgrounds look very plain beside the marketing site, and was
 shown three looks: a soft colour for each area, that colour with large bubbles, and a coloured top.
 

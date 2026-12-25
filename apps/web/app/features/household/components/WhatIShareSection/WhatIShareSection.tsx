@@ -103,7 +103,7 @@ export const WhatIShareSection: FC<WhatIShareSectionProps> = ({
       icon={Eye}
       id="household-what-i-share"
       title="What I share"
-      tone="neutral"
+      tone="sky"
     >
       <Card grain="standard" className={shareStack()}>
         {accounts === null ? (

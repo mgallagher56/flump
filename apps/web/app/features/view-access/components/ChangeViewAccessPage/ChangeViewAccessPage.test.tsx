@@ -133,12 +133,16 @@ describe("<ChangeViewAccessPage />", () => {
     press("See what they will see");
     press("Back to your choices");
     await waitFor(() =>
-      expect(document.activeElement?.textContent).toBe("Change view-only accesssam@example.com"),
+      expect(document.activeElement?.textContent).toBe(
+        "Change view-\u2060only accesssam@example.com",
+      ),
     );
     press("See what they will see");
     press("Save changes");
     await waitFor(() =>
-      expect(document.activeElement?.textContent).toBe("Change view-only accesssam@example.com"),
+      expect(document.activeElement?.textContent).toBe(
+        "Change view-\u2060only accesssam@example.com",
+      ),
     );
     now({ save: { pending: false, problem: "other", error: "Not saved.", saved: false } });
     expect(document.activeElement?.textContent).toContain("Not saved.");

@@ -190,7 +190,7 @@ describe("OrbGroup", () => {
 
   it("the bubbles behind the cards show on screen only, never in print or forced colours", () => {
     const bubbles = Object.entries(css).filter(([selector]) => /::(before|after)/.test(selector));
-    expect(bubbles).toHaveLength(3);
+    expect(bubbles).toHaveLength(5);
     for (const [, style] of bubbles) {
       expect(Object.keys(style ?? {})).toHaveLength(1);
       expect(Object.keys(style ?? {})[0]).toMatch(/^@media screen and \(forced-colors: none\)/);

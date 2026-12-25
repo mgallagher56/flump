@@ -156,16 +156,17 @@ describe("PageHeader Pattern", () => {
     expect(container.querySelector("[data-orb-group]")?.getAttribute("data-area")).toBe("pension");
   });
 
-  it("shows no orbs on Settings, whichever way the area arrives", () => {
+  it("shows Settings' orbs, whichever way the area arrives", () => {
     const { container, rerender } = render(
       <OrbAreaProvider value="settings">
         <PageHeader title="Settings" />
       </OrbAreaProvider>,
     );
-    expect(container.querySelector("[data-orb-group]")).toBeNull();
-    expect(container.querySelector("header")?.hasAttribute("data-orbs")).toBe(false);
+    const shown = () => container.querySelector("[data-orb-group]")?.getAttribute("data-area");
+    expect(shown()).toBe("settings");
+    expect(container.querySelector("header")?.getAttribute("data-orbs")).toBe("settings");
     rerender(<PageHeader orbs="settings" title="Settings" />);
-    expect(container.querySelector("[data-orb-group]")).toBeNull();
+    expect(shown()).toBe("settings");
   });
 
   it("shows no orbs outside the app (no area given)", () => {

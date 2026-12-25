@@ -186,7 +186,7 @@ export const PlusForTwoSection: FC<PlusForTwoSectionProps> = ({ sharing, shared 
       icon={UserPlus}
       id="settings-plus-for-two"
       title={PLUS_FOR_TWO.title}
-      tone="neutral"
+      tone="sky"
     >
       {sharing === null ? (
         <Card grain="standard">

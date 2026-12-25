@@ -1,9 +1,59 @@
 import { LifeBuoy } from "@flump/icons/web";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
+import { orbGroupGlobalCss } from "../OrbGroup/OrbGroup.styles";
 import { PageSection, PageSectionsBeside } from "./PageSection";
 
+const sectionsASettingsBubbleRulePicks = (
+  container: HTMLElement,
+  rule: string,
+): Array<string | null> => {
+  const selector = Object.keys(orbGroupGlobalCss).find(
+    (key) => key.startsWith("#settings-page") && key.includes(rule) && key.endsWith("::before"),
+  );
+  return [...container.querySelectorAll(selector?.replace("::before", "") ?? "missing")].map(
+    (part) => part.textContent,
+  );
+};
+
 describe("PageSection", () => {
+  it("on Settings, has bubbles behind the first card, the second and every third after it", () => {
+    const { container } = render(
+      <div id="settings-page">
+        <PageSectionsBeside>
+          {["1", "2", "3", "4", "5"].map((name) => (
+            <PageSection icon={LifeBuoy} key={name} title={`Section ${name}`}>
+              {name}
+            </PageSection>
+          ))}
+        </PageSectionsBeside>
+      </div>,
+    );
+    expect(sectionsASettingsBubbleRulePicks(container, ":first-child")).toEqual(["1"]);
+    expect(sectionsASettingsBubbleRulePicks(container, ":nth-child")).toEqual(["2", "5"]);
+  });
+
+  it("on Settings, has no bubble behind a plain section, such as one that deletes something", () => {
+    const { container } = render(
+      <div id="settings-page">
+        <PageSectionsBeside>
+          {["1", "2", "3", "4", "5"].map((name) => (
+            <PageSection
+              icon={LifeBuoy}
+              key={name}
+              title={`Section ${name}`}
+              tone={["1", "5"].includes(name) ? "neutral" : "teal"}
+            >
+              {name}
+            </PageSection>
+          ))}
+        </PageSectionsBeside>
+      </div>,
+    );
+    expect(sectionsASettingsBubbleRulePicks(container, ":first-child")).toEqual([]);
+    expect(sectionsASettingsBubbleRulePicks(container, ":nth-child")).toEqual(["2"]);
+  });
+
   it("is a region named by its section header", () => {
     render(
       <PageSection

@@ -89,7 +89,7 @@ export const HouseholdTab: FC<HouseholdTabProps> = ({ data }) => {
     const shareFailure = last && failureOf(last.data, last.state === "idle");
     return (
       <div className={tabStack()} id="settings-household-tab" data-testid="settings-household-tab">
-        <PageSection icon={Users} id="household-membership" title="Your household" tone="neutral">
+        <PageSection icon={Users} id="household-membership" title="Your household" tone="teal">
           <Card grain="standard" className={householdCard()}>
             <p className={householdStatus()} id="household-with" data-testid="household-with">
               {HOUSEHOLD_LEAVE.withLine(household.withName)}

@@ -19,7 +19,7 @@ export const MotionSetting: FC = () => {
       icon={Play}
       id="settings-motion"
       title={MOTION.title}
-      tone="neutral"
+      tone="sky"
     >
       <Card className={motionCard()} grain="standard">
         <Switch

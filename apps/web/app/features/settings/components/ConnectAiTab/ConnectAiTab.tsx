@@ -121,7 +121,7 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
           icon={Inbox}
           id="settings-imports"
           title={IMPORTS_SECTION.title}
-          tone="neutral"
+          tone="teal"
         >
           <Card grain="standard" className={sectionCard()}>
             <div className={importsAction()}>

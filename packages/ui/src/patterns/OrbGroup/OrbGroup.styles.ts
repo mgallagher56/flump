@@ -170,6 +170,33 @@ const unsetCardOrbs = {
   "[data-section-card=debt]": { "--orb-rose": "var(--orb-violet)" },
 };
 
+/**
+ * Settings (owner, 25 Dec 2026): from lg, on a tab that opens with a card beside its name, two still
+ * bubbles rest behind that card's top edge in place of the header's, and from 80rem one more behind
+ * the outer edge of the second section's card and every third after it. A plain section has none.
+ */
+const FIRST_BESIDE = "section:first-child > [data-beside=tinted]";
+const settingsOrbs = {
+  [`#settings-page:has(${FIRST_BESIDE}) [data-orb-group], html:has(#settings-page ${FIRST_BESIDE}) [data-pause-motion]`]:
+    { lg: { display: "none" } },
+  [`#settings-page ${FIRST_BESIDE}::before`]: {
+    [`${ON_SCREEN} and (min-width: 64rem)`]: {
+      ...behind,
+      inset: "-64px 0 0",
+      background: `${picture("teal", "right -11px top 0", 118)}, ${picture("violet", "right 122px top 32px", 42)}`,
+    },
+  },
+  "#settings-page section:nth-child(3n + 2) > [data-beside=tinted]::before": {
+    [WIDE_SCREEN]: {
+      ...behind,
+      inset: "24px -44px auto auto",
+      width: disc(84),
+      height: disc(84),
+      background: picture("sky", "0 0", 84),
+    },
+  },
+};
+
 /** The group, its orbs' slots and their drift, for the web app's Panda `globalCss`. */
 export const orbGroupGlobalCss = {
   "[data-orb-group]": orbGroup,
@@ -181,4 +208,5 @@ export const orbGroupGlobalCss = {
   ...tuckedOrbs,
   ...cardRowOrbs,
   ...unsetCardOrbs,
+  ...settingsOrbs,
 };
