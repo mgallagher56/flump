@@ -19,7 +19,7 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 The words of the privacy notice and the terms live once, in `packages/copy`: the website draws them, and the phone app reads them from the backend (`GET /user-profile/legal-documents/:document`), so an installed app always shows the newest text.
 
-Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGES`). Change a page's wording and its version together, and add a row to "Review rounds".
+Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGE_LINKS`) and `legalPages.ts` (`LEGAL_PAGES`). Change a page's wording and its version together, and add a row to "Review rounds".
 
 **Approval is of the wording, on two conditions the reviewer set before real people are pointed at the pages:** owner step 1 (the provider contracts) and owner step 2 (a monitored mailbox and the real controller name). Until then the transfer safeguard and the contact route the notice describes are not in place.
 

@@ -1,4 +1,4 @@
-import { LEGAL_PAGES } from "@flump/business-details";
+import { LEGAL_PAGES } from "@flump/business-details/legal-pages";
 import { DATA_PAGE, WEB_DELETE, WEB_RESET } from "@flump/copy/accountData";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";

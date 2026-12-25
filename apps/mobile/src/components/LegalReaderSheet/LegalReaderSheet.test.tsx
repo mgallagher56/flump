@@ -1,5 +1,5 @@
 import type { LegalDocumentKey, LegalDocumentResponse } from "@flump/api-contract";
-import { legalPage } from "@flump/business-details";
+import { legalPage } from "@flump/business-details/legal-pages";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, Linking, ScrollView } from "react-native";
 import { ApiProvider } from "../../data/ApiProvider";

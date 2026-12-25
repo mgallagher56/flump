@@ -5,21 +5,23 @@ import {
   BUSINESS_DETAILS,
   companyLine,
   formatPrice,
-  hasUpcomingAcceptanceChange,
   isPublicLaunch,
   LEGAL_PAGE_LINKS,
-  LEGAL_PAGES,
   LEGAL_REVIEW_NOTE,
-  legalPage,
   legalPageLink,
-  legalPageFromHistory,
   placeholderFields,
   shortCompanyLine,
   ukDate,
-  versionInEffect,
-  versionsAtLeastInEffect,
 } from "./index.js";
 import type { BusinessDetails } from "./index.js";
+import {
+  hasUpcomingAcceptanceChange,
+  LEGAL_PAGES,
+  legalPage,
+  legalPageFromHistory,
+  versionInEffect,
+  versionsAtLeastInEffect,
+} from "./legalPages.js";
 
 const realDetails = (): BusinessDetails => {
   const clone = structuredClone(BUSINESS_DETAILS);

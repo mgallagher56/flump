@@ -1,5 +1,6 @@
 import type { LegalDocumentKey, TermsStatusResponse } from "@flump/api-contract";
-import { legalPage, ukDate } from "@flump/business-details";
+import { ukDate } from "@flump/business-details";
+import { legalPage } from "@flump/business-details/legal-pages";
 import {
   TERMS_BUTTON,
   TERMS_ERRORS,

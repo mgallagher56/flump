@@ -73,7 +73,7 @@ import "@repo/ui/grain.css";
 import "@repo/ui/orbs.css";
 import "@repo/ui/app-look.css";
 import { TermsStatusResponse } from "@flump/api-contract";
-import { hasUpcomingAcceptanceChange } from "@flump/business-details";
+import { hasUpcomingAcceptanceChange } from "@flump/business-details/legal-pages";
 import { isUpcoming } from "~/features/legal/terms";
 import { backendFetch } from "~/services/backend-client.server";
 import { getMarketingUrl } from "~/utils/marketingUrl";

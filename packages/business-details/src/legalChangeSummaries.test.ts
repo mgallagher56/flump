@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { legalPage } from "./index.js";
 import { legalChangeSummary } from "./legalChangeSummaries.js";
+import { legalPage } from "./legalPages.js";
 
 describe("legalChangeSummary", () => {
   it("returns the summary of a version that has one", () => {

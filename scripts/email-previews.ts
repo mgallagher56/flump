@@ -24,7 +24,6 @@ const emails = {
     "terms",
     {
       version: "0.0",
-      updated: "1 January 2027",
       effectiveFrom: "2027-01-15",
       summary: "An example of what a version changes.",
     },

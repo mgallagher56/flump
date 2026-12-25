@@ -1,5 +1,5 @@
 import { LegalDocumentResponse } from "@flump/api-contract";
-import { legalPage } from "@flump/business-details";
+import { legalPage } from "@flump/business-details/legal-pages";
 import { describe, expect, it } from "vite-plus/test";
 import { legalDocumentResponse } from "./legal-documents";
 

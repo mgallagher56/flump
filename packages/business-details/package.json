@@ -18,6 +18,12 @@
       "import": "./dist/previewGate.js",
       "default": "./src/previewGate.ts"
     },
+    "./legal-pages": {
+      "types": "./dist/legalPages.d.ts",
+      "bun": "./src/legalPages.ts",
+      "import": "./dist/legalPages.js",
+      "default": "./src/legalPages.ts"
+    },
     "./legal-change-summaries": {
       "types": "./dist/legalChangeSummaries.d.ts",
       "bun": "./src/legalChangeSummaries.ts",

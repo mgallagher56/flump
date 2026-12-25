@@ -4,8 +4,12 @@ import {
   pageIn,
   versionInEffect,
   versionsAtLeastInEffect,
-} from "@flump/business-details";
-import type { AcceptanceDocument, LegalPage, LegalPageVersion } from "@flump/business-details";
+} from "@flump/business-details/legal-pages";
+import type {
+  AcceptanceDocument,
+  LegalPage,
+  LegalPageVersion,
+} from "@flump/business-details/legal-pages";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { In } from "typeorm";
@@ -79,7 +83,7 @@ export class TermsVersionMismatchError extends Error {
 /**
  * Terms acceptance: whether a person has agreed to the terms of use in force (with the privacy
  * notice in force shown), and recording that they have. Versions come from `LEGAL_PAGES`
- * (`@flump/business-details`), the one home of the legal pages' versions.
+ * (`@flump/business-details/legal-pages`), the one home of the legal pages' versions.
  *
  * The two pages change on their own dates: a new privacy notice applies when published, a new
  * terms version 14 days later (the notice the terms promise). When a person must agree is decided

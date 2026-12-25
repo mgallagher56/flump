@@ -1,5 +1,6 @@
 import type { LegalDocumentKey, LegalDocumentResponse } from "@flump/api-contract";
-import { LEGAL_REVIEW_NOTE, legalPage } from "@flump/business-details";
+import { LEGAL_REVIEW_NOTE } from "@flump/business-details";
+import { legalPage } from "@flump/business-details/legal-pages";
 import { legalRuns } from "@flump/copy/legalDocument";
 import type { LegalDocument } from "@flump/copy/legalDocument";
 import { PRIVACY_DOCUMENT } from "@flump/copy/legalPrivacy";

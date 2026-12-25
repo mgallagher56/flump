@@ -1,4 +1,4 @@
-import { LEGAL_PAGES } from "@flump/business-details";
+import { LEGAL_PAGES } from "@flump/business-details/legal-pages";
 import { DATA_PAGE } from "@flump/copy/accountData";
 import { useMemo } from "react";
 import type { ReactNode } from "react";

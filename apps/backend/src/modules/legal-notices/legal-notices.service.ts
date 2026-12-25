@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { issuesFromZodError, SendLegalNoticesRequest } from "@flump/api-contract";
 import type { LegalNoticeDocument, SendLegalNoticesResponse } from "@flump/api-contract";
-import { legalPage } from "@flump/business-details";
-import type { LegalPageVersion } from "@flump/business-details";
 import { legalChangeSummary } from "@flump/business-details/legal-change-summaries";
+import { legalPage } from "@flump/business-details/legal-pages";
+import type { LegalPageVersion } from "@flump/business-details/legal-pages";
 import {
   BadGatewayException,
   BadRequestException,

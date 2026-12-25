@@ -1,4 +1,4 @@
-import { LEGAL_PAGES, legalPageFromHistory } from "@flump/business-details";
+import { LEGAL_PAGES, legalPageFromHistory } from "@flump/business-details/legal-pages";
 import type { FindManyOptions, InsertResult } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { TermsAcceptance } from "../../entities/terms-acceptance.entity";

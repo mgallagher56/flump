@@ -52,7 +52,6 @@ describe("legalNoticeEmail", () => {
       "privacy",
       {
         version: "0.9",
-        updated: "20 December 2026",
         effectiveFrom: "2026-12-20",
         summary: "Adds email.",
       },

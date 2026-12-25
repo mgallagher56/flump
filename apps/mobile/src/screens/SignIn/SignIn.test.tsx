@@ -1,4 +1,4 @@
-import { legalPage } from "@flump/business-details";
+import { legalPage } from "@flump/business-details/legal-pages";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { Dimensions, Linking, StyleSheet } from "react-native";
 import { hostAbove } from "../../testing/hostTree";

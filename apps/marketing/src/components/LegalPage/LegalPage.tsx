@@ -1,10 +1,6 @@
-import {
-  BUSINESS_DETAILS,
-  LEGAL_PAGES,
-  LEGAL_REVIEW_NOTE,
-  legalPage,
-} from "@flump/business-details";
+import { BUSINESS_DETAILS, LEGAL_REVIEW_NOTE } from "@flump/business-details";
 import type { LegalPageKey } from "@flump/business-details";
+import { LEGAL_PAGES, legalPage } from "@flump/business-details/legal-pages";
 import { legalRuns } from "@flump/copy/legalDocument";
 import type { LegalBlock, LegalDocument } from "@flump/copy/legalDocument";
 import type { FC, ReactNode } from "react";

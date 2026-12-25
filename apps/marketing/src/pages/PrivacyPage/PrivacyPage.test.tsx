@@ -1,4 +1,5 @@
-import { BUSINESS_DETAILS, LEGAL_PAGES, pageIn } from "@flump/business-details";
+import { BUSINESS_DETAILS } from "@flump/business-details";
+import { LEGAL_PAGES, pageIn } from "@flump/business-details/legal-pages";
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";

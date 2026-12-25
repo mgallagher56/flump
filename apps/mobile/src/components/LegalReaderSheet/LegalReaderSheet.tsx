@@ -1,5 +1,5 @@
 import type { LegalDocumentKey, LegalDocumentResponse, LegalTextRun } from "@flump/api-contract";
-import { legalPage } from "@flump/business-details";
+import { legalPage } from "@flump/business-details/legal-pages";
 import { LEGAL_READER, TERMS_ROWS } from "@flump/copy/terms";
 import { useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";

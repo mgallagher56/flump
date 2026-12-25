@@ -6,7 +6,7 @@ type Raw = Record<string, string | undefined>;
  * `configWarnings`, so the owner knows to delete it.
  *
  * - `TERMS_VERSION`: retired by terms acceptance. The versions people agree to now come from
- *   `LEGAL_PAGES` (`@flump/business-details`), which change with the pages' wording.
+ *   `LEGAL_PAGES` (`@flump/business-details/legal-pages`), which change with the pages' wording.
  */
 const RETIRED_VARIABLES = ["TERMS_VERSION"] as const;
 export type RetiredVariable = (typeof RETIRED_VARIABLES)[number];

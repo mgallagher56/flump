@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { legalPage } from "@flump/business-details";
+import { legalPage } from "@flump/business-details/legal-pages";
 import { Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import {
@@ -27,8 +27,8 @@ import {
 } from "./legal-notices.service";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-vi.mock("@flump/business-details", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@flump/business-details")>();
+vi.mock("@flump/business-details/legal-pages", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@flump/business-details/legal-pages")>();
   return { ...actual, legalPage: vi.fn<typeof actual.legalPage>(actual.legalPage) };
 });
 
