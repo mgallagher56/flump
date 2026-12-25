@@ -13,6 +13,8 @@ export const createStyles = (theme: Theme) =>
       flexDirection: "row",
       alignItems: "flex-start",
       gap: theme.spacing["3"],
+    },
+    ruled: {
       paddingBottom: theme.spacing["3"],
       borderBottomWidth: RULE_WIDTH,
       borderBottomColor: theme.colors["border.section"],

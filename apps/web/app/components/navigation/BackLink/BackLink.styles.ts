@@ -20,6 +20,7 @@ export const backLink = cva({
     textDecoration: "none",
     borderRadius: "sm",
     _hover: { color: "primary", textDecoration: "underline" },
+    _disabled: { cursor: "not-allowed", color: "text.muted", textDecoration: "none" },
     _focusVisible: {
       outline: "2px solid",
       outlineColor: "border.focusRing",

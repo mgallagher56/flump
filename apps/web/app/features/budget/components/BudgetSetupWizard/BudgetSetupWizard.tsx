@@ -1,4 +1,4 @@
-import { categoryLabel, WIZARD } from "@flump/copy/budget";
+import { BUDGET_PICKS, categoryLabel, WIZARD } from "@flump/copy/budget";
 import {
   BUDGET_ACCOUNT_LINK_CATEGORY,
   BUDGET_CHILDREN_CATEGORY,
@@ -8,16 +8,15 @@ import {
 } from "@flump/finance-engine";
 import type { BudgetAccountLink, HousingPayment, PortfolioSnapshot } from "@flump/finance-engine";
 import {
+  budgetPicksToAdd,
   buildWizardCommonEntryPayload,
-  missingWizardCommonItems,
   getUkMonth,
+  NO_BUDGET_PICKS,
   selectBudgetWizardTotals,
   selectWizardAccountChoices,
-  wizardCommonItems,
-  wizardCommonItemsInWords,
 } from "@flump/finance-engine/budget";
 import { fitBudgetName, MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
-import { CheckCircle2, Circle, PiggyBank, Plus, Rocket } from "@flump/icons/web";
+import { CheckCircle2, Circle, PiggyBank, Plus } from "@flump/icons/web";
 import {
   Button,
   Card,
@@ -25,13 +24,14 @@ import {
   CurrencyInput,
   FormField,
   Icon,
+  InlineAlert,
   Money,
   ProgressBar,
   Switch,
   TextInput,
 } from "@repo/ui";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link, useBlocker, useNavigate } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
@@ -42,6 +42,7 @@ import type { BudgetEntry } from "~/types/budget";
 import { ESSENTIAL_SPENDING_HINT, ESSENTIAL_SPENDING_LABEL } from "../../essentialSpending";
 import { linkedSourceText } from "../../linkedEntries";
 import type { LinkableAccount } from "../../linkedEntries";
+import { BudgetPickList } from "../BudgetPickList/BudgetPickList";
 import { ChildCosts } from "../ChildCosts/ChildCosts";
 import { LeaveBudgetStepsDialog } from "../LeaveBudgetStepsDialog/LeaveBudgetStepsDialog";
 import { WizardEntryRow } from "../WizardEntryRow/WizardEntryRow";
@@ -52,9 +53,6 @@ import {
   addRow,
   callout,
   calloutText,
-  choiceCard,
-  choiceGrid,
-  choiceText,
   choiceTitle,
   emptyNote,
   entryList,
@@ -85,6 +83,8 @@ export interface BudgetSetupWizardProps {
   onUpdateEntry: (id: string, update: Partial<BudgetEntry>) => Promise<void>;
   onAddEntry: (
     entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt">,
+    /** `quiet`: the wizard says itself that some were not added, as others may have been. */
+    options?: { quiet?: boolean; idempotencyKey?: string },
   ) => Promise<void>;
   onDeleteEntry: (id: string) => Promise<void>;
   onComplete: () => void;
@@ -111,9 +111,9 @@ export interface BudgetSetupWizardProps {
   /**
    * "setup" (the default) is the first run: welcome, example figures, then each section. "edit"
    * changes a saved budget: it starts at Income with the saved entries and skips the first two.
-   * "add" adds common entries to a budget that already has some (after onboarding, say): it skips
-   * the welcome, offers only the common entries the budget does not have, keeps every saved entry
-   * as it is, then goes through each section.
+   * "add" is for a budget that already has some entries (after onboarding, say): it skips the
+   * welcome, starts at the tick list of common costs, keeps every saved entry as it is, then goes
+   * through each section.
    */
   mode?: "setup" | "edit" | "add";
 }
@@ -147,11 +147,11 @@ const EDIT_STEPS: Array<WizardStep> = STEPS.filter(
 const ADD_STEPS: Array<WizardStep> = STEPS.filter((step) => step !== "welcome");
 
 const ADD_TITLE = WIZARD.addTitle;
-const ADD_DESCRIPTION = WIZARD.addDescription;
+const ADD_DESCRIPTION = `${BUDGET_PICKS.description} ${BUDGET_PICKS.savedStay}`;
 
 const STEP_LABELS: Record<WizardStep, string> = {
   welcome: "Welcome",
-  defaults: "Defaults",
+  defaults: "Costs",
   income: "Income",
   housing: "Housing",
   bills: "Bills",
@@ -162,7 +162,7 @@ const STEP_LABELS: Record<WizardStep, string> = {
 
 const STEP_TITLES: Record<WizardStep, string> = {
   welcome: WIZARD.welcomeTitle,
-  defaults: WIZARD.defaultsTitle,
+  defaults: BUDGET_PICKS.title,
   income: "Income",
   housing: "Housing",
   bills: "Bills",
@@ -173,17 +173,17 @@ const STEP_TITLES: Record<WizardStep, string> = {
 
 const STEP_DESCRIPTIONS: Record<WizardStep, string> = {
   welcome: WIZARD.welcomeDescription,
-  defaults: WIZARD.defaultsDescription,
+  defaults: BUDGET_PICKS.description,
   income: "Enter your take-home pay and any other income sources.",
-  housing: "Rent, mortgage, insurance and other home costs.",
-  bills: "Gas, electricity, water, council tax and broadband.",
-  expenses: "Subscriptions, phone, gym and everyday costs.",
+  housing: "Rent, mortgage and other home costs.",
+  bills: "Energy, water, council tax, insurance, broadband and phone.",
+  expenses: "Food, travel, subscriptions and everyday costs.",
   savings: "How much you set aside each month.",
   summary: "Review your budget before finishing.",
 };
 
 /** The bills step where council tax does not exist. */
-const BILLS_DESCRIPTION_OUTSIDE_UK = "Gas, electricity, water and broadband.";
+const BILLS_DESCRIPTION_OUTSIDE_UK = "Energy, water, insurance, broadband and phone.";
 
 const ADD_PLACEHOLDERS: Partial<Record<WizardStep, string>> = {
   income: "For example, freelance work",
@@ -240,6 +240,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   const [newAmount, setNewAmount] = useState<number | null>(null);
   const [newIsEssential, setNewIsEssential] = useState(true);
   const [adding, setAdding] = useState(false);
+  const [picks, setPicks] = useState(NO_BUDGET_PICKS);
 
   // The step card keeps one height and scrolls inside (BudgetSetupWizard.styles `stepCard`).
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -351,6 +352,9 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
 
   const saveAllAndProceed = async () => {
     resetAddForm();
+    if (currentStep === "defaults") {
+      setPicks(NO_BUDGET_PICKS);
+    }
     setSaving(true);
     try {
       const updateEntries = Object.entries(localUpdates);
@@ -378,7 +382,39 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   // may be on another step), and a new entry waits for "Add entry". A new entry needs a name to be
   // saved, so an amount alone in the add form is not something to keep.
   const hasNewEntryTyped = isAdding && newName.trim() !== "";
-  const hasUnsaved = Object.keys(localUpdates).length > 0 || hasNewEntryTyped;
+  const hasTyped = Object.keys(localUpdates).length > 0 || hasNewEntryTyped;
+  const picked = budgetPicksToAdd(picks, entries, ukRules);
+  const addingPicks = useRef<Promise<void> | null>(null);
+  const [addingNow, setAddingNow] = useState(false);
+  const [picksFailed, setPicksFailed] = useState(false);
+  // Once Add is pressed the ticks are on their way, so leaving then has nothing to ask about them.
+  const hasTicks = picked.length > 0 && !addingNow;
+  const hasUnsaved = hasTyped || hasTicks;
+  // The same cost sent again after a lost answer keeps its key, so the server saves it once.
+  const addKeys = useRef(new Map<string, string>());
+  const sendPicked = async () => {
+    for (const item of picked) {
+      const payload = buildWizardCommonEntryPayload(item, housingPayment, entries);
+      const body = JSON.stringify(payload);
+      const idempotencyKey = addKeys.current.get(body) ?? crypto.randomUUID();
+      addKeys.current.set(body, idempotencyKey);
+      await onAddEntry(payload, { quiet: true, idempotencyKey });
+      addKeys.current.delete(body);
+    }
+    setPicks(NO_BUDGET_PICKS);
+  };
+  // One add at a time, whichever button asks: a second caller waits for the first one's answer.
+  const addPicked = () => {
+    if (addingPicks.current === null) {
+      setAddingNow(true);
+      setPicksFailed(false);
+      addingPicks.current = sendPicked().finally(() => {
+        addingPicks.current = null;
+        setAddingNow(false);
+      });
+    }
+    return addingPicks.current;
+  };
 
   // Leaving with something unsaved asks first (owner card, 10 December 2026), whichever way the
   // person leaves: "Back to budget", Cancel, a menu link or the browser's Back. The wizard is shown
@@ -393,7 +429,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       !lettingThrough.current &&
-      hasUnsaved &&
+      (hasUnsaved || addingNow) &&
       (currentLocation.pathname !== nextLocation.pathname ||
         currentLocation.search !== nextLocation.search),
   );
@@ -401,14 +437,19 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const [leaveSaving, setLeaveSaving] = useState(false);
   const [leaveFailed, setLeaveFailed] = useState(false);
+  // What the dialog asks about, kept from when it opened, as adding changes what is unsaved.
+  const [leaveTicksOnly, setLeaveTicksOnly] = useState(false);
   const savingToLeave = useRef(false);
-  const leaveOpen = exitAsked || leaveTo !== null;
+  const leaving = exitAsked || leaveTo !== null;
+  const leaveOpen = leaving && (hasUnsaved || leaveSaving);
+  const canLeaveNow = leaving && !hasUnsaved && !leaveSaving && !addingNow;
 
   // The place a blocked navigation was going is kept as the render sees it (React's "adjust state
   // while rendering"), and the blocker itself is freed once the render is committed.
   if (blocker.state === "blocked" && leaveTo === null) {
     const { pathname, search, hash } = blocker.location;
     setLeaveFailed(false);
+    setLeaveTicksOnly(!hasTyped);
     setLeaveTo(`${pathname}${search}${hash}`);
   }
   useEffect(() => {
@@ -419,17 +460,18 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
 
   // Closing or reloading the tab cannot show the dialog; the browser asks its own question.
   useEffect(() => {
-    if (!hasUnsaved) {
+    if (!hasUnsaved && !addingNow) {
       return;
     }
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [hasUnsaved]);
+  }, [hasUnsaved, addingNow]);
 
   const requestExit = () => {
     if (hasUnsaved) {
       setLeaveFailed(false);
+      setLeaveTicksOnly(!hasTyped && hasTicks);
       setExitAsked(true);
       return;
     }
@@ -442,17 +484,37 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     setLeaveFailed(false);
   };
 
-  const leave = () => {
-    const to = leaveTo;
-    stay();
-    if (to === null) {
+  const goWhereTheyWereGoing = () => {
+    if (leaveTo === null) {
       onCancel();
       return;
     }
     lettingThrough.current = true;
-    void Promise.resolve(navigate(to)).finally(() => {
+    void Promise.resolve(navigate(leaveTo)).finally(() => {
       lettingThrough.current = false;
+      setLeaveTo(null);
     });
+  };
+
+  const leaveOnceSaved = useEffectEvent(goWhereTheyWereGoing);
+  useEffect(() => {
+    if (canLeaveNow) {
+      leaveOnceSaved();
+    }
+  }, [canLeaveNow]);
+
+  const typedDropped = useRef(false);
+  const leaveWithoutSaving = () => {
+    typedDropped.current = true;
+    const costsFailedUnseen = picksFailed && hasTicks && !leaveTicksOnly;
+    if (addingPicks.current === null && !costsFailedUnseen) {
+      stay();
+      goWhereTheyWereGoing();
+      return;
+    }
+    setLocalUpdates({});
+    resetAddForm();
+    setLeaveTicksOnly(true);
   };
 
   const saveAndLeave = async () => {
@@ -461,6 +523,9 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
       return;
     }
     savingToLeave.current = true;
+    // An add already on its way may finish while the typed changes save: never send it again.
+    const underWay = addingPicks.current;
+    let typedSaved = false;
     setLeaveSaving(true);
     setLeaveFailed(false);
     try {
@@ -472,15 +537,18 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
         await onAddEntry(typedNewEntry());
         resetAddForm();
       }
+      typedSaved = true;
+      await (underWay ?? addPicked());
     } catch (error) {
       console.error("Failed to save budget entries before leaving the wizard:", error);
+      if (typedSaved) {
+        setLeaveTicksOnly(true);
+      }
       setLeaveFailed(true);
-      return;
     } finally {
       savingToLeave.current = false;
       setLeaveSaving(false);
     }
-    leave();
   };
 
   const goBack = () => {
@@ -491,25 +559,21 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     }
   };
 
-  // Idempotent: a common entry the budget already has, under the same or a synonym name (from an
-  // earlier click, old seed rows, or the page's "Add common entries"), is never added again. The
-  // ref, not the `saving` state captured by this render, stops a double click adding twice.
-  const applyingDefaults = useRef(false);
-  const applyDefaults = async () => {
-    if (applyingDefaults.current) {
+  const applyPicks = async () => {
+    if (addingPicks.current !== null) {
       return;
     }
-    applyingDefaults.current = true;
     setSaving(true);
+    typedDropped.current = false;
     try {
-      for (const item of missingWizardCommonItems(entries, ukRules)) {
-        await onAddEntry(buildWizardCommonEntryPayload(item, housingPayment, entries));
+      await addPicked();
+      if (!typedDropped.current) {
+        await saveAllAndProceed();
       }
-      void saveAllAndProceed();
     } catch (error) {
-      console.error(error);
+      console.error("Failed to add the ticked costs:", error);
+      setPicksFailed(true);
     } finally {
-      applyingDefaults.current = false;
       setSaving(false);
     }
   };
@@ -734,8 +798,9 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
     );
   };
 
-  const missingCommon = missingWizardCommonItems(entries, ukRules);
-  const headingTitle = isAdd && currentStep === "defaults" ? ADD_TITLE : STEP_TITLES[currentStep];
+  const onList = currentStep === "defaults";
+  const addsPicked = onList && picked.length > 0;
+  const headingTitle = STEP_TITLES[currentStep];
   const headingDescription =
     isAdd && currentStep === "defaults"
       ? ADD_DESCRIPTION
@@ -744,8 +809,9 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
         : STEP_DESCRIPTIONS[currentStep];
 
   return (
-    <div className={wizardRoot()}>
+    <div className={wizardRoot({ wide: onList })}>
       <BackLink
+        disabled={addingNow}
         data-testid="wizard-back-to-budget"
         id="wizard-back-to-budget"
         onClick={requestExit}
@@ -779,7 +845,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
           })}
       </ol>
 
-      <Card className={stepCard()} grain="standard" padding="none">
+      <Card className={stepCard({ grows: onList })} grain="standard" padding="none">
         <div
           ref={scrollRef}
           className={stepScroll()}
@@ -811,64 +877,14 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
               </ul>
             )}
 
-            {currentStep === "defaults" && isAdd && (
-              <div className={choiceCard({ featured: true })}>
-                <ul aria-label={WIZARD.commonItemsLabel} className={pointList()}>
-                  {wizardCommonItems(ukRules).map((item) => {
-                    const has = !missingCommon.includes(item);
-                    return (
-                      <li key={item.label} className={pointRow()}>
-                        <span className={pointIcon()}>
-                          <Icon icon={has ? Check : Plus} size="sm" />
-                        </span>
-                        {item.label}
-                        {has ? WIZARD.alreadyIn : ""}
-                      </li>
-                    );
-                  })}
-                </ul>
-                {missingCommon.length > 0 ? (
-                  <>
-                    <p className={choiceText()}>{WIZARD.addHint}</p>
-                    <Button disabled={saving} type="button" onClick={() => void applyDefaults()}>
-                      <Icon icon={Plus} size="sm" />
-                      {saving
-                        ? WIZARD.adding
-                        : missingCommon.length === 1
-                          ? WIZARD.addOne
-                          : WIZARD.addMany}
-                    </Button>
-                  </>
-                ) : (
-                  <p className={choiceText()}>Your budget already has all of these.</p>
-                )}
-              </div>
-            )}
-
-            {currentStep === "defaults" && !isAdd && (
-              <div className={choiceGrid()}>
-                <div className={choiceCard({ featured: true })}>
-                  <div>
-                    <h3 className={choiceTitle()}>{WIZARD.commonTitle}</h3>
-                    <p className={choiceText()}>
-                      {WIZARD.commonBody(wizardCommonItemsInWords(ukRules))}
-                    </p>
-                  </div>
-                  <Button disabled={saving} type="button" onClick={() => void applyDefaults()}>
-                    <Icon icon={Rocket} size="sm" />
-                    {saving ? WIZARD.adding : WIZARD.addCommon}
-                  </Button>
-                </div>
-                <div className={choiceCard()}>
-                  <div>
-                    <h3 className={choiceTitle()}>{WIZARD.blankTitle}</h3>
-                    <p className={choiceText()}>{WIZARD.blankBody}</p>
-                  </div>
-                  <Button type="button" variant="outline" onClick={() => void saveAllAndProceed()}>
-                    {WIZARD.startBlank}
-                  </Button>
-                </div>
-              </div>
+            {currentStep === "defaults" && (
+              <BudgetPickList
+                disabled={saving}
+                entries={entries}
+                picks={picks}
+                ukRules={ukRules}
+                onPicksChange={setPicks}
+              />
             )}
 
             {currentStep === "income" && (
@@ -1000,8 +1016,16 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
         </div>
       </Card>
 
+      {picksFailed && onList && !addingNow ? (
+        <InlineAlert tone="danger">{BUDGET_PICKS.addFailed}</InlineAlert>
+      ) : null}
       <div className={navRow()}>
-        <Button type="button" variant="outline" onClick={isFirst ? requestExit : goBack}>
+        <Button
+          disabled={addingNow}
+          type="button"
+          variant="outline"
+          onClick={isFirst ? requestExit : goBack}
+        >
           {isFirst ? (
             WIZARD.cancel
           ) : (
@@ -1012,14 +1036,22 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
           )}
         </Button>
         <div className={navRight()}>
-          <Button disabled={saving} type="button" onClick={isLast ? onComplete : saveAllAndProceed}>
-            {saving ? (
+          <Button
+            disabled={saving}
+            type="button"
+            onClick={isLast ? onComplete : addsPicked ? applyPicks : saveAllAndProceed}
+          >
+            {saving && addsPicked ? (
+              WIZARD.adding
+            ) : saving ? (
               "Saving"
             ) : isLast ? (
               <>
                 <Icon icon={CheckCircle2} size="sm" />
                 {isAdd ? "Done" : isEdit ? "Finish editing" : "Finish setup"}
               </>
+            ) : addsPicked ? (
+              BUDGET_PICKS.add(picked.length)
             ) : (
               <>
                 {WIZARD.next}
@@ -1031,10 +1063,11 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
       </div>
 
       <LeaveBudgetStepsDialog
-        failed={leaveFailed}
+        failed={leaveFailed || (leaveTicksOnly && picksFailed)}
         open={leaveOpen}
+        ticksOnly={leaveTicksOnly}
         saving={leaveSaving}
-        onDiscard={leave}
+        onDiscard={leaveWithoutSaving}
         onSave={() => void saveAndLeave()}
         onStay={stay}
       />

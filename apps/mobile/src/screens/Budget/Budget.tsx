@@ -51,7 +51,7 @@ import type {
   BudgetMonth,
   RunwayScenarioInputs,
 } from "@flump/finance-engine/budget";
-import { budgetGoingOutTotal, missingWizardCommonItems } from "@flump/finance-engine/budget";
+import { budgetGoingOutTotal, NO_BUDGET_PICKS } from "@flump/finance-engine/budget";
 import type { LearnSlug } from "@repo/ui/learn";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
@@ -575,11 +575,9 @@ function Ready({
     { category, name, amount, frequency, isIncome, isEssential, linkKind },
     key,
   ) => addOwnEntry({ category, name, amount, frequency, isIncome, isEssential, linkKind }, key);
-  const missingCommon = missingWizardCommonItems(savedRows, ukRules).length > 0;
-  // Web's header button "Add common budget items" (only while some common item is missing, never
-  // offline) is the page's own action in the quick actions plus menu ("On this page").
+  // Web's header button "Add common budget items" (never offline) is the page's own action in the quick actions plus menu ("On this page").
   usePageActions(
-    missingCommon && !shellOffline && view === "budget" && !household && !page.isEmpty
+    !shellOffline && view === "budget" && !household && !page.isEmpty
       ? [
           {
             id: "add-common",
@@ -631,6 +629,7 @@ function Ready({
   }, [handledAdd, onAddHandled]);
   // Home's Budget card: once per param, never offline.
   // Decided during render (React's "adjusting state when a prop changes"), so no effect sets state.
+  const [picks, setPicks] = useState(NO_BUDGET_PICKS);
   const [wizardRequest, setWizardRequest] = useState(false);
   if (openWizard !== wizardRequest) {
     setWizardRequest(openWizard);
@@ -796,12 +795,21 @@ function Ready({
           entries={savedRows}
           housingPayment={page.housingPayment}
           onAddEntry={addSuggested}
+          startPicks={picks}
+          onPicksChange={setPicks}
+          onStepShown={onMessage}
           onComplete={() => {
+            setPicks(NO_BUDGET_PICKS);
             // As web's: the checklist step is marked, and a failed mark changes nothing here.
             markStep("budget", true).catch(() => undefined);
             openEditor();
+            onMessage();
           }}
-          onCancel={() => setView("budget")}
+          onCancel={() => {
+            setPicks(NO_BUDGET_PICKS);
+            setView("budget");
+            onMessage();
+          }}
           makeKey={Crypto.randomUUID}
         />
       ) : view === "editing" ? (

@@ -9,6 +9,7 @@ export const wizardRoot = cva({
     flexDirection: "column",
     gap: "16px",
   },
+  variants: { wide: { true: { maxWidth: "1080px" } } },
 });
 
 export const stepList = cva({
@@ -76,13 +77,21 @@ export const stepCard = cva({
       outlineColor: "border.focusRing",
       outlineOffset: "2px",
     },
-    [TALL_ENOUGH]: {
-      height: {
-        base: "clamp(20rem, 100dvh - 21rem, 38rem)",
-        md: "clamp(20rem, 100dvh - 17rem, 38rem)",
+  },
+  variants: {
+    /** The tick list: as tall as what it holds, so the page scrolls and no cost is hidden. */
+    grows: {
+      false: {
+        [TALL_ENOUGH]: {
+          height: {
+            base: "clamp(20rem, 100dvh - 21rem, 38rem)",
+            md: "clamp(20rem, 100dvh - 17rem, 38rem)",
+          },
+        },
       },
     },
   },
+  defaultVariants: { grows: false },
 });
 
 /**
@@ -169,14 +178,6 @@ export const pointRow = cva({
 
 export const pointIcon = cva({
   base: { color: "primary", flexShrink: 0, marginTop: "2px", display: "inline-flex" },
-});
-
-export const choiceGrid = cva({
-  base: {
-    display: "grid",
-    gridTemplateColumns: { base: "1fr", md: "repeat(2, minmax(0, 1fr))" },
-    gap: "16px",
-  },
 });
 
 export const choiceCard = cva({

@@ -37,8 +37,12 @@ export interface CollapsibleSectionProps {
   descriptionSaidElsewhere?: boolean;
   /** The leading stamp tile, decorative and hidden, as `SectionHeader`'s. */
   tile?: { name: IconName; tone: IconTileTone };
+  /** False drops the rule under the header, as web's. Default true. */
+  ruled?: boolean;
   /** Beside the title, outside the toggle: a working or an info tip. */
   titleAddon?: ReactNode;
+  /** The toggle's spoken name when it says more than the title: "Bills, 2 ticked". */
+  spokenTitle?: string;
   children: ReactNode;
   /** Start state, read once on mount. Default false: closed. */
   defaultOpen?: boolean;
@@ -75,7 +79,9 @@ export function CollapsibleSection({
   summary,
   descriptionSaidElsewhere = false,
   tile,
+  ruled = true,
   titleAddon,
+  spokenTitle = title,
   children,
   defaultOpen = false,
   open: openProp,
@@ -101,7 +107,7 @@ export function CollapsibleSection({
 
   return (
     <View style={styles.base} testID={testID}>
-      <View style={styles.header} testID={`${testID}-header`}>
+      <View style={[styles.header, ruled ? styles.ruled : null]} testID={`${testID}-header`}>
         {tile ? (
           <IconTile
             name={tile.name}
@@ -115,7 +121,7 @@ export function CollapsibleSection({
             <Pressable
               ref={toggleRef}
               accessibilityRole="button"
-              accessibilityLabel={title}
+              accessibilityLabel={spokenTitle}
               accessibilityHint={closedSummary}
               accessibilityState={{ expanded: isOpen }}
               style={styles.toggle}

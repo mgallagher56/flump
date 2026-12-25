@@ -1126,7 +1126,7 @@
     "apps/web/app/containers/mortgage/MortgageEstimatesContainer.test.tsx": 1,
     "apps/web/app/containers/savings/SavingsContainer.test.tsx": 1,
     "apps/web/app/features/ai-connections/useMcpTokens.test.ts": 2,
-    "apps/web/app/features/budget/components/BudgetSetupWizard/BudgetSetupWizard.test.tsx": 3,
+    "apps/web/app/features/budget/components/BudgetSetupWizard/BudgetSetupWizard.test.tsx": 1,
     "apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.test.tsx": 1,
     "apps/web/app/features/imports/useImportActions.test.ts": 1,
     "apps/web/app/features/savings/components/SavingsForecast/SavingsForecast.test.tsx": 1,

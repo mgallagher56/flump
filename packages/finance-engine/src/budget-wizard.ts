@@ -27,7 +27,7 @@ import type { PortfolioSnapshot } from "./portfolio.js";
 
 /*
  * Synonym groups and the name normaliser live in budget-entry-names (PR 779's groups), so the
- * wizard's "Add common entries", the page's, and the engine's linked take-home and housing rows
+ * wizard's tick list and the engine's linked take-home and housing rows
  * read one list and never add a second copy of an entry the budget already has under another name.
  */
 
@@ -71,11 +71,12 @@ export interface WizardCommonEntryTemplate {
   isPrimaryIncome: false;
   isEssential: boolean;
   notes: null;
-  isDefault: true;
+  isDefault: boolean;
   linkKind?: "housing";
 }
 
-const commonItem = (
+/** A cost with no amount yet, for the person to fill in. */
+export const commonItem = (
   name: string,
   category: string,
   isEssential: boolean,
@@ -92,49 +93,6 @@ const commonItem = (
   isDefault: true,
 });
 
-/**
- * The wizard's common entries, each with the plain label shown on screen (the saved names are
- * kept as they were, so older budgets still match). Names only: the amount starts at 0 for the
- * person to fill in, so no invented figure reaches budget totals, safe to spend or breathing room
- * (E23).
- */
-export const WIZARD_COMMON_ITEMS: ReadonlyArray<{
-  label: string;
-  entry: WizardCommonEntryTemplate;
-  /** A bill only the UK has: left out for a person elsewhere (`wizardCommonItems`). */
-  ukOnly?: true;
-}> = [
-  { label: "Rent or mortgage", entry: commonItem("Rent / Mortgage", "housing", true) },
-  { label: "Council tax", entry: commonItem("Council Tax", "bills", true), ukOnly: true },
-  { label: "Gas and electricity", entry: commonItem("Gas & Electricity", "bills", true) },
-  { label: "Water", entry: commonItem("Water", "bills", true) },
-  { label: "Broadband", entry: commonItem("Broadband", "bills", false) },
-  { label: "Groceries", entry: commonItem("Groceries", "expenses", true) },
-];
-
-/** The common entries offered to a person: all of them under UK rules, else those not UK only. */
-export const wizardCommonItems = (ukRules: boolean): typeof WIZARD_COMMON_ITEMS =>
-  WIZARD_COMMON_ITEMS.filter((item) => ukRules || !item.ukOnly);
-
-/** The offered entries as the wizard says them: "Rent or mortgage, water and groceries". */
-export function wizardCommonItemsInWords(ukRules: boolean): string {
-  const names = wizardCommonItems(ukRules).map((item, i) =>
-    i === 0 ? item.label : item.label.toLowerCase(),
-  );
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""}`;
-}
-
-/**
- * The common entries `entries` does not already have, by `hasCommonEntry` (same category and
- * the same or a synonym name), so adding them never
- * duplicates a saved row.
- */
-export const missingWizardCommonItems = (
-  entries: ReadonlyArray<CommonEntryKey>,
-  ukRules = true,
-): Array<{ label: string; entry: WizardCommonEntryTemplate }> =>
-  wizardCommonItems(ukRules).filter((item) => !hasCommonEntry(entries, item.entry));
-
 const childCost = (
   name: string,
   isEssential: boolean,
@@ -148,7 +106,7 @@ const childCost = (
 const CHILDCARE_ITEM = childCost("Childcare or nursery", true);
 
 /**
- * The costs for children a person can add, one at a time and never with the common entries: Flump
+ * The costs for children, in a section of the tick list and one at a time in the budget editor: Flump
  * offers them to everyone and never asks who has children. Each starts at 0, as the common entries
  * do. None belongs to one country. Uniform is bought once or twice a year, so it starts yearly.
  */

@@ -23,6 +23,17 @@ describe("BackLink", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it("cannot be pressed while the flow is saving", () => {
+    const onClick = vi.fn();
+    render(
+      <BackLink disabled onClick={onClick}>
+        Back to budget
+      </BackLink>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Back to budget" }));
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   it("goes to the parent page as a link, with no button", () => {
     render(<BackLink to="/app/accounts">Back to accounts</BackLink>);
     const link = screen.getByRole("link", { name: "Back to accounts" });

@@ -326,6 +326,16 @@ describe("CollapsibleSection links and focus", () => {
     expect(content.hasAttribute("data-animate")).toBe(true);
   });
 
+  it("can go without its tile and its rule, for a short section in a list of them", () => {
+    const { container, unmount } = renderCollapsible();
+    expect(container.querySelector("svg.lucide-life-buoy")).not.toBeNull();
+    expect(container.innerHTML).toContain("bd-b-w_2px");
+    unmount();
+    const plain = renderCollapsible({ icon: undefined, ruled: false }).container;
+    expect(plain.querySelector("svg.lucide-life-buoy")).toBeNull();
+    expect(plain.innerHTML).not.toContain("bd-b-w_2px");
+  });
+
   it("needs no one listening to a press", () => {
     const failed = vi.fn((event: Event) => event.preventDefault());
     window.addEventListener("error", failed);

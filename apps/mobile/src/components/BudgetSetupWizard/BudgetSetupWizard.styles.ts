@@ -16,7 +16,6 @@ export const createStyles = (theme: Theme) =>
     points: { gap: theme.spacing["2"] },
     point: { flexDirection: "row", alignItems: "flex-start", gap: theme.spacing["2"] },
     pointText: { flex: 1 },
-    choice: { gap: theme.spacing["3"] },
     nav: {
       flexDirection: "row",
       flexWrap: "wrap",

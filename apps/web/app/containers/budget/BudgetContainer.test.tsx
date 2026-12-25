@@ -528,7 +528,7 @@ describe("BudgetContainer", () => {
     expectNotSaved(screen.getByRole("button", { name: "Edit budget" }));
     expectNotSaved(screen.getByTestId("add-common-items-btn"));
     expect(screen.queryByRole("button", { name: "Finish editing" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Add common budget items" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "What do you pay for?" })).toBeNull();
   });
 
   it("Edit budget edits the page in place, with no wizard, and Finish editing returns", async () => {
@@ -601,14 +601,15 @@ describe("BudgetContainer", () => {
       // Below md the phone quick actions menu has it: the header draws no copy.
       expect(screen.queryByTestId("add-common-items-btn-phone")).toBeNull();
       fireEvent.click(add);
-      expect(screen.getByRole("heading", { name: "Add common budget items" })).toBeDefined();
+      expect(screen.getByRole("heading", { name: "What do you pay for?" })).toBeDefined();
       expect(screen.getByText("Step 1 of 7")).toBeDefined();
-      expect(screen.getByRole("list", { name: "Common budget items" }).textContent).toContain(
-        "Rent or mortgage: already in your budget",
+      expect(screen.getByRole("checkbox", { name: "Rent or mortgage" })).toHaveProperty(
+        "disabled",
+        true,
       );
     });
 
-    it("adds only what the budget does not have, and changes no saved entry", async () => {
+    it("adds only what is ticked, and changes no saved entry", async () => {
       mockLoaderData = { ...baseLoaderData, budgetEntries: seeded };
       const passThrough = vi.mocked(apiFetch).getMockImplementation();
       vi.mocked(apiFetch).mockImplementation(async (_path: string, init?: any) =>
@@ -616,37 +617,32 @@ describe("BudgetContainer", () => {
       );
       render(<BudgetContainer />);
       fireEvent.click(screen.getByTestId("add-common-items-btn"));
-      fireEvent.click(screen.getByRole("button", { name: "Add these items" }));
+      for (const name of ["Council tax", "Groceries"]) {
+        fireEvent.click(screen.getByRole("checkbox", { name }));
+      }
+      fireEvent.click(screen.getByRole("button", { name: "Add 2 items" }));
       await screen.findByText("Monthly Take-Home Income");
       const calls = vi.mocked(apiFetch).mock.calls;
       expect(calls.every(([, init]) => init?.method === "POST")).toBe(true);
-      expect(calls.map(([, init]) => nameOf(init?.body))).toEqual([
-        "Council Tax",
-        "Gas & Electricity",
-        "Water",
-        "Broadband",
-        "Groceries",
-      ]);
+      expect(calls.map(([, init]) => nameOf(init?.body))).toEqual(["Council Tax", "Groceries"]);
       if (passThrough) {
         vi.mocked(apiFetch).mockImplementation(passThrough);
       }
     });
 
-    it("is not offered when the budget has every common item, or when it is empty", () => {
-      mockLoaderData = {
-        ...baseLoaderData,
-        budgetEntries: [
-          row({ id: "c-1", name: "Rent", category: "housing" }),
-          row({ id: "c-2", name: "Council tax", category: "bills", amount: 150 }),
-          row({ id: "c-3", name: "Energy", category: "bills", amount: 120 }),
-          row({ id: "c-4", name: "Water", category: "bills", amount: 40 }),
-          row({ id: "c-5", name: "Broadband", category: "bills", amount: 30 }),
-          row({ id: "c-6", name: "Groceries", category: "expenses", amount: 300 }),
-        ],
-      };
-      const { unmount } = render(<BudgetContainer />);
-      expect(screen.queryByRole("button", { name: "Add common budget items" })).toBeNull();
-      unmount();
+    it("a failed add says some were not added, never that nothing has changed", async () => {
+      mockLoaderData = { ...baseLoaderData, budgetEntries: seeded };
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      vi.mocked(apiFetch).mockRejectedValueOnce(new Error("offline"));
+      render(<BudgetContainer />);
+      fireEvent.click(screen.getByTestId("add-common-items-btn"));
+      fireEvent.click(screen.getByRole("checkbox", { name: "Water" }));
+      fireEvent.click(screen.getByRole("button", { name: "Add 1 item" }));
+      expect(await screen.findByText(/^Some items were not added\./)).toBeDefined();
+      expect(screen.queryByText(/Nothing has changed/)).toBeNull();
+    });
+
+    it("is not offered in the header when the budget is empty", () => {
       mockLoaderData = baseLoaderData;
       render(<BudgetContainer />);
       // The empty page has no header action; its one button is the empty state's (P52).
@@ -661,16 +657,15 @@ describe("BudgetContainer", () => {
       };
       render(<BudgetContainer />, { wrapper: OutsideUk });
       fireEvent.click(screen.getByTestId("add-common-items-btn"));
-      const list = screen.getByRole("list", { name: "Common budget items" });
-      expect(list.textContent).toContain("Gas and electricity");
-      expect(list.textContent).not.toContain("Council tax");
+      expect(screen.getByRole("checkbox", { name: "Gas and electricity" })).toBeDefined();
+      expect(screen.queryByRole("checkbox", { name: "Council tax" })).toBeNull();
     });
 
     it("?setup=common opens the add wizard on load for a saved budget", () => {
       mockLoaderData = { ...baseLoaderData, budgetEntries: seeded };
       mockSearchParams = new URLSearchParams("setup=common");
       render(<BudgetContainer />);
-      expect(screen.getByRole("heading", { name: "Add common budget items" })).toBeDefined();
+      expect(screen.getByRole("heading", { name: "What do you pay for?" })).toBeDefined();
       // The parameter is cleared without moving the reader to the top.
       expect(mockSetSearchParams).toHaveBeenCalledWith(expect.any(Function), {
         replace: true,
@@ -691,7 +686,7 @@ describe("BudgetContainer", () => {
       const { rerender } = render(<BudgetContainer />);
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
       rerender(<BudgetContainer />);
-      expect(screen.queryByRole("heading", { name: "Add common budget items" })).toBeNull();
+      expect(screen.queryByRole("heading", { name: "What do you pay for?" })).toBeNull();
       expect(screen.getByRole("button", { name: "Edit budget" })).toBeDefined();
     });
 
@@ -1851,7 +1846,7 @@ const toIncomeStep = async () => {
   // Welcome, then the start choice, then income; the new step finishes its own updates.
   fireEvent.click(screen.getByTestId("add-suggested-defaults-btn"));
   fireEvent.click(screen.getByRole("button", { name: /Next/ }));
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Start blank" })));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: /next/i })));
 };
 
 const withSaved = (customBudgetCategories: Array<string>) => ({
@@ -2032,25 +2027,6 @@ describe("BudgetContainer behaviour around saved data", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
     expect(editorHeadings()).toContain("Gifts");
     expect(editorHeadings()).toContain("Pets");
-  });
-
-  it("stops offering common items once a reload brings them all", () => {
-    mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
-    const { rerender } = render(<BudgetContainer />);
-    expect(screen.getByTestId("add-common-items-btn")).toBeDefined();
-    mockLoaderData = {
-      ...baseLoaderData,
-      budgetEntries: [
-        row({ id: "c-1", name: "Rent", category: "housing" }),
-        row({ id: "c-2", name: "Council tax", category: "bills", amount: 150 }),
-        row({ id: "c-3", name: "Energy", category: "bills", amount: 120 }),
-        row({ id: "c-4", name: "Water", category: "bills", amount: 40 }),
-        row({ id: "c-5", name: "Broadband", category: "bills", amount: 30 }),
-        row({ id: "c-6", name: "Groceries", category: "expenses", amount: 300 }),
-      ],
-    };
-    rerender(<BudgetContainer />);
-    expect(screen.queryByTestId("add-common-items-btn")).toBeNull();
   });
 
   it("the editor drops the take-home line once a reload brings an income row of the person's own", () => {

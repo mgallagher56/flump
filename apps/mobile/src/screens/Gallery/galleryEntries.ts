@@ -76,6 +76,8 @@ import { BudgetLinkNotice } from "../../components/BudgetLinkNotice/BudgetLinkNo
 import { budgetLinkNoticeStates } from "../../components/BudgetLinkNotice/BudgetLinkNotice.states";
 import { BudgetMonthField } from "../../components/BudgetMonthField/BudgetMonthField";
 import { budgetMonthFieldStates } from "../../components/BudgetMonthField/BudgetMonthField.states";
+import { BudgetPickList } from "../../components/BudgetPickList/BudgetPickList";
+import { budgetPickListStates } from "../../components/BudgetPickList/BudgetPickList.states";
 import { BudgetRing } from "../../components/BudgetRing/BudgetRing";
 import { budgetRingStates } from "../../components/BudgetRing/BudgetRing.states";
 import { BudgetSetupWizard } from "../../components/BudgetSetupWizard/BudgetSetupWizard";
@@ -1400,6 +1402,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("OnboardingTotal", OnboardingTotal, onboardingTotalStates),
   entry("SetupChecklist", SetupChecklist, setupChecklistStates),
   entry("SheetModal", SheetModalPreview, sheetModalStates),
+  entry("BudgetPickList", BudgetPickList, budgetPickListStates),
   entry("BudgetSetupWizard", BudgetSetupWizard, budgetSetupWizardStates),
   entry("WorkLogEntryForm", WorkLogEntryForm, workLogEntryFormStates),
   entry("WorkLogList", WorkLogList as ComponentType<WorkLogListProps>, workLogListStates),

@@ -12,7 +12,10 @@ import {
   userEvent,
   within,
 } from "@testing-library/react-native";
+import { useState } from "react";
+import type { ReactNode } from "react";
 import { Alert, AppState, Keyboard, Linking, Platform, ScrollView, StyleSheet } from "react-native";
+import { Button } from "../../components/Button/Button";
 import {
   CONVERTED_EXAMPLE,
   GYM,
@@ -2146,6 +2149,17 @@ const OFFLINE_SHELL: Shell = {
   webAppOrigin: null,
 };
 
+/** A connection that a test can lose and get back while the page is open. */
+function Connection({ children }: { children: ReactNode }) {
+  const [offline, setOffline] = useState(false);
+  return (
+    <ShellContext.Provider value={{ ...OFFLINE_SHELL, offline }}>
+      <Button label="Connection" testID="connection" onPress={() => setOffline(!offline)} />
+      {children}
+    </ShellContext.Provider>
+  );
+}
+
 /** Every add answered as saved, and the checklist mark as the profile. */
 function wizardRoutes(h: ReturnType<typeof renterHousehold>) {
   let n = 0;
@@ -2170,7 +2184,7 @@ describe("Budget setup wizard (S15)", () => {
     jest.restoreAllMocks();
   });
 
-  it("a first budget: the common items with no amounts, then the editor", async () => {
+  it("a first budget: what is ticked with no amounts, then the editor", async () => {
     const h = renterHousehold([]);
     const api = fakeApi(wizardRoutes(h));
     const { probe } = await budget(api);
@@ -2182,19 +2196,14 @@ describe("Budget setup wizard (S15)", () => {
     expect(probe.plusHeld()).toBe(true);
     await u.press(screen.getByRole("button", { name: "Next" }));
     expect(probe.plusHeld()).toBe(true);
-    await u.press(screen.getByRole("button", { name: "Add common entries" }));
+    await u.press(screen.getByRole("checkbox", { name: "Rent or mortgage" }));
+    await u.press(screen.getByRole("checkbox", { name: "Home insurance" }));
+    await u.press(screen.getByRole("button", { name: "Add 2 items" }));
     await settle();
     expect(probe.plusHeld()).toBe(false);
     const posts = api.calls.filter((c) => c.method === "POST");
     // The saved rent is known, so the housing item reads it, as web's.
-    expect(posts.map((c) => bodyField(c.body, "name"))).toEqual([
-      "Rent",
-      "Council Tax",
-      "Gas & Electricity",
-      "Water",
-      "Broadband",
-      "Groceries",
-    ]);
+    expect(posts.map((c) => bodyField(c.body, "name"))).toEqual(["Rent", "Home insurance"]);
     expect(posts.every((c) => bodyField(c.body, "amount") === 0)).toBe(true);
     expect(api.calls.find((c) => c.path === "/user-profile/checklist")?.body).toEqual({
       step: "budget",
@@ -2211,10 +2220,10 @@ describe("Budget setup wizard (S15)", () => {
     const u = user();
     await u.press(await screen.findByRole("button", { name: "Add common budget items" }));
     await u.press(screen.getByRole("button", { name: "Next" }));
-    await u.press(screen.getByRole("button", { name: "Costs for children" }));
-    await u.press(screen.getByRole("button", { name: "Add childcare or nursery" }));
-    await settle();
-    await u.press(screen.getByRole("button", { name: "Add school uniform" }));
+    await u.press(screen.getByRole("button", { name: /^Children/ }));
+    await u.press(screen.getByRole("checkbox", { name: "Childcare or nursery" }));
+    await u.press(screen.getByRole("checkbox", { name: "School uniform" }));
+    await u.press(screen.getByRole("button", { name: "Add 2 items" }));
     await settle();
     expect(api.calls.filter((c) => c.method === "POST").map((c) => c.body)).toEqual([
       {
@@ -2234,8 +2243,6 @@ describe("Budget setup wizard (S15)", () => {
         isEssential: false,
       },
     ]);
-    await u.press(screen.getByRole("button", { name: "Start blank" }));
-    await settle();
     const children = within(screen.getByTestId("budget-editor-children"));
     expect(
       children.getByRole("button", { name: "Childcare or nursery, £0 a month" }),
@@ -2270,14 +2277,17 @@ describe("Budget setup wizard (S15)", () => {
     const u = user();
     await u.press(await screen.findByRole("button", { name: "Add common budget items" }));
     await u.press(screen.getByRole("button", { name: "Next" }));
-    await u.press(screen.getByRole("button", { name: "Add common entries" }));
+    await u.press(screen.getByRole("button", { name: /^Bills/ }));
+    expect(screen.queryByRole("checkbox", { name: "Council tax" })).toBeNull();
+    await u.press(screen.getByRole("button", { name: "Select all in Bills" }));
+    await u.press(screen.getByRole("button", { name: "Add 5 items" }));
     await settle();
     expect(
       api.calls.filter((c) => c.method === "POST").map((c) => bodyField(c.body, "name")),
-    ).toEqual(["Rent", "Gas & Electricity", "Water", "Broadband", "Groceries"]);
+    ).not.toContain("Council Tax");
   });
 
-  it("a saved budget lacking common items: Add common budget items adds only those", async () => {
+  it("a saved budget: Add common budget items adds only what is ticked", async () => {
     const h = renterHousehold();
     const api = fakeApi(wizardRoutes(h));
     const { probe } = await budget(api);
@@ -2289,16 +2299,30 @@ describe("Budget setup wizard (S15)", () => {
       ["add-common", "Add common budget items", undefined],
     ]);
     await probe.press("Add common budget items");
-    expect(screen.getByText("Groceries: already in your budget")).toBeOnTheScreen();
+    await u.press(screen.getByRole("button", { name: /^Food and everyday/ }));
+    expect(screen.getByRole("checkbox", { name: /^Groceries/ })).toBeDisabled();
     // While the wizard shows, the page has no action of its own.
     expect(probe.actions()).toEqual([]);
+    await u.press(screen.getByRole("checkbox", { name: "Haircuts" }));
     await u.press(screen.getByTestId("budget-wizard-add"));
     await settle();
     const names = api.calls
       .filter((c) => c.method === "POST")
       .map((c) => bodyField(c.body, "name"));
-    expect(names).not.toContain("Groceries");
-    expect(names.length).toBeGreaterThan(0);
+    expect(names).toEqual(["Haircuts"]);
+  });
+
+  it("the tick list opens at its top, and so does the page after it", async () => {
+    const h = renterHousehold();
+    const { probe } = await budget(fakeApi(wizardRoutes(h)));
+    await screen.findByLabelText(HERO);
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    await probe.press("Add common budget items");
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+    scrollTo.mockClear();
+    await user().press(screen.getByRole("button", { name: "Next" }));
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+    scrollTo.mockRestore();
   });
 
   it("a budget with no housing row: the housing item is added linked to the saved rent", async () => {
@@ -2311,6 +2335,7 @@ describe("Budget setup wizard (S15)", () => {
     const u = user();
     await screen.findByTestId("budget-categories");
     await probe.press("Add common budget items");
+    await u.press(screen.getByRole("checkbox", { name: "Rent or mortgage" }));
     await u.press(screen.getByTestId("budget-wizard-add"));
     await settle();
     expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({
@@ -2380,6 +2405,34 @@ describe("Budget setup wizard (S15)", () => {
     expect(screen.queryByTestId("budget-wizard")).toBeNull();
     // The request is dropped, so the wizard never opens unexpectedly once back online.
     expect(onWizardOpened).toHaveBeenCalledTimes(1);
+  });
+
+  it("losing the connection part way through the list keeps the ticks for when it is back", async () => {
+    const { ui } = withApi(
+      <Connection>
+        <Budget
+          onSignOut={jest.fn()}
+          onOpenAccounts={jest.fn()}
+          onOpenMortgage={jest.fn()}
+          onOpenAccount={jest.fn()}
+          onAddSalary={jest.fn()}
+          onOpenGuide={jest.fn()}
+          onOpenPlans={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          now={NOW}
+          openWizard
+        />
+      </Connection>,
+      fakeApi(wizardRoutes(renterHousehold())).client,
+    );
+    await render(pageActionsProbe().wrap(ui));
+    await settle();
+    await user().press(screen.getByRole("checkbox", { name: "Home insurance" }));
+    await fireEvent.press(screen.getByTestId("connection"));
+    expect(screen.queryByTestId("budget-wizard")).toBeNull();
+    await fireEvent.press(screen.getByTestId("connection"));
+    await settle();
+    expect(screen.getByRole("checkbox", { name: "Home insurance" })).toBeChecked();
   });
 
   it("offline: what Breathing room counts cannot be changed", async () => {

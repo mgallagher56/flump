@@ -86,7 +86,6 @@ import { RunwayCalculator } from "~/features/budget/components/RunwayCalculator/
 import type { YearlyBillsProps } from "~/features/budget/components/YearlyBills/YearlyBills";
 import { linkedSourceText, pageBudgetEntries } from "~/features/budget/linkedEntries";
 import type { LinkableAccount } from "~/features/budget/linkedEntries";
-import { missingWizardCommonItems } from "~/features/budget/wizardCommonItems";
 import { HouseholdViewWait } from "~/features/household/components/HouseholdViewWait/HouseholdViewWait";
 import { LazyHouseholdViewSwitch } from "~/features/household/components/LazyHouseholdViewSwitch/LazyHouseholdViewSwitch";
 import { useHouseholdView } from "~/features/household/hooks/useHouseholdView";
@@ -429,12 +428,6 @@ const BudgetContainer: FC = () => {
     );
   };
 
-  // Common items the wizard can still add: none, and the "add" entry point is not offered.
-  const hasMissingCommonItems = useMemo(
-    () => missingWizardCommonItems(everyMonthEntries, ukRules).length > 0,
-    [everyMonthEntries, ukRules],
-  );
-
   // ?setup=common opens the wizard once per visit, like the mortgage page's ?tool=, then is taken
   // out of the address (other params kept) so a reload does not open it again.
   const setupParam = searchParams.get(SETUP_PARAM);
@@ -542,6 +535,7 @@ const BudgetContainer: FC = () => {
   const addEntry = async (
     entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt"> & FromPlan,
     idempotencyKey?: string,
+    quiet = false,
   ) => {
     try {
       const created = await apiFetch("/budget-entries", {
@@ -555,7 +549,11 @@ const BudgetContainer: FC = () => {
       setEntries((prev) => [...prev, created]);
       void revalidator.revalidate();
     } catch (error) {
-      setActionError(EDITOR.addFailed);
+      if (!quiet) {
+        setActionError(EDITOR.addFailed);
+      }
+      // A lost answer may hide a saved row: read the list again so it is not offered twice.
+      void revalidator.revalidate();
       throw error;
     }
   };
@@ -581,12 +579,12 @@ const BudgetContainer: FC = () => {
 
   const addOwnEntry = async (
     entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt"> & FromPlan,
-    options?: { replacesLinkedLine?: boolean; idempotencyKey?: string },
+    options?: { replacesLinkedLine?: boolean; idempotencyKey?: string; quiet?: boolean },
   ) => {
     if (!options?.replacesLinkedLine) {
       await keepLinkedLine(entry);
     }
-    await addEntry(entry, options?.idempotencyKey);
+    await addEntry(entry, options?.idempotencyKey, options?.quiet);
   };
 
   const updateEntry = async (id: string, update: Partial<BudgetEntry> & FromPlan) => {
@@ -851,10 +849,9 @@ const BudgetContainer: FC = () => {
   const ratesContext = useMemo(() => getUkTaxYearContext(), []);
   // The page's main action, decided once: on "Where your money goes" from md, before "Edit
   // budget", and in the header on a phone. A saved budget is edited from that section (owner
-  // item 30); the wizard adds the common items it does not have yet (never touching saved
-  // entries). An empty page has none: its empty state holds the one way in (phone audit P52).
+  // item 30); the wizard lists common costs to tick (never touching saved entries). An empty page has none: its empty state holds the one way in (phone audit P52).
   const addCommonItemsAction: Array<PageAction> | undefined =
-    view === "budget" && !isBudgetEmpty && hasMissingCommonItems
+    view === "budget" && !isBudgetEmpty
       ? [
           {
             id: "add-common-items-btn",
