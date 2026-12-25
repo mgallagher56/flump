@@ -12,6 +12,8 @@ import {
   DEFAULT_BOTTOM_BAR_TABS,
   filterNavRoutes,
   HOME_NAV_ROUTE,
+  isToolOrGuide,
+  menuFooterRows,
   PHONE_TABS,
   PROFILE_ROUTE,
   SETTINGS_ROUTE,
@@ -164,6 +166,16 @@ export function areaTabsFor(
     }),
   };
 }
+
+export const toolsAndGuidesItem = (
+  t: Translate,
+  features: RolloutFeatures,
+  country: string | null | undefined,
+): AppNavItem =>
+  toItem(t, {
+    key: "toolsAndGuides",
+    children: menuFooterRows(features, country).filter(isToolOrGuide),
+  });
 
 /** The same row for the pages of a business that no menu lists (`switchedOffHere`). */
 export const businessTabs = (t: Translate): AreaTabsContent => ({

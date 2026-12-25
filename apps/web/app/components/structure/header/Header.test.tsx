@@ -4,12 +4,12 @@ import type { ReactNode } from "react";
 
 import { afterEach, beforeEach, vi } from "vite-plus/test";
 import { AppBottomBar } from "~/components/navigation/AppBottomBar/AppBottomBar";
+import { AreaPages } from "~/components/navigation/AreaPages/AreaPages";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { ResponsiveProvider } from "~/context/ResponsiveContext";
 import { resetRememberedRootUser } from "~/hooks/useRootUser";
 import { BusinessSpaceContext } from "~/hooks/useSpaces";
 import customRender from "~/testUtils/customRender";
-import { InExample } from "~/testUtils/inExample";
 
 import Header from "./Header";
 // The header loads its menus after first paint; here they are ready before the first test.
@@ -94,36 +94,6 @@ describe("<Header />", () => {
     expect(baseElement).toMatchSnapshot();
   });
 
-  test.each(["/app/profile", "/app/settings"])(
-    "%s has the Profile and Settings tabs under the bar, at every width",
-    (pathname) => {
-      mocks.pathname = pathname;
-      mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
-      customRender(<Header />);
-      const row = screen.getByRole("navigation", { name: "profile pages" });
-      expect(
-        within(row)
-          .getAllByRole("link")
-          .map((link) => link.getAttribute("href")),
-      ).toEqual(["/app/profile", "/app/settings"]);
-      expect(row.className).not.toContain("d_none");
-    },
-  );
-
-  test("an example has no Profile and Settings tabs", () => {
-    mocks.pathname = "/app/settings";
-    mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
-    customRender(<Header />, { wrapper: InExample });
-    expect(screen.queryByRole("navigation", { name: "profile pages" })).toBeNull();
-  });
-
-  test("a signed-out visitor has no Profile and Settings tabs", () => {
-    mocks.pathname = "/app/settings";
-    mocks.mockUseLoaderData.mockReturnValue({ user: undefined });
-    customRender(<Header />);
-    expect(screen.queryByRole("navigation", { name: "profile pages" })).toBeNull();
-  });
-
   test("primary nav is labelled", () => {
     mocks.mockUseLoaderData.mockReturnValue({ user: undefined });
     customRender(<Header />);
@@ -166,7 +136,12 @@ describe("<Header />", () => {
       user: mockUser,
       userProfile: { employmentType: "self-employed" },
     });
-    const { unmount } = customRender(<Header />);
+    const { unmount } = customRender(
+      <>
+        <Header />
+        <AreaPages />
+      </>,
+    );
     let nav = screen.getByRole("navigation", { name: "Primary" });
     // This harness shows nav labels as their keys: "taxAndPay" is Pay.
     expect(within(nav).getByRole("link", { name: "taxAndPay" }).getAttribute("href")).toBe(
@@ -184,7 +159,12 @@ describe("<Header />", () => {
         enabledPages: ["accounts", "budget", "invoicing"],
       },
     });
-    const selfEmployed = customRender(<Header />);
+    const selfEmployed = customRender(
+      <>
+        <Header />
+        <AreaPages />
+      </>,
+    );
     nav = screen.getByRole("navigation", { name: "taxAndPay pages" });
     let hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/app/take-home");
@@ -197,7 +177,12 @@ describe("<Header />", () => {
       user: mockUser,
       userProfile: { employmentType: "self-employed", enabledPages: ["accounts", "budget", "tax"] },
     });
-    customRender(<Header />);
+    customRender(
+      <>
+        <Header />
+        <AreaPages />
+      </>,
+    );
     nav = screen.getByRole("navigation", { name: "taxAndPay pages" });
     hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/app/self-assessment");
@@ -213,7 +198,7 @@ describe("<Header />", () => {
       mocks.pathname = pathname;
       const { unmount } = customRender(
         <BusinessSpaceContext.Provider value={{ canSwitch: false, businessName }}>
-          <Header />
+          <AreaPages />
         </BusinessSpaceContext.Provider>,
       );
       const row = screen.queryByRole("navigation", { name: "business pages" });
@@ -236,7 +221,12 @@ describe("<Header />", () => {
       user: mockUser,
       userProfile: { enabledPages: ["budget", "savings", "pension"] },
     });
-    customRender(<Header />);
+    customRender(
+      <>
+        <Header />
+        <AreaPages />
+      </>,
+    );
     const bar = screen.getByRole("navigation", { name: "Primary" });
     expect(within(bar).queryAllByRole("button")).toEqual([]);
     expect(within(bar).getByRole("link", { name: "savingsAndPension" }).getAttribute("href")).toBe(

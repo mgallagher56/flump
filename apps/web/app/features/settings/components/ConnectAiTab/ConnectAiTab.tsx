@@ -4,7 +4,6 @@ import { CONNECTED_APPS, IMPORTS_SECTION } from "@flump/copy/connectAi";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { Inbox } from "@flump/icons/web";
 import { Button, Card, CollapsibleSection, StatusBadge } from "@repo/ui";
-import { cx } from "@repo/ui/styled-system/css";
 import { useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
@@ -26,7 +25,7 @@ import { useExample } from "~/hooks/useExample";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useWaitingImports } from "~/hooks/useWaitingImports";
 import { isFeatureOn } from "~/utils/rollout";
-import { importsAction, readingWidth } from "./ConnectAiTab.styles";
+import { importsAction } from "./ConnectAiTab.styles";
 
 export interface ConnectAiTabProps {
   /** The public Connect AI page, linked from the set-up steps. */
@@ -103,11 +102,7 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
   const showsImports = canStage || waitingImports > 0;
 
   return (
-    <div
-      className={cx(tabStack(), readingWidth())}
-      id="settings-connect-ai-tab"
-      data-testid="settings-connect-ai-tab"
-    >
+    <div className={tabStack()} id="settings-connect-ai-tab" data-testid="settings-connect-ai-tab">
       <WaitingAppRequest
         apps={connected.apps}
         sharedNames={sharedNames}

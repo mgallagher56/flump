@@ -14,7 +14,7 @@ export const meta: MetaFunction = () => MONEY_HELP_META;
 
 /** Public, like the money guides, so it reads the same signed in or out. */
 export const MoneyHelpPage: FC = () => (
-  <SignedOutPage>
+  <SignedOutPage width="reading">
     <PageHeader description={MONEY_HELP.intro} title={MONEY_HELP.title} />
     <MoneyHelpList />
   </SignedOutPage>

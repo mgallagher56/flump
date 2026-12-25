@@ -1,6 +1,6 @@
+import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { readingWidth } from "~/features/settings/components/ConnectAiTab/ConnectAiTab.styles";
 import type { McpConnectedApp } from "../../mcpConnectedApp";
 import { McpConnectedAppsCard } from "./McpConnectedAppsCard";
 
@@ -119,7 +119,7 @@ export const LongNameInReadingWidth: Story = {
   },
   decorators: [
     (StoryFn) => (
-      <div className={readingWidth()}>
+      <div className={css({ width: "100%", maxWidth: "3xl" })}>
         <StoryFn />
       </div>
     ),

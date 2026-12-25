@@ -1,32 +1,17 @@
-import {
-  AreaTabs,
-  HomeLogo,
-  ThemeToggle,
-  TopBar,
-  topBarOptionalAction,
-  useSlidingMarker,
-} from "@repo/ui";
+import { HomeLogo, ThemeToggle, TopBar, topBarOptionalAction, useSlidingMarker } from "@repo/ui";
 import { Suspense, useCallback, useMemo, useRef, useState } from "react";
 import type { FC, ReactElement } from "react";
-import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import AccountsLink from "~/components/navigation/AccountsLink/AccountsLink";
 import { AddButton } from "~/components/navigation/AddButton/AddButton";
 import { ALL_FEATURES_ID } from "~/components/navigation/AllFeatures/allFeaturesId";
 import { AllFeaturesButton } from "~/components/navigation/AllFeaturesButton/AllFeaturesButton";
 import AvatarMenu from "~/components/navigation/AvatarMenu/AvatarMenu";
-import {
-  areaTabsFor,
-  businessTabs,
-  buildNavManifest,
-  findActiveAreaKey,
-  isUnder,
-  profileTabs,
-  topBarItems,
-} from "~/components/navigation/buildNavManifest";
+import { findActiveAreaKey, topBarItems } from "~/components/navigation/buildNavManifest";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { createRenderNavLink } from "~/components/navigation/renderNavLink";
 import { SpaceSwitchSlot } from "~/components/navigation/SpaceSwitch/SpaceSwitchSlot";
+import { useNavItems } from "~/components/navigation/useNavItems";
 import UserLogin from "~/components/navigation/UserLogin/UserLogin";
 import { useResponsive } from "~/context/ResponsiveContext";
 import { LazyExampleBar } from "~/features/example/lazyExample";
@@ -35,12 +20,11 @@ import { useExample } from "~/hooks/useExample";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useRootUser } from "~/hooks/useRootUser";
 import { useSpaces } from "~/hooks/useSpaces";
-import { useUserProfile } from "~/hooks/useUserProfile";
 import { useThemeContext } from "~/ThemeContext";
 import { areaFor, hasOrbs } from "~/utils/areaFor";
 import { isFeatureOn } from "~/utils/rollout";
 
-import { compactOnly, notBesideSideMenu, wideOnly, exampleBarComing } from "./Header.styles";
+import { compactOnly, wideOnly, exampleBarComing } from "./Header.styles";
 import PauseMotionButton from "./PauseMotionButton/PauseMotionButton";
 
 // Closed until a menu button opens them, so their code stays out of every page's first load
@@ -62,10 +46,9 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   // The root loader's user from any route, including the root error boundary; in the browser it
   // keeps the last known user when a failed data request dropped the root data (P17).
   const user = useRootUser();
-  const { profile } = useUserProfile();
   const features = useRolloutFeatures();
   const example = useExample();
-  const { canSwitch, inBusiness, switchedOffHere } = useSpaces();
+  const { canSwitch, inBusiness } = useSpaces();
   const { pathname } = useLocation();
   // On phones the top bar keeps its menu button beside the bottom bar's More (owner ruling
   // 2026-11-14): both open the same grid of every page.
@@ -74,32 +57,11 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
 
   const drawerOpen = isMobileDrawerOpen || localDrawerOpen;
 
-  const { t } = useTranslation();
   const { preference, setPreference } = useThemeContext();
-  const items = useMemo(
-    () =>
-      buildNavManifest({
-        signedIn: !!user,
-        enabledPages: profile.enabledPages || [],
-        features,
-        country: profile.country,
-        business: inBusiness,
-        hasBusiness: canSwitch,
-        t,
-      }),
-    [user, profile.enabledPages, profile.country, features, canSwitch, inBusiness, t],
-  );
+  const items = useNavItems();
   const renderLink = useMemo(() => createRenderNavLink(), []);
   const areas = useMemo(() => topBarItems(items), [items]);
   const activeKey = findActiveAreaKey(items, pathname);
-  const ownTabs = useMemo(
-    () => (user && !example ? profileTabs(t, pathname) : undefined),
-    [user, example, t, pathname],
-  );
-  const areaTabs = useMemo(
-    () => ownTabs ?? (switchedOffHere ? businessTabs(t) : areaTabsFor(t, items, pathname)),
-    [ownTabs, t, items, pathname, switchedOffHere],
-  );
   const linksRef = useRef<HTMLUListElement>(null);
   useSlidingMarker(linksRef, {
     selector: ':scope > li > [aria-current="page"]',
@@ -191,19 +153,6 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         renderLink={renderLink}
         onMenuClick={() => handleOpenChange(!drawerOpen)}
       />
-      {/* The area's pages, in place of a menu under its name (owner, 23 Dec 2026). */}
-      {areaTabs && (
-        <AreaTabs
-          activeKey={areaTabs.items.find((page) => isUnder(pathname, page.href))?.key}
-          // The side menu lists an area's pages itself, but not these.
-          className={ownTabs || switchedOffHere ? undefined : notBesideSideMenu()}
-          items={areaTabs.items}
-          // A new area is a new row, so its line does not slide in from the last one's place.
-          key={areaTabs.label}
-          label={`${areaTabs.label} pages`}
-          renderLink={renderLink}
-        />
-      )}
       {user && allFeatures && (
         <allFeatures.Grid open={drawerOpen} onOpenChange={handleOpenChange} />
       )}

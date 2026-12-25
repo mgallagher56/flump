@@ -40,12 +40,13 @@ test.describe("the tablet side menu", () => {
     await expect.poll(() => width(page)).toBe(64);
     expect(((await main.boundingBox())?.width ?? 0) - before).toBeGreaterThan(170);
     await expect(menu.getByRole("button", { name: "Expand menu" })).toBeFocused();
-    // Every page shows as its icon alone, named to screen readers and on hover.
-    const mortgage = menu.getByRole("link", { name: "Mortgage", exact: true });
-    const name = mortgage.getByText("Mortgage", { exact: true }).locator("..");
+    // Each area shows as one icon alone, named to screen readers and on hover.
+    await expect(menu.getByRole("link", { name: "Mortgage", exact: true })).toHaveCount(0);
+    const debt = menu.getByRole("link", { name: "Debt and borrowing", exact: true });
+    const name = debt.getByText("Debt and borrowing", { exact: true }).locator("..");
     expect((await name.boundingBox())?.width).toBeLessThanOrEqual(1);
-    await mortgage.hover();
-    await expect(page.getByRole("tooltip")).toHaveText("Mortgage");
+    await debt.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Debt and borrowing");
     const icons = await menu
       .getByRole("link")
       .evaluateAll((links) =>
@@ -81,6 +82,32 @@ test.describe("the tablet side menu", () => {
     await page.reload();
     await waitForHydration(page);
     expect(await width(page)).toBe(240);
+  });
+
+  test("collapsed, an area's icon opens its first page, a row leads to the rest, and the icons stay put", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await waitForHydration(page);
+    const menu = sideMenu(page);
+    await menu.getByRole("button", { name: "Collapse menu" }).click();
+    const debt = menu.getByRole("link", { name: "Debt and borrowing", exact: true });
+    const before = await debt.boundingBox();
+    await debt.click();
+    await expect(page).toHaveURL(/\/app\/debt$/);
+    const row = page.getByRole("navigation", { name: "Debt and borrowing pages" });
+    await row.getByRole("link", { name: "Mortgage", exact: true }).click();
+    await expect(page).toHaveURL(/\/app\/mortgage$/);
+    await expect(debt).toHaveAttribute("aria-current", "true");
+    expect(await debt.boundingBox()).toEqual(before);
+
+    await menu.getByRole("link", { name: "Tools and guides", exact: true }).click();
+    await expect(page).toHaveURL(/\/tools$/);
+    const tools = page.getByRole("navigation", { name: "Tools and guides pages" });
+    await tools.getByRole("link", { name: "Money guides", exact: true }).click();
+    await expect(page).toHaveURL(/\/learn$/);
+    await menu.getByRole("button", { name: "Expand menu" }).click();
+    await expect(tools).toBeHidden();
   });
 
   // docs/agents/ui-laws.md, Single-Row KPI Strip: two to a row only where the open menu leaves the

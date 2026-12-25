@@ -5,8 +5,8 @@ import { pageContent, pageFooter, pageRoot } from "./SignedOutPage.styles";
 
 export interface SignedOutPageProps {
   children: ReactNode;
-  /** `wide` for the tools index grid, the same width as the marketing index. */
-  width?: "default" | "wide";
+  /** `wide` for the tools index grid, as on the marketing index; `reading` for a page of words. */
+  width?: "reading" | "default" | "wide";
   /** The page shows the App Store and Google Play badges, so its footer credits the stores. */
   storeBadges?: boolean;
 }

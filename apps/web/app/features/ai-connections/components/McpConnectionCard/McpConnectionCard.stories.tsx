@@ -1,6 +1,6 @@
+import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { readingWidth } from "~/features/settings/components/ConnectAiTab/ConnectAiTab.styles";
 import { McpConnectionCard } from "./McpConnectionCard";
 
 // Sample values only, built at runtime with no entropy: never a real token.
@@ -116,7 +116,7 @@ export const DisconnectedInReadingWidth: Story = {
   },
   decorators: [
     (StoryFn) => (
-      <div className={readingWidth()}>
+      <div className={css({ width: "100%", maxWidth: "3xl" })}>
         <StoryFn />
       </div>
     ),

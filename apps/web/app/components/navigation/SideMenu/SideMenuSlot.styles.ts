@@ -50,5 +50,5 @@ export const besideSideMenu = cva({
 });
 /** The page beside the menu. It may be narrower than the content it holds, never pushed wider. */
 export const besideSideMenuPage = cva({
-  base: { flex: "1", minWidth: "0" },
+  base: { flex: "1", minWidth: "0", display: "flex", flexDirection: "column" },
 });
