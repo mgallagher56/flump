@@ -228,7 +228,7 @@ export const LEGAL_PAGE_LINKS: ReadonlyArray<LegalPageLink> = [
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
     // 0.20 (sharing a household, round 38) applies with 0.19 and terms 0.11, so people are asked
-    // once. The household switch stays off until both are released and in force.
+    // once. Households open before that day (owner, 25 December 2026).
     {
       version: "0.20",
       updated: "24 December 2026",

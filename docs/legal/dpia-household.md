@@ -20,7 +20,7 @@ Decisions: H1 to H4, H6 and H7 answered by the owner on 22 December 2026, and H5
 
 What people can use today (slice C1): one person can mark an account, a debt or a budget entry as joint and record their own share. No second person is identified, linked or invited (`data-map.md`, "Joint items" row). Slice C2 is engine functions only and stores nothing. This DPIA covers what changes when a second person can join: C3 (household, invitation, leaving, "What I share") and C4 (sharing account by account and the "Me / Household" switch). Retirement for two, the income comparison and later slices each have an addendum after section 12. Section 7 covers a partner's AI connection (C7) because the plan asks this DPIA to settle the rule before anything is built.
 
-**As built (23 December 2026).** Everything here sits behind a two-key switch: `HOUSEHOLD_ENABLED` is off unless set to exactly true, and production and Railway refuse to boot with it on until the owner sets `HOUSEHOLD_LAUNCH_CONDITIONS_MET` in `apps/backend/src/config/household-gate.ts`, in a PR of their own. What differs from the plan this document was first written from:
+**As built (23 December 2026).** Everything here sits behind a two-key switch: `HOUSEHOLD_ENABLED` is off unless set to exactly true, and production and Railway refuse to boot with it on until `HOUSEHOLD_LAUNCH_CONDITIONS_MET` in `apps/backend/src/config/household-gate.ts` is true. The owner decided on 25 December 2026 to set both ([decision](../audit/plans/decisions/2026-12-25-households-open.md)). What differs from the plan this document was first written from:
 
 - **Every account has one owner.** The other member can look at an account that is shared, and nothing more. Nobody can edit, delete or receive a copy of the other person's account.
 - **Only accounts are shared, one by one**, each off until its owner turns it on. That includes debts, mortgages and pensions. The first version's switch that shared every account marked joint at once, and the summary it fed, are removed (owner, 22 December 2026).
@@ -292,7 +292,7 @@ The owner answered "approved" in the Flump project on 24 December 2026, naming t
 
 ### Addenda
 
-Each addendum is approved on its own. The approval of sections 0 to 11 does not cover them, and the household switch stays off.
+Each addendum is approved on its own. The approval of sections 0 to 11 does not cover them, and all of them were approved by 24 December 2026.
 
 | Addendum                                                  | Role                                   | Name | Decision            | Date       | What was approved                               |
 | --------------------------------------------------------- | -------------------------------------- | ---- | ------------------- | ---------- | ----------------------------------------------- |
