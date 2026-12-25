@@ -1,7 +1,5 @@
 import type { ChangeKind } from "@flump/api-contract";
 import { Module } from "@nestjs/common";
-import { AppController } from "./app.controller";
-import { AppService } from "./app.service";
 import type { ChangeHandler } from "./changes/change-handler";
 import { ChangeHandlersModule } from "./changes/change-registry";
 import { typeOrmOptionsFromEnv } from "./config/typeorm.options";
@@ -103,7 +101,5 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     ViewAccessModule,
     ExchangeRatesModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}

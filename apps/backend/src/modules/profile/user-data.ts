@@ -1,6 +1,5 @@
 import { PayHistoryEntry } from "../../entities/pay-history-entry.entity";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
-import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { GIVEN_ONCE, OWNER, ROW_ID, WRITTEN_AT, table } from "../../user-data/user-data";
 
@@ -45,30 +44,6 @@ export const PAY_HISTORY = table({
   valueMap: {
     facts: { startMonth: "pay-history", kind: "pay-history", amount: "pay-history" },
     notFacts: { id: ROW_ID, userId: OWNER, createdAt: WRITTEN_AT, updatedAt: WRITTEN_AT },
-  },
-});
-
-export const TERMS_ACCEPTANCES = table({
-  entity: TermsAcceptance,
-  key: "termsAcceptances",
-  deleteOnErasure: true,
-  export: {
-    shape: "rows",
-    columns: ["termsVersionAgreed", "privacyNoticeVersionShown", "acceptedAt"],
-    excluded: { userId: GIVEN_ONCE },
-    orderBy: ["acceptedAt", "termsVersionAgreed", "privacyNoticeVersionShown"],
-    batchSize: 500,
-    holds: "bookkeeping",
-  },
-  reset: {
-    kind: "keep",
-    reason:
-      "the record of which terms the person agreed to is not financial data; the agreement still stands after a reset",
-  },
-  valueMap: {
-    noUserFacts:
-      "a record of which terms of use the person agreed to, which privacy notice they were shown, and when; not a fact about their money",
-    columns: ["userId", "termsVersionAgreed", "privacyNoticeVersionShown", "acceptedAt"],
   },
 });
 

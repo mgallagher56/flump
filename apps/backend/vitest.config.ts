@@ -3,8 +3,8 @@ import { join, relative } from "node:path";
 import { defineConfig } from "vite-plus";
 
 const ROOT = import.meta.dirname;
-const SPEC_DIRS = ["src", "test"];
-const INCLUDE = ["src/**/*.spec.ts", "test/**/*.spec.ts"];
+const SPEC_DIRS = ["src", "test", "sample"];
+const INCLUDE = ["src/**/*.spec.ts", "test/**/*.spec.ts", "sample/**/*.spec.ts"];
 
 /**
  * Every spec that decides whether to run against real Postgres calls resolveDbTestMode

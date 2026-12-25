@@ -34,7 +34,7 @@
         "src/scripts/*.ts",
         "vitest.stryker-db.config.ts"
       ],
-      "project": ["src/**/*.ts", "test/**/*.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts", "sample/**/*.ts"],
       "ignoreDependencies": ["@nestjs/schematics", "@typescript/typescript6"]
     },
     "apps/web": {

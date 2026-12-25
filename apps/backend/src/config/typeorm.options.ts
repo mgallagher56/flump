@@ -48,7 +48,8 @@ import { NameEncryptionSubscriber } from "../security/name-encryption.subscriber
 import { BASE_ENTITIES } from "./base-entities";
 import type { EntityClass } from "./base-entities";
 import { resolveDbConfig } from "./db.config";
-import type { DbHostConnection, Env } from "./db.config";
+import type { Env } from "./db.config";
+import { postgresConnection } from "./postgres-connection";
 
 /** Every entity class TypeORM loads. */
 export const ENTITIES: Array<EntityClass> = [
@@ -104,34 +105,11 @@ export const ENTITIES: Array<EntityClass> = [
 // silently ignored; `*[0-9]` is what skips specs, .d.ts and source maps in the same folder.
 const MIGRATIONS_GLOB = join(__dirname, "..", "migrations", "*[0-9]{.ts,.js}");
 
-/**
- * The single source of TypeORM options (used by the Nest app and the CLI data source).
- *
- * DATABASE_URL is split into discrete fields rather than handed to the driver:
- * a `?sslmode=...` in the URL could otherwise override the resolver's `ssl`
- * decision inside pg. Query parameters on the URL are therefore ignored.
- */
+/** The single source of TypeORM options (used by the Nest app and the CLI data source). */
 export function typeOrmOptionsFromEnv(env: Env): TypeOrmModuleOptions {
   const db = resolveDbConfig(env);
-
-  let connection: DbHostConnection;
-  if ("url" in db.connection) {
-    const url = new URL(db.connection.url);
-    connection = {
-      host: url.hostname,
-      port: url.port ? Number(url.port) : 5432,
-      username: decodeURIComponent(url.username),
-      password: decodeURIComponent(url.password),
-      database: decodeURIComponent(url.pathname.replace(/^\//, "")),
-    };
-  } else {
-    connection = db.connection;
-  }
-
   return {
-    type: "postgres",
-    ...connection,
-    ssl: db.ssl,
+    ...postgresConnection(db),
     entities: ENTITIES,
     // E36 H4: encrypts and decrypts the user-typed names; inert while NAME_ENCRYPTION_MODE is unset.
     subscribers: [NameEncryptionSubscriber],
@@ -143,20 +121,5 @@ export function typeOrmOptionsFromEnv(env: Env): TypeOrmModuleOptions {
     // advisory lock itself (config/migration-lock.ts), so instances still serialise. Trade-off:
     // if migration N fails, migrations 1..N-1 stay committed (each must be safe on its own).
     migrationsTransactionMode: "each",
-    // Handed to the pg Pool. Fail fast instead of queueing forever: a request waits at most
-    // connectionTimeoutMillis for a connection, and Postgres cancels a statement, a lock wait
-    // or an idle open transaction past its limit. These apply to migrations at boot too; a
-    // migration lifts them for itself through the helpers in config/migration-lock.ts.
-    extra: {
-      max: db.pool.max,
-      connectionTimeoutMillis: db.pool.connectionTimeoutMillis,
-      idleTimeoutMillis: db.pool.idleTimeoutMillis,
-      statement_timeout: db.pool.statementTimeoutMillis,
-      lock_timeout: db.pool.lockTimeoutMillis,
-      idle_in_transaction_session_timeout: db.pool.idleInTransactionTimeoutMillis,
-      // Timestamp columns have no time zone (audit M5), so the session is pinned to UTC
-      // to match the UTC Node process (main.ts).
-      options: "-c TimeZone=UTC",
-    },
   };
 }

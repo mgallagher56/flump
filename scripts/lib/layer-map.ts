@@ -49,7 +49,10 @@ export const LABELLED_PARENTS: ReadonlyArray<{ dir: string; files?: boolean }> =
 
 export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
   base: [
+    "apps/backend/sample",
     ...under(BACKEND, [
+      "app.controller.ts",
+      "app.service.ts",
       "audit",
       "auth",
       "beta",
@@ -65,6 +68,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "jobs",
       "mail",
       "observability",
+      "platform.data.ts",
       "platform.module.ts",
       "receipts",
       "security",

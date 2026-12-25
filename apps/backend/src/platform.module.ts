@@ -1,9 +1,12 @@
+import { PLATFORM_ROUTES } from "@flump/api-contract";
 import { Module } from "@nestjs/common";
 import type { DynamicModule, Type } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import type { TypeOrmModuleOptions } from "@nestjs/typeorm";
+import { AppController } from "./app.controller";
+import { AppService } from "./app.service";
 import { LastActiveInterceptor } from "./audit/last-active.interceptor";
 import { AuthModule } from "./auth/auth.module";
 import { BetaModule } from "./beta/beta.module";
@@ -31,6 +34,7 @@ import { SessionModule } from "./modules/session/session.module";
 import { SignInModule } from "./modules/sign-in/sign-in.module";
 import { ObservabilityModule } from "./observability/observability.module";
 import { slowQueryOptions } from "./observability/slow-query.logger";
+import { PLATFORM_RETENTION, PLATFORM_USER_DATA } from "./platform.data";
 import { NoStoreInterceptor } from "./security/no-store.interceptor";
 import { SecurityModule } from "./security/security.module";
 import type { BeforeErasure, UserData } from "./user-data/user-data";
@@ -53,13 +57,44 @@ export interface ProductSettings {
 }
 
 /**
+ * Stops a product whose lists leave something out: a part of the shared server's, or one of its
+ * own that is in one list and not in another. Rows would outlive an erasure or their retention
+ * period, a download would be incomplete, or a request would go unchecked, and no error would say
+ * so.
+ */
+function refuseMissingPlatformParts({ routes, userData, retention }: ProductSettings): void {
+  const missing = [
+    ...PLATFORM_ROUTES.filter((route) => !routes.all.includes(route)).map(
+      (route) => `route ${route.method} ${route.path}`,
+    ),
+    ...PLATFORM_USER_DATA.filter((table) => !userData.tables.includes(table)).map(
+      (table) => `user data ${table.key}`,
+    ),
+    ...PLATFORM_RETENTION.filter((policy) => !retention.includes(policy)).map(
+      (policy) => `retention policy ${policy.name}`,
+    ),
+    // A route the checks cannot find, or in a group they do not know, is served unchecked.
+    ...routes.all
+      .filter((r) => !routes.groups.includes(r.group) || routes.find(r.method, r.path) !== r)
+      .map((route) => `request checks for ${route.method} ${route.path}`),
+    ...userData.tables
+      .filter((table) => !userData.export.sections.includes(table.key))
+      .map((table) => `export section ${table.key}`),
+  ];
+  if (missing.length > 0) {
+    throw new Error(`The product leaves something out: ${missing.join(", ")}`);
+  }
+}
+
+/**
  * The server every product starts from: sign-in, request checks, billing, deletion and export,
  * emails, feedback, switches and health. A product's root module imports it once, first, then its
  * own modules. The product also provides the `AUTH_GATE` (auth/auth-gate.ts).
  */
 @Module({
-  controllers: [HealthController],
+  controllers: [AppController, HealthController],
   providers: [
+    AppService,
     // Cache-Control: no-store on every authenticated response, unless a route chooses (E12 S7).
     { provide: APP_INTERCEPTOR, useClass: NoStoreInterceptor },
     // First of the rest, so every interceptor after it (the idempotency claim) and the handler run
@@ -78,6 +113,7 @@ export interface ProductSettings {
 })
 export class PlatformModule {
   static forRoot(product: ProductSettings): DynamicModule {
+    refuseMissingPlatformParts(product);
     return {
       module: PlatformModule,
       imports: [

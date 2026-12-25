@@ -2400,13 +2400,13 @@ The class counts are faults, not rows.
 
 #### `src/modules/privacy/account-export.service.ts`
 
-| Line      | Fault                                                         | Class             | Reason                                                                                                                                            |
-| --------- | ------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| L31; L32  | StringLiteral `""` (error message, error name)                | Not worth killing | Developer-facing; callers tell the error apart with `instanceof`, never by name or message.                                                       |
-| L86; L122 | StringLiteral `` ` ` `` (NoCo)                                | Not worth killing | Developer message in a guard that cannot fire: the registry has a table for every export section (user-data-registry.spec).                       |
-| L107      | BlockStatement `{}`; StringLiteral `` ` ` `` (L108) (NoCo)    | Not worth killing | Unreachable: `section` is an `AccountExportKey` and the controller checks it with `isAccountExportKey` first, and every key has a registry table. |
-| L114      | ConditionalExpression `false`; StringLiteral `` ` ` `` (NoCo) | Equivalent        | L107 has already thrown for a section with no table, so `table` is always found here.                                                             |
-| L295      | ConditionalExpression `true` (`typeof row.id === "string"`)   | Equivalent        | `id` is in the taxRecords export columns and is the uuid primary key, so it is always a string.                                                   |
+| Line      | Fault                                                         | Class             | Reason                                                                                                                      |
+| --------- | ------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| L31; L32  | StringLiteral `""` (error message, error name)                | Not worth killing | Developer-facing; callers tell the error apart with `instanceof`, never by name or message.                                 |
+| L86; L122 | StringLiteral `` ` ` `` (NoCo)                                | Not worth killing | Developer message in a guard that cannot fire: the registry has a table for every export section (user-data-registry.spec). |
+| L107      | BlockStatement `{}`; StringLiteral `` ` ` `` (L108) (NoCo)    | Not worth killing | Unreachable: the controller checks `section` against the export's own sections first, and every key has a registry table.   |
+| L114      | ConditionalExpression `false`; StringLiteral `` ` ` `` (NoCo) | Equivalent        | L107 has already thrown for a section with no table, so `table` is always found here.                                       |
+| L295      | ConditionalExpression `true` (`typeof row.id === "string"`)   | Equivalent        | `id` is in the taxRecords export columns and is the uuid primary key, so it is always a string.                             |
 
 #### `src/security/rate-limit.decorator.ts`
 
