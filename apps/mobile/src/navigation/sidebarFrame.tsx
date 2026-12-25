@@ -97,6 +97,12 @@ function SidebarNav({
   if (!drawn && !waiting) {
     setDrawn(true);
   }
+  // The page rows can come later than the rest, when the profile is late, and then stay too.
+  const [listed, setListed] = useState(false);
+  const pagesWaiting = !listed && (waiting || pagesUnknown);
+  if (!listed && !pagesWaiting) {
+    setListed(true);
+  }
   const inBusiness = useInBusiness();
   const data = profile.data;
   const selfEmployed = profileEmploymentType(data) === "self-employed";
@@ -105,10 +111,10 @@ function SidebarNav({
   // As the tab bar, no pages until the profile says which are on, so the defaults never flash.
   const entries = useMemo(
     () =>
-      waiting || pagesUnknown
+      pagesWaiting
         ? NONE
         : moreEntries(enabledPages, { selfEmployed, features, country, hasBusiness }),
-    [waiting, pagesUnknown, enabledPages, selfEmployed, features, country, hasBusiness],
+    [pagesWaiting, enabledPages, selfEmployed, features, country, hasBusiness],
   );
   const footerPages = useMemo(
     () => [

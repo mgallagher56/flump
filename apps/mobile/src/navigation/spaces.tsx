@@ -36,7 +36,7 @@ const BusinessSpaceContext = createContext<BusinessSpace>({
 /**
  * The longest the menu waits for each of its two reads, the pages and then the business. A read can
  * hang for 15 seconds before it fails, and without its rows the menu goes nowhere: past this, rows
- * that may move once are better than none.
+ * that may move as each answer comes are better than none.
  */
 const MENU_WAIT_MS = 1000;
 

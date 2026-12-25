@@ -2894,11 +2894,11 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
       expect(current.queryClient.getQueryState(queryKeys.business())?.fetchStatus).toBe("fetching"),
     );
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(500);
+      await jest.advanceTimersByTimeAsync(900);
     });
     expect(menuParts()).toEqual([]);
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(600);
+      await jest.advanceTimersByTimeAsync(200);
     });
     expect(menuParts()).toEqual(["sidebar-add", "sidebar-row-home", "sidebar-row-settings"]);
     expect(screen.getByTestId("sidebar-group-budget")).toBeOnTheScreen();
@@ -2913,18 +2913,72 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
       "GET /features": () => ({ features: [...FEATURE_KEYS] }),
     });
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(500);
+      await jest.advanceTimersByTimeAsync(900);
     });
     expect(menuParts()).toEqual([]);
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(600);
+      await jest.advanceTimersByTimeAsync(200);
     });
     expect(screen.getByTestId("sidebar-row-home")).toBeOnTheScreen();
     expect(screen.getByTestId("sidebar-row-settings")).toBeOnTheScreen();
-    // Which pages are on is not known, so none is guessed.
+    // Which pages are on is not known, so none is guessed, and Add waits with them.
+    expect(screen.queryByTestId("sidebar-add")).toBeNull();
     expect(screen.queryByTestId("sidebar-group-budget")).toBeNull();
     await act(async () => profile.release());
     expect(await screen.findByTestId("sidebar-group-budget")).toBeOnTheScreen();
+  });
+
+  it("gives the business its own second when the profile took most of one", async () => {
+    data.profile.enabledPages = ["budget", "business"];
+    const profile = held({ ...data.profile });
+    const business = held({ ...ACME });
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /user-profile": profile.route,
+      "GET /business": business.route,
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(800);
+    });
+    await act(async () => profile.release());
+    await waitFor(() =>
+      expect(current.queryClient.getQueryState(queryKeys.business())?.fetchStatus).toBe("fetching"),
+    );
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(800);
+    });
+    expect(menuParts()).toEqual([]);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(300);
+    });
+    expect(menuParts()).toEqual(["sidebar-add", "sidebar-row-home", "sidebar-row-settings"]);
+  });
+
+  it.each([
+    ["the open areas are", "GET /features", queryKeys.features()],
+    ["the profile is", "GET /user-profile", queryKeys.userProfile()],
+  ])("keeps its page rows back online while %s read again", async (_name, route, queryKey) => {
+    data.profile.enabledPages = ["budget"];
+    const first = route === "GET /features" ? { features: [...FEATURE_KEYS] } : data.profile;
+    const second = held(first);
+    let reads = 0;
+    const { app } = await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+      [route]: () => {
+        reads += 1;
+        return reads === 1 ? first : second.route();
+      },
+    });
+    await screen.findByTestId("sidebar-group-budget");
+    await act(async () => app.set({ status: "restoredOffline" }));
+    current.queryClient.removeQueries({ queryKey });
+    await act(async () => app.set({ status: "signedIn" }));
+    await waitFor(() => expect(reads).toBe(2));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(50);
+    });
+    // A plain row, not a group, while the pages that need an open area are not known to have one.
+    expect(screen.getByTestId(/^sidebar-(group|row)-budget$/)).toBeOnTheScreen();
   });
 
   it("draws the pages after the first failed try at the business, not after its retries", async () => {
