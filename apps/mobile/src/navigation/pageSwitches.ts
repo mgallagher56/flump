@@ -342,7 +342,8 @@ export interface FeatureGroup {
  * Everything the person can open, for More's grid, as web's All features (`featureGroups`): Home,
  * Accounts and each area left with one page as "Everyday", then the areas in the menus' order, the
  * tools and guides, and the person's own pages. The pages on the tab bar are here too, so a page has
- * one place whatever the person picked for the bar.
+ * one place whatever the person picked for the bar. Web leaves Profile and Settings to its profile
+ * menu, which the phone does not have.
  */
 export function featureGroups(
   enabledPages: ReadonlyArray<string> | null | undefined,

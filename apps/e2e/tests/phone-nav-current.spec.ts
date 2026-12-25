@@ -6,7 +6,7 @@ import { waitForHydration } from "../support/page";
 /**
  * Phone navigation marks the right page (R3 chrome). At 390 wide every signed-in app route marks
  * exactly the bottom-bar tab that owns it (the tab of an area's first page owns the whole area), or
- * no tab at all, and its own tile in the grid More opens. No route may mark an unrelated tab or tile.
+ * no tab at all, and its own tile in the grid More opens, if it has one. No route may mark an unrelated tab or tile.
  *
  * `bar` is the bottom-bar label that must be current (or null for none). `grid` is the only tile that
  * may be current in the grid of every page, which More opens (owner, 23 December 2026).
@@ -33,9 +33,10 @@ const CASES: Array<Case> = [
   { path: "/app/pension", bar: "Savings", grid: "Pension" },
   { path: "/app/debt", bar: null, grid: "Cards and loans" },
   { path: "/app/mortgage", bar: null, grid: "Mortgage" },
-  { path: "/app/profile", bar: null, grid: "Profile" },
-  { path: "/app/settings", bar: null, grid: "Settings" },
-  { path: "/app/settings?tab=connect-ai", bar: null, grid: "Settings" },
+  // In the profile menu, not the grid (owner, 25 December 2026).
+  { path: "/app/profile", bar: null, grid: null },
+  { path: "/app/settings", bar: null, grid: null },
+  { path: "/app/settings?tab=connect-ai", bar: null, grid: null },
   { path: "/app/imports", bar: null, grid: null },
   { path: "/tools", bar: null, grid: "Calculators" },
   { path: "/learn", bar: null, grid: "Money guides" },

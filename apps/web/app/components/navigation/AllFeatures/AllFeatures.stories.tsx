@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, waitFor, within } from "storybook/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
+import { WaitingImportsContext } from "~/hooks/useWaitingImports";
 import { AllFeatures } from "./AllFeatures";
 
 /** Full screen on a phone or a laptop; `VeryLarge` shows it as a window of its own. */
@@ -62,6 +63,22 @@ export const ComingSoon: Story = {
   play: async () => {
     const grid = await within(document.body).findByRole("dialog", { name: "All features" });
     await expect(within(grid).getAllByText("Coming soon").length).toBeGreaterThan(1);
+  },
+};
+
+/** The one time a signed-in person has a "Your account" card: an import waits for their review. */
+export const ImportsWaiting: Story = {
+  decorators: [
+    (Story) => (
+      <WaitingImportsContext.Provider value={2}>
+        <Story />
+      </WaitingImportsContext.Provider>
+    ),
+  ],
+  play: async () => {
+    const grid = await within(document.body).findByRole("dialog", { name: "All features" });
+    const account = within(grid).getByRole("list", { name: "Your account" });
+    await waitFor(() => expect(account).toBeVisible());
   },
 };
 

@@ -2,7 +2,7 @@
  * The app's navigation, mirrored from web's `navConfig.ts` (E12 S4, plan 9.7): the tab bar is web's
  * `BOTTOM_BAR_TABS` plus More, and More is web's All features grid: `AUTH_NAV_ROUTES`' groups,
  * filtered by the pages the person has switched on (`pageSwitches.ts`, E12 S9), and
- * `MENU_FOOTER_ROUTES`.
+ * `MENU_FOOTER_ROUTES`, with Profile and Settings, which web leaves to its profile menu.
  * Plain data with no imports, so web's Vitest suite reads it:
  * `apps/web/app/components/navigation/mobileNavParity.test.tsx` fails when the two drift. Labels
  * are web's English locale strings.

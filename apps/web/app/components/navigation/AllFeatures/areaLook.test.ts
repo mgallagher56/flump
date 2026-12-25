@@ -19,7 +19,7 @@ describe("the colour of a tile in the All features grid", () => {
     ["pension", "sky"],
     ["debt", "apricot"],
     ["mortgage", "teal"],
-    ["settings", "teal"],
+    ["tools", "teal"],
   ])("inks the %s tile %s, as its area is elsewhere", (key, tone) => {
     expect(toneOf(key)).toBe(tone);
   });

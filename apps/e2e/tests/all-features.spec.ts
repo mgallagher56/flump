@@ -112,12 +112,12 @@ test.describe("the All features grid", () => {
 
   test("on a short window the page it starts on is in view", async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 500 });
-    await page.goto("/app/settings");
+    await page.goto("/learn/help");
     await waitForHydration(page);
     await page.getByRole("button", { name: "All features" }).click();
     const current = page
       .getByRole("dialog", { name: "All features" })
-      .getByRole("link", { name: "Settings", exact: true });
+      .getByRole("link", { name: "Where to get help with money", exact: true });
     await expect(current).toBeFocused();
     await expect(current).toBeInViewport({ ratio: 1 });
   });

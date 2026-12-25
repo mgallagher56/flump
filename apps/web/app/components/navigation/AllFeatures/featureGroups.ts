@@ -1,4 +1,4 @@
-import { UserRound } from "@flump/icons/web";
+import { Inbox } from "@flump/icons/web";
 import { isFeatureOn } from "~/utils/rollout";
 import type { RolloutFeatures } from "~/utils/rollout";
 import {
@@ -8,8 +8,8 @@ import {
   MENU_FOOTER_ROUTES,
   filterNavRoutes,
   HOME_NAV_ROUTE,
+  IMPORTS_ROUTE,
   isMenuRowInCountry,
-  PROFILE_ROUTE,
 } from "../navConfig";
 import type { MenuFooterKey, NavRouteItem } from "../navConfig";
 
@@ -19,13 +19,17 @@ export interface FeatureGroup {
   pages: Array<NavRouteItem>;
 }
 
+/** The tile that says how many wait. */
+export const IMPORTS_KEY = "imports";
+
 const TOOLS: ReadonlyArray<MenuFooterKey> = ["tools", "learn", "moneyHelp"];
-const ACCOUNT: ReadonlyArray<MenuFooterKey> = ["settings"];
 
 /**
  * Everything the person can open, in groups: Home, Accounts and each area left with one page as
- * "Everyday", then the areas in the menu's order, the tools and guides, and the person's own pages.
- * Inside the business, its pages take the place of all but the person's own.
+ * "Everyday", then the areas in the menu's order, the tools and guides, and Imports while one waits.
+ * Profile and Settings are in the profile menu beside the grid's button at every width, so no tile
+ * repeats them (owner, 25 December 2026).
+ * Inside the business, its pages take the place of all but the last group.
  * A page whose area is not open yet stays, marked "Coming soon", as in the menus.
  */
 export function featureGroups(
@@ -36,12 +40,14 @@ export function featureGroups(
     business = false,
     hasBusiness = false,
     isExample = false,
+    importsWait = false,
   }: {
     features?: RolloutFeatures;
     country?: string | null;
     business?: boolean;
     hasBusiness?: boolean;
     isExample?: boolean;
+    importsWait?: boolean;
   } = {},
 ): Array<FeatureGroup> {
   const areas = filterNavRoutes(AUTH_NAV_ROUTES, enabledPages, { features, country, hasBusiness });
@@ -56,18 +62,20 @@ export function featureGroups(
     key: "yourAccount",
     pages: isExample
       ? exampleAccountRows(features)
-      : [{ key: "profile", route: PROFILE_ROUTE, icon: UserRound }, ...rows(ACCOUNT)],
+      : importsWait
+        ? [{ key: IMPORTS_KEY, route: IMPORTS_ROUTE, icon: Inbox }]
+        : [],
   };
-  if (business) {
-    return [{ key: "business", pages: [...BUSINESS_NAV_ROUTES] }, yourAccount];
-  }
-  return [
-    {
-      key: "everyday",
-      pages: [HOME_NAV_ROUTE, ...rows(["accounts"]), ...areas.filter((area) => !area.children)],
-    },
-    ...areas.flatMap(({ key, children }) => (children ? [{ key, pages: children }] : [])),
-    { key: "toolsAndGuides", pages: rows(TOOLS) },
-    yourAccount,
-  ].filter((group) => group.pages.length > 0);
+  const groups = business
+    ? [{ key: "business", pages: [...BUSINESS_NAV_ROUTES] }, yourAccount]
+    : [
+        {
+          key: "everyday",
+          pages: [HOME_NAV_ROUTE, ...rows(["accounts"]), ...areas.filter((area) => !area.children)],
+        },
+        ...areas.flatMap(({ key, children }) => (children ? [{ key, pages: children }] : [])),
+        { key: "toolsAndGuides", pages: rows(TOOLS) },
+        yourAccount,
+      ];
+  return groups.filter((group) => group.pages.length > 0);
 }

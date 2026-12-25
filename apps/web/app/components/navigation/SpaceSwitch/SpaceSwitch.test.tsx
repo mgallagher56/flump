@@ -95,7 +95,7 @@ describe("the menus inside the business", () => {
     expect(hrefsIn(bar)).toEqual(PAGES);
     expect(hrefsIn(side)).toEqual([...PAGES, "/app/settings", "/app/profile"]);
     const gridFooter = ["/app/settings?tab=security", "/app/settings?tab=data"];
-    expect(hrefsIn(grid)).toEqual([...PAGES, "/app/profile", "/app/settings", ...gridFooter]);
+    expect(hrefsIn(grid)).toEqual([...PAGES, ...gridFooter]);
     for (const menu of [bar, side, grid]) {
       expect(
         within(menu)
