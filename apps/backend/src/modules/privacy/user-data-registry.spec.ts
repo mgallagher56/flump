@@ -1,14 +1,17 @@
 import "reflect-metadata";
 import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "@flump/api-contract";
 import { getMetadataArgsStorage } from "typeorm";
+import type { FindOperator } from "typeorm";
 import { describe, expect, it } from "vite-plus/test";
 import { ENTITIES } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
+import { Business } from "../../entities/business.entity";
 import { ImportBatch } from "../../entities/import-batch.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import {
   NON_USER_ENTITIES,
   NOT_USER_LINK_COLUMNS,
+  rowsOfUser,
   USER_DATA_REGISTRY,
   USER_LINKED_TABLES,
 } from "./user-data-registry";
@@ -55,7 +58,11 @@ describe("user-data registry coverage", () => {
     expect(missing, "entities with a user id and no delete/export/reset handling").toEqual([]);
     for (const t of USER_DATA_REGISTRY) {
       expect(ENTITIES).toContain(t.entity);
-      expect(columnsOf(t.entity).some(isUserIdColumn), t.entity.name).toBe(true);
+      // Whose a row is: its user id, or the business it belongs to, never both.
+      expect(columnsOf(t.entity).some(isUserIdColumn), t.entity.name).toBe(!t.businessColumn);
+      if (t.businessColumn) {
+        expect(columnsOf(t.entity).map((c) => c.propertyName)).toContain(t.businessColumn);
+      }
     }
     for (const t of USER_LINKED_TABLES) {
       expect(ENTITIES).toContain(t.entity);
@@ -256,10 +263,26 @@ describe("user-data registry coverage", () => {
     );
   });
 
+  it("picks a business's rows by the business's owner, and every other row by its user", () => {
+    expect(rowsOfUser({}, "user-1")).toEqual({ userId: "user-1" });
+    const { businessId }: { businessId?: FindOperator<string> } = rowsOfUser(
+      { businessColumn: "businessId" },
+      "user-1",
+    );
+    expect(businessId?.getSql?.("c")).toBe(
+      'c IN (SELECT "id" FROM "businesses" WHERE "user_id" = :businessOwner)',
+    );
+    expect(businessId?.objectLiteralParameters).toEqual({ businessOwner: "user-1" });
+  });
+
   it("deletes children before parents and the profile last", () => {
     const order = USER_DATA_REGISTRY.map((t) => t.entity);
     // account_details.import_batch_id references import_batches.
     expect(order.indexOf(AccountDetail)).toBeLessThan(order.indexOf(ImportBatch));
+    // Whose a business's rows are is read from the business, so it goes after them.
+    for (const t of USER_DATA_REGISTRY.filter((x) => x.businessColumn)) {
+      expect(order.indexOf(t.entity), t.key).toBeLessThan(order.indexOf(Business));
+    }
     expect(order.at(-1)).toBe(UserProfile);
   });
 });

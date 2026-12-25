@@ -186,7 +186,7 @@ export class UserDataWriteFence implements EntitySubscriberInterface {
   /**
    * An insert outside a transaction cannot hold the lock until it commits, so in a signed-in
    * request it is refused: wrap it in a transaction. So is an update that sets a table's user column
-   * (a group member's account, a row's user_id): it can relink a row the erasure blanked or moved
+   * (a group member's account, a row's user_id or its business): it can relink a row the erasure blanked or moved
    * past. Other updates and deletes are allowed outside one (the last-active stamp, an idempotency
    * key's result): an update cannot bring back a deleted row, and a delete only removes.
    */
@@ -216,11 +216,14 @@ export class UserDataWriteFence implements EntitySubscriberInterface {
     return this.userTables;
   }
 
-  /** Each user table and the columns that hold a user's id. */
+  /** Each user table and the columns that say whose a row is. */
   private columns(): Map<string, Array<string>> {
     this.userColumns ??= new Map(
       [
-        ...USER_DATA_REGISTRY.map((t) => ({ entity: t.entity, properties: ["userId"] })),
+        ...USER_DATA_REGISTRY.map((t) => ({
+          entity: t.entity,
+          properties: [t.businessColumn ?? "userId"],
+        })),
         ...USER_LINKED_TABLES.map((t) => ({
           entity: t.entity,
           properties: [t.userColumn, ...(t.secondUserColumn ? [t.secondUserColumn] : [])],

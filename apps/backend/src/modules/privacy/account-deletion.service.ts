@@ -28,7 +28,7 @@ import {
   tombstoneSubjectHash,
 } from "./tombstone-key";
 import { lockUserData, withoutWriteFence } from "./user-data-lock";
-import { USER_DATA_REGISTRY, USER_LINKED_TABLES } from "./user-data-registry";
+import { rowsOfUser, USER_DATA_REGISTRY, USER_LINKED_TABLES } from "./user-data-registry";
 import type { RemovedCounts } from "./user-data-registry";
 
 /** Bound on the in-process cache of erased user ids (cleared whole when full). */
@@ -178,7 +178,7 @@ export class AccountDeletionService {
     // so it ends when the erasure transaction does.
     await allowAuditDelete(manager, "erasure");
     for (const t of USER_DATA_REGISTRY) {
-      add(t.key, (await manager.getRepository(t.entity).delete({ userId })).affected);
+      add(t.key, (await manager.getRepository(t.entity).delete(rowsOfUser(t, userId))).affected);
     }
     return removed;
   }

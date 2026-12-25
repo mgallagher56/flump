@@ -1,16 +1,16 @@
-import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, Unique } from "typeorm";
+import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from "typeorm";
 
 /**
- * The company a person keeps costs for. One each. It never counts in their own money. The pair of id
- * and owner is unique so that a cost's foreign key can cover both.
+ * The company a person keeps costs for. One each. It never counts in their own money. Its costs and
+ * payments belong to it, not to a person: whose they are is read from here.
  */
 @Entity("businesses")
-@Unique("UQ_businesses_id_user", ["id", "userId"])
 @Index("IDX_businesses_user", ["userId"], { unique: true })
 export class Business {
   @PrimaryGeneratedColumn("uuid")
   id: string;
 
+  /** Its owner. */
   @Column({ name: "user_id", type: "varchar" })
   userId: string;
 

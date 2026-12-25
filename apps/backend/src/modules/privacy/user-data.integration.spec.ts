@@ -171,6 +171,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       }),
     );
 
+  /** Each seeded user's business. */
+  const businesses = new Map<string, string>();
+
   /** One row in every table that carries a user id, labelled so a leak is easy to spot. */
   const seed = async (userId: string, label: string) => {
     const m = ds.manager;
@@ -303,9 +306,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       }),
     );
     const business = await m.save(m.create(Business, { userId, name: `${label} Ltd` }));
+    businesses.set(userId, business.id);
     const businessCost = await m.save(
       m.create(BusinessCost, {
-        userId,
         businessId: business.id,
         name: `${label} hosting`,
         paidTo: null,
@@ -322,7 +325,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     );
     await m.save(
       m.create(BusinessPayment, {
-        userId,
         businessId: business.id,
         costId: businessCost.id,
         name: `${label} hosting`,
@@ -607,6 +609,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
   const membershipOf = async (userId: string) =>
     ds.query(`SELECT household_id, slot FROM household_members WHERE user_id = $1`, [userId]);
 
+  /** Every public table whose rows belong to a business and so have no user_id. */
+  const businessTables = async (): Promise<Array<string>> => {
+    const rows: Array<{ table_name: string }> = await ds.query(
+      `SELECT table_name FROM information_schema.columns
+       WHERE table_schema = 'public' AND column_name = 'business_id' ORDER BY table_name`,
+    );
+    return rows.map((r) => r.table_name);
+  };
   /** Every public table with a user_id column, straight from the catalogue (not the entities). */
   const userIdTables = async (): Promise<Array<string>> => {
     const rows: Array<{ table_name: string }> = await ds.query(
@@ -621,16 +631,29 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     ]);
     return n;
   };
+  /** By the business's id as it was seeded, so a row left behind counts once the business is gone. */
+  const businessRowsFor = async (table: string, userId: string): Promise<number> => {
+    const rows: Array<{ n: number }> = await ds.query(
+      `SELECT count(*)::int AS n FROM "${table}" WHERE business_id = $1`,
+      [must(businesses.get(userId), "the seeded business")],
+    );
+    return at(rows, 0).n;
+  };
   const countsFor = async (userId: string) =>
     Object.fromEntries(
-      await Promise.all(
-        (await userIdTables()).map(async (t) => [t, await rowsFor(t, userId)] as const),
-      ),
+      await Promise.all([
+        ...(await userIdTables()).map(async (t) => [t, await rowsFor(t, userId)] as const),
+        ...(await businessTables()).map(
+          async (t) => [t, await businessRowsFor(t, userId)] as const,
+        ),
+      ]),
     );
 
   it("the catalogue's user_id tables are exactly the registry's and linked tables'", async () => {
     const registryTables = [
-      ...USER_DATA_REGISTRY.map((t) => ds.getMetadata(t.entity).tableName),
+      ...USER_DATA_REGISTRY.filter((t) => !t.businessColumn).map(
+        (t) => ds.getMetadata(t.entity).tableName,
+      ),
       ...USER_LINKED_TABLES.filter((t) => t.userColumn === "userId").map(
         (t) => ds.getMetadata(t.entity).tableName,
       ),
@@ -638,8 +661,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(await userIdTables()).toEqual(registryTables);
   });
 
+  it("the catalogue's business_id tables are exactly the registry's business tables", async () => {
+    const registryTables = USER_DATA_REGISTRY.filter((t) => t.businessColumn)
+      .map((t) => ds.getMetadata(t.entity).tableName)
+      .sort();
+    expect(await businessTables()).toEqual(registryTables);
+  });
+
   it("no table outside the registry has a user- or owner-like column or a foreign key into it", async () => {
     const registryTables = USER_DATA_REGISTRY.map((t) => ds.getMetadata(t.entity).tableName);
+    const tablesWithUserId = USER_DATA_REGISTRY.filter((t) => !t.businessColumn).map(
+      (t) => ds.getMetadata(t.entity).tableName,
+    );
     const userColumns: Array<{ table_name: string; column_name: string }> = await ds.query(
       `SELECT table_name, column_name FROM information_schema.columns
        WHERE table_schema = 'public' AND table_name <> 'migrations'
@@ -669,7 +702,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       ),
     ).toEqual([]);
     expect([...new Set(userLike.map((c) => c.table_name))].sort()).toEqual(
-      [...new Set([...registryTables, ...linked.map((l) => l.table)])].sort(),
+      [...new Set([...tablesWithUserId, ...linked.map((l) => l.table)])].sort(),
     );
     // A foreign key into a registry table from outside it would make that table user data too. A
     // linked table (USER_LINKED_TABLES) is user data already, with its own user column.
@@ -1175,11 +1208,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
   it("exports a business payment's receipt, and deletes the file with the account", async () => {
     await seed(USER_A, "A");
     const payments = ds.getRepository(BusinessPayment);
-    const plain = await payments.findOneByOrFail({ userId: USER_A });
+    const plain = must(await payments.findOneBy({ name: "A hosting" }), "the seeded payment");
     const key = newReceiptKey();
     const { id } = await payments.save(
       payments.create({
-        userId: USER_A,
         businessId: plain.businessId,
         name: "A domain",
         amount: 59.99,
@@ -1218,7 +1250,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(listed).not.toContain(receiptData);
 
     await deletion.deleteAccount(USER_A);
-    expect(await payments.countBy({ userId: USER_A })).toBe(0);
+    expect(await payments.countBy({ businessId: plain.businessId })).toBe(0);
     await receiptCleanup.drain();
     expect(receiptStore.objects.has(key)).toBe(false);
   });

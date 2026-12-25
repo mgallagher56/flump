@@ -23,6 +23,24 @@ export class AddBusinessPayments1798480000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);
     await queryRunner.query("SET LOCAL lock_timeout = '10s'");
+    // A database built from the entities already has the table, as it is after
+    // BusinessOwnsItsRecords1798670000000: with no user_id to index. It has no trigger.
+    const payments = parseFirstRow(
+      "businessPayments.up.table",
+      z.object({ present: z.boolean() }),
+      await queryRunner.query(`SELECT to_regclass('"business_payments"') IS NOT NULL AS "present"`),
+    );
+    if (!payments.present) {
+      await this.createTable(queryRunner);
+    }
+    await queryRunner.query(`DROP TRIGGER IF EXISTS "${TRIGGER}" ON "business_payments"`);
+    await queryRunner.query(`
+      CREATE TRIGGER "${TRIGGER}"
+      AFTER DELETE OR UPDATE OF "receipt_key" ON "business_payments"
+      FOR EACH ROW EXECUTE FUNCTION "${RECEIPT_DELETION_FUNCTION}"()`);
+  }
+
+  private async createTable(queryRunner: QueryRunner): Promise<void> {
     // What a payment's foreign key to its cost points at.
     await queryRunner.query(
       `CREATE UNIQUE INDEX IF NOT EXISTS "UQ_business_costs_id_user" ON "business_costs" ("id", "user_id")`,
@@ -86,11 +104,6 @@ export class AddBusinessPayments1798480000000 implements MigrationInterface {
         `CREATE INDEX IF NOT EXISTS "${name}" ON "business_payments" (${columns})`,
       );
     }
-    await queryRunner.query(`DROP TRIGGER IF EXISTS "${TRIGGER}" ON "business_payments"`);
-    await queryRunner.query(`
-      CREATE TRIGGER "${TRIGGER}"
-      AFTER DELETE OR UPDATE OF "receipt_key" ON "business_payments"
-      FOR EACH ROW EXECUTE FUNCTION "${RECEIPT_DELETION_FUNCTION}"()`);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {

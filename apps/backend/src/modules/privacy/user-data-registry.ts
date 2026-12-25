@@ -1,5 +1,6 @@
 import type { AccountExportKey } from "@flump/api-contract";
-import type { ObjectLiteral } from "typeorm";
+import { Raw } from "typeorm";
+import type { FindOptionsWhere, ObjectLiteral } from "typeorm";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
@@ -76,13 +77,19 @@ interface DerivedExportColumn<E> {
   reason: string;
 }
 
-/** One table that carries a user id. `D` names its derived export fields, if any. */
+/** One table of a user's data. `D` names its derived export fields, if any. */
 export interface UserDataTable<E extends ObjectLiteral = ObjectLiteral, D extends string = string> {
   entity: new () => E;
   /** Key in the export document and in the audit counts (`removed`). */
   key: AccountExportKey;
   /**
-   * Account deletion removes every row where `userId` is the user. Always true: it is here so the
+   * Set when the rows belong to a business and not to a person, so the table has no `userId`: the
+   * column that names the business. Its owner is then the user. Every read and delete goes through
+   * `rowsOfUser`, which knows both kinds.
+   */
+  businessColumn?: keyof E & string;
+  /**
+   * Account deletion removes every row that is the user's. Always true: it is here so the
    * coverage test can read one explicit decision per table.
    */
   deleteOnErasure: true;
@@ -167,6 +174,23 @@ function table<E extends ObjectLiteral, D extends string = never>(
 function table<E extends ObjectLiteral>(t: UserLinkedTable<E>): UserLinkedTable;
 function table(t: unknown): unknown {
   return t;
+}
+
+const inBusinessOwnedByUser = (column: string) =>
+  `${column} IN (SELECT "id" FROM "businesses" WHERE "user_id" = :businessOwner)`;
+
+/**
+ * The rows of `t` that are the user's: how account deletion, the reset and the export pick
+ * them, whether the table names the user or a business.
+ */
+export function rowsOfUser(
+  t: Pick<UserDataTable, "businessColumn">,
+  userId: string,
+): FindOptionsWhere<ObjectLiteral> {
+  if (!t.businessColumn) {
+    return { userId };
+  }
+  return { [t.businessColumn]: Raw(inBusinessOwnedByUser, { businessOwner: userId }) };
 }
 
 // a description of the userId field, not a credential
@@ -749,10 +773,12 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       },
     },
   }),
-  // Payments, then costs, then the business they belong to: the foreign keys go that way.
+  // Payments, then costs, then the business they belong to: the foreign keys go that way, and whose
+  // the first two are is read from the business.
   table({
     entity: BusinessPayment,
     key: "businessPayments",
+    businessColumn: "businessId",
     deleteOnErasure: true,
     export: {
       shape: "rows",
@@ -786,7 +812,6 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         },
       },
       excluded: {
-        userId: USER_ID_IN_ENVELOPE,
         receiptKey:
           "the receipt's opaque key in object storage, meaningless outside Flump; the file itself is exported as receiptData",
         receiptSize:
@@ -817,7 +842,6 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       },
       notFacts: {
         id: ROW_ID,
-        userId: OWNER,
         businessId: "the business the payment belongs to",
         receiptKey:
           "where the receipt file is kept in object storage, an opaque key; the file is the business-payments fact",
@@ -831,6 +855,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
   table({
     entity: BusinessCost,
     key: "businessCosts",
+    businessColumn: "businessId",
     deleteOnErasure: true,
     export: {
       shape: "rows",
@@ -851,7 +876,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "createdAt",
         "updatedAt",
       ],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: {},
       orderBy: ["id"],
       batchSize: 500,
     },
@@ -872,7 +897,6 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       },
       notFacts: {
         id: ROW_ID,
-        userId: OWNER,
         businessId: "the business the cost belongs to",
         createdAt: WRITTEN_AT,
         updatedAt: WRITTEN_AT,

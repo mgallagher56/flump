@@ -4,14 +4,13 @@ import { numericTransformer } from "./numeric.transformer";
 
 /**
  * One thing a business pays for, as typed. Totals and next dates are worked out by the finance
- * engine when they are shown, never stored. The foreign key is declared in the migration, on the
- * business and its owner together, so a cost can never hang on somebody else's business.
- * The pair of id and owner is unique so that a payment's foreign key can cover both.
+ * engine when they are shown, never stored. It belongs to the business, by the foreign key the
+ * migration declares. The pair of id and business is unique so that a payment's foreign key can
+ * cover both.
  */
 @Entity("business_costs")
-@Index("UQ_business_costs_id_user", ["id", "userId"], { unique: true })
-@Index("IDX_business_costs_user", ["userId"])
-@Index("IDX_business_costs_business", ["businessId", "userId"])
+@Index("UQ_business_costs_id_business", ["id", "businessId"], { unique: true })
+@Index("IDX_business_costs_business", ["businessId"])
 @Check("CHK_business_costs_frequency", `"frequency" IN ('monthly', 'yearly', 'once', 'as-you-go')`)
 @Check("CHK_business_costs_status", `"status" IN ('active', 'planned', 'ended')`)
 @Check(
@@ -26,9 +25,6 @@ import { numericTransformer } from "./numeric.transformer";
 export class BusinessCost {
   @PrimaryGeneratedColumn("uuid")
   id: string;
-
-  @Column({ name: "user_id", type: "varchar" })
-  userId: string;
 
   @Column({ name: "business_id", type: "uuid" })
   businessId: string;
