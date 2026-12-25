@@ -1,10 +1,11 @@
 import type { ViewAccessDto, ViewAccessListResponse } from "@flump/api-contract";
-import { render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
+import { act, render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { useStopViewAccess, useViewAccess } from "../../data/viewAccess";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { SCREEN_READER_SETTLE_MS } from "../../navigation/useFocusAfterDraw";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ViewAccessSection } from "./ViewAccessSection";
@@ -48,19 +49,25 @@ async function show(read: FakeRoute, { on = true, stop }: { on?: boolean; stop?:
     sent: () => api.calls.filter((c) => c.method !== "GET").map((c) => [c.method, c.path, c.body]),
   };
 }
-const draw = (props: ViewAccessSectionProps) =>
-  render(
-    <ThemeProvider scheme="light">
-      <ViewAccessSection {...props} />
-    </ThemeProvider>,
-  );
+const drawn = (props: ViewAccessSectionProps) => (
+  <ThemeProvider scheme="light">
+    <ViewAccessSection {...props} />
+  </ThemeProvider>
+);
+const draw = (props: ViewAccessSectionProps) => render(drawn(props));
+/** The section after `stopped` has ended. */
+const after = (stopped: ViewAccessDto | null) =>
+  drawn({ ...states.nobody, stop: { ...states.nobody.stop, stopped } });
+const settle = (ms: number) => act(() => jest.advanceTimersByTime(ms));
 /** Stands in until the read is made. */
 const notAsked = (_body: ViewAccessListResponse) => {};
 /** Checks that a screen reader was moved once, to the view with this test id. */
 const expectFocusedOnce = (testID: string) =>
-  expect(jest.mocked(focusScreenReader).mock.calls).toEqual([
-    [expect.objectContaining({ props: expect.objectContaining({ testID }) })],
-  ]);
+  waitFor(() =>
+    expect(jest.mocked(focusScreenReader).mock.calls).toEqual([
+      [expect.objectContaining({ props: expect.objectContaining({ testID }) })],
+    ]),
+  );
 const stopButton = (email: string) =>
   screen.findByRole("button", { name: `Stop access for ${email}` });
 
@@ -124,7 +131,24 @@ describe("ViewAccessSection", () => {
     expect(screen.queryByRole("button", { name: /^Stop access/ })).toBeNull();
     expect(screen.getByText("Nobody has view-only access to your finances.")).toBeOnTheScreen();
     expect(screen.getByText("Show access that has ended (1)")).toBeOnTheScreen();
-    expectFocusedOnce("view-access-stopped");
+    await expectFocusedOnce("view-access-stopped");
+  });
+
+  it("moves the screen reader only once it has left the button that went, for each one stopped", async () => {
+    jest.useFakeTimers();
+    const { rerender } = await render(after(null));
+    for (const [times, stopped] of [OPEN, WAITING].entries()) {
+      await rerender(after(stopped));
+      await settle(SCREEN_READER_SETTLE_MS - 1);
+      expect(focusScreenReader).toHaveBeenCalledTimes(times);
+      await settle(1);
+      expect(focusScreenReader).toHaveBeenCalledTimes(times + 1);
+    }
+    // Another is being stopped before the reader has moved: it stays where the person is.
+    await rerender(after(OPEN));
+    await rerender(after(null));
+    await settle(SCREEN_READER_SETTLE_MS);
+    expect(focusScreenReader).toHaveBeenCalledTimes(2);
   });
 
   it("still says a link has stopped while the area is off and nothing is left", async () => {
@@ -193,7 +217,7 @@ describe("ViewAccessSection", () => {
       answer(list(OPEN));
       expect(await stopButton("sam@example.com")).toBeOnTheScreen();
       expect(screen.queryByText(/could not load who can look/)).toBeNull();
-      expectFocusedOnce("view-access-title");
+      await expectFocusedOnce("view-access-title");
     },
   );
 

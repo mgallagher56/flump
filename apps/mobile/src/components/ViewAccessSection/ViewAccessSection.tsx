@@ -14,7 +14,7 @@ import type { ComponentRef, ReactNode } from "react";
 import { Linking, View } from "react-native";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import type { StopViewAccess, ViewAccessRead } from "../../data/viewAccess";
-import { focusScreenReader } from "../../device/focusScreenReader";
+import { useFocusAfterDraw } from "../../navigation/useFocusAfterDraw";
 import type { WebLink } from "../../navigation/webLink";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -78,23 +78,31 @@ export function ViewAccessSection({ read, on, stop, website }: ViewAccessSection
   const { access, failed } = read;
   const { stopped } = stop;
 
-  // The button that was pressed is gone, so the screen reader goes to what happened.
-  const message = useRef<ComponentRef<typeof View>>(null);
+  // The button that was pressed is gone, so the screen reader goes to what happened. Left to itself
+  // it lands on the next card, where a second press would stop somebody else's access.
+  const {
+    target: message,
+    focusTarget: focusMessage,
+    stayPut,
+  } = useFocusAfterDraw<ComponentRef<typeof View>>();
+  const stoppedId = stopped?.id;
   useEffect(() => {
-    if (stopped) {
-      focusScreenReader(message.current);
+    if (stoppedId) {
+      focusMessage();
+    } else {
+      stayPut();
     }
-  }, [stopped]);
+  }, [stoppedId, focusMessage, stayPut]);
 
   // "Try again" is gone once the list is here, so the screen reader goes to the section's name.
-  const heading = useRef<TextRef>(null);
+  const { target: heading, focusTarget: focusHeading } = useFocusAfterDraw<TextRef>();
   const triedAgain = useRef(false);
   useEffect(() => {
     if (!failed && triedAgain.current) {
       triedAgain.current = false;
-      focusScreenReader(heading.current);
+      focusHeading();
     }
-  }, [failed]);
+  }, [failed, focusHeading]);
 
   const items = access?.items ?? [];
   if (!failed && (!access || (!on && items.length === 0 && !stopped))) {
@@ -104,7 +112,7 @@ export function ViewAccessSection({ read, on, stop, website }: ViewAccessSection
   const ended = items.filter(({ status }) => status === "ended");
   const said = stopped ? (
     <InlineAlert
-      key="stopped"
+      key={`stopped-${stopped.id}`}
       ref={message}
       tone="info"
       announce={false}
