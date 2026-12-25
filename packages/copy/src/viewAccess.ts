@@ -83,6 +83,7 @@ export const VIEW_ACCESS_FORM = {
   giveLead: "Let someone look at the parts of your finances that you tick.",
   changeTitle: "Change view-only access",
   who: "Who is it for?",
+  kindMissing: "Choose who it is for.",
   email: "Their email address",
   emailHint:
     "Use their own work address and not one that other people share. Only somebody signed in with this address can open the link.",
@@ -101,15 +102,13 @@ export const VIEW_ACCESS_FORM = {
     "You can stop it at any time in Settings.",
   ],
   preview: "See what they will see",
-  previewing: "Getting your figures…",
   previewFailed: "We could not get your figures. Try again.",
-  previewNote: "This is what they will see, with the figures as they are today.",
+  previewTitle: "What they will see",
+  previewNote: "This is the page they will open, with the figures as they are today.",
   backToForm: "Back to your choices",
   make: "Make the link",
-  making: "Making the link…",
   makeFailed: "We could not make the link. Nothing has changed. Try again.",
   save: "Save changes",
-  saving: "Saving…",
   saveFailed: "We could not save that change. Nothing has changed. Try again.",
   saved: "Changes saved",
   savedNote: "They see the change the next time they look.",
@@ -152,11 +151,10 @@ export const VIEW_ACCESS_SETTINGS = {
   nobody: "Nobody can look at your finances.",
   unavailable: "We could not load who can look at your finances. Reload the page to try again.",
   give: "Give view-only access",
-  shared: "See who shares with you",
   sees: "They can see:",
   change: "Change",
   stop: "Stop access",
-  stopping: "Stopping…",
+  lostLink: "We cannot show the link again. If it is lost, stop this access and make a new link.",
   stopFailed: "We could not stop this access. It is still open. Try again.",
   ended: "Access that has ended",
   kept: "We keep this for 13 months so that you can check who could look.",
@@ -217,18 +215,17 @@ export const VIEW_JOIN = {
   know: [
     "The person who shared with you can see the first and last day you looked. They cannot see the time or which pages.",
     "The figures are what they entered and Flump's estimates, so check any figure you rely on. No figure is advice.",
-    "Only use what you see to help that person. Please keep it private.",
+    "Use what you see only to help that person. Keep it private unless the law requires otherwise.",
   ],
   heldTitle: "What we hold about you",
   held: [
     "The person who made this link typed your email address and said whether you are an accountant, an adviser or someone else. We also hold what they let you see and the first and last day you looked.",
-    "We use this only to check that the right person opens the link, and to show them who can look. If the link is not used within 7 days, it stops working and we delete your address.",
+    "We use this only to check that the right person opens the link, and to show them who can look. If the link is not used, it stops working after 7 days and our daily clean-up then deletes your address.",
   ],
   remove: (support: string): string =>
     `If you do not want us to hold your address, email ${support} and we will remove it. That also ends the access.`,
   privacy: "Privacy notice",
   open: "Look at their finances",
-  opening: "Opening…",
   signIn: "Sign in or create an account",
   signOut: "Sign out and use another address",
 } as const;
@@ -274,6 +271,7 @@ export const VIEWED = {
   looked:
     "They can see the first and last day you looked. They cannot see the time or which pages.",
   tryAgain: "Try again",
+  leave: "Stop looking",
   leaving: "Stopping…",
   leaveCancel: "Keep looking",
   leaveFailed: "We could not stop it. You can still look. Try again.",
@@ -321,7 +319,8 @@ export interface ViewedFigure {
   key: "netWorth" | "month" | "breathingRoom";
   label: string;
   value: string;
-  known: boolean;
+  /** False for words such as "Not set". */
+  isAmount: boolean;
   hint: string;
 }
 
@@ -476,7 +475,7 @@ export function viewedFigures(
       key: "netWorth",
       label: CLEAR_VIEW.netWorth,
       value: formatCurrency(accounts.netWorth, currency),
-      known: accounts.netWorth !== null,
+      isAmount: accounts.netWorth !== null,
       hint: accounts.homeValueMissing
         ? "A mortgaged property is not counted, because its value is not saved."
         : `What ${person(name)} owns minus what ${person(name)} owes.`,
@@ -490,7 +489,7 @@ export function viewedFigures(
         key: "breathingRoom",
         label: CLEAR_VIEW.breathingRoom,
         value: breathingRoomValue(budget.breathingRoomMonths),
-        known: true,
+        isAmount: true,
         hint: "How long the savings would cover the essentials.",
       });
     }
@@ -507,7 +506,7 @@ function monthFigure(
       key: "month",
       label: CLEAR_VIEW[month.kind],
       value: formatCurrency(month.figure, currency),
-      known: true,
+      isAmount: true,
       hint: month.leavesOut ?? CLEAR_VIEW.monthHint,
     };
   }
@@ -515,7 +514,7 @@ function monthFigure(
     key: "month",
     label: CLEAR_VIEW.leftOver,
     value: CLEAR_VIEW.notSet,
-    known: false,
+    isAmount: false,
     hint:
       month.kind === "refused"
         ? month.notice

@@ -1,0 +1,128 @@
+import type { ViewAccessFiguresDto } from "@flump/api-contract";
+import { CLEAR_VIEW } from "@flump/copy/clearView";
+import {
+  accessEnds,
+  askForMore,
+  figuresNote,
+  viewedFigures,
+  viewedIsRounded,
+  viewedRatesNotice,
+  viewedSections,
+  viewedTaxYears,
+  viewedTitle,
+} from "@flump/copy/viewAccess";
+import type { ViewedSection } from "@flump/copy/viewAccess";
+import { Heading, InlineAlert, Text } from "@repo/ui";
+import type { FC } from "react";
+import { ClearViewFigures } from "~/features/clear-view/components/ClearViewFigures/ClearViewFigures";
+import {
+  ClearViewLines,
+  ClearViewSection,
+} from "~/features/clear-view/components/ClearViewSection/ClearViewSection";
+import {
+  emptyLine,
+  subheading,
+} from "~/features/clear-view/components/ClearViewSection/ClearViewSection.styles";
+import { endNotes, figuresSheet, note, sectionGrid, taxYear } from "./ViewedFigures.styles";
+
+export interface ViewedFiguresProps {
+  /** The person whose figures they are, or null when they saved no name. */
+  name: string | null;
+  /** Their currency, which may not be the one the viewer uses. */
+  currency: string;
+  figures: ViewAccessFiguresDto;
+  /** The last day of the access, "2027-03-25". */
+  endsOn: string;
+  /** The page's heading, or one below it where the page is about giving access. */
+  titleAs?: "h1" | "h2";
+}
+
+/** One heading, its rows, the total from the server, and any words about them. */
+const Section: FC<{ section: ViewedSection; as?: "h2" | "h3" }> = ({ section, as = "h2" }) => {
+  const Subheading = as === "h2" ? "h3" : "h4";
+  return (
+    <ClearViewSection as={as} title={section.title}>
+      {(headingId) => (
+        <>
+          {section.lines.length > 0 ? (
+            <ClearViewLines
+              labelledBy={headingId}
+              lines={section.lines}
+              {...(section.total && { total: section.total })}
+            />
+          ) : null}
+          {section.empty === null ? null : <p className={emptyLine()}>{section.empty}</p>}
+          {section.apart ? (
+            <>
+              <Subheading className={subheading()} id={`${headingId}-apart`}>
+                {section.apart.title}
+              </Subheading>
+              <ClearViewLines labelledBy={`${headingId}-apart`} lines={section.apart.lines} />
+            </>
+          ) : null}
+          {section.notes.map((words) => (
+            <p className={note()} key={words}>
+              {words}
+            </p>
+          ))}
+        </>
+      )}
+    </ClearViewSection>
+  );
+};
+
+/**
+ * Somebody's figures as plain rows and totals: the viewer's page, and "See what they will see"
+ * before access is given, are drawn by this one component. Every amount and total comes from the
+ * server. It never says that a part was not ticked.
+ */
+export const ViewedFigures: FC<ViewedFiguresProps> = ({
+  name,
+  currency,
+  figures,
+  endsOn,
+  titleAs = "h1",
+}) => {
+  const whom = { name, currency };
+  const main = viewedFigures(figures, whom);
+  const sections = viewedSections(figures, whom);
+  const rates = viewedRatesNotice(figures);
+  return (
+    <div className={figuresSheet()} data-testid="viewed-figures" id="viewed-figures">
+      <div>
+        <Heading as={titleAs} size="xl">
+          {viewedTitle(name)}
+        </Heading>
+        <Text color="secondary" tabular>
+          {accessEnds(endsOn)}
+        </Text>
+      </div>
+      {rates === null ? null : <InlineAlert tone="info">{rates}</InlineAlert>}
+      {main.length > 0 ? <ClearViewFigures figures={main} /> : null}
+      {sections.length > 0 ? (
+        <div className={sectionGrid()}>
+          {sections.map((section) => (
+            <Section key={section.key} section={section} />
+          ))}
+        </div>
+      ) : null}
+      {viewedTaxYears(figures, whom).map((year) => (
+        <div className={taxYear()} key={year.taxYear}>
+          <Heading as="h2" size="lg" tabular>
+            {year.title}
+          </Heading>
+          <div className={sectionGrid()}>
+            {year.sections.map((section) => (
+              <Section as="h3" key={section.key} section={section} />
+            ))}
+          </div>
+        </div>
+      ))}
+      <div className={endNotes()}>
+        {viewedIsRounded(figures) ? <p className={note()}>{CLEAR_VIEW.rounded}</p> : null}
+        <p className={note()}>{figuresNote(name)}</p>
+        <p className={note()}>{askForMore(name)}</p>
+      </div>
+    </div>
+  );
+};

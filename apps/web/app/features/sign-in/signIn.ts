@@ -5,7 +5,9 @@ import { isSplitReturnPath } from "~/features/split-costs/splitCosts";
 export const SIGN_IN_PATH = "/sign-in";
 
 /** Pages outside `/app` that send a signed-out person to sign in and want them back. */
-const RETURN_PAGES: ReadonlySet<string> = new Set(["/household/join"]);
+const RETURN_PAGES: ReadonlySet<string> = new Set(["/household/join", "/view"]);
+/** One person's figures shared with somebody. The address holds the access's id and no more. */
+const VIEWED_PAGE = /^\/view\/[0-9a-f-]{36}$/;
 
 /**
  * `value` when it is one of Flump's own pages that a sign-in may come back to, else `/app`. Never
@@ -24,6 +26,7 @@ export function returnPathOr(value: unknown): string {
     pathname === "/app" ||
     pathname.startsWith("/app/") ||
     RETURN_PAGES.has(pathname) ||
+    VIEWED_PAGE.test(pathname) ||
     isAllowedReturnPath(`${pathname}${search}`) ||
     isSplitReturnPath(`${pathname}${search}`);
   return origin === "https://flump.invalid" && known ? `${pathname}${search}` : "/app";

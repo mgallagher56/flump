@@ -1,8 +1,9 @@
-import { Button, controlProps, FormField, InlineAlert, LiveRegion, TextInput } from "@repo/ui";
-import { useState } from "react";
+import { Button, InlineAlert } from "@repo/ui";
 import type { FC } from "react";
 import { formatInviteDate } from "~/features/invites/inviteFormat";
-import { linkActions, linkInput, linkNote, linkRow, linkStack } from "./InvitationLink.styles";
+import { LinkToCopy } from "../LinkToCopy/LinkToCopy";
+import { linkNote } from "../LinkToCopy/LinkToCopy.styles";
+import { linkActions, linkStack } from "./InvitationLink.styles";
 
 type InvitationLinkPending = "create" | "cancel" | null;
 
@@ -35,23 +36,6 @@ export const InvitationLink: FC<InvitationLinkProps> = ({
   onCreate,
   onCancel,
 }) => {
-  const [copied, setCopied] = useState<{ link: string; ok: boolean } | null>(null);
-  const copy = async () => {
-    if (!link) {
-      return;
-    }
-    try {
-      if (!navigator.clipboard) {
-        throw new Error("no clipboard");
-      }
-      await navigator.clipboard.writeText(link);
-      setCopied({ link, ok: true });
-    } catch {
-      setCopied({ link, ok: false });
-    }
-  };
-  // Only about the link on screen: a new link starts with nothing said.
-  const copyResult = copied?.link === link ? copied : null;
   const busy = pending !== null;
 
   const makeButton = (label: string) =>
@@ -70,34 +54,7 @@ export const InvitationLink: FC<InvitationLinkProps> = ({
     <div className={linkStack()}>
       {link ? (
         <>
-          <FormField label="Invitation link">
-            {(field) => (
-              <div className={linkRow()}>
-                <TextInput
-                  {...controlProps(field)}
-                  className={linkInput()}
-                  readOnly
-                  value={link}
-                  onFocus={(event) => event.currentTarget.select()}
-                />
-                <Button type="button" variant="primary" onClick={() => void copy()}>
-                  {copyResult?.ok ? "Copied" : "Copy link"}
-                </Button>
-              </div>
-            )}
-          </FormField>
-          {copyResult?.ok === false ? (
-            <p className={linkNote()}>
-              We could not copy the link. Select it above and copy it yourself.
-            </p>
-          ) : null}
-          <LiveRegion
-            announceInitial
-            debounceMs={0}
-            message={copyResult?.ok ? "Link copied" : ""}
-            politeness="polite"
-            visuallyHidden
-          />
+          <LinkToCopy label="Invitation link" link={link} />
           <p className={linkNote()}>
             {expiresAt
               ? `It works once and stops working on ${formatInviteDate(expiresAt)}.`

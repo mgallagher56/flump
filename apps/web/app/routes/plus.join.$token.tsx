@@ -3,7 +3,7 @@ import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { redirect } from "react-router";
 import { plusInviteCookie } from "~/features/plus/plus-invite-cookie.server";
 import { PLUS_JOIN_PATH } from "~/features/plus/plusCopy";
-import { isPlusForTwoOpen } from "~/features/plus/plusForTwoOpen.server";
+import { isAreaOpen } from "~/services/area-open.server";
 import { getAuthSession } from "~/utils/auth.server";
 
 // The token is in this URL: the title stays generic and nothing here renders.
@@ -19,7 +19,7 @@ export const meta: MetaFunction = () => [{ title: "Flump" }];
 export const loader = async (args: LoaderFunctionArgs) => {
   const { request, params } = args;
   const session = await getAuthSession(args, { ensureSignedIn: false });
-  const open = await isPlusForTwoOpen(session.accessToken, request.signal);
+  const open = await isAreaOpen("plusForTwo", session.accessToken, request.signal);
   const token = PlusInvitationToken.safeParse(params.token);
   const cookie =
     open && token.success

@@ -48,6 +48,9 @@ const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   // Not `/join/<token>`: stopping there would leave the secret in the address bar.
   [/^\/household\/join\/?$/, "household"],
   [/^\/plus\/join\/?$/, "plusForTwo"],
+  [/^\/app\/view-access(\/|$)/, "viewAccess"],
+  // `/view` and `/view/<id>` stay open: a viewer can always see who shares with them and leave.
+  [/^\/view\/join\/?$/, "viewAccess"],
 ];
 
 /** The address as the router matches it: letter case and escapes such as `%2D` make no difference. */

@@ -261,3 +261,42 @@ describe("settings action: legal change emails", () => {
     );
   });
 });
+
+describe("app.settings view-only access", () => {
+  beforeEach(() => {
+    backendFetch.mockReset();
+    forgetRootFeatures();
+  });
+
+  it("reads who can look whatever the flags say, and is null when that fails", async () => {
+    backend([], STRIPE_PLUS);
+    expect((await runLoader("?tab=data")).viewAccess).toBeNull();
+    const list = { items: [], taxYears: ["2026/27"] };
+    const others = backendFetch.getMockImplementation();
+    backendFetch.mockImplementation(async (endpoint) =>
+      endpoint === "/view-access" ? list : (others?.(endpoint) ?? {}),
+    );
+    expect((await runLoader("?tab=data")).viewAccess).toEqual(list);
+  });
+
+  it("stops an access with one call", async () => {
+    backendFetch.mockResolvedValueOnce({ success: true });
+    const request = new Request("https://app.example/app/settings", {
+      method: "POST",
+      body: new URLSearchParams({ intent: "view-access-stop", id: "a1" }),
+    });
+    const answer = await action({
+      request,
+      url: new URL(request.url),
+      pattern: "/",
+      params: {},
+      context: new RouterContextProvider(),
+    });
+    expect(answer instanceof Response ? null : answer.data).toEqual({
+      ok: true,
+      done: "stopped",
+      id: "a1",
+    });
+    expect(backendFetch.mock.calls.map(([endpoint]) => endpoint)).toEqual(["/view-access/a1/stop"]);
+  });
+});

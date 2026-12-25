@@ -19,16 +19,14 @@ import { Button, Heading, HomeLogo, InlineAlert, PageBody, Text } from "@repo/ui
 import type { FC } from "react";
 import { Link } from "react-router";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
+import { ClearViewFigures } from "../ClearViewFigures/ClearViewFigures";
+import { figureHint } from "../ClearViewFigures/ClearViewFigures.styles";
 import { ClearViewLines, ClearViewSection } from "../ClearViewSection/ClearViewSection";
 import type { ClearViewLine } from "../ClearViewSection/ClearViewSection";
 import { emptyLine, onScreenOnly, subheading } from "../ClearViewSection/ClearViewSection.styles";
 import {
   bar,
   barActions,
-  figureHint,
-  figureLabel,
-  figures,
-  figureValue,
   lists,
   nothingSaved,
   page,
@@ -188,15 +186,7 @@ export const ClearViewPage: FC<ClearViewPageProps> = ({
             </div>
           ) : (
             <>
-              <dl aria-label={CLEAR_VIEW.figuresLabel} className={figures()}>
-                {mainFigures(view).map((figure) => (
-                  <div key={figure.key}>
-                    <dt className={figureLabel()}>{figure.label}</dt>
-                    <dd className={figureValue({ known: figure.isAmount })}>{figure.value}</dd>
-                    <dd className={figureHint()}>{figure.hint}</dd>
-                  </div>
-                ))}
-              </dl>
+              <ClearViewFigures figures={mainFigures(view)} />
               <div className={lists()}>
                 {CLEAR_VIEW_LIST_KEYS.map((key) => (
                   <ListSection key={key} listKey={key} to={updateAt[LIST_AREA[key]]} view={view} />

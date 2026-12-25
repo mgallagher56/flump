@@ -12,7 +12,7 @@ export { isTermsNotAccepted };
  * cookie and goes on to the page, which the gate does check. Stopping here instead would leave the
  * secret in the address bar, the history or the terms page's `next`.
  */
-const LINK_WITH_TOKEN = /^\/(?:household|plus)\/join\/[^/]+\/?$/;
+const LINK_WITH_TOKEN = /^\/(?:household|plus|view)\/join\/[^/]+\/?$/;
 
 /**
  * Paths the gate never checks: signing in and out, private links until their secret has left the

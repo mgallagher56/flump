@@ -17,6 +17,8 @@ import {
   statusText,
   tabStack,
 } from "~/features/settings/settings.styles";
+import { ViewAccessSection } from "~/features/view-access/components/ViewAccessSection/ViewAccessSection";
+import type { ViewAccessState } from "~/features/view-access/viewAccess";
 import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
@@ -33,7 +35,12 @@ const SUCCESS_REDIRECT_MS = 1500;
 
 const RESET_FAILED_MESSAGE = WEB_RESET.failed;
 
-export const DataTab: FC = () => {
+export interface DataTabProps {
+  /** Who can look at the person's finances; null when it could not be read. */
+  viewAccess?: ViewAccessState;
+}
+
+export const DataTab: FC<DataTabProps> = ({ viewAccess = null }) => {
   const { resetFinancialData } = useUserProfile();
   const ukRules = useUkRules();
   const features = useRolloutFeatures();
@@ -95,6 +102,8 @@ export const DataTab: FC = () => {
 
   return (
     <div className={tabStack()} id="settings-data-tab" data-testid="settings-data-tab">
+      <ViewAccessSection viewAccess={viewAccess} />
+
       <DataExportSection />
 
       <PrivacyChoicesSection />

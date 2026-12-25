@@ -34,6 +34,8 @@ import { legalNoticesAction } from "~/features/settings/legalNotices.server";
 import { NEWS_EMAILS_INTENT } from "~/features/settings/newsEmails";
 import { newsEmailsAction, readNewsEmails } from "~/features/settings/newsEmails.server";
 import { parseSettingsTab } from "~/features/settings/settings-tabs";
+import { VIEW_ACCESS_INTENT } from "~/features/view-access/viewAccess";
+import { readViewAccess, stopAction } from "~/features/view-access/viewAccess.server";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { readAccountEmail } from "~/services/account-email.server";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
@@ -92,6 +94,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       checkInReminders,
       newsEmails,
       plusSharing,
+      viewAccess,
     ] = await Promise.all([
       backendFetch("/user-profile", {
         accessToken,
@@ -136,6 +139,9 @@ export const loader = async (args: LoaderFunctionArgs) => {
           ? readPlusSharing(accessToken, args.request.signal).catch((): null => null)
           : undefined,
       ),
+      // Who can look at the person's finances, read whatever `viewAccess` says: somebody who gave
+      // access can always see it and stop it.
+      readViewAccess(accessToken, args.request.signal).catch((): null => null),
     ]);
     // Chosen here so the first HTML already shows the tab `?tab=` names; unknown names, and a
     // Plan or Household tab that is not there, open General.
@@ -156,6 +162,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       checkInReminders,
       newsEmails,
       plusSharing,
+      viewAccess,
       user,
       aiGuideUrl: `${getMarketingUrl(args.request.url)}/features/ai-connection#setup`,
       mcpServerUrl: `${apiConfig.publicApiBaseUrl}/mcp`,
@@ -184,6 +191,13 @@ export const action = async (args: ActionFunctionArgs) => {
       throwRouteError(new BackendError("unauthorised", "/plus-sharing"));
     }
     return plusSharingAction(args.request, accessToken, intent);
+  }
+  if (intent === VIEW_ACCESS_INTENT.stop) {
+    const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
+    if (!accessToken) {
+      throwRouteError(new BackendError("unauthorised", "/view-access"));
+    }
+    return stopAction(accessToken, formData.get("id"));
   }
   if (intent === ADMIN_PLUS_INTENT) {
     const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
@@ -237,6 +251,7 @@ const SettingsRoute = (): ReactElement => {
     checkInReminders,
     newsEmails,
     plusSharing,
+    viewAccess,
   } = useLoaderData<typeof loader>();
 
   return (
@@ -254,6 +269,7 @@ const SettingsRoute = (): ReactElement => {
       netWorthChoices={netWorthChoices}
       checkInReminders={checkInReminders}
       newsEmails={newsEmails}
+      viewAccess={viewAccess}
       user={user}
     />
   );

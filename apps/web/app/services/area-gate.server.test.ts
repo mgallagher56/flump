@@ -39,6 +39,8 @@ describe("areaOfPath", () => {
     ["/tools/stamp-duty", "calculators"],
     ["/household/join", "household"],
     ["/plus/join", "plusForTwo"],
+    ["/view/join", "viewAccess"],
+    ["/app/view-access/give", "viewAccess"],
     ["/app/plus", "plus"],
     ["/app/plus/return", "plus"],
   ])("%s belongs to %s", (path, area) => {
@@ -68,6 +70,8 @@ describe("areaOfPath", () => {
     ["/tools", "calculators"],
     ["/household/join", "household"],
     ["/plus/join", "plusForTwo"],
+    ["/view/join", "viewAccess"],
+    ["/app/view-access/give", "viewAccess"],
   ];
 
   it.each(PAGES)("%s, with or without a closing slash, belongs to %s", (path, area) => {
@@ -91,6 +95,10 @@ describe("areaOfPath", () => {
     // The secret leaves the address first; the page it goes on to is checked.
     "/household/join/abc",
     "/plus/join/abc",
+    "/view/join/abc",
+    // A viewer can see who shares with them, and leave, while the area is off.
+    "/view",
+    "/view/abc",
     "/app/tax",
     "/app/tax/receipts/abc",
     "/app/business/receipts/abc",

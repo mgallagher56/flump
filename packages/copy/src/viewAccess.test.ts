@@ -238,7 +238,7 @@ describe("the figures in words", () => {
     const accounts = { ...ACCOUNTS, netWorth: null, homeValueMissing: true };
     expect(viewedFigures(figures({ accounts }), ALEX)[0]).toMatchObject({
       value: "Not set",
-      known: false,
+      isAmount: false,
       hint: "A mortgaged property is not counted, because its value is not saved.",
     });
   });
@@ -293,7 +293,7 @@ describe("the figures in words", () => {
       value: "Not set",
       hint: "No spending is saved, so this is not known.",
     });
-    expect(month({ kind: "unset" })?.known).toBe(false);
+    expect(month({ kind: "unset" })?.isAmount).toBe(false);
     expect(month({ kind: "refused", notice: "Not worked out." })?.hint).toBe("Not worked out.");
   });
 

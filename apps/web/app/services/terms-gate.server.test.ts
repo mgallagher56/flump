@@ -104,6 +104,7 @@ describe("termsGateMiddleware", () => {
       "/email/confirm",
       "/email/news",
       "/plus/join/abc",
+      "/view/join/abc",
       "/household/join/abc",
       "/api/user-profile",
     ]) {
@@ -218,6 +219,8 @@ describe("terms gate helpers", () => {
     "/invite/abc",
     "/household/join",
     "/plus/join/abc/x",
+    "/view/join",
+    "/view/abc",
     "/app/account-deleted",
     "/account-deleted-x",
     "/app/account/export",

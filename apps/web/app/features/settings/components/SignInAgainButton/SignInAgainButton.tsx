@@ -17,10 +17,16 @@ import { signInAgainWrap } from "./SignInAgainButton.styles";
 export interface SignInAgainButtonProps {
   /** Where to land after signing in again; must be one of the allowed return paths. */
   returnPath?: AllowedReturnPath;
+  /** What the button says, where signing in again is for another reason. */
+  label?: string;
+  /** Called once this browser's per-user storage is cleared, to keep something over the sign-in. */
+  onCleared?: () => void;
 }
 
 export const SignInAgainButton: FC<SignInAgainButtonProps> = ({
   returnPath = REAUTH_RETURN_PATH,
+  label = WEB_DELETE.signInAgain,
+  onCleared,
 }) => {
   const fetcher = useFetcher();
   const pending = fetcher.state !== "idle";
@@ -37,10 +43,11 @@ export const SignInAgainButton: FC<SignInAgainButtonProps> = ({
         onClick={() => {
           // Signing out wipes this browser's per-user storage, as every /logout form does.
           clearUserStorage();
+          onCleared?.();
           void fetcher.submit({ next: returnPath }, { method: "post", action: "/logout" });
         }}
       >
-        {WEB_DELETE.signInAgain}
+        {label}
       </Button>
     </div>
   );
