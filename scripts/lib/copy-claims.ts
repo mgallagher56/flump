@@ -75,18 +75,24 @@ export function appLineIsPromise(text: string): boolean {
   return words(text).length > MIN_WORDS && APP_PROMISE.test(text);
 }
 
-type HelpWords = Pick<HelpArticle, "phone" | "web" | "words">;
+const HELP_STEP_CLAIM =
+  /\b(?:Flump|we|our)\b|[£%\d]|\b(?:FCA|FSCS|HMRC|regulat\w*|authoris\w*|certif\w*|approved|secur\w*|protect\w*|guarantee\w*|insur\w*|trusted|award\w*|free)\b/i;
+
+type HelpWays = Pick<HelpArticle, "phone" | "web">;
 
 export function isHelpStep(
-  articles: ReadonlyArray<HelpWords>,
+  articles: ReadonlyArray<HelpWays>,
   { file, text }: Pick<CopyLine, "file" | "text">,
 ): boolean {
-  const isIn = ({ phone, web, words: searchWords }: HelpWords) =>
-    text === searchWords ||
+  const isIn = ({ phone, web }: HelpWays) =>
     [phone, web].some(
       (way) => way?.steps.includes(text) || Object.values(way?.pictures ?? {}).includes(text),
     );
-  return /^packages\/copy\/src\/help\/[a-z]+Articles\.ts$/.test(file) && articles.some(isIn);
+  return (
+    /^packages\/copy\/src\/help\/[a-z]+Articles\.ts$/.test(file) &&
+    articles.some(isIn) &&
+    !HELP_STEP_CLAIM.test(text)
+  );
 }
 
 type Fields = ReadonlyMap<string, unknown>;
