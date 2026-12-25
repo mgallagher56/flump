@@ -1,14 +1,17 @@
 import { WEB_DELETE } from "@flump/copy/accountData";
 import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { HOUSEHOLD_SHARING } from "@flump/copy/household";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef } from "react";
-import type { View } from "react-native";
+import { View } from "react-native";
 import type { SharingFailure } from "../../data/household";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import { signInAgainProblem, useSignInAgain } from "../../features/account-data/useSignInAgain";
+import { useShowAnswerInPage } from "../../navigation/showInPage";
+import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { createStyles } from "./SharingFailureNote.styles";
 
 export interface SharingFailureNoteProps {
   failure: SharingFailure;
@@ -34,17 +37,20 @@ function SignedInAgain({ testID }: { testID: string }) {
  * Why a sharing switch did not change, beside that switch. Starting to share needs a sign-in from
  * the last 15 minutes, so that refusal comes with "Sign in again". Signing in shares nothing: the
  * person makes the choice again.
+ *
+ * It can land under the screen's edge, where a refused switch looks as if the press did nothing, so
+ * the page brings each new message into view, its button included.
  */
 export function SharingFailureNote({ failure, testID }: SharingFailureNoteProps) {
+  const theme = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const { pending, signInAgain } = useSignInAgain();
   const [confirmed, setConfirmed] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  if (failure !== "signInAgain") {
-    return <InlineAlert message={HOUSEHOLD_SHARING[failure]} testID={testID} />;
-  }
-  if (confirmed) {
-    return <SignedInAgain testID={testID} />;
-  }
+  const refusal =
+    failure === "signInAgain" ? (problem ?? RECENT_LOGIN) : HOUSEHOLD_SHARING[failure];
+  const signedIn = failure === "signInAgain" && confirmed;
+  const note = useShowAnswerInPage(signedIn ? HOUSEHOLD_SHARING.signedInAgain : refusal);
   const again = async () => {
     const result = await signInAgain();
     if (result) {
@@ -53,15 +59,21 @@ export function SharingFailureNote({ failure, testID }: SharingFailureNoteProps)
     }
   };
   return (
-    <>
-      <InlineAlert message={problem ?? RECENT_LOGIN} testID={testID} />
-      <Button
-        label={WEB_DELETE.signInAgain}
-        variant="secondary"
-        pending={pending}
-        testID={`${testID}-sign-in`}
-        onPress={() => void again()}
-      />
-    </>
+    <View ref={note} style={styles.base}>
+      {signedIn ? (
+        <SignedInAgain testID={testID} />
+      ) : (
+        <InlineAlert message={refusal} testID={testID} />
+      )}
+      {failure === "signInAgain" && !confirmed ? (
+        <Button
+          label={WEB_DELETE.signInAgain}
+          variant="secondary"
+          pending={pending}
+          testID={`${testID}-sign-in`}
+          onPress={() => void again()}
+        />
+      ) : null}
+    </View>
   );
 }

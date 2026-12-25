@@ -2047,6 +2047,21 @@ describe("Retirement for two: the Me / Household switch (E34 C7)", () => {
     expect(screen.queryByTestId("retirement-household-member-you")).toBeNull();
   });
 
+  it("when the other person has left, the page goes back to the person's own plan", async () => {
+    const h = ownerRetirementHousehold();
+    const api = fakeApi(
+      planRoutes(h, {
+        "GET /household": () => membership(true),
+        "GET /household/retirement": () => fail("not-found", 404, "household_not_found"),
+      }),
+    );
+    await retirement(api);
+    await showHousehold();
+    await act(async () => jest.advanceTimersByTimeAsync(10_000));
+    expect(screen.queryByTestId("retirement-household")).toBeNull();
+    expect(screen.queryByTestId("retirement-household-error")).toBeNull();
+  });
+
   it("the sharing switch posts the person's choice and reads the household view again", async () => {
     const h = ownerRetirementHousehold();
     let shared = false;

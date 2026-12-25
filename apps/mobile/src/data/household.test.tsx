@@ -5,6 +5,7 @@ import { fail, fakeApi, testQueryClient } from "./fakeApi";
 import {
   fetchHouseholdHigherIncome,
   fetchHouseholdMembership,
+  useHouseholdBudget,
   useHouseholdChildBenefit,
   useHouseholdMembership,
   useLeaveHousehold,
@@ -422,5 +423,27 @@ describe("useLeaveHousehold (E34)", () => {
     await waitFor(() => expect(result.current.leaving.failure).toBe(failure));
     expect(result.current.leaving.left).toBe(false);
     expect(result.current.probe.membership).toEqual(member);
+  });
+});
+
+describe("a household the other person has left", () => {
+  it("the read that hears it clears the membership and every other figure held", async () => {
+    const api = fakeApi({
+      "GET /household/budget": () => fail("not-found", 404, "household_not_found"),
+    });
+    const queryClient = testQueryClient();
+    queryClient.setQueryData(queryKeys.household(), member);
+    queryClient.setQueryData(queryKeys.householdRetirement(), { members: [] });
+    queryClient.setQueryData(queryKeys.householdHigherIncome(), "you");
+    await renderHook(() => useHouseholdBudget({ enabled: true }), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <ApiProvider client={api.client} queryClient={queryClient}>
+          {children}
+        </ApiProvider>
+      ),
+    });
+    await waitFor(() => expect(queryClient.getQueryData(queryKeys.household())).toBeNull());
+    expect(queryClient.getQueryData(queryKeys.householdRetirement())).toBeUndefined();
+    expect(queryClient.getQueryData(queryKeys.householdHigherIncome())).toBeUndefined();
   });
 });
