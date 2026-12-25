@@ -2,7 +2,7 @@
 
 How an iPhone and iPad build of Flump gets to testers. Expo (EAS) builds the app, signs it and uploads it to App Store Connect, and TestFlight gives it to testers. Nothing here sends the app to the App Store: that is a separate step in App Store Connect.
 
-Builds are started by hand. "Play release" (`google-play.md`) builds Android only.
+"App release" (`.github/workflows/app-release.yml`) builds the iPhone app along with the Android one: `google-play.md` says when it runs and holds the token it needs. The app's number in App Store Connect is `ascAppId` in `apps/mobile/eas.json`.
 
 ## First build (owner, once)
 

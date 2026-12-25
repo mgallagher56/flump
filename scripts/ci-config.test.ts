@@ -615,7 +615,7 @@ describe("merge gate (BE-01)", () => {
       "backup.yml",
       "load-smoke.yml",
       "mobile-device-apk.yml",
-      "play-release.yml",
+      "app-release.yml",
     ]) {
       for (const [id, job] of Object.entries(readWorkflow(file).jobs)) {
         for (const name of renderedNames(id, job)) {
@@ -1040,6 +1040,7 @@ describe("CI hardening (SEC-E)", () => {
   test("the workflow list is the one this file knows", () => {
     expect(workflowFiles.sort()).toEqual([
       "a11y-gate.yml",
+      "app-release.yml",
       "backup.yml",
       "ci-pipeline.yml",
       "expo-sdk-age.yml",
@@ -1047,7 +1048,6 @@ describe("CI hardening (SEC-E)", () => {
       "load-smoke.yml",
       "migration-clash.yml",
       "mobile-device-apk.yml",
-      "play-release.yml",
       "pr-description.yml",
       "release-please.yml",
       "repo-rules.yml",
@@ -1392,9 +1392,9 @@ const checkStoreConfig = (env: Record<string, string>) =>
     { env, cwd: resolve(import.meta.dir, "..") },
   ).exitCode;
 
-describe("Google Play release (docs/runbooks/google-play.md)", () => {
+describe("App release (docs/runbooks/google-play.md, docs/runbooks/testflight.md)", () => {
   const workflow = readFileSync(
-    resolve(import.meta.dir, "../.github/workflows/play-release.yml"),
+    resolve(import.meta.dir, "../.github/workflows/app-release.yml"),
     "utf8",
   );
   const eas: unknown = JSON.parse(
@@ -1402,7 +1402,7 @@ describe("Google Play release (docs/runbooks/google-play.md)", () => {
   );
 
   test("starts by hand or when a release merges, only from main, and can only read the repository", () => {
-    expect(readWorkflow("play-release.yml").on).toEqual({
+    expect(readWorkflow("app-release.yml").on).toEqual({
       workflow_dispatch: null,
       push: { branches: ["main"], paths: [".release-please-manifest.json"] },
     });
@@ -1424,7 +1424,11 @@ describe("Google Play release (docs/runbooks/google-play.md)", () => {
   });
 
   test("goes to internal testing and never names a key file", () => {
-    expect(workflow).toContain("--profile production --auto-submit");
+    expect(workflow).toContain('--platform "$PLATFORM" --profile production --auto-submit');
+    expect(readWorkflow("app-release.yml").jobs["app-release"]?.strategy?.matrix?.include).toEqual([
+      { platform: "android" },
+      { platform: "ios" },
+    ]);
     expect(eas).toHaveProperty("submit", {
       production: {
         android: { track: "internal", releaseStatus: "completed" },

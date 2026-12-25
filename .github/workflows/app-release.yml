@@ -1,10 +1,11 @@
-# Builds the Android app and puts it on Google Play's internal testing track, when a release pull
-# request merges or by hand (Actions, "Play release", Run workflow). Expo (EAS) does the build,
-# signs it and uploads it: it holds the upload key and the Google Play service account's key, so
-# neither is ever in GitHub. This job only asks for the build, so it ends in a few minutes and the
-# build goes on at expo.dev.
-# Setting up, going to production and what each fault means: docs/runbooks/google-play.md.
-name: Play release
+# Builds the Android app for Google Play's internal testing track and the iPhone app for TestFlight,
+# when a release pull request merges or by hand (Actions, "App release", Run workflow). Expo (EAS)
+# does the builds, signs them and uploads them: it holds the signing and store keys, so none is ever
+# in GitHub. These jobs only ask for the builds, so they end in a few minutes and the builds go on at
+# expo.dev.
+# Setting up, going to production and what each fault means: docs/runbooks/google-play.md for Android
+# and the token, docs/runbooks/testflight.md for iPhone.
+name: App release
 
 on:
   workflow_dispatch:
@@ -19,12 +20,19 @@ permissions:
   contents: read
 
 concurrency:
-  group: play-release
+  group: app-release
   cancel-in-progress: false
 
 jobs:
-  play-release:
-    name: 📲 Build and send to internal testing
+  app-release:
+    name: 📲 Build and send to testers (${{ matrix.platform }})
+    strategy:
+      # One store refusing a build does not stop the other's.
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+          - platform: ios
     # A store build is only ever made from main.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -53,13 +61,14 @@ jobs:
       - name: ⚙️ Install Expo's build tool
         run: bun install --cwd scripts/eas-cli --frozen-lockfile --ignore-scripts
 
-      - name: 📲 Ask Expo to build, then upload to internal testing
+      - name: 📲 Ask Expo to build, then upload to testers
         working-directory: apps/mobile
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          PLATFORM: ${{ matrix.platform }}
         run: |
           if [ -z "$EXPO_TOKEN" ]; then
             echo "::error::The google-play environment has no EXPO_TOKEN secret. See docs/runbooks/google-play.md."
             exit 1
           fi
-          ../../scripts/eas-cli/node_modules/.bin/eas build --platform android --profile production --auto-submit --non-interactive --no-wait
+          ../../scripts/eas-cli/node_modules/.bin/eas build --platform "$PLATFORM" --profile production --auto-submit --non-interactive --no-wait
