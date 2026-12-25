@@ -8,7 +8,10 @@ import {
   fetchAddCategoryModal,
   fetchedAddCategoryModal,
 } from "~/features/budget/components/AddCategoryModal/addCategoryModalFile";
-import { fetchBreathingRoomChoicesForm } from "~/features/budget/components/BreathingRoomChoicesForm/breathingRoomChoicesFormFile";
+import {
+  fetchBreathingRoomChoicesForm,
+  fetchedBreathingRoomChoicesForm,
+} from "~/features/budget/components/BreathingRoomChoicesForm/breathingRoomChoicesFormFile";
 import {
   fetchBudgetEditor,
   fetchedBudgetEditor,
@@ -251,6 +254,17 @@ vi.mock(
     return {
       fetchBudgetEditor: vi.fn(file.fetchBudgetEditor),
       fetchedBudgetEditor: vi.fn(file.fetchedBudgetEditor),
+    };
+  },
+);
+
+vi.mock(
+  import("~/features/budget/components/BreathingRoomChoicesForm/breathingRoomChoicesFormFile"),
+  async (importOriginal) => {
+    const file = await importOriginal();
+    return {
+      fetchBreathingRoomChoicesForm: vi.fn(file.fetchBreathingRoomChoicesForm),
+      fetchedBreathingRoomChoicesForm: vi.fn(file.fetchedBreathingRoomChoicesForm),
     };
   },
 );
@@ -834,6 +848,43 @@ describe("BudgetContainer", () => {
         expect(screen.queryByText("Add budget category")).toBeNull();
         expect(screen.queryByRole("alert")).toBeNull();
       }
+    });
+  });
+
+  describe("when the breathing room pop-up's file has not arrived", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.mocked(fetchedBreathingRoomChoicesForm).mockReset();
+      vi.mocked(fetchBreathingRoomChoicesForm).mockReset();
+    });
+
+    it("the page says it is opening, then that it could not, and a second press opens it", async () => {
+      const form = await fetchBreathingRoomChoicesForm();
+      const waits: Array<PromiseWithResolvers<typeof form>> = [];
+      vi.mocked(fetchedBreathingRoomChoicesForm).mockReturnValue(null);
+      vi.mocked(fetchBreathingRoomChoicesForm).mockImplementation(async () => {
+        const wait = Promise.withResolvers<typeof form>();
+        waits.push(wait);
+        return await wait.promise;
+      });
+      mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
+      vi.useFakeTimers();
+      render(<BudgetContainer />);
+      const pencil = screen.getByRole("button", { name: "Edit breathing room" });
+      fireEvent.click(pencil);
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(screen.queryAllByText(WIZARD.opening)).toHaveLength(1);
+      await act(async () => waits[1]?.reject(new Error("offline")));
+      expect(screen.queryByText(WIZARD.opening)).toBeNull();
+      expect(screen.getByRole("alert").textContent).toContain(WIZARD.openFailed);
+      fireEvent.click(pencil);
+      expect(screen.queryByText(WIZARD.openFailed)).toBeNull();
+      await act(async () => waits[2]?.resolve(form));
+      expect(screen.getByRole("dialog", { name: "Edit breathing room" }).id).toBe(
+        "breathing-room-edit-dialog",
+      );
     });
   });
 

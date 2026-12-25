@@ -3,17 +3,15 @@ import { Pencil } from "@flump/icons/web";
 import { Icon, IconButton, infoTipTriggerRecipe } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
-import { useLateComponent } from "~/hooks/useLateComponent";
+import type { useLateComponent } from "~/hooks/useLateComponent";
 import type { BreathingRoomChoicesFormProps } from "../BreathingRoomChoicesForm/BreathingRoomChoicesForm";
-import {
-  fetchBreathingRoomChoicesForm,
-  fetchedBreathingRoomChoicesForm,
-} from "../BreathingRoomChoicesForm/breathingRoomChoicesFormFile";
+import type { BreathingRoomChoicesFormComponent } from "../BreathingRoomChoicesForm/breathingRoomChoicesFormFile";
 
 export interface BreathingRoomChoicesDialogProps extends Omit<
   BreathingRoomChoicesFormProps,
   "open" | "onOpenChange"
 > {
+  lateForm: ReturnType<typeof useLateComponent<BreathingRoomChoicesFormComponent>>;
   onOpenFailed: (failed: boolean) => void;
 }
 
@@ -26,15 +24,11 @@ export interface BreathingRoomChoicesDialogProps extends Omit<
  * choice does and never suggest which is better.
  */
 export const BreathingRoomChoicesDialog: FC<BreathingRoomChoicesDialogProps> = ({
+  lateForm: { Late: Form, open: openForm, isSlow },
   onOpenFailed,
   ...form
 }) => {
   const [open, setOpen] = useState(false);
-  const {
-    Late: Form,
-    open: openForm,
-    isSlow,
-  } = useLateComponent(fetchedBreathingRoomChoicesForm, fetchBreathingRoomChoicesForm);
 
   return (
     <>

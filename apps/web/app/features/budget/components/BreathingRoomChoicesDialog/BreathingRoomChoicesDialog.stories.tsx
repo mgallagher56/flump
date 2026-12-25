@@ -1,7 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
+import { useLateComponent } from "~/hooks/useLateComponent";
 import type { BudgetEntry } from "~/types/budget";
+import {
+  fetchBreathingRoomChoicesForm,
+  fetchedBreathingRoomChoicesForm,
+} from "../BreathingRoomChoicesForm/breathingRoomChoicesFormFile";
 import { BreathingRoomChoicesDialog } from "./BreathingRoomChoicesDialog";
+import type { BreathingRoomChoicesDialogProps } from "./BreathingRoomChoicesDialog";
 
 const entry = (over: Partial<BudgetEntry>): BudgetEntry => ({
   id: "e",
@@ -22,9 +28,14 @@ const entry = (over: Partial<BudgetEntry>): BudgetEntry => ({
   ...over,
 });
 
-const meta: Meta<typeof BreathingRoomChoicesDialog> = {
+const WithForm = (props: Omit<BreathingRoomChoicesDialogProps, "lateForm">) => {
+  const lateForm = useLateComponent(fetchedBreathingRoomChoicesForm, fetchBreathingRoomChoicesForm);
+  return <BreathingRoomChoicesDialog {...props} lateForm={lateForm} />;
+};
+
+const meta: Meta<typeof WithForm> = {
   title: "3. Patterns/Budget/BreathingRoomChoicesDialog",
-  component: BreathingRoomChoicesDialog,
+  component: WithForm,
   parameters: { layout: "padded" },
   args: {
     entries: [
@@ -49,7 +60,7 @@ const meta: Meta<typeof BreathingRoomChoicesDialog> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof BreathingRoomChoicesDialog>;
+type Story = StoryObj<typeof WithForm>;
 
 // The Storybook decorator renders light and dark side by side, so queries use the first match.
 const openDialog = async (canvasElement: HTMLElement) => {

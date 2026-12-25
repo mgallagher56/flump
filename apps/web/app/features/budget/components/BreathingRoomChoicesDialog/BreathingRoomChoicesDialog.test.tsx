@@ -1,6 +1,7 @@
 import { BREATHING_ROOM_CHOICES } from "@flump/copy/budget";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { useLateComponent } from "~/hooks/useLateComponent";
 import type { BudgetEntry } from "~/types/budget";
 import {
   fetchBreathingRoomChoicesForm,
@@ -56,11 +57,16 @@ const ACCOUNTS = [
   { id: "pot", name: "Workplace pension", type: "Pension", balance: 40_000 },
 ];
 
+const WithForm = (props: Omit<BreathingRoomChoicesDialogProps, "lateForm">) => {
+  const lateForm = useLateComponent(fetchedBreathingRoomChoicesForm, fetchBreathingRoomChoicesForm);
+  return <BreathingRoomChoicesDialog {...props} lateForm={lateForm} />;
+};
+
 const setup = (props: Partial<BreathingRoomChoicesDialogProps> = {}) => {
   const onSaveChoices = props.onSaveChoices ?? vi.fn().mockResolvedValue(undefined);
   const saveEssential = vi.fn<(id: string, on: boolean) => Promise<void>>().mockResolvedValue();
   render(
-    <BreathingRoomChoicesDialog
+    <WithForm
       accountDetails={[]}
       accounts={ACCOUNTS}
       choices={{ excludedAccountIds: [], keptIncomeIds: [] }}
@@ -182,7 +188,7 @@ describe("<BreathingRoomChoicesDialog />", () => {
       .mockRejectedValueOnce(new Error("offline"));
     const onOpenFailed = vi.fn();
     render(
-      <BreathingRoomChoicesDialog
+      <WithForm
         accountDetails={[]}
         accounts={ACCOUNTS}
         choices={{ excludedAccountIds: [], keptIncomeIds: [] }}

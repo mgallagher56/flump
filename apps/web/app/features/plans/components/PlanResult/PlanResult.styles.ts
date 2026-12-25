@@ -21,13 +21,13 @@ export const planResultRecipe = sva({
     sides: {
       display: "grid",
       gridTemplateColumns: { base: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
-      columnGap: "4",
-      rowGap: { base: "4", md: "0" },
+      gap: "4",
     },
     side: {
       display: "grid",
-      gridTemplateRows: { md: "subgrid" },
-      gridRow: { md: "span 6" },
+      gridTemplateRows: "subgrid",
+      gridRow: "span 6",
+      gap: "0",
       minWidth: 0,
     },
     head: {
@@ -37,7 +37,7 @@ export const planResultRecipe = sva({
       gap: "2",
       paddingBottom: "3",
     },
-    list: { display: { base: "block", md: "contents" }, margin: 0 },
+    list: { display: "contents" },
     row: {
       display: "flex",
       flexDirection: "column",

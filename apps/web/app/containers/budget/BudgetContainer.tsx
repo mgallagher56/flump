@@ -61,6 +61,10 @@ import {
 } from "~/features/budget/components/AddCategoryModal/addCategoryModalFile";
 import { BreathingRoom } from "~/features/budget/components/BreathingRoom/BreathingRoom";
 import { BreathingRoomChoicesDialog } from "~/features/budget/components/BreathingRoomChoicesDialog/BreathingRoomChoicesDialog";
+import {
+  fetchBreathingRoomChoicesForm,
+  fetchedBreathingRoomChoicesForm,
+} from "~/features/budget/components/BreathingRoomChoicesForm/breathingRoomChoicesFormFile";
 import type { BreathingRoomTargetPartProps } from "~/features/budget/components/BreathingRoomTargetPart/BreathingRoomTargetPart";
 import { BudgetCategoryList } from "~/features/budget/components/BudgetCategoryList/BudgetCategoryList";
 import {
@@ -219,6 +223,10 @@ const BudgetContainer: FC = () => {
     open: openLateCategoryForm,
     isSlow: isCategoryFormSlow,
   } = useLateComponent(fetchedAddCategoryModal, fetchAddCategoryModal);
+  const lateChoicesForm = useLateComponent(
+    fetchedBreathingRoomChoicesForm,
+    fetchBreathingRoomChoicesForm,
+  );
   // Only a form's own failure to open: any other message stays.
   const showOpenFailed = (failed: boolean) =>
     setActionError((shown) =>
@@ -866,7 +874,7 @@ const BudgetContainer: FC = () => {
   const notices = (
     <>
       {actionError && <InlineAlert tone="danger">{actionError}</InlineAlert>}
-      {(isWizardSlow || isEditorSlow || isCategoryFormSlow) && (
+      {(isWizardSlow || isEditorSlow || isCategoryFormSlow || lateChoicesForm.isSlow) && (
         <InlineAlert tone="info">{WIZARD.opening}</InlineAlert>
       )}
     </>
@@ -1052,6 +1060,7 @@ const BudgetContainer: FC = () => {
                     choices={breathingRoomChoices}
                     entries={pageEntries}
                     essentialSaverFor={essentialSaverFor}
+                    lateForm={lateChoicesForm}
                     onOpenFailed={showOpenFailed}
                     onSaveChoices={(update) => updateProfile(update)}
                   />
