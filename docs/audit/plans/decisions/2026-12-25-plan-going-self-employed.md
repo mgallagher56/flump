@@ -13,4 +13,4 @@ The owner chose to build it on 24 December 2026 ("Build it, but timeline in Flum
 - **No figure where rates are not published.** Scotland's rates for 2027/28 are not, so the form shows the engine's notice.
 - **UK only.** The starter is not shown to anyone else.
 
-The conditions wait for the owner's approval as v1.11 of the advice policy. The `plans` switch stays off until then.
+The owner approved the conditions on 25 December 2026. They are in the advice policy as v1.11.

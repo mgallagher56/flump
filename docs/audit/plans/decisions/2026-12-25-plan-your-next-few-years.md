@@ -10,4 +10,4 @@ The owner chose to build it, in Flump Plus, on 24 December 2026 ("Build it, but 
 - **No plan is picked at first**, and the choice is not kept, so an illustration never shows unasked.
 - **Goals that did not load are said to be missing.** Leaving them out in silence would look like having none.
 
-The conditions wait for the owner's approval as v1.12 of the advice policy. The `plans` switch stays off until then.
+The owner approved the conditions on 25 December 2026. They are in the advice policy as v1.12.
