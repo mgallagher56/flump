@@ -10,7 +10,6 @@ import {
   PhoneSettingsPage,
   PlanSettingsPage,
   PreferencesSettingsPage,
-  ProfileSettingsPage,
   SecuritySettingsPage,
   WhatYouUsePage,
   useHouseholdListed,
@@ -20,10 +19,6 @@ import { Settings } from "../../../src/screens/Settings/Settings";
 import type { SettingsPageKey, SettingsPaneKey } from "../../../src/screens/Settings/Settings";
 
 function openSettings(key: SettingsPageKey) {
-  if (key === "profile") {
-    router.push("/profile");
-    return;
-  }
   if (key === "connectAi" || key === "whatYouUse") {
     router.push({ pathname: "/page/[key]", params: { key } });
     return;
@@ -34,8 +29,6 @@ function openSettings(key: SettingsPageKey) {
 /** The page a row shows beside the list on a wide page: the same page its own route opens. */
 function settingsPane(key: SettingsPaneKey) {
   switch (key) {
-    case "profile":
-      return <ProfileSettingsPage inPane />;
     case "preferences":
       return <PreferencesSettingsPage />;
     case "whatYouUse":

@@ -262,12 +262,14 @@ export function ifMatchFor(updatedAt: string | null | undefined): string | undef
 /**
  * `PATCH /user-profile`. Throws before sending a body the contract refuses, or a BackendError. The
  * charts on Home are left for the backend to check: it may know kinds this app does not, and they
- * go back with the rest of the list.
+ * go back with the rest of the list. `letGo` says the person has signed out since, so a second try
+ * is not sent.
  */
 export async function patchProfile(
   api: ApiClient | null,
   update: ProfileUpdate,
   updatedAt: string | null | undefined,
+  letGo: () => boolean = () => false,
 ): Promise<AppProfile> {
   const { homeCharts, ...known } = update;
   const body: ProfileUpdate = {
@@ -288,7 +290,8 @@ export async function patchProfile(
     // The month was checked against a pay history that has changed since, or was never read. The
     // pay still saves, from this month, and Income shows that month to change.
     const { payPaidFrom, ...rest } = body;
-    if (payPaidFrom && error instanceof BackendError && error.code === "pay_month_too_early") {
+    const tooEarly = error instanceof BackendError && error.code === "pay_month_too_early";
+    if (payPaidFrom && tooEarly && !letGo()) {
       return send(rest);
     }
     throw error;
@@ -411,9 +414,23 @@ export async function profileLanded(
 const isConflict = (error: unknown) => error instanceof BackendError && error.status === 412;
 
 /**
+ * Whether the person's profile is still in memory. It goes as they sign out, before the pages they
+ * had open are taken away, so a page saving on the way out asks this first.
+ */
+export function useProfileHeld(): () => boolean {
+  const queryClient = useQueryClient();
+  return useCallback(
+    () => queryClient.getQueryData(queryKeys.userProfile()) !== undefined,
+    [queryClient],
+  );
+}
+
+/**
  * Saves profile fields, one save at a time and in order, so each sends the version the one before
  * it returned and two quick changes never read as a change made somewhere else (as web's queue).
- * The answer is written into the profile query, so every screen reading it follows at once.
+ * The answer is written into the profile query, so every screen reading it follows at once. A save
+ * the person signed out during is let go: nothing more is sent, kept or written, as what is in
+ * memory next is the next person's.
  */
 export function useSaveProfile(): SaveProfile {
   const api = useApi();
@@ -424,9 +441,19 @@ export function useSaveProfile(): SaveProfile {
   return useCallback<SaveProfile>(
     (update, { online = false, onFailed } = {}) => {
       const key = queryKeys.userProfile();
+      const cache = queryClient.getQueryCache();
+      const asked = cache.find({ queryKey: key });
+      // Signing out drops the query; the next person's profile is a new one.
+      const signedOut = () => asked !== undefined && cache.find({ queryKey: key }) !== asked;
       const run = async (): Promise<SaveResult> => {
+        if (signedOut()) {
+          return "failed";
+        }
         if (online && outbox?.outbox.waitsFor(PROFILE_ROW)) {
           await outbox.outbox.flush();
+          if (signedOut()) {
+            return "failed";
+          }
         }
         if (online && (later || outbox?.outbox.waitsFor(PROFILE_ROW))) {
           return "failed";
@@ -470,7 +497,11 @@ export function useSaveProfile(): SaveProfile {
             api,
             profileBody(update, fieldValues(current)),
             current?.updatedAt,
+            signedOut,
           );
+          if (signedOut()) {
+            return "failed";
+          }
           // Fields an older backend leaves out of its answer keep what was read.
           await profileLanded(
             queryClient,
@@ -479,6 +510,9 @@ export function useSaveProfile(): SaveProfile {
           );
           return "saved";
         } catch (error) {
+          if (signedOut()) {
+            return "failed";
+          }
           // Flump could not be reached (the network may be up): kept to send when it answers.
           if (!online && outbox && cannotReach(error)) {
             return keep(outbox.outbox);

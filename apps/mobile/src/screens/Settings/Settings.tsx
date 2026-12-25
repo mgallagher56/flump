@@ -16,8 +16,6 @@ import { createStyles } from "./Settings.styles";
 
 /** Settings pages: how Flump behaves, this phone, Connect AI, security, the plan and data. */
 const SETTINGS_PAGES = [
-  // First, so someone looking under Settings for their name finds it; Profile links back here.
-  { key: "profile", label: SETTINGS.profile, testID: "settings-row-profile" },
   { key: "preferences", label: SETTINGS.preferences, testID: "settings-row-preferences" },
   { key: "whatYouUse", label: SETTINGS.whatYouUse, testID: "settings-row-what-you-use" },
   // Named for the device ("This iPad" on an iPad), read as the list draws: the device's noun is set
@@ -47,7 +45,7 @@ const isPaneKey = (key: SettingsPageKey): key is SettingsPaneKey => key !== "con
 
 export interface SettingsProps {
   /**
-   * Opens a Settings page (`/settings/<key>`, or Profile, What you use or Connect AI): a row on a phone, and the
+   * Opens a Settings page (`/settings/<key>`, or What you use or Connect AI): a row on a phone, and the
    * picked page when the page narrows under 840, so the person stays on it.
    */
   onOpen: (key: SettingsPageKey) => void;
@@ -64,7 +62,7 @@ export interface SettingsProps {
 }
 
 /**
- * Settings (E12 S9, plan 9.10): Profile (who you are), how Flump behaves (Preferences), which
+ * Settings (E12 S9, plan 9.10): how Flump behaves (Preferences), which
  * features show (What you use), choices kept
  * on this phone (This phone), Connect AI, Security, Plan (while the `plus` area is open) and Data. Motion lives in This phone.
  */
@@ -143,7 +141,7 @@ interface SettingsBodyProps extends SettingsProps {
 
 /**
  * The list on a phone or a narrow page. On a wide page (tablet plan, piece 3, as web's settings
- * tabs) the list sits beside the picked page: Profile until a row is picked, then the last one
+ * tabs) the list sits beside the picked page: Preferences until a row is picked, then the last one
  * picked. A row picks its page in place; Connect AI still opens on its own page.
  *
  * Narrowing under 840 with a picked page opens it on its own page, so the person stays on it.
@@ -167,7 +165,7 @@ function SettingsBody({
   const { wide } = usePageLayout();
   const split = wide && pane !== undefined;
   const shown: SettingsPaneKey =
-    picked === null || (picked === "plan" && !plan) ? "profile" : picked;
+    picked === null || (picked === "plan" && !plan) ? "preferences" : picked;
   // Kept while it is the page picked, so leaving from the pane still shows that it is done.
   const pages = SETTINGS_PAGES.filter(
     (page) =>

@@ -4,9 +4,10 @@ route: /settings
 title: Settings
 auth: required
 purpose: |-
-  Settings on a phone (E12 S9), opened by More's Settings tile, Profile's Settings link and flump://page/settings.
-  Lists Profile, Preferences, What you use, This phone, Connect AI, Security and Data, Plan after Security while the plus rollout area is open, and Household before Data for someone in a household (GET /household, online only; as last read, so a later failed read keeps it).
+  Settings on a phone (E12 S9), opened by More's Settings tile, the Settings tab on Profile and flump://page/settings.
+  Lists Preferences, What you use, This phone, Connect AI, Security and Data, Plan after Security while the plus rollout area is open, and Household before Data for someone in a household (GET /household, online only; as last read, so a later failed read keeps it).
   Connect AI is listed only while its area is open to the person (the connectAi rollout flag), as More's tile is.
+  On a wide page Preferences shows beside the list until another row is picked.
   Motion lives in This phone.
   It reads nothing else from Flump but the rollout flags.
 route_file: apps/mobile/app/(app)/settings/index.tsx

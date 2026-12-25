@@ -1,7 +1,9 @@
+import { SETTINGS } from "@flump/copy/settings";
 import { router, useNavigation, useSegments } from "expo-router";
 import { useCallback } from "react";
 import type { ReactElement } from "react";
 import { AreaTabs } from "../components/AreaTabs/AreaTabs";
+import { useExample } from "./exampleMode";
 import { useOpenTab } from "./openTab";
 import { areaHomeKey, areaPagesFor } from "./pageSwitches";
 import { areaTabPathFor, usePhoneTabs } from "./phoneTabs";
@@ -122,15 +124,65 @@ function AreaPagesRow({ pageKey }: { pageKey: string }) {
   );
 }
 
+/** The person's own two pages (web's `profileTabs`). */
+const PROFILE_TABS = [
+  { key: "profile", label: SETTINGS.profile },
+  { key: "settings", label: SETTINGS.title },
+] as const;
+
+type ProfileTab = (typeof PROFILE_TABS)[number]["key"];
+
+/**
+ * Profile and Settings side by side, as on web (owner, 25 December 2026). One takes the place of
+ * the other, so Back leaves both. Not beside the tablet sidebar, which has a row for each,
+ * nor in an example, where both only ask for an account.
+ */
+function ProfileTabsRow({ active }: { active: ProfileTab }) {
+  const sidebar = useSidebarNav();
+  const example = useExample();
+  const navigation = useNavigation();
+  if (sidebar || example) {
+    return null;
+  }
+  const open = () => {
+    const other = active === "profile" ? "settings/index" : "profile";
+    // Under this page already, where a link opened it: go back to it, not to a second copy.
+    if (stackRoutes(navigation).at(-2)?.name === other) {
+      router.back();
+      return;
+    }
+    router.replace(active === "profile" ? "/settings" : "/profile");
+  };
+  return (
+    <AreaTabs
+      label={`${SETTINGS.profile} pages`}
+      items={PROFILE_TABS}
+      activeKey={active}
+      onSelect={open}
+    />
+  );
+}
+
+/** One element each, as `rows` below. */
+const profileRow = <ProfileTabsRow active="profile" />;
+const settingsRow = <ProfileTabsRow active="settings" />;
+
 /** One element for each page, so handing the row from the header to the page is no change. */
 const rows = new Map<string, ReactElement>();
 
 /**
  * The row for a route's header: `name` is the route's name in its navigator (a tab's file, or a
  * stacked page's path) and `key` a More page's key. Undefined on a page outside the areas, and on
- * one under a page (a group's own page, a Self Assessment source), which has Back to it.
+ * one under a page (a group's own page, a Self Assessment source), which has Back to it. Profile
+ * and Settings have a row of their own.
  */
 export function areaPagesRowFor(name: string, key?: string): ReactElement | undefined {
+  if (name === "profile") {
+    return profileRow;
+  }
+  if (name === "settings/index") {
+    return settingsRow;
+  }
   const pageKey = pageKeyOf(name, key);
   if (pageKey === undefined || areaHomeKey(pageKey) === undefined) {
     return undefined;

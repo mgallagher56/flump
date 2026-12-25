@@ -48,6 +48,14 @@ describe("AreaTabs", () => {
     expect(onSelect.mock.calls).toEqual([["takeHome"]]);
   });
 
+  it("picks a page on the first press with the keyboard open under it, as on Profile", async () => {
+    await draw(areaTabsStates.income);
+    const [scroller] = screen.container.queryAll(
+      (node) => node.props.keyboardShouldPersistTaps !== undefined,
+    );
+    expect(scroller?.props.keyboardShouldPersistTaps).toBe("handled");
+  });
+
   it("draws nothing for one page", async () => {
     await draw(areaTabsStates.onePage);
     expect(screen.queryByTestId("area-tabs")).toBeNull();

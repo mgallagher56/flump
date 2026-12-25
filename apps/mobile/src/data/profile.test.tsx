@@ -1,7 +1,8 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { useEffect } from "react";
 import { Text } from "../components/Text/Text";
-import { memoryOutboxDevice } from "../testing/outboxDevice";
+import { keptProfileEdit, memoryOutboxDevice } from "../testing/outboxDevice";
 import { fail, fakeApi, testQueryClient, withApi } from "./fakeApi";
 import type { FakeRoute } from "./fakeApi";
 import { OutboxProvider } from "./OutboxProvider";
@@ -21,6 +22,13 @@ import type { ChecklistMutations, SaveProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
 
 const UPDATED_AT = "2026-11-20T09:15:00.000Z";
+
+/** The person who signs in on the phone after the one whose save is still going. */
+const NEXT_PERSON = { firstName: "Next", updatedAt: UPDATED_AT };
+const signInNext = (queryClient: QueryClient) => {
+  queryClient.clear();
+  queryClient.setQueryData(queryKeys.userProfile(), NEXT_PERSON);
+};
 
 describe("patchProfile", () => {
   it("sends a PATCH with the body as given and If-Match from updatedAt, as web does", async () => {
@@ -199,6 +207,44 @@ describe("useSaveProfile", () => {
       updatedAt: "2026-11-21T10:00:00.000Z",
     });
     await waitFor(() => expect(screen.getByTestId("counts")).toHaveTextContent("false"));
+  });
+
+  it("lets go of a save the person signed out during: the next person's profile is left alone", async () => {
+    let signOut: (() => void) | undefined;
+    const { api, save, queryClient } = await mounted({
+      "GET /user-profile": () => ({ netWorthCountsProperty: true, updatedAt: UPDATED_AT }),
+      "PATCH /user-profile": () => {
+        signOut?.();
+        return { firstName: "Old", updatedAt: "2026-11-21T10:00:00.000Z" };
+      },
+    });
+    signOut = () => signInNext(queryClient);
+    let results: Array<string> = [];
+    await act(async () => {
+      // The second waits behind the first, so it is never sent.
+      results = await Promise.all([save({ firstName: "Old" }), save({ lastName: "Person" })]);
+    });
+    expect(results).toEqual(["failed", "failed"]);
+    expect(api.calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
+    expect(queryClient.getQueryData(queryKeys.userProfile())).toEqual(NEXT_PERSON);
+  });
+
+  it("does not try the pay again from this month for a person who has signed out", async () => {
+    let signOut: (() => void) | undefined;
+    const { api, save, queryClient } = await mounted({
+      "GET /user-profile": () => ({ netWorthCountsProperty: true, updatedAt: UPDATED_AT }),
+      "PATCH /user-profile": () => {
+        signOut?.();
+        return fail("client", 400, "pay_month_too_early");
+      },
+    });
+    signOut = () => signInNext(queryClient);
+    let result: string | undefined;
+    await act(async () => {
+      result = await save({ annualSalary: 42_000, payPaidFrom: "2026-01" });
+    });
+    expect(result).toBe("failed");
+    expect(api.calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
   });
 
   it.each([
@@ -461,7 +507,7 @@ describe("profileFullName", () => {
 });
 
 /** Online, with an empty outbox; the PATCH answers with `firstAnswer` once, then saves. */
-async function online(firstAnswer: () => never) {
+async function online(firstAnswer: (queryClient: QueryClient) => never) {
   const phone = memoryOutboxDevice();
   let patches = 0;
   const api = fakeApi({
@@ -469,7 +515,7 @@ async function online(firstAnswer: () => never) {
     "PATCH /user-profile": () => {
       patches += 1;
       if (patches === 1) {
-        firstAnswer();
+        firstAnswer(queryClient);
       }
       return { checkInDay: 4, updatedAt: "2026-11-21T10:00:00.000Z" };
     },
@@ -526,6 +572,16 @@ describe("useSaveProfile when Flump cannot be reached with the network up (devic
     },
   );
 
+  it("no answer until the person has signed out: nothing is kept for the next person", async () => {
+    const { phone, queryClient, result } = await online((client) => {
+      signInNext(client);
+      return fail("unavailable");
+    });
+    expect(result).toBe("failed");
+    expect(phone.saved()).toEqual([]);
+    expect(queryClient.getQueryData(queryKeys.userProfile())).toEqual(NEXT_PERSON);
+  });
+
   it.each([
     ["a 500 from Flump itself", () => fail("server", 500)],
     ["a 400 from Flump", () => fail("client", 400)],
@@ -541,12 +597,12 @@ const kept = (phone: ReturnType<typeof memoryOutboxDevice>) =>
 
 async function pictureSave(
   phone: ReturnType<typeof memoryOutboxDevice>,
-  patch: FakeRoute,
-  offline = false,
+  patch: (body: unknown, queryClient: QueryClient) => ReturnType<FakeRoute>,
+  { offline = false, onAsked }: { offline?: boolean; onAsked?: () => void } = {},
 ) {
   const api = fakeApi({
     "GET /user-profile": () => ({ netWorthCountsProperty: true, updatedAt: UPDATED_AT }),
-    "PATCH /user-profile": patch,
+    "PATCH /user-profile": (body) => patch(body, queryClient),
   });
   const queryClient = testQueryClient();
   queryClient.setQueryData(queryKeys.userProfile(), {
@@ -570,7 +626,9 @@ async function pictureSave(
   await waitFor(() => expect(screen.getByTestId("counts")).toHaveTextContent("true"));
   let result: string | undefined;
   await act(async () => {
-    result = await save?.({ avatarUrl: "data:image/jpeg;base64,YQ==" }, { online: true });
+    const saving = save?.({ avatarUrl: "data:image/jpeg;base64,YQ==" }, { online: true });
+    onAsked?.();
+    result = await saving;
   });
   return { api, result };
 }
@@ -585,7 +643,7 @@ describe("useSaveProfile online only (a picture)", () => {
 
   it("offline: fails without a request, and nothing is kept on the phone", async () => {
     const phone = memoryOutboxDevice();
-    const { api, result } = await pictureSave(phone, () => ({}), true);
+    const { api, result } = await pictureSave(phone, () => ({}), { offline: true });
     expect(result).toBe("failed");
     expect(api.calls.filter((c) => c.method === "PATCH")).toEqual([]);
     expect(kept(phone)).toBe(false);
@@ -608,5 +666,25 @@ describe("useSaveProfile online only (a picture)", () => {
     expect(result).toBe("failed");
     expect(api.calls.filter((c) => c.method === "PATCH")).toEqual([]);
     expect(kept(phone)).toBe(false);
+  });
+
+  it("is not sent once the person signs out while a waiting change goes first", async () => {
+    const phone = memoryOutboxDevice([keptProfileEdit({ checkInDay: 4 })]);
+    let asked: (() => void) | undefined;
+    const pictureAsked = new Promise<void>((resolve) => {
+      asked = resolve;
+    });
+    const { api, result } = await pictureSave(
+      phone,
+      async (_body, queryClient) => {
+        await pictureAsked;
+        signInNext(queryClient);
+        return { checkInDay: 4, updatedAt: "2026-11-21T10:00:00.000Z" };
+      },
+      { onAsked: () => asked?.() },
+    );
+    expect(result).toBe("failed");
+    const patches = api.calls.filter((call) => call.method === "PATCH");
+    expect(patches.map((call) => call.body)).toEqual([{ checkInDay: 4 }]);
   });
 });

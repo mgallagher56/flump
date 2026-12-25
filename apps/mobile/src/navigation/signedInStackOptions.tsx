@@ -71,7 +71,7 @@ export function useSignedInStackOptions(
   // Calculators, Profile) has no Back, since the sidebar is how you move between places. A page under
   // it keeps Back to it. Pushed over the tabs, those pages would otherwise show a Back arrow to
   // whichever tab was underneath (device pass, 20 December 2026). Opened from another page
-  // (Settings' Profile row), it has Back to that page, as the rows beside it do.
+  // (Settings' Connect AI row), it has Back to that page, as the rows beside it do.
   const sidebar = useSidebarNav();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;

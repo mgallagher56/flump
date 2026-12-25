@@ -438,7 +438,6 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         marketingOrigin={ORIGIN}
         onEditPayDetails={noop}
         onChangeEmail={noop}
-        onOpenSettings={noop}
       />
     ),
   },
