@@ -137,6 +137,13 @@ const client = (date: string) =>
     date,
   });
 
+/** The same person on another day, with a client in each of two tax years. */
+const rowsOn = (today: string): ViewAccessRows => ({
+  ...ROWS,
+  today: new Date(today),
+  taxRecords: [client("2026-06-01"), client("2027-05-01")],
+});
+
 describe("selectViewAccessFigures", () => {
   it("sends nothing when nothing is ticked", () => {
     expect(figures({})).toEqual({
@@ -333,23 +340,22 @@ describe("selectViewAccessFigures", () => {
     ).toBeNull();
   });
 
-  it("names the rates of each tax year's bill, not today's", () => {
-    const rows = (today: string): ViewAccessRows => ({
-      ...ROWS,
-      today: new Date(today),
-      taxRecords: [client("2026-06-01"), client("2027-05-01")],
-    });
-    const notices = (today: string) => {
-      const { taxYears, ratesNotice } = figures(
-        { parts: ["pay"], taxYears: ["2026/27", "2027/28"] },
-        rows(today),
-      );
-      return [...taxYears.map((y) => y.estimate?.ratesNotice?.kind ?? null), ratesNotice?.kind];
-    };
-    // The rates for 2027/28 are provisional and those for 2026/27 confirmed, whichever day it is.
-    expect(notices("2026-12-25T12:00:00Z")).toEqual(["provisional", null, undefined]);
-    // By May 2027 the pay is worked out at the provisional rates as well.
-    expect(notices("2027-05-02T12:00:00Z")).toEqual(["provisional", null, "provisional"]);
+  // The rates for 2027/28 are provisional and those for 2026/27 confirmed, whichever day it is. By
+  // May 2027 the pay is worked out at the provisional rates as well.
+  it.each([
+    ["2026-12-25T12:00:00Z", undefined],
+    ["2027-05-02T12:00:00Z", "provisional"],
+  ])("names the rates of each tax year's bill, not today's (%s)", (today, forPay) => {
+    const { taxYears, ratesNotice } = figures(
+      { parts: ["pay"], taxYears: ["2026/27", "2027/28"] },
+      rowsOn(today),
+    );
+    expect(taxYears.map((y) => [y.taxYear, y.estimate?.ratesNotice?.kind])).toEqual([
+      ["2027/28", "provisional"],
+      ["2026/27", undefined],
+    ]);
+    expect(taxYears.map((y) => typeof y.estimate?.bill)).toEqual(["number", "number"]);
+    expect(ratesNotice?.kind).toBe(forPay);
   });
 
   it("never works out UK tax for somebody whose country has its own rules", () => {
