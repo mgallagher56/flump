@@ -48,7 +48,7 @@ export const colourPickerSliders = cva({
 });
 
 export const colourPickerSamples = cva({
-  base: { display: "flex", flexWrap: "wrap", gap: "3", margin: 0 },
+  base: { display: "flex", flexWrap: "wrap", gap: "3", margin: 0, width: "100%" },
 });
 
 /** A small page in the colour. Its tokens are set on it, so it never waits for a stylesheet. */
@@ -59,7 +59,8 @@ export const colourPickerSample = sva({
       display: "grid",
       gap: "2",
       justifyItems: "start",
-      width: "160px",
+      flex: "1 1 8rem",
+      maxWidth: "160px",
       forcedColorAdjust: "none",
       p: "3",
       borderRadius: "card",
