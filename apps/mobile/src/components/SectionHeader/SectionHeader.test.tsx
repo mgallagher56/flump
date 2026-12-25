@@ -22,7 +22,7 @@ const brush = (hex: string) => ({
   payload: (0xff_00_00_00 | Number.parseInt(hex.slice(1), 16)) >>> 0,
 });
 const boxOf = (testID: string) => viewStyle(screen.getByTestId(testID, HIDDEN).props.style);
-const wordsStyle = () => viewStyle(screen.getByRole("header").parent?.props.style);
+const wordsStyle = () => viewStyle(screen.getByRole("header").parent?.parent?.props.style);
 
 describe("SectionHeader", () => {
   it("its stamp stops growing at large text, so the heading has the room", async () => {
@@ -127,7 +127,7 @@ describe("SectionHeader", () => {
     expect(wordsStyle()).toMatchObject({ flexGrow: 0, flexShrink: 1, flexBasis: "auto" });
     expect(wordsStyle().flex).toBeUndefined();
     expect(wordsStyle().minWidth).toBeUndefined();
-    expect(screen.getByRole("header").parent?.parent).toHaveStyle({
+    expect(screen.getByRole("header").parent?.parent?.parent).toHaveStyle({
       justifyContent: "space-between",
     });
     await view.rerender(
