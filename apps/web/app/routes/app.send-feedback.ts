@@ -13,7 +13,7 @@ export type SendFeedbackActionData =
   | { success: false; error: string };
 
 /**
- * Resource route (no default export) for "Send feedback" from the avatar menu and the footer: one
+ * Resource route (no default export) for "Send feedback" from the All features grid and the footer: one
  * `POST /feedback` made on the server with the session's token, so the browser's `/api` proxy
  * allow-list stays as it is. The dialog sends the kind, the message, the page's source key and one
  * key per draft, forwarded as the Idempotency-Key so a retry replays the first answer. The app

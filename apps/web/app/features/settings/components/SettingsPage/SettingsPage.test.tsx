@@ -194,15 +194,6 @@ describe("<SettingsPage />", () => {
     }
   });
 
-  it("links back to Profile beside the heading, in the app's router", async () => {
-    const router = renderInRouter();
-    const link = screen.getByRole("link", { name: "Your profile" });
-    expect(link.getAttribute("href")).toBe("/app/profile");
-    fireEvent.click(link);
-    await waitFor(() => expect(router.state.location.pathname).toBe("/app/profile"));
-    expect(screen.getByText("Profile page")).toBeDefined();
-  });
-
   it("has no Household tab without household data, and ?tab=household falls back like an unknown tab", () => {
     window.history.pushState({}, "", "/app/settings?tab=household");
     render(<SettingsPage household={null} initialProfile={profile} />);

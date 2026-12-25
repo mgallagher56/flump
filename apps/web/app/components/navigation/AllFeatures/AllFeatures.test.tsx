@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
@@ -37,6 +38,15 @@ const marked = () =>
     .filter((link) => link.getAttribute("aria-current") === "page")
     .map((link) => link.textContent);
 
+vi.mock("~/features/send-feedback/components/SendFeedbackDialog/SendFeedbackDialog", () => ({
+  SendFeedbackDialog: () => <p>feedback form</p>,
+}));
+
+const GridPage = () => {
+  const [open, setOpen] = useState(true);
+  return <AllFeatures open={open} onOpenChange={setOpen} />;
+};
+
 describe("AllFeatures", () => {
   it.each([
     ["/app/profile", "Profile"],
@@ -74,11 +84,21 @@ describe("AllFeatures", () => {
     );
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["Security", "/app/settings?tab=security"],
-      ["Send feedback", "/app/feedback"],
       ["Data and export", "/app/settings?tab=data"],
     ]);
     fireEvent.click(screen.getByRole("link", { name: "Security" }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("Send feedback closes the grid and opens the form, not the owner's inbox", async () => {
+    render(
+      <MemoryRouter>
+        <GridPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
+    expect(await screen.findByText("feedback form")).toBeDefined();
+    expect(screen.queryByRole("dialog", { name: "All features" })).toBeNull();
   });
 
   it("says Coming soon in the name of a page that is not open yet", () => {

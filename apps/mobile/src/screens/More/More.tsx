@@ -59,7 +59,7 @@ const TILE_STAMP = 40;
  * The More tab: every page the person can open, as tiles in their areas (owner, 23 December 2026),
  * as web's All features grid shows them, the pages on the tab bar included. Profile's tile shows the
  * person's own picture once they have one, and Imports says how many wait for review. Under it the colour
- * theme switch, Send feedback (web's avatar menu and footer have it; it opens the in-app form),
+ * theme switch, Send feedback (web's grid and footer have it; it opens the in-app form),
  * Sign out and the build's version. In a development build the device check, gallery and sign-in
  * check links sit at the foot; `DevLinks` is stripped from a production export.
  */

@@ -96,9 +96,6 @@ export function exampleAccountRows(features: RolloutFeatures): Array<NavRouteIte
 /** The changes an AI app prepared, each waiting for a review. */
 export const IMPORTS_ROUTE = "/app/imports";
 
-/** What you use, a tab of Settings: which features show in the menu and on Home. */
-export const WHAT_YOU_USE_ROUTE = "/app/settings?tab=what-you-use";
-
 /** Your accounts: the balances every area draws on, reached from Home, the header and the drawer. */
 export const ACCOUNTS_ROUTE = "/app/accounts";
 /** The accounts list's action, which saves every account form: for areas that add in place. */
@@ -129,7 +126,7 @@ export const TOOLS_AND_GUIDES: ReadonlySet<MenuFooterKey> = new Set([
 ]);
 
 /**
- * Whether a row under the pages (the drawer's rows, the account menu) is for this person's country.
+ * Whether a row under the pages (the drawer's rows) is for this person's country.
  * Calculators work from UK rules. Money guides and Where to get help with money have no
  * rollout flag; they too are written for the UK.
  */

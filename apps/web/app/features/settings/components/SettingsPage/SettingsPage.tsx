@@ -4,11 +4,10 @@ import type {
   NewsEmailsResponse,
 } from "@flump/api-contract";
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
-import { ButtonLink, PageBody, PageHeader, PageSectionsBeside, Tabs } from "@repo/ui";
+import { PageBody, PageHeader, PageSectionsBeside, Tabs } from "@repo/ui";
 import { useEffect, useState } from "react";
-import type { FC, MouseEvent } from "react";
+import type { FC } from "react";
 import { useLocation } from "react-router";
-import { PROFILE_ROUTE } from "~/components/navigation/navConfig";
 import { HouseholdTab } from "~/features/household/components/HouseholdTab/HouseholdTab";
 import type { HouseholdSettingsData } from "~/features/household/household";
 import type { PlusSharingState } from "~/features/plus/plusSharing";
@@ -20,7 +19,6 @@ import { SecurityTab } from "~/features/settings/components/SecurityTab/Security
 import { WhatYouUseTab } from "~/features/settings/components/WhatYouUseTab/WhatYouUseTab";
 import { parseSettingsTab, settingsTabItems } from "~/features/settings/settings-tabs";
 import type { SettingsTab } from "~/features/settings/settings-tabs";
-import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
@@ -79,7 +77,7 @@ export interface SettingsPageProps {
 /**
  * Settings (E15 T3.10, E16 PR 9, R2-9): how the app behaves for you, in General, What you use,
  * Security, Plan (while the `plus` area is on), Connect AI, Data and (when available) Household tabs, in the standard page width with no hero. Facts
- * about you are on the Profile page, linked beside the heading. The email shows once, on the
+ * about you are on the Profile page, the other tab under the top bar. The email shows once, on the
  * Security tab. Every change saves straight away, so there is nothing unsaved to guard when
  * switching tabs.
  */
@@ -109,7 +107,6 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   const email = accountEmail || user?.email || effectiveProfile.email;
 
   let search: string;
-  const navigate = useNavigateOrLoad();
   try {
     // oxlint-disable-next-line react-hooks/rules-of-hooks -- fallback when rendered outside Router in unit tests
     search = useLocation().search;
@@ -121,7 +118,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   // loader reads the same `?tab=`, so the server and client markup match.
   const urlTab = parseSettingsTab(search, optionalTabs) ?? initialTab;
   const [activeTab, setActiveTab] = useState<SettingsTab>(urlTab);
-  // A later change of `?tab=` on the client (the account menu's link to ?tab=connect-ai) switches
+  // A later change of `?tab=` on the client (a link to ?tab=connect-ai) switches
   // tab. It is adjusted during render, not in an effect, so there is no extra render pass.
   const urlKey = `${search}|${String(optionalTabs.householdAvailable)}|${String(optionalTabs.planAvailable)}|${initialTab}`;
   const [shownFor, setShownFor] = useState(urlKey);
@@ -143,24 +140,6 @@ export const SettingsPage: FC<SettingsPageProps> = ({
         <PageHeader
           title="Settings"
           description="How Flump works for you, how you sign in, Connect AI and your data."
-          actions={
-            <ButtonLink
-              data-testid="settings-profile-link"
-              href={PROFILE_ROUTE}
-              id="settings-profile-link"
-              size="sm"
-              variant="link"
-              onClick={(e: MouseEvent<HTMLAnchorElement>) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
-                  return;
-                }
-                e.preventDefault();
-                navigate(PROFILE_ROUTE);
-              }}
-            >
-              Your profile
-            </ButtonLink>
-          }
         />
 
         <PageSectionsBeside>

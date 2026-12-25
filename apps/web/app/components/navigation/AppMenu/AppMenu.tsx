@@ -154,7 +154,7 @@ export const AppMenu: FC<AppMenuProps> = ({ entries, isExample = false }) => {
           item={{ key: "profile", route: PROFILE_ROUTE, icon: UserRound }}
         />
       )}
-      {/* Listed only while one waits, as in the account menu. */}
+      {/* Listed only while one waits. */}
       {waitingImports > 0 ? (
         <MenuLink
           current={isUnder(pathname, IMPORTS_ROUTE)}

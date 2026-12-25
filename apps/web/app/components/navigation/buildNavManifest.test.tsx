@@ -8,6 +8,7 @@ import {
   findActiveAreaKey,
   findActiveBottomBarKey,
   findActiveNavKey,
+  profileTabs,
   MORE_NAV_KEY,
   topBarItems,
 } from "./buildNavManifest";
@@ -342,4 +343,17 @@ describe("the top bar and each area's row of pages", () => {
       expect(areaTabsFor(t, items, pathname)).toBeUndefined();
     },
   );
+
+  it.each(["/app/profile", "/app/settings"])("%s has a row of Profile and Settings", (pathname) => {
+    const row = profileTabs(t, pathname);
+    expect(row?.label).toBe("Profile");
+    expect(row?.items.map((page) => [page.href, page.label])).toEqual([
+      ["/app/profile", "Profile"],
+      ["/app/settings", "Settings"],
+    ]);
+  });
+
+  it.each(["/", "/app/accounts", "/app/pension"])("%s has no such row", (pathname) => {
+    expect(profileTabs(t, pathname)).toBeUndefined();
+  });
 });

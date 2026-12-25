@@ -63,7 +63,7 @@ export const CALCULATOR_NOT_FOUND_BODY =
   "The link may be old. Go to calculators to find what you need.";
 export const GO_TO_CALCULATORS = "Go to calculators";
 
-/** More's row that opens the Send feedback form, as web's avatar menu and footer say it. */
+/** More's row that opens the Send feedback form, as web's All features grid and footer say it. */
 export const SEND_FEEDBACK = "Send feedback";
 
 /** The line under Sign out naming this build, so feedback and support can say which one. */

@@ -9,6 +9,7 @@ import { ResponsiveProvider } from "~/context/ResponsiveContext";
 import { resetRememberedRootUser } from "~/hooks/useRootUser";
 import { BusinessSpaceContext } from "~/hooks/useSpaces";
 import customRender from "~/testUtils/customRender";
+import { InExample } from "~/testUtils/inExample";
 
 import Header from "./Header";
 // The header loads its menus after first paint; here they are ready before the first test.
@@ -91,6 +92,36 @@ describe("<Header />", () => {
     mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
     const { baseElement } = customRender(<Header />);
     expect(baseElement).toMatchSnapshot();
+  });
+
+  test.each(["/app/profile", "/app/settings"])(
+    "%s has the Profile and Settings tabs under the bar, at every width",
+    (pathname) => {
+      mocks.pathname = pathname;
+      mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
+      customRender(<Header />);
+      const row = screen.getByRole("navigation", { name: "profile pages" });
+      expect(
+        within(row)
+          .getAllByRole("link")
+          .map((link) => link.getAttribute("href")),
+      ).toEqual(["/app/profile", "/app/settings"]);
+      expect(row.className).not.toContain("d_none");
+    },
+  );
+
+  test("an example has no Profile and Settings tabs", () => {
+    mocks.pathname = "/app/settings";
+    mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
+    customRender(<Header />, { wrapper: InExample });
+    expect(screen.queryByRole("navigation", { name: "profile pages" })).toBeNull();
+  });
+
+  test("a signed-out visitor has no Profile and Settings tabs", () => {
+    mocks.pathname = "/app/settings";
+    mocks.mockUseLoaderData.mockReturnValue({ user: undefined });
+    customRender(<Header />);
+    expect(screen.queryByRole("navigation", { name: "profile pages" })).toBeNull();
   });
 
   test("primary nav is labelled", () => {

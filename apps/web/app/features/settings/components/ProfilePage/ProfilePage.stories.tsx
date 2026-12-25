@@ -29,10 +29,6 @@ export const Default: Story = {
     await expect(canvas.getByRole("heading", { level: 1, name: "Profile" })).toBeInTheDocument();
     // Scope to one page tree: the side-by-side theme view renders the page twice.
     expectPageRules(canvasElement.querySelector("#profile-page") ?? canvasElement);
-    await expect(canvas.getByRole("link", { name: "Settings" })).toHaveAttribute(
-      "href",
-      "/app/settings",
-    );
   },
 };
 

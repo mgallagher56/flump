@@ -2,38 +2,70 @@ import { cva } from "@repo/ui/styled-system/css";
 
 export const container = cva({
   base: { position: "relative", display: "inline-flex", alignItems: "center" },
+  variants: {
+    // Bridges the gap down to the open menu, so a slow pointer crossing it stays on the avatar.
+    open: {
+      true: {
+        _after: {
+          content: '""',
+          position: "absolute",
+          top: "100%",
+          insetInline: "0",
+          height: "2",
+        },
+      },
+    },
+  },
 });
 
+const control = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  minHeight: "44px",
+  borderRadius: "full",
+  color: "text.secondary",
+  _focusVisible: {
+    outline: "2px solid",
+    outlineColor: "border.focusRing",
+    outlineOffset: "2px",
+  },
+} as const;
+
+/**
+ * The avatar: a link to Profile. On a touch screen it reaches over the arrow too, since a first tap
+ * on either opens the menu: one target wider than 44px, not two narrow ones side by side.
+ */
+export const avatarLink = cva({
+  base: {
+    ...control,
+    padding: "1",
+    "@media (pointer: coarse)": {
+      _after: { content: '""', position: "absolute", inset: "0" },
+    },
+  },
+});
+
+/** The arrow beside it, which opens the menu. */
 export const trigger = cva({
   base: {
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "1",
-    minWidth: "44px",
-    minHeight: "44px",
-    padding: "1",
-    borderRadius: "full",
+    ...control,
+    minWidth: "6",
+    marginLeft: "-1",
+    padding: "0",
     borderWidth: "0",
     backgroundColor: "transparent",
     cursor: "pointer",
-    color: "text.secondary",
-    _hover: { boxShadow: "xs" },
-    _focusVisible: {
-      outline: "2px solid",
-      outlineColor: "border.focusRing",
-      outlineOffset: "2px",
-    },
-    // Before hydration: cannot open yet, so no hover lift and a progress cursor.
-    '&[aria-disabled="true"]': { cursor: "progress", _hover: { boxShadow: "none" } },
+    _hover: { color: "text.primary" },
   },
 });
 
 export const panel = cva({
   base: {
     position: "absolute",
-    top: "calc(100% + 10px)",
+    top: "100%",
     right: "0",
+    mt: "2",
     minWidth: "220px",
     padding: "2",
     borderRadius: "xl",

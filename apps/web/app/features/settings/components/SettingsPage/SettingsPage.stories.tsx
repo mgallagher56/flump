@@ -31,10 +31,6 @@ export const Default: Story = {
     // Scope to one page tree: the side-by-side theme view renders the page twice.
     expectPageRules(canvasElement.querySelector("#settings-page") ?? canvasElement);
     await expect(canvas.queryByRole("button", { name: "Save changes" })).toBeNull();
-    await expect(canvas.getByRole("link", { name: "Your profile" })).toHaveAttribute(
-      "href",
-      "/app/profile",
-    );
     await userEvent.click(canvas.getByRole("tab", { name: "Connect AI" }));
     await expect(
       canvas.getByRole("heading", { level: 2, name: "What AI can use" }),

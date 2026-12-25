@@ -383,7 +383,7 @@ Signed in, the childcare calculator's button is "Add to budget", which opens a f
 Component: `learn._index.tsx` (`LearnIndex`). Status: Usable.
 
 Money guides: the twelve guides as equal tiles (`LEARN_INDEX_TITLE` "Money guides", `LearnGrid`; an odd last tile sits centred) and the guidance line.
-Linked from the account menu, the side menu and the All features grid (Tools and guides), the signed-in footer (from 768px, where UK rules apply), the signed-out footer and the marketing footer.
+Linked from the side menu and the All features grid (Tools and guides), the signed-in footer (from 768px, where UK rules apply), the signed-out footer and the marketing footer.
 
 #### `/learn/:slug`
 
@@ -399,7 +399,7 @@ Component: `learn.help.tsx` (`MoneyHelpPage`). Status: Usable.
 Where to get help with money: a fixed list of UK public bodies and charities that give free help, by topic (`MoneyHelpList`, words in `@flump/copy/moneyHelp`).
 Each entry links to its own site and says who runs it and which nations it covers.
 The same for every reader; it reads no figures and counts no presses (a visit is counted as on any other page).
-Linked from the account menu, the side menu and the All features grid (Tools and guides), the foot of every money guide, the signed-out footer and the marketing footer; the menu rows are hidden outside the UK.
+Linked from the side menu and the All features grid (Tools and guides), the foot of every money guide, the signed-out footer and the marketing footer; the menu rows are hidden outside the UK.
 The phone app has the same page under More (`flump://page/moneyHelp`).
 
 ### 3.3 Onboarding and Home dashboard
@@ -821,7 +821,7 @@ Old settings links (`?tab=security`, `data`, `household`, `ai_connections`, `pro
 
 Component: `app.settings.tsx` (`SettingsPage`). Status: Usable.
 
-Settings page ("Settings") with a link back to Profile and five tabs (`?tab=general`, `what-you-use`, `security`, `connect-ai`, `data`; the old `ai_connections` and `profile_security` names still work), plus `Plan` (`?tab=plan`) while the `plus` rollout flag is on and `Household` only when the backend's household switch is on (share individual accounts via per-account switches in "What I share", off by default with pensions included, from the month each is shared, with a second switch under a shared account to include its past balances, off at first, share your own budget lines one by one (`BudgetLineSwitches`, off by default, never income), share your retirement estimate off by default, compare your income for the Child Benefit charge off by default (with both members' switches on, the backend tells each only who has the higher saved income, worked out at most once every 30 days, shown in the pay rise calculator at `/tools/uk-pay-rise-take-home-calculator` when signed in), all with one other person; making a link and turning any of these on need a sign-in from the last 15 minutes, offered as "Sign in again", and turning them off never does; the page says what the other person will see before a link is made):
+Settings page ("Settings"), beside Profile in the row under the top bar, with five tabs (`?tab=general`, `what-you-use`, `security`, `connect-ai`, `data`; the old `ai_connections` and `profile_security` names still work), plus `Plan` (`?tab=plan`) while the `plus` rollout flag is on and `Household` only when the backend's household switch is on (share individual accounts via per-account switches in "What I share", off by default with pensions included, from the month each is shared, with a second switch under a shared account to include its past balances, off at first, share your own budget lines one by one (`BudgetLineSwitches`, off by default, never income), share your retirement estimate off by default, compare your income for the Child Benefit charge off by default (with both members' switches on, the backend tells each only who has the higher saved income, worked out at most once every 30 days, shown in the pay rise calculator at `/tools/uk-pay-rise-take-home-calculator` when signed in), all with one other person; making a link and turning any of these on need a sign-in from the last 15 minutes, offered as "Sign in again", and turning them off never does; the page says what the other person will see before a link is made):
 
 - **General**: Net worth choices (`NetWorthChoices`, anchor `#net-worth`: property less its mortgage, the student loan and pensions, each shown once the person has such an account; pensions are left out until turned on), monthly check-in day (`CheckInDaySetting`), Motion (reduce motion), then, last, as they matter on a phone: Phone tabs (`PhoneTabsSetting`, anchor `#settings-phone-tabs`: the three tabs between Home and More on the phone bar, saved as `phoneTabs`; a page already used swaps places, switched-off pages are marked and give way on the bar, and Use the default tabs goes back to Accounts, Budget and Income) and quick actions.
   News by email (`NewsEmailSetting`, `GET` and `PUT /v1/news-emails`): shown only while the `mailingList` rollout area is on for the person, or they still get the emails.
@@ -1201,7 +1201,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   From 1024px every area is in the top bar, its pages are in a row of tabs under it, and an All features button opens the grid.
   The mobile app mirrors the same groups (section 4).
   `Mortgage estimates` is always on (`alwaysOn`), so Debt and borrowing is always in the navigation; it is a tile in the mobile app's More, and the tablet sidebar does not list it yet.
-  The account menu lists Profile, Settings, Connect AI, Calculators, Send feedback and Sign out.
+  The avatar links to Profile, and hovering it (or a first tap, or the arrow button beside it) opens a menu of Profile, Settings and Sign out (owner, 25 December 2026). Profile and Settings share a row of tabs under the top bar at every width.
   `/app/invoicing` is under Income for people self-employed or with Self Assessment on, and Home's Log work opens its add form.
 - **Rollout flags (`root-features.server.ts`, `area-gate.server.ts`, `utils/rollout.ts`)**: The root loader reads `GET /features` (the areas open to this person, kept 30 s per session) as `features`.
   A page the person chose whose area is closed stays in the menus and the All features grid marked "Coming soon" (owner choice, 16 Dec 2026; hiding them is the fallback); the phone bar, quick actions, the Settings pickers and Home's sections show a page only when its area is open.
@@ -1232,7 +1232,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   Its set-up prompt, import prompt and data dictionary name none of those either.
   A proposed edit of one of those answers is refused, and the local AI connection is sent none of them.
   The saved answers are kept.
-- **Send feedback (`SendFeedbackDialog`; on the phone `SendFeedback`)**: "Send feedback" in the avatar menu and the app footer opens a dialog (what it is about: bug, problem or idea; the message; a note to leave out account numbers and amounts).
+- **Send feedback (`SendFeedbackDialog`; on the phone `SendFeedback`)**: "Send feedback" in the app footer and at the foot of the All features grid opens a dialog (what it is about: bug, problem or idea; the message; a note to leave out account numbers and amounts).
   Once sent, the dialog's title is "Feedback sent" and it thanks the person; opening it again starts a new note.
   It posts to the `/app/send-feedback` resource route, which sends `POST /feedback` with the page key, app version and platform `web` and one Idempotency-Key per draft.
   The mobile app's More row opens the same form at `/feedback` and sends platform `ios` or `android` with the source `mobile.more`.
