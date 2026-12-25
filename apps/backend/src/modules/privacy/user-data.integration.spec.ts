@@ -910,6 +910,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       ds,
       new LoggingBankConsentRevoker(),
       deletion,
+      { requirePlus: async () => undefined },
     ).resetFinancialData(USER_A);
     for (const table of [
       "pension_rates_backfill",
@@ -961,6 +962,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       ds,
       new LoggingBankConsentRevoker(),
       deletion,
+      { requirePlus: async () => undefined },
     ).resetFinancialData(USER_B);
     expect(await left()).toEqual([]);
   });
@@ -1050,6 +1052,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       ds,
       new LoggingBankConsentRevoker(),
       deletion,
+      { requirePlus: async () => undefined },
     ).resetFinancialData(USER_A);
     const rows: Array<{ account_id: string }> = await ds.query(
       "SELECT account_id FROM mortgage_repayment_type_backfill",
@@ -1081,6 +1084,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       ds,
       new LoggingBankConsentRevoker(),
       deletion,
+      { requirePlus: async () => undefined },
     ).resetFinancialData(USER_A);
     const rows: Array<{ budget_entry_id: string }> = await ds.query(
       "SELECT budget_entry_id FROM rent_share_backfill",
@@ -1214,6 +1218,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       ds,
       new LoggingBankConsentRevoker(),
       deletion,
+      { requirePlus: async () => undefined },
     ).resetFinancialData(USER_A);
 
     expect(await queuedKeys()).toEqual([keyA]);
@@ -1867,6 +1872,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       ds,
       new LoggingBankConsentRevoker(),
       deletion,
+      { requirePlus: async () => undefined },
     );
 
     await service.resetFinancialData(USER_A);
@@ -1989,6 +1995,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       ds,
       new LoggingBankConsentRevoker(),
       deletion,
+      { requirePlus: async () => undefined },
     );
 
   const addPotAccount = async (over: Partial<Account>): Promise<string> => {
@@ -2193,6 +2200,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       ds,
       new LoggingBankConsentRevoker(),
       deletion,
+      { requirePlus: async () => undefined },
     );
   };
 

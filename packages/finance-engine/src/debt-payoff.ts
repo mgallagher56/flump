@@ -262,6 +262,26 @@ interface DebtSimulation {
   firstQuickWinMonth?: number;
 }
 
+export function debtMonthInterest(
+  debt: Pick<SimDebtState, "balance" | "apr" | "promoExpiryDate" | "revertApr">,
+  onDate: Date,
+): { interest: number; revertAssumed: boolean } {
+  // Before a 0% deal ends the stored APR applies. From the end date on, the saved revert
+  // APR applies, or the assumed rate when none is saved (0 is a saved rate).
+  // onDate is 12:00 UTC on the month's UK date and a 'YYYY-MM-DD' end parses to 00:00 UTC, so
+  // this compares the dates. An end that does not parse (NaN) never ends the deal.
+  const dealEnded =
+    debt.promoExpiryDate !== undefined &&
+    debt.promoExpiryDate !== "" &&
+    onDate.getTime() >= new Date(debt.promoExpiryDate).getTime();
+  const revert = dealEnded ? resolvePromoRevertApr(debt.revertApr) : null;
+  const apr = revert ? Math.max(0, revert.aprPct) : debt.apr;
+  return {
+    interest: Math.round(debt.balance * (apr / 100 / 12) * 100) / 100,
+    revertAssumed: revert?.assumed ?? false,
+  };
+}
+
 function simulateSchedule(
   consumerDebts: Array<NormalizedDebtItem>,
   monthlyExtraBudgetGbp: number,
@@ -326,24 +346,10 @@ function simulateSchedule(
     // Apply monthly interest
     for (const d of remainingDebts) {
       openingById.set(d.id, d.balance);
-      // Before a 0% deal ends the stored APR applies. From the end date on, the saved revert
-      // APR applies, or the assumed rate when none is saved (0 is a saved rate).
-      let currentApr = d.apr;
-      // The deal has ended in a month whose UK date is on or after its end date. displayDate is
-      // 12:00 UTC on the month's UK date and a 'YYYY-MM-DD' end parses to 00:00 UTC, so this
-      // compares the dates. An end that does not parse (NaN) never ends the deal.
-      if (d.promoExpiryDate) {
-        if (displayDate.getTime() >= new Date(d.promoExpiryDate).getTime()) {
-          const revert = resolvePromoRevertApr(d.revertApr);
-          currentApr = Math.max(0, revert.aprPct);
-          if (revert.assumed) {
-            d.revertAssumedApplied = true;
-          }
-        }
+      const { interest, revertAssumed } = debtMonthInterest(d, displayDate);
+      if (revertAssumed) {
+        d.revertAssumedApplied = true;
       }
-
-      const monthlyInterestRate = currentApr / 100 / 12;
-      const interest = Math.round(d.balance * monthlyInterestRate * 100) / 100;
       interestById.set(d.id, interest);
       d.balance += interest;
       totalInterestPaid += interest;

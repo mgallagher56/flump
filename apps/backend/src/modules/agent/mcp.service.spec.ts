@@ -1154,6 +1154,7 @@ describe("McpService.getContextPack for a brand-new user", () => {
       {} as never,
       {} as never,
       { isErased: async () => false } as never,
+      { requirePlus: async () => undefined },
     );
     const dataService = agentData(
       budget as never,

@@ -50,6 +50,7 @@ import {
 } from "~/features/debt/utils/debtAccountMapping";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
+import { GoalsInOrderLink } from "~/features/year-plan/components/GoalsInOrderLink/GoalsInOrderLink";
 import { useAddParam } from "~/hooks/useAddParam";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { useUkRules } from "~/hooks/useUkRules";
@@ -359,6 +360,7 @@ export const DebtContainer: FC = () => {
             payoffMonths={payoffMonths}
             pageActions={pageActions}
           />
+          <GoalsInOrderLink />
 
           <ScenarioZone
             announcement={debtHeadline}

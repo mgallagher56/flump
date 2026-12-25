@@ -56,7 +56,6 @@ import type { LearnSlug } from "@repo/ui/learn";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 import { AccountLinkNotice } from "../../components/AccountLinkNotice/AccountLinkNotice";
@@ -105,6 +104,7 @@ import { Screen } from "../../components/Screen/Screen";
 import type { ScreenHandle } from "../../components/Screen/Screen";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
 import { SheetWindow } from "../../components/SheetModal/SheetWindow";
+import { ShownSection } from "../../components/ShownSection/ShownSection";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
@@ -847,7 +847,7 @@ function Ready({
       ) : household ? (
         <HouseholdView withName={household.withName} />
       ) : page.isEmpty ? (
-        <ShownSection request={showRequest} onShowAt={onShowAt}>
+        <ShownSection request={showRequest} onShowAt={onShowAt} testID="budget-shown-section">
           <EmptyState
             title={EMPTY.title}
             description={EMPTY.description}
@@ -969,7 +969,7 @@ function Ready({
             ended={page.ended}
             month={page.month}
           />
-          <ShownSection request={showRequest} onShowAt={onShowAt}>
+          <ShownSection request={showRequest} onShowAt={onShowAt} testID="budget-shown-section">
             <BreathingRoom
               figure={isFigureKnown(page.monthsOfCover) ? page.monthsOfCover.value : null}
               onViewSavings={onOpenAccounts}
@@ -1882,39 +1882,6 @@ function ChoicesSheet({
         />
       </Screen>
     </SheetWindow>
-  );
-}
-
-/**
- * Brings a section into view when a link asks for it: once it is laid out, or at once when a fresh
- * request finds it already there.
- */
-function ShownSection({
-  request,
-  onShowAt,
-  children,
-}: {
-  request?: string;
-  onShowAt: (y: number) => void;
-  children: ReactNode;
-}) {
-  const top = useRef<number | null>(null);
-  const show = () => {
-    if (request !== undefined && top.current !== null) {
-      onShowAt(top.current);
-    }
-  };
-  return (
-    <View
-      testID="budget-shown-section"
-      onLayout={(e) => {
-        top.current = e.nativeEvent.layout.y;
-        show();
-      }}
-    >
-      {request === undefined ? null : <View key={request} onLayout={show} />}
-      {children}
-    </View>
   );
 }
 

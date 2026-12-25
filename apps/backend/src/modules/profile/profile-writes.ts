@@ -39,6 +39,7 @@ import {
   introsSeenList,
   quickActionsOrNull,
   studentLoanPlansOrNull,
+  goalOrderOrNull,
   yearStartMonthOrNull,
   yourYearHiddenOrNull,
 } from "./profile-view";
@@ -201,6 +202,9 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
   }
   if (body.yearStartMonth !== undefined) {
     profile.yearStartMonth = yearStartMonthOrNull(body.yearStartMonth);
+  }
+  if (body.goalOrder !== undefined) {
+    profile.goalOrder = goalOrderOrNull(body.goalOrder);
   }
   if (body.studentLoanPlans !== undefined) {
     profile.studentLoanPlans = studentLoanPlansOrNull(body.studentLoanPlans);

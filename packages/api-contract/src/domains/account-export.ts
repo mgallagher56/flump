@@ -3,6 +3,7 @@ import { IsoDateTime, ResponseMoney, Uuid } from "../primitives.js";
 import { RatePeriod } from "./accounts.js";
 import { AskQuestionId, AskSavedAnswer } from "./ask.js";
 import { EntitlementPlan, EntitlementSource, EntitlementStatus, PlanPeople } from "./billing.js";
+import { SavedGoalOrder } from "./goal-order.js";
 import { PlanChange } from "./plans.js";
 import {
   RetirementFinalSalaryPensionSchema,
@@ -81,6 +82,7 @@ export const AccountExportProfile = z.strictObject({
   introsSeen: z.array(z.string()).default([]),
   yourYearHidden: TextList.default(null),
   yearStartMonth: z.number().int().nullable().default(null),
+  goalOrder: SavedGoalOrder.nullable().default(null),
   studentLoanPlans: TextList,
   housingStatus: NullableText,
   monthlyHousingCost: NullableNumber,

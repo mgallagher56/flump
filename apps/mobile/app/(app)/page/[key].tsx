@@ -13,6 +13,7 @@ import { isAlwaysTabRoute, tabPathFor, usePhoneTabs } from "../../../src/navigat
 import { QuickActionsHost } from "../../../src/navigation/quickActionsHost";
 import {
   DebtSectionPage,
+  GOALS_IN_ORDER_SHOWN,
   InvoicingReading,
   MortgageSectionPage,
   openTool,
@@ -115,6 +116,7 @@ function MorePageBody({
   const shell = useShell();
   const openTab = useOpenTab();
   const openRateChange = useOpenMortgageRateChange();
+  const { show } = useLocalSearchParams<{ show?: string }>();
 
   if (key === MORTGAGE_ESTIMATES_KEY) {
     return (
@@ -189,6 +191,9 @@ function MorePageBody({
                 params: { id: "new", try: option },
               })
             }
+            onOpenSavings={() => openTab("/savings")}
+            onOpenDebt={() => openTab("/debt")}
+            showGoals={show === GOALS_IN_ORDER_SHOWN}
           />
         </OfflineReading>
       ) : page?.key === "tools" ? (

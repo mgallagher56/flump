@@ -9,6 +9,7 @@ import { MAX_GOALS_PER_ACCOUNT, MAX_GOALS_PER_USER } from "@flump/api-contract";
  */
 import { formatGoalMonth, goalDateMonth } from "@flump/finance-engine/savings";
 import { formatCurrency } from "@flump/format";
+import { GOALS_NOT_READ } from "./goalsNotRead.js";
 import { formatSignedChange } from "./home.js";
 
 /** The "Your goals" section. */
@@ -22,10 +23,8 @@ export const GOALS = {
   saved: "Goal saved.",
   changed: "Goal changed.",
   removed: "Goal removed.",
-  /** Phone. A failed read of the goals: never "no goals". */
-  loadError: "We could not load your goals.",
-  /** Phone. */
-  tryAgain: "Try again",
+  /** A failed read of the goals: never "no goals". */
+  ...GOALS_NOT_READ,
   /** Phone. Offline with no goals read yet. */
   offline: "Your goals show when you are back online.",
   /** The account page on a type that no longer takes new goals: the section's name, not shown. */

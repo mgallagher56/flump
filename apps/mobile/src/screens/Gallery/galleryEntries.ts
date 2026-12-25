@@ -179,6 +179,10 @@ import { GoalCard } from "../../components/GoalCard/GoalCard";
 import { goalCardStates } from "../../components/GoalCard/GoalCard.states";
 import { GoalForm } from "../../components/GoalForm/GoalForm";
 import { goalFormStates } from "../../components/GoalForm/GoalForm.states";
+import { GoalsInOrder } from "../../components/GoalsInOrder/GoalsInOrder";
+import { goalsInOrderStates } from "../../components/GoalsInOrder/GoalsInOrder.states";
+import { GoalsInOrderLink } from "../../components/GoalsInOrderLink/GoalsInOrderLink";
+import { goalsInOrderLinkStates } from "../../components/GoalsInOrderLink/GoalsInOrderLink.states";
 import { GrainLayer } from "../../components/GrainLayer/GrainLayer";
 import type { GrainLayerProps } from "../../components/GrainLayer/GrainLayer";
 import { grainLayerStates } from "../../components/GrainLayer/GrainLayer.states";
@@ -491,6 +495,8 @@ import { sharingFailureNoteStates } from "../../components/SharingFailureNote/Sh
 import { SheetModal } from "../../components/SheetModal/SheetModal";
 import type { SheetModalProps } from "../../components/SheetModal/SheetModal";
 import { sheetModalStates } from "../../components/SheetModal/SheetModal.states";
+import { ShownSection } from "../../components/ShownSection/ShownSection";
+import { shownSectionStates } from "../../components/ShownSection/ShownSection.states";
 import { Sidebar } from "../../components/Sidebar/Sidebar";
 import type { SidebarProps } from "../../components/Sidebar/Sidebar";
 import { sidebarStates } from "../../components/Sidebar/Sidebar.states";
@@ -1140,6 +1146,9 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PhoneTabsSetting", PhoneTabsSetting, phoneTabsSettingStates),
   entry("YearPlanMonths", YearPlanMonths, yearPlanMonthsStates),
   entry("MoneyInOut", MoneyInOut, moneyInOutStates),
+  entry("GoalsInOrder", GoalsInOrder, goalsInOrderStates),
+  entry("GoalsInOrderLink", GoalsInOrderLink, goalsInOrderLinkStates),
+  entry("ShownSection", ShownSection, shownSectionStates),
   entry("PlanLine", PlanLine, planLineStates),
   entry("PlanSection", PlanSection, planSectionStates),
   entry("PlanAction", PlanAction, planActionStates),

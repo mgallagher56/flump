@@ -39,6 +39,7 @@ import { Button } from "../../components/Button/Button";
 import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { GoalsInOrderLink } from "../../components/GoalsInOrderLink/GoalsInOrderLink";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { SavingsGoals } from "../../components/SavingsGoals/SavingsGoals";
@@ -63,6 +64,7 @@ import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { amountProblem, amountProblemMessage } from "../../features/accounts/accountFormModel";
 import { GROUP_TILE } from "../../features/accounts/accountTiles";
 import { useBudgetData } from "../../features/budget/useBudgetData";
+import { useGoalsInOrderOpen } from "../../features/budget/useGoalsInOrderOpen";
 import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { useSavingsData } from "../../features/savings/useSavingsData";
 import type { SavingsDataState, SavingsPageState } from "../../features/savings/useSavingsData";
@@ -87,6 +89,7 @@ export interface SavingsProps {
   onEditAccount: (id: string) => void;
   /** Opens an account's page, from a goal's card. */
   onOpenAccount: (id: string) => void;
+  onOpenGoalsInOrder: () => void;
   /** Opens "How long your money lasts" on Budget, from the breathing room line. */
   onOpenBreathingRoom: () => void;
   /** Injected clock for tests. */
@@ -107,6 +110,7 @@ export function Savings({
   onAddAccount,
   onEditAccount,
   onOpenAccount,
+  onOpenGoalsInOrder,
   onOpenBreathingRoom,
   now = () => new Date(),
 }: SavingsProps) {
@@ -156,6 +160,7 @@ export function Savings({
         onAddAccount={onAddAccount}
         onEditAccount={onEditAccount}
         onOpenAccount={onOpenAccount}
+        onOpenGoalsInOrder={onOpenGoalsInOrder}
         onOpenBreathingRoom={onOpenBreathingRoom}
         now={now}
       />
@@ -174,6 +179,7 @@ function Body({
   onAddAccount(): void;
   onEditAccount(id: string): void;
   onOpenAccount(id: string): void;
+  onOpenGoalsInOrder(): void;
   onOpenBreathingRoom(): void;
   now: () => Date;
 }) {
@@ -243,6 +249,7 @@ function Ready({
   onAddAccount,
   onEditAccount,
   onOpenAccount,
+  onOpenGoalsInOrder,
   onOpenBreathingRoom,
   now,
 }: {
@@ -253,6 +260,7 @@ function Ready({
   onAddAccount: () => void;
   onEditAccount: (id: string) => void;
   onOpenAccount: (id: string) => void;
+  onOpenGoalsInOrder: () => void;
   onOpenBreathingRoom: () => void;
   now: () => Date;
 }) {
@@ -343,7 +351,13 @@ function Ready({
       ) : null}
       <ChildSavings page={page} onEdit={offline ? undefined : onEditAccount} />
       {allowances.status === "ready" ? <TaxAllowances allowances={allowances.allowances} /> : null}
-      <Goals page={page} offline={offline} onOpenAccount={onOpenAccount} now={now} />
+      <Goals
+        page={page}
+        offline={offline}
+        onOpenAccount={onOpenAccount}
+        onOpenGoalsInOrder={onOpenGoalsInOrder}
+        now={now}
+      />
       {page.accountCount > 0 ? (
         <WhatIf
           page={page}
@@ -424,14 +438,17 @@ function Goals({
   page,
   offline,
   onOpenAccount,
+  onOpenGoalsInOrder,
   now,
 }: {
   page: SavingsPageState;
   offline: boolean;
   onOpenAccount: (id: string) => void;
+  onOpenGoalsInOrder: () => void;
   now: () => Date;
 }) {
   const goals = useSavingsGoals({ offline, now });
+  const goalsInOrderOpen = useGoalsInOrderOpen();
   const writes = useAccountGoalWrites();
   // Every account a goal can go on, a child's included.
   const accounts = [...page.accounts, ...page.childAccounts].map((account) => ({
@@ -439,20 +456,25 @@ function Goals({
     name: typeof account.name === "string" ? account.name : "",
   }));
   return (
-    <SavingsGoals
-      status={goals.status}
-      items={goals.status === "ready" ? goals.figures.goals.map((v) => goalItem(v, true)) : []}
-      records={goals.status === "ready" ? goals.records : []}
-      accounts={accounts}
-      summary={goals.status === "ready" ? goalsSpentTodayText(goals.figures, goalPounds) : null}
-      offline={offline}
-      writes={writes}
-      makeKey={Crypto.randomUUID}
-      checkAmount={checkGoalAmount}
-      onOpenAccount={onOpenAccount}
-      onRetry={goals.status === "error" ? goals.retry : undefined}
-      testID="savings-goals"
-    />
+    <>
+      <SavingsGoals
+        status={goals.status}
+        items={goals.status === "ready" ? goals.figures.goals.map((v) => goalItem(v, true)) : []}
+        records={goals.status === "ready" ? goals.records : []}
+        accounts={accounts}
+        summary={goals.status === "ready" ? goalsSpentTodayText(goals.figures, goalPounds) : null}
+        offline={offline}
+        writes={writes}
+        makeKey={Crypto.randomUUID}
+        checkAmount={checkGoalAmount}
+        onOpenAccount={onOpenAccount}
+        onRetry={goals.status === "error" ? goals.retry : undefined}
+        testID="savings-goals"
+      />
+      {goalsInOrderOpen && goals.status === "ready" && goals.figures.goals.length > 0 ? (
+        <GoalsInOrderLink onPress={onOpenGoalsInOrder} />
+      ) : null}
+    </>
   );
 }
 

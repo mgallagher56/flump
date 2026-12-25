@@ -62,6 +62,14 @@ const PENSION_LINKS = accountLinks("pension");
 const openMortgageEstimates = () =>
   router.push({ pathname: "/page/[key]", params: { key: MORTGAGE_ESTIMATES_KEY } });
 
+export const GOALS_IN_ORDER_SHOWN = "goals-in-order";
+
+const openGoalsInOrder = () =>
+  router.push({
+    pathname: "/page/[key]",
+    params: { key: "yearPlan", show: GOALS_IN_ORDER_SHOWN },
+  });
+
 /** Shared Debt screen wrapper used by both `/(tabs)/debt` and `/page/debt`. */
 export function DebtSectionPage() {
   const shell = useShell();
@@ -79,6 +87,7 @@ export function DebtSectionPage() {
           onOpenAccount={DEBT_LINKS.openAccount}
           onOpenPayoffMonth={DEBT_LINKS.openPayoffMonth}
           onOpenBudget={() => openTab("/budget")}
+          onOpenGoalsInOrder={openGoalsInOrder}
         />
       </OfflineReading>
     </FocusedScreen>
@@ -150,6 +159,7 @@ export function SavingsSectionPage() {
           onAddAccount={() => SAVINGS_LINKS.addAccount(ADD_ACCOUNT_TYPE.savings)}
           onEditAccount={SAVINGS_LINKS.editAccount}
           onOpenAccount={SAVINGS_LINKS.openAccount}
+          onOpenGoalsInOrder={openGoalsInOrder}
           onOpenBreathingRoom={() =>
             openTab({ pathname: "/budget", params: { show: "breathing-room" } })
           }

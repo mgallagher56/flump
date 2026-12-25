@@ -25,6 +25,7 @@ async function debt(
     onAddDebt: jest.fn(),
     onEditDebt: jest.fn(),
     onOpenAccount: jest.fn(),
+    onOpenGoalsInOrder: jest.fn(),
     onOpenPayoffMonth: jest.fn(),
     onOpenBudget: jest.fn(),
   };
@@ -169,6 +170,17 @@ describe("Debt", () => {
       ).toBeOnTheScreen();
       await user().press(screen.getByRole("button", { name: "Add a rate" }));
       expect(props.onEditDebt).toHaveBeenCalledWith(h.idOf("Credit card"));
+    });
+
+    it("opens Goals in order, and offers no way in while its switch is off", async () => {
+      const h = renterHousehold();
+      const props = await debt(fakeApi(routes(h)));
+      await user().press(await screen.findByTestId("goals-in-order-link"));
+      expect(props.onOpenGoalsInOrder).toHaveBeenCalledTimes(1);
+      await screen.unmount();
+      await debt(fakeApi(routes(h, { "GET /features": () => ({ features: ["yearPlan"] }) })));
+      await screen.findByTestId("debt-list");
+      expect(screen.queryByTestId("goals-in-order-link")).toBeNull();
     });
 
     it("each debt links to its month to finish by, or offers to set one, as web's rows", async () => {

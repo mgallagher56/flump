@@ -1,6 +1,7 @@
 import { STAMP_DUTY } from "@flump/copy/mortgageEstimates";
 import { ZONE } from "@flump/copy/pay";
-import { PLAN_LINE_WORDS, PLAN_MOVE_HOME as COPY } from "@flump/copy/planAChange";
+import { PLAN_LINE_WORDS } from "@flump/copy/planAChange";
+import { PLAN_MOVE_HOME as COPY } from "@flump/copy/planAChangeForms";
 import {
   asksFirstTime,
   moveHomeLoan,

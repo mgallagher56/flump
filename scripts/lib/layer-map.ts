@@ -317,6 +317,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "budget.ts",
       "business.ts",
       "exchange-rates.ts",
+      "goal-order.ts",
       "imports.ts",
       "invoicing.ts",
       "plans.ts",

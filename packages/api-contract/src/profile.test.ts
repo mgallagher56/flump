@@ -37,6 +37,31 @@ describe("yearStartMonth", () => {
   });
 });
 
+const accepts = (goalOrder: unknown) => UpdateProfileRequest.safeParse({ goalOrder }).success;
+const id = (n: number) => `6f1c2b52-3f0a-4d0e-9a53-${String(n).padStart(12, "0")}`;
+const many = (n: number) => Array.from({ length: n }, (_, i) => ({ kind: "goal", id: id(i) }));
+
+describe("goalOrder", () => {
+  it("accepts up to 30 goals and debts, each once, or none", () => {
+    const same = [
+      { kind: "goal", id: id(1) },
+      { kind: "debt", id: id(1) },
+    ];
+    expect([null, [], same, many(30)].map(accepts)).toEqual([true, true, true, true]);
+  });
+
+  it("refuses more, a repeat, another kind and anything beside the id", () => {
+    const refused = [
+      many(31),
+      [...many(1), ...many(1)],
+      [{ kind: "mortgage", id: id(1) }],
+      [{ kind: "goal", id: "1" }],
+      [{ kind: "goal", id: id(1), amount: 5 }],
+    ];
+    expect(refused.map(accepts)).toEqual([false, false, false, false, false]);
+  });
+});
+
 describe("yourYearHidden", () => {
   it("accepts known parts once each, none and null, and refuses anything else", () => {
     for (const hidden of [null, [], ["own", "years"]]) {

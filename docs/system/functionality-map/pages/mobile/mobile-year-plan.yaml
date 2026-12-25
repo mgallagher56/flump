@@ -8,11 +8,12 @@ purpose: |-
   Say where the year could end: what the savings entries would set aside, marked as an estimate, and what would be left over, as a separate figure.
   Choose the month the year starts, saved on the profile and shared by web and phone, and look at the year after.
   Money in and out, under the months, adds the same twelve months up by budget group.
+  Goals in order lines up savings goals and debts in the person's own order and shows the month each could be done. Moving one tries an order beside the saved one, and only "Keep this order" saves it (Flump Plus).
   Things you could try, last on the page while the plans flag is on, is the same five rows for everyone with no figure on a row; each opens a new plan with one empty form, for Flump Plus.
   Saved data only: nothing here changes the budget, and nothing is recorded month by month, so a past month shows the budget as it is now.
   It differs from the Budget tab, which is one usual month and where entries are changed.
-  Reached from a row on the Budget tab and from More, and closed until the yearPlan rollout flag is on; Money in and out has its own, moneyInOut.
-  Offline it shows the saved figures, and the start month cannot be changed. Hide amounts covers every figure and bar.
+  Reached from a row on the Budget tab and from More, and closed until the yearPlan rollout flag is on; Money in and out has its own, moneyInOut, and so has Goals in order, goalsInOrder, which Savings and Cards and loans link to.
+  Offline it shows the saved figures, and the start month and the goal order cannot be saved. Hide amounts covers every figure and bar.
 route_file: apps/mobile/app/(app)/page/[key].tsx
 
 sections:
@@ -39,5 +40,16 @@ sections:
     figures_shown:
       - money-in-and-out
 
+  - id: goals-in-order
+    component: apps/mobile/src/components/GoalsInOrder/GoalsInOrder.tsx
+    facts_read:
+      - goal-order
+      - account-goal
+      - budget-entries
+      - account-balance
+      - account-rate
+      - account-monthly-amount
+    figures_shown:
+      - goals-in-order
   - id: things-to-try
     component: apps/mobile/src/components/ThingsToTry/ThingsToTry.tsx

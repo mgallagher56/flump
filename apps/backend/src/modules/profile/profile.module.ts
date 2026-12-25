@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { AUTH_GATE } from "../../auth/auth-gate";
+import { BillingCoreModule } from "../../billing/billing-core.module";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { BankConnection } from "../../entities/bank-connection.entity";
@@ -44,6 +45,7 @@ import { UserProfileService } from "./user-profile.service";
       UserProfile,
     ]),
     BankingModule,
+    BillingCoreModule,
     FeaturesModule,
     IdentityModule,
     MailModule,

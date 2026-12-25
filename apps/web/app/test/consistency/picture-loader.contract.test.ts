@@ -192,6 +192,7 @@ function toContractProfile(p: PersonaFixture) {
     quickActions: null,
     yourYearHidden: null,
     yearStartMonth: null,
+    goalOrder: null,
     hasResetFinancialData: false,
     onboardingCompleted: true,
     taxRegion: f.taxRegion,

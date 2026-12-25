@@ -54,6 +54,7 @@ const ROWS = {
     introsSeen: ["tour"],
     yourYearHidden: ["own"],
     yearStartMonth: 4,
+    goalOrder: [{ kind: "goal", id: "g" }],
     studentLoanPlans: ["PLAN_4"],
     housingStatus: "mortgage",
     monthlyHousingCost: 845.2,

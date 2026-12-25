@@ -1,12 +1,7 @@
 import { DATES } from "@flump/copy/budget";
 import { categoryLabel } from "@flump/copy/budgetShared";
-import {
-  PLAN_A_CHANGE,
-  PLAN_FORM as COPY,
-  PLAN_FORM_PROBLEM,
-  PLAN_HAVE_CHILD,
-  PLAN_MOVE_HOME,
-} from "@flump/copy/planAChange";
+import { PLAN_A_CHANGE, PLAN_FORM as COPY, PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_HAVE_CHILD, PLAN_MOVE_HOME } from "@flump/copy/planAChangeForms";
 import { planFormWords, THINGS_TO_TRY, tryResultWords } from "@flump/copy/thingsToTry";
 import { MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
 import {

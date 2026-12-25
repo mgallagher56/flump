@@ -86,10 +86,14 @@ describe("UserProfileService (Deep Module)", () => {
         mockDataSource,
         seams.bankConsentRevoker ?? { revokeAll: vi.fn().mockResolvedValue(undefined) },
         seams.accountDeletion ?? { isErased: vi.fn().mockResolvedValue(false) },
+        { requirePlus },
       ] as unknown as ConstructorParameters<typeof UserProfileService>),
     );
 
+  const requirePlus = vi.fn<(userId: string) => Promise<void>>();
+
   beforeEach(() => {
+    requirePlus.mockReset().mockResolvedValue(undefined);
     mockAuditInsert = vi.fn().mockResolvedValue(undefined);
     mockConsentUpdate = vi.fn().mockResolvedValue({ affected: 0 });
     mockUserProfileRepo = {
@@ -378,6 +382,7 @@ describe("UserProfileService (Deep Module)", () => {
       housingStatus: "renting",
       monthlyHousingCost: 900,
       monthlyOtherOutgoings: 300,
+      goalOrder: [{ kind: "goal", id: "g1" }],
     });
     await service.resetFinancialData("user-123");
     const saved = at(mockUserProfileRepo.save.mock.calls, -1)[0];
@@ -391,6 +396,7 @@ describe("UserProfileService (Deep Module)", () => {
       housingStatus: null,
       monthlyHousingCost: null,
       monthlyOtherOutgoings: null,
+      goalOrder: null,
       hasResetFinancialData: true,
     });
   });
@@ -850,6 +856,48 @@ describe("UserProfileService (Deep Module)", () => {
         );
       }
       expect(mockUserProfileRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("goals in order", () => {
+    const order = [
+      { kind: "debt" as const, id: "6f1c2b52-3f0a-4d0e-9a53-0f2f6f0c7a11" },
+      { kind: "goal" as const, id: "6f1c2b52-3f0a-4d0e-9a53-0f2f6f0c7a12" },
+    ];
+
+    beforeEach(() => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+    });
+
+    it("keeps the order as sent, starts with none, and saves an empty one as none", async () => {
+      expect((await service.getProfile("user-123")).goalOrder).toBeNull();
+      const saved = await service.updateProfile("user-123", { goalOrder: order });
+      expect(saved.goalOrder).toEqual(order);
+      expect(requirePlus).toHaveBeenCalledWith("user-123");
+      expect((await service.updateProfile("user-123", { goalOrder: [] })).goalOrder).toBeNull();
+    });
+
+    it("saves nothing without Flump Plus, and still lets an order be cleared", async () => {
+      requirePlus.mockRejectedValue(new Error("plus_required"));
+      await expect(service.updateProfile("user-123", { goalOrder: order })).rejects.toThrow(
+        "plus_required",
+      );
+      expect(mockUserProfileRepo.save).not.toHaveBeenCalled();
+      expect((await service.updateProfile("user-123", { goalOrder: null })).goalOrder).toBeNull();
+      expect((await service.updateProfile("user-123", { goalOrder: [] })).goalOrder).toBeNull();
+    });
+
+    it("asks nothing about Plus for any other change", async () => {
+      requirePlus.mockRejectedValue(new Error("plus_required"));
+      const saved = await service.updateProfile("user-123", { yearStartMonth: 4 });
+      expect(saved.yearStartMonth).toBe(4);
+    });
+
+    it("refuses a repeat", async () => {
+      const goalOrder = [...order, ...order];
+      await expect(service.updateProfile("user-123", { goalOrder })).rejects.toThrow(
+        /goalOrder must be null or up to 30 different goals and debts/,
+      );
     });
   });
 

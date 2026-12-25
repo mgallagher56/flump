@@ -1,5 +1,5 @@
-import { act, render, screen, userEvent } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { AccessibilityInfo, ScrollView } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import { renterHousehold } from "../../features/budget/budgetTestData";
 import { NOW, routes } from "../../features/check-in/checkInTestData";
@@ -10,7 +10,13 @@ import { YearPlan } from "./YearPlan";
 
 const OPEN = { "GET /features": () => ({ features: ["yearPlan", "moneyInOut"] }) };
 
-async function open({ h = renterHousehold(), overrides = {}, offline = false, hide = false } = {}) {
+async function open({
+  h = renterHousehold(),
+  overrides = {},
+  offline = false,
+  hide = false,
+  showGoals = false,
+} = {}) {
   const api = fakeApi(routes(h, { ...OPEN, ...overrides }));
   const onOpenBudget = jest.fn();
   const onOpenTry = jest.fn();
@@ -18,8 +24,11 @@ async function open({ h = renterHousehold(), overrides = {}, offline = false, hi
     <HideAmountsChoiceContext.Provider value={{ on: hide, setOn: jest.fn() }}>
       <YearPlan
         offline={offline}
+        showGoals={showGoals}
         onOpenBudget={onOpenBudget}
         onOpenTry={onOpenTry}
+        onOpenSavings={jest.fn()}
+        onOpenDebt={jest.fn()}
         onSignOut={jest.fn()}
         marketingOrigin="https://m.test.invalid"
         now={NOW}
@@ -87,6 +96,94 @@ describe("YearPlan", () => {
     expect(screen.getByLabelText("Money in, Not set")).toBeOnTheScreen();
   });
 
+  describe("Goals in order", () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    beforeEach(() => scrollTo.mockClear());
+    const h = renterHousehold();
+    const savings = h.accounts.find((account) => account.type === "Saving");
+    const goal = {
+      id: "0a3f2f0e-5f3f-4d0b-8a52-3a1f0f6f7a01",
+      accountId: String(savings?.id),
+      targetAmount: 9_000_000,
+      targetDate: null,
+      label: "Trip",
+      updatedAt: "2026-11-01T00:00:00.000Z",
+    };
+    const goalsOpen = {
+      "GET /features": () => ({ features: ["yearPlan", "goalsInOrder"] }),
+      "GET /account-goals": () => ({ goals: [goal] }),
+    };
+
+    it("saves an order the person keeps", async () => {
+      const { api } = await open({
+        h,
+        overrides: {
+          ...goalsOpen,
+          "PATCH /user-profile": () => ({
+            ...h.profile,
+            goalOrder: [{ kind: "goal", id: goal.id }],
+          }),
+        },
+      });
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await user.press(await screen.findByLabelText("Add to the order: Trip"));
+      await user.press(screen.getByTestId("goals-in-order-keep"));
+      expect(await screen.findByText("Your order")).toBeOnTheScreen();
+      const patch = api.calls.find((call) => call.method === "PATCH");
+      expect(patch?.body).toMatchObject({ goalOrder: [{ kind: "goal", id: goal.id }] });
+    });
+
+    it.each([
+      ["plus_required", /part of Flump Plus/],
+      ["forbidden", /could not save your order/],
+    ])("a save refused with %s says why and keeps the order being tried", async (code, words) => {
+      await open({
+        h,
+        overrides: { ...goalsOpen, "PATCH /user-profile": () => fail("client", 403, code) },
+      });
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await user.press(await screen.findByLabelText("Add to the order: Trip"));
+      await user.press(screen.getByTestId("goals-in-order-keep"));
+      expect(await screen.findByText(words)).toBeOnTheScreen();
+      expect(screen.getByText("This order")).toBeOnTheScreen();
+    });
+
+    it("reads the goals again when the order was changed somewhere else", async () => {
+      const { api } = await open({
+        h,
+        overrides: { ...goalsOpen, "PATCH /user-profile": () => fail("client", 412) },
+      });
+      const reads = () => api.calls.filter((call) => call.path === "/account-goals").length;
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await user.press(await screen.findByLabelText("Add to the order: Trip"));
+      const before = reads();
+      await user.press(screen.getByTestId("goals-in-order-keep"));
+      expect(await screen.findByTestId("goals-in-order-problem")).toBeOnTheScreen();
+      expect(reads()).toBe(before + 1);
+    });
+
+    it("says so when the goals cannot be read", async () => {
+      await open({ overrides: { ...goalsOpen, "GET /account-goals": () => fail("client", 400) } });
+      expect(await screen.findByText("We could not load your goals.")).toBeOnTheScreen();
+    });
+
+    it("a link to it brings it into view once", async () => {
+      await open({ h, overrides: goalsOpen, showGoals: true });
+      const section = await screen.findByTestId("year-plan-goals");
+      const layout = { nativeEvent: { layout: { x: 0, y: 900, width: 390, height: 300 } } };
+      await fireEvent(section, "layout", layout);
+      expect(scrollTo).toHaveBeenCalledWith({ y: 900, animated: false });
+      await fireEvent(section, "layout", layout);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+    });
+
+    it("is not there while its switch is off", async () => {
+      await open();
+      await screen.findByTestId("money-in-out");
+      expect(screen.queryByTestId("goals-in-order")).toBeNull();
+    });
+  });
+
   it("leaves money in and out off while its switch is off", async () => {
     await open({ overrides: { "GET /features": () => ({ features: ["yearPlan"] }) } });
     await screen.findByTestId("year-plan-months");
@@ -132,6 +229,8 @@ describe("YearPlan", () => {
       <YearPlan
         onOpenBudget={jest.fn()}
         onOpenTry={jest.fn()}
+        onOpenSavings={jest.fn()}
+        onOpenDebt={jest.fn()}
         onSignOut={jest.fn()}
         marketingOrigin="https://m.test.invalid"
         now={NOW}

@@ -371,6 +371,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ds,
         new LoggingBankConsentRevoker(),
         deletion,
+        { requirePlus: async () => undefined },
       );
       await asRequest(USER_B, () => profiles.resetFinancialData(USER_B));
       expect(await budgetRows(USER_B)).toBe(0);

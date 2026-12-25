@@ -1,4 +1,4 @@
-import type { BudgetEntryItem, YearPlanFacts } from "@flump/finance-engine";
+import type { BudgetEntryItem, GoalOrderFacts, YearPlanFacts } from "@flump/finance-engine";
 
 const line = (over: Partial<BudgetEntryItem> & { id: string }): BudgetEntryItem => ({
   category: "expenses",
@@ -28,3 +28,54 @@ export const HOUSEHOLD_FACTS: YearPlanFacts = {
   savings: 5000,
   thisMonth: "2027-01",
 };
+
+export const GOAL_FACTS: GoalOrderFacts = {
+  items: [
+    {
+      kind: "debt",
+      id: "card",
+      name: "Card",
+      accountId: "card",
+      paidNow: 50,
+      ownDate: null,
+      inBudget: true,
+      owed: 1200,
+      apr: 0,
+      dealEnds: null,
+    },
+    {
+      kind: "goal",
+      id: "holiday",
+      name: "Holiday",
+      accountId: "isa",
+      paidNow: 25,
+      ownDate: "2028-06-01",
+      inBudget: true,
+      target: 1500,
+      balance: 600,
+      rate: 0,
+    },
+    {
+      kind: "goal",
+      id: "fund",
+      name: "Emergency fund",
+      accountId: "saver",
+      paidNow: 0,
+      ownDate: null,
+      inBudget: true,
+      target: 3000,
+      balance: 1000,
+      rate: 0,
+    },
+  ],
+  leftOver: 95,
+  hasIncome: true,
+  notSet: [],
+  withoutAmount: [],
+  today: new Date("2026-12-24T12:00:00Z"),
+};
+
+export const SAVED_ORDER = [
+  { kind: "debt", id: "card" },
+  { kind: "goal", id: "holiday" },
+];

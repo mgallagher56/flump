@@ -1,12 +1,7 @@
 import { FIX_FIELDS } from "@flump/copy/accountForms";
 import { categoryLabel, DATES, EDITOR, FREQUENCY_OPTIONS } from "@flump/copy/budget";
-import {
-  PLAN_A_CHANGE,
-  PLAN_FORM,
-  PLAN_FORM_PROBLEM,
-  PLAN_HAVE_CHILD,
-  PLAN_MOVE_HOME,
-} from "@flump/copy/planAChange";
+import { PLAN_A_CHANGE, PLAN_FORM, PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_HAVE_CHILD, PLAN_MOVE_HOME } from "@flump/copy/planAChangeForms";
 import { planFormWords, THINGS_TO_TRY } from "@flump/copy/thingsToTry";
 import { MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
 import {

@@ -1,7 +1,8 @@
-import { budgetListPosition, goingOutShare } from "./budget-page.js";
-import type { GoingOutShare } from "./budget-page.js";
 import { figureKnown, isFigureKnown } from "./picture/figure.js";
 import type { Figure } from "./picture/figure.js";
+import { budgetListPosition } from "./picture/selectors/budget-totals.js";
+import { shareOfTotal } from "./share-of-total.js";
+import type { ShareOfTotal } from "./share-of-total.js";
 import type { YearPlan, YearPlanFigures, YearPlanLine } from "./year-plan.js";
 
 /** One budget category over the year. */
@@ -9,7 +10,7 @@ export interface MoneyInOutGroup {
   category: string;
   total: number;
   /** Its share of going out. */
-  share: GoingOutShare | null;
+  share: ShareOfTotal | null;
   /** Largest first. */
   lines: Array<YearPlanLine>;
 }
@@ -53,7 +54,7 @@ function groupsOf(lines: ReadonlyArray<YearPlanLine>, goingOut: number): Array<M
       (a, b) =>
         budgetListPosition(a.category) - budgetListPosition(b.category) || b.total - a.total,
     )
-    .map((group) => ({ ...group, share: goingOutShare(group.total, goingOut) }));
+    .map((group) => ({ ...group, share: shareOfTotal(group.total, goingOut) }));
 }
 
 function barOf({ income, goingOut, saved, leftOver }: YearPlanFigures): MoneyInOutBar | null {

@@ -42,6 +42,18 @@
   lines:
     - "Choose a month to have a card or loan paid off by"
     - "Pick a month to finish by"
+- id: goals-in-order
+  fact: "Goals in order puts what the budget leaves into the first goal or debt not reached, in the order the person set. A cleared debt's own payment stops."
+  proof:
+    - test: packages/finance-engine/src/goals-in-order.test.ts
+      has: "puts what is left into the first one not reached, and the rest into the next that month"
+    - test: packages/finance-engine/src/goals-in-order.test.ts
+      has: "follows the order it is given"
+    - test: packages/finance-engine/src/goals-in-order.test.ts
+      has: "does not move a cleared debt's own payment to the next one"
+  lines:
+    - "This shows where what is left could go in the order you set. Flump does not move money or change a payment."
+    - "When a debt is paid off, its own payment does not move to the next one."
 - id: debt-calculators
   fact: "Flump estimates a 0% balance transfer, an arranged overdraft, a car finance final payment and a student loan, with the UK student loan plans."
   proof:

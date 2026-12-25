@@ -16,14 +16,17 @@ import {
   yearPlanFromMonth,
 } from "@flump/finance-engine/budget";
 import type { YearPlan as Plan, YearPlanBills } from "@flump/finance-engine/budget";
+import { goalOrderFactsFromRows } from "@flump/finance-engine/goals-in-order";
 import type { PlanTry } from "@flump/finance-engine/plans";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { FormField } from "../../components/FormField/FormField";
+import { GoalsInOrder } from "../../components/GoalsInOrder/GoalsInOrder";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { formatPounds, Money } from "../../components/Money/Money";
@@ -33,11 +36,13 @@ import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNo
 import { Screen } from "../../components/Screen/Screen";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { SelectField } from "../../components/SelectField/SelectField";
+import { ShownSection } from "../../components/ShownSection/ShownSection";
 import { Text } from "../../components/Text/Text";
 import { ThingsToTry } from "../../components/ThingsToTry/ThingsToTry";
 import { YearPlanMonths } from "../../components/YearPlanMonths/YearPlanMonths";
 import { CHECK_IN } from "../../copy/checkIn";
 import { useUkRules } from "../../country/ukRules";
+import { useAccountGoalsQuery, useRefreshAccountGoals } from "../../data/accountGoals";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useFeatures } from "../../data/features";
@@ -45,6 +50,7 @@ import { useProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useBudgetData } from "../../features/budget/useBudgetData";
 import type { BudgetDataState } from "../../features/budget/useBudgetData";
+import { useGoalOrder } from "../../features/budget/useGoalOrder";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
 import { HideAmountsContext, useAmountsHidden, useHideAmountsHere } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -66,7 +72,10 @@ export interface YearPlanProps {
   marketingOrigin: string;
   onOpenBudget: () => void;
   onOpenTry: (option: PlanTry) => void;
+  onOpenSavings: () => void;
+  onOpenDebt: () => void;
   offline?: boolean;
+  showGoals?: boolean;
   now?: () => Date;
 }
 
@@ -75,13 +84,19 @@ export function YearPlan({
   marketingOrigin,
   onOpenBudget,
   onOpenTry,
+  onOpenSavings,
+  onOpenDebt,
   offline = false,
+  showGoals = false,
   now = () => new Date(),
 }: YearPlanProps) {
   const data = useBudgetData(now);
   const { refreshAll } = useCheckInQueries();
   const budget = useBudgetEntriesQuery();
   const hideAmounts = useHideAmountsHere();
+  const refreshGoals = useRefreshAccountGoals();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const [goalsWanted, setGoalsWanted] = useState(showGoals);
   if (data.status === "error" && data.problem === "termsNotAccepted") {
     return (
       <TermsRequired
@@ -101,10 +116,25 @@ export function YearPlan({
         edges={EDGES}
         column="wide"
         testID="year-plan"
-        onRefresh={() => Promise.all([refreshAll(), budget.refetch()]).then(() => undefined)}
+        scrollRef={scroll}
+        onRefresh={() =>
+          Promise.all([refreshAll(), budget.refetch(), refreshGoals()]).then(() => undefined)
+        }
       >
         <Text color="secondary">{YEAR_PLAN.description}</Text>
-        <Body data={data} offline={offline} onOpenBudget={onOpenBudget} onOpenTry={onOpenTry} />
+        <Body
+          data={data}
+          offline={offline}
+          onOpenBudget={onOpenBudget}
+          onOpenSavings={onOpenSavings}
+          onOpenDebt={onOpenDebt}
+          onOpenTry={onOpenTry}
+          showRequest={goalsWanted ? "goals-in-order" : undefined}
+          onShowAt={(y) => {
+            scroll.current?.scrollTo({ y, animated: false });
+            setGoalsWanted(false);
+          }}
+        />
       </Screen>
     </HideAmountsContext.Provider>
   );
@@ -115,11 +145,19 @@ function Body({
   offline,
   onOpenBudget,
   onOpenTry,
+  onOpenSavings,
+  onOpenDebt,
+  showRequest,
+  onShowAt,
 }: {
   data: Exclude<BudgetDataState, { status: "notSetUp" }>;
   offline: boolean;
   onOpenBudget: () => void;
   onOpenTry: (option: PlanTry) => void;
+  onOpenSavings: () => void;
+  onOpenDebt: () => void;
+  showRequest?: string;
+  onShowAt: (y: number) => void;
 }) {
   const skeleton = useDelayedLoading(data.status === "loading");
   if (data.status === "error") {
@@ -164,7 +202,18 @@ function Body({
       />
     );
   }
-  return <Ready rows={data.rows} offline={offline} onOpenTry={onOpenTry} />;
+  return (
+    <Ready
+      rows={data.rows}
+      offline={offline}
+      onOpenBudget={onOpenBudget}
+      onOpenSavings={onOpenSavings}
+      onOpenDebt={onOpenDebt}
+      onOpenTry={onOpenTry}
+      showRequest={showRequest}
+      onShowAt={onShowAt}
+    />
+  );
 }
 
 type Rows = Extract<BudgetDataState, { status: "ready" }>["rows"];
@@ -172,11 +221,21 @@ type Rows = Extract<BudgetDataState, { status: "ready" }>["rows"];
 function Ready({
   rows,
   offline,
+  onOpenBudget,
+  onOpenSavings,
+  onOpenDebt,
   onOpenTry,
+  showRequest,
+  onShowAt,
 }: {
   rows: Rows;
   offline: boolean;
+  onOpenBudget: () => void;
+  onOpenSavings: () => void;
+  onOpenDebt: () => void;
   onOpenTry: (option: PlanTry) => void;
+  showRequest?: string;
+  onShowAt: (y: number) => void;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -259,10 +318,59 @@ function Ready({
         lead={linked ? `${YEAR_PLAN.endingBills} ${YEAR_PLAN.linked}` : YEAR_PLAN.endingBills}
       />
       {showsMoneyInOut ? <MoneyInOut plan={plan} /> : null}
+      {features?.includes("goalsInOrder") ? (
+        <ShownSection request={showRequest} onShowAt={onShowAt} testID="year-plan-goals">
+          <Goals
+            rows={rows}
+            offline={offline}
+            onOpenBudget={onOpenBudget}
+            onOpenSavings={onOpenSavings}
+            onOpenDebt={onOpenDebt}
+          />
+        </ShownSection>
+      ) : null}
       {features?.includes("plans") ? (
         <ThingsToTry plusOn={features.includes("plus")} onOpen={onOpenTry} />
       ) : null}
     </>
+  );
+}
+
+function Goals({
+  rows,
+  offline,
+  onOpenBudget,
+  onOpenSavings,
+  onOpenDebt,
+}: {
+  rows: Rows;
+  offline: boolean;
+  onOpenBudget: () => void;
+  onOpenSavings: () => void;
+  onOpenDebt: () => void;
+}) {
+  const goals = useAccountGoalsQuery({ enabled: !offline });
+  const order = useGoalOrder();
+  const facts = useMemo(
+    () => (goals.data ? goalOrderFactsFromRows({ ...rows, goals: goals.data }) : null),
+    [rows, goals.data],
+  );
+  const state = facts
+    ? ({ status: "ready", facts } as const)
+    : offline
+      ? ({ status: "offline" } as const)
+      : goals.error && !goals.isFetching
+        ? ({ status: "error", retry: () => void goals.refetch() } as const)
+        : ({ status: "loading" } as const);
+  return (
+    <GoalsInOrder
+      goals={state}
+      order={order}
+      offline={offline}
+      onOpenBudget={onOpenBudget}
+      onOpenSavings={onOpenSavings}
+      onOpenDebt={onOpenDebt}
+    />
   );
 }
 

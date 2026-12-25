@@ -1,6 +1,7 @@
 import { LEAVE_TYPE_NAME, PARENTAL_LEAVE } from "@flump/copy/parentalLeave";
 import { ZONE } from "@flump/copy/pay";
-import { PLAN_FORM, PLAN_HAVE_CHILD } from "@flump/copy/planAChange";
+import { PLAN_FORM } from "@flump/copy/planAChange";
+import { PLAN_HAVE_CHILD } from "@flump/copy/planAChangeForms";
 import { UK_LEAVE_TYPES } from "@flump/finance-engine/pay";
 import { withHaveChild } from "@flump/finance-engine/plans";
 import { render, screen, userEvent } from "@testing-library/react-native";

@@ -1,5 +1,6 @@
 import { CHILD_BENEFIT, planBenefitWorking } from "@flump/copy/childBenefit";
-import { PLAN_FORM, PLAN_FORM_PROBLEM, PLAN_HAVE_CHILD as COPY } from "@flump/copy/planAChange";
+import { PLAN_FORM, PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_HAVE_CHILD as COPY } from "@flump/copy/planAChangeForms";
 import { childBenefitRules, MAX_CHILD_BENEFIT_CHILDREN } from "@flump/finance-engine/pay";
 import {
   CHILD_PARENTS,

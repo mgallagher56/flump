@@ -26,6 +26,7 @@ import {
   budgetRowMonthly,
   DEBT_CATEGORY,
   SAVINGS_CATEGORY,
+  budgetListPosition,
 } from "./picture/selectors/budget-totals.js";
 import type { BudgetAmountRow, BudgetTotals } from "./picture/selectors/budget-totals.js";
 import type { HousingPayment } from "./picture/selectors/housing-cost.js";
@@ -146,17 +147,6 @@ export interface BudgetCategoryRank {
   count: number;
   /** True when a linked line in it is not set: its total is unknown, shown as "Not set". */
   notSet: boolean;
-}
-
-/** Where a category sits in the list: the ring's slice order, then the person's own, then savings. */
-const LIST_ORDER: ReadonlyArray<string> = ["housing", DEBT_CATEGORY, "bills", "expenses"];
-
-export function budgetListPosition(category: string): number {
-  if (category === SAVINGS_CATEGORY) {
-    return LIST_ORDER.length + 1;
-  }
-  const at = LIST_ORDER.indexOf(category);
-  return at < 0 ? LIST_ORDER.length : at;
 }
 
 const hasAmount = (row: BudgetCategoryRank): boolean => row.notSet || Math.round(row.total) > 0;

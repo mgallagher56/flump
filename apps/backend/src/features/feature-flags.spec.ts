@@ -21,6 +21,7 @@ const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
   "dateReminders",
   "driveReceipts",
   "exampleView",
+  "goalsInOrder",
   "helpSignposts",
   "homeWidget",
   "mailingList",

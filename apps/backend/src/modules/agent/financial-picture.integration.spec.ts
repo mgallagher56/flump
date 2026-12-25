@@ -98,6 +98,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           countingStripeCleanup(),
           countingRevenueCatCleanup(),
         ),
+        { requirePlus: async () => undefined },
       );
       // The provider registry and config are only used by bank sync, which load() never calls.
       const finance = new FinanceService(

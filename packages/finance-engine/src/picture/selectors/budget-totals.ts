@@ -461,3 +461,14 @@ function budgetWorkings({
         : null,
   };
 }
+
+/** Where a category sits in the list: the ring's slice order, then the person's own, then savings. */
+const LIST_ORDER: ReadonlyArray<string> = ["housing", DEBT_CATEGORY, "bills", "expenses"];
+
+export function budgetListPosition(category: string): number {
+  if (category === SAVINGS_CATEGORY) {
+    return LIST_ORDER.length + 1;
+  }
+  const at = LIST_ORDER.indexOf(category);
+  return at < 0 ? LIST_ORDER.length : at;
+}

@@ -128,3 +128,5 @@ export const receiptPlusNote = (allowance: number) =>
 /** In a new plan opened from "Things you could try", for a person without Flump Plus. */
 export const TRY_PLUS_NOTE =
   "This form is part of Flump Plus. You can add any other change to this plan.";
+
+export const GOAL_ORDER_PLUS_NOTE = "Keeping an order of your goals is part of Flump Plus.";

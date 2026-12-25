@@ -8,10 +8,11 @@ purpose: |-
   Say where the year could end: what the savings entries would set aside, marked as an estimate, and what would be left over, as a separate figure.
   Choose the month the year starts, saved on the profile and shared by web and phone, and look at the year after.
   Money in and out, under the months, adds the same twelve months up by budget group.
+  Goals in order lines up savings goals and debts in the person's own order and shows the month each could be done. Moving one tries an order beside the saved one, and only "Keep this order" saves it (Flump Plus).
   Things you could try, last on the page while the plans flag is on, is the same five rows for everyone with no figure on a row; each opens a new plan with one empty form, for Flump Plus.
   Saved data only: nothing here changes the budget, and nothing is recorded month by month, so a past month shows the budget as it is now.
   It differs from Budget, which is one usual month and where entries are changed.
-  Reached from Budget in the menu, and closed until the yearPlan rollout flag is on; Money in and out has its own, moneyInOut.
+  Reached from Budget in the menu, and closed until the yearPlan rollout flag is on; Money in and out has its own, moneyInOut, and so has Goals in order, goalsInOrder, which Savings and Cards and loans link to.
 route_file: apps/web/app/routes/app.year-plan.tsx
 
 sections:
@@ -42,5 +43,16 @@ sections:
     figures_shown:
       - money-in-and-out
 
+  - id: goals-in-order
+    component: apps/web/app/features/year-plan/components/GoalsInOrderSection/GoalsInOrderSection.tsx
+    facts_read:
+      - goal-order
+      - account-goal
+      - budget-entries
+      - account-balance
+      - account-rate
+      - account-monthly-amount
+    figures_shown:
+      - goals-in-order
   - id: things-to-try
     component: apps/web/app/features/plans/components/ThingsToTry/ThingsToTry.tsx

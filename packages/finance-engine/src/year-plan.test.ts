@@ -4,7 +4,8 @@ import { selectMoneyInOut } from "./money-in-out.js";
 import { isFigureKnown } from "./picture/figure.js";
 import type { Figure } from "./picture/figure.js";
 import { selectBudgetTotals } from "./picture/selectors/budget-totals.js";
-import { selectYearPlan, yearPlanFactsFromRows, yearPlanFromMonth } from "./year-plan.js";
+import { yearPlanFactsFromRows } from "./year-plan-facts.js";
+import { selectYearPlan, yearPlanFromMonth } from "./year-plan.js";
 import type { YearPlan, YearPlanInput } from "./year-plan.js";
 
 const line = (over: Partial<BudgetEntryItem> & { id: string }): BudgetEntryItem => ({

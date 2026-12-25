@@ -1,6 +1,7 @@
 import { CHILD_BENEFIT } from "@flump/copy/childBenefit";
 import { ZONE } from "@flump/copy/pay";
-import { PLAN_FORM_PROBLEM, PLAN_HAVE_CHILD } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_HAVE_CHILD } from "@flump/copy/planAChangeForms";
 import { withHaveChild } from "@flump/finance-engine/plans";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { useState } from "react";

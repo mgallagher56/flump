@@ -1,5 +1,6 @@
 import { selectYearPlan } from "@flump/finance-engine/budget";
 import type { YearPlan, YearPlanInput } from "@flump/finance-engine/budget";
+import type { GoalOrderFacts } from "@flump/finance-engine/goals-in-order";
 
 type BudgetEntryItem = YearPlanInput["lines"][number];
 
@@ -43,3 +44,54 @@ export const RENT_NOT_SET = HOUSEHOLD_LINES.map((l): BudgetEntryItem =>
 export const SHORT_LINES = HOUSEHOLD_LINES.map((l) =>
   l.id === "pay" ? { ...l, amount: 2150 } : l,
 );
+
+export const GOAL_FACTS: GoalOrderFacts = {
+  items: [
+    {
+      kind: "debt",
+      id: "card",
+      name: "Card",
+      accountId: "card",
+      paidNow: 50,
+      ownDate: null,
+      inBudget: true,
+      owed: 1200,
+      apr: 0,
+      dealEnds: null,
+    },
+    {
+      kind: "goal",
+      id: "holiday",
+      name: "Holiday",
+      accountId: "isa",
+      paidNow: 25,
+      ownDate: "2028-06-01",
+      inBudget: true,
+      target: 1500,
+      balance: 600,
+      rate: 0,
+    },
+    {
+      kind: "goal",
+      id: "fund",
+      name: "Emergency fund",
+      accountId: "saver",
+      paidNow: 0,
+      ownDate: null,
+      inBudget: true,
+      target: 3000,
+      balance: 1000,
+      rate: 0,
+    },
+  ],
+  leftOver: 95,
+  hasIncome: true,
+  notSet: [],
+  withoutAmount: [],
+  today: new Date("2026-12-24T12:00:00Z"),
+};
+
+export const SAVED_ORDER = [
+  { kind: "debt", id: "card" },
+  { kind: "goal", id: "holiday" },
+];

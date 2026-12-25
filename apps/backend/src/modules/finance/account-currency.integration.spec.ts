@@ -222,6 +222,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           countingStripeCleanup(),
           countingRevenueCatCleanup(),
         ),
+        { requirePlus: async () => undefined },
       );
       const ticked = await movedAfterReading(UserProfile, () =>
         profiles.updateChecklist(UK, { step: "accounts", completed: true }),

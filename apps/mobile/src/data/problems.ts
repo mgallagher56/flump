@@ -48,3 +48,12 @@ const EMAIL_UNVERIFIED: ErrorCode = "email_unverified";
 export function isEmailUnverified(error: unknown): boolean {
   return error instanceof BackendError && error.code === EMAIL_UNVERIFIED;
 }
+
+const PLUS_REQUIRED = "plus_required";
+const PLAN_LIMIT_REACHED = "plan_limit_reached";
+
+/** Web's `isPlusRefusal`: a 403 for a Flump Plus feature or a free-plan limit. */
+export const isPlusRefusal = (error: unknown) =>
+  error instanceof BackendError &&
+  error.status === 403 &&
+  (error.code === PLUS_REQUIRED || error.code === PLAN_LIMIT_REACHED);

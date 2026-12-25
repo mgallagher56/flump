@@ -47,6 +47,7 @@ async function savings(
     onAddAccount: jest.fn(),
     onEditAccount: jest.fn(),
     onOpenAccount: jest.fn(),
+    onOpenGoalsInOrder: jest.fn(),
     onOpenBreathingRoom: jest.fn(),
   };
   const probe = pageActionsProbe();
@@ -491,6 +492,21 @@ describe("Savings", () => {
       await props.probe.press("Add account");
       expect(props.onAddAccount).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("a person with goals can open Goals in order from here", async () => {
+    const h = savingsOwnerHousehold();
+    const goals = [goalDto(h.idOf("Cash ISA"), "Holiday", 30_000)];
+    const props = await savings(fakeApi(routes(h, { "GET /account-goals": () => ({ goals }) })));
+    await user().press(await screen.findByTestId("goals-in-order-link"));
+    expect(props.onOpenGoalsInOrder).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no way to Goals in order with no goals", async () => {
+    await savings(fakeApi(routes(savingsOwnerHousehold())));
+    await screen.findByLabelText(OWNER_HERO);
+    await settle();
+    expect(screen.queryByTestId("goals-in-order-link")).toBeNull();
   });
 
   describe("on a tablet (tablet plan, piece 3)", () => {

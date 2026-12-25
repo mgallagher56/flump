@@ -36,6 +36,7 @@ import { DebtList } from "../../components/DebtList/DebtList";
 import { DocumentPicture } from "../../components/DocumentPicture/DocumentPicture";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
+import { GoalsInOrderLink } from "../../components/GoalsInOrderLink/GoalsInOrderLink";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { KpiStrip } from "../../components/KpiStrip/KpiStrip";
 import { PayExtraTool } from "../../components/PayExtraTool/PayExtraTool";
@@ -51,6 +52,7 @@ import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { useGoalsInOrderOpen } from "../../features/budget/useGoalsInOrderOpen";
 import { useDebtData } from "../../features/debt/useDebtData";
 import type { DebtDataState, DebtPageState } from "../../features/debt/useDebtData";
 import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
@@ -79,6 +81,7 @@ export interface DebtProps {
   onOpenPayoffMonth: (id: string) => void;
   /** Opens the Budget tab, where the budget behind "left over" is set up. */
   onOpenBudget: () => void;
+  onOpenGoalsInOrder: () => void;
   /** Injected clock for tests. */
   now?: () => Date;
 }
@@ -100,6 +103,7 @@ export function Debt({
   onOpenAccount,
   onOpenPayoffMonth,
   onOpenBudget,
+  onOpenGoalsInOrder,
   now = () => new Date(),
 }: DebtProps) {
   const data = useDebtData(now);
@@ -142,6 +146,7 @@ export function Debt({
         onOpenAccount={onOpenAccount}
         onOpenPayoffMonth={onOpenPayoffMonth}
         onOpenBudget={onOpenBudget}
+        onOpenGoalsInOrder={onOpenGoalsInOrder}
         today={now}
         jump={jump}
       />
@@ -179,6 +184,7 @@ function Body({
   onOpenAccount(id: string): void;
   onOpenPayoffMonth(id: string): void;
   onOpenBudget(): void;
+  onOpenGoalsInOrder(): void;
   today: () => Date;
   jump: DebtJump;
 }) {
@@ -220,6 +226,7 @@ function Ready({
   onOpenAccount,
   onOpenPayoffMonth,
   onOpenBudget,
+  onOpenGoalsInOrder,
   today,
   jump,
 }: {
@@ -231,6 +238,7 @@ function Ready({
   onOpenAccount: (id: string) => void;
   onOpenPayoffMonth: (id: string) => void;
   onOpenBudget: () => void;
+  onOpenGoalsInOrder: () => void;
   today: () => Date;
   jump: DebtJump;
 }) {
@@ -238,6 +246,7 @@ function Ready({
   // changes need a connection. The what-if stays, as it sends nothing.
   const offline = useContext(ShellContext)?.offline ?? false;
   const payoffMonths = usePayoffMonths(offline);
+  const goalsInOrderOpen = useGoalsInOrderOpen();
   const ukRules = useUkRules();
   // The page's main action lives in the quick actions plus menu ("On this page"), never offline.
   // With no debts the empty state's own button is the way in, so there is none, as on web.
@@ -367,6 +376,7 @@ function Ready({
           testID="debt-list"
         />
       </View>
+      {goalsInOrderOpen ? <GoalsInOrderLink onPress={onOpenGoalsInOrder} /> : null}
       <PayExtra
         page={page}
         onOpenBudget={onOpenBudget}

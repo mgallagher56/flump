@@ -1,4 +1,4 @@
-import { PLAN_MOVE_HOME } from "@flump/copy/planAChange";
+import { PLAN_MOVE_HOME } from "@flump/copy/planAChangeForms";
 import { emptyPlanDraft, planPay, withHomeWay } from "@flump/finance-engine/plans";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";

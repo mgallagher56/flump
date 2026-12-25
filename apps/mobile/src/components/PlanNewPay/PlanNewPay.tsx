@@ -1,5 +1,6 @@
 import { ZONE } from "@flump/copy/pay";
-import { PLAN_FORM, PLAN_NEW_PAY as COPY } from "@flump/copy/planAChange";
+import { PLAN_FORM } from "@flump/copy/planAChange";
+import { PLAN_NEW_PAY as COPY } from "@flump/copy/planAChangeForms";
 import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { newPayEstimate, withNewPay } from "@flump/finance-engine/plans";
 import type { NewPayDraft, NewPayEstimate, PayPage } from "@flump/finance-engine/plans";
