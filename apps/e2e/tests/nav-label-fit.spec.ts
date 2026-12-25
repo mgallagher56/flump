@@ -211,12 +211,12 @@ test.describe("the Debt and borrowing nav label fits", () => {
     await expect(menu.getByRole("button", { name: "Expand menu" })).toBeVisible();
     const icons = await visibleHrefs(menu);
     const hrefs = [...icons];
+    const listEachOther = new Set(["/app/profile", "/app/settings"]);
     for (const icon of icons) {
       await page.goto(icon);
       await waitForHydration(page);
-      // An area's icon opens its first page, and Profile and Settings list each other.
       const row = await visibleHrefs(page.getByRole("navigation", { name: / pages$/ }));
-      hrefs.push(...row.filter((href) => !icons.includes(href)));
+      hrefs.push(...row.filter((href) => href !== icon && !listEachOther.has(href)));
     }
     expect(new Set(hrefs).size, "a page listed twice").toBe(hrefs.length);
     for (const path of [
