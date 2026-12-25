@@ -89,11 +89,11 @@ function redactSegment(segment: string): string {
 
 /**
  * Secret path segments: the segment after `household/join` is a household invitation token (web
- * `/household/join/<token>`, E34 C3) or one to a plan for two (`/plus/join/<token>`), and the
- * segment after `split` a Split costs share link (web `/split/<token>`), so each is replaced
- * whatever it looks like.
+ * `/household/join/<token>`, E34 C3), one to a plan for two (`/plus/join/<token>`) or a view-only
+ * link (`/view/join/<token>`), and the segment after `split` a Split costs share link (web
+ * `/split/<token>`), so each is replaced whatever it looks like.
  */
-const SECRET_SEGMENT_AFTER = /(^|[\\/])((?:household|plus)[\\/]join|split)([\\/])[^\\/]+/gi;
+const SECRET_SEGMENT_AFTER = /(^|[\\/])((?:household|plus|view)[\\/]join|split)([\\/])[^\\/]+/gi;
 
 /** Redacts each path segment on its own, so long but harmless paths keep their shape. */
 function redactPath(path: string): string {

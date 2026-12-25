@@ -408,6 +408,42 @@
         "firstLoadJsGzip": 258975,
         "cssGzip": 41406
       }
+    },
+    "routes/app.view-access.$id": {
+      "baseline": {
+        "firstLoadJsGzip": 294399,
+        "cssGzip": 41406
+      }
+    },
+    "routes/app.view-access.give": {
+      "baseline": {
+        "firstLoadJsGzip": 311406,
+        "cssGzip": 41406
+      }
+    },
+    "routes/view._index": {
+      "baseline": {
+        "firstLoadJsGzip": 296327,
+        "cssGzip": 41406
+      }
+    },
+    "routes/view.$id": {
+      "baseline": {
+        "firstLoadJsGzip": 307457,
+        "cssGzip": 41406
+      }
+    },
+    "routes/view.join._index": {
+      "baseline": {
+        "firstLoadJsGzip": 290941,
+        "cssGzip": 41406
+      }
+    },
+    "routes/view.join.$token": {
+      "baseline": {
+        "firstLoadJsGzip": 252871,
+        "cssGzip": 41406
+      }
     }
   }
 }

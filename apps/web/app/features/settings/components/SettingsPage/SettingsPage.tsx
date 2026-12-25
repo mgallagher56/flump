@@ -19,6 +19,7 @@ import { SecurityTab } from "~/features/settings/components/SecurityTab/Security
 import { WhatYouUseTab } from "~/features/settings/components/WhatYouUseTab/WhatYouUseTab";
 import { parseSettingsTab, settingsTabItems } from "~/features/settings/settings-tabs";
 import type { SettingsTab } from "~/features/settings/settings-tabs";
+import type { ViewAccessState } from "~/features/view-access/viewAccess";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
@@ -65,6 +66,8 @@ export interface SettingsPageProps {
    * not read (not an admin, `plus` off, or the read failed), and then there is no switch.
    */
   adminPlusEnabled?: boolean | null;
+  /** Who can look at the person's finances (view-only access); null when it could not be read. */
+  viewAccess?: ViewAccessState;
   /** The signed-in auth user. */
   user?: {
     email?: string;
@@ -96,6 +99,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   plan,
   plusSharing,
   adminPlusEnabled = null,
+  viewAccess,
 }) => {
   const optionalTabs = {
     householdAvailable: household !== null,
@@ -188,7 +192,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
               <ConnectAiTab guideUrl={aiGuideUrl} serverUrl={mcpServerUrl} />
             </Tabs.Panel>
             <Tabs.Panel value="data">
-              <DataTab />
+              <DataTab {...(viewAccess !== undefined && { viewAccess })} />
             </Tabs.Panel>
             {household ? (
               <Tabs.Panel value="household">

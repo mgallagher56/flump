@@ -4,6 +4,7 @@ import { FINANCIAL_BASELINE_STORAGE_KEY } from "~/state/baseline.store";
 import { RUNWAY_STORAGE_KEY } from "./runwayStorage";
 import {
   AI_SET_UP_VISIT_KEY,
+  VIEW_ACCESS_DRAFT_KEY,
   clearUserStorage,
   USER_STORAGE_KEYS,
   watchLogoutForms,
@@ -24,6 +25,7 @@ describe("userStorage", () => {
     window.localStorage.setItem(ONBOARDING_SEED_STORAGE_KEY, "seed");
     window.localStorage.setItem("flump-theme", "dark");
     window.sessionStorage.setItem(AI_SET_UP_VISIT_KEY, "{}");
+    window.sessionStorage.setItem(VIEW_ACCESS_DRAFT_KEY, "{}");
   });
 
   afterEach(() => {
@@ -39,6 +41,7 @@ describe("userStorage", () => {
     }
     expect(window.localStorage.getItem(ONBOARDING_SEED_STORAGE_KEY)).toBeNull();
     expect(window.sessionStorage.getItem(AI_SET_UP_VISIT_KEY)).toBeNull();
+    expect(window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY)).toBeNull();
     expect(window.localStorage.getItem("flump-theme")).toBe("dark");
   });
 

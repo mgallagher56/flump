@@ -316,6 +316,18 @@ describe("routeKeyFor covers every dynamic route", () => {
       [`/plus/join/${"z".repeat(43)}`, "/plus/join/:id"],
       ["/plus/join/plain", "/plus/join/:id"],
     ],
+    "view.join.$token": [
+      [`/view/join/${"z".repeat(43)}`, "/view/join/:id"],
+      ["/view/join/plain", "/view/join/:id"],
+    ],
+    "view.$id": [
+      ["/view/0b8f7c1e-2d34-4a56-8b90-1c2d3e4f5a6b", "/view/:id"],
+      ["/view/join", "/view/join"],
+    ],
+    "app.view-access.$id": [
+      ["/app/view-access/0b8f7c1e-2d34-4a56-8b90-1c2d3e4f5a6b", "/app/view-access/:id"],
+      ["/app/view-access/give", "/app/view-access/give"],
+    ],
     "learn.$slug": [
       ["/learn/understanding-debt", "/learn/understanding-debt"],
       ["/learn/understanding-pensions", "/learn/understanding-pensions"],

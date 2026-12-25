@@ -10,6 +10,14 @@ import {
   LISBON_ACTIVITY,
   SHARED_LISBON,
 } from "../../features/split-costs/splitCosts.fixtures";
+import { OPEN_ACCESS, TAX_ONLY_FIGURES } from "../../features/view-access/fixtures";
+
+/** The person `/viewed-access` answers with: the id the loader sweep asks for. */
+const VIEWED_ACCESS = {
+  id: "b0000000-0000-4000-8000-000000000001",
+  name: "Alex",
+  endsOn: OPEN_ACCESS.endsOn,
+};
 
 export const ACCOUNT_ID = "6f1c2a4e-8b3d-4c5e-9f70-1a2b3c4d5e6f";
 /** The property a mortgage-with-property create returns beside the mortgage. */
@@ -489,6 +497,15 @@ export function contractBody(method: string, path: string) {
   }
   if (p === "/household" && m === "GET") {
     return { household: null, invitation: null };
+  }
+  if (p === "/view-access" && m === "GET") {
+    return { items: [{ ...OPEN_ACCESS, id: VIEWED_ACCESS.id }], taxYears: ["2026/27"] };
+  }
+  if (p === "/viewed-access") {
+    return { items: [VIEWED_ACCESS] };
+  }
+  if (/^\/viewed-access\/[^/]+$/.test(p) && m === "GET") {
+    return { access: VIEWED_ACCESS, currency: "GBP", figures: TAX_ONLY_FIGURES };
   }
   if (p === "/retirement-plan") {
     return { plan: retirementPlanFixture };

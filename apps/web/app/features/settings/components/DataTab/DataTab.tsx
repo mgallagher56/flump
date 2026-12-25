@@ -1,7 +1,7 @@
 import { WEB_RESET } from "@flump/copy/accountData";
 import { Eraser } from "@flump/icons/web";
-import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
-import { useEffect, useRef, useState } from "react";
+import { Button, Card, ConfirmDialog, PageSection, PendingReveal, Skeleton } from "@repo/ui";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { setupStartRoute } from "~/features/intro/introRoutes";
 import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
@@ -17,6 +17,7 @@ import {
   statusText,
   tabStack,
 } from "~/features/settings/settings.styles";
+import type { ViewAccessState } from "~/features/view-access/viewAccess";
 import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
@@ -26,17 +27,39 @@ import {
   useUserProfile,
 } from "~/hooks/useUserProfile";
 import { clearUserStorage } from "~/utils/userStorage";
-import { dialogBody, wipeList } from "./DataTab.styles";
+import { dialogBody, viewAccessPlaceholder, wipeList } from "./DataTab.styles";
 
 /** How long the success message shows before sending the person back to onboarding. */
 const SUCCESS_REDIRECT_MS = 1500;
 
 const RESET_FAILED_MESSAGE = WEB_RESET.failed;
 
-export const DataTab: FC = () => {
+/* Loaded only for somebody it has something for, so Settings keeps its first load inside its weight
+   budget (W1 G11). */
+const ViewAccessSection = lazy(async () => {
+  const module =
+    await import("~/features/view-access/components/ViewAccessSection/ViewAccessSection");
+  return { default: module.ViewAccessSection };
+});
+
+export interface DataTabProps {
+  /** Who can look at the person's finances; null when it could not be read, absent when not asked. */
+  viewAccess?: ViewAccessState;
+}
+
+export const DataTab: FC<DataTabProps> = ({ viewAccess }) => {
   const { resetFinancialData } = useUserProfile();
   const ukRules = useUkRules();
   const features = useRolloutFeatures();
+  // Kept once there was something to show: stopping the last access must still say it has stopped.
+  const hasViewAccess =
+    viewAccess === null ||
+    (viewAccess !== undefined && viewAccess.items.length > 0) ||
+    (features?.includes("viewAccess") ?? false);
+  const [hadViewAccess, setHadViewAccess] = useState(hasViewAccess);
+  if (hasViewAccess && !hadViewAccess) {
+    setHadViewAccess(true);
+  }
   const { status: deleteStatus, submit: handleDeleteAccount } = useDeleteAccount();
 
   const navigate = useNavigateOrLoad();
@@ -95,6 +118,22 @@ export const DataTab: FC = () => {
 
   return (
     <div className={tabStack()} id="settings-data-tab" data-testid="settings-data-tab">
+      {viewAccess !== undefined && hadViewAccess ? (
+        <Suspense
+          fallback={
+            <PendingReveal
+              fallback={<Skeleton className={viewAccessPlaceholder()} shape="block" />}
+              id="settings-view-access-loading"
+              pending
+            >
+              {null}
+            </PendingReveal>
+          }
+        >
+          <ViewAccessSection viewAccess={viewAccess} />
+        </Suspense>
+      ) : null}
+
       <DataExportSection />
 
       <PrivacyChoicesSection />

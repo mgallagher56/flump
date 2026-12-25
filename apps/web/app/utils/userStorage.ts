@@ -15,6 +15,9 @@ export const USER_STORAGE_KEYS = [
 
 export const AI_SET_UP_VISIT_KEY = "flump_ai_set_up";
 
+/** The ticks of view-only access being given, kept over "Sign in again" (`viewAccessDraft.ts`). */
+export const VIEW_ACCESS_DRAFT_KEY = "flump_view_access_draft";
+
 /** Removes everything the app keeps in this browser about the signed-in user (E19 A6). */
 export function clearUserStorage(): void {
   if (typeof window === "undefined") {
@@ -23,6 +26,7 @@ export function clearUserStorage(): void {
   for (const [storage, key] of [
     ...USER_STORAGE_KEYS.map((name) => ["localStorage", name] as const),
     ["sessionStorage", AI_SET_UP_VISIT_KEY] as const,
+    ["sessionStorage", VIEW_ACCESS_DRAFT_KEY] as const,
   ]) {
     try {
       window[storage].removeItem(key);

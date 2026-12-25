@@ -14,6 +14,7 @@ describe("normalisePath", () => {
     // A short or cut-off token is still a secret: collapsed by its place, not its shape.
     expect(normalisePath("/household/join/shortone")).toBe("/household/join/:id");
     expect(normalisePath("/plus/join/shortone")).toBe("/plus/join/:id");
+    expect(normalisePath("/view/join/shortone")).toBe("/view/join/:id");
     expect(normalisePath("/household/join")).toBe("/household/join");
     expect(normalisePath("/household/shortone")).toBe("/household/shortone");
   });

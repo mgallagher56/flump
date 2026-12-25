@@ -39,6 +39,16 @@ describe("<SignInAgainButton />", () => {
     );
   });
 
+  it("takes its own words, and lets something be kept once storage is cleared", () => {
+    window.localStorage.setItem(FINANCIAL_BASELINE_STORAGE_KEY, "{}");
+    const onCleared = vi.fn(() => {
+      expect(window.localStorage.getItem(FINANCIAL_BASELINE_STORAGE_KEY)).toBeNull();
+    });
+    render(<SignInAgainButton label="Sign out" returnPath="/view/join" onCleared={onCleared} />);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(onCleared).toHaveBeenCalledOnce();
+  });
+
   it("shows a pending state while signing out", () => {
     fetcher.state = "submitting";
     render(<SignInAgainButton />);

@@ -445,6 +445,12 @@ describe("household invitation tokens (web /household/join/<token>)", () => {
     );
   });
 
+  it("treats a view-only link the same (web /view/join/<token>)", () => {
+    expect(scrubEvent({ transaction: `GET /view/join/${token}` })?.transaction).toBe(
+      "GET /view/join/[redacted]",
+    );
+  });
+
   it("leaves the bare /household/join page and other household paths alone", () => {
     expect(scrubEvent({ transaction: "GET /household/join" })?.transaction).toBe(
       "GET /household/join",

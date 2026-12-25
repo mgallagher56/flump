@@ -1,0 +1,33 @@
+id: view-person
+app: web
+route: /view/:id
+title: View only
+auth: required
+purpose: |-
+  One person's figures as plain rows and totals, for somebody they gave view-only access. Only the ticked parts are sent and shown, and nothing says what was not ticked.
+  Pay, pension payments, what they own and owe, money in and out each month, and each tax year's records under their source with totals and an estimate.
+  Says which UK day the figures are for, and that there is nothing to look at yet when no part has anything.
+  Prints the figures alone. Stopping looking is asked once more, because it cannot be undone.
+  Access that ended, was stopped or never was gets one page: "You can no longer look at this".
+route_file: apps/web/app/routes/view.$id.tsx
+
+sections:
+  - id: figures
+    component: apps/web/app/features/view-access/components/ViewedPage/ViewedPage.tsx
+    facts_read:
+      - account-balance
+      - ownership-share
+      - net-worth-choices
+      - budget-entries
+      - salary
+      - tax-records
+    figures_shown:
+      - net-worth
+      - left-over
+      - months-of-cover
+      - clear-view-lists
+      - view-access-record-totals
+      - estimated-tax
+
+  - id: gone
+    component: apps/web/app/features/view-access/components/ViewedGone/ViewedGone.tsx

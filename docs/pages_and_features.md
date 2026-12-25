@@ -72,6 +72,9 @@ Web application (apps/web)
 ├── /email/confirm, /email/unsubscribe  # Public pages the news confirm email and the check-in reminder email link to
 ├── /household/join, /household/join/:token  # Accept a household invitation (404 while the household switch is off)
 ├── /plus/join, /plus/join/:token   # Accept a link to somebody's Flump Plus for two (plusForTwo rollout flag)
+├── /app/view-access/give, /app/view-access/:id  # Give somebody view-only access, or change it (404 while the viewAccess switch is off)
+├── /view/join, /view/join/:token   # Open a view-only link (viewAccess rollout flag); read signed out too
+├── /view, /view/:id                # Everyone who shares with you, and one person's figures to look at and print
 ├── /tools, /tools/:slug            # Calculators: public signed-out calculators with guides and FAQs
 ├── /learn/help                     # Where to get help with money: UK public bodies and charities by topic
 ├── /learn, /learn/:slug            # Money guides: public guidance on everyday money, payslips, help with costs, scams, debt, renting, mortgages, savings, investing, pensions and self-employment
@@ -345,6 +348,19 @@ Component: `plus.join._index.tsx` (`PlusJoin`), `plus.join.$token.tsx`. Status: 
 `/plus/join/:token` keeps the link's token in the `flump_plus_invite` cookie (HttpOnly, one hour) and redirects to `/plus/join`, which says what the person gets, that the two accounts share only the payment and when Plus stops, then accepts and opens the plan in Settings.
 A link that cannot be used (used, cancelled, expired, the person's own) gets one message that does not say which.
 
+#### `/view/join`, `/view/join/:token`
+
+Component: `view.join._index.tsx` (`ViewJoin`), `view.join.$token.tsx`. Status: Behind a switch (`viewAccess`).
+
+`/view/join/:token` keeps the link's token in the `flump_view_invite` cookie (HttpOnly, one hour, sent under `/view` only) and redirects to `/view/join`. The page says who may open the link, what the giver can see, what the figures are and what Flump holds about whoever the link was made for, signed in or not. Pressing **Look at their finances** opens it and goes to `/view/:id`.
+A wrong address offers signing out to use another, and never names the right one. A link that cannot be used gets one message that does not say why.
+
+#### `/view`, `/view/:id`
+
+Component: `view._index.tsx` (`ViewedList`), `view.$id.tsx` (`ViewedPage`, `ViewedGone`). Status: Behind a switch (`viewAccess`); the list and leaving stay open while it is off.
+
+`/view` lists the people who let you look, by first name and last day. `/view/:id` is one page of plain rows and totals with its own bar and none of the app's menus: only the parts that were ticked, and no word about the others. It prints the figures alone. Access that ended, was stopped or never was answers 404 with "You can no longer look at this".
+
 ### 3.2 Signed-out calculator routes in `apps/web`
 
 #### `/tools`
@@ -539,6 +555,12 @@ Component: `BudgetContainer`. Status: Usable.
   It is the same for everyone in the UK, whatever their budget, and never says who can get anything.
 - **Me / Household switch** (E34 C5, household members only when the household switch is on): `HouseholdViewSwitch` toggles between Me and `HouseholdBudgetView`, which reads only `GET /household/budget`: the costs each person chose to share, their total, what each category comes to, and shared breathing room. Amounts kept in another currency are converted at the day's rate, with the original amount beside each cost and the rate's date.
   It has no income and no left over, and nothing in it can be edited.
+
+#### `/app/view-access/give`, `/app/view-access/:id`
+
+Components: `GiveViewAccessPage`, `ChangeViewAccessPage`. Closed until the `viewAccess` rollout flag is on. Opened from Settings, Data.
+
+Who it is for, their own email address, what they can see (nothing ticked to start with) and when it ends (3 months unless changed). **See what they will see** draws the viewer's own page. The address is shown again before **Make the link**, and the link is shown once. Changing uses the same form without the address.
 
 #### `/app/clear-view`
 
@@ -830,7 +852,7 @@ Settings page ("Settings"), beside Profile in the row under the top bar, with fi
 - **Security**: Account email, password reset email, and for admins only a "Feedback and rollout" section linking `/app/feedback` and `/app/features`.
 - **Plan**: `PlanSection`, only while the `plus` rollout flag is on: "Flump" or "Flump Plus" with the London date it is paid until or "No end date"; "Manage subscription" opens the Stripe customer portal for a Stripe plan; Flump links to `/app/plus`; beta admins also get the "Give this account Plus" switch posting `intent=admin-plus` to `POST /v1/beta/admin/plus`, its state read by the loader from `GET /v1/beta/admin/plus` and hidden if that read fails. Under it, the plan for two (`PlusForTwoSection`: the payer makes a link to pass on, shown once and good for 7 days, sees since when the place is taken and can remove the person, who keeps Plus for 14 days; the second person sees that somebody else pays and can leave; neither is told who the other is; making a link needs the `plusForTwo` flag, the ways out do not).
 - **Connect AI**: "What AI can use" (`AiDataAccessCard`: one switch for all AI access, saved as it changes, a line naming what is shared, and "Choose what AI can use" for a window with a switch for each kind of data and one for names and details), then sections that open and close, held to a reading width on a wide screen: `AiAppSetupCard` (pick an AI app for its own steps, the address to copy and what to put in each box; the words are in `packages/copy/src/aiAppSetup.ts` with the date they were last checked; closed once an app is approved) and `McpConnectedAppsCard` (approve a waiting app, which can then read and propose changes for review, or disconnect one). `McpConnectionCard` lists `flump_pat_*` tokens made before 24 December 2026 so they can be disconnected (none can be created in the app) and exports the summary. The Imports section, with its link to `/app/imports`, heads the tab once an app is approved, an older token may propose changes, or while an import waits.
-- **Data**: JSON export (`/account/export`) or the same data as a spreadsheet (`/account/export?format=csv`, receipt files left out), permanent financial data reset (type `RESET`), and permanent account deletion (the delete-account and household intents post to this route).
+- **Data**: view-only access (`ViewAccessSection`: who can look, until when, what they see, the first and last day they looked, and **Stop access** in one press; giving and changing only while the `viewAccess` flag is on), JSON export (`/account/export`) or the same data as a spreadsheet (`/account/export?format=csv`, receipt files left out), permanent financial data reset (type `RESET`), and permanent account deletion (the delete-account and household intents post to this route).
 
 #### `/app/plus`
 

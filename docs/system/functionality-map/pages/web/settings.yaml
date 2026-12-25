@@ -15,6 +15,8 @@ purpose: |-
   Tokens made before 24 December 2026 stay listed so they can be disconnected; none can be created.
   Outside the UK the Data tab names no tax records and Connect AI names no tax code.
   General also has the news and offers by email switch (GET and PUT /v1/news-emails), shown only while the mailingList rollout flag, Off by default, is on or the person still gets them.
+  Data starts with View-only access: who can look at the person's finances, until when, what they can see and the first and last day they looked, with Stop in one press.
+  Giving and changing are offered only while the viewAccess rollout flag, Off by default, is on; anybody who gave access still sees the list and Stop.
 route_file: apps/web/app/routes/app.settings.tsx
 
 sections:
@@ -106,6 +108,9 @@ sections:
 
   - id: security-imports
     component: apps/web/app/features/settings/components/ConnectAiTab/ConnectAiTab.tsx
+
+  - id: view-access
+    component: apps/web/app/features/view-access/components/ViewAccessSection/ViewAccessSection.tsx
 
   - id: data-export
     component: apps/web/app/features/settings/components/DataExportSection/DataExportSection.tsx

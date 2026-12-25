@@ -45,6 +45,12 @@ export const HOUSEHOLD_SETTINGS_PATH = "/app/settings?tab=household";
 /** The page that accepts a household invitation, which needs a recent sign-in too. */
 export const HOUSEHOLD_JOIN_PATH = "/household/join";
 
+/** Where a person gives view-only access, which needs a recent sign-in. */
+export const VIEW_ACCESS_GIVE_PATH = "/app/view-access/give";
+
+/** The page a view-only link opens: somebody signs in there, or with another address. */
+export const VIEW_JOIN_PATH = "/view/join";
+
 /** The only return paths `/logout` and `/login` accept, so neither is an open redirect. */
 const ALLOWED_RETURN_PATHS = [
   REAUTH_RETURN_PATH,
@@ -53,6 +59,8 @@ const ALLOWED_RETURN_PATHS = [
   PROFILE_PATH,
   HOUSEHOLD_SETTINGS_PATH,
   HOUSEHOLD_JOIN_PATH,
+  VIEW_ACCESS_GIVE_PATH,
+  VIEW_JOIN_PATH,
 ] as const;
 export type AllowedReturnPath = (typeof ALLOWED_RETURN_PATHS)[number];
 
