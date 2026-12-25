@@ -118,6 +118,7 @@ function SidebarNav({
       rail={rail}
       onRailChange={onRailChange}
       entries={inBusiness ? BUSINESS_ENTRIES : entries}
+      waiting={waiting}
       footerPages={inBusiness ? BUSINESS_FOOTER : footerPages}
       waitingImports={imports.waiting}
       plusTagged={isPlusTagged(example, features)}

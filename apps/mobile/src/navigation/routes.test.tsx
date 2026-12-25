@@ -2777,6 +2777,22 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await waitFor(() => expect(screen.queryByTestId("space-switch") !== null).toBe(kept));
   });
 
+  it("draws Home only with Add over it, once the pages are known", async () => {
+    const features = held({ features: [...FEATURE_KEYS] });
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /features": features.route,
+    });
+    await screen.findByTestId("sidebar");
+    await waitFor(() =>
+      expect(current.queryClient.getQueryState(queryKeys.userProfile())?.status).toBe("success"),
+    );
+    expect(screen.queryByTestId("sidebar-row-home")).toBeNull();
+    expect(screen.queryByTestId("sidebar-add")).toBeNull();
+    await act(async () => features.release());
+    await screen.findByTestId("sidebar-row-home");
+    expect(screen.getByTestId("sidebar-add")).toBeOnTheScreen();
+  });
+
   it("closes the switch's room once the business cannot be read, and keeps it closed on the next read", async () => {
     data.profile.enabledPages = ["budget", "business"];
     const second = held({ ...ACME });

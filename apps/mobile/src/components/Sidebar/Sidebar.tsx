@@ -73,6 +73,11 @@ export interface SidebarProps {
   /** The switched-on pages in web's groups (`moreEntries` with nothing on a bar). */
   entries: ReadonlyArray<MoreEntry>;
   /**
+   * The pages are not known yet. Home then waits for them, as the tab bar does: Add comes above it
+   * at the same time, and would push it down under a quick tap.
+   */
+  waiting?: boolean;
+  /**
    * The footer rows (`moreFooterEntries`): all of More's footer by default, less any whose area is
    * not open to this person yet (rollout flags).
    */
@@ -285,6 +290,7 @@ export function Sidebar({
   shown,
   children,
   entries,
+  waiting = false,
   footerPages = MORE_FOOTER,
   waitingImports = 0,
   plusTagged = false,
@@ -685,14 +691,16 @@ export function Sidebar({
                     onLayout={(event) => measured("pages", event)}
                     testID="sidebar-pages"
                   >
-                    <Row
-                      label={HOME_TAB_ITEM.label}
-                      icon={HOME_TAB_ITEM.icon}
-                      {...place("home")}
-                      rail={rail}
-                      testID="sidebar-row-home"
-                      onPress={() => onOpen("home")}
-                    />
+                    {waiting ? null : (
+                      <Row
+                        label={HOME_TAB_ITEM.label}
+                        icon={HOME_TAB_ITEM.icon}
+                        {...place("home")}
+                        rail={rail}
+                        testID="sidebar-row-home"
+                        onPress={() => onOpen("home")}
+                      />
+                    )}
                     {entries.map((entry) => {
                       if (entry.kind === "row") {
                         return (

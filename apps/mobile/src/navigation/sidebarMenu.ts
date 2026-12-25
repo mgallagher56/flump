@@ -1,6 +1,6 @@
 import type { QuickActionKey } from "@flump/api-contract";
 import { NavigationContext } from "expo-router/react-navigation";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import type { PageAction, PageActionsOwner, PageFocus } from "./pageActions";
 
 /**
@@ -76,7 +76,8 @@ export function useReportSidebarMenuWithFocus(
       offBlur();
     };
   }, [navigation]);
-  useEffect(() => {
+  // Before the frame is drawn, so Add comes with the rows under it and never pushes them down.
+  useLayoutEffect(() => {
     if (!registry) {
       return;
     }
@@ -88,5 +89,5 @@ export function useReportSidebarMenuWithFocus(
     }
   }, [registry, menu, told, navigation, owner]);
   // Gone with the host: only on unmount, so a new menu replaces the old one with no gap.
-  useEffect(() => () => registry?.clear(owner), [registry, owner]);
+  useLayoutEffect(() => () => registry?.clear(owner), [registry, owner]);
 }
