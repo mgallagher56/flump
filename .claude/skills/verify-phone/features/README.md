@@ -6,7 +6,7 @@ The maintained source for verifying what people can do in the phone app (`apps/m
 
 - A live run started with `V up ios` or `V up android` (`V` is `.claude/skills/verify-phone/scripts/verify-phone`, run from the repo root).
 - `V doctor` exits 0.
-- Alex has a current account of £2,000, savings of £12,000 and a car loan of £3,000, so a net worth of £11,000. Sam has none.
+- Alex has a current account of £2,000, savings of £12,000 and a car loan of £3,000, so a net worth of £11,000, and the homeowner persona's budget. Sam has none.
 
 ## Driving conventions
 
