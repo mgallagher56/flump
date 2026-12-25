@@ -59,7 +59,7 @@ export const segmentedControlRecipe = sva({
         transitionDuration: "fast",
         transitionTimingFunction: "standard",
       },
-      "@media (hover: hover)": {
+      _canHover: {
         _hover: { color: "text.primary", backgroundColor: "surface.hover" },
       },
       // The chosen segment is raised (card fill, an edge and a shadow), so it does not rest on

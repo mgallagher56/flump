@@ -5,7 +5,7 @@ import { modalEnterTiming, modalExitTiming, modalOverlayMotion } from "./modalMo
  * Wider than a laptop (1800px): the `screen` size stops filling the window here and is a large
  * window of its own (owner, 23 December 2026).
  */
-const VERY_LARGE_SCREEN = "@media screen and (min-width: 112.5rem)";
+const VERY_LARGE_SCREEN = "_veryWide";
 
 /** The widest a `screen` dialog's content runs. */
 const SCREEN_CONTENT = "1056px";

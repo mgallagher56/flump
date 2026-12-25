@@ -1,7 +1,5 @@
 import { cva } from "@repo/ui/styled-system/css";
 
-const DESKTOP_TERMS = "@media (min-width: 62rem)";
-
 export const screenWrap = cva({
   base: {
     display: "flex",
@@ -14,7 +12,7 @@ export const screenWrap = cva({
     split: {
       false: {},
       true: {
-        [DESKTOP_TERMS]: {
+        _wideTerms: {
           display: "grid",
           gridTemplateColumns: "minmax(0, 1fr) minmax(0, 560px)",
           gridTemplateAreas: '"art card" "art data" "art out"',
@@ -54,7 +52,7 @@ export const welcomePanel = cva({
     alignContent: "center",
     justifyItems: "start",
     gap: "4.5",
-    [DESKTOP_TERMS]: {
+    _wideTerms: {
       order: 0,
       gridArea: "art",
       maxWidth: "none",
@@ -99,7 +97,7 @@ export const welcomePicture = cva({
     width: "min(280px, 100%)",
     rotate: "-2deg",
     marginTop: "2",
-    [DESKTOP_TERMS]: { display: "block" },
+    _wideTerms: { display: "block" },
   },
 });
 
@@ -113,7 +111,7 @@ export const welcomeOrbs = cva({
     zIndex: -1,
     pointerEvents: "none",
     "& > span": { position: "absolute" },
-    [DESKTOP_TERMS]: {
+    _wideTerms: {
       top: "auto",
       bottom: "36px",
       right: "28px",
@@ -132,7 +130,7 @@ export const welcomeOrb1 = cva({
     "--orb-size": "48px",
     right: "22px",
     top: "0",
-    [DESKTOP_TERMS]: { "--orb-size": "92px", right: "44px", top: "8px" },
+    _wideTerms: { "--orb-size": "92px", right: "44px", top: "8px" },
   },
 });
 
@@ -141,7 +139,7 @@ export const welcomeOrb2 = cva({
     "--orb-size": "24px",
     right: "0",
     top: "30px",
-    [DESKTOP_TERMS]: { "--orb-size": "40px", top: "78px" },
+    _wideTerms: { "--orb-size": "40px", top: "78px" },
   },
 });
 
@@ -150,7 +148,7 @@ export const welcomeOrb3 = cva({
     "--orb-size": "16px",
     right: "80px",
     top: "34px",
-    [DESKTOP_TERMS]: { "--orb-size": "26px", right: "160px", top: "74px" },
+    _wideTerms: { "--orb-size": "26px", right: "160px", top: "74px" },
   },
 });
 
@@ -160,7 +158,7 @@ export const welcomeOrb4 = cva({
     "--orb-size": "16px",
     right: "150px",
     top: "14px",
-    [DESKTOP_TERMS]: { display: "block" },
+    _wideTerms: { display: "block" },
   },
 });
 
@@ -176,7 +174,7 @@ export const screenCard = cva({
   variants: {
     split: {
       false: {},
-      true: { [DESKTOP_TERMS]: { gridArea: "card", maxWidth: "none" } },
+      true: { _wideTerms: { gridArea: "card", maxWidth: "none" } },
     },
   },
   defaultVariants: { split: false },
@@ -252,7 +250,7 @@ export const dataStack = cva({
   variants: {
     split: {
       false: {},
-      true: { [DESKTOP_TERMS]: { gridArea: "data", maxWidth: "none" } },
+      true: { _wideTerms: { gridArea: "data", maxWidth: "none" } },
     },
   },
   defaultVariants: { split: false },
@@ -266,7 +264,7 @@ export const logoutForm = cva({
   variants: {
     split: {
       false: {},
-      true: { [DESKTOP_TERMS]: { gridArea: "out", maxWidth: "none" } },
+      true: { _wideTerms: { gridArea: "out", maxWidth: "none" } },
     },
   },
   defaultVariants: { split: false },

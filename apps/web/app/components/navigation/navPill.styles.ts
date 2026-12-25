@@ -18,7 +18,7 @@ import { cva } from "@repo/ui/styled-system/css";
  * their own (the shared chrome law).
  */
 export const navDrawerFillHover = {
-  "@media (hover: hover)": {
+  _canHover: {
     "&:not([aria-current]):hover": {
       bg: "surface.subtle",
       color: "text.primary",

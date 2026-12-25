@@ -293,17 +293,17 @@ describe("FigureWorking", () => {
 
   it("keeps 44px touch target on any-pointer coarse devices and forced-colours system rules", () => {
     const raw = figureWorkingTriggerRecipe.raw({});
-    expect(raw).toHaveProperty(["@media (any-pointer: coarse)"]);
+    expect(raw).toHaveProperty(["_anyPointerCoarse"]);
     expect(raw).toHaveProperty(["_highContrast"]);
   });
 
   it("tints only the icon's disc when open, never the 44px box over the label", () => {
     const raw = figureWorkingTriggerRecipe.raw({});
     expect(raw).not.toHaveProperty(["&&[data-state='open']", "backgroundColor"]);
-    expect(raw).toHaveProperty(["&&[data-state='open'] > svg", "background"], "primary.subtle");
+    expect(raw).toHaveProperty(["_stampOpen", "background"], "primary.subtle");
     expect(raw).toMatchObject({
-      "@media (any-pointer: coarse)": {
-        "&&:is(:hover, [data-hover], :active, [data-active])": { backgroundColor: "transparent" },
+      _anyPointerCoarse: {
+        _touchedOrHovered: { backgroundColor: "transparent" },
       },
     });
     expect(raw).toHaveProperty(["_highContrast", "&&", "backgroundColor"], "transparent");

@@ -1,7 +1,7 @@
 import { cva } from "../../../styled-system/css";
 
 /** Real disabled only: a pending button (aria-disabled) keeps its own colours. */
-const DISABLED = "&:is(:disabled, [disabled])";
+const DISABLED = "_nativeDisabled";
 
 // text.onContrast (off-white in both themes) clears 4.5:1 on the danger fill in both themes; the
 // dark primary.foreground is a dark ink for the mint fill and fails on the dark danger fill.
@@ -124,10 +124,10 @@ export const buttonRecipe = cva({
           // dropped wherever neighbours are likely to be that close: inside running text (WCAG
           // 2.5.8 exempts inline links, and their line height sets their size), beside another
           // link button, and in a list of two or more items. A lone link button keeps the area.
-          "p &, label &, span > &, figcaption &, blockquote &": { _before: { content: "none" } },
+          _inText: { _before: { content: "none" } },
           '[data-variant="link"] + &': { _before: { content: "none" } },
           '&:has(+ [data-variant="link"])': { _before: { content: "none" } },
-          "li:has(+ li) > &, li + li > &": { _before: { content: "none" } },
+          _inList: { _before: { content: "none" } },
         },
       },
       danger: dangerStyles,
@@ -248,7 +248,7 @@ export const buttonTickIconRecipe = cva({
       width: "100%",
       height: "100%",
     },
-    "& path, & polyline": {
+    _glyphLines: {
       strokeDasharray: "24",
       strokeDashoffset: "24",
       _motionSafe: {

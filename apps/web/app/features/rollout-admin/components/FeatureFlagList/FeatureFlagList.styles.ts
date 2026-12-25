@@ -57,10 +57,10 @@ export const flagAreas = cva({
     foot: {
       none: {},
       one: {
-        "& :is(input, button, select, a)": { scrollMarginBottom: { base: "160px", md: "120px" } },
+        _controlsInside: { scrollMarginBottom: { base: "160px", md: "120px" } },
       },
       both: {
-        "& :is(input, button, select, a)": { scrollMarginBottom: { base: "260px", md: "200px" } },
+        _controlsInside: { scrollMarginBottom: { base: "260px", md: "200px" } },
       },
     },
   },

@@ -67,3 +67,34 @@ export const navConditions = {
   // Between `navWide` and `navSpacious` on a touch screen, where every control is 44px wide.
   navWideTouch: `@media screen and (min-width: ${NAV_WIDE_BREAKPOINT}) and (max-width: calc(${NAV_SPACIOUS_BREAKPOINT} - 0.02px)) and (pointer: coarse)`,
 } as const;
+
+/**
+ * Screens and states that styles in several places, or many rules in one, answer to. By name, the
+ * query is not written out again in every class name, in a stylesheet every page loads.
+ */
+export const sharedConditions = {
+  /** A phone on its side. */
+  shortViewport:
+    "@media screen and (max-height: 479.98px) and (orientation: landscape) and (pointer: coarse)",
+  veryWide: "@media screen and (min-width: 112.5rem)",
+  wideSetUp: "@media (min-width: 70rem)",
+  wideTerms: "@media (min-width: 62rem)",
+  largeTextTopBar: "@container top-bar (max-width: 40rem)",
+  largeTextBottomBar: "@container bottom-bar (max-width: 19.49rem)",
+  /** Where a card can answer the pointer: a mouse, with neither forced colours nor reduced motion. */
+  mouseWithMotion:
+    "@media screen and (forced-colors: none) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+  motionNotPaused: "html:not([data-motion=reduce]) &",
+  inText: "p &, label &, span > &, figcaption &, blockquote &",
+  inList: "li:has(+ li) > &, li + li > &",
+  nativeDisabled: "&:is(:disabled, [disabled])",
+  canHover: "@media (hover: hover)",
+  /** The stamp of an info button whose panel is open. */
+  stampOpen: "&&[data-state='open'] > svg",
+  heroInfoStamp: "& [data-hero-info] button > svg",
+  /** A card's figure and all of its parts, but not the small print beside it. */
+  wholeFigure: "&& *:not([data-figure-aside], [data-figure-aside] *)",
+  glyphLines: "& path, & polyline",
+  controlsInside: "& :is(input, button, select, a)",
+  touchedOrHovered: "&&:is(:hover, [data-hover], :active, [data-active])",
+} as const;

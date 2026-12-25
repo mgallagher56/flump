@@ -20,7 +20,7 @@ export const infoTipTriggerRecipe = cva({
     // Open shows on the icon's own disc, never the button's box: on touch the box is the 44px
     // target, which reaches over the words beside it, so a fill there would cover them.
     "&&[data-state='open']": { color: "primary" },
-    "&&[data-state='open'] > svg": {
+    _stampOpen: {
       boxSizing: "content-box",
       padding: "3px",
       margin: "-3px",
@@ -28,7 +28,7 @@ export const infoTipTriggerRecipe = cva({
       background: "primary.subtle",
     },
     // Keep a 44px touch target on touch devices.
-    "@media (any-pointer: coarse)": {
+    _anyPointerCoarse: {
       "&&": {
         width: "touch",
         height: "touch",
@@ -37,11 +37,11 @@ export const infoTipTriggerRecipe = cva({
         margin: "-10px",
       },
       // A tap leaves :hover stuck on touch screens, so the box keeps no hover or press fill.
-      "&&:is(:hover, [data-hover], :active, [data-active])": { backgroundColor: "transparent" },
+      _touchedOrHovered: { backgroundColor: "transparent" },
     },
     _highContrast: {
       "&&": { color: "ButtonText", backgroundColor: "transparent" },
-      "&&[data-state='open'] > svg": { color: "HighlightText", background: "Highlight" },
+      _stampOpen: { color: "HighlightText", background: "Highlight" },
       "&&:focus-visible": { outlineColor: "Highlight" },
     },
   },

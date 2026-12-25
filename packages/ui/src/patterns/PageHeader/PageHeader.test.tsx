@@ -2,6 +2,7 @@ import { Plus } from "@flump/icons/web";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { domAs } from "../../testing";
+import { sharedConditions } from "../../tokens/breakpoints";
 import { OrbAreaProvider } from "../OrbGroup/OrbGroup";
 import { PageActionsProvider, useRegisteredPageActions } from "../PageActions/PageActions";
 import { PageHeader } from "./PageHeader";
@@ -300,7 +301,8 @@ describe("PageHeader Pattern", () => {
 
   it("goes compact on a short landscape touch screen only, not a short desktop window (P78)", () => {
     // The query needs a coarse pointer, so a short desktop window keeps the full header.
-    expect(SHORT_VIEWPORT).toBe(
+    expect(SHORT_VIEWPORT).toBe("_shortViewport");
+    expect(sharedConditions.shortViewport).toBe(
       "@media screen and (max-height: 479.98px) and (orientation: landscape) and (pointer: coarse)",
     );
     render(
@@ -310,8 +312,7 @@ describe("PageHeader Pattern", () => {
         title="Your accounts"
       />,
     );
-    const q =
-      "[@media_screen_and_(max-height:_479.98px)_and_(orientation:_landscape)_and_(pointer:_coarse)]";
+    const q = "shortViewport";
     // The description leaves sight but stays in the accessibility tree (visually hidden, not
     // display none), so a screen reader still hears it.
     const description = screen.getByText("See everything you own and owe in one place.");

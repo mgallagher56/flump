@@ -398,7 +398,7 @@ describe("Dialog size screen", () => {
     const content = dialogContentRecipe.raw({ size: "screen" });
     expect(content.height).toBe("100dvh");
     expect(content.maxWidth).toBe("100%");
-    expect(content["@media screen and (min-width: 112.5rem)"]).toMatchObject({
+    expect(content["_veryWide"]).toMatchObject({
       maxWidth: "1120px",
       height: "auto",
     });

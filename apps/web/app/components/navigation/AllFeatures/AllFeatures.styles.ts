@@ -73,7 +73,7 @@ export const featureBubbles = cva({
     position: "absolute",
     insetBlock: "0",
     insetInline: "calc((100% - 100vw) / 2)",
-    "@media screen and (min-width: 112.5rem)": { insetInline: `calc((100% - ${WINDOW}) / 2)` },
+    _veryWide: { insetInline: `calc((100% - ${WINDOW}) / 2)` },
     overflow: "clip",
     pointerEvents: "none",
     "& ~ *": { position: "relative" },

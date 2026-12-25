@@ -32,7 +32,7 @@ export const carouselStepButtonRecipe = cva({
       transitionDuration: "fast",
       transitionTimingFunction: "standard",
     },
-    "@media (hover: hover)": {
+    _canHover: {
       _hover: { borderColor: "primary.border", color: "primary" },
     },
     _focusVisible: focusRing,
@@ -41,7 +41,7 @@ export const carouselStepButtonRecipe = cva({
       color: "text.muted",
       borderColor: "border.subtle",
       cursor: "not-allowed",
-      "@media (hover: hover)": {
+      _canHover: {
         _hover: { borderColor: "border.subtle", color: "text.muted" },
       },
       // Forced colours replace the colours above with the system pair, so a disabled button would

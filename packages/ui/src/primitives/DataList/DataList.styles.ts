@@ -70,7 +70,7 @@ export const dataListRow = cva({
             transitionTimingFunction: "standard",
           },
         },
-        "@media (hover: hover)": {
+        _canHover: {
           _hover: { _before: { backgroundColor: "surface.hover" } },
         },
         _active: { _before: { backgroundColor: "surface.hover" } },
