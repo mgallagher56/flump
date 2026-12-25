@@ -64,6 +64,7 @@ import { WorkspaceModule } from "./modules/workspace/workspace.module";
 import { ObservabilityModule } from "./observability/observability.module";
 import { slowQueryOptions } from "./observability/slow-query.logger";
 import { FLUMP_USER_DATA } from "./product/flump-user-data";
+import { FLUMP_RETENTION_POLICIES } from "./product/retention-policies";
 import { NoStoreInterceptor } from "./security/no-store.interceptor";
 import { SecurityModule } from "./security/security.module";
 import { UserDataModule } from "./user-data/user-data.module";
@@ -136,7 +137,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     NewsEmailsModule,
     FeedbackModule,
     FeaturesModule,
-    RetentionModule,
+    RetentionModule.forRoot(FLUMP_RETENTION_POLICIES),
     HouseholdModule,
     SplitCostsModule,
     BusinessModule,

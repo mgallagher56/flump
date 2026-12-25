@@ -1,16 +1,17 @@
 import { randomInt } from "node:crypto";
-import { Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { OnApplicationBootstrap, OnModuleDestroy } from "@nestjs/common";
 import { DataSource } from "typeorm";
+import { RATE_LIMIT_BUCKETS_EXPIRED_POLICY } from "../security/retention-policies";
 import {
-  COUNTER_POLICY_NAME,
   describeRetentionReport,
   discardConnection,
   purgeTable,
-  RETENTION_POLICIES,
   RetentionLockNotReleasedError,
   runRetentionPurge,
 } from "./retention";
+import { RETENTION_POLICIES } from "./retention-policy";
+import type { RetentionPolicy } from "./retention-policy";
 import { runUmamiRetentionOnce } from "./umami-retention.run";
 
 /** The first check waits this long after boot, plus up to a minute of jitter (D5 revised). */
@@ -20,8 +21,6 @@ export const FIRST_CHECK_JITTER_MS = 60 * 1000;
 export const CHECK_INTERVAL_MS = 15 * 60 * 1000;
 /** A full purge is due once the last successful run is this old: daily. */
 const RUN_EVERY_MS = 24 * 60 * 60 * 1000;
-
-const COUNTER_POLICY = RETENTION_POLICIES.find((p) => p.name === COUNTER_POLICY_NAME);
 
 /** On unless RETENTION_SCHEDULE_ENABLED is false (the env schema allows only true or false). */
 export function retentionScheduleEnabled(env: Record<string, string | undefined>): boolean {
@@ -45,7 +44,10 @@ export class RetentionScheduler implements OnApplicationBootstrap, OnModuleDestr
   /** When this instance last finished an Umami retention run (in memory: a restart runs it again). */
   private umamiLastSuccess: Date | undefined;
 
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    @Inject(RETENTION_POLICIES) private readonly policies: ReadonlyArray<RetentionPolicy>,
+  ) {}
 
   onApplicationBootstrap(): void {
     if (!retentionScheduleEnabled(process.env)) {
@@ -89,13 +91,11 @@ export class RetentionScheduler implements OnApplicationBootstrap, OnModuleDestr
     try {
       await runner.connect();
       // Its own try: a failed counter sweep must not stop the daily purge.
-      if (COUNTER_POLICY) {
-        await purgeTable(runner, COUNTER_POLICY, now).catch((error: unknown) => {
-          const name = error instanceof Error ? error.name : "error";
-          this.logger.warn(`retention counter sweep failed (${name})`);
-        });
-      }
-      const report = await runRetentionPurge(runner, now, RETENTION_POLICIES, {
+      await purgeTable(runner, RATE_LIMIT_BUCKETS_EXPIRED_POLICY, now).catch((error: unknown) => {
+        const name = error instanceof Error ? error.name : "error";
+        this.logger.warn(`retention counter sweep failed (${name})`);
+      });
+      const report = await runRetentionPurge(runner, now, this.policies, {
         trigger: "schedule",
         skipIfSucceededWithinMs: RUN_EVERY_MS,
       });

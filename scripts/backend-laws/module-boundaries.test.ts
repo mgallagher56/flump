@@ -17,6 +17,8 @@ describe("module-boundaries law", () => {
   it("classifies the composition root, domain modules and platform code", () => {
     expect(layerOf("app.module.ts")).toEqual({ kind: "root" });
     expect(layerOf("main.ts")).toEqual({ kind: "root" });
+    expect(layerOf("jobs/retention-purge.ts")).toEqual({ kind: "root" });
+    expect(layerOf("jobs/retention.ts")).toEqual({ kind: "platform", area: "jobs" });
     expect(layerOf("product/flump-user-data.ts")).toEqual({ kind: "root" });
     expect(layerOf("modules/tax/tax.service.ts")).toEqual({ kind: "module", name: "tax" });
     expect(layerOf("modules/banking/providers/monzo.provider.ts")).toEqual({

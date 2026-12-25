@@ -7,7 +7,8 @@ import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AuditEvent } from "../../entities/audit-event.entity";
 import { ImportBatch } from "../../entities/import-batch.entity";
-import { RETENTION_POLICIES, purgeTable } from "../../jobs/retention";
+import { purgeTable } from "../../jobs/retention";
+import { FLUMP_RETENTION_POLICIES } from "../../product/retention-policies";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { caught } from "../../testing/caught";
@@ -530,7 +531,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect((await batchRow(job.batchId)).status).toBe("staged");
 
       const policy = must(
-        RETENTION_POLICIES.find((p) => p.name === "import_batches_staged_expired"),
+        FLUMP_RETENTION_POLICIES.find((p) => p.name === "import_batches_staged_expired"),
         "policy",
       );
       expect(await purgeTable(ds, policy, later)).toBe(1);

@@ -19,8 +19,6 @@
   "apps/backend/src/features/feature-gate.interceptor.ts": 1,
   "apps/backend/src/features/feature-reads.ts": 1,
   "apps/backend/src/features/feature-states.service.ts": 1,
-  "apps/backend/src/jobs/retention-purge.ts": 1,
-  "apps/backend/src/jobs/retention.ts": 3,
   "apps/backend/src/mail/email-layout.ts": 1,
   "apps/backend/src/mail/welcome-email.ts": 1,
   "apps/backend/src/modules/ai-data-access/ai-data-access.service.ts": 1,

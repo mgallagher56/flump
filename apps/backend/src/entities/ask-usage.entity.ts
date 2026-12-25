@@ -24,7 +24,7 @@ export const ASK_STALE_PENDING_SQL = `"outcome" = 'pending' AND "created_at" <= 
 /**
  * One row per AI question sent to the model (in-app AI questions): the tokens, the cost in
  * millionths of a US dollar and how it ended. No figures and no answer text. Kept 13 months, like
- * the AI connection activity log (jobs/retention.ts), and kept by a financial reset.
+ * the AI connection activity log (modules/ask/retention-policies.ts), and kept by a financial reset.
  */
 @Entity("ask_usage")
 @Index("IDX_ask_usage_user_created", ["userId", "createdAt"])

@@ -167,7 +167,7 @@ for (const root of FORMULA_ROOTS) {
 
 const registry = [...sourceFiles(resolve(repoRoot, TABLE_ENTRIES))].map(rel).flatMap((file) => {
   const text = read(file);
-  return text.includes("table({") ? readRegistry(file, text, read(REASONS)) : [];
+  return /\btable[<(]/.test(text) ? readRegistry(file, text, read(REASONS)) : [];
 });
 if (registry.length === 0) {
   console.error(

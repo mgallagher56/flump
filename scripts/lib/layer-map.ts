@@ -364,6 +364,8 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "entities",
       "features/mcp-tool-areas.ts",
       "integrity/view-access-address.ts",
+      // The purge as a command: it brings the product's policies and database together.
+      "jobs/retention-purge.ts",
     ]),
     ...under(`${BACKEND}/entities`, [
       "ask-answer.entity.ts",
@@ -385,6 +387,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "agent",
       "ask",
       "billing/plus-sharing.controller.ts",
+      "billing/plus-sharing.retention-policies.ts",
       "billing/plus-sharing.service.ts",
       "billing/plus-sharing.user-data.ts",
       "check-in-reminders",

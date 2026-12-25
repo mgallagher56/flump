@@ -1,5 +1,6 @@
 import { Logger } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { FLUMP_RETENTION_POLICIES } from "../product/retention-policies";
 import {
   CHECK_INTERVAL_MS,
   FIRST_CHECK_DELAY_MS,
@@ -45,7 +46,7 @@ function fakeDataSource(error?: Error) {
 
 /** The one cast: the fake stands in for the DataSource the scheduler reads. */
 function newScheduler(ds: ReturnType<typeof fakeDataSource>["ds"]): RetentionScheduler {
-  return new RetentionScheduler(ds as never);
+  return new RetentionScheduler(ds as never, FLUMP_RETENTION_POLICIES);
 }
 
 describe("RetentionScheduler (D5 revised)", () => {

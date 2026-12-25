@@ -3567,7 +3567,7 @@ facts:
           path: packages/api-contract/src/domains/home-layout-choices.ts,
           note: "resolveHomeLayout: everything on Home in one order",
         }
-      - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+      - { surface: export, path: apps/backend/src/modules/profile/user-data.ts }
     verdict: holds
     note: Marc, 25 Dec 2026. Keys and a card's width only, never an amount or a name; an account's key is its id. Which sections and charts show, and the order within each, stay in dashboard_widgets, dashboard_widget_order and the two chart lists, so a phone that knows only those stays in step. Null is the sections and then the charts. The financial reset clears it, as it can name deleted accounts. Not sent to AI tools.
 
