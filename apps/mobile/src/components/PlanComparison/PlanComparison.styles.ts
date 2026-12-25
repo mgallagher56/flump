@@ -29,6 +29,8 @@ export const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing["3"],
       paddingVertical: theme.spacing["2"],
     },
+    figures: { flex: 1, flexDirection: "row", alignItems: "center", gap: theme.spacing["2"] },
+    figuresStacked: { flex: 1, gap: theme.spacing["1"] },
     stacked: { flexDirection: "column", alignItems: "stretch", gap: theme.spacing["1"] },
     divided: { borderTopWidth: 1, borderTopColor: theme.colors["border.subtle"] },
     name: { flex: 1 },

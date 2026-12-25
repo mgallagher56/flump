@@ -8,6 +8,8 @@ import { PLAN_STARTERS } from "@flump/finance-engine/plans";
 import type { PlanTry } from "@flump/finance-engine/plans";
 import { act, cleanup, render, screen, userEvent, within } from "@testing-library/react-native";
 import type { ReactElement } from "react";
+import { AccessibilityInfo } from "react-native";
+import { SETTLE_MS } from "../../components/ToolOutcome/ToolOutcome";
 import { PLANS_PHONE } from "../../copy/plans";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
@@ -111,13 +113,13 @@ async function show(
   return { ...links, queryClient };
 }
 
-async function addBoiler() {
+async function addBoiler(amount = "3000") {
   await press("plan-add");
   await press("plan-starter-bigCost");
   await type("plan-change-form-name", "Boiler");
   await pick("from-month", "03");
   await press("plan-change-form-way-once");
-  await type("plan-change-form-amount", "3000");
+  await type("plan-change-form-amount", amount);
 }
 
 async function newPayForm(over: Record<string, FakeRoute> = {}, h = renterHousehold()) {
@@ -129,6 +131,22 @@ async function newPayForm(over: Record<string, FakeRoute> = {}, h = renterHouseh
   await type("plan-change-form-salary", "40000");
   return links;
 }
+
+const heardFrom = () => {
+  const announce = jest
+    .spyOn(AccessibilityInfo, "announceForAccessibility")
+    .mockImplementation(() => undefined);
+  announce.mockClear();
+  return async () => {
+    await act(async () => jest.advanceTimersByTimeAsync(SETTLE_MS));
+    const heard = announce.mock.calls.map(([words]) => words);
+    announce.mockClear();
+    return heard;
+  };
+};
+
+const results = (heard: ReadonlyArray<string>) =>
+  heard.filter((words) => /Left over|left over|set aside by|Take-home pay/.test(words));
 
 const flow = () => viewStyle(screen.getByTestId("plan-split").props.style).flexDirection;
 const hidden = (ui: ReactElement) => (
@@ -174,6 +192,39 @@ describe("a new plan opened from things you could try", () => {
         /^With this change, £[\d,]+ is left over in the next 12 months\. That is £[\d,]+ more than your figures\.$/,
       ),
     ).toBeOnTheScreen();
+  });
+
+  it("reads the result out once, and not again when the change is added", async () => {
+    const h = renterHousehold();
+    const heard = heardFrom();
+    await openTry("newAmount", true, h);
+    await pick("line", rowId(h, "Eating out"));
+    await type("plan-change-form-amount", "0");
+    await pick("from-month", "03");
+    expect(results(await heard())).toEqual([
+      expect.stringMatching(/^Illustration\. With this change, £[\d,]+ is left over in the next/),
+    ]);
+    await press("plan-change-form-submit");
+    expect(screen.queryByTestId("plan-change-form")).toBeNull();
+    expect(results(await heard())).toEqual([]);
+  });
+
+  it("reads each new amount set aside, though no left over is known without pay", async () => {
+    const h = renterHousehold([{ name: "Rainy day", category: "savings", amount: 150 }]);
+    const heard = heardFrom();
+    await openTry("setAside", true, {
+      ...h,
+      profile: { ...h.profile, annualSalary: null, monthlyTakeHome: null },
+    });
+    await pick("line", rowId(h, "Rainy day"));
+    await pick("from-month", "03");
+    await type("plan-change-form-amount", "20");
+    const [first] = results(await heard());
+    expect(first).toMatch(/is set aside by the end of/);
+    await type("plan-change-form-amount", "200");
+    const [second] = results(await heard());
+    expect(second).toMatch(/is set aside by the end of/);
+    expect(second).not.toBe(first);
   });
 
   it("shows the one Flump Plus note without Plus, beside every other change", async () => {
@@ -300,6 +351,30 @@ describe("a new plan", () => {
     expect(screen.getByText(PLAN_A_CHANGE.addAnother)).toBeOnTheScreen();
   });
 
+  it("reads the first result out once typing stops, then each new one", async () => {
+    await show(apiWith(renterHousehold()), null);
+    await addBoiler("300");
+    const heard = heardFrom();
+    // 12 x 125 = 1,500 left over in a year. 1,500 - 300 = 1,200, and 1,500 - 3,000 = -1,500.
+    expect(await heard()).toEqual(["Illustration. With this plan. Left over: £1,200."]);
+    await type("plan-change-form-amount", "0");
+    expect(await heard()).toEqual(["Illustration. With this plan. Left over: minus £1,500."]);
+  });
+
+  it("reads the new take-home pay out before a month is picked, then the plan with it", async () => {
+    const heard = heardFrom();
+    await newPayForm();
+    const [pay, ...others] = results(await heard());
+    expect(others).toEqual([]);
+    expect(pay).toMatch(/^Take-home pay, Each month\. Now: £[\d,]+\. New pay: £[\d,]+\.$/);
+    await pick("from-month", "03");
+    const [both, ...repeats] = results(await heard());
+    expect(both?.startsWith(`${pay} Illustration. With this plan. Left over: £`)).toBe(true);
+    expect(repeats).toEqual([]);
+    await press("plan-change-form-submit");
+    expect(results(await heard())).toEqual([]);
+  });
+
   it("works new pay out from the saved pay, and says Guidance, not advice once throughout", async () => {
     const { onOpenRetirement } = await newPayForm();
     // Saved pay £32,000 / 12 = £2,667, and £40,000 / 12 = £3,333.
@@ -419,6 +494,13 @@ describe("a new plan", () => {
 });
 
 describe("a saved plan", () => {
+  it("reads no result out on arrival", async () => {
+    const heard = heardFrom();
+    await show(apiWith(renterHousehold()));
+    expect(screen.getByTestId("plan-comparison")).toBeOnTheScreen();
+    expect(await heard()).toEqual([]);
+  });
+
   it("saves an edited change under the plan's name and version", async () => {
     const api = apiWith(renterHousehold(), [savedPlan()], {
       [`PUT /plans/${PLAN_ID}`]: (body) => ({
