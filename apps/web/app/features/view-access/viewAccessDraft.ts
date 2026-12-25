@@ -1,5 +1,9 @@
 import { ViewAccessDto, ViewAccessKind, ViewAccessMonths } from "@flump/api-contract";
-import { VIEW_ACCESS_DRAFT_KEY, VIEW_ACCESS_DRAFT_MS } from "~/utils/userStorage";
+import {
+  VIEW_ACCESS_DRAFT_KEPT_EVENT,
+  VIEW_ACCESS_DRAFT_KEY,
+  VIEW_ACCESS_DRAFT_MS,
+} from "~/utils/userStorage";
 import type { ViewAccessChoices, ViewAccessTickChange } from "./viewAccess";
 
 /**
@@ -33,6 +37,7 @@ export function keepViewAccessDraft(
       VIEW_ACCESS_DRAFT_KEY,
       JSON.stringify(markedDraft(draft, personMark, now)),
     );
+    window.dispatchEvent(new Event(VIEW_ACCESS_DRAFT_KEPT_EVENT));
   } catch {
     // Storage blocked: the person ticks again.
   }

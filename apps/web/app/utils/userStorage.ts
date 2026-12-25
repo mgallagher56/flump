@@ -55,14 +55,19 @@ const keptAt = (saved: string): number => {
   }
 };
 
+/** Sent on the window when ticks are kept, so that the page they are kept on starts the clock. */
+export const VIEW_ACCESS_DRAFT_KEPT_EVENT = "flump:view-access-draft-kept";
+
 /**
  * Removes the kept ticks once they are 15 minutes old, on any page: the cookies page promises it.
- * Keeping them always leads to a new page load, so what is there now is all there is to watch.
- * Returns the cleanup function.
+ * It looks as the app loads and when ticks are kept, because signing out can fail and leave the
+ * person on the same page. It looks again when the tab comes back, because a sleeping tab runs no
+ * timers. Returns the cleanup function.
  */
 export function watchViewAccessDraft(): () => void {
   let timer: number | undefined;
   const check = () => {
+    window.clearTimeout(timer);
     try {
       const saved = window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY);
       if (saved === null) {
@@ -79,7 +84,15 @@ export function watchViewAccessDraft(): () => void {
     }
   };
   check();
-  return () => window.clearTimeout(timer);
+  window.addEventListener(VIEW_ACCESS_DRAFT_KEPT_EVENT, check);
+  window.addEventListener("pageshow", check);
+  document.addEventListener("visibilitychange", check);
+  return () => {
+    window.clearTimeout(timer);
+    window.removeEventListener(VIEW_ACCESS_DRAFT_KEPT_EVENT, check);
+    window.removeEventListener("pageshow", check);
+    document.removeEventListener("visibilitychange", check);
+  };
 }
 
 /**

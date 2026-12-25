@@ -16,6 +16,8 @@ const submit = (id: string) =>
     .getElementById(id)
     ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
 
+const kept = () => window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY);
+
 describe("userStorage", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -68,7 +70,6 @@ describe("userStorage", () => {
 describe("the ticks kept for view-only access", () => {
   const MINUTES_15 = 15 * 60_000;
   const NOW = 1_800_000_000_000;
-  const kept = () => window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY);
 
   beforeEach(() => {
     vi.useFakeTimers({ now: NOW });
@@ -105,6 +106,20 @@ describe("the ticks kept for view-only access", () => {
     vi.advanceTimersByTime(MINUTES_15);
     expect(kept()).not.toBeNull();
     vi.advanceTimersByTime(1);
+    expect(kept()).toBeNull();
+    stop();
+  });
+
+  it.each([
+    ["the tab is shown again", () => document.dispatchEvent(new Event("visibilitychange"))],
+    ["the browser puts the page back", () => window.dispatchEvent(new Event("pageshow"))],
+  ])("go when %s after the timer was held up", (_, comeBack) => {
+    window.sessionStorage.setItem(VIEW_ACCESS_DRAFT_KEY, JSON.stringify({ at: NOW }));
+    const stop = watchViewAccessDraft();
+    // The clock moves on and no timer runs, as in a tab put to sleep.
+    vi.setSystemTime(NOW + MINUTES_15 + 1);
+    expect(kept()).not.toBeNull();
+    comeBack();
     expect(kept()).toBeNull();
     stop();
   });
