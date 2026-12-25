@@ -1,19 +1,19 @@
 import { PLAN_STARTER_DETAIL, PLAN_STARTER_NAME } from "@flump/copy/planAChange";
-import { PLAN_STARTERS } from "@flump/finance-engine/plans";
 import type { PlanStarter } from "@flump/finance-engine/plans";
 import type { FC } from "react";
 import { starterPicker } from "./PlanStarterPicker.styles";
 
 export interface PlanStarterPickerProps {
   labelledBy: string;
+  starters: ReadonlyArray<PlanStarter>;
   onPick: (starter: PlanStarter) => void;
 }
 
-export const PlanStarterPicker: FC<PlanStarterPickerProps> = ({ labelledBy, onPick }) => {
+export const PlanStarterPicker: FC<PlanStarterPickerProps> = ({ labelledBy, starters, onPick }) => {
   const classes = starterPicker();
   return (
     <ul aria-labelledby={labelledBy} className={classes.list}>
-      {PLAN_STARTERS.map((starter) => (
+      {starters.map((starter) => (
         <li key={starter}>
           <button
             className={classes.starter}

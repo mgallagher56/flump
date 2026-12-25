@@ -287,6 +287,13 @@
   lines:
     - "Flump saves this number only when you choose Save, and never names or ages."
     - "Use the higher of yours and your partner's after pension contributions. Flump does not save it."
+- id: plan-self-employed-answers
+  fact: "A plan for going self-employed keeps its lines only, never the amount to set aside or anything about a job."
+  proof:
+    - test: packages/finance-engine/src/plan-self-employed.test.ts
+      has: "stops the pay picked for good, with nothing about the job kept"
+  lines:
+    - "The amount to set aside is for you to see here. The plan does not save it."
 - id: security-reports
   fact: "Security reports go to one address. Flump runs no paid bug bounty."
   proof:

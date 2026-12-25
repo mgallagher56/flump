@@ -1,4 +1,4 @@
-import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChangeForms";
 import {
   emptyHaveChildDraft,
   planPay,

@@ -1,7 +1,7 @@
 import { addBudgetMonths } from "./budget-dates.js";
 import type { BudgetMonth } from "./budget-dates.js";
 import { BUDGET_INCOME_CATEGORY } from "./budget-entry-names.js";
-import { MAX_PLAN_CHANGES, MAX_PLAN_PERCENT, PLAN_MONTHS_AHEAD } from "./plan-change.js";
+import { MAX_PLAN_PERCENT, PLAN_MONTHS_AHEAD } from "./plan-change.js";
 import type { PlanChange, PlanFrequency } from "./plan-change.js";
 import { isPositive, isZeroOrMore, spendingLine } from "./plan-draft-parts.js";
 import type { DraftMonths, PickedLine } from "./plan-draft-parts.js";
@@ -11,25 +11,18 @@ import { moveHomeChanges, moveHomeProblems } from "./plan-move-home.js";
 import type { MoveHomeDraft, MoveHomeField, MoveHomeWords } from "./plan-move-home.js";
 import { newPayProblems } from "./plan-new-pay.js";
 import type { NewPayDraft, NewPayField } from "./plan-new-pay.js";
+import { selfEmployedChanges, selfEmployedProblems } from "./plan-self-employed.js";
+import type {
+  SelfEmployedDraft,
+  SelfEmployedField,
+  SelfEmployedWords,
+} from "./plan-self-employed.js";
 import { tryChanges, tryProblems } from "./plan-try.js";
 import type { TryDraft, TryField, TryWords } from "./plan-try.js";
 
-export const PLAN_STARTERS = [
-  "bigCost",
-  "lowerPay",
-  "newPay",
-  "incomeStopped",
-  "costUp",
-  "moveHome",
-  "haveChild",
-  "addLine",
-  "changeLine",
-  "stopLine",
-] as const;
-export type PlanStarter = (typeof PLAN_STARTERS)[number];
-
 export type PlanStarterDraft =
   | NewPayDraft
+  | SelfEmployedDraft
   | MoveHomeDraft
   | HaveChildDraft
   | TryDraft
@@ -78,6 +71,7 @@ export type PlanStarterDraft =
 
 export type PlanDraftField =
   | NewPayField
+  | SelfEmployedField
   | MoveHomeField
   | HaveChildField
   | TryField
@@ -88,7 +82,7 @@ export type PlanDraftField =
   | "value"
   | "to";
 
-export interface PlanDraftWords extends MoveHomeWords, HaveChildWords, TryWords {
+export interface PlanDraftWords extends MoveHomeWords, HaveChildWords, SelfEmployedWords, TryWords {
   /** The names of lines a starter adds: the plan and the budget show them. */
   firstPayment: (name: string) => string;
   monthlyPayments: (name: string) => string;
@@ -121,6 +115,9 @@ export function planDraftProblems(
   }
   if (draft.starter === "haveChild") {
     return haveChildProblems(draft, inPlan);
+  }
+  if (draft.starter === "selfEmployed") {
+    return selfEmployedProblems(draft, last, inPlan);
   }
   if (draft.starter === "tryOne") {
     return tryProblems(draft, inPlan);
@@ -189,6 +186,9 @@ export function planDraftChanges(
   }
   if (draft.starter === "haveChild") {
     return haveChildChanges(draft, lastPlanMonth(thisMonth), newId, words);
+  }
+  if (draft.starter === "selfEmployed") {
+    return selfEmployedChanges(draft, thisMonth, lastPlanMonth(thisMonth), newId, words);
   }
   if (draft.starter === "tryOne") {
     return tryChanges(draft, thisMonth, newId, words);
@@ -314,12 +314,4 @@ export function bigCostTotal(
   return monthly === null || payments === null
     ? null
     : Math.round((amount + monthly * payments) * 100) / 100;
-}
-
-/** Whether these changes still fit in the plan. */
-export function planHasRoomFor(
-  changes: ReadonlyArray<PlanChange>,
-  more: ReadonlyArray<PlanChange>,
-): boolean {
-  return changes.length + more.length <= MAX_PLAN_CHANGES;
 }

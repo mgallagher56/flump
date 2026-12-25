@@ -401,6 +401,8 @@ import { PlanNewPay } from "../../components/PlanNewPay/PlanNewPay";
 import { planNewPayStates } from "../../components/PlanNewPay/PlanNewPay.states";
 import { PlanSection } from "../../components/PlanSection/PlanSection";
 import { planSectionStates } from "../../components/PlanSection/PlanSection.states";
+import { PlanSelfEmployed } from "../../components/PlanSelfEmployed/PlanSelfEmployed";
+import { planSelfEmployedStates } from "../../components/PlanSelfEmployed/PlanSelfEmployed.states";
 import { PlanTryResult } from "../../components/PlanTryResult/PlanTryResult";
 import { planTryResultStates } from "../../components/PlanTryResult/PlanTryResult.states";
 import { PlusForTwoSection } from "../../components/PlusForTwoSection/PlusForTwoSection";
@@ -1161,6 +1163,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PlanLineChoices", PlanLineChoices, planLineChoicesStates),
   entry("PlanMoneyField", PlanMoneyField, planMoneyFieldStates),
   entry("PlanMoveHome", PlanMoveHome, planMoveHomeStates),
+  entry("PlanSelfEmployed", PlanSelfEmployed, planSelfEmployedStates),
   entry("PlanTryResult", PlanTryResult, planTryResultStates),
   entry("ThingsToTry", ThingsToTry, thingsToTryStates),
   entry("PlanNewPay", PlanNewPay, planNewPayStates),

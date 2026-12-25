@@ -1,4 +1,4 @@
-import { PLAN_A_CHANGE, PLAN_FORM, PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_A_CHANGE, PLAN_FORM } from "@flump/copy/planAChange";
 import { MAX_PLAN_NAME_LENGTH } from "@flump/finance-engine/plans";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
@@ -45,7 +45,7 @@ export function PlanNameForm({
       </Text>
       <FormField
         label={PLAN_A_CHANGE.name}
-        error={tried && typed === "" ? PLAN_FORM_PROBLEM.name : null}
+        error={tried && typed === "" ? PLAN_A_CHANGE.nameProblem : null}
       >
         <TextField
           value={name}

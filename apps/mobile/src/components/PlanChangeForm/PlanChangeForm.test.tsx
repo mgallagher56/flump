@@ -1,5 +1,6 @@
 import { FIELD_ERRORS } from "@flump/copy/accountForms";
-import { PLAN_FORM, PLAN_FORM_PROBLEM, PLAN_STARTER_NAME } from "@flump/copy/planAChange";
+import { PLAN_FORM, PLAN_STARTER_NAME } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChangeForms";
 import { PLAN_STARTERS } from "@flump/finance-engine/plans";
 import type { PlanStarter, PlanStarterDraft } from "@flump/finance-engine/plans";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
@@ -87,6 +88,18 @@ describe("PlanChangeForm", () => {
     expect(
       screen.getByText(PLAN_FORM_PROBLEM[starter === "haveChild" ? "whose" : "from"]),
     ).toBeOnTheScreen();
+  });
+
+  it("going self-employed asks for job pay again in another tax year", async () => {
+    const { user, select } = await show("selfEmployed");
+    await select("from-month", "03");
+    await user.type(f("jobFirst"), "27000");
+    await user.type(f("taxTaken"), "2000");
+    await select("from-month", "02");
+    expect(f("jobFirst")).toHaveDisplayValue(/27/);
+    await select("from-month", "05");
+    expect(f("jobFirst")).toHaveDisplayValue("");
+    expect(f("taxTaken")).toHaveDisplayValue("");
   });
 
   it("a big cost paid in one go", async () => {

@@ -1,4 +1,4 @@
-import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChangeForms";
 import type { PlanDraftField } from "@flump/finance-engine/plans";
 import { RadioCardGroup } from "@repo/ui";
 import { optionValue } from "~/utils/optionValue";

@@ -10,7 +10,7 @@ describe("<PlanStarterPicker />", () => {
     render(
       <>
         <h2 id="heading">What would change?</h2>
-        <PlanStarterPicker labelledBy="heading" onPick={onPick} />
+        <PlanStarterPicker labelledBy="heading" starters={PLAN_STARTERS} onPick={onPick} />
       </>,
     );
     expect(screen.getByRole("list", { name: "What would change?" })).toBeDefined();

@@ -1,4 +1,4 @@
-import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_A_CHANGE } from "@flump/copy/planAChange";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -20,7 +20,7 @@ describe("PlanNameForm", () => {
     const onSave = jest.fn();
     const user = await show({ ...planNameFormStates.empty, onSave });
     await user.press(screen.getByRole("button", { name: "Save plan" }));
-    expect(screen.getByText(PLAN_FORM_PROBLEM.name)).toBeOnTheScreen();
+    expect(screen.getByText(PLAN_A_CHANGE.nameProblem)).toBeOnTheScreen();
     expect(onSave).not.toHaveBeenCalled();
     await user.type(screen.getByLabelText(/^Plan name/), " New sofa ");
     await user.press(screen.getByRole("button", { name: "Save plan" }));

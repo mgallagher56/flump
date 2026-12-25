@@ -7,7 +7,7 @@ import { PLAN_NEW_PAY } from "@flump/copy/planAChangeForms";
 import { THINGS_TO_TRY, TRY_NAME } from "@flump/copy/thingsToTry";
 import type { PlanChange } from "@flump/finance-engine/plans";
 import { ToastProvider } from "@repo/ui";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { createRoutesStub, data, useLocation } from "react-router";
@@ -16,12 +16,12 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { LEAVE_STEPS_COPY } from "~/features/budget/components/LeaveBudgetStepsDialog/LeaveBudgetStepsDialog";
 
 const formFile = vi.hoisted(() => ({
-  fetch: vi.fn<() => Promise<PlanChangeFormComponent>>(),
-  fetched: vi.fn<() => PlanChangeFormComponent | null>(),
+  fetch: vi.fn<() => Promise<PlanForm>>(),
+  fetched: vi.fn<() => PlanForm | null>(),
 }));
-vi.mock("./components/PlanChangeForm/planChangeFormFile", () => ({
-  fetchPlanChangeForm: formFile.fetch,
-  fetchedPlanChangeForm: formFile.fetched,
+vi.mock("./components/PlanChangeForm/planFormFile", () => ({
+  fetchPlanForm: formFile.fetch,
+  fetchedPlanForm: formFile.fetched,
 }));
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 interface Sent {
@@ -73,8 +73,8 @@ import PlansRoute, {
   shouldRevalidate as listShouldRevalidate,
 } from "~/routes/app.plan-a-change._index";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
-import { PlanChangeForm } from "./components/PlanChangeForm/PlanChangeForm";
-import type { PlanChangeFormComponent } from "./components/PlanChangeForm/planChangeFormFile";
+import { planForm } from "./components/PlanChangeForm/planForm";
+import type { PlanForm } from "./components/PlanChangeForm/planFormFile";
 import { PlanEditor } from "./components/PlanEditor/PlanEditor";
 import {
   BUDGET_ROWS,
@@ -110,7 +110,7 @@ const answers = (sent: Sent): { success: true; plan?: PlanDto } => {
 const refused = (body: object, status: number) => data({ success: false, ...body }, { status });
 
 beforeEach(() => {
-  formFile.fetch.mockReset().mockResolvedValue(PlanChangeForm);
+  formFile.fetch.mockReset().mockResolvedValue(planForm);
   formFile.fetched.mockReset().mockReturnValue(null);
   plans = [CAR_PLAN, PAY_PLAN];
   server.plans.mockImplementation(() => plans);
@@ -228,7 +228,7 @@ describe("a new plan opened from things you could try", () => {
     formFile.fetched.mockReturnValue(null);
     const user = await openTry("newAmount");
     expect(await screen.findByText(LATE_PART.openFailed)).toBeDefined();
-    formFile.fetch.mockResolvedValue(PlanChangeForm);
+    formFile.fetch.mockResolvedValue(planForm);
     await user.click(press(LATE_PART.tryAgain));
     expect(await screen.findByRole("heading", { name: TRY_NAME.newAmount })).toBeDefined();
     expect(screen.queryByText(LATE_PART.openFailed)).toBeNull();
@@ -268,6 +268,16 @@ describe("a new plan opened from things you could try", () => {
 });
 
 describe("a new plan", () => {
+  it("offers Going self-employed in the UK only", async () => {
+    await openNew();
+    expect(screen.getByTestId("plan-starter-selfEmployed")).toBeDefined();
+    cleanup();
+    server.rows.mockReturnValue({ ...PLAN_ROWS, userProfile: { ...PROFILE, country: "IE" } });
+    await openNew();
+    expect(screen.getByTestId("plan-starter-bigCost")).toBeDefined();
+    expect(screen.queryByTestId("plan-starter-selfEmployed")).toBeNull();
+  });
+
   it("works new pay out again when the saved pay changes while the form is open", async () => {
     const Stub = createRoutesStub([{ path: "/", Component: SavedPayChanges }]);
     render(

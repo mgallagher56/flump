@@ -28,7 +28,10 @@ export function linesForStarter(facts: YearPlanFacts, starter: LineStarter): Arr
   return pickedLines(facts, (line) =>
     starter === "moveHome"
       ? isHomeLine(line)
-      : starter === "lowerPay" || starter === "newPay" || starter === "incomeStopped"
+      : starter === "lowerPay" ||
+          starter === "newPay" ||
+          starter === "selfEmployed" ||
+          starter === "incomeStopped"
         ? line.isIncome && !(starter !== "incomeStopped" && line.oneOff)
         : starter !== "costUp" || (!line.isIncome && !isSavingsCategory(line.category)),
   );
@@ -94,6 +97,7 @@ export const samePlanChanges = (
 const FIRST_CHOICE: Partial<Record<PlanDraftField, string>> = {
   way: "once",
   newPayBy: "hours",
+  profitBy: "same",
   homeWay: "rent",
   place: "ENGLAND_NI",
   firstTime: "yes",

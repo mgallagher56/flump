@@ -12,7 +12,7 @@ import {
   emptyPlanDraft,
   emptyTryDraft,
   MAX_PLAN_CHANGES,
-  PLAN_STARTERS,
+  planStartersFor,
   hasEarlierLineChange,
   planChangeUse,
   planDraftOf,
@@ -388,7 +388,7 @@ function Editor({
           {PLAN_FORM.whatChanges}
         </Text>
         <Card padding="none">
-          {PLAN_STARTERS.map((starter) => (
+          {planStartersFor(pay).map((starter) => (
             <ListRow
               key={starter}
               label={PLAN_STARTER_NAME[starter]}

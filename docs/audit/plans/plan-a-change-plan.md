@@ -15,8 +15,8 @@ A person tries one or more changes on their own budget and sees the next two yea
 
 - The table `plans` keeps an id, the user, a name (up to 60 characters), up to 20 changes and dates. The name and the changes are encrypted at rest, because a plan can hint at a baby, a move or a lost job. No copy of the budget and no result is kept.
 - Three kinds of change: add a line, change a line's amount, stop or pause a line. Each has a first month and, if it ends, a last month. The forms offer the next 24 months; monthly payments can run past them.
-- The starters ("A big cost", "A spell of lower pay", "New hours or a new job", "If my income stopped", "If a cost went up", "Moving home", "Having a child") are forms that write those three kinds. A starter is not stored.
-- The sums are in `@flump/finance-engine/plans`: `planDraftProblems` and `planDraftChanges` (forms), `comparePlan` and `planBreathingRoom` (results), `planChangeUse` (what "Use in my budget" opens). The words are in `@flump/copy/planAChange`. Web and phone add no sums and no words of their own.
+- The starters ("A big cost", "A spell of lower pay", "New hours or a new job", "Going self-employed", "If my income stopped", "If a cost went up", "Moving home", "Having a child") are forms that write those three kinds. A starter is not stored.
+- The sums are in `@flump/finance-engine/plans`: `planDraftProblems` and `planDraftChanges` (forms), `comparePlan` and `planBreathingRoom` (results), `planChangeUse` (what "Use in my budget" opens). The words are in `@flump/copy/planAChange`, and those of the forms in `@flump/copy/planAChangeForms`, which loads with them. Web and phone add no sums and no words of their own.
 - Switch: `plans`, off by default, never open to more people than `budgetDates`.
 
 ## Saving on the server
@@ -32,7 +32,7 @@ A person tries one or more changes on their own budget and sees the next two yea
 
 **A plan.** Its changes, each with edit, remove and "Use in my budget", then "Add a change", then the result. The result updates as the person types. "Save plan" asks for a name. A saved plan opens the same way. Leaving with unsaved changes asks first, as other forms do.
 
-**Add a change.** The starters come first, in this order: a big cost, a spell of lower pay, new hours or a new job, if my income stopped, if a cost went up, moving home, having a child. Then add a line, change a line, stop or pause a line. Every amount starts empty and nothing is picked for the person.
+**Add a change.** The starters come first, in this order: a big cost, a spell of lower pay, new hours or a new job, going self-employed, if my income stopped, if a cost went up, moving home, having a child. Then add a line, change a line, stop or pause a line. Every amount starts empty and nothing is picked for the person.
 
 **The result.** In this order:
 
@@ -127,8 +127,45 @@ The conditions were ruled by `fable-decider` on 24 December 2026, and the owner 
 9. It is never pushed. There is no notification, badge, email or check-in link, and presses on a row are not counted.
 10. The Flump Plus line and note are the same for everyone. They show no figure and never say that Plus saves money.
 
+## Going self-employed
+
+The owner approved it on 24 December 2026 ("Build it, but timeline in Flump Plus"), for the UK only. The sums are in `packages/finance-engine/src/plan-self-employed.ts`. `fable-decider` ruled on them and signed the test figures on 25 December 2026.
+
+- **What is typed.** The first month of the new work, the pay that stops, and what is left after costs. That is one amount for every month, or an amount for each of the first 12 months and one for the months after. Then pay before tax from jobs in the first tax year, the tax already taken from it if known, and job pay in each later tax year.
+- **Tax years.** A plan has no days, so April to March stands for a tax year. A part first year is not scaled up. The last tax year the plan touches is counted to its March.
+- **The tax for a year.** Income Tax on job pay and profit together, plus Class 4 National Insurance held to its annual maximum, less the tax taken from job pay. It is never below 0. That is the tax typed for the first year, or Income Tax on the job pay alone.
+- **When it leaves.** January after the tax year: the bill, less payments on account already made, plus the first one for the next year. July: the second one. The £1,000 and 80% tests are those of `calculateSelfAssessmentPayments`.
+- **Rates.** Every year uses today's rates year, and the form names it. Scotland has no published rates for 2027/28, so there the form shows the engine's notice and nothing can be added.
+- **What is saved.** The pay that stops, "New work" lines and one "Self Assessment tax" line for each payment inside the plan. The amount to set aside is shown and never saved. The bill already leaves the plan, so saving both would count the tax twice.
+- **Left out, and said so.** Student loan repayments, other income, other tax charges, pension contributions and losses.
+- **Known limit.** Tax can fall due after the plan ends. A start in April 2027 seen from December 2026 has its first payment in January 2029, two months after the plan stops. The form names that payment.
+
+Conditions, ruled by `fable-decider` on 25 December 2026. They wait for the owner's approval as v1.11 of the advice policy, which must come before the switch opens:
+
+1. The form starts empty with nothing picked, the pay that stops included. Every sum is worked out on the device.
+2. Nothing says whether going self-employed is wise. The form shows no difference from the pay that stops.
+3. It asks for no reason. It uses none of "better off", "worse off", "afford", "worth", "risk", "safe", "redundancy", "quit" or "limited company".
+4. Every year shows the same lines in the same order, whatever the figures. No threshold, band or allowance is pointed out because of a figure. The payments on account rule is stated once in the assumptions, the same for everyone.
+5. No registration deadline, filing date, VAT rule or Making Tax Digital rule is worked out or shown.
+6. No benefit is named or worked out. The form says that other income and other tax charges are left out.
+7. Student loan repayments are left out. The form says so beside the figures, in the same words for everyone.
+8. Job pay and tax already taken are typed. The form reads the saved country and tax region to pick the rates. It reads no saved pay, no saved loan plan and no household figure.
+9. The amount to set aside is a figure in the form only. It is never saved and never called a target.
+10. It names no account or product. It does not link to the tax pot, the Self Assessment page or Invoicing.
+11. One year's rates are used for every year, and the form names that year. Announced rates are named as such.
+12. Where the region's rates for that year are not published, the form shows the engine's notice and no figure.
+13. Only the lines are kept. Job pay, tax typed and yearly profit are not. The form says so at the top.
+14. The lines are named "New work" and "Self Assessment tax". No line name says why the work changed.
+15. "Illustration" is the first label of the form's figures. The unverified sentence sits in view beside every tax, set aside and payment figure.
+16. The working and the year of the rates show beside the figures. The assumptions open from there and are the same for everyone.
+17. Tax due after the plan's last month is not saved. The form says so and shows the first such payment.
+18. A repayment is never shown as money coming in.
+19. Outside the UK the starter is not shown.
+20. Other starters do not link to it. It is never opened, moved or pointed to because of a saved figure.
+
 ## Before the switch opens
 
+- The owner approves v1.11 of the advice policy.
 - The pricing page, the Plus page and the terms list saved plans, with the usual sign-off on the terms.
 - The website's feature list names both plan pages. They leave `PAGES_NOT_LISTED` in `apps/marketing/src/utils/featureIndex.ts`, which was signed only while the switch is off.
 - The minimum phone version is raised, with `budgetDates`.

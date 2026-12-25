@@ -1,5 +1,6 @@
 import { DATES } from "@flump/copy/budget";
-import { PLAN_FORM, PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_FORM } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChangeForms";
 import type { PlanDraftField, PlanFrequency } from "@flump/finance-engine/plans";
 import { controlProps, CurrencyInput, FormField, Select } from "@repo/ui";
 import type { FC, ReactNode } from "react";

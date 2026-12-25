@@ -8,7 +8,6 @@ import {
   lowestBalanceWords,
   PLAN_A_CHANGE,
   PLAN_FORM,
-  PLAN_FORM_PROBLEM,
   PLAN_LINE_WORDS,
   PLAN_RESULT,
   PLAN_STARTER_DETAIL,
@@ -17,7 +16,7 @@ import {
   planChangeWords,
   shortMonthsWords,
 } from "./planAChange.js";
-import { PLAN_HAVE_CHILD, PLAN_MOVE_HOME } from "./planAChangeForms.js";
+import { PLAN_FORM_PROBLEM } from "./planAChangeForms.js";
 
 const rent = { line: { link: "housing" }, lineName: "Rent" } as const;
 const id = "00000000-0000-4000-8000-000000000001";
@@ -137,9 +136,6 @@ describe("words with a name, an amount or a month in them", () => {
     [PLAN_FORM.optional("Amount"), "Amount (optional)"],
     [PLAN_FORM.percentHint(null), "It goes up once in the month you pick."],
     [PLAN_FORM.percentHint("2027-04"), "It goes up once in April 2027."],
-    [PLAN_MOVE_HOME.taxLine("Stamp Duty", 2500), "Estimated Stamp Duty: £2,500"],
-    [PLAN_MOVE_HOME.worked(200_000, 1169), "A mortgage of £200,000 would be £1,169 a month."],
-    [PLAN_MOVE_HOME.upFront(52_500), "Paid in the month you move: £52,500"],
     [PLAN_USE.useName("Rent"), "Use in my budget: Rent"],
     [PLAN_LINE_WORDS.firstPayment("Car"), "Car first payment"],
     [PLAN_LINE_WORDS.monthlyPayments("Car"), "Car monthly payments"],
@@ -186,24 +182,6 @@ describe("the advice policy's words", () => {
       all.filter((words) =>
         /\b(run out|overdraft|borrow|loan|credit|finance|interest-free|APR|cheaper|better|costs you|runway|should|apply|redundan|sick|benefits?|insurance|maternity)\b/i.test(
           words.replaceAll("Child Benefit", ""),
-        ),
-      ),
-    ).toEqual([]);
-  });
-
-  it("names leave and Child Benefit on the child form without judging or pushing", () => {
-    const child = strings([
-      PLAN_HAVE_CHILD,
-      PLAN_HAVE_CHILD.weeksHint(52),
-      PLAN_HAVE_CHILD.benefitLine(119.47, "2027-03"),
-      PLAN_HAVE_CHILD.announced("2027/28"),
-      PLAN_HAVE_CHILD.latestRates("2027/28"),
-    ]);
-    expect(child).toContain("Estimated Child Benefit: £119.47 a month from March 2027");
-    expect(
-      child.filter((words) =>
-        /\b(baby|run out|overdraft|borrow|loan|credit|cheaper|better|should|apply|claim|entitled|qualify|only £)\b/i.test(
-          words.replace("no pension or student loan", ""),
         ),
       ),
     ).toEqual([]);

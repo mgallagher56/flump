@@ -76,6 +76,7 @@ export const planChangeFormStates = {
   bigCost: starting("bigCost"),
   lowerPay: starting("lowerPay"),
   newPay: starting("newPay"),
+  selfEmployed: starting("selfEmployed"),
   incomeStopped: starting("incomeStopped"),
   costUp: starting("costUp"),
   moveHome: starting("moveHome"),

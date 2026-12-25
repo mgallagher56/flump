@@ -1,11 +1,12 @@
 import { DATES } from "@flump/copy/budget";
 import { categoryLabel } from "@flump/copy/budgetShared";
-import { PLAN_A_CHANGE, PLAN_FORM as COPY, PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
-import { PLAN_HAVE_CHILD, PLAN_MOVE_HOME } from "@flump/copy/planAChangeForms";
+import { PLAN_FORM as COPY } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM, PLAN_MOVE_HOME, planFullWords } from "@flump/copy/planAChangeForms";
 import { planFormWords, THINGS_TO_TRY, tryResultWords } from "@flump/copy/thingsToTry";
 import { MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
 import {
   bigCostTotal,
+  hasSelfEmployedRates,
   MAX_PLAN_PERCENT,
   planFormProblems,
   withPayLine,
@@ -56,6 +57,7 @@ import { PlanHaveChild } from "../PlanHaveChild/PlanHaveChild";
 import { PlanLineChoices } from "../PlanLineChoices/PlanLineChoices";
 import { PlanMoveHome } from "../PlanMoveHome/PlanMoveHome";
 import { PlanNewPay } from "../PlanNewPay/PlanNewPay";
+import { PlanSelfEmployed } from "../PlanSelfEmployed/PlanSelfEmployed";
 import { PlanTryOne } from "../PlanTryOne/PlanTryOne";
 import { changeForm, totalHint, totalLine } from "./PlanChangeForm.styles";
 
@@ -107,6 +109,8 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
   const tryLines = draft.starter === "tryOne" ? linesForTry(facts, accounts, draft.option) : null;
   const nothingToTry =
     draft.starter === "tryOne" && draft.option !== "extraMoney" && tryLines?.length === 0;
+
+  const noRates = draft.starter === "selfEmployed" && !hasSelfEmployedRates(draft);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -179,7 +183,10 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
   );
 
   const months = (
-    shown: Exclude<PlanStarterDraft, { starter: "bigCost" | "moveHome" | "haveChild" | "tryOne" }>,
+    shown: Exclude<
+      PlanStarterDraft,
+      { starter: "bigCost" | "selfEmployed" | "moveHome" | "haveChild" | "tryOne" }
+    >,
     hasEnd = true,
   ): ReactNode => (
     <>
@@ -323,6 +330,17 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
             />
             {months(draft)}
           </>
+        );
+      case "selfEmployed":
+        return (
+          <PlanSelfEmployed
+            draft={draft}
+            hasNotice={hasNotice}
+            offered={linesForStarter(facts, "selfEmployed")}
+            thisMonth={facts.thisMonth}
+            wrong={wrong}
+            onDraft={onDraft}
+          />
         );
       case "moveHome":
         return (
@@ -560,15 +578,13 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
       {needsIncome ? <InlineAlert tone="info">{COPY.noIncomeLines}</InlineAlert> : null}
       {fields()}
       {sent && problems.length === 0 && !hasRoom ? (
-        <InlineAlert tone="info">
-          {draft.starter === "haveChild" ? PLAN_HAVE_CHILD.full : PLAN_A_CHANGE.full}
-        </InlineAlert>
+        <InlineAlert tone="info">{planFullWords(draft.starter)}</InlineAlert>
       ) : null}
       <FormActions>
         <Button type="button" variant="ghost" onClick={onCancel}>
           {COPY.cancel}
         </Button>
-        {nothingToTry ? null : (
+        {nothingToTry || noRates ? null : (
           <Button type="submit" variant="secondary">
             {editing === null ? COPY.add : COPY.update}
           </Button>

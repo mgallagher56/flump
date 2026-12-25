@@ -1,13 +1,8 @@
 import type { PlanChange, PlanDto } from "@flump/api-contract";
 import { ZONE } from "@flump/copy/pay";
 import { TRY_PLUS_NOTE } from "@flump/copy/plan";
-import {
-  PLAN_A_CHANGE,
-  PLAN_FORM_PROBLEM,
-  PLAN_RESULT,
-  PLAN_STARTER_NAME,
-  PLAN_USE,
-} from "@flump/copy/planAChange";
+import { PLAN_A_CHANGE, PLAN_RESULT, PLAN_STARTER_NAME, PLAN_USE } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChangeForms";
 import { THINGS_TO_TRY } from "@flump/copy/thingsToTry";
 import { PLAN_STARTERS } from "@flump/finance-engine/plans";
 import type { PlanTry } from "@flump/finance-engine/plans";
@@ -291,6 +286,7 @@ describe("a new plan", () => {
     const h = renterHousehold();
     await show(apiWith({ ...h, profile: { ...h.profile, country: "IE" } }), null);
     await press("plan-add");
+    expect(screen.queryByTestId("plan-starter-selfEmployed")).not.toBeOnTheScreen();
     await press("plan-starter-newPay");
     expect(screen.getByTestId("plan-change-form-amount")).toBeOnTheScreen();
     expect(screen.queryByTestId("plan-change-form-newPayBy")).not.toBeOnTheScreen();

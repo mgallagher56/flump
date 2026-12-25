@@ -5703,6 +5703,27 @@ figures:
     verdict: not-checked
     note: "Statutory rates and kinds of leave are data in uk-parental-leave-rules.ts, the one place to edit when they change. What is typed is never stored: it would reveal a pregnancy or an adoption. Behind the parentalLeave switch. Added after the audit; not checked by it."
 
+  - id: plan-self-employed
+    name: Going self-employed (tax on new work, what to set aside, January and July payments)
+    area: budget
+    computed_by:
+      { function: selfEmployedEstimate, path: packages/finance-engine/src/plan-self-employed.ts }
+    other_paths: []
+    inputs: [tax-region]
+    shown_on:
+      - {
+          surface: plan-a-change,
+          path: apps/web/app/features/plans/components/PlanSelfEmployed/PlanSelfEmployed.tsx,
+          note: "Typed job pay and tax are never saved; only the lines are kept",
+        }
+      - {
+          surface: mobile-plan-a-change,
+          path: apps/mobile/src/components/PlanSelfEmployed/PlanSelfEmployed.tsx,
+        }
+    links: []
+    verdict: not-checked
+    note: "Income Tax, Class 4 with its annual maximum and payments on account come from uk-tax-year.ts and uk-self-assessment.ts, the ones the Self Assessment page uses. One year's rates are used for every year. Behind the plans switch, UK only. Test figures signed by fable-decider on 25 December 2026. Added after the audit; not checked by it."
+
   - id: pension-page
     name: Pension page (pots total, going in, contribution what-if, tax trap)
     area: pay

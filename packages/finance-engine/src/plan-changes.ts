@@ -5,6 +5,7 @@ import {
   sortedAmountChanges,
 } from "./budget-dates.js";
 import type { BudgetAmountChange, BudgetLineDates, BudgetMonth } from "./budget-dates.js";
+import { MAX_PLAN_CHANGES } from "./plan-change.js";
 import type {
   PlanAddedLine,
   PlanAmountChange,
@@ -189,4 +190,12 @@ export function withPlanChanges<T extends PlanBudgetLine>(
     }
   }
   return { lines: result, status };
+}
+
+/** Whether these changes still fit in the plan. */
+export function planHasRoomFor(
+  changes: ReadonlyArray<PlanChange>,
+  more: ReadonlyArray<PlanChange>,
+): boolean {
+  return changes.length + more.length <= MAX_PLAN_CHANGES;
 }

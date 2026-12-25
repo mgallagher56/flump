@@ -9,12 +9,9 @@ import {
 } from "@flump/copy/planAChange";
 import { budgetPageCategories, isBudgetEmpty } from "@flump/finance-engine";
 import {
-  emptyPlanDraft,
   emptyTryDraft,
   MAX_PLAN_CHANGES,
-  planDraftOf,
-  planDraftOnSaved,
-  planFormChanges,
+  planStartersFor,
   planHasRoomFor,
   hasEarlierLineChange,
   tryResult,
@@ -47,7 +44,8 @@ import type { PlanRows } from "../../planBasis";
 import { planChangesOf, samePlanChanges } from "../../planDrafts";
 import { NEW_PLAN, planPath, PLANS_ROUTE } from "../../plans";
 import { planUseStep } from "../../planUse";
-import { fetchedPlanChangeForm, fetchPlanChangeForm } from "../PlanChangeForm/planChangeFormFile";
+import { fetchedPlanForm, fetchPlanForm } from "../PlanChangeForm/planFormFile";
+import type { PlanForm } from "../PlanChangeForm/planFormFile";
 import { PlanChangeList } from "../PlanChangeList/PlanChangeList";
 import { PlanNameDialog } from "../PlanNameDialog/PlanNameDialog";
 import { PlanNoBudget } from "../PlanNoBudget/PlanNoBudget";
@@ -66,6 +64,11 @@ export interface PlanEditorProps {
 interface OpenForm {
   draft: PlanStarterDraft;
   opened: PlanStarterDraft;
+  editing: PlanChange | null;
+}
+
+interface Opening {
+  start: (form: PlanForm) => PlanStarterDraft;
   editing: PlanChange | null;
 }
 
@@ -94,33 +97,36 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
   );
   const [form, setForm] = useState<OpenForm | null>(null);
   const [picking, setPicking] = useState(false);
-  const [failedForm, setFailedForm] = useState<OpenForm | null>(null);
+  const [failedForm, setFailedForm] = useState<Opening | null>(null);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
   const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const [unfinished, setUnfinished] = useState(false);
   const {
-    Late: ChangeForm,
+    Late: planForm,
     open: openLateForm,
     isSlow,
-  } = useLateComponent(fetchedPlanChangeForm, fetchPlanChangeForm);
+  } = useLateComponent(fetchedPlanForm, fetchPlanForm);
 
   const draft = useMemo(
-    () => form && planDraftOnSaved(form.draft, basis.pay, facts.lines),
-    [form, basis.pay, facts.lines],
+    () =>
+      form === null || planForm === null
+        ? null
+        : planForm.onSaved(form.draft, basis.pay, facts.lines),
+    [form, planForm, basis.pay, facts.lines],
   );
   const typedChanges = useMemo(() => {
-    if (form === null || draft === null) {
+    if (form === null || draft === null || planForm === null) {
       return [];
     }
     let next = 0;
-    return planFormChanges(draft, {
+    return planForm.changes(draft, {
       thisMonth: facts.thisMonth,
       editing: form.editing,
       newId: () => `typed-${next++}`,
       words: PLAN_LINE_WORDS,
     });
-  }, [form, draft, facts.thisMonth]);
+  }, [form, draft, planForm, facts.thisMonth]);
   const editing = form?.editing?.id ?? null;
   const shown = useMemo(
     () => withTypedChanges(changes, typedChanges ?? [], editing),
@@ -191,23 +197,23 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
     }
   };
 
-  const openWhenReady = (opening: OpenForm) =>
+  const openWhenReady = (opening: Opening) =>
     openLateForm(
-      () => {
+      (ready) => {
+        const draft = opening.start(ready);
         setPicking(false);
-        setForm(opening);
+        setForm({ draft, opened: draft, editing: opening.editing });
       },
       () => setFailedForm(opening),
     );
-  const openForm = (draft: PlanStarterDraft, editing: PlanChange | null) => {
+  const openForm = (opening: Opening) => {
     setFailedForm(null);
-    openWhenReady({ draft, opened: draft, editing });
+    openWhenReady(opening);
   };
   const needsPlus = usePlusOn() && tryOption !== null && !hasPlus;
   const openTried = useEffectEvent(() => {
     if (tryOption !== null && !needsPlus) {
-      const draft = emptyTryDraft(tryOption);
-      openWhenReady({ draft, opened: draft, editing: null });
+      openWhenReady({ start: () => emptyTryDraft(tryOption), editing: null });
     }
   });
   useEffect(() => openTried(), []);
@@ -291,7 +297,9 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
               labelledBy={CHANGES_HEADING}
               status={outcome.comparison.status}
               stepOf={stepFor}
-              onEdit={(change) => openForm(planDraftOf(change), change)}
+              onEdit={(change) =>
+                openForm({ start: (form) => form.editing(change), editing: change })
+              }
               onRemove={(change) => {
                 setChanges(changes.filter(({ id }) => id !== change.id));
                 setFailedForm(null);
@@ -328,7 +336,10 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
             </Heading>
             <PlanStarterPicker
               labelledBy={ADD_HEADING}
-              onPick={(starter) => openForm(emptyPlanDraft(starter, basis.pay), null)}
+              starters={planStartersFor(basis.pay)}
+              onPick={(starter) =>
+                openForm({ start: (form) => form.empty(starter, basis.pay), editing: null })
+              }
             />
             {changes.length > 0 ? (
               <div>
@@ -344,12 +355,7 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
       {failedForm ? (
         <InlineAlert
           action={
-            <Button
-              size="sm"
-              type="button"
-              variant="outline"
-              onClick={() => openForm(failedForm.draft, failedForm.editing)}
-            >
+            <Button size="sm" type="button" variant="outline" onClick={() => openForm(failedForm)}>
               {LATE_PART.tryAgain}
             </Button>
           }
@@ -358,9 +364,9 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
           {LATE_PART.openFailed}
         </InlineAlert>
       ) : null}
-      {form !== null && ChangeForm ? (
+      {form !== null && planForm ? (
         <Card grain="standard" padding="md">
-          <ChangeForm
+          <planForm.ChangeForm
             accounts={rows.accounts}
             categories={categories}
             draft={draft ?? form.draft}

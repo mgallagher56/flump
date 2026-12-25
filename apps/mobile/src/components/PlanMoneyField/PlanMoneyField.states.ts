@@ -1,4 +1,5 @@
-import { PLAN_FORM, PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_FORM } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChangeForms";
 import type { PlanMoneyFieldProps } from "./PlanMoneyField";
 
 const noop = () => undefined;

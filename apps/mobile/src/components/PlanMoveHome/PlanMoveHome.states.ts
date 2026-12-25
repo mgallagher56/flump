@@ -1,4 +1,4 @@
-import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChangeForms";
 import type { MoveHomeDraft, PickedLine } from "@flump/finance-engine/plans";
 import type { PlanMoveHomeProps } from "./PlanMoveHome";
 

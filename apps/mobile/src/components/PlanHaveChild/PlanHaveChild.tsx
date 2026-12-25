@@ -1,8 +1,8 @@
 import { DATES } from "@flump/copy/budget";
 import { CHILD_BENEFIT, planBenefitWorking } from "@flump/copy/childBenefit";
 import { ZONE } from "@flump/copy/pay";
-import { PLAN_FORM, PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
-import { PLAN_HAVE_CHILD as COPY } from "@flump/copy/planAChangeForms";
+import { PLAN_FORM } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM, PLAN_HAVE_CHILD as COPY } from "@flump/copy/planAChangeForms";
 import { childBenefitRules } from "@flump/finance-engine/pay";
 import {
   CHILD_PARENTS,

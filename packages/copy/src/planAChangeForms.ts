@@ -1,4 +1,13 @@
+import type {
+  HaveChildField,
+  PlanDraftField,
+  PlanStarterDraft,
+  SelfEmployedEstimate,
+  SelfEmployedField,
+  SelfEmployedNotes,
+} from "@flump/finance-engine/plans";
 import { formatCurrency, formatMonthYear } from "@flump/format";
+import { PLAN_A_CHANGE } from "./planAChange.js";
 
 const pounds = (value: number) => formatCurrency(value);
 const pence = (value: number) => formatCurrency(value, undefined, { fractionDigits: 2 });
@@ -34,6 +43,104 @@ export const PLAN_NEW_PAY = {
     after: " can show lower pay from an age you choose.",
   },
 } as const;
+
+/** "Going self-employed". The advice policy fixes every notice here. */
+export const PLAN_SELF_EMPLOYED = {
+  /** Beside the whole form, before anything is typed. */
+  keeps: "A saved plan keeps only the lines this form makes and nothing else you type here.",
+  month: "First month of the new work",
+  lines: "Which pay stops?",
+  linesHint: "Leave these empty if no pay stops.",
+  by: "What do you expect to be left after costs?",
+  same: "The same each month",
+  months: "A different amount each month",
+  profit: "Left after costs each month",
+  profitHint: "Type the amount before tax.",
+  profitMonths: "Left after costs in each month",
+  profitMonthsHint: "Type the amounts before tax. An empty month counts as nothing.",
+  profitAfter: "Left after costs each month after those",
+  profitAfterHint: "Type 0 if there is none.",
+  jobFirst: (from: string | null) =>
+    from === null
+      ? "Pay before tax from jobs in the tax year you start"
+      : `Pay before tax from jobs in the ${taxYearOf(from)} tax year`,
+  jobFirstHint: "Count the whole tax year and any job that stops. Type 0 if there is none.",
+  taxTaken: "Tax already taken from that pay",
+  taxTakenHint: "A P45 shows this. Leave it empty to use an estimate.",
+  jobLater: "Pay before tax from jobs in each later tax year",
+  jobLaterHint: "Type 0 if there is none.",
+  working: "How the tax is worked out",
+  aYear: "Tax year",
+  row: {
+    profit: "Left after costs",
+    jobPay: "Pay from jobs",
+    incomeTax: "Income Tax",
+    nationalInsurance: "National Insurance on what is left after costs",
+    takenFromPay: "Tax taken from job pay",
+    tax: "Estimated tax to pay",
+    setAside: "To set aside each month",
+  },
+  setAsideNote: "The amount to set aside is for you to see here. The plan does not save it.",
+  leaves: "When the tax leaves",
+  payment: (amount: number, when: string) => `${pounds(amount)} in ${month(when)}`,
+  noPayment: "No tax leaves in the months this plan shows.",
+  after: (amount: number, when: string) =>
+    `This plan stops before ${pounds(amount)} is due in ${month(when)}. That payment is not in the plan.`,
+  overpaid: (amount: number, when: string) =>
+    `By ${month(when)} the payments already made come to ${pounds(amount)} more than the tax. The plan does not show this as money in.`,
+  leftOut:
+    "Student loan repayments are left out. Other income and other tax charges are left out too.",
+  assumptions: "What this estimate assumes",
+  onAccount: (from: number) =>
+    `HMRC usually asks for payments on account when the bill is ${pounds(from)} or more. It does not when more than 80% of your tax for the year is taken from job pay.`,
+  assumes: [
+    "A tax year is counted from April to March.",
+    "Income Tax is worked out on job pay and what is left after costs together. The tax taken from job pay is then taken off.",
+    "Each of the two payments on account is half the bill. They count towards the next bill.",
+    "If you leave the tax already taken empty, it is worked out as if the pay was spread over the whole year.",
+    "Pension contributions and losses are left out.",
+  ],
+} as const;
+
+function taxYearOf(value: string): string {
+  const start = Number(value.slice(0, 4)) - (Number(value.slice(5, 7)) < 4 ? 1 : 0);
+  return `${start}/${String((start + 1) % 100).padStart(2, "0")}`;
+}
+
+/** Whose rates the estimate uses, shown in view beside it. */
+export const selfEmployedRates = (notes: SelfEmployedNotes | null): Array<string> =>
+  notes === null
+    ? []
+    : [
+        `Every year uses the ${notes.taxYear} rates.`,
+        ...(notes.announced
+          ? [`The ${notes.taxYear} rates are announced and are not yet law.`]
+          : []),
+        ...(notes.region === null ? [] : [notes.region]),
+      ];
+
+/** What the tax estimate rests on, the same for everyone. */
+export const selfEmployedAssumptions = (notes: SelfEmployedNotes | null): Array<string> =>
+  notes === null
+    ? []
+    : [PLAN_SELF_EMPLOYED.onAccount(notes.onAccountFrom), ...PLAN_SELF_EMPLOYED.assumes];
+
+/** When the tax leaves, one sentence each. */
+export const selfEmployedPayments = ({
+  payments,
+  firstAfter,
+  overpaid,
+}: SelfEmployedEstimate): { paid: Array<string>; notes: Array<string> } => {
+  const COPY = PLAN_SELF_EMPLOYED;
+  return {
+    paid: payments.map(({ amount, month: when }) => COPY.payment(amount, when)),
+    notes: [
+      ...(payments.length === 0 ? [COPY.noPayment] : []),
+      ...(overpaid ? [COPY.overpaid(overpaid.amount, overpaid.month)] : []),
+      ...(firstAfter ? [COPY.after(firstAfter.amount, firstAfter.month)] : []),
+    ],
+  };
+};
 
 /** "Moving home". */
 export const PLAN_MOVE_HOME = {
@@ -131,3 +238,118 @@ export const PLAN_HAVE_CHILD = {
   costsMonth: "Month you would pay these",
   newTab: "(opens in a new tab)",
 } as const;
+
+/** What to say when a finished form does not fit. Some forms make many changes at once. */
+export const planFullWords = (starter: PlanStarterDraft["starter"]): string =>
+  starter === "haveChild" || starter === "selfEmployed" ? PLAN_HAVE_CHILD.full : PLAN_A_CHANGE.full;
+
+const PAY_PROBLEM = {
+  Salary: "Enter the pay before tax.",
+  Type: "Pick a type of leave.",
+  From: "Pick a month in the next two years.",
+  Weeks: "Enter a whole number of weeks that is not more than the most shown.",
+  Allowance: "Enter the weekly allowance.",
+  Weeks1: "Enter a whole number of weeks.",
+  Percent1: "Enter a percentage from 0 to 100.",
+  Weeks2: "Enter a whole number of weeks.",
+  Percent2: "Enter a percentage from 0 to 100.",
+  Amount: "Enter an amount.",
+  To: "Pick a month in the next two years that is not before the first month.",
+} as const;
+
+const HAVE_CHILD_PROBLEM: Readonly<Record<HaveChildField, string>> = {
+  childNothing: "Add at least one change to pay, money for children or a cost.",
+  whose: "Pick whose pay would change.",
+  mineLine: "Pick a line from your budget.",
+  mineSalary: PAY_PROBLEM.Salary,
+  mineType: PAY_PROBLEM.Type,
+  mineFrom: PAY_PROBLEM.From,
+  mineWeeks: PAY_PROBLEM.Weeks,
+  mineAllowance: PAY_PROBLEM.Allowance,
+  mineWeeks1: PAY_PROBLEM.Weeks1,
+  minePercent1: PAY_PROBLEM.Percent1,
+  mineWeeks2: PAY_PROBLEM.Weeks2,
+  minePercent2: PAY_PROBLEM.Percent2,
+  mineAmount: PAY_PROBLEM.Amount,
+  mineTo: PAY_PROBLEM.To,
+  secondLine: "Pick a line that is not already picked for your pay.",
+  secondSalary: PAY_PROBLEM.Salary,
+  secondType: PAY_PROBLEM.Type,
+  secondFrom: PAY_PROBLEM.From,
+  secondWeeks: PAY_PROBLEM.Weeks,
+  secondAllowance: PAY_PROBLEM.Allowance,
+  secondWeeks1: PAY_PROBLEM.Weeks1,
+  secondPercent1: PAY_PROBLEM.Percent1,
+  secondWeeks2: PAY_PROBLEM.Weeks2,
+  secondPercent2: PAY_PROBLEM.Percent2,
+  secondAmount: PAY_PROBLEM.Amount,
+  secondTo: PAY_PROBLEM.To,
+  benefit: "Answer the Child Benefit question.",
+  children: "Enter a whole number that is 1 or more.",
+  counted: "Enter a whole number. Both numbers together can be up to 12.",
+  support: "Enter an amount, or leave it empty.",
+  benefitFrom: "Pick a month in the next two years.",
+  childcare: "Enter an amount, or leave it empty.",
+  childcareFrom: "Pick a month in the next two years.",
+  childcareTo: "Pick a month in the next two years that is not before the first month.",
+  childCosts: "Enter an amount, or leave it empty.",
+  costsMonth: "Pick a month in the next two years.",
+};
+
+const PROFIT_MONTH = "Enter an amount, or leave it empty.";
+
+const SELF_EMPLOYED_PROBLEM: Readonly<Record<Exclude<SelfEmployedField, "from">, string>> = {
+  taxRates: "Flump cannot work out this tax yet, so this change cannot be added.",
+  profitBy: "Pick how to enter what is left after costs.",
+  profit: "Enter an amount above 0.",
+  profitMonths: "Enter an amount above 0 for at least one month.",
+  profitMonth1: PROFIT_MONTH,
+  profitMonth2: PROFIT_MONTH,
+  profitMonth3: PROFIT_MONTH,
+  profitMonth4: PROFIT_MONTH,
+  profitMonth5: PROFIT_MONTH,
+  profitMonth6: PROFIT_MONTH,
+  profitMonth7: PROFIT_MONTH,
+  profitMonth8: PROFIT_MONTH,
+  profitMonth9: PROFIT_MONTH,
+  profitMonth10: PROFIT_MONTH,
+  profitMonth11: PROFIT_MONTH,
+  profitMonth12: PROFIT_MONTH,
+  profitAfter: "Enter an amount. It can be 0.",
+  jobFirst: "Enter the pay before tax. It can be 0.",
+  taxTaken: PROFIT_MONTH,
+  jobLater: "Enter the pay before tax. It can be 0.",
+};
+
+export const PLAN_FORM_PROBLEM: Readonly<Record<PlanDraftField, string>> = {
+  ...HAVE_CHILD_PROBLEM,
+  ...SELF_EMPLOYED_PROBLEM,
+  name: PLAN_A_CHANGE.nameProblem,
+  line: "Pick a line from your budget.",
+  way: "Pick how you would pay.",
+  amount: "Enter an amount.",
+  monthly: "Enter the monthly amount.",
+  payments: "Enter a whole number of payments that is 1 or more.",
+  value: "Enter an amount or percentage above 0.",
+  newPayBy: "Pick new hours or new pay before tax.",
+  hoursNow: "Enter your hours a week now.",
+  hoursNew: "Enter the new hours a week.",
+  salary: "Enter the new pay before tax.",
+  homeWay: "Pick rent or buy.",
+  rent: "Enter the new rent.",
+  deposit: "Enter a deposit that is not more than the price. It can be 0.",
+  price: "Enter the price.",
+  place: "Pick where the home is.",
+  firstTime: "Answer the first-time buyer question.",
+  tax: "Enter an amount, or leave it empty.",
+  payBy: "Pick how to enter the mortgage payment.",
+  payment: "Enter the monthly payment.",
+  rate: "Enter a rate from 0% to 30%.",
+  years: "Enter a whole number of years from 1 to 50.",
+  costs: "Enter an amount, or leave it empty.",
+  sale: "Enter an amount, or leave it empty.",
+  councilTax: "Enter an amount, or leave it empty.",
+  energy: "Enter an amount, or leave it empty.",
+  from: "Pick a month in the next two years.",
+  to: "Pick a month in the next two years that is not before the first month.",
+};

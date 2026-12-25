@@ -1,5 +1,5 @@
 import { STAMP_DUTY } from "@flump/copy/mortgageEstimates";
-import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChange";
+import { PLAN_FORM_PROBLEM } from "@flump/copy/planAChangeForms";
 import type { PlanChoiceProps } from "./PlanChoice";
 
 const props = {

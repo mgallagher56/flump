@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vite-plus/test";
+import { planHasRoomFor } from "./plan-changes.js";
 import {
   bigCostTotal,
   lastPlanMonth,
   planDraftChanges,
   planDraftProblems,
-  planHasRoomFor,
 } from "./plan-starters.js";
 import type { PlanStarterDraft } from "./plan-starters.js";
 import { CHILD_WORDS } from "./testing/childWords.js";
 import { MOVE_WORDS } from "./testing/moveWords.js";
+import { SELF_EMPLOYED_WORDS } from "./testing/selfEmployedWords.js";
 
 const thisMonth = "2027-01";
 const RENT = { ref: { entryId: "rent" }, name: "Rent" };
@@ -24,6 +25,7 @@ function changesOf(draft: PlanStarterDraft) {
       monthlyPayments: (name) => `${name} monthly payments`,
       stillIn: "Money still coming in",
       ...MOVE_WORDS,
+      ...SELF_EMPLOYED_WORDS,
       ...CHILD_WORDS,
       extraMoney: "Extra money",
     },

@@ -117,6 +117,32 @@ export const MoveHome: Story = {
   },
 };
 
+const work = emptyPlanDraft("selfEmployed", pay);
+
+export const SelfEmployed: Story = {
+  tags: ["visual"],
+  args: {
+    draft:
+      work.starter === "selfEmployed"
+        ? {
+            ...work,
+            month: "2027-02",
+            lines: [{ ref: { entryId: PAY }, name: "Pay" }],
+            by: "same",
+            profit: 3000,
+            jobFirst: 30_000,
+            jobLater: 0,
+          }
+        : work,
+  },
+};
+
+export const SelfEmployedMonths: Story = {
+  args: {
+    draft: work.starter === "selfEmployed" ? { ...work, month: "2027-02", by: "months" } : work,
+  },
+};
+
 const child = emptyPlanDraft("haveChild", pay);
 
 export const HaveChild: Story = {
