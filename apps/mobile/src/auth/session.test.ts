@@ -109,6 +109,9 @@ async function signedOutSession(h: Harness) {
 
 const signedIn = () => ({ ok: true as const, tokens: newTokens() });
 
+/** Stands in for an answer until the request is made. */
+const notYet = () => undefined;
+
 /** Lets promises run until `done` holds (a step under way has reached its next await). */
 async function waitUntil(done: () => boolean) {
   for (let turn = 0; turn < 50 && !done(); turn += 1) {
@@ -555,7 +558,7 @@ describe("sign-out", () => {
     const h = harness();
     const session = await signedOutSession(h);
     await session.signIn();
-    let answer: (result: TokenResult) => void = () => undefined;
+    let answer: (result: TokenResult) => void = notYet;
     h.workos.refresh.mockImplementationOnce(
       () =>
         new Promise<TokenResult>((resolve) => {
@@ -566,7 +569,7 @@ describe("sign-out", () => {
     const refreshing = session.refresh();
     await waitUntil(() => h.workos.refresh.mock.calls.length === 1);
     // Sign-out starts, and is still reading the stored token when WorkOS answers.
-    let storeRead: (token: string | null) => void = () => undefined;
+    let storeRead: (token: string | null) => void = notYet;
     jest.mocked(h.tokens.read).mockImplementationOnce(
       () =>
         new Promise<string | null>((resolve) => {
@@ -587,7 +590,7 @@ describe("sign-out", () => {
   });
 
   it("drops nothing when nobody is signed in yet (still loading)", async () => {
-    let checked: (account: AccountCheck) => void = () => undefined;
+    let checked: (account: AccountCheck) => void = notYet;
     const h = harness({
       stored: "r_0",
       account: () =>
