@@ -227,6 +227,11 @@ export const LEGAL_PAGE_LINKS: ReadonlyArray<LegalPageLink> = [
 /** Every version of each legal page, newest first. */
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
+    {
+      version: "0.21",
+      updated: "25 December 2026",
+      effectiveFrom: NO_LIFETIME_EFFECTIVE_FROM,
+    },
     // 0.20 (sharing a household, round 38) applies with 0.19 and terms 0.11, so people are asked
     // once. Households open before that day (owner, 25 December 2026).
     {
@@ -396,6 +401,7 @@ const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageV
     { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
   ],
   cookies: [
+    { version: "0.11", updated: "25 December 2026", effectiveFrom: "2026-12-25" },
     { version: "0.10", updated: "25 December 2026", effectiveFrom: "2026-12-25" },
     { version: "0.9", updated: "24 December 2026", effectiveFrom: "2026-12-24" },
     { version: "0.8", updated: "23 December 2026", effectiveFrom: "2026-12-23" },

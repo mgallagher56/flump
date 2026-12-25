@@ -28,8 +28,6 @@ const NOT_LISTED: Record<string, string> = {
   "wos-session": "the development name of the session cookie, and the old name that is cleared",
   flump_setup_checklist_dismissed: "no longer written or read, only removed on sign-out",
   flump_runway_calculator_settings: "no longer written, only removed",
-  flump_ai_set_up:
-    "set only when set-up with an AI app is switched on (off until the owner opens it); listed here then",
 };
 
 /** The browser storage kinds the cookies page covers: the two websites write only these. */
@@ -231,6 +229,11 @@ describe("CookiesPage", () => {
     const stored = NEEDED_ITEMS.find((i) => i.name === "umami.disabled");
     expect(stored?.purpose).toContain('"Don\'t count my visits"');
     expect(stored?.purpose).toContain('"Count my visits" in the Flump app');
+    expect(
+      screen.getByText(
+        "Version 0.11, 25 December 2026: adds the item that keeps your place while you set up with an AI app.",
+      ).tagName,
+    ).toBe("LI");
     expect(
       screen.getByText(
         "Version 0.10, 25 December 2026: adds the item that remembers which example you chose to look around with.",

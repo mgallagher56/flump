@@ -415,6 +415,19 @@ On the web, somebody with no account can look around Flump filled with example f
 
 The owner approved the words of the item on 25 December 2026, from a card. An independent Fable decider signed the page the same day with one change, applied verbatim: the version at the top of the page moves to 0.10 too. A test now holds the top of the page to its newest change. If the release is later than 25 December 2026, the date moves in all three places. Not legal advice; Fable is not a solicitor.
 
+### Round 42: setting up with an AI app (privacy notice 0.21 and cookies page 0.11)
+
+A person can set up from their own file with their AI app (`docs/audit/plans/decisions/2026-12-24-set-up-with-an-ai-app.md`). The owner opened it to testers on 25 December 2026, so two pages had to catch up.
+
+- **Privacy notice 0.21:** the RevenueCat line no longer says "in Settings, under "Security"". The set-up screens on the phone have the same two buttons, "See plans" and "Restore purchases" (`apps/mobile/src/features/ai-set-up/usePlusStep.ts`), and the plan has moved to its own page in Settings. The line now names the buttons and no place. Also the version line and `legalChangeSummaries.ts`. What RevenueCat receives and why do not change, and it still starts only when one of the two buttons is pressed.
+- **Cookies page 0.11:** `flump_ai_set_up`, under "Items Flump needs", because it only keeps the choices the person makes in the set-up they started. It is in sessionStorage and holds the account id, the app picked and which steps are done (`aiSetUpVisit.ts`). It is removed when the set-up is finished, on "Save and exit", when the person chooses the questions instead, on sign-out, and when the tab closes. The browser's own Back button does not remove it.
+- **Dates:** the notice applies from 12 January 2027 with 0.19 and 0.20, so people are asked once. The cookies page applies from the day it was written. If the release is later than 25 December 2026, its date moves in all three places.
+- **Before anybody else uses it:** both versions are released. The owner opened the switch to testers on 25 December 2026, before either was, and was the only tester known that day. No tester is added, and the switch is opened no wider, until both are released.
+- **Told on:** nobody to tell. The owner is the only account known, and confirms it again at release.
+- **Not checked:** accounts in production; who is on the list of testers; what else RevenueCat's SDK sends.
+
+Signed by an independent Fable decider on 25 December 2026, signed with changes to this round only (applied verbatim). The words on the two pages were signed as written. The owner approved the words on 25 December 2026 at 2:39 PM, from a card. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.
