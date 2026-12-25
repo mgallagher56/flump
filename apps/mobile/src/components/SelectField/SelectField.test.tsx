@@ -147,6 +147,15 @@ describe("SelectField", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("closes on the option already chosen, and changes nothing", async () => {
+    const { onChange, ui } = renderSelect();
+    await render(ui);
+    await openSheet();
+    await userEvent.setup().press(screen.getByRole("radio", { checked: true }));
+    expect(sheet()).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("the Android back button (onRequestClose) closes the sheet and changes nothing", async () => {
     const { onChange, ui } = renderSelect();
     await render(ui);

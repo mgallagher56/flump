@@ -72,8 +72,11 @@ function Options<T extends string>({
   options,
   value,
   onChange,
+  onKeep,
   testID,
-}: Pick<SelectFieldProps<T>, "options" | "value" | "onChange" | "testID">) {
+}: Pick<SelectFieldProps<T>, "options" | "value" | "onChange" | "testID"> & {
+  onKeep: () => void;
+}) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -109,6 +112,7 @@ function Options<T extends string>({
         value={value}
         testID={testID ? `${testID}-option` : undefined}
         onChange={onChange}
+        onKeep={onKeep}
         onChosenLayout={(top, height) => place({ middle: top + height / 2 })}
       />
     </ScrollView>
@@ -186,6 +190,7 @@ export function SelectField<T extends string>({
           onChange(next);
           close();
         }}
+        onKeep={close}
       />
     </SafeAreaView>
   );

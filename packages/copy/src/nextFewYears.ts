@@ -20,7 +20,7 @@ export const NEXT_YEARS = {
   later: "Later",
   emptyTitle: "No dates to show yet",
   empty:
-    "Dates appear here once a budget line has a start or end month, or an account has a savings goal.",
+    "Dates appear here once a budget line has a start or end month, or you save each month towards a savings goal.",
   goalsFailed: "Your savings goals did not load. They are not in this list.",
   assumptions: "How the estimates are worked out",
 } as const;

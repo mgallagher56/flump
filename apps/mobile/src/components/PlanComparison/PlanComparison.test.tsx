@@ -1,6 +1,5 @@
 import { PLAN_RESULT } from "@flump/copy/planAChange";
-import { act, render, screen, userEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { everyString } from "../../testing/everyString";
 import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -19,8 +18,8 @@ const show = (props: PlanComparisonProps, hidden = false) =>
     </ThemeProvider>,
   );
 
-const page = (props: PlanComparisonProps) => (
-  <ThemeProvider scheme="light">
+const page = (props: PlanComparisonProps, textScale: number) => (
+  <ThemeProvider scheme="light" textScale={textScale}>
     <PlanComparison {...props} />
   </ThemeProvider>
 );
@@ -113,17 +112,13 @@ describe("PlanComparison", () => {
     expect(screen.getByText(PLAN_RESULT.linkedBasis)).toBeOnTheScreen();
   });
 
-  it("reads the new result out once typing stops, and not on arrival", async () => {
-    jest.useFakeTimers();
-    const said = jest.mocked(AccessibilityInfo.announceForAccessibility);
-    said.mockClear();
-    const { rerender } = await render(page(planComparisonStates.incomeStopped));
-    await act(() => jest.runAllTimers());
-    expect(said).not.toHaveBeenCalled();
-    await rerender(page(planComparisonStates.bigCost));
-    await act(() => jest.runAllTimers());
-    expect(said.mock.calls).toEqual([["Illustration. With this plan. Left over: minus £200."]]);
-    jest.useRealTimers();
+  it("keeps a month's arrow beside its words at large text, never stretched over them", async () => {
+    await render(page(planComparisonStates.bigCost, 3));
+    const month = screen.getByTestId("plan-comparison-next-2027-02");
+    expect(month).toHaveStyle({ flexDirection: "row", alignItems: "center" });
+    expect(month.children).toHaveLength(2);
+    const [words] = month.children;
+    expect(typeof words === "string" ? null : words).toHaveStyle({ flex: 1 });
   });
 
   it("opens a month of either period for both sides, one at a time", async () => {

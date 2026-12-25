@@ -30,7 +30,6 @@ import { Pressable } from "../Pressable/Pressable";
 import { ProjectionNotice } from "../ProjectionNotice/ProjectionNotice";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
-import { useSettledAnnouncement } from "../ToolOutcome/ToolOutcome";
 import { createStyles, SIDE_BASIS } from "./PlanComparison.styles";
 
 export interface PlanComparisonProps {
@@ -130,10 +129,6 @@ export function PlanComparison({
   const styles = useStyles();
   const words = useFigureWords();
   const [next, after] = comparison.periods;
-  const leftOver = masked(words, money(next.sides?.withPlan.leftOver ?? null)).spoken;
-  useSettledAnnouncement(
-    `${PLAN_RESULT.illustration}. ${PLAN_RESULT.withPlan}. ${PLAN_RESULT.leftOver}: ${leftOver}.`,
-  );
   const covers = next.sides && [next.sides.yours.cover, next.sides.withPlan.cover];
   return (
     <View style={styles.base} testID={testID}>
@@ -297,23 +292,25 @@ function Months({ title, period, testID }: { title: string; period: PlanPeriod; 
               <Pressable
                 accessibilityLabel={[monthName(month.month, "long"), ...spoken].join(". ")}
                 accessibilityState={{ expanded }}
-                style={[styles.month, stacked ? styles.stacked : null]}
+                style={styles.month}
                 testID={`${testID}-${month.month}`}
                 onPress={() => setOpen(expanded ? null : month.month)}
               >
-                <Text textStyle="label.md" tabular style={stacked ? null : styles.name}>
-                  {monthName(month.month, "short")}
-                </Text>
-                {SIDES.map(({ key, label, title: side }) => (
-                  <View key={key} style={stacked ? null : styles.cell}>
-                    {stacked ? (
-                      <Text textStyle="body.sm" color="secondary">
-                        {`${label}. ${side}`}
-                      </Text>
-                    ) : null}
-                    <Money value={leftOverOf(month[key])} />
-                  </View>
-                ))}
+                <View style={stacked ? styles.figuresStacked : styles.figures}>
+                  <Text textStyle="label.md" tabular style={stacked ? null : styles.name}>
+                    {monthName(month.month, "short")}
+                  </Text>
+                  {SIDES.map(({ key, label, title: side }) => (
+                    <View key={key} style={stacked ? null : styles.cell}>
+                      {stacked ? (
+                        <Text textStyle="body.sm" color="secondary">
+                          {`${label}. ${side}`}
+                        </Text>
+                      ) : null}
+                      <Money value={leftOverOf(month[key])} />
+                    </View>
+                  ))}
+                </View>
                 <View style={expanded ? styles.up : styles.down}>
                   <Icon name="chevron-right" size="sm" />
                 </View>

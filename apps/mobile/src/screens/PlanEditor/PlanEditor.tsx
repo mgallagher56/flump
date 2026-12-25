@@ -14,6 +14,7 @@ import {
   emptyPlanDraft,
   emptyTryDraft,
   MAX_PLAN_CHANGES,
+  newPayEstimate,
   nextYearTotals,
   planStartersFor,
   hasEarlierLineChange,
@@ -50,10 +51,12 @@ import { SimulatorSplitLayout } from "../../components/SimulatorSplitLayout/Simu
 import { Text } from "../../components/Text/Text";
 import type { TextRef } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
+import { useSettledAnnouncement } from "../../components/ToolOutcome/ToolOutcome";
 import { PLANS_PHONE } from "../../copy/plans";
 import { useFeatures } from "../../data/features";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import { categoryChoices } from "../../features/budget/budgetModel";
+import { useFigureWords } from "../../features/budget/plans/figureWords";
 import { planEntryValues, savedBudgetLines } from "../../features/budget/plans/planBudgetForm";
 import {
   draftChanges,
@@ -75,6 +78,7 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { PlanPage } from "../PlanAChange/PlanPage";
 import type { PlanPageProps } from "../PlanAChange/PlanPage";
 import { createStyles } from "./PlanEditor.styles";
+import { planResultSaid } from "./planResultSaid";
 import { PlanUseSheet } from "./PlanUseSheet";
 import type { UsedChange } from "./PlanUseSheet";
 
@@ -282,6 +286,23 @@ function Editor({
     step?.kind === "form" && step.draft.starter === "nextYear"
       ? nextYearTotals(facts, shown, step.draft.year)
       : null;
+
+  const words = useFigureWords();
+  const payEstimate =
+    step?.kind === "form" && step.draft.starter === "newPay"
+      ? newPayEstimate(pay, step.draft)
+      : null;
+  useSettledAnnouncement(
+    planResultSaid({
+      takeHome: payEstimate && {
+        now: payEstimate.now.monthlyParts.takeHome,
+        next: payEstimate.next.monthlyParts.takeHome,
+      },
+      tryWords,
+      withPlan: shown.length > 0 ? workings.comparison.periods[0].sides?.withPlan : undefined,
+      words,
+    }),
+  );
 
   const typing =
     step?.kind === "form" && JSON.stringify(step.draft) !== JSON.stringify(step.started);

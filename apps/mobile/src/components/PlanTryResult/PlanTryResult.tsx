@@ -15,7 +15,7 @@ export function PlanTryResult({ words }: PlanTryResultProps) {
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { shown, spoken } = useFigureWords();
   return words.length === 0 ? null : (
-    <View style={styles.base} accessibilityLiveRegion="polite" testID="plan-try-result">
+    <View style={styles.base} testID="plan-try-result">
       <Text textStyle="label.sm" color="secondary">
         {PLAN_RESULT.illustration}
       </Text>
