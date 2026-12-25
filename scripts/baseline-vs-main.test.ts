@@ -3,7 +3,12 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { compareBaselines, parseRenames, renamesSince } from "./lib/baseline-vs-main";
+import {
+  baselineRaises,
+  compareBaselines,
+  parseRenames,
+  renamesSince,
+} from "./lib/baseline-vs-main";
 
 describe("compareBaselines (a ratchet baseline may only shrink)", () => {
   test("a higher allowance and a new file are raises", () => {
@@ -90,5 +95,47 @@ describe("renamesSince reads a real git move", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+/** A branch cut from a main that allows `a.ts` 2, after which main lowers it to 0. */
+const onStaleBranch = (check: (dir: string, commit: (allowed: number) => void) => void) => {
+  const dir = mkdtempSync(join(tmpdir(), "baseline-raises-"));
+  try {
+    const git = (...args: Array<string>) =>
+      execFileSync("git", args, { cwd: dir, stdio: ["ignore", "pipe", "ignore"] });
+    const commit = (allowed: number) => {
+      writeFileSync(join(dir, "baseline.json"), JSON.stringify({ "a.ts": allowed }));
+      git("add", "-A");
+      git("commit", "-q", "--allow-empty", "-m", `allow ${allowed}`);
+    };
+    git("init", "-q");
+    git("config", "user.email", "test@example.invalid");
+    git("config", "user.name", "Test");
+    commit(2);
+    git("branch", "feature");
+    commit(0);
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    git("checkout", "-q", "feature");
+    check(dir, commit);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+
+describe("baselineRaises compares with where the branch left main", () => {
+  test("a baseline lowered on main since is not a raise here", () => {
+    onStaleBranch((dir) => {
+      expect(baselineRaises("baseline.json", { "a.ts": 2 }, dir)).toEqual({ raises: [] });
+    });
+  });
+
+  test("a raise made here is still caught, committed or not", () => {
+    onStaleBranch((dir, commit) => {
+      const raised = { raises: ["a.ts: 2 on main, 3 here"] };
+      expect(baselineRaises("baseline.json", { "a.ts": 3 }, dir)).toEqual(raised);
+      commit(3);
+      expect(baselineRaises("baseline.json", { "a.ts": 3 }, dir)).toEqual(raised);
+    });
   });
 });

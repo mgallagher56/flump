@@ -2,9 +2,11 @@ import { execFileSync } from "node:child_process";
 import { repoRoot } from "./scan";
 
 /**
- * A ratchet baseline may only shrink. Compares a baseline with its copy on origin/main and lists
- * every file whose allowance is new or higher there. CI's lint job checks out full history, so
- * origin/main is present; without it (a shallow clone) the comparison is skipped and says so.
+ * A ratchet baseline may only shrink. Compares a baseline with its copy where this branch left main
+ * and lists every file whose allowance is new or higher here. Not with main's newest commit: a
+ * baseline another pull request has lowered since would read as raised here. CI's lint job checks out
+ * full history, so that commit is present; without it (a shallow clone) the comparison is skipped and
+ * says so.
  *
  * A file moved since main keeps its allowance (owner, 22 December 2026: "make the check follow
  * moves"): git's rename detection maps the old path to the new one, so moving a file with a
@@ -13,20 +15,22 @@ import { repoRoot } from "./scan";
 export function baselineRaises(
   baselineRelPath: string,
   baseline: Record<string, number>,
+  cwd = repoRoot,
 ): { raises: Array<string>; skipped?: string } {
+  const git = (...args: Array<string>) =>
+    execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  let base: string;
   let onMain: Record<string, number>;
   try {
-    onMain = JSON.parse(
-      execFileSync("git", ["show", `origin/main:${baselineRelPath}`], {
-        cwd: repoRoot,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      }),
-    );
+    base = git("merge-base", "origin/main", "HEAD").trim();
+    onMain = JSON.parse(git("show", `${base}:${baselineRelPath}`));
   } catch {
-    return { raises: [], skipped: `${baselineRelPath} is not on origin/main here` };
+    return {
+      raises: [],
+      skipped: `${baselineRelPath} is not on main where this branch left it, or main is not here`,
+    };
   }
-  return { raises: compareBaselines(onMain, baseline, renamesSince(repoRoot, "origin/main")) };
+  return { raises: compareBaselines(onMain, baseline, renamesSince(cwd, base)) };
 }
 
 /**
