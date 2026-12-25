@@ -10,7 +10,7 @@ import type { FC } from "react";
 import type { McpConnectedApp } from "../../mcpConnectedApp";
 import { AI_DATA_ACCESS_ANCHOR } from "../AiDataAccessCard/AiDataAccessCard";
 import { ApproveAppDialog } from "../ApproveAppDialog/ApproveAppDialog";
-import { waitingText } from "../WaitingAppRow/WaitingAppRow.styles";
+import { requestText } from "./WaitingAppRequest.styles";
 
 export interface WaitingAppRequestProps {
   /** Every connected app; the request shows only while one waits. Null while they load. */
@@ -75,7 +75,7 @@ export const WaitingAppRequest: FC<WaitingAppRequestProps> = ({
           title={WAITING_APP.heading}
           tone="info"
         >
-          <p className={waitingText()}>
+          <p className={requestText()}>
             {several
               ? WAITING_APP.many(waiting.length)
               : WAITING_APP.one(connectedAppName(first.clientName))}{" "}

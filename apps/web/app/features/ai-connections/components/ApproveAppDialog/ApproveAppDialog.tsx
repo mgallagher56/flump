@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { useNotify } from "../../useNotify";
+import { appTitle } from "./ApproveAppDialog.styles";
 
 /** The only messages the dialog shows; anything else falls back to a fixed line. */
 const SAFE_MESSAGES = new Set<string>([CONNECTED_APPS.needsData, CONNECTED_APPS.approveFailed]);
@@ -76,7 +77,11 @@ export const ApproveAppDialog: FC<ApproveAppDialogProps> = ({
       open={app !== null}
       pending={pending}
       pendingLabel="Approving"
-      title={connectedAppApproveTitle(connectedAppName(app?.clientName ?? null))}
+      title={
+        <span className={appTitle()}>
+          {connectedAppApproveTitle(connectedAppName(app?.clientName ?? null))}
+        </span>
+      }
       onConfirm={approve}
       onOpenChange={(open) => {
         if (!open && !pending) {
