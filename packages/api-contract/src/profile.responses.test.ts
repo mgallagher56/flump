@@ -53,6 +53,7 @@ const profile = {
   checkInDay: null,
   childBenefitChildren: null,
   taxPotAccountId: null,
+  taxPotPaymentsOnAccount: false,
   studentLoanPlans: [],
   housingStatus: "mortgage",
   monthlyHousingCost: 812.5,

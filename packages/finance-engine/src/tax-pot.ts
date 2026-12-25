@@ -9,6 +9,9 @@
  *   bill is the page's own headline figure, so the two never differ.
  * - The target is each bill alone. A payment on account is part of the next year's bill, so adding
  *   it would count the same tax twice; it is given for the page to state, and is in no total.
+ * - The person can choose to include payments on account (docs/audit/plans/decisions/2026-12-24-tax-pot-payments-on-account.md):
+ *   each is then added on its two dates and taken off the next year's bill.
+ *   https://www.gov.uk/understand-self-assessment-bill/payments-on-account
  * - The pot counts towards the earliest bill first, in whole pounds rounded down, so what is counted
  *   is never overstated and each bill, a whole number of pounds, is what is counted plus what is left.
  */
@@ -21,7 +24,7 @@ import type { AccountOwnership } from "./joint-share.js";
 import { monthsBetween } from "./month-keys.js";
 import { selfAssessmentHeadline, selfAssessmentPaymentPlans } from "./self-assessment-page.js";
 import type { RentalShareNotice, SelfAssessmentEstimates } from "./self-assessment-page.js";
-import { getNextTaxYear } from "./tax-calculator.js";
+import { getNextTaxYear, getPreviousTaxYear } from "./tax-calculator.js";
 import { isSupportedUkTaxYear } from "./uk-tax-year-calendar.js";
 
 /** The account fields the tax pot reads, as the apps and the backend hold them. */
@@ -96,6 +99,36 @@ export interface TaxPotBill {
   } | null;
 }
 
+/** One date HMRC is expected to ask for money, with payments on account included. Money in pounds. */
+export interface TaxPotPayment {
+  /** YYYY-MM-DD. */
+  dueDate: string;
+  amount: number;
+  /** The year's bill in a January payment, and the payments on account taken off it; null in July. */
+  bill: { taxYear: string; amount: number; takenOff: number } | null;
+  /** The payment on account in it, towards the tax year `towards`; null when none is expected. */
+  onAccount: { towards: string; amount: number; part: "first" | "second" } | null;
+  counted: number;
+  remaining: number;
+  months: number;
+  monthly: number;
+}
+
+/** The dated payments, and what the page has to say about them. */
+export interface TaxPotPayments {
+  list: Array<TaxPotPayment>;
+  /** Listed bills' years with no estimate for the year before, so nothing is taken off. */
+  nothingTakenOff: Array<string>;
+  /** Listed bills' years whose estimate does not expect payments on account. */
+  notExpected: Array<string>;
+  /** Years whose payments on account come to `amount` more than the bill. */
+  over: Array<{ taxYear: string; amount: number }>;
+  /** Years with a listed payment on account and no estimate of their own bill. */
+  ahead: Array<string>;
+  /** The bill from which payments on account are asked for; null with no bill estimated. */
+  threshold: number | null;
+}
+
 /** An amount a month, up to and including the month of `until` (YYYY-MM-DD). */
 export interface TaxPotStep {
   monthly: number;
@@ -103,9 +136,13 @@ export interface TaxPotStep {
 }
 
 export interface TaxPot {
-  /** The bills, earliest due first. A £0 bill is listed too. */
+  /** The bills, earliest due first. A £0 bill is listed too. Empty while `payments` is given. */
   bills: Array<TaxPotBill>;
-  /** The amount for this month: every bill's `monthly` added up. Null when there is no estimate. */
+  /** The payments in place of the bills, when the person includes payments on account; else null. */
+  payments: TaxPotPayments | null;
+  /** The tax years whose estimates the figures rest on, earliest first. */
+  estimateYears: Array<string>;
+  /** The amount for this month: every row's `monthly` added up. Null when there is no estimate. */
   monthly: number | null;
   /** How the amount steps down as each bill falls due. Empty when nothing remains. */
   steps: Array<TaxPotStep>;
@@ -128,12 +165,105 @@ export interface TaxPotInput {
   accounts: ReadonlyArray<TaxPotAccount>;
   /** The saved choice. An account that is gone, or can no longer be a tax pot, reads as none. */
   accountId: string | null | undefined;
+  /** The saved choice to include payments on account. */
+  paymentsOnAccount?: boolean | null;
 }
 
 /** What an account counts for: its balance at the person's share, in whole pounds, never below 0. */
 function countedPounds(account: TaxPotAccount): number {
   const pence = Math.round(applyAccountShare(Number(account.balance ?? 0), account) * 100);
   return Math.max(0, Math.floor(pence / 100));
+}
+
+/** What of `left` counts towards an amount, and the rest spread over the months to its due date. */
+function spread(amount: number, dueDate: string, left: number, today: string) {
+  const counted = Math.min(left, amount);
+  const remaining = amount - counted;
+  const months = Math.max(1, monthsBetween(today.slice(0, 7), dueDate.slice(0, 7)));
+  return { counted, remaining, months, monthly: Math.ceil(remaining / months) };
+}
+
+const plansFor = (estimates: SelfAssessmentEstimates, taxYear: string) => {
+  const result = estimates.results[taxYear];
+  const { bill } = selfAssessmentHeadline(result, taxYear);
+  return result ? selfAssessmentPaymentPlans(bill, taxYear, result.payeTaxDue) : null;
+};
+
+/** The two payments on account a year's estimate expects, or null. */
+const expectedOnAccount = (estimates: SelfAssessmentEstimates, taxYear: string) => {
+  const plans = plansFor(estimates, taxYear);
+  return plans?.expected === "paymentsOnAccount" ? plans.paymentsOnAccount : null;
+};
+
+function selectPayments(
+  { estimates, currentTaxYear, today }: TaxPotInput,
+  potPounds: number,
+): { payments: TaxPotPayments; estimateYears: Array<string> } {
+  const amountOnAccount = (year: string) =>
+    Math.round(expectedOnAccount(estimates, year)?.july.amount ?? 0);
+  const payments: TaxPotPayments = {
+    list: [],
+    nothingTakenOff: [],
+    notExpected: [],
+    over: [],
+    ahead: [],
+    threshold: null,
+  };
+  const estimateYears = new Set<string>();
+  const dated: Array<Pick<TaxPotPayment, "dueDate" | "amount" | "bill" | "onAccount">> = [];
+  const years = Object.keys(estimates.results).filter(
+    (year) => estimates.results[year] && year <= currentTaxYear && isSupportedUkTaxYear(year),
+  );
+  for (const taxYear of years.sort()) {
+    const { bill, billDue } = selfAssessmentHeadline(estimates.results[taxYear], taxYear);
+    const towards = getNextTaxYear(taxYear);
+    const amount = amountOnAccount(taxYear);
+    const july = billDue.replace("-01-31", "-07-31");
+    payments.threshold = plansFor(estimates, taxYear)?.threshold ?? payments.threshold;
+    if (billDue >= today) {
+      estimateYears.add(taxYear);
+      const before = getPreviousTaxYear(taxYear);
+      const paidAhead = 2 * amountOnAccount(before);
+      const takenOff = Math.min(bill, paidAhead);
+      if (paidAhead > 0) {
+        estimateYears.add(before);
+      }
+      dated.push({
+        dueDate: billDue,
+        amount: bill - takenOff + amount,
+        bill: { taxYear, amount: bill, takenOff },
+        onAccount: amount > 0 ? { towards, amount, part: "first" } : null,
+      });
+      if (bill > 0 && !estimates.results[before]) {
+        payments.nothingTakenOff.push(taxYear);
+      }
+      if (bill > 0 && amount === 0) {
+        payments.notExpected.push(taxYear);
+      }
+      if (paidAhead > takenOff) {
+        payments.over.push({ taxYear, amount: paidAhead - takenOff });
+      }
+    }
+    if (amount > 0 && july >= today) {
+      estimateYears.add(taxYear);
+      dated.push({
+        dueDate: july,
+        amount,
+        bill: null,
+        onAccount: { towards, amount, part: "second" },
+      });
+      if (!estimates.results[towards]) {
+        payments.ahead.push(towards);
+      }
+    }
+  }
+  let left = potPounds;
+  for (const payment of dated.sort((a, b) => a.dueDate.localeCompare(b.dueDate))) {
+    const share = spread(payment.amount, payment.dueDate, left, today);
+    left -= share.counted;
+    payments.list.push({ ...payment, ...share });
+  }
+  return { payments, estimateYears: [...estimateYears].sort() };
 }
 
 /** The estimated bills still to come, against the account chosen for them. */
@@ -162,45 +292,45 @@ export function selectTaxPot(input: TaxPotInput): TaxPot {
       withoutEstimate.push({ taxYear, notice: estimates.refused[taxYear] ?? null });
       continue;
     }
-    const counted = Math.min(left, bill);
-    left -= counted;
-    const remaining = bill - counted;
-    const months = Math.max(1, monthsBetween(today.slice(0, 7), dueDate.slice(0, 7)));
-    const plans = selfAssessmentPaymentPlans(bill, taxYear, result.payeTaxDue);
+    const share = spread(bill, dueDate, left, today);
+    left -= share.counted;
+    const onAccount = expectedOnAccount(estimates, taxYear);
     bills.push({
       taxYear,
       bill,
       dueDate,
-      counted,
-      remaining,
-      months,
-      monthly: Math.ceil(remaining / months),
-      paymentsOnAccount:
-        plans?.expected === "paymentsOnAccount"
-          ? {
-              towards: getNextTaxYear(taxYear),
-              // July is the second payment on account alone; January's amount has the bill in it.
-              amount: Math.round(plans.paymentsOnAccount.july.amount),
-              january: plans.paymentsOnAccount.january.date,
-              july: plans.paymentsOnAccount.july.date,
-            }
-          : null,
+      ...share,
+      paymentsOnAccount: onAccount
+        ? {
+            towards: getNextTaxYear(taxYear),
+            // July is the second payment on account alone; January's amount has the bill in it.
+            amount: Math.round(onAccount.july.amount),
+            january: onAccount.january.date,
+            july: onAccount.july.date,
+          }
+        : null,
     });
   }
 
-  const unpaid = bills.filter((b) => b.monthly > 0);
+  const included = input.paymentsOnAccount ? selectPayments(input, potPounds) : null;
+  const payments = included?.payments ?? null;
+  const rows: ReadonlyArray<{ monthly: number; dueDate: string }> = payments?.list ?? bills;
+  const listed = payments ? payments.list.some((p) => p.amount > 0) : bills.some((b) => b.bill > 0);
+  const unpaid = rows.filter((row) => row.monthly > 0);
   // Each bill's amount stops once it is due, so a step is what the bills from there on add up to.
   const steps = unpaid.map((b, i) => ({
     monthly: unpaid.slice(i).reduce((sum, later) => sum + later.monthly, 0),
     until: b.dueDate,
   }));
   return {
-    bills,
-    monthly: bills.length === 0 ? null : bills.reduce((sum, b) => sum + b.monthly, 0),
+    bills: payments ? [] : bills,
+    payments,
+    estimateYears: included?.estimateYears ?? bills.map((b) => b.taxYear),
+    monthly: rows.length === 0 ? null : rows.reduce((sum, row) => sum + row.monthly, 0),
     steps,
     account: chosen ? { id: chosen.id, name: chosen.name, counted: potPounds } : null,
     // With no account nothing is counted, so a bill above £0 is then always unpaid.
-    covered: unpaid.length === 0 && bills.some((b) => b.bill > 0),
+    covered: unpaid.length === 0 && listed,
     withoutEstimate,
     choices: choices.map(({ id, name }) => ({ id, name })),
   };
@@ -230,7 +360,7 @@ export function estimateShareNotice(
   if (!pot) {
     return null;
   }
-  const years = pot.bills.map((b) => b.taxYear).filter((year) => page.shareNotices[year]);
+  const years = pot.estimateYears.filter((year) => page.shareNotices[year]);
   // Accounts decide which of the two notices it is, so it is the same one for every year.
   const notice = years.map((year) => page.shareNotices[year]).at(0);
   return notice ? { notice, years } : null;

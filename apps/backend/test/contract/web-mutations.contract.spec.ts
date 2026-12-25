@@ -277,6 +277,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           childBenefitChildren: null,
           breathingRoomTargetMonths: null,
           taxPotAccountId: null,
+          taxPotPaymentsOnAccount: false,
           phoneTabs: null,
           quickActions: null,
           studentLoanPlans: null,

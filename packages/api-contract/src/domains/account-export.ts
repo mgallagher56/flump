@@ -77,6 +77,7 @@ export const AccountExportProfile = z.strictObject({
   checkInDay: z.number().int().nullable(),
   childBenefitChildren: z.number().int().nullable().default(null),
   taxPotAccountId: NullableText.default(null),
+  taxPotPaymentsOnAccount: z.boolean().default(false),
   phoneTabs: TextList.default(null),
   quickActions: TextList.default(null),
   introsSeen: z.array(z.string()).default([]),

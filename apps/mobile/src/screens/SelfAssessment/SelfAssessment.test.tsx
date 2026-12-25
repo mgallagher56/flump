@@ -1782,4 +1782,16 @@ describe("SelfAssessment: the tax pot", () => {
     await user().press(screen.getByTestId("tax-pot-save"));
     expect(patch.mock.calls.map(([body]) => body)).toEqual([{ taxPotAccountId: POT }]);
   });
+
+  it("saves the choice to include payments on account, and shows its figures", async () => {
+    const patch = jest.fn((body: unknown) => savedFrom(SELF_EMPLOYED, body));
+    await selfAssessment(withFeatures(["taxPot"], { overrides: { "PATCH /user-profile": patch } }));
+    await user().press(await screen.findByTestId("tax-pot-covers-payments"));
+    expect(patch.mock.calls.map(([body]) => body)).toEqual([{ taxPotPaymentsOnAccount: true }]);
+    // The bill is 2,712, and half of it is 1,356: 4,068.
+    expect(await screen.findByTestId("tax-pot-bills-row-2028-01-31")).toHaveAccessibleName(
+      /^Payment due 31 January 2028, £4,068/,
+    );
+    expect(screen.getByTestId("tax-pot-covers-payments")).toBeChecked();
+  });
 });

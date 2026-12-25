@@ -41,6 +41,8 @@ const choices = [
 ];
 const none: TaxPot = {
   bills: [firstBill, secondBill],
+  payments: null,
+  estimateYears: ["2025/26", "2026/27"],
   monthly: 3200,
   steps: [
     { monthly: 3200, until: "2027-01-31" },
@@ -53,7 +55,11 @@ const none: TaxPot = {
 };
 const firstPaid: TaxPotBill = { ...firstBill, counted: 3000, remaining: 0, monthly: 0 };
 
-const shared = { currentTaxYear: "2026/27", onSave: () => Promise.resolve("saved" as const) };
+const shared = {
+  currentTaxYear: "2026/27",
+  onSave: () => Promise.resolve("saved" as const),
+  onSaveCovers: () => Promise.resolve("saved" as const),
+};
 
 export const taxPotCardStates = {
   noAccountChosen: { ...shared, pot: none },
@@ -79,11 +85,56 @@ export const taxPotCardStates = {
       covered: true,
     },
   },
+  // On 24 December 2026: £3,492 for 2026/27 alone, £892 counted, half the bill twice on top.
+  withPayments: {
+    ...shared,
+    pot: {
+      ...none,
+      bills: [],
+      estimateYears: ["2026/27"],
+      payments: {
+        list: [
+          {
+            dueDate: "2028-01-31",
+            amount: 5238,
+            bill: { taxYear: "2026/27", amount: 3492, takenOff: 0 },
+            onAccount: { towards: "2027/28", amount: 1746, part: "first" },
+            counted: 892,
+            remaining: 4346,
+            months: 13,
+            monthly: 335,
+          },
+          {
+            dueDate: "2028-07-31",
+            amount: 1746,
+            bill: null,
+            onAccount: { towards: "2027/28", amount: 1746, part: "second" },
+            counted: 0,
+            remaining: 1746,
+            months: 19,
+            monthly: 92,
+          },
+        ],
+        nothingTakenOff: ["2026/27"],
+        notExpected: [],
+        over: [],
+        ahead: ["2027/28"],
+        threshold: 1000,
+      },
+      monthly: 427,
+      steps: [
+        { monthly: 427, until: "2028-01-31" },
+        { monthly: 92, until: "2028-07-31" },
+      ],
+      account: { id: "saver", name: "Savings pot", counted: 892 },
+    },
+  },
   noEstimateYet: {
     ...shared,
     pot: {
       ...none,
       bills: [],
+      estimateYears: [],
       monthly: null,
       steps: [],
       withoutEstimate: [{ taxYear: "2026/27", notice: null }],

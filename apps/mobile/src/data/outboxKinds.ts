@@ -366,8 +366,16 @@ const profileUpdate: EditKindSpec = {
     const saved = await patchProfile(api, body, edit.version).catch((error: unknown) => {
       // The tax pot's area closed while the choice waited. Edits to the profile go as one, so the
       // others are sent without it: held together, a salary would wait for an area to open.
-      const { taxPotAccountId, ...rest } = body;
-      if (!taxPotAccountId || !isAreaClosed(error) || Object.keys(rest).length === 0) {
+      // Clearing the account, or turning payments on account off, needs no area, so those still go.
+      const rest = { ...body };
+      if (rest.taxPotAccountId) {
+        delete rest.taxPotAccountId;
+      }
+      if (rest.taxPotPaymentsOnAccount) {
+        delete rest.taxPotPaymentsOnAccount;
+      }
+      const needsArea = Object.keys(rest).length < Object.keys(body).length;
+      if (!needsArea || !isAreaClosed(error) || Object.keys(rest).length === 0) {
         throw error;
       }
       return patchProfile(api, rest, edit.version);

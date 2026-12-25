@@ -69,6 +69,7 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
     ["childBenefitChildren", 2],
     ["breathingRoomTargetMonths", 6],
     ["taxPotAccountId", "6f1c2b52-3f0a-4d0e-9a53-0f2f6f0c7a11"],
+    ["taxPotPaymentsOnAccount", true],
     ["onboardingCompleted", true],
     ["partnerMode", true],
     ["customBudgetCategories", ["Pets"]],
@@ -121,6 +122,7 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
       "phoneTabs",
       "quickActions",
       "taxPotAccountId",
+      "taxPotPaymentsOnAccount",
       "yearStartMonth",
       "yourYearHidden",
     ]);

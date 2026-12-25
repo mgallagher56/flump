@@ -3402,6 +3402,32 @@ facts:
     verdict: holds
     note: "Owner, 22 December 2026: null until chosen, saved only on Save. UK only, behind the taxPot rollout flag. The person's own current or savings account in pounds (canBeTaxPot, checked by the backend on every save); it goes with the account. Never read by the household, the AI tools or in-app AI questions."
 
+  - id: tax-pot-payments-on-account
+    name: Whether the Self Assessment tax pot includes payments on account
+    area: tax
+    source_of_truth:
+      {
+        ref: user_profiles.tax_pot_payments_on_account,
+        path: apps/backend/src/entities/user-profile.entity.ts,
+      }
+    writers:
+      - {
+          surface: self-assessment,
+          path: apps/web/app/features/tax/components/TaxPotCard/TaxPotCard.tsx,
+        }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/components/TaxPotCard/TaxPotCard.tsx,
+        }
+    readers:
+      - { surface: self-assessment, path: apps/web/app/containers/tax/TaxContainer.tsx }
+      - {
+          surface: mobile-self-assessment,
+          path: apps/mobile/src/screens/SelfAssessment/SelfAssessment.tsx,
+        }
+    verdict: holds
+    note: "Owner, 24 December 2026: off until chosen, saved as it changes. UK only, behind the taxPot rollout flag. Cleared by a financial data reset. Never read by the household, the AI tools or in-app AI questions."
+
   - id: phone-tabs
     name: Phone bottom bar middle tabs
     area: preferences
@@ -5587,6 +5613,7 @@ figures:
     inputs:
       [
         tax-pot-account,
+        tax-pot-payments-on-account,
         account-balance,
         account-type,
         ownership-share,
@@ -5606,7 +5633,7 @@ figures:
           path: apps/mobile/src/components/TaxPotCard/TaxPotCard.tsx,
         }
     verdict: holds
-    note: "Each bill is estimated-tax as the page's headline shows it (selfAssessmentHeadline), for every year up to the current one whose 31 January has not passed; the pot counts towards the earliest first. Payments on account are stated beside it and are in no total. The amount is in no other figure."
+    note: "Each bill is estimated-tax as the page's headline shows it (selfAssessmentHeadline), for every year up to the current one whose 31 January has not passed; the pot counts towards the earliest first. Payments on account are stated beside it and are in no total, unless the person includes them (tax-pot-payments-on-account): each is then added on its two dates and taken off the next bill. The amount is in no other figure."
 
   - id: child-benefit
     name: Child Benefit a year, and the High Income Child Benefit Charge

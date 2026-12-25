@@ -30,7 +30,7 @@ export const text = cva({
 });
 
 /** Dates and pounds under a bill, in the list's own text style. */
-export const numeric = cva({ base: { fontVariantNumeric: "tabular-nums" } });
+export const numeric = cva({ base: { display: "block", fontVariantNumeric: "tabular-nums" } });
 
 /** The figure's name with its "Estimate" tag, wrapping on a phone. */
 export const figureLabel = cva({
@@ -42,6 +42,11 @@ export const figureLabel = cva({
     textStyle: "label.md",
     color: "text.secondary",
   },
+});
+
+/** What the amount covers, with its hint and the result of saving it. */
+export const coversGroup = cva({
+  base: { display: "flex", flexDirection: "column", gap: "2", minWidth: 0 },
 });
 
 /** The account picker with Save under it, no wider than it needs to be. */

@@ -257,18 +257,22 @@
     - "Fill in from receipt"
     - "AI reads the photo and you check the record before saving. This is optional. If you turn it on, the photo is sent to an outside AI service to be read."
 - id: tax-pot
-  fact: "The tax pot counts one chosen account towards the estimated bill and spreads the rest over the months left. The monthly amount leaves out payments on account."
+  fact: "The tax pot counts one chosen account towards the estimated bill and spreads the rest over the months left. The monthly amount leaves out payments on account until the person chooses to include them."
   proof:
     - test: packages/finance-engine/src/tax-pot.test.ts
       has: "counts the pot towards the earliest bill first and spreads the rest over the months left"
     - test: packages/finance-engine/src/tax-pot.test.ts
       has: "states payments on account and never adds them to a bill or the monthly amount"
+    - test: packages/finance-engine/src/tax-pot.test.ts
+      has: "adds half the bill to January and half to July, when the bill is the first"
+    - test: apps/web/app/containers/tax/TaxContainer.test.tsx
+      has: "shows the figures with payments on account at once, and the saved ones if the save fails"
     - test: apps/marketing/src/utils/selfEmployedExample.test.ts
       has: "counts the account, then spreads the rest of the bill to the month it is due"
   lines:
     - "An estimate that counts one account you choose"
     - "Tax pot: {…} a month would reach the bill"
-    - "HMRC may also ask for payments on account. The monthly amount does not include them."
+    - "HMRC may also ask for payments on account. This example does not include them. You can choose to include them in your own monthly amount."
 - id: company-costs
   fact: "The Business page keeps what a company pays for, with a receipt on each payment and what it owes the person back. It is a record, not the company's accounts."
   proof:

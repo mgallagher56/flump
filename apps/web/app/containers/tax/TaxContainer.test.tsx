@@ -189,6 +189,7 @@ vi.mock("~/hooks/useUserProfile", async (importOriginal) => ({
       enabledPages: mockEnabledPages ?? [],
       introsSeen: mockIntrosSeen,
       taxPotAccountId: mockTaxPotAccountId,
+      taxPotPaymentsOnAccount: false,
     },
     updateProfile: mockUpdateProfile,
   }),
@@ -1721,6 +1722,22 @@ describe("TaxContainer, what the page decides (E41 M5)", () => {
       fireEvent.change(picker, { target: { value: "pot" } });
       await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save account" })));
       expect(mockUpdateProfile).toHaveBeenLastCalledWith({ taxPotAccountId: "pot" });
+    });
+
+    it("shows the figures with payments on account at once, and the saved ones if the save fails", async () => {
+      const { promise, reject } = Promise.withResolvers<undefined>();
+      mockUpdateProfile.mockReturnValueOnce(promise);
+      render(withFeatures(["taxPot"]));
+      const payments = await screen.findByRole<HTMLInputElement>("radio", {
+        name: "Bills and payments on account",
+      });
+      await act(async () => fireEvent.click(payments));
+      expect(mockUpdateProfile).toHaveBeenLastCalledWith({ taxPotPaymentsOnAccount: true });
+      expect(payments.checked).toBe(true);
+      expect(screen.getByText("Monthly amount to reach the payments")).toBeDefined();
+      await act(async () => reject(new Error("no")));
+      expect(payments.checked).toBe(false);
+      expect(screen.getByText("Monthly amount to reach the bills")).toBeDefined();
     });
   });
 

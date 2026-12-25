@@ -163,6 +163,9 @@ describe("UserProfileController", () => {
       controller.updateUserProfile({ user: { id: "user-123" } }, { taxPotAccountId }),
     ).rejects.toThrow(featureDisabledException());
     expect(isEnabled).toHaveBeenCalledWith("taxPot", "user-123");
+    await expect(
+      controller.updateUserProfile({ user: { id: "user-123" } }, { taxPotPaymentsOnAccount: true }),
+    ).rejects.toThrow(featureDisabledException());
     expect(update).not.toHaveBeenCalled();
     update.mockRestore();
   });
@@ -176,12 +179,15 @@ describe("UserProfileController", () => {
     await expect(controller.updateUserProfile(user, { taxPotAccountId: null })).rejects.toThrow(
       reached,
     );
+    await expect(
+      controller.updateUserProfile(user, { taxPotPaymentsOnAccount: false }),
+    ).rejects.toThrow(reached);
     await expect(controller.updateUserProfile(user, { firstName: "Ada" })).rejects.toThrow(reached);
     expect(isEnabled).not.toHaveBeenCalled();
     isEnabled.mockResolvedValue(true);
     const taxPotAccountId = "6f1c2b52-3f0a-4d0e-9a53-0f2f6f0c7a11";
     await expect(controller.updateUserProfile(user, { taxPotAccountId })).rejects.toThrow(reached);
-    expect(update).toHaveBeenCalledTimes(3);
+    expect(update).toHaveBeenCalledTimes(4);
     update.mockRestore();
   });
 

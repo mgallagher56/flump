@@ -69,6 +69,7 @@ const ROWS = {
     breathingRoomKeptIncomeIds: ["line-1"],
     breathingRoomTargetMonths: 6,
     taxPotAccountId: "acc-2",
+    taxPotPaymentsOnAccount: true,
     partnerMode: true,
     ...stamps,
   },
@@ -818,6 +819,7 @@ describe("an export written by an older backend", () => {
       partnerMode: _partnerMode,
       breathingRoomTargetMonths: _breathingRoomTargetMonths,
       taxPotAccountId: _taxPotAccountId,
+      taxPotPaymentsOnAccount: _taxPotPaymentsOnAccount,
       ...older
     } = ROWS.profile;
     expect(ACCOUNT_EXPORT_SECTIONS.profile.parse(older)).toEqual({
@@ -829,6 +831,7 @@ describe("an export written by an older backend", () => {
       partnerMode: false,
       breathingRoomTargetMonths: null,
       taxPotAccountId: null,
+      taxPotPaymentsOnAccount: false,
     });
   });
 

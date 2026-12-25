@@ -9,7 +9,7 @@ purpose: |-
   Figures to check offers interest worked out from mortgages and savings, and a buy-to-let mortgage's rate dates.
   Year by year sets the tax years side by side, a year's records can be copied into another or deleted, and a list can be searched and filtered by type.
   While the receiptReading rollout flag, Off by default, is on, a new self-employed or rental expense starts with its receipt, and "Fill in from receipt" has AI read a photo of it (not a PDF) and fill in the name, amount, date and category for the person to check and save, after a separate opt-in.
-  While the taxPot rollout flag, Off by default, is on (UK only), a "Tax pot" card shows the monthly amount that would bring one account the person picks up to their estimated bills by the due dates, and what is counted towards each bill.
+  While the taxPot rollout flag, Off by default, is on (UK only), a "Tax pot" card shows the monthly amount that would bring one account the person picks up to their estimated bills by the due dates, and what is counted towards each bill; "What the monthly amount covers" can add payments on account, and the card then lists each dated payment.
 route_file: apps/mobile/app/(app)/(tabs)/tax.tsx
 
 sections:
@@ -54,6 +54,7 @@ sections:
     component: apps/mobile/src/components/TaxPotCard/TaxPotCard.tsx
     facts_read:
       - tax-pot-account
+      - tax-pot-payments-on-account
       - account-balance
       - account-name
       - account-type

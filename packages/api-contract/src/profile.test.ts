@@ -236,6 +236,17 @@ describe("UpdateProfileRequest", () => {
     expect(field.parse({ taxPotAccountId: id }).taxPotAccountId).toBe(id);
   });
 
+  it("takes true or false for payments on account in the tax pot, and reads an older server as off", () => {
+    const accepted = [true, false, null, "true", 1].filter(
+      (taxPotPaymentsOnAccount) =>
+        UpdateProfileRequest.safeParse({ taxPotPaymentsOnAccount }).success,
+    );
+    expect(accepted).toEqual([true, false]);
+    const field = UserProfileResponse.pick({ taxPotPaymentsOnAccount: true });
+    expect(field.parse({}).taxPotPaymentsOnAccount).toBe(false);
+    expect(field.parse({ taxPotPaymentsOnAccount: true }).taxPotPaymentsOnAccount).toBe(true);
+  });
+
   it("accepts a check-in day from 1 to 31 or null, and rejects 0, 32 and fractions", () => {
     const parse = (checkInDay: unknown) => UpdateProfileRequest.safeParse({ checkInDay }).success;
     expect(parse(1)).toBe(true);

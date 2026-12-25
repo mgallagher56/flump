@@ -387,7 +387,8 @@ function Ready({
   const largeText = useLargeText();
   const { page, records, accounts, facts, rates, scottish, mtdPosition } = data;
   const { taxYear, headline, result } = page;
-  const taxPot = useTaxPot(data, offline);
+  const [savingPayments, setSavingPayments] = useState<boolean | null>(null);
+  const taxPot = useTaxPot(data, offline, savingPayments);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [receiptNotice, setReceiptNotice] = useState<ReceiptNotice | null>(null);
   const toasts = useRef(0);
@@ -565,7 +566,13 @@ function Ready({
           testID="self-assessment-workings"
         />
       ) : null}
-      {taxPot ? <TaxPotSection pot={taxPot} currentTaxYear={rates.ratesYear} /> : null}
+      {taxPot ? (
+        <TaxPotSection
+          pot={taxPot}
+          currentTaxYear={rates.ratesYear}
+          onSavingPayments={setSavingPayments}
+        />
+      ) : null}
       {page.sources.length > 0 ? (
         <View style={styles.section} testID="self-assessment-sources">
           <SectionHeader title={SOURCES.title} description={SOURCES.description} />
@@ -686,7 +693,7 @@ function Ready({
       ) : null}
       {/* The page's one notice, at its foot, under everything it covers, only with an estimate: the
           shown year's, or another year's in the tax pot. */}
-      {result !== undefined || (taxPot?.bills.length ?? 0) > 0 ? (
+      {result !== undefined || (taxPot?.monthly ?? null) !== null ? (
         <>
           <ProjectionNotice
             lead={noticeLead(scottish, share?.notice ?? null, share?.years)}
@@ -810,9 +817,15 @@ const TAX_POT_ROWS = [{ row: PROFILE_ROW, fields: TAX_POT_FIELDS }];
 
 /**
  * The tax pot's figures (rollout flag `taxPot`, UK only): every bill still to come from the page's
- * own estimates, whichever year is shown. Null while the area is off or not known.
+ * own estimates, whichever year is shown. Null while the area is off or not known. A choice still
+ * being saved (`savingPayments`) shows its figures at once.
  */
-function useTaxPot({ page, accounts, facts, rates, today }: ReadyData, offline: boolean) {
+function useTaxPot(
+  { page, accounts, facts, rates, today }: ReadyData,
+  offline: boolean,
+  savingPayments: boolean | null,
+) {
+  const paymentsOnAccount = savingPayments ?? facts.taxPotPaymentsOnAccount ?? false;
   const on = useFeatures({ enabled: !offline })?.includes("taxPot") ?? false;
   return useMemo(
     () =>
@@ -824,14 +837,32 @@ function useTaxPot({ page, accounts, facts, rates, today }: ReadyData, offline: 
             today,
             accounts,
             accountId: facts.taxPotAccountId,
+            paymentsOnAccount,
           })
         : null,
-    [on, page.recordYears, page.estimates, rates.ratesYear, today, accounts, facts.taxPotAccountId],
+    [
+      on,
+      page.recordYears,
+      page.estimates,
+      rates.ratesYear,
+      today,
+      accounts,
+      facts.taxPotAccountId,
+      paymentsOnAccount,
+    ],
   );
 }
 
 /** Web's tax pot card, in web's place, saving on the profile. */
-function TaxPotSection({ pot, currentTaxYear }: { pot: TaxPot; currentTaxYear: string }) {
+function TaxPotSection({
+  pot,
+  currentTaxYear,
+  onSavingPayments,
+}: {
+  pot: TaxPot;
+  currentTaxYear: string;
+  onSavingPayments: (paymentsOnAccount: boolean | null) => void;
+}) {
   const save = useSaveProfile();
   const notSent = useNotSentNote(TAX_POT_ROWS);
   return (
@@ -840,6 +871,12 @@ function TaxPotSection({ pot, currentTaxYear }: { pot: TaxPot; currentTaxYear: s
       currentTaxYear={currentTaxYear}
       notSent={notSent}
       onSave={(taxPotAccountId) => save({ taxPotAccountId })}
+      onSaveCovers={async (taxPotPaymentsOnAccount) => {
+        onSavingPayments(taxPotPaymentsOnAccount);
+        const result = await save({ taxPotPaymentsOnAccount });
+        onSavingPayments(null);
+        return result;
+      }}
     />
   );
 }

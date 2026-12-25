@@ -40,6 +40,37 @@ describe("TaxPotCard", () => {
     expect(screen.queryByTestId("tax-pot-save")).toBeNull();
   });
 
+  it("reads each dated payment and what it is made of, with payments on account included", async () => {
+    await render(ui(taxPotCardStates.withPayments));
+    expect(screen.getByTestId("tax-pot-monthly")).toHaveAccessibleName(
+      "Monthly amount to reach the payments, Estimate, £427, £427 a month until 31 January 2028, then £92 a month until 31 July 2028.",
+    );
+    const january = screen.getByTestId("tax-pot-bills-row-2028-01-31");
+    expect(january).toHaveAccessibleName(/^Payment due 31 January 2028, £5,238, 2026\/27/);
+    expect(january).toHaveAccessibleName(/First payment on account towards 2027\/28: £1,746/);
+    expect(screen.getByTestId("tax-pot-covers-payments")).toBeChecked();
+  });
+
+  it("saves what the amount covers as it changes, and says so", async () => {
+    const onSaveCovers = jest.fn().mockResolvedValue("saved");
+    await render(ui({ ...taxPotCardStates.noEstimateYet, onSaveCovers }));
+    await user().press(screen.getByTestId("tax-pot-covers-payments"));
+    expect(onSaveCovers.mock.calls).toEqual([[true]]);
+    expect(screen.getByTestId("tax-pot-toast")).toHaveTextContent("Tax pot payments saved");
+  });
+
+  it.each([
+    ["failed", "We could not save what your tax pot covers. Nothing has changed. Try again."],
+    ["conflict", SAVE.conflict],
+  ] as const)("says why when what it covers is not saved: %s", async (result, message) => {
+    const onSaveCovers = jest.fn().mockResolvedValue(result);
+    await render(ui({ ...taxPotCardStates.withPayments, onSaveCovers }));
+    await user().press(screen.getByTestId("tax-pot-covers-bills"));
+    expect(onSaveCovers.mock.calls).toEqual([[false]]);
+    expect(screen.getByTestId("tax-pot-covers-error")).toHaveTextContent(message);
+    expect(screen.queryByTestId("tax-pot-toast")).toBeNull();
+  });
+
   it("says plainly when the account reaches every bill", async () => {
     await render(ui(taxPotCardStates.covered));
     expect(screen.getByTestId("tax-pot-monthly")).toHaveAccessibleName(

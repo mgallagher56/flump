@@ -293,6 +293,7 @@ export const UserProfileDto = z.strictObject({
   checkInDay: z.number().int().nullable(),
   childBenefitChildren: z.number().int().nullable().default(null),
   taxPotAccountId: Uuid.nullable().default(null),
+  taxPotPaymentsOnAccount: z.boolean().default(false),
   studentLoanPlans: z
     .array(z.enum(["PLAN_1", "PLAN_2", "PLAN_4", "PLAN_5", "POSTGRAD"]))
     .nullable(),

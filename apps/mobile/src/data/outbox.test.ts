@@ -1224,7 +1224,7 @@ describe("pay and profile details (owner, 11 December 2026)", () => {
   it("a tax pot choice whose area has closed never holds up the other edits kept with it", async () => {
     const { outbox, api } = setup({
       "PATCH /user-profile": (body: unknown) =>
-        fieldValues(body)?.taxPotAccountId
+        fieldValues(body)?.taxPotAccountId || fieldValues(body)?.taxPotPaymentsOnAccount
           ? fail("not-found", 404, "feature_disabled")
           : { ...PROFILE, ...fieldValues(body), updatedAt: V2 },
     });
@@ -1240,6 +1240,37 @@ describe("pay and profile details (owner, 11 December 2026)", () => {
     expect(api.calls.filter((call) => call.method === "PATCH").at(-1)?.body).toEqual({
       annualSalary: 45_000,
     });
+    expect(outbox.getState().edits).toEqual([]);
+    await keep(
+      { taxPotPaymentsOnAccount: true, annualSalary: 46_000 },
+      { taxPotPaymentsOnAccount: false, annualSalary: 45_000 },
+    );
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PATCH").at(-1)?.body).toEqual({
+      annualSalary: 46_000,
+    });
+    expect(outbox.getState().edits).toEqual([]);
+  });
+
+  it.each([
+    [{ taxPotAccountId: null, taxPotPaymentsOnAccount: true }, { taxPotAccountId: null }],
+    [
+      { taxPotAccountId: "11111111-1111-4111-8111-111111111111", taxPotPaymentsOnAccount: false },
+      { taxPotPaymentsOnAccount: false },
+    ],
+  ])("still sends the part of a tax pot change that needs no area: %j", async (body, sent) => {
+    const { outbox, api } = setup({
+      "PATCH /user-profile": (update: unknown) => {
+        const fields = fieldValues(update);
+        return fields?.taxPotAccountId || fields?.taxPotPaymentsOnAccount
+          ? fail("not-found", 404, "feature_disabled")
+          : { ...PROFILE, ...fields, updatedAt: V2 };
+      },
+    });
+    const base = { taxPotAccountId: null, taxPotPaymentsOnAccount: true };
+    await outbox.update({ kind: "profile.update", target: "profile", body, base, version: V1 });
+    await outbox.flush();
+    expect(api.calls.filter((call) => call.method === "PATCH").at(-1)?.body).toEqual(sent);
     expect(outbox.getState().edits).toEqual([]);
   });
 

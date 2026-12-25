@@ -44369,6 +44369,10 @@
                       ],
                       "default": null
                     },
+                    "taxPotPaymentsOnAccount": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "taxRegion": {
                       "anyOf": [
                         {
@@ -44461,6 +44465,7 @@
                     "checkInDay",
                     "childBenefitChildren",
                     "taxPotAccountId",
+                    "taxPotPaymentsOnAccount",
                     "studentLoanPlans",
                     "housingStatus",
                     "monthlyHousingCost",
@@ -45127,6 +45132,9 @@
                       }
                     ]
                   },
+                  "taxPotPaymentsOnAccount": {
+                    "type": "boolean"
+                  },
                   "taxRegion": {
                     "anyOf": [
                       {
@@ -45609,6 +45617,10 @@
                       ],
                       "default": null
                     },
+                    "taxPotPaymentsOnAccount": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "taxRegion": {
                       "anyOf": [
                         {
@@ -45701,6 +45713,7 @@
                     "checkInDay",
                     "childBenefitChildren",
                     "taxPotAccountId",
+                    "taxPotPaymentsOnAccount",
                     "studentLoanPlans",
                     "housingStatus",
                     "monthlyHousingCost",
@@ -46289,6 +46302,10 @@
                       ],
                       "default": null
                     },
+                    "taxPotPaymentsOnAccount": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "taxRegion": {
                       "anyOf": [
                         {
@@ -46381,6 +46398,7 @@
                     "checkInDay",
                     "childBenefitChildren",
                     "taxPotAccountId",
+                    "taxPotPaymentsOnAccount",
                     "studentLoanPlans",
                     "housingStatus",
                     "monthlyHousingCost",
@@ -48850,6 +48868,10 @@
                           ],
                           "default": null
                         },
+                        "taxPotPaymentsOnAccount": {
+                          "default": false,
+                          "type": "boolean"
+                        },
                         "taxRegion": {
                           "anyOf": [
                             {
@@ -48942,6 +48964,7 @@
                         "checkInDay",
                         "childBenefitChildren",
                         "taxPotAccountId",
+                        "taxPotPaymentsOnAccount",
                         "studentLoanPlans",
                         "housingStatus",
                         "monthlyHousingCost",
@@ -52238,6 +52261,10 @@
                           ],
                           "default": null
                         },
+                        "taxPotPaymentsOnAccount": {
+                          "default": false,
+                          "type": "boolean"
+                        },
                         "taxRegion": {
                           "anyOf": [
                             {
@@ -52330,6 +52357,7 @@
                         "checkInDay",
                         "childBenefitChildren",
                         "taxPotAccountId",
+                        "taxPotPaymentsOnAccount",
                         "studentLoanPlans",
                         "housingStatus",
                         "monthlyHousingCost",

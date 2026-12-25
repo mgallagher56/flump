@@ -2072,6 +2072,19 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     });
   });
 
+  describe("payments on account in the tax pot", () => {
+    it("is off until chosen, is exported, and goes with a financial data reset", async () => {
+      const fresh = await profiles().updateProfile(USER_A, { firstName: "Ada" });
+      expect(fresh.taxPotPaymentsOnAccount).toBe(false);
+      const view = await profiles().updateProfile(USER_A, { taxPotPaymentsOnAccount: true });
+      expect(view.taxPotPaymentsOnAccount).toBe(true);
+      const doc = AccountExportDocument.parse(JSON.parse(await exportFor(USER_A)));
+      expect(doc.profile).toMatchObject({ taxPotPaymentsOnAccount: true });
+      const { profile } = await profiles().resetFinancialData(USER_A);
+      expect(profile.taxPotPaymentsOnAccount).toBe(false);
+    });
+  });
+
   describe("net worth choices", () => {
     it("a new profile has the defaults: property counts, student loans and pensions do not", async () => {
       const view = await profiles().getProfile(USER_A);

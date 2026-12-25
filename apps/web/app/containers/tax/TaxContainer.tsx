@@ -309,6 +309,17 @@ const SelfAssessmentPage: FC<{
   // above, whichever year is shown.
   const taxPotOn = useRolloutFeatures()?.includes("taxPot") ?? false;
   const { taxPotAccountId } = profile;
+  // The choice being saved, so the figures change at once; null shows what is saved.
+  const [savingPayments, setSavingPayments] = useState<boolean | null>(null);
+  const taxPotPayments = savingPayments ?? profile.taxPotPaymentsOnAccount;
+  const saveTaxPotPayments = async (taxPotPaymentsOnAccount: boolean) => {
+    setSavingPayments(taxPotPaymentsOnAccount);
+    try {
+      await updateProfile({ taxPotPaymentsOnAccount });
+    } finally {
+      setSavingPayments(null);
+    }
+  };
   const [today] = useState(() => getUkCalendarDate(new Date()));
   const taxPot = useMemo(
     () =>
@@ -320,6 +331,7 @@ const SelfAssessmentPage: FC<{
             today,
             accounts: taxAccounts,
             accountId: taxPotAccountId,
+            paymentsOnAccount: taxPotPayments,
           })
         : null,
     [
@@ -330,6 +342,7 @@ const SelfAssessmentPage: FC<{
       today,
       taxAccounts,
       taxPotAccountId,
+      taxPotPayments,
     ],
   );
 
@@ -434,7 +447,7 @@ const SelfAssessmentPage: FC<{
   // is missing. A year with expenses only, or ISA interest only, has no estimate, so no notice.
   const hasNonPayeIncome = activeYearData !== undefined || missingFact !== null;
   // The tax pot shows other years' estimates too, so it brings the notice with it.
-  const showEstimate = activeYearData !== undefined || (taxPot?.bills.length ?? 0) > 0;
+  const showEstimate = activeYearData !== undefined || (taxPot?.monthly ?? null) !== null;
   // The workings are offered with an estimate, and while one fact it needs is missing.
   const workingsOffered = hasNonPayeIncome && initialRecords.length > 0;
   // Rental records counted in full until they are linked (owner decision 6), and the share each
@@ -591,6 +604,7 @@ const SelfAssessmentPage: FC<{
             currentTaxYear={currentTaxYear}
             pot={taxPot}
             onSave={(accountId) => updateProfile({ taxPotAccountId: accountId })}
+            onSaveCovers={saveTaxPotPayments}
           />
         </Suspense>
       ) : null}

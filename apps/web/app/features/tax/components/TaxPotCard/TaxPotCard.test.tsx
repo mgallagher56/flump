@@ -6,6 +6,7 @@ import { TaxPotCard } from "./TaxPotCard";
 import type { TaxPotCardProps } from "./TaxPotCard";
 
 const onSave = vi.fn<TaxPotCardProps["onSave"]>();
+const onSaveCovers = vi.fn<TaxPotCardProps["onSaveCovers"]>();
 
 const estimate = (taxYear: string, bill: number) => ({
   ...calculateUKTax(taxYear, [], 0, 100),
@@ -22,11 +23,17 @@ const card = (
   {
     bills = TWO_BILLS,
     accounts = [saver, current],
-  }: { bills?: Record<string, number>; accounts?: Array<TaxPotAccount> } = {},
+    paymentsOnAccount = false,
+  }: {
+    bills?: Record<string, number>;
+    accounts?: Array<TaxPotAccount>;
+    paymentsOnAccount?: boolean;
+  } = {},
 ) => (
   <TaxPotCard
     currentTaxYear="2026/27"
     onSave={onSave}
+    onSaveCovers={onSaveCovers}
     pot={selectTaxPot({
       years: ["2025/26", "2026/27"],
       estimates: {
@@ -40,6 +47,7 @@ const card = (
       today: "2026-12-22",
       accounts,
       accountId,
+      paymentsOnAccount,
     })}
   />
 );
@@ -53,6 +61,63 @@ describe("<TaxPotCard />", () => {
   beforeEach(() => {
     onSave.mockReset();
     onSave.mockResolvedValue(undefined);
+    onSaveCovers.mockReset();
+    onSaveCovers.mockResolvedValue(undefined);
+  });
+
+  it("lists each dated payment and what it is made of, with payments on account included", () => {
+    render(card("saver", { paymentsOnAccount: true }));
+    const monthly = screen.getByTestId("tax-pot-monthly").textContent;
+    expect(monthly).toContain("Monthly amount to reach the payments");
+    // 4,500 - 3,650 = 850 over 1; 1,500 over 7 = 215; 1,300 over 13 = 100; 1,300 over 19 = 69.
+    expect(monthly).toContain("£1,234 a month until 31 January 2027, then £384 a month");
+    const rows = within(screen.getByRole("list", { name: "Payments still to come" }))
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toContain("Payment due 31 January 2027");
+    expect(rows[0]).toContain("£4,500");
+    expect(rows[2]).toContain("Less payments on account towards 2026/27: £2,600");
+    expect(screen.queryByText(/does not allow for these earlier dates/)).toBeNull();
+  });
+
+  it("offers the same choice whatever the estimate, and saves it as it changes", async () => {
+    render(card(null, { bills: {} }));
+    const bills = screen.getByRole<HTMLInputElement>("radio", { name: "Bills only" });
+    const payments = screen.getByRole("radio", { name: "Bills and payments on account" });
+    expect(bills.checked).toBe(true);
+    await act(async () => fireEvent.click(payments));
+    expect(onSaveCovers.mock.calls).toEqual([[true]]);
+    expect(screen.getByTestId("tax-pot-covers-status").textContent).toBe("Tax pot payments saved");
+  });
+
+  it("sends one save at a time, and keeps an account not saved yet through it", async () => {
+    const { promise, resolve } = Promise.withResolvers<undefined>();
+    onSaveCovers.mockReturnValue(promise);
+    const { rerender } = render(card("saver"));
+    choose("current");
+    const payments = screen.getByRole("radio", { name: "Bills and payments on account" });
+    fireEvent.click(payments);
+    fireEvent.click(payments);
+    expect(onSaveCovers.mock.calls).toEqual([[true]]);
+    rerender(card("saver", { paymentsOnAccount: true }));
+    await act(async () => resolve(undefined));
+    expect(picker().value).toBe("current");
+    expect(saveButton()).not.toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Bills only" }));
+    expect(onSaveCovers.mock.calls).toEqual([[true], [false]]);
+    await act(async () => undefined);
+  });
+
+  it("saves going back to the bills alone, and says when that fails", async () => {
+    onSaveCovers.mockRejectedValue(new Error("no"));
+    render(card("saver", { paymentsOnAccount: true }));
+    await act(async () => fireEvent.click(screen.getByRole("radio", { name: "Bills only" })));
+    expect(onSaveCovers.mock.calls).toEqual([[false]]);
+    expect(screen.getByRole("alert").textContent).toContain(
+      "We could not save what your tax pot covers. Nothing has changed. Try again.",
+    );
+    expect(screen.getByTestId("tax-pot-covers-status").textContent).toBe("");
   });
 
   it("shows the monthly amount as an estimate, and each bill with what is counted towards it", () => {
@@ -125,7 +190,7 @@ describe("<TaxPotCard />", () => {
     onSave.mockImplementation(async () => rerender(card("saver")));
     pressSave();
     await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toBe("Tax pot account saved"),
+      expect(screen.getByTestId("tax-pot-status").textContent).toBe("Tax pot account saved"),
     );
     expect(onSave.mock.calls).toEqual([["saver"]]);
     expect(document.activeElement).toBe(screen.getByTestId("tax-pot-status"));
@@ -139,7 +204,7 @@ describe("<TaxPotCard />", () => {
       fireEvent.click(screen.getByRole("button", { name: "Remove as tax pot" })),
     );
     expect(onSave.mock.calls).toEqual([[null]]);
-    expect(screen.getByRole("status").textContent).toBe("Tax pot account removed");
+    expect(screen.getByTestId("tax-pot-status").textContent).toBe("Tax pot account removed");
   });
 
   it("keeps the choice and says nothing changed when the save fails", async () => {

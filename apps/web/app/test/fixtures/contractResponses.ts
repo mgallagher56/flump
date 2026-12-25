@@ -104,6 +104,7 @@ export const profileFixture = {
   checkInDay: null,
   childBenefitChildren: null,
   taxPotAccountId: null,
+  taxPotPaymentsOnAccount: false,
   studentLoanPlans: [],
   housingStatus: "mortgage",
   monthlyHousingCost: 812.5,

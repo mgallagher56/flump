@@ -439,6 +439,11 @@ describe("useSaveProfile with changes kept on the phone (11 December 2026)", () 
       { annualSalary: 42_000 },
       { checkInDay: 4 },
     ]);
+    // The profile read says nothing of the choice, as one from before Flump had it: it was off.
+    await act(async () => {
+      await save?.({ taxPotPaymentsOnAccount: true });
+    });
+    expect(phone.saved().at(-1)?.base).toMatchObject({ taxPotPaymentsOnAccount: false });
   });
 });
 

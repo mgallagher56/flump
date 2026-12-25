@@ -372,6 +372,13 @@ export class UserProfile {
   taxPotAccountId: string | null;
 
   /**
+   * Whether the tax pot includes payments on account (owner, 24 Dec 2026), off by default. Never
+   * read by the AI tools or the household.
+   */
+  @Column({ name: "tax_pot_payments_on_account", default: false })
+  taxPotPaymentsOnAccount: boolean;
+
+  /**
    * Phone bottom bar (owner, 9 Dec 2026): the three middle tabs the person picked, as page keys
    * from PHONE_TAB_KEYS (@flump/api-contract). Null = not chosen, which shows DEFAULT_PHONE_TABS.
    * A preference, shared by the web phone bar and the mobile app.

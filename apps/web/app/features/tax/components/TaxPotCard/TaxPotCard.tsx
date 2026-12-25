@@ -4,8 +4,11 @@ import {
   taxPotBillLabel,
   taxPotBillNote,
   taxPotCaption,
+  taxPotHeadings,
   taxPotNotes,
   taxPotOptions,
+  taxPotPaymentLabel,
+  taxPotPaymentLines,
 } from "@flump/copy/taxPot";
 import type { TaxPot } from "@flump/finance-engine";
 import {
@@ -17,6 +20,7 @@ import {
   FormField,
   InlineAlert,
   Money,
+  SegmentedControl,
   Select,
   StatusBadge,
 } from "@repo/ui";
@@ -24,6 +28,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import {
   body,
+  coversGroup,
   field as fieldStyle,
   figureLabel,
   group,
@@ -40,6 +45,8 @@ export interface TaxPotCardProps {
   currentTaxYear: string;
   /** Saves the account, or null for none. Rejects when the save fails. */
   onSave: (accountId: string | null) => Promise<void>;
+  /** Saves whether payments on account are included. Rejects when the save fails. */
+  onSaveCovers: (paymentsOnAccount: boolean) => Promise<void>;
 }
 
 /**
@@ -47,7 +54,7 @@ export interface TaxPotCardProps {
  * everything out and `@flump/copy/taxPot` words it; the ruling is in
  * docs/audit/plans/decisions/2026-12-22-tax-pot.md. The account is saved on Save only.
  */
-export const TaxPotCard: FC<TaxPotCardProps> = ({ pot, currentTaxYear, onSave }) => {
+export const TaxPotCard: FC<TaxPotCardProps> = ({ pot, currentTaxYear, onSave, onSaveCovers }) => {
   const saved = pot.account?.id ?? "";
   const [picked, setPicked] = useState(saved);
   // The saved account moved (saved here, or on another device): follow it, unless a choice is
@@ -88,6 +95,38 @@ export const TaxPotCard: FC<TaxPotCardProps> = ({ pot, currentTaxYear, onSave })
     }
   };
 
+  const [savingCovers, setSavingCovers] = useState(false);
+  const [coversResult, setCoversResult] = useState<"saved" | "failed" | null>(null);
+  const saveCovers = async (paymentsOnAccount: boolean) => {
+    if (savingCovers) {
+      return;
+    }
+    setSavingCovers(true);
+    setCoversResult(null);
+    try {
+      await onSaveCovers(paymentsOnAccount);
+      setCoversResult("saved");
+    } catch {
+      setCoversResult("failed");
+    } finally {
+      setSavingCovers(false);
+    }
+  };
+
+  const headings = taxPotHeadings(pot);
+  const rows = pot.payments
+    ? pot.payments.list.map((payment) => ({
+        id: payment.dueDate,
+        label: taxPotPaymentLabel(payment),
+        lines: taxPotPaymentLines(payment, pot.account),
+        value: payment.amount,
+      }))
+    : pot.bills.map((bill) => ({
+        id: bill.taxYear,
+        label: taxPotBillLabel(bill),
+        lines: [taxPotBillNote(bill, pot.account)],
+        value: bill.bill,
+      }));
   const caption = taxPotCaption(pot);
   const notes = taxPotNotes(pot);
   const about = taxPotAbout(pot, currentTaxYear);
@@ -105,12 +144,12 @@ export const TaxPotCard: FC<TaxPotCardProps> = ({ pot, currentTaxYear, onSave })
           <h2 className={title()} id="tax-pot-heading">
             {TAX_POT.title}
           </h2>
-          <p className={text()}>{TAX_POT.intro}</p>
+          <p className={text()}>{headings.intro}</p>
         </div>
         {pot.monthly === null ? null : (
           <div className={group()} data-testid="tax-pot-monthly" id="tax-pot-monthly">
             <span className={figureLabel()}>
-              {TAX_POT.monthly}
+              {headings.monthly}
               <StatusBadge size="sm" variant="neutral">
                 {TAX_POT.estimate}
               </StatusBadge>
@@ -119,6 +158,37 @@ export const TaxPotCard: FC<TaxPotCardProps> = ({ pot, currentTaxYear, onSave })
             {caption ? <p className={text()}>{caption}</p> : null}
           </div>
         )}
+        <div className={coversGroup()}>
+          <SegmentedControl
+            aria-describedby="tax-pot-covers-hint"
+            data-testid="tax-pot-covers"
+            id="tax-pot-covers"
+            legend={TAX_POT.covers}
+            options={[
+              { value: "bills", label: TAX_POT.coversBills },
+              { value: "payments", label: TAX_POT.coversPayments },
+            ]}
+            value={pot.payments ? "payments" : "bills"}
+            onValueChange={(value) => void saveCovers(value === "payments")}
+          />
+          <div>
+            <p className={text()} id="tax-pot-covers-hint">
+              {TAX_POT.coversHint}
+            </p>
+            <output
+              className={text()}
+              data-testid="tax-pot-covers-status"
+              id="tax-pot-covers-status"
+            >
+              {coversResult === "saved" ? TAX_POT.coversSaved : null}
+            </output>
+          </div>
+          {coversResult === "failed" ? (
+            <InlineAlert data-testid="tax-pot-covers-error" id="tax-pot-covers-error" tone="danger">
+              {TAX_POT.coversFailed}
+            </InlineAlert>
+          ) : null}
+        </div>
         <div className={fieldStyle()}>
           {pot.choices.length === 0 ? (
             <p className={text()} data-testid="tax-pot-no-choices" id="tax-pot-no-choices">
@@ -176,17 +246,21 @@ export const TaxPotCard: FC<TaxPotCardProps> = ({ pot, currentTaxYear, onSave })
             </output>
           ) : null}
         </div>
-        {pot.bills.length > 0 ? (
+        {rows.length > 0 ? (
           <div className={group()}>
             <h3 className={subtitle()} id="tax-pot-bills">
-              {TAX_POT.bills}
+              {headings.rows}
             </h3>
             <DataList
-              items={pot.bills.map((bill) => ({
-                id: bill.taxYear,
-                label: taxPotBillLabel(bill),
-                secondary: <span className={numeric()}>{taxPotBillNote(bill, pot.account)}</span>,
-                value: bill.bill,
+              items={rows.map(({ id, label, lines, value }) => ({
+                id,
+                label,
+                secondary: lines.map((line) => (
+                  <span className={numeric()} key={line}>
+                    {line}
+                  </span>
+                )),
+                value,
                 valueProps: { fractionDigits: 0 },
               }))}
               labelledBy="tax-pot-bills"
