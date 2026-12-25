@@ -148,6 +148,19 @@ describe("GoalsInOrder", () => {
     expect(shown.getByTestId("goals-in-order-plus-link")).toBeOnTheScreen();
   });
 
+  it("says each of two adds in a row on a view, as an iPhone keeps a Text's first label while its words stay", async () => {
+    await draw(goalsInOrderStates.nothingInTheOrder);
+    const user = pressing();
+    for (const [name, place] of [
+      ["Card", "1 of 1"],
+      ["Holiday", "2 of 2"],
+    ]) {
+      await user.press(screen.getByLabelText(`Add to the order: ${name}`));
+      const heading = screen.getByRole("header", { name: `${name} is now ${place}. This order` });
+      expect(heading.type).toBe("View");
+    }
+  });
+
   it("keeps its place when a move up follows an add at once", async () => {
     await draw(goalsInOrderStates.nothingInTheOrder);
     const user = pressing();

@@ -48,7 +48,6 @@ import { Pressable } from "../Pressable/Pressable";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
 import { Skeleton } from "../Skeleton/Skeleton";
 import { Text } from "../Text/Text";
-import type { TextRef } from "../Text/Text";
 import { createStyles } from "./GoalsInOrder.styles";
 
 export interface GoalsInOrderProps {
@@ -178,7 +177,7 @@ function Order({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const hidden = useAmountsHidden();
-  const heading = useFocusAfterDraw<TextRef>();
+  const heading = useFocusAfterDraw<ComponentRef<typeof View>>();
   const problem = useFocusAfterDraw<ComponentRef<typeof View>>({ alreadyShown: true });
   const note = useShowAnswerInPage(order.problem);
   const [said, setSaid] = useState("");
@@ -267,14 +266,15 @@ function Order({
       ) : hidden ? null : (
         <Text tabular>{eachMonthText(view.eachMonth)}</Text>
       )}
-      <Text
+      <View
         ref={heading.target}
-        textStyle="label.md"
+        accessible
         accessibilityRole="header"
         accessibilityLabel={said ? `${said} ${title}` : title}
+        testID="goals-in-order-heading"
       >
-        {title}
-      </Text>
+        <Text textStyle="label.md">{title}</Text>
+      </View>
       {view.order.length === 0 ? <Text color="secondary">{GOALS_IN_ORDER.empty}</Text> : null}
       {view.order.map((row, index) => (
         <Row key={rowId(row.item)} row={row} change={changes[index] ?? null} place={index + 1}>
