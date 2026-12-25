@@ -18,6 +18,6 @@ The owner asked whether people should be able to preview the web and phone apps 
 - The way in on Flump's own sign-in page is a quiet link under the other choices.
 - The marketing site's second button is beside "Get started" in the card that closes the home page. The hero keeps one button, because its dashboard has to start high enough on a phone. The button shows once `exampleView` and the areas Renting needs are open to everyone.
 
-**Before `exampleView` is opened** the cookies page must list `flump_example`, and its entry in `NOT_LISTED` (`CookiesPage.test.tsx`) must go. That is legal text, so it needs the usual sign-off.
+**The cookies page** lists `flump_example` from version 0.10 (the owner approved the words on 25 December 2026), which must be released before `exampleView` is opened.
 
 The session chose the ages (29 and 36, which the retirement pages need), one savings goal each (£4,000 and £7,000), 27 years left on the mortgage (what £800 a month takes to clear it), and retirement plans that stop work at 68 with targets of £20,000 and £24,000 a year and a forecast of the full new State Pension. The owner did not answer those one by one.
