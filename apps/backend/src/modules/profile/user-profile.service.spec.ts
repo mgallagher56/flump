@@ -78,6 +78,8 @@ describe("UserProfileService (Deep Module)", () => {
   let mockBusinessRepo: DeleteRepo;
   let mockBusinessCostRepo: DeleteRepo;
   let mockBusinessPaymentRepo: DeleteRepo;
+  let mockBusinessDateRepo: DeleteRepo;
+  let mockBusinessMoneyInRepo: DeleteRepo;
   let mockSavedPlanRepo: DeleteRepo;
 
   /** The service over the current doubles; `seams` replaces the default revoker or erased check. */
@@ -194,6 +196,12 @@ describe("UserProfileService (Deep Module)", () => {
     mockBusinessPaymentRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
     };
+    mockBusinessDateRepo = {
+      delete: vi.fn().mockResolvedValue({ affected: 1 }),
+    };
+    mockBusinessMoneyInRepo = {
+      delete: vi.fn().mockResolvedValue({ affected: 1 }),
+    };
     mockBusinessCostRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
     };
@@ -283,6 +291,12 @@ describe("UserProfileService (Deep Module)", () => {
             if (entityClass.name === "SavedPlan") {
               return mockSavedPlanRepo;
             }
+            if (entityClass.name === "BusinessDate") {
+              return mockBusinessDateRepo;
+            }
+            if (entityClass.name === "BusinessMoneyIn") {
+              return mockBusinessMoneyInRepo;
+            }
             if (entityClass.name === "BusinessCost") {
               return mockBusinessCostRepo;
             }
@@ -342,6 +356,8 @@ describe("UserProfileService (Deep Module)", () => {
     const theirs = rowsOfUser({ businessColumn: "businessId" }, "user-123");
     expect(mockBusinessCostRepo.delete).toHaveBeenCalledWith(theirs);
     expect(mockBusinessPaymentRepo.delete).toHaveBeenCalledWith(theirs);
+    expect(mockBusinessDateRepo.delete).toHaveBeenCalledWith(theirs);
+    expect(mockBusinessMoneyInRepo.delete).toHaveBeenCalledWith(theirs);
     expect(mockSavedPlanRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
 
     expect(result.success).toBe(true);

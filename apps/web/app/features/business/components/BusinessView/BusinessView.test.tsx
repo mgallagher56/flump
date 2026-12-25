@@ -85,7 +85,7 @@ describe("BusinessView", () => {
 
   it("starts with a name on every page, then says where costs will go", () => {
     for (const page of ["home", "costs", "payments"] as const) {
-      show(page, { business: null, costs: [], payments: [] });
+      show(page, { business: null, costs: [], payments: [], dates: [], moneyIn: [] });
       expect(screen.getByRole("heading", { level: 1, name: "Business" })).toBeDefined();
       expect(screen.getByRole("button", { name: "Name your business" })).toBeDefined();
       expect(screen.queryByRole("button", { name: /^Add a/ })).toBeNull();

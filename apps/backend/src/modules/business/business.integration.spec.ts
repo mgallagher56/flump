@@ -20,6 +20,7 @@ import {
   AddBusinessCosts1798440000000,
   BUSINESS_COSTS_DOWN_REFUSAL,
 } from "../../migrations/AddBusinessCosts1798440000000";
+import { AddBusinessDatesAndMoney1799000000000 } from "../../migrations/AddBusinessDatesAndMoney1799000000000";
 import {
   AddBusinessPayments1798480000000,
   BUSINESS_PAYMENTS_DOWN_REFUSAL,
@@ -153,7 +154,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business (real Postg
 
   describe("the business", () => {
     it("is nothing until it has a name, and then one that can be renamed", async () => {
-      expect(await service.get(SAM)).toEqual({ business: null, costs: [], payments: [] });
+      expect(await service.get(SAM)).toEqual({
+        business: null,
+        costs: [],
+        payments: [],
+        dates: [],
+        moneyIn: [],
+      });
       const { business } = await start();
       const renamed = await service.save(SAM, { name: "Beta Ltd" }, new Date(business.updatedAt));
       expect(renamed.business).toMatchObject({ id: business.id, name: "Beta Ltd" });
@@ -587,8 +594,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business (real Postg
     it("go back only while they are empty, and can be made again", async () => {
       const payments = new AddBusinessPayments1798480000000();
       const owned = new BusinessOwnsItsRecords1798670000000();
+      const later = new AddBusinessDatesAndMoney1799000000000();
       await start();
       await service.addPayment(SAM, payment());
+      await migrate("down", later);
       await migrate("down", owned);
       await expect(migrate("down", payments)).rejects.toThrow(BUSINESS_PAYMENTS_DOWN_REFUSAL);
       await ds.query(`DELETE FROM "business_payments"`);
@@ -603,6 +612,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business (real Postg
       await migrate("up", payments);
       await migrate("up", payments);
       await migrate("up", owned);
+      await migrate("up", later);
       expect((await start()).business.name).toBe("Acme Ltd");
     });
   });

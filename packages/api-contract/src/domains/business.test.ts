@@ -2,7 +2,10 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   BusinessOverviewResponse,
   RepayBusinessPaymentsRequest,
+  SaveBusinessBalanceRequest,
   SaveBusinessCostRequest,
+  SaveBusinessDateRequest,
+  SaveBusinessMoneyInRequest,
   SaveBusinessPaymentRequest,
   SaveBusinessRequest,
 } from "./business.js";
@@ -110,10 +113,59 @@ describe("business payment requests", () => {
   });
 });
 
+const balances = (balance: unknown) => SaveBusinessBalanceRequest.safeParse({ balance }).success;
+
+describe("business date, money in and balance requests", () => {
+  const date = {
+    name: "First accounts",
+    dueOn: "2028-09-22",
+    repeats: "never",
+    doneOn: null,
+    notes: null,
+  };
+  const money = {
+    name: "Sales",
+    amount: 12.5,
+    receivedOn: "2026-12-31",
+    kind: "sales",
+    notes: null,
+  };
+  const dates = (over: object) => SaveBusinessDateRequest.safeParse({ ...date, ...over }).success;
+  const comesIn = (over: object) =>
+    SaveBusinessMoneyInRequest.safeParse({ ...money, ...over }).success;
+
+  it("takes a deadline that always has a day, however often it comes round", () => {
+    expect(SaveBusinessDateRequest.parse(date)).toEqual(date);
+    for (const repeats of ["never", "monthly", "quarterly", "yearly"]) {
+      expect(dates({ repeats, doneOn: "2027-01-01" }), repeats).toBe(true);
+    }
+    expect(dates({ dueOn: null })).toBe(false);
+    expect(dates({ repeats: "weekly" })).toBe(false);
+    expect(dates({ businessId: "x" })).toBe(false);
+  });
+
+  it("takes money in above nothing, of a kind it knows", () => {
+    expect(SaveBusinessMoneyInRequest.parse(money)).toEqual(money);
+    expect(comesIn({ kind: "owner" }) && comesIn({ kind: "other" })).toBe(true);
+    expect(comesIn({ kind: "gift" })).toBe(false);
+    expect(comesIn({ amount: 0 })).toBe(false);
+    expect(comesIn({ receivedOn: null })).toBe(false);
+  });
+
+  it("takes a balance with its day, below zero too, or none", () => {
+    expect(balances({ amount: -20.01, date: "2026-12-24" })).toBe(true);
+    expect(balances(null)).toBe(true);
+    expect(balances({ amount: 20 })).toBe(false);
+    expect(balances({ amount: 20.001, date: "2026-12-24" })).toBe(false);
+  });
+});
+
 it("reads the overview of a backend that has costs but no payments yet", () => {
   expect(BusinessOverviewResponse.parse({ business: null, costs: [] })).toEqual({
     business: null,
     costs: [],
     payments: [],
+    dates: [],
+    moneyIn: [],
   });
 });

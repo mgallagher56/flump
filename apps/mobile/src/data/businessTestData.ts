@@ -62,7 +62,13 @@ export const HOSTING_PAYMENT = payment({
  * 103.40 are owed back: 108.20.
  */
 export const ACME = {
-  business: { id: id(100), name: "Acme Ltd", createdAt: VERSION, updatedAt: VERSION },
+  business: {
+    id: id(100),
+    name: "Acme Ltd",
+    balance: null,
+    createdAt: VERSION,
+    updatedAt: VERSION,
+  },
   costs: [
     cost({ id: HOSTING, name: "Hosting", paidTo: "Railway", amount: 4.6, dueDate: "2026-12-03" }),
     cost({ id: id(2), name: "Software", amount: 180, dueDate: "2026-12-13", sharePercent: 60 }),
@@ -79,6 +85,8 @@ export const ACME = {
     }),
     cost({ id: id(6), name: "Old host", amount: 5, status: "ended", dueDate: "2026-06-01" }),
   ],
+  dates: [],
+  moneyIn: [],
   payments: [
     payment({
       id: DOMAIN_PAID,

@@ -3,7 +3,6 @@ import type {
   BusinessCostDto,
   BusinessCostRemovedResponse,
   BusinessCostResponse,
-  BusinessDto,
   BusinessOverviewResponse,
   BusinessPaymentDto,
   BusinessPaymentRemovedResponse,
@@ -17,19 +16,15 @@ import type {
 } from "@flump/api-contract";
 import { businessPaymentTotals, isOwedBack } from "@flump/finance-engine/business-costs";
 import { convertCost } from "@flump/finance-engine/split-costs";
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import { DataSource, In } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { PlanService } from "../../billing/plan.service";
 import { personCurrency } from "../../common/person-currency";
 import { assertVersion, preconditionFailed, versionAfter } from "../../contract/etag";
 import { BusinessCost } from "../../entities/business-cost.entity";
+import { BusinessDate } from "../../entities/business-date.entity";
+import { BusinessMoneyIn } from "../../entities/business-money-in.entity";
 import { BusinessPayment } from "../../entities/business-payment.entity";
 import { Business } from "../../entities/business.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
@@ -39,19 +34,18 @@ import { readStoredReceipt, storeReceipt } from "../../receipts/receipt-files";
 import type { ReceiptFile, ReceiptUpload } from "../../receipts/receipt-files";
 import { RECEIPT_OBJECT_STORE } from "../../receipts/receipt-object-store";
 import type { ReceiptObjectStore } from "../../receipts/receipt-object-store";
+import {
+  businessDto,
+  businessIdOf,
+  businessOf,
+  conflict,
+  lockBusiness,
+  notFound,
+} from "./business-access";
+import { businessDateDto, businessMoneyInDto } from "./business-money.service";
 
-const notFound = (what: string) =>
-  new NotFoundException({ code: "not_found", message: `${what} not found.` });
 const badRequest = (message: string) => new BadRequestException({ code: "bad_request", message });
-const conflict = (message: string) => new ConflictException({ code: "conflict", message });
 const owedChanged = () => conflict("What the business owes you has changed.");
-
-const businessDto = (row: Business): BusinessDto => ({
-  id: row.id,
-  name: row.name,
-  createdAt: row.createdAt.toISOString(),
-  updatedAt: row.updatedAt.toISOString(),
-});
 
 const originalDto = (row: BusinessCost | BusinessPayment): BusinessCostDto["original"] =>
   row.originalAmount !== null && row.originalCurrency !== null
@@ -157,7 +151,7 @@ export class BusinessService {
   async get(userId: string): Promise<BusinessOverviewResponse> {
     const business = await businessOf(this.dataSource.manager, userId);
     if (!business) {
-      return { business: null, costs: [], payments: [] };
+      return { business: null, costs: [], payments: [], dates: [], moneyIn: [] };
     }
     const costs = await this.dataSource
       .getRepository(BusinessCost)
@@ -166,10 +160,20 @@ export class BusinessService {
       where: { businessId: business.id },
       order: { paidOn: "DESC", createdAt: "DESC", id: "ASC" },
     });
+    const dates = await this.dataSource.getRepository(BusinessDate).find({
+      where: { businessId: business.id },
+      order: { dueOn: "ASC", createdAt: "ASC", id: "ASC" },
+    });
+    const moneyIn = await this.dataSource.getRepository(BusinessMoneyIn).find({
+      where: { businessId: business.id },
+      order: { receivedOn: "DESC", createdAt: "DESC", id: "ASC" },
+    });
     return {
       business: businessDto(business),
       costs: costs.map(costDto),
       payments: payments.map(paymentDto),
+      dates: dates.map(businessDateDto),
+      moneyIn: moneyIn.map(businessMoneyInDto),
     };
   }
 
@@ -458,23 +462,3 @@ async function lockPayment(
   }
   return row;
 }
-
-/** The business a person may use. The one place that decides it: for now, the one they own. */
-const businessOf = (
-  em: EntityManager,
-  userId: string,
-  lock?: { mode: "pessimistic_write" },
-): Promise<Business | null> => em.getRepository(Business).findOne({ where: { userId }, lock });
-
-/** Its id, else a 404 for the thing asked for, which cannot exist without a business. */
-async function businessIdOf(em: EntityManager, userId: string, what: string): Promise<string> {
-  const business = await businessOf(em, userId);
-  if (!business) {
-    throw notFound(what);
-  }
-  return business.id;
-}
-
-/** The same business, locked for the transaction. */
-const lockBusiness = (em: EntityManager, userId: string): Promise<Business | null> =>
-  businessOf(em, userId, { mode: "pessimistic_write" });

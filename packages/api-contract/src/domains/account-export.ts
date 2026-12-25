@@ -539,6 +539,8 @@ export type AccountExportWorkTimer = z.infer<typeof AccountExportWorkTimer>;
 export const AccountExportBusiness = z.strictObject({
   id: Uuid,
   name: z.string(),
+  balanceAmount: z.number().nullable().default(null),
+  balanceDate: z.string().nullable().default(null),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });
@@ -597,6 +599,34 @@ export const AccountExportBusinessPayment = z.strictObject({
   updatedAt: IsoDateTime,
 });
 export type AccountExportBusinessPayment = z.infer<typeof AccountExportBusinessPayment>;
+
+/** `businessDates`: its deadlines, as typed. */
+export const AccountExportBusinessDate = z.strictObject({
+  id: Uuid,
+  businessId: Uuid,
+  name: z.string(),
+  dueOn: z.string(),
+  repeats: z.string(),
+  doneOn: z.string().nullable(),
+  notes: z.string().nullable(),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type AccountExportBusinessDate = z.infer<typeof AccountExportBusinessDate>;
+
+/** `businessMoneyIn`: what it received, as typed. */
+export const AccountExportBusinessMoneyIn = z.strictObject({
+  id: Uuid,
+  businessId: Uuid,
+  name: z.string(),
+  amount: z.number(),
+  receivedOn: z.string(),
+  kind: z.string(),
+  notes: z.string().nullable(),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type AccountExportBusinessMoneyIn = z.infer<typeof AccountExportBusinessMoneyIn>;
 
 export const AccountExportInvoice = z.strictObject({
   id: z.string().uuid(),
@@ -789,6 +819,9 @@ export const AccountExportDocument = z.strictObject({
   businessPayments: z.array(AccountExportBusinessPayment).default([]),
   /** Added 24 Dec 2026 with saved plans; empty against an older backend. */
   plans: z.array(AccountExportPlan).default([]),
+  /** Added 25 Dec 2026 with a business's dates and money in; empty against an older backend. */
+  businessDates: z.array(AccountExportBusinessDate).default([]),
+  businessMoneyIn: z.array(AccountExportBusinessMoneyIn).default([]),
 });
 export type AccountExportDocument = z.infer<typeof AccountExportDocument>;
 
@@ -843,4 +876,6 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   newsEmails: AccountExportNewsEmails,
   businessPayments: AccountExportBusinessPayment,
   plans: AccountExportPlan,
+  businessDates: AccountExportBusinessDate,
+  businessMoneyIn: AccountExportBusinessMoneyIn,
 } as const satisfies Record<AccountExportKey, z.ZodType>;

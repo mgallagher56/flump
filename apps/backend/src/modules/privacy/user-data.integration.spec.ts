@@ -32,6 +32,8 @@ import { BankConnection } from "../../entities/bank-connection.entity";
 import { BankOAuthState } from "../../entities/bank-oauth-state.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { BusinessCost } from "../../entities/business-cost.entity";
+import { BusinessDate } from "../../entities/business-date.entity";
+import { BusinessMoneyIn } from "../../entities/business-money-in.entity";
 import { BusinessPayment } from "../../entities/business-payment.entity";
 import { Business } from "../../entities/business.entity";
 import { CheckInReminderConsent } from "../../entities/check-in-reminder-consent.entity";
@@ -326,7 +328,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         ]),
       }),
     );
-    const business = await m.save(m.create(Business, { userId, name: `${label} Ltd` }));
+    const business = await m.save(
+      m.create(Business, {
+        userId,
+        name: `${label} Ltd`,
+        balanceAmount: 1204.5,
+        balanceDate: "2026-05-01",
+      }),
+    );
     businesses.set(userId, business.id);
     const businessCost = await m.save(
       m.create(BusinessCost, {
@@ -358,6 +367,26 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         paidBy: "owner",
         sharePercent: 60,
         repaidOn: null,
+        notes: null,
+      }),
+    );
+    await m.save(
+      m.create(BusinessDate, {
+        businessId: business.id,
+        name: `${label} accounts`,
+        dueOn: "2027-09-22",
+        repeats: "yearly",
+        doneOn: null,
+        notes: null,
+      }),
+    );
+    await m.save(
+      m.create(BusinessMoneyIn, {
+        businessId: business.id,
+        name: `${label} sales`,
+        amount: 250.75,
+        receivedOn: "2026-05-05",
+        kind: "sales",
         notes: null,
       }),
     );
@@ -1725,6 +1754,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(empty).toEqual([]);
 
     expect(text).toContain("A Ltd");
+    expect(text).toMatch(/,A accounts,2027-09-22,yearly,/);
+    expect(text).toMatch(/,A sales,250\.75,2026-05-05,sales,/);
+    expect(text).toMatch(/,A Ltd,1204\.5,2026-05-01,/);
     // £15.33 a month, paid as $20 at 1.305 dollars to the pound, 60% for the business.
     expect(text).toMatch(/,A hosting,,15\.33,20,USD,1\.305,monthly,active,2026-05-03,60,/);
     expect(text).not.toContain(USER_B);
@@ -1957,6 +1989,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       work_log_entries: 0,
       work_timers: 0,
       business_costs: 0,
+      business_dates: 0,
+      business_money_in: 0,
       business_payments: 0,
       businesses: 0,
       plans: 0,

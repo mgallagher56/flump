@@ -2,6 +2,8 @@ import "reflect-metadata";
 import { randomUUID } from "node:crypto";
 import {
   BusinessCostResponse,
+  BusinessDateResponse,
+  BusinessMoneyInResponse,
   BusinessOverviewResponse,
   BusinessPaymentResponse,
   BusinessResponse,
@@ -34,6 +36,8 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
   const exercised = new Set<string>();
   let costId: string;
   let paymentId: string;
+  let dateId: string;
+  let moneyInId: string;
 
   const costBody = {
     name: "Hosting",
@@ -59,6 +63,21 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
     repaidOn: null,
     notes: null,
   };
+  const dateBody = {
+    name: "Confirmation statement",
+    dueOn: "2028-01-04",
+    repeats: "yearly",
+    doneOn: null,
+    notes: null,
+  };
+  const moneyInBody = {
+    name: "Sales",
+    amount: 20,
+    receivedOn: "2026-12-05",
+    kind: "sales",
+    notes: null,
+  };
+  const balanceBody = { balance: { amount: 99.5, date: "2026-12-24" } };
   const PDF = Buffer.from("%PDF-1.7\nreceipt body");
 
   interface Case {
@@ -67,7 +86,7 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
     path: (id: string) => string;
     body?: object;
     /** What `path` takes the id of. A cost when not said. */
-    of?: "payment";
+    of?: "payment" | "date" | "moneyIn";
     /** Sends a receipt's bytes instead of a JSON body. */
     file?: true;
   }
@@ -85,6 +104,24 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
       method: "post",
       path: () => "/business/payments",
       body: { ...paymentBody, name: "Mine" },
+    },
+    {
+      key: "PUT /business/balance",
+      method: "put",
+      path: () => "/business/balance",
+      body: { balance: null },
+    },
+    {
+      key: "POST /business/dates",
+      method: "post",
+      path: () => "/business/dates",
+      body: { ...dateBody, name: "Mine" },
+    },
+    {
+      key: "POST /business/money-in",
+      method: "post",
+      path: () => "/business/money-in",
+      body: { ...moneyInBody, name: "Mine" },
     },
   ];
   const BY_ID: Array<Case> = [
@@ -131,6 +168,32 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
       path: (id) => `/business/payments/${id}/receipt`,
       of: "payment",
     },
+    {
+      key: "PATCH /business/dates/:id",
+      method: "patch",
+      path: (id) => `/business/dates/${id}`,
+      body: { ...dateBody, doneOn: "2027-12-22" },
+      of: "date",
+    },
+    {
+      key: "DELETE /business/dates/:id",
+      method: "delete",
+      path: (id) => `/business/dates/${id}`,
+      of: "date",
+    },
+    {
+      key: "PATCH /business/money-in/:id",
+      method: "patch",
+      path: (id) => `/business/money-in/${id}`,
+      body: { ...moneyInBody, amount: 1 },
+      of: "moneyIn",
+    },
+    {
+      key: "DELETE /business/money-in/:id",
+      method: "delete",
+      path: (id) => `/business/money-in/${id}`,
+      of: "moneyIn",
+    },
   ];
   /** The one route that names payments in its body. */
   const REPAY = "POST /business/payments/repaid";
@@ -140,7 +203,8 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
     c.file
       ? h.upload(c.path(id), token, PDF, "application/pdf", "r.pdf")
       : h.call(c.method, c.path(id), token, c.body);
-  const idOf = (c: Case) => (c.of === "payment" ? paymentId : costId);
+  const idOf = (c: Case) =>
+    c.of === undefined ? costId : { payment: paymentId, date: dateId, moneyIn: moneyInId }[c.of];
   const repay = (id: string, token: string | undefined) =>
     h.call("post", "/business/payments/repaid", token, {
       paymentIds: [id],
@@ -187,6 +251,12 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
     const paid = await h.call("post", "/business/payments", h.tokens.a, paymentBody);
     expect(paid.status).toBe(201);
     paymentId = parseBody(BusinessPaymentResponse, paid.body).payment.id;
+    const dated = await h.call("post", "/business/dates", h.tokens.a, dateBody);
+    dateId = parseBody(BusinessDateResponse, dated.body).date.id;
+    const sold = await h.call("post", "/business/money-in", h.tokens.a, moneyInBody);
+    moneyInId = parseBody(BusinessMoneyInResponse, sold.body).moneyIn.id;
+    const balance = await h.call("put", "/business/balance", h.tokens.a, balanceBody);
+    expect([dated.status, sold.status, balance.status]).toEqual([201, 201, 200]);
     const path = `/business/payments/${paymentId}/receipt`;
     const up = await h.upload(path, h.tokens.a, PDF, "application/pdf", "r.pdf");
     expect(up.status).toBe(200);
@@ -232,12 +302,26 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
 
   it("each person has their own business and costs", async () => {
     const before = await businessOf(h.tokens.a);
-    expect(await businessOf(h.tokens.b)).toEqual({ business: null, costs: [], payments: [] });
+    expect(await businessOf(h.tokens.b)).toEqual({
+      business: null,
+      costs: [],
+      payments: [],
+      dates: [],
+      moneyIn: [],
+    });
     exercised.add("GET /business:idor");
     // No business of their own yet, so nowhere to put anything, whatever A has.
     expect((await h.call("post", "/business/costs", h.tokens.b, costBody)).status).toBe(404);
     const pay = (body: object) => h.call("post", "/business/payments", h.tokens.b, body);
     expect((await pay(paymentBody)).status).toBe(404);
+    const others = [
+      ["post", "/business/dates", dateBody, 201],
+      ["post", "/business/money-in", moneyInBody, 201],
+      ["put", "/business/balance", { balance: null }, 200],
+    ] as const;
+    for (const [method, path, body] of others) {
+      expect((await h.call(method, path, h.tokens.b, body)).status).toBe(404);
+    }
     expect((await h.call("put", "/business", h.tokens.b, { name: "B Ltd" })).status).toBe(200);
     exercised.add("PUT /business:idor");
     expect((await h.call("post", "/business/costs", h.tokens.b, costBody)).status).toBe(201);
@@ -246,6 +330,10 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
     expect((await pay({ ...paymentBody, costId })).status).toBe(404);
     expect((await pay(paymentBody)).status).toBe(201);
     exercised.add("POST /business/payments:idor");
+    for (const [method, path, body, status] of others) {
+      expect((await h.call(method, path, h.tokens.b, body)).status).toBe(status);
+      exercised.add(`${method.toUpperCase()} ${path}:idor`);
+    }
     expect(await businessOf(h.tokens.a)).toEqual(before);
     expect((await businessOf(h.tokens.b)).costs).toHaveLength(1);
     expect((await businessOf(h.tokens.b)).payments).toHaveLength(1);
@@ -287,6 +375,23 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
     expect((await h.call("patch", path, h.tokens.a, costBody).set(version)).status).toBe(412);
     expect((await h.call("delete", path, h.tokens.a)).body).toEqual({ id: costId });
     expect((await businessOf(h.tokens.a)).costs).toEqual([]);
+  });
+
+  it("dates, money in and the balance carry versions too", async () => {
+    const { business, dates, moneyIn } = await businessOf(h.tokens.a);
+    const conditional = [
+      ["patch", `/business/dates/${dateId}`, dateBody, dates[0]?.updatedAt],
+      ["patch", `/business/money-in/${moneyInId}`, moneyInBody, moneyIn[0]?.updatedAt],
+      ["put", "/business/balance", balanceBody, business?.updatedAt],
+    ] as const;
+    for (const [method, path, body, updatedAt] of conditional) {
+      const version = { "If-Match": etagFor(new Date(updatedAt ?? "")) };
+      const saved = await h.call(method, path, h.tokens.a, body).set(version);
+      expect(saved.status).toBe(200);
+      expect((await h.call(method, path, h.tokens.a, body).set(version)).status).toBe(412);
+      const latest = { "If-Match": String(saved.headers.etag) };
+      expect((await h.call(method, path, h.tokens.a, body).set(latest)).status).toBe(200);
+    }
   });
 
   it("a body the contract refuses changes nothing", async () => {

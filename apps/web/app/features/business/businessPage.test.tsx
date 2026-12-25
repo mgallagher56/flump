@@ -134,7 +134,7 @@ const add = async (user: ReturnType<typeof userEvent.setup>) => {
 
 describe("a save on the Business page", () => {
   it("names the business the first time, with no version", async () => {
-    page = { business: null, costs: [], payments: [] };
+    page = { business: null, costs: [], payments: [], dates: [], moneyIn: [] };
     const user = await open("Business", "/app/business");
     await user.click(press("Name your business"));
     await user.type(field("Business name"), " Acme Ltd ");
@@ -201,7 +201,7 @@ describe("a save on the Business page", () => {
     const user = await openHome();
     await user.click(press("Edit name"));
     server.act.mockImplementationOnce(() => {
-      page = { business: null, costs: [], payments: [] };
+      page = { business: null, costs: [], payments: [], dates: [], moneyIn: [] };
       return refused(412, CONFLICT_MESSAGE, true);
     });
     await user.click(press("Save"));
@@ -323,7 +323,7 @@ describe("the add button's links", () => {
   });
 
   it("ask for the business's name first when it has none", async () => {
-    page = { business: null, costs: [], payments: [] };
+    page = { business: null, costs: [], payments: [], dates: [], moneyIn: [] };
     openAt("/app/business/costs?add=1");
     expect(await screen.findByRole("dialog", { name: "Name your business" })).toBeDefined();
   });

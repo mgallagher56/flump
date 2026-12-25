@@ -423,7 +423,13 @@ const ROWS = {
     ...stamps,
   },
   receiptReads: { id: id(27), outcome: "read", costMicroUsd: 1200, createdAt: AT },
-  businesses: { id: id(28), name: "Example Ltd", ...stamps },
+  businesses: {
+    id: id(28),
+    name: "Example Ltd",
+    balanceAmount: 1204.5,
+    balanceDate: "2026-12-24",
+    ...stamps,
+  },
   businessCosts: {
     id: id(29),
     businessId: id(28),
@@ -467,6 +473,26 @@ const ROWS = {
     receiptFilename: "receipt.pdf",
     receiptMimeType: "application/pdf",
     receiptData: "data:application/pdf;base64,AAAA",
+    ...stamps,
+  },
+  businessDates: {
+    id: id(54),
+    businessId: id(28),
+    name: "First accounts",
+    dueOn: "2028-09-22",
+    repeats: "yearly",
+    doneOn: "2026-12-20",
+    notes: "Online",
+    ...stamps,
+  },
+  businessMoneyIn: {
+    id: id(55),
+    businessId: id(28),
+    name: "December sales",
+    amount: 250.75,
+    receivedOn: "2026-12-05",
+    kind: "sales",
+    notes: "From the shop",
     ...stamps,
   },
   plans: {
@@ -808,6 +834,8 @@ describe("an export written by an older backend", () => {
       newsEmails: null,
       businessPayments: [],
       plans: [],
+      businessDates: [],
+      businessMoneyIn: [],
     });
   });
 

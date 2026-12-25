@@ -303,7 +303,7 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
         if (table.startsWith("split_")) {
           continue;
         } // a group's rows, none of them one person's own; emptied
-        if (table === "business_costs" || table === "business_payments") {
+        if (table.startsWith("business_")) {
           // Keyed by their business, not user_id.
           expect(await count(client, table)).toBe(0);
           continue;

@@ -67,7 +67,7 @@ export function businessCostTotals(costs: ReadonlyArray<BusinessCostInput>): Bus
 const pad = (value: number, length: number) => String(value).padStart(length, "0");
 
 /** `date` moved on by whole months, on the last day of a month too short for its day. */
-function addMonths(date: string, months: number): string {
+export function addMonthsToDate(date: string, months: number): string {
   const [year = 0, month = 1, day = 1] = date.split("-").map(Number);
   const index = year * 12 + (month - 1) + months;
   const toYear = Math.floor(index / 12);
@@ -98,8 +98,8 @@ export function nextBusinessCostDate(
   const step = cost.frequency === "monthly" ? 1 : 12;
   // The due day in the month (or year) that holds today, else the one after it.
   const steps = Math.floor((monthOf(today) - monthOf(dueDate)) / step);
-  const here = addMonths(dueDate, steps * step);
-  return here >= today ? here : addMonths(dueDate, (steps + 1) * step);
+  const here = addMonthsToDate(dueDate, steps * step);
+  return here >= today ? here : addMonthsToDate(dueDate, (steps + 1) * step);
 }
 
 export interface BusinessCostRow<T extends BusinessCostInput> {

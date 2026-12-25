@@ -580,6 +580,8 @@ describe("UserProfileController", () => {
         invoicingSettings: 0,
         businessCosts: 0,
         businessPayments: 0,
+        businessDates: 0,
+        businessMoneyIn: 0,
         businesses: 0,
         plans: 0,
         taxRecords: 4,

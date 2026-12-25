@@ -35,6 +35,8 @@ const DATA_SECTIONS: ReadonlyArray<AccountExportKey> = [
   "workTimers",
   "businessCosts",
   "businessPayments",
+  "businessDates",
+  "businessMoneyIn",
   "businesses",
   "plans",
   "askAnswers",
@@ -143,7 +145,7 @@ describe("the export deadline", () => {
       },
       { section: "businesses" },
     );
-    expect(chunks).toEqual(["id,name,createdAt,updatedAt\r\n"]);
+    expect(chunks).toEqual(["id,name,balanceAmount,balanceDate,createdAt,updatedAt\r\n"]);
     expect(vi.getTimerCount()).toBe(0);
   });
 

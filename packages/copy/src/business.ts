@@ -274,6 +274,14 @@ const BUSINESS_ADD_REFUSED =
 const BUSINESS_ADD_PAYMENT_REFUSED =
   "This payment was not added. It may already be in your payments, so check there first. You can keep up to 2,000.";
 
+/** The same for a deadline: `BUSINESS_DATES_MAX`. */
+const BUSINESS_ADD_DATE_REFUSED =
+  "This date was not added. It may already be in your dates, so check there first. You can keep up to 200.";
+
+/** The same for money in: `BUSINESS_MONEY_IN_MAX`. */
+const BUSINESS_ADD_MONEY_IN_REFUSED =
+  "This money was not added. It may already be in your money in, so check there first. You can keep up to 2,000.";
+
 /** Also said when it was marked the first time and the answer to that was lost. */
 const BUSINESS_REPAY_REFUSED =
   "What you are owed had already changed, so this did not mark anything. The page now shows the latest, so check it first.";
@@ -287,6 +295,12 @@ export const businessRefusedLine = (intent: string | undefined, status?: number)
   }
   if (intent === "repay-payments") {
     return BUSINESS_REPAY_REFUSED;
+  }
+  if (intent === "add-date") {
+    return BUSINESS_ADD_DATE_REFUSED;
+  }
+  if (intent === "add-money-in") {
+    return BUSINESS_ADD_MONEY_IN_REFUSED;
   }
   return intent === "add-payment" ? BUSINESS_ADD_PAYMENT_REFUSED : BUSINESS_REFUSED;
 };

@@ -14,7 +14,13 @@ import { BANK_CONNECTIONS, BANK_OAUTH_STATES } from "../modules/banking/user-dat
 import { PLUS_MEMBERS, PLUS_INVITATIONS } from "../modules/billing/plus-sharing.user-data";
 import { ENTITLEMENT_GRANTS, BILLING_CUSTOMER } from "../modules/billing/user-data";
 import { BUDGET_ENTRIES } from "../modules/budget/user-data";
-import { BUSINESS_PAYMENTS, BUSINESS_COSTS, BUSINESSES } from "../modules/business/user-data";
+import {
+  BUSINESS_PAYMENTS,
+  BUSINESS_COSTS,
+  BUSINESS_DATES,
+  BUSINESS_MONEY_IN,
+  BUSINESSES,
+} from "../modules/business/user-data";
 import {
   CHECK_IN_REMINDER_CONSENT,
   CHECK_IN_REMINDER_SENDS,
@@ -77,10 +83,12 @@ export const USER_DATA_REGISTRY: ReadonlyArray<
   WORK_TIMERS,
   WORK_LOG_ENTRIES,
   INVOICES,
-  // Payments, then costs, then the business they belong to: the foreign keys go that way, and whose
-  // the first two are is read from the business.
+  // Payments, then costs, then dates and money in, then the business they all belong to: the foreign
+  // keys go that way, and whose the others are is read from the business.
   BUSINESS_PAYMENTS,
   BUSINESS_COSTS,
+  BUSINESS_DATES,
+  BUSINESS_MONEY_IN,
   BUSINESSES,
   INVOICING_SETTINGS,
   TAX_RECORDS,

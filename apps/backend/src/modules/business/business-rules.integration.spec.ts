@@ -175,9 +175,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
         business: {
           id: SAMS,
           name: "Acme Ltd",
+          balance: null,
           createdAt: MADE.toISOString(),
           updatedAt: LATER.toISOString(),
         },
+        dates: [],
+        moneyIn: [],
         costs: [
           {
             id: uuid(1),

@@ -187,6 +187,11 @@
       "import": "./dist/business-costs.js",
       "default": "./src/business-costs.ts"
     },
+    "./business-money": {
+      "types": "./dist/business-money.d.ts",
+      "import": "./dist/business-money.js",
+      "default": "./src/business-money.ts"
+    },
     "./bar-history": {
       "types": "./dist/bar-history.d.ts",
       "import": "./dist/bar-history.js",
