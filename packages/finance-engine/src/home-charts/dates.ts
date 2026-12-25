@@ -1,6 +1,6 @@
 import { addBudgetMonths } from "../budget-dates.js";
-import { DATE_REMINDER_KINDS, reminderDatesAhead } from "../date-reminders.js";
-import type { DateReminderKind } from "../date-reminders.js";
+import { PERSONAL_DATE_KINDS, reminderDatesAhead } from "../date-reminders.js";
+import type { PersonalDateKind } from "../date-reminders.js";
 import { emptyChart } from "./types.js";
 import type {
   HomeChartChoice,
@@ -9,8 +9,8 @@ import type {
   HomeChartResult,
 } from "./types.js";
 
-const DATE_AHEAD_KINDS = [...DATE_REMINDER_KINDS, "budgetLine"] as const;
-export type DateAheadKind = DateReminderKind | "budgetLine";
+const DATE_AHEAD_KINDS = [...PERSONAL_DATE_KINDS, "budgetLine"] as const;
+export type DateAheadKind = PersonalDateKind | "budgetLine";
 
 export interface DateAhead {
   kind: DateAheadKind;
@@ -59,7 +59,7 @@ export function selectDatesAhead(
   const thisMonth = data.today.slice(0, 7);
   const span = Math.max(1, choice.months ?? 1);
   const toMonth = addBudgetMonths(thisMonth, span);
-  const saved = DATE_REMINDER_KINDS.filter(
+  const saved = PERSONAL_DATE_KINDS.filter(
     (kind) => kind !== "selfAssessment" || data.selfAssessment,
   ).flatMap((kind) =>
     reminderDatesAhead(kind, data.reminderAccounts, data.today).map(({ date }): Dated => ({

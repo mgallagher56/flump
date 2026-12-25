@@ -14,7 +14,7 @@ import { useWaitingImports } from "../data/imports";
 import { profileEmploymentType, profileFullName } from "../data/profile";
 import { PageAreaWidthContext } from "../theme/pageColumn";
 import { exampleMenuPages, isPlusTagged, useExample } from "./exampleMode";
-import { BUSINESS_TABS, MORE_FOOTER } from "./navItems";
+import { BUSINESS_PAGES, BUSINESS_TABS, MORE_FOOTER } from "./navItems";
 import { moreEntries, moreFooterEntries } from "./pageSwitches";
 import type { MoreEntry } from "./pageSwitches";
 import { usePhoneTabs } from "./phoneTabs";
@@ -36,14 +36,15 @@ const styles = StyleSheet.create({ area: { flex: 1 } });
 const NONE: ReadonlyArray<MoreEntry> = [];
 
 /** A business's pages in the sidebar, Home aside, which has its own row. */
-const BUSINESS_ENTRIES: ReadonlyArray<MoreEntry> = BUSINESS_TABS.flatMap((tab) =>
-  tab.key === "costs" || tab.key === "payments" ? [{ ...tab, kind: "row", pageKey: tab.key }] : [],
-);
+const BUSINESS_ENTRIES: ReadonlyArray<MoreEntry> = [
+  ...BUSINESS_TABS.filter((tab) => tab.key === "costs" || tab.key === "payments"),
+  ...BUSINESS_PAGES,
+].map((page) => ({ ...page, kind: "row", pageKey: page.key }));
 const BUSINESS_FOOTER = MORE_FOOTER.filter((page) => page.key === "settings");
 
-/** The business's page a path is on, by its tab's key. */
+/** The business's page a path is on, by its key. */
 const businessKeyFor = (pathname: string): string =>
-  BUSINESS_TABS.find((tab) => tab.routeName === pathname.split("/")[2])?.key ?? "home";
+  BUSINESS_ENTRIES.find((page) => page.key === pathname.split("/")[2])?.key ?? "home";
 
 /** Opens a row of the business's sidebar: a tab beside the others, or a page with Back to them. */
 function openFromBusiness(key: string): void {
@@ -53,6 +54,12 @@ function openFromBusiness(key: string): void {
       return;
     case "payments":
       router.navigate("/business/payments");
+      return;
+    case "money-in":
+      router.navigate("/business/money-in");
+      return;
+    case "dates":
+      router.navigate("/business/dates");
       return;
     case "profile":
       router.push("/profile");

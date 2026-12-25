@@ -19,7 +19,7 @@ const CLEAR = "Clear";
 const EARLIEST_YEAR = 1900;
 const LATEST_YEAR = 2100;
 
-interface DateFieldChange {
+export interface DateFieldChange {
   /** "YYYY-MM-DD" when the three boxes make a real date, otherwise `null`. */
   readonly iso: string | null;
   /** True when all three boxes are empty. */

@@ -19,7 +19,14 @@ const down = () => fail("unavailable", 503);
 const without = { ...ACME, costs: ACME.costs.filter((c) => c.id !== HOSTING) };
 
 const page = (offline: boolean) => (
-  <Business page="costs" offline={offline} onRetry={noop} onSignOut={noop} now={now} />
+  <Business
+    page="costs"
+    offline={offline}
+    onRetry={noop}
+    onSignOut={noop}
+    onOpenPage={noop}
+    now={now}
+  />
 );
 
 let held: BusinessOverviewResponse;
@@ -37,7 +44,14 @@ async function show(
     "GET /business": () => held,
     ...routes,
   });
-  const props = { page, offline, onRetry: jest.fn(), onSignOut: jest.fn(), now };
+  const props = {
+    page,
+    offline,
+    onRetry: jest.fn(),
+    onSignOut: jest.fn(),
+    onOpenPage: jest.fn(),
+    now,
+  };
   const tree = withApi(<Business {...props} />, api.client);
   await render(tree.ui);
   const sent = () => api.calls.filter((c) => c.method !== "GET");

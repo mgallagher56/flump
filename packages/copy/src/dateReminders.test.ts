@@ -32,6 +32,10 @@ describe("date reminder notifications", () => {
       title: "Self Assessment payment date",
       body: "If you make payments on account, the second one is due by 31 July 2027.",
     });
+    expect(dateReminderNotification({ kind: "business", date: "2027-01-04" })).toEqual({
+      title: "Business date",
+      body: "A date you saved for your business in Flump is 4 January 2027.",
+    });
   });
 });
 
@@ -51,6 +55,9 @@ describe("the lines on Preferences", () => {
         true,
       ),
     ).toBe("Payment date 31 July 2027. Reminder on 30 June 2027.");
+    expect(dateReminderLine({ kind: "business", date: "2027-01-04" }, "2026-12-28", true)).toBe(
+      "Due 4 January 2027. Reminder on 28 December 2026.",
+    );
   });
 
   it("names the device in hand", () => {

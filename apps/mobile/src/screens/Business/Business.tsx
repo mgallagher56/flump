@@ -1,5 +1,7 @@
 import type {
   BusinessCostDto,
+  BusinessDateDto,
+  BusinessMoneyInDto,
   BusinessOverviewResponse,
   BusinessPaymentDto,
 } from "@flump/api-contract";
@@ -19,6 +21,13 @@ import {
   businessRepaidLine,
   deleteBusinessCostTitle,
 } from "@flump/copy/business";
+import {
+  BUSINESS_DATE_FORM,
+  BUSINESS_DATES,
+  BUSINESS_MONEY,
+  BUSINESS_MONEY_FORM,
+} from "@flump/copy/businessMoney";
+import type { BusinessDateStarter } from "@flump/copy/businessMoney";
 import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import { moneyIn } from "@flump/copy/splitCosts";
 import { selectMonthBars } from "@flump/finance-engine/bar-history";
@@ -31,12 +40,17 @@ import {
   isOwedBack,
 } from "@flump/finance-engine/business-costs";
 import type { BusinessCostRow } from "@flump/finance-engine/business-costs";
+import { groupBusinessDates } from "@flump/finance-engine/business-money";
 import { getUkCalendarDate } from "@flump/finance-engine/self-assessment";
 import { displayCurrency, formatDate } from "@flump/format";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
+import { BusinessBalanceForm } from "../../components/BusinessBalanceForm/BusinessBalanceForm";
 import { BusinessCostForm } from "../../components/BusinessCostForm/BusinessCostForm";
+import { BusinessDateForm } from "../../components/BusinessDateForm/BusinessDateForm";
+import { BusinessDoneForm } from "../../components/BusinessDoneForm/BusinessDoneForm";
+import { BusinessMoneyInForm } from "../../components/BusinessMoneyInForm/BusinessMoneyInForm";
 import { BusinessNameForm } from "../../components/BusinessNameForm/BusinessNameForm";
 import { BusinessPaymentForm } from "../../components/BusinessPaymentForm/BusinessPaymentForm";
 import { BusinessRepayForm } from "../../components/BusinessRepayForm/BusinessRepayForm";
@@ -74,13 +88,17 @@ import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Offline } from "../Offline/Offline";
 import { addKey, forgetAddKey } from "./addKeys";
+import { BankBalance } from "./BankBalance";
 import { createStyles } from "./Business.styles";
+import { DateRows } from "./DateRows";
+import { DatesPage } from "./DatesPage";
+import { MoneyInPage } from "./MoneyInPage";
 
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
 
-/** The business's own pages: its Home, what it pays for, and what has been paid. */
-export type BusinessPageName = "home" | "costs" | "payments";
+/** The business's own pages: its Home, what it pays for, what has been paid, money in and dates. */
+export type BusinessPageName = "home" | "costs" | "payments" | "money-in" | "dates";
 
 export interface BusinessProps {
   page: BusinessPageName;
@@ -88,6 +106,7 @@ export interface BusinessProps {
   offline: boolean;
   onRetry: () => void;
   onSignOut: () => void;
+  onOpenPage: (page: BusinessPageName) => void;
   header?: (title: string) => ReactNode;
   /** A seam for the tests. */
   now?: () => Date;
@@ -103,6 +122,11 @@ type Open =
   | { kind: "cost"; cost: BusinessCostDto; version: string }
   | { kind: "new-payment" }
   | { kind: "payment"; payment: BusinessPaymentDto; version: string }
+  | { kind: "balance"; version: string }
+  | { kind: "new-date"; starter?: BusinessDateStarter }
+  | { kind: "date" | "done"; date: BusinessDateDto; version: string }
+  | { kind: "new-money-in" }
+  | { kind: "money-in"; moneyIn: BusinessMoneyInDto; version: string }
   /** `owed` is what it said it would mark when it opened. */
   | { kind: "repay"; owed: string };
 
@@ -110,35 +134,92 @@ const DESCRIPTION: Readonly<Record<BusinessPageName, string>> = {
   home: COPY.description,
   costs: COPY.costsDescription,
   payments: COPY.paymentsDescription,
+  "money-in": BUSINESS_MONEY.description,
+  dates: BUSINESS_DATES.description,
 };
 
 /** Home is headed by the company's own name. */
 const TITLE: Readonly<Partial<Record<BusinessPageName, string>>> = {
   costs: COPY.costsTitle,
   payments: COPY.paymentsTitle,
+  "money-in": BUSINESS_MONEY.title,
+  dates: BUSINESS_DATES.title,
 };
 
 /** Home shows the next few only: Costs has them all. */
 const COMING_UP = 5;
+
+const NEXT_DATES = 3;
 
 /** A list of more keeps the rest behind a control. */
 const VISIBLE_PAYMENTS = 8;
 
 const REPAY = "repay";
 
-/** The cost or payment that is open, if one is. */
-const recordIn = (open: Open | null) =>
-  open?.kind === "cost" ? open.cost : open?.kind === "payment" ? open.payment : null;
+type RecordKind = "cost" | "payment" | "date" | "money-in";
+
+const DELETE: Readonly<Record<RecordKind, { gone: string; label: string; question: string }>> = {
+  cost: {
+    gone: BUSINESS_PHONE.gone,
+    label: BUSINESS_CONFIRM.delete,
+    question: BUSINESS_CONFIRM.deleteDescription,
+  },
+  payment: {
+    gone: BUSINESS_PHONE.paymentGone,
+    label: BUSINESS_CONFIRM.deletePayment,
+    question: BUSINESS_CONFIRM.deletePaymentDescription,
+  },
+  date: {
+    gone: BUSINESS_PHONE.dateGone,
+    label: BUSINESS_DATE_FORM.delete,
+    question: BUSINESS_DATE_FORM.deleteDescription,
+  },
+  "money-in": {
+    gone: BUSINESS_PHONE.moneyInGone,
+    label: BUSINESS_MONEY_FORM.delete,
+    question: BUSINESS_MONEY_FORM.deleteDescription,
+  },
+};
+
+/** The record that is open, if one is. */
+function recordIn(open: Open | null): { of: RecordKind; id: string; name: string } | null {
+  switch (open?.kind) {
+    case "cost":
+      return { of: "cost", id: open.cost.id, name: open.cost.name };
+    case "payment":
+      return { of: "payment", id: open.payment.id, name: open.payment.name };
+    case "date":
+    case "done":
+      return { of: "date", id: open.date.id, name: open.date.name };
+    case "money-in":
+      return { of: "money-in", id: open.moneyIn.id, name: open.moneyIn.name };
+    default:
+      return null;
+  }
+}
+
+function deletedBy(change: BusinessChange): string | null {
+  switch (change.intent) {
+    case "delete-cost":
+    case "delete-payment":
+    case "delete-date":
+    case "delete-money-in":
+      return change.id;
+    default:
+      return null;
+  }
+}
 
 /**
- * The pages under `/app/business` on the phone. One screen, as a cost or a payment opens over any of
- * them and is saved, refused and closed in the same way.
+ * The pages under `/app/business` on the phone. One screen, as its forms open over any of them and
+ * each is saved, refused and closed in the same way.
  */
 export function Business({
   page,
   offline,
   onRetry,
   onSignOut,
+  onOpenPage,
   header = () => null,
   now = () => new Date(),
 }: BusinessProps) {
@@ -150,7 +231,7 @@ export function Business({
   const change = useBusinessChanges();
   const sheetScroll = useRef<ScreenHandle>(null);
   const [open, setOpen] = useState<Open | null>(null);
-  /** Asked over the open cost or payment. */
+  /** Asked over the open record. */
   const [asking, setAsking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -158,7 +239,7 @@ export function Business({
   const [gone, setGone] = useState<string | null>(null);
   const [receiptNotice, setReceiptNotice] = useState<ReceiptNotice | null>(null);
   const [toast, setToast] = useState<{ text: string; count: number } | null>(null);
-  /** The cost or payment whose delete had no clear answer, or `REPAY` for marking as paid back. */
+  /** The record whose delete had no clear answer, or `REPAY` for marking as paid back. */
   const [unsureOf, setUnsureOf] = useState<string | null>(null);
   const receiptPick = useReceiptPick();
   const pageRef = useRef<ScreenHandle>(null);
@@ -208,21 +289,40 @@ export function Business({
     label: COPY.addPayment,
     onPress: () => start({ kind: "new-payment" }),
   };
-  // Both on every page, as web's add button has, with the page's own first. A cost needs a business.
-  usePageActions(
-    !data?.business ? [] : page === "costs" ? [addCost, addPayment] : [addPayment, addCost],
-  );
+  const addMoneyIn = {
+    id: "business-money-in",
+    label: BUSINESS_MONEY.add,
+    onPress: () => start({ kind: "new-money-in" }),
+  };
+  const addDate = {
+    id: "business-date",
+    label: BUSINESS_DATES.add,
+    onPress: () => start({ kind: "new-date" }),
+  };
+  // All on every page, as web's add button has, with the page's own first. They need a business.
+  const adds = [addPayment, addCost, addMoneyIn, addDate];
+  const own = {
+    costs: addCost,
+    "money-in": addMoneyIn,
+    dates: addDate,
+    home: null,
+    payments: null,
+  }[page];
+  usePageActions(!data?.business ? [] : own ? [own, ...adds.filter((add) => add !== own)] : adds);
 
   // Deleted somewhere else, or here with the answer lost: there is nothing left to change.
   const openRecord = recordIn(open);
   if (openRecord && !saving && data && !holds(data, openRecord.id)) {
-    const payment = open?.kind === "payment";
     close();
     if (unsureOf === openRecord.id) {
-      say(BUSINESS_SAVED[payment ? "delete-payment" : "delete-cost"]);
+      say(BUSINESS_SAVED[`delete-${openRecord.of}`]);
     } else {
-      setGone(payment ? BUSINESS_PHONE.paymentGone : BUSINESS_PHONE.gone);
+      setGone(DELETE[openRecord.of].gone);
     }
+  }
+
+  if (open?.kind === "balance" && !saving && data && !data.business) {
+    close();
   }
 
   // Nothing is left to mark: it was marked somewhere else, or here with the answer lost.
@@ -244,7 +344,7 @@ export function Business({
     const { outcome, latest } = await change(request);
     sending.current = false;
     if (
-      (request.intent === "add-cost" || request.intent === "add-payment") &&
+      "key" in request &&
       (outcome.status === "saved" || (outcome.status === "refused" && outcome.keyUsed))
     ) {
       forgetAddKey(request.intent);
@@ -253,9 +353,9 @@ export function Business({
       return;
     }
     setSaving(false);
-    const deleting = request.intent === "delete-cost" || request.intent === "delete-payment";
+    const deleting = deletedBy(request);
     // A delete that finds nothing to delete has done its job.
-    if (outcome.status === "saved" || (deleting && latest && !holds(latest, request.id))) {
+    if (outcome.status === "saved" || (deleting && latest && !holds(latest, deleting))) {
       const problem = outcome.status === "saved" ? outcome.receipt : undefined;
       close();
       say(problem ? BUSINESS_RECEIPT_CHECK : BUSINESS_SAVED[request.intent]);
@@ -268,7 +368,7 @@ export function Business({
       return;
     }
     if (outcome.status === "failed" && (deleting || request.intent === "repay-payments")) {
-      setUnsureOf(deleting ? request.id : REPAY);
+      setUnsureOf(deleting ?? REPAY);
     }
     if (
       request.intent === "repay-payments" &&
@@ -311,10 +411,19 @@ export function Business({
   const totals = businessCostTotals(costs);
   const groups = groupBusinessCosts(costs, today);
   const payments = data?.payments ?? [];
+  const dates = data?.dates ?? [];
   const paid = businessPaymentTotals(payments);
   const owedLine = businessOwedLine(money(paid.owedBack), paid.owedCount);
 
-  const form = () => {
+  const form = {
+    offline,
+    saving,
+    error,
+    onInvalid: () => sheetScroll.current?.scrollToTop(),
+    onCancel: close,
+  };
+  const latestDate = (date: BusinessDateDto) => dates.find((d) => d.id === date.id) ?? date;
+  const openForm = () => {
     switch (open?.kind) {
       case "name":
         return (
@@ -397,6 +506,69 @@ export function Business({
           </ReceiptViewerSheet>
         );
       }
+      case "balance":
+        return (
+          <BusinessBalanceForm
+            balance={data?.business?.balance ?? null}
+            currency={currency}
+            today={today}
+            {...form}
+            onSave={(balance) =>
+              void send({ intent: "save-balance", body: { balance }, version: open.version })
+            }
+          />
+        );
+      case "new-date":
+      case "date":
+        return (
+          <BusinessDateForm
+            date={open.kind === "date" ? latestDate(open.date) : null}
+            starter={open.kind === "new-date" ? open.starter : undefined}
+            {...form}
+            onSave={(body) =>
+              void send(
+                open.kind === "date"
+                  ? { intent: "update-date", id: open.date.id, body, version: open.version }
+                  : { intent: "add-date", body, key: addKey("add-date") },
+              )
+            }
+            onDelete={() => setAsking(true)}
+          />
+        );
+      case "done":
+        return (
+          <BusinessDoneForm
+            date={latestDate(open.date)}
+            today={today}
+            {...form}
+            onSave={(body) =>
+              void send({
+                intent: "update-date",
+                id: open.date.id,
+                body,
+                version: open.version,
+              })
+            }
+          />
+        );
+      case "new-money-in":
+      case "money-in":
+        return (
+          <BusinessMoneyInForm
+            moneyIn={open.kind === "money-in" ? open.moneyIn : null}
+            currency={currency}
+            today={today}
+            {...form}
+            onSave={(body) =>
+              void send(
+                open.kind === "money-in"
+                  ? { intent: "update-money-in", id: open.moneyIn.id, body, version: open.version }
+                  : { intent: "add-money-in", body, key: addKey("add-money-in") },
+              )
+            }
+            onDelete={() => setAsking(true)}
+          />
+        );
       case "repay":
         return (
           <BusinessRepayForm
@@ -461,6 +633,13 @@ export function Business({
       testID={`business-payment-${payment.id}`}
     />
   );
+  const dateRows = {
+    today,
+    onOpen: (date: BusinessDateDto) => start({ kind: "date", date, version: date.updatedAt }),
+    onDone: (date: BusinessDateDto) => start({ kind: "done", date, version: date.updatedAt }),
+  };
+  const { passed, ahead } = groupBusinessDates(dates, today);
+  const nextDates = [...passed, ...ahead].slice(0, NEXT_DATES);
   const olderPayments = payments.slice(VISIBLE_PAYMENTS);
 
   const noActiveCosts = (
@@ -558,6 +737,28 @@ export function Business({
                 testID="business-year"
               />
             ) : null}
+            <View style={styles.section}>
+              <SectionHeader
+                title={BUSINESS_DATES.title}
+                description={nextDates.length > 0 ? undefined : BUSINESS_DATES.description}
+                tile={{ name: "calendar-days", tone: "rose" }}
+                testID="business-next-dates"
+              />
+              {nextDates.length > 0 ? <DateRows {...dateRows} dates={nextDates} /> : null}
+              <Button
+                label={BUSINESS_PHONE.allDates}
+                variant="ghost"
+                testID="business-see-dates"
+                onPress={() => onOpenPage("dates")}
+              />
+            </View>
+            <BankBalance
+              data={data}
+              today={today}
+              money={money}
+              onType={() => start({ kind: "balance", version: business.updatedAt })}
+              onSeeMoneyIn={() => onOpenPage("money-in")}
+            />
             {owedBack}
             {comingUp.length > 0 ? (
               <View style={styles.section}>
@@ -666,6 +867,24 @@ export function Business({
             </View>
           </>
         ) : null}
+        {page === "money-in" ? (
+          <MoneyInPage
+            moneyIn={data.moneyIn}
+            payments={payments}
+            today={today}
+            money={money}
+            onAdd={addMoneyIn.onPress}
+            onOpen={(moneyIn) => start({ kind: "money-in", moneyIn, version: moneyIn.updatedAt })}
+          />
+        ) : null}
+        {page === "dates" ? (
+          <DatesPage
+            {...dateRows}
+            dates={dates}
+            onAdd={addDate.onPress}
+            onStart={(starter) => start({ kind: "new-date", starter })}
+          />
+        ) : null}
       </>
     );
   };
@@ -701,25 +920,18 @@ export function Business({
       >
         {open ? (
           <Screen testID="business-sheet" keyboardAware sheet ref={sheetScroll}>
-            {form()}
+            {openForm()}
           </Screen>
         ) : null}
         <ConfirmDialog
           visible={asking && openRecord !== null}
           title={deleteBusinessCostTitle(openRecord?.name ?? "")}
-          message={
-            open?.kind === "payment"
-              ? BUSINESS_CONFIRM.deletePaymentDescription
-              : BUSINESS_CONFIRM.deleteDescription
-          }
-          confirmLabel={
-            open?.kind === "payment" ? BUSINESS_CONFIRM.deletePayment : BUSINESS_CONFIRM.delete
-          }
+          message={DELETE[openRecord?.of ?? "cost"].question}
+          confirmLabel={DELETE[openRecord?.of ?? "cost"].label}
           onConfirm={() => {
             setAsking(false);
             if (openRecord) {
-              const intent = open?.kind === "payment" ? "delete-payment" : "delete-cost";
-              void send({ intent, id: openRecord.id });
+              void send({ intent: `delete-${openRecord.of}`, id: openRecord.id });
             }
           }}
           onCancel={() => setAsking(false)}
@@ -742,10 +954,24 @@ function withLatest(
     const payment = latest?.payments.find((p) => p.id === form.payment.id);
     return payment ? { kind: "payment", payment, version: payment.updatedAt } : form;
   }
+  if (form?.kind === "balance") {
+    const version = latest?.business?.updatedAt;
+    return version ? { ...form, version } : form;
+  }
+  if (form?.kind === "date" || form?.kind === "done") {
+    const date = latest?.dates.find((d) => d.id === form.date.id);
+    return date ? { ...form, date, version: date.updatedAt } : form;
+  }
+  if (form?.kind === "money-in") {
+    const moneyIn = latest?.moneyIn.find((m) => m.id === form.moneyIn.id);
+    return moneyIn ? { ...form, moneyIn, version: moneyIn.updatedAt } : form;
+  }
   const cost = form?.kind === "cost" && latest?.costs.find((c) => c.id === form.cost.id);
   return cost ? { kind: "cost", cost, version: cost.updatedAt } : form;
 }
 
-/** Whether a cost or a payment is still there. */
-const holds = ({ costs, payments }: BusinessOverviewResponse, id: string) =>
-  costs.some((c) => c.id === id) || payments.some((p) => p.id === id);
+/** Whether a record is still there. */
+const holds = (
+  { costs, payments, dates, moneyIn }: BusinessOverviewResponse,
+  id: string,
+): boolean => [costs, payments, dates, moneyIn].some((list) => list.some((r) => r.id === id));

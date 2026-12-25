@@ -1,0 +1,22 @@
+id: mobile-business-money-in
+app: mobile
+route: /business/money-in
+title: Money in
+auth: required
+purpose: |-
+  List what has come into the business, each with its day and kind. Money its owner put in is its own kind and never counts as earned.
+  See each month's money in beside what was paid, up to the last twelve.
+  Reached from the business's More, its Home and the tablet's side menu.
+  Closed until the business rollout flag is on. Needs a connection.
+route_file: apps/mobile/app/(app)/business/money-in.tsx
+
+sections:
+  - id: money-in
+    component: apps/mobile/src/screens/Business/MoneyInPage.tsx
+    facts_read:
+      - business-money-in
+
+  - id: money-in-form
+    component: apps/mobile/src/components/BusinessMoneyInForm/BusinessMoneyInForm.tsx
+    facts_read:
+      - business-money-in

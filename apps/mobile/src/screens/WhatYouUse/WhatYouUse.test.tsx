@@ -65,6 +65,11 @@ const labelsIn = (group: string) =>
     .map((node) => stringProp(node, "accessibilityLabel"));
 const switchFor = (label: string) => screen.getByRole("switch", { name: label });
 
+it("says that a business's date reminders stop too", () => {
+  expect(nowOffNote("business", "phone")).toContain(WHAT_YOU_USE.remindersStop.phone);
+  expect(nowOffNote("pension", "phone")).not.toContain(WHAT_YOU_USE.remindersStop.phone);
+});
+
 describe("WhatYouUse", () => {
   beforeEach(() => {
     jest.useFakeTimers();

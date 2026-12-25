@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { AppHeader } from "../../../src/components/AppHeader/AppHeader";
 import { TabBar } from "../../../src/components/TabBar/TabBar";
 import { areaPagesRowFor } from "../../../src/navigation/areaPages";
-import { BUSINESS_TABS } from "../../../src/navigation/navItems";
+import { BUSINESS_PAGES, BUSINESS_TABS } from "../../../src/navigation/navItems";
 import { orbAreaFor } from "../../../src/navigation/orbArea";
 import { isMoreRowListed } from "../../../src/navigation/pageSwitches";
 import { usePhoneTabs } from "../../../src/navigation/phoneTabs";
@@ -23,7 +23,8 @@ const BUSINESS_SWITCH = <SpaceSwitchHere current="business" />;
  * The business's own tabs (owner, 24 December 2026): Home, Costs, Payments and More, pushed over the
  * person's, so Back from Home goes back to them. Until the business has a name there is nothing to
  * switch between, so it is one ordinary page with Back, beside the other Income pages. A named one
- * that is switched off in Settings has Back too, and a bar of its three pages, which no menu lists.
+ * that is switched off in Settings has Back too, and a bar of three pages, which no menu lists.
+ * Money in and Dates are not on the bar: they are under More, and Home has a button to each.
  */
 export default function BusinessLayout() {
   const theme = useTheme();
@@ -46,6 +47,8 @@ export default function BusinessLayout() {
     }) &&
     isRightOverTabs(navigation.getState()?.routes ?? [], route.key);
   const back = !hasBusiness && !isPlace;
+
+  const tabOf = (name: string | undefined) => tabs.find((tab) => tab.routeName === name);
 
   return (
     <QuickActionsHost business under={bar ? barHeight : null}>
@@ -83,10 +86,8 @@ export default function BusinessLayout() {
             >
               <TabBar
                 items={tabs}
-                activeKey={
-                  BUSINESS_TABS.find((tab) => tab.routeName === state.routes[state.index]?.name)
-                    ?.key ?? ""
-                }
+                activeKey={tabOf(state.routes[state.index]?.name)?.key ?? MORE_ROUTE}
+                activeAtRoot={tabOf(state.routes[state.index]?.name) !== undefined}
                 onSelect={(key) => {
                   const name = BUSINESS_TABS.find((tab) => tab.key === key)?.routeName;
                   const next = state.routes.find((tab) => tab.name === name);
@@ -101,6 +102,9 @@ export default function BusinessLayout() {
       >
         {BUSINESS_TABS.map((tab) => (
           <Tabs.Screen key={tab.key} name={tab.routeName} options={{ title: tab.label }} />
+        ))}
+        {BUSINESS_PAGES.map((page) => (
+          <Tabs.Screen key={page.key} name={page.key} options={{ title: page.label }} />
         ))}
       </Tabs>
     </QuickActionsHost>

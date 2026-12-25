@@ -23,4 +23,9 @@ export const createStyles = (theme: Theme) =>
     endStacked: { gap: theme.spacing["1"] },
     figure: { fontVariant: ["tabular-nums"] },
     action: { alignSelf: "flex-start" },
+    overAction: { paddingBottom: theme.spacing["2"] },
+    underRow: {
+      paddingHorizontal: theme.spacing["4"],
+      paddingBottom: theme.spacing["density.rowPadY"],
+    },
   });

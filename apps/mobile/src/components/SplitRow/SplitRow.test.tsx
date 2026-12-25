@@ -37,6 +37,19 @@ describe("SplitRow", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("opens from its words and does its one thing from the button under them", async () => {
+    const onPress = jest.fn();
+    const onDone = jest.fn();
+    const { deadline } = splitRowStates;
+    await show({ ...deadline, onPress, action: { ...deadline.action, onPress: onDone } });
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("button", { name: /^Mark as done: / }));
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(onPress).not.toHaveBeenCalled();
+    await user.press(screen.getByRole("button", { name: /^Confirmation statement, Due / }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it("is plain words with nothing to press when it opens nothing", async () => {
     await show(splitRowStates.person);
     expect(screen.queryByRole("button")).toBeNull();

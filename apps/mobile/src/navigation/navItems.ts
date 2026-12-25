@@ -453,6 +453,21 @@ export const BUSINESS_TABS = [
   { key: "more", label: "More", icon: "ellipsis", routeName: "more" },
 ] as const satisfies ReadonlyArray<TabItem>;
 
+export const BUSINESS_PAGES = [
+  {
+    key: "money-in",
+    label: "Money in",
+    icon: "coins",
+    webRoute: "/app/business/money-in",
+  },
+  {
+    key: "dates",
+    label: "Dates",
+    icon: "calendar-days",
+    webRoute: "/app/business/dates",
+  },
+] as const satisfies ReadonlyArray<MorePage>;
+
 /** Every page the More grid and Settings open. */
 const MORE_PAGES: ReadonlyArray<MorePage> = [
   ...MORE_GROUPS.flatMap((group): ReadonlyArray<MorePage> => group.pages),

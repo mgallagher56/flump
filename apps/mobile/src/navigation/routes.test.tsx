@@ -33,7 +33,9 @@ import YourYearRoute from "../../app/(app)/accounts/your-year";
 import AiSetUpRoute from "../../app/(app)/ai-set-up";
 import BusinessLayout from "../../app/(app)/business/_layout";
 import BusinessCostsRoute from "../../app/(app)/business/costs";
+import BusinessDatesRoute from "../../app/(app)/business/dates";
 import BusinessRoute from "../../app/(app)/business/index";
+import BusinessMoneyInRoute from "../../app/(app)/business/money-in";
 import BusinessMoreRoute from "../../app/(app)/business/more";
 import BusinessPaymentsRoute from "../../app/(app)/business/payments";
 import CalculatorRoute from "../../app/(app)/calculators/[slug]";
@@ -232,6 +234,8 @@ async function openApp(
       "(app)/business/index": BusinessRoute,
       "(app)/business/costs": BusinessCostsRoute,
       "(app)/business/payments": BusinessPaymentsRoute,
+      "(app)/business/money-in": BusinessMoneyInRoute,
+      "(app)/business/dates": BusinessDatesRoute,
       "(app)/business/more": BusinessMoreRoute,
       "(app)/imports/[id]": ImportReviewRoute,
       "(app)/learn/[slug]": LearnGuideRoute,
@@ -1788,6 +1792,15 @@ describe("the signed-in routes", () => {
       await user.press(screen.getByTestId("tab-more"));
       expect(await screen.findByTestId("more-row-settings")).toBeOnTheScreen();
       expect(screen.queryByTestId("more-row-budget")).toBeNull();
+      await user.press(screen.getByTestId("more-row-money-in"));
+      expect(await screen.findByRole("header", { name: "All money in" })).toBeOnTheScreen();
+      expect(router.getPathname()).toBe("/business/money-in");
+      // It is not on the bar, so More stays the chosen tab.
+      expect(screen.getByTestId("tab-more")).toBeSelected();
+      await user.press(screen.getByTestId("tab-more"));
+      await user.press(await screen.findByTestId("more-row-dates"));
+      expect(await screen.findByRole("header", { name: "Dates" })).toBeOnTheScreen();
+      expect(router.getPathname()).toBe("/business/dates");
 
       await user.press(await theSwitch());
       await user.press(screen.getByTestId("space-switch-personal"));
@@ -1802,6 +1815,8 @@ describe("the signed-in routes", () => {
       expect(menuIds()).toEqual([
         "quick-actions-page-business-payment",
         "quick-actions-page-business-cost",
+        "quick-actions-page-business-money-in",
+        "quick-actions-page-business-date",
       ]);
       expect(screen.queryByTestId("quick-actions-choose")).toBeNull();
       await userEvent.setup().press(screen.getByTestId("quick-actions-page-business-cost"));
@@ -2886,6 +2901,14 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(drawnName()).toBeNull();
     await user.press(screen.getByRole("button", { name: "Expand menu" }));
     expect(screen.getByTestId("sidebar-row-costs")).toBeSelected();
+    for (const [key, heading] of [
+      ["money-in", "All money in"],
+      ["dates", "Coming up"],
+    ] as const) {
+      await user.press(screen.getByTestId(`sidebar-row-${key}`));
+      expect(await screen.findByRole("header", { name: heading })).toBeOnTheScreen();
+      expect(screen.getByTestId(`sidebar-row-${key}`)).toBeSelected();
+    }
     expect(backButton()).toBeNull();
     // Settings is the person's, and Back returns to the business.
     await user.press(screen.getByTestId("sidebar-row-settings"));

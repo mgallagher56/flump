@@ -67,6 +67,7 @@ async function show(routes: Parameters<typeof fakeApi>[0] = {}) {
       offline={false}
       onRetry={noop}
       onSignOut={noop}
+      onOpenPage={noop}
       now={() => new Date(`${TODAY}T12:00:00.000Z`)}
     />,
     api.client,

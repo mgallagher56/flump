@@ -14,6 +14,7 @@ import {
 } from "@flump/api-contract";
 import type { EnabledKey, FeatureKey } from "@flump/api-contract";
 import {
+  BUSINESS_PAGES,
   FEATURE_GROUP_LABELS,
   HOME_TAB_ITEM,
   MORE_APP_ONLY_FOOTER,
@@ -387,8 +388,9 @@ export function featureGroups(
   ].filter((group) => group.pages.length > 0);
 }
 
-/** The business's own More: only what is the person's, not either space's. */
+/** The business's own More: its pages that are not on the bar, then what is the person's. */
 export const BUSINESS_MORE: ReadonlyArray<FeatureGroup> = [
+  { key: "business", label: "Business", pages: BUSINESS_PAGES },
   {
     ...FEATURE_GROUP_LABELS.yourAccount,
     pages: [PROFILE_PAGE, ...MORE_FOOTER.filter((page) => page.key === "settings")],

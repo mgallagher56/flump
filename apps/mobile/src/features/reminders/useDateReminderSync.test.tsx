@@ -6,6 +6,7 @@ import type { AppStateStatus } from "react-native";
 import { SessionProvider } from "../../auth/SessionProvider";
 import { sheetUp } from "../../components/SheetModal/openSheets";
 import { ApiProvider } from "../../data/ApiProvider";
+import { ACME, TAX_RETURN } from "../../data/businessTestData";
 import { fail, fakeApi, testQueryClient } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { queryKeys } from "../../data/queryKeys";
@@ -64,6 +65,12 @@ const days = (reminders: ReturnType<typeof memoryDateReminders>) =>
     "date" in trigger ? trigger.date : null,
   );
 
+const withBusiness = (over: Record<string, FakeRoute> = {}) => {
+  const h = home();
+  h.profile.enabledPages = ["business", "mortgage"];
+  return routes(h, { "GET /business": () => ACME, ...over });
+};
+
 describe("useDateReminderSync", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -116,6 +123,44 @@ describe("useDateReminderSync", () => {
       expect(reminders.fakeNotifications.cancelled).not.toContain("date-reminder-fixedRate-1");
     },
   );
+
+  describe("the business's dates", () => {
+    it("schedules those still to do and ahead, and follows one marked as done", async () => {
+      const reminders = memoryDateReminders({ choices: { business: "1w" }, now });
+      const { queryClient } = await open(reminders, withBusiness());
+      await act(async () => jest.advanceTimersByTimeAsync(50));
+      expect(days(reminders)).toEqual([new Date(2026, 11, 28, 9)]);
+      expect([...reminders.fakeNotifications.pending.values()]).toMatchObject([
+        {
+          body: "A date you saved for your business in Flump is 4 January 2027.",
+          route: "/business/dates",
+        },
+      ]);
+      await act(async () => {
+        queryClient.setQueryData(queryKeys.business(), {
+          ...ACME,
+          dates: [{ ...TAX_RETURN, dueOn: "2027-12-20" }],
+        });
+      });
+      await settle();
+      expect(days(reminders)).toEqual([new Date(2027, 11, 13, 9)]);
+    });
+
+    it("keeps its reminders while it cannot be read, and the others still follow", async () => {
+      const reminders = memoryDateReminders({ choices: { business: "1w", fixedRate: "1m" }, now });
+      await reminders.sync([{ kind: "business", date: "2027-01-04" }]);
+      await open(reminders, withBusiness({ "GET /business": () => fail("client", 400) }));
+      await settle();
+      expect(days(reminders)).toEqual([new Date(2026, 11, 28, 9), new Date(2027, 1, 28, 9)]);
+    });
+
+    it("does not read the business for someone who did not ask for them", async () => {
+      const reminders = memoryDateReminders({ choices: { fixedRate: "1m" }, now });
+      const { api } = await open(reminders, withBusiness());
+      expect(api.calls.map((call) => call.path)).not.toContain("/business");
+      expect(days(reminders)).toEqual([new Date(2027, 1, 28, 9)]);
+    });
+  });
 
   it("the area switched off cancels them, and keeps the choice for when it is back", async () => {
     const reminders = memoryDateReminders({ choices: { fixedRate: "1m" }, now });
@@ -170,6 +215,7 @@ describe("reminderKinds", () => {
     enabledPages: ["mortgage", "debt", "tax"],
     country: "GB",
     features: all,
+    businessDates: null as Parameters<typeof reminderKinds>[0]["businessDates"],
     today: "2026-12-22",
   };
   const kinds = (over: Partial<typeof facts>) =>
@@ -189,5 +235,12 @@ describe("reminderKinds", () => {
   it("offers no Self Assessment dates outside the UK, and nothing while the area is off", () => {
     expect(kinds({ country: "IE" })).toEqual(["fixedRate", "zeroPercent"]);
     expect(kinds({ features: all.filter((key) => key !== "dateReminders") })).toEqual([]);
+  });
+
+  it("offers the business's dates once there is a business, even one with none saved", () => {
+    const enabledPages = ["tax", "business"];
+    expect(kinds({ enabledPages })).toEqual(["selfAssessment"]);
+    expect(kinds({ enabledPages, businessDates: [] })).toEqual(["selfAssessment", "business"]);
+    expect(kinds({ enabledPages: ["tax"], businessDates: [] })).toEqual(["selfAssessment"]);
   });
 });

@@ -1,7 +1,7 @@
 /**
  * Phone. The words of Date reminders on Preferences, and of the notifications themselves. A
- * notification can show on a locked screen, so it names the date and never an account, a lender or
- * an amount. Facts only (advice policy R1, R2): nothing says what to do about a date, or whether the
+ * notification can show on a locked screen, so it names the date and never an account, a lender, an amount
+ * or what a business has to do. Facts only (advice policy R1, R2): nothing says what to do about a date, or whether the
  * person has tax to pay.
  */
 import type {
@@ -55,6 +55,11 @@ export const DATE_REMINDER_WORDS: Readonly<Record<DateReminderKind, KindWords>> 
     leadLabel: "Time before the 0% deal ends",
     none: "No end date ahead is saved. You can add one when you edit the card.",
   },
+  business: {
+    label: "Dates your business has to meet",
+    leadLabel: "Time before the date",
+    none: "No dates ahead are saved. You can add them on your business's Dates page.",
+  },
   selfAssessment: {
     label: "Self Assessment payment dates",
     leadLabel: "Time before a payment date",
@@ -75,9 +80,16 @@ export const DATE_REMINDER_LEAD_LABEL: Readonly<Record<DateReminderLead, string>
   "6m": "6 months before",
 };
 
+const VERB: Readonly<Record<DateReminderKind, string>> = {
+  fixedRate: "Ends",
+  zeroPercent: "Ends",
+  selfAssessment: "Payment date",
+  business: "Due",
+};
+
 /** One date under its switch. `isAhead` is false once the reminder's time has gone by. */
 export function dateReminderLine(date: ReminderDate, remindOn: string, isAhead: boolean): string {
-  const verb = date.kind === "selfAssessment" ? "Payment date" : "Ends";
+  const verb = VERB[date.kind];
   const start = `${verb} ${longDay(date.date)}.`;
   return isAhead
     ? `${start} Reminder on ${longDay(remindOn)}.`
@@ -97,6 +109,12 @@ export function dateReminderNotification(date: ReminderDate): { title: string; b
     return {
       title: "0% deal end date",
       body: `A 0% deal you saved in Flump ends on ${day}.`,
+    };
+  }
+  if (date.kind === "business") {
+    return {
+      title: "Business date",
+      body: `A date you saved for your business in Flump is ${day}.`,
     };
   }
   return {

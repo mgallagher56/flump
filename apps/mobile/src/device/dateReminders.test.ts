@@ -84,6 +84,16 @@ describe("date reminders", () => {
     }
   });
 
+  it("a later date is reminded of when eight nearer ones have no reminder left to come", async () => {
+    const reminders = memoryDateReminders({ choices: { business: "6m" }, now });
+    const near = Array.from({ length: 8 }, (_, i): ReminderDate => ({
+      kind: "business",
+      date: `2027-01-1${i}`,
+    }));
+    await reminders.sync([...near, { kind: "business", date: "2027-12-20" }]);
+    expect(pending(reminders)).toEqual({ "date-reminder-business-1": new Date(2027, 5, 20, 9) });
+  });
+
   it("a changed lead time, date or list replaces what was scheduled; an unchanged one does nothing", async () => {
     const reminders = memoryDateReminders({
       choices: { fixedRate: "1m", zeroPercent: "2w" },

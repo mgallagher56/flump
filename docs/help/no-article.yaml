@@ -22,3 +22,12 @@ web/profile.security: One button, which says that it emails a link to choose a n
 web/settings.legal-notices: Only Flump's administrators see it.
 web/settings.feedback-and-rollout: Only Flump's administrators see it.
 mobile/mobile-profile.security-link: The row that opens Security, which has its own article.
+mobile/mobile-business-dates.dates: Only testers see Business. Its articles are written before it opens.
+mobile/mobile-business-dates.date-rows: Only testers see Business. Its articles are written before it opens.
+mobile/mobile-business-dates.date-form: Only testers see Business. Its articles are written before it opens.
+mobile/mobile-business-dates.done-form: Only testers see Business. Its articles are written before it opens.
+mobile/mobile-business-money-in.money-in: Only testers see Business. Its articles are written before it opens.
+mobile/mobile-business-money-in.money-in-form: Only testers see Business. Its articles are written before it opens.
+mobile/mobile-business.dates: Only testers see Business. Its articles are written before it opens.
+mobile/mobile-business.balance: Only testers see Business. Its articles are written before it opens.
+mobile/mobile-business.balance-form: Only testers see Business. Its articles are written before it opens.

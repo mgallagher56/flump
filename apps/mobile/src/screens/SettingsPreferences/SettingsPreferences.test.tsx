@@ -18,6 +18,7 @@ import { act, fireEvent, render, screen, userEvent, within } from "@testing-libr
 import { AccessibilityInfo, Linking, ScrollView, StyleSheet } from "react-native";
 import { TOAST_MS } from "../../components/Toast/Toast";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { ACME } from "../../data/businessTestData";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import { OutboxProvider } from "../../data/OutboxProvider";
 import type { AppProfile } from "../../data/profile";
@@ -63,6 +64,8 @@ const pressEmailSwitch = (user: ReturnType<typeof userEvent.setup>) =>
   user.press(screen.getByRole("switch", { name: CHECK_IN_REMINDER_CONSENT.label }));
 
 const newsSwitch = () => screen.queryByRole("switch", { name: NEWS_EMAIL_CONSENT.label });
+
+const businessSwitch = () => screen.getByTestId("settings-date-reminder-business");
 
 const pensionSwitch = () =>
   screen.getByRole("switch", { name: "Count your pensions in what you own" });
@@ -888,6 +891,30 @@ describe("SettingsPreferences", () => {
     expect(card.getByText("Ends 30 June 2027. Reminder on 30 March 2027.")).toBeOnTheScreen();
 
     await user.press(toggle());
+    await settle();
+    expect(reminders.getState().choices).toEqual({});
+  });
+
+  it("date reminders: a business's dates are offered once it is read, and can be turned off when it cannot be", async () => {
+    const reminders = memoryDateReminders({ now: NOW });
+    const h = household(OWNER);
+    h.profile.enabledPages = [...(h.profile.enabledPages ?? []), "business"];
+    const business = { "GET /business": () => ({ ...ACME }) };
+    await preferencesPage(fakeApi(routes(h, business)), { dateReminders: reminders, now: NOW });
+    await arrive();
+    await arrive();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTimeAsync });
+    await user.press(businessSwitch());
+    await settle();
+    expect(reminders.getState().choices).toEqual({ business: "1m" });
+    await screen.unmount();
+
+    const down = { "GET /business": () => fail("client", 400) };
+    await preferencesPage(fakeApi(routes(h, down)), { dateReminders: reminders, now: NOW });
+    await arrive();
+    await arrive();
+    expect(screen.queryByTestId("settings-date-reminder-business-none")).toBeNull();
+    await user.press(businessSwitch());
     await settle();
     expect(reminders.getState().choices).toEqual({});
   });

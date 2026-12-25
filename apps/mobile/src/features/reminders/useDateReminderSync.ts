@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { useDateReminders, useSession } from "../../auth/SessionProvider";
 import { closeOpenSheets } from "../../components/SheetModal/openSheets";
+import { useBusiness } from "../../data/business";
 import { useAccounts } from "../../data/checkIn";
 import { useFeatures } from "../../data/features";
 import { useProfile } from "../../data/profile";
 import { isDateReminderRoute } from "../../device/dateReminders";
 import type { DateReminders, DateRemindersState } from "../../device/dateReminders";
 import { useToday } from "../../device/useToday";
-import { reminderKinds } from "./reminderDates";
+import { readsBusiness, reminderKinds } from "./reminderDates";
 
 const noSubscribe = () => () => undefined;
 const OFF: DateRemindersState = { ready: false, choices: {}, permissionDenied: false };
@@ -24,12 +25,14 @@ export function useDateRemindersState(reminders: DateReminders | undefined): Dat
   );
 }
 
+const BUSINESS_UNREAD = ["business"] as const;
 const systemNow = () => new Date();
 
 /**
  * Keeps this phone's date reminders matching the saved dates while someone is signed in: on launch,
  * when a date, a choice or the day changes, and when the app comes back to the front. Nothing is
- * changed until the accounts, the profile and the open areas have all been read, so a failed read
+ * changed until the accounts, the profile and the open areas have all been read, and a business's
+ * reminders stay as they are until it has, so a failed read
  * never cancels a reminder. A tapped reminder opens the page its date is on.
  */
 export function useDateReminderSync(now: () => Date = systemNow): void {
@@ -44,6 +47,17 @@ export function useDateReminderSync(now: () => Date = systemNow): void {
   const features = useFeatures({ enabled });
   const today = getUkCalendarDate(useToday(now));
 
+  const businessOn =
+    enabled &&
+    choices.business !== undefined &&
+    Boolean(
+      profile &&
+      features &&
+      readsBusiness({ enabledPages: profile.enabledPages, country: profile.country, features }),
+    );
+  const business = useBusiness({ enabled: businessOn }).data;
+  const businessUnread = businessOn && business === undefined;
+
   const dates = useMemo(
     () =>
       accounts && profile && features
@@ -52,12 +66,14 @@ export function useDateReminderSync(now: () => Date = systemNow): void {
             enabledPages: profile.enabledPages,
             country: profile.country,
             features,
+            businessDates: business?.business ? business.dates : null,
             today,
           }).flatMap((kind) => kind.dates)
         : null,
-    [accounts, features, profile, today],
+    [accounts, business, features, profile, today],
   );
-  const datesRef = useRef(dates);
+  const unread = businessUnread ? BUSINESS_UNREAD : undefined;
+  const latest = useRef({ dates, unread });
 
   useEffect(() => {
     if (!reminders) {
@@ -80,11 +96,11 @@ export function useDateReminderSync(now: () => Date = systemNow): void {
   // Declared after the start above, so the saved choices are read first. `choices` is listed because
   // a new lead time moves the reminders while the dates stay the same.
   useEffect(() => {
-    datesRef.current = dates;
+    latest.current = { dates, unread };
     if (reminders && anyOn && dates) {
-      void reminders.sync(dates).catch(() => undefined);
+      void reminders.sync(dates, unread).catch(() => undefined);
     }
-  }, [anyOn, choices, dates, reminders]);
+  }, [anyOn, choices, dates, reminders, unread]);
 
   useEffect(() => {
     if (!reminders) {
@@ -96,8 +112,9 @@ export function useDateReminderSync(now: () => Date = systemNow): void {
       }
       // Reads the choices again if they could not be read at launch.
       void reminders.start().catch(() => undefined);
-      if (datesRef.current) {
-        void reminders.sync(datesRef.current).catch(() => undefined);
+      const now = latest.current;
+      if (now.dates) {
+        void reminders.sync(now.dates, now.unread).catch(() => undefined);
       }
     });
     return () => subscription.remove();

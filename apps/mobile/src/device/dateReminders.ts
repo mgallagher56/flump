@@ -4,7 +4,7 @@
  * is reminded of once.
  *
  * What is kept is which kinds are on and how long before (`flump.date-reminders`); the dates stay on
- * the accounts. `sync` is the one thing that schedules: `useDateReminderSync` calls it with the dates
+ * the accounts and the business. `sync` is the one thing that schedules: `useDateReminderSync` calls it with the dates
  * ahead whenever they, the choices or the day change. All changes run one at a time.
  */
 import { DATE_REMINDERS, dateReminderNotification } from "@flump/copy/dateReminders";
@@ -43,6 +43,7 @@ const DATE_REMINDER_ROUTE = {
   fixedRate: "/page/mortgage",
   zeroPercent: "/page/debt",
   selfAssessment: "/page/tax",
+  business: "/business/dates",
 } as const satisfies Record<DateReminderKind, string>;
 export type DateReminderRoute = (typeof DATE_REMINDER_ROUTE)[DateReminderKind];
 
@@ -90,8 +91,9 @@ export interface DateReminders extends ReminderTaps {
   /**
    * Makes what the phone holds match `dates` and the choices: a date of a kind that is off, or whose
    * reminder time has gone by, has none. Notices a permission taken away in the phone's settings.
+   * The reminders of a kind in `unread` stay as they are, as its dates could not be read.
    */
-  sync(dates: ReadonlyArray<ReminderDate>): Promise<void>;
+  sync(dates: ReadonlyArray<ReminderDate>, unread?: ReadonlyArray<DateReminderKind>): Promise<void>;
   /** Sign-out, session end, account deletion and data reset: nothing of these reminders is left. */
   clear(): Promise<void>;
 }
@@ -236,7 +238,7 @@ export function createDateReminders(deps: DateRemindersDeps): DateReminders {
         await save(choices);
         setState({ ...state, choices });
       }),
-    sync: (dates) =>
+    sync: (dates, unread = []) =>
       serialise(async () => {
         await read();
         if (Object.keys(state.choices).length === 0) {
@@ -247,11 +249,15 @@ export function createDateReminders(deps: DateRemindersDeps): DateReminders {
           return;
         }
         const wanted = requestsFor(dates);
-        const key = [...wanted].map(([id, r]) => `${id}@${r.at.getTime()}:${r.body}`).join("|");
+        const key = [
+          ...unread,
+          ...[...wanted].map(([id, r]) => `${id}@${r.at.getTime()}:${r.body}`),
+        ].join("|");
         if (key === scheduledKey) {
           return;
         }
-        await cancel(DATE_REMINDER_IDENTIFIERS.filter((id) => !wanted.has(id)));
+        const kept = new Set(unread.flatMap(identifiersOf));
+        await cancel(DATE_REMINDER_IDENTIFIERS.filter((id) => !wanted.has(id) && !kept.has(id)));
         if (wanted.size > 0) {
           await deps.notifications.ensureChannel(
             DATE_REMINDER_CHANNEL_ID,

@@ -30,7 +30,7 @@ Dates and money (25 December 2026):
 - **Money in is kept as single entries with a day,** not one figure a month as first planned. One entry a month still works, and an accountant gets real dates.
 - **Money its owner put in is its own kind.** It adds to the balance and is never counted as earned.
 - **The balance is typed with its day.** What the business has today is that balance with everything recorded since, and is worked out when shown. A payment the business made takes the whole amount off, whatever share of it was for the business, because the whole amount left its bank.
-- **Months covered is the balance divided by the regular costs,** as if no more money came in, rounded down.
+- **Months covered is the balance divided by the regular costs,** as if no more money came in, rounded down. A cost shared with the owner's own use counts in full, because the whole of it leaves the business's account.
 
 Year pack (25 December 2026):
 
