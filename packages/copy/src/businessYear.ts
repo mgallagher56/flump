@@ -18,7 +18,7 @@ export const BUSINESS_YEAR = {
   noReceipt: "Payments with no receipt",
   paid: "The business's part of what was paid",
   sales: "Sales",
-  owed: "Owed to you on the last day",
+  owed: "Owed back on the last day",
   record:
     "It holds what you typed into Flump. Your accountant will still need your bank statements.",
   download: "Download",

@@ -165,7 +165,7 @@ export interface BusinessYear<P, M> {
   paid: number;
   paidByBusiness: number;
   paidByOwner: number;
-  /** What the owner was paid back in the year, and was still owed at the end of its last day. */
+  /** What people were paid back in the year, and were still owed at the end of its last day. */
   repaid: number;
   owedAtEnd: number;
 }
@@ -176,7 +176,7 @@ type OwnerPayment = Pick<BusinessPaymentInput, "repaidOn"> & { paidOn: string };
 const paidBackOn = ({ paidOn, repaidOn }: OwnerPayment): string | null =>
   typeof repaidOn !== "string" ? null : repaidOn < paidOn ? paidOn : repaidOn;
 
-/** Whether the business still owed its owner for a payment at the end of a period. */
+/** Whether the business still owed somebody for a payment at the end of a period. */
 export function isOwedAtEnd(payment: OwnerPayment, { to }: BusinessPeriod): boolean {
   const back = paidBackOn(payment);
   return payment.paidOn <= to && (back === null || back > to);

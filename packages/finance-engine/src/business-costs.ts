@@ -152,7 +152,7 @@ export function groupBusinessCosts<T extends BusinessCostInput>(
 export interface BusinessPaymentInput {
   /** What was paid, in the person's currency. */
   amount: number;
-  /** `owner` when they paid with their own money. */
+  /** `owner` when the owner or another of its people paid with their own money. */
   paidBy: "business" | "owner";
   /** How much of the payment was for the business, 1 to 99. Null when all of it was. */
   sharePercent?: number | null;
@@ -160,14 +160,14 @@ export interface BusinessPaymentInput {
   repaidOn?: string | null;
 }
 
-/** Whether the business still owes its owner for a payment. */
+/** Whether the business still owes somebody for a payment. */
 export const isOwedBack = (payment: BusinessPaymentInput): boolean =>
   payment.paidBy === "owner" && typeof payment.repaidOn !== "string";
 
 export interface BusinessPaymentTotals {
   /** The business's part of every payment, whoever paid. */
   paid: number;
-  /** The business's part of what its owner paid and has not had back. */
+  /** The business's part of what its people paid and have not had back. */
   owedBack: number;
   /** How many payments are in `owedBack`. */
   owedCount: number;
@@ -189,6 +189,32 @@ export function businessPaymentTotals(
     }
   }
   return { paid: paid / 100, owedBack: owed / 100, owedCount };
+}
+
+/** What a business owes one of its people. */
+export interface OwedToPerson {
+  /** Null for the owner. */
+  memberId: string | null;
+  owedBack: number;
+  owedCount: number;
+}
+
+export function owedByPerson(
+  payments: ReadonlyArray<BusinessPaymentInput & { paidByMemberId?: string | null }>,
+): Array<OwedToPerson> {
+  const owed = new Map<string | null, Array<BusinessPaymentInput>>();
+  for (const payment of payments) {
+    if (isOwedBack(payment)) {
+      const memberId = payment.paidByMemberId ?? null;
+      owed.set(memberId, [...(owed.get(memberId) ?? []), payment]);
+    }
+  }
+  return [...owed]
+    .map(([memberId, theirs]) => {
+      const { owedBack, owedCount } = businessPaymentTotals(theirs);
+      return { memberId, owedBack, owedCount };
+    })
+    .sort((a, b) => Number(b.memberId === null) - Number(a.memberId === null));
 }
 
 /** Each payment's part for the business and the day it was paid, for the bars by month. */

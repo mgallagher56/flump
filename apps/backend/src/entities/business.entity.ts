@@ -2,7 +2,7 @@ import { Check, Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn 
 import { numericTransformer } from "./numeric.transformer";
 
 /**
- * The company a person keeps costs for. One each. It never counts in their own money. Its records
+ * The company a person keeps costs for, on their own or with others (`BusinessMember`). One each. It never counts in their own money. Its records
  * belong to it, not to a person: whose they are is read from here.
  */
 @Entity("businesses")
@@ -18,6 +18,12 @@ export class Business {
 
   @Column({ type: "varchar", length: 120 })
   name: string;
+
+  @Column({ name: "owner_name", type: "text", nullable: true })
+  ownerName: string | null;
+
+  @Column({ name: "joined_at", type: "timestamptz", nullable: true })
+  joinedAt: Date | null;
 
   /** What it had in the bank at the end of `balanceDate`, as typed. Both are null until then. */
   @Column("decimal", {

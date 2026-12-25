@@ -455,7 +455,12 @@ const VALUE_LABEL = new Map<string, ReadonlyMap<string, (value: string) => strin
       ["status", fromRecord(BUSINESS_STATUS)],
     ]),
   ],
-  ["business_payment", new Map([["paidBy", fromRecord({ ...BUSINESS_PAID_BY, owner: "You" })]])],
+  [
+    "business_payment",
+    new Map([
+      ["paidBy", fromRecord({ ...BUSINESS_PAID_BY, owner: "You", other_person: "Somebody else" })],
+    ]),
+  ],
   [
     "retirement_plan",
     new Map([["targetFrom", fromRecord({ typed: "Typed figure", budget: "From budget lines" })]]),

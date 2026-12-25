@@ -3,6 +3,7 @@ import { HealthController } from "../../src/health/health.controller";
 import { McpController } from "../../src/modules/agent/mcp.controller";
 import { PlusSharingController } from "../../src/modules/billing/plus-sharing.controller";
 import { BudgetController } from "../../src/modules/budget/budget.controller";
+import { BusinessPeopleController } from "../../src/modules/business/business-people.controller";
 import { FinanceController } from "../../src/modules/finance/finance.controller";
 import { HouseholdController } from "../../src/modules/household/household.controller";
 import { AccountDataController } from "../../src/modules/privacy/account-data.controller";
@@ -69,6 +70,16 @@ describe("rate limit classes on real controllers", () => {
   it("puts giving view-only access and opening its link in their own strict classes", () => {
     expect(classOf(ViewAccessController.prototype, "give")).toBe("viewAccessGive");
     expect(classOf(ViewedAccessController.prototype, "open")).toBe("viewAccessOpen");
+  });
+
+  it("puts links to a business in their own strict classes", () => {
+    const people = BusinessPeopleController.prototype;
+    expect(classOf(people, "previewInvitation")).toBe("businessInviteAccept");
+    expect(classOf(people, "acceptInvitation")).toBe("businessInviteAccept");
+    expect(classOf(people, "createInvitation")).toBe("businessInviteCreate");
+    for (const method of ["removePerson", "handOver", "close"]) {
+      expect(classOf(people, method)).toBe("destructive");
+    }
   });
 
   it("puts receipt downloads in the tighter receiptRead class", () => {

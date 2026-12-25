@@ -70,8 +70,9 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   "plus-emails": ["imports", "privacy"],
   // Split costs: plain group records; who may see a group is decided inside the module.
   "split-costs": [],
-  // Business: a company's own costs, kept apart from the person's money, so it imports nothing.
-  business: [],
+  // Business: a company's own costs, kept apart from the person's money, so of the other modules it
+  // imports only privacy: the user-data lock, the erased-account check and the one leave function.
+  business: ["privacy"],
   // The world's exchange rates by day: public figures, with nothing about a person.
   "exchange-rates": [],
   // GET /workspace: each list read by its own module's service inside one read-only transaction;

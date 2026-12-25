@@ -499,6 +499,7 @@ describe("business change copy", () => {
     expect(reviewFieldLabel("business_payment", "paidBy")).toBe("Paid by");
     expect(reviewValueLabel("business_payment", "paidBy", "owner")).toBe("You");
     expect(reviewValueLabel("business_payment", "paidBy", "business")).toBe("The business");
+    expect(reviewValueLabel("business_payment", "paidBy", "other_person")).toBe("Somebody else");
     expect(reviewValueLabel("business_cost", "frequency", "yearly")).toBe("Every year");
     // A joint account's share keeps its own label.
     expect(reviewFieldLabel("business_cost", "sharePercent")).toBe("Share for the business (%)");

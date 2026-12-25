@@ -270,7 +270,7 @@ export interface McpBusinessPayment extends McpBusinessRecord {
   costId: string | null;
   amount: number;
   paidOn: string;
-  paidBy: SaveBusinessPaymentRequest["paidBy"];
+  paidBy: SaveBusinessPaymentRequest["paidBy"] | "other_person";
   repaidOn: string | null;
   hasReceipt: boolean;
 }

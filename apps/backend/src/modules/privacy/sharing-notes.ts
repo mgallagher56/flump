@@ -2,11 +2,16 @@ import type { ViewAccessKind, ViewAccessPartKey } from "@flump/api-contract";
 import { getUkCalendarDate } from "@flump/format";
 import type { EntityManager } from "typeorm";
 import { ViewAccess } from "../../entities/view-access.entity";
+import { businessNotes } from "./business-notes";
 import { splitCostsNotes } from "./split-costs-notes";
 
-/** What the export says of the things a person shares outside a household: group costs and looks. */
+/** What the export says of the things a person shares outside a household: group costs, a business and looks. */
 export async function sharingNotes(manager: EntityManager, userId: string): Promise<Array<string>> {
-  return [...(await splitCostsNotes(manager, userId)), ...(await viewAccessNotes(manager, userId))];
+  return [
+    ...(await splitCostsNotes(manager, userId)),
+    ...(await businessNotes(manager, userId)),
+    ...(await viewAccessNotes(manager, userId)),
+  ];
 }
 
 const PART_NAMES: Record<ViewAccessPartKey, string> = {

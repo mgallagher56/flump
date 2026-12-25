@@ -2,6 +2,7 @@ import type { AccountExportKey } from "@flump/api-contract";
 import { DataSource, EntityManager, Repository } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DownloadDeadlineError } from "../../common/stream-download";
+import { BusinessMember } from "../../entities/business-member.entity";
 import { SplitPerson } from "../../entities/split-person.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { FLUMP_USER_DATA } from "../../product/flump-user-data";
@@ -85,14 +86,17 @@ describe("what counts as data to export", () => {
     expect((await answerWhenRowsAreIn(entityOf(key))).answer).toBe(false);
   });
 
-  it("says yes for a person whose only trace is an expense group", async () => {
+  it("says yes for a person whose only trace is an expense group, or somebody else's business", async () => {
     expect((await answerWhenRowsAreIn(SplitPerson)).answer).toBe(true);
+    expect((await answerWhenRowsAreIn(BusinessMember)).answer).toBe(true);
   });
 
   it("asks about the caller's own rows in every data section, even after a yes", async () => {
     const { asked } = await answerWhenRowsAreIn(UserProfile);
-    expect(asked[0]).toEqual([SplitPerson, { where: { memberUserId: PERSON } }]);
-    expect(asked).toHaveLength(DATA_SECTIONS.length + 1);
+    expect(asked.slice(0, 2)).toEqual(
+      [SplitPerson, BusinessMember].map((entity) => [entity, { where: { memberUserId: PERSON } }]),
+    );
+    expect(asked).toHaveLength(DATA_SECTIONS.length + 2);
     for (const key of DATA_SECTIONS) {
       expect(asked).toContainEqual([entityOf(key), { where: rowsOfUser(tableOf(key), PERSON) }]);
     }
@@ -146,7 +150,9 @@ describe("the export deadline", () => {
       },
       { section: "businesses" },
     );
-    expect(chunks).toEqual(["id,name,balanceAmount,balanceDate,createdAt,updatedAt\r\n"]);
+    expect(chunks).toEqual([
+      "id,name,ownerName,joinedAt,balanceAmount,balanceDate,createdAt,updatedAt\r\n",
+    ]);
     expect(vi.getTimerCount()).toBe(0);
   });
 

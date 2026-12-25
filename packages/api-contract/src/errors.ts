@@ -62,6 +62,8 @@ export const ERROR_CODES = [
   "connect_ai_unavailable",
   "client_not_allowed",
   "sign_in_expired",
+  "already_in_business",
+  "business_has_people",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 

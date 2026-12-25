@@ -5,8 +5,11 @@ import {
   BusinessDateResponse,
   BusinessMoneyInResponse,
   BusinessOverviewResponse,
+  BusinessInvitationPreviewResponse,
   BusinessPaymentResponse,
+  BusinessPersonResponse,
   BusinessResponse,
+  CreateBusinessInvitationResponse,
   ErrorResponse,
   etagFor,
 } from "@flump/api-contract";
@@ -14,6 +17,7 @@ import { unzipSync } from "fflate";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { FeatureStatesService } from "../../src/features/feature-states.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
+import { seedTermsAcceptance } from "../../src/testing/seedTermsAcceptance";
 import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
 import { bootAuthzHarness, sansRequestId, truncateAll } from "./support";
@@ -42,6 +46,7 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
   let paymentId: string;
   let dateId: string;
   let moneyInId: string;
+  let personId: string;
 
   const costBody = {
     name: "Hosting",
@@ -81,6 +86,7 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
     kind: "sales",
     notes: null,
   };
+  const personBody = { name: "Priya", role: "director" };
   const balanceBody = { balance: { amount: 99.5, date: "2026-12-24" } };
   const PDF = Buffer.from("%PDF-1.7\nreceipt body");
 
@@ -92,7 +98,7 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
     path: (id: string) => string;
     body?: object;
     /** What `path` takes the id of. A cost when not said. */
-    of?: "payment" | "date" | "moneyIn";
+    of?: "payment" | "date" | "moneyIn" | "person";
     /** Sends a receipt's bytes instead of a JSON body. */
     file?: true;
   }
@@ -129,6 +135,25 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
       method: "post",
       path: () => "/business/money-in",
       body: { ...moneyInBody, name: "Mine" },
+    },
+    {
+      key: "POST /business/people",
+      method: "post",
+      path: () => "/business/people",
+      body: { ...personBody, name: "Mine" },
+    },
+    ...(["preview", "accept"] as const).map((use): Case => ({
+      key: `POST /business/invitations/${use}`,
+      method: "post",
+      path: () => `/business/invitations/${use}`,
+      body: { token: "not-a-link" },
+    })),
+    { key: "POST /business/leave", method: "post", path: () => "/business/leave", body: {} },
+    {
+      key: "POST /business/close",
+      method: "post",
+      path: () => "/business/close",
+      body: { name: "A Ltd" },
     },
   ];
   const BY_ID: Array<Case> = [
@@ -201,6 +226,39 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
       path: (id) => `/business/money-in/${id}`,
       of: "moneyIn",
     },
+    {
+      key: "PATCH /business/people/:id",
+      method: "patch",
+      path: (id) => `/business/people/${id}`,
+      body: { ...personBody, role: "bookkeeper" },
+      of: "person",
+    },
+    {
+      key: "DELETE /business/people/:id",
+      method: "delete",
+      path: (id) => `/business/people/${id}`,
+      of: "person",
+    },
+    {
+      key: "POST /business/people/:id/invitation",
+      method: "post",
+      path: (id) => `/business/people/${id}/invitation`,
+      body: {},
+      of: "person",
+    },
+    {
+      key: "DELETE /business/people/:id/invitation",
+      method: "delete",
+      path: (id) => `/business/people/${id}/invitation`,
+      of: "person",
+    },
+    {
+      key: "POST /business/people/:id/hand-over",
+      method: "post",
+      path: (id) => `/business/people/${id}/hand-over`,
+      body: {},
+      of: "person",
+    },
   ];
   /** The one route that names payments in its body. */
   const REPAY = "POST /business/payments/repaid";
@@ -211,7 +269,9 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
       ? h.upload(c.path(id), token, PDF, "application/pdf", "r.pdf")
       : h.call(c.method, c.path(id), token, c.body);
   const idOf = (c: Case) =>
-    c.of === undefined ? costId : { payment: paymentId, date: dateId, moneyIn: moneyInId }[c.of];
+    c.of === undefined
+      ? costId
+      : { payment: paymentId, date: dateId, moneyIn: moneyInId, person: personId }[c.of];
   const repay = (id: string, token: string | undefined) =>
     h.call("post", "/business/payments/repaid", token, {
       paymentIds: [id],
@@ -262,8 +322,10 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
     dateId = parseBody(BusinessDateResponse, dated.body).date.id;
     const sold = await h.call("post", "/business/money-in", h.tokens.a, moneyInBody);
     moneyInId = parseBody(BusinessMoneyInResponse, sold.body).moneyIn.id;
+    const named = await h.call("post", "/business/people", h.tokens.a, personBody);
+    personId = parseBody(BusinessPersonResponse, named.body).person.id;
     const balance = await h.call("put", "/business/balance", h.tokens.a, balanceBody);
-    expect([dated.status, sold.status, balance.status]).toEqual([201, 201, 200]);
+    expect([dated.status, sold.status, named.status, balance.status]).toEqual([201, 201, 201, 200]);
     const path = `/business/payments/${paymentId}/receipt`;
     const up = await h.upload(path, h.tokens.a, PDF, "application/pdf", "r.pdf");
     expect(up.status).toBe(200);
@@ -342,6 +404,9 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
       payments: [],
       dates: [],
       moneyIn: [],
+      people: [],
+      access: null,
+      currency: null,
     });
     exercised.add("GET /business:idor");
     // No business of their own yet, so nowhere to put anything, whatever A has.
@@ -352,6 +417,7 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
       ["post", "/business/dates", dateBody, 201],
       ["post", "/business/money-in", moneyInBody, 201],
       ["put", "/business/balance", { balance: null }, 200],
+      ["post", "/business/people", personBody, 201],
     ] as const;
     for (const [method, path, body] of others) {
       expect((await h.call(method, path, h.tokens.b, body)).status).toBe(404);
@@ -371,6 +437,93 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
     expect(await businessOf(h.tokens.a)).toEqual(before);
     expect((await businessOf(h.tokens.b)).costs).toHaveLength(1);
     expect((await businessOf(h.tokens.b)).payments).toHaveLength(1);
+  });
+
+  const invite = async () =>
+    parseBody(
+      CreateBusinessInvitationResponse,
+      (await h.call("post", `/business/people/${personId}/invitation`, h.tokens.a, {})).body,
+    ).token;
+  const use = (how: "preview" | "accept", token: string, who = h.tokens.b) =>
+    h.call("post", `/business/invitations/${how}`, who, { token });
+
+  it("somebody with a business of their own cannot reach another's people either", async () => {
+    expect((await h.call("put", "/business", h.tokens.b, { name: "B Ltd" })).status).toBe(200);
+    const before = await businessOf(h.tokens.a);
+    for (const c of BY_ID.filter(({ of }) => of === "person")) {
+      expect([c.key, (await send(c, personId, h.tokens.b)).status]).toEqual([c.key, 404]);
+    }
+    expect(await businessOf(h.tokens.a)).toEqual(before);
+  });
+
+  it("only the link lets somebody in, once, and then they have what their role allows", async () => {
+    const token = await invite();
+    const seen = await use("preview", token);
+    expect(parseBody(BusinessInvitationPreviewResponse, seen.body)).toEqual({
+      business: "A Ltd",
+      ownerName: null,
+      name: "Priya",
+      role: "director",
+    });
+    expect((await businessOf(h.tokens.b)).business).toBeNull();
+    exercised.add("POST /business/invitations/preview:idor");
+    expect((await use("accept", token)).status).toBe(200);
+    const c = await h.signIn("user_C");
+    await seedTermsAcceptance(h.dataSource, ["user_C"]);
+    expect((await use("accept", token, c)).status).toBe(410);
+    exercised.add("POST /business/invitations/accept:idor");
+
+    const theirs = await businessOf(h.tokens.b);
+    expect(theirs.access).toEqual({ role: "director", memberId: personId });
+    expect(theirs.costs.map((cost) => cost.id)).toEqual([costId]);
+    for (const other of BY_ID.filter(({ of }) => of === "person")) {
+      expect([other.key, (await send(other, personId, h.tokens.b)).status]).toEqual([
+        other.key,
+        403,
+      ]);
+    }
+    expect((await h.call("post", "/business/people", h.tokens.b, personBody)).status).toBe(403);
+    expect(JSON.stringify([theirs, await businessOf(h.tokens.a)])).not.toMatch(/user_[AB]/);
+  });
+
+  it("closing and leaving are of the caller's own place only", async () => {
+    const close = (token: string) => h.call("post", "/business/close", token, { name: "A Ltd" });
+    const leave = (token: string) => h.call("post", "/business/leave", token, {});
+    expect([(await close(h.tokens.b)).status, (await leave(h.tokens.b)).status]).toEqual([
+      404, 404,
+    ]);
+    await use("accept", await invite());
+    expect((await close(h.tokens.b)).status).toBe(403);
+    expect((await businessOf(h.tokens.a)).business?.name).toBe("A Ltd");
+    exercised.add("POST /business/close:idor");
+    expect((await leave(h.tokens.a)).status).toBe(409);
+    expect((await leave(h.tokens.b)).status).toBe(200);
+    expect((await businessOf(h.tokens.b)).business).toBeNull();
+    expect((await businessOf(h.tokens.a)).costs).toHaveLength(1);
+    exercised.add("POST /business/leave:idor");
+    expect((await close(h.tokens.a)).status).toBe(200);
+    expect((await businessOf(h.tokens.a)).business).toBeNull();
+  });
+
+  it("letting somebody in, handing over and closing need a recent sign-in", async () => {
+    await h.call("put", "/business", h.tokens.b, { name: "A Ltd" });
+    const added = await h.call("post", "/business/people", h.tokens.b, personBody);
+    const { id } = parseBody(BusinessPersonResponse, added.body).person;
+    const guarded = [
+      `/business/people/${id}/invitation`,
+      `/business/people/${id}/hand-over`,
+      "/business/close",
+    ];
+    for (const path of guarded) {
+      const body = path.endsWith("close") ? { name: "A Ltd" } : {};
+      const res = await h.call("post", path, h.tokens.stale, body);
+      expect([path, res.status, parseBody(ErrorResponse, res.body).code]).toEqual([
+        path,
+        403,
+        "recent_login_required",
+      ]);
+    }
+    expect((await businessOf(h.tokens.b)).people).toMatchObject([{ id, invitedUntil: null }]);
   });
 
   it("a receipt downloads as a file that no browser will run, and a wrong type is refused", async () => {

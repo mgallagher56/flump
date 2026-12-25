@@ -1,5 +1,6 @@
 import { BusinessCost } from "../../entities/business-cost.entity";
 import { BusinessDate } from "../../entities/business-date.entity";
+import { BusinessMember } from "../../entities/business-member.entity";
 import { BusinessMoneyIn } from "../../entities/business-money-in.entity";
 import { BusinessPayment } from "../../entities/business-payment.entity";
 import { Business } from "../../entities/business.entity";
@@ -24,6 +25,7 @@ export const BUSINESS_PAYMENTS = table({
       "rate",
       "paidOn",
       "paidBy",
+      "paidByMemberId",
       "sharePercent",
       "repaidOn",
       "notes",
@@ -66,6 +68,7 @@ export const BUSINESS_PAYMENTS = table({
       rate: "business-payments",
       paidOn: "business-payments",
       paidBy: "business-payments",
+      paidByMemberId: "business-payments",
       sharePercent: "business-payments",
       repaidOn: "business-payments",
       notes: "business-payments",
@@ -226,7 +229,16 @@ export const BUSINESSES = table({
   deleteOnErasure: true,
   export: {
     shape: "rows",
-    columns: ["id", "name", "balanceAmount", "balanceDate", "createdAt", "updatedAt"],
+    columns: [
+      "id",
+      "name",
+      "ownerName",
+      "joinedAt",
+      "balanceAmount",
+      "balanceDate",
+      "createdAt",
+      "updatedAt",
+    ],
     excluded: { userId: GIVEN_ONCE },
     orderBy: ["id"],
     batchSize: 500,
@@ -239,9 +251,57 @@ export const BUSINESSES = table({
   valueMap: {
     facts: {
       name: "business",
+      ownerName: "business",
       balanceAmount: "business-balance",
       balanceDate: "business-balance",
     },
-    notFacts: { id: ROW_ID, userId: OWNER, createdAt: WRITTEN_AT, updatedAt: WRITTEN_AT },
+    notFacts: {
+      id: ROW_ID,
+      userId: OWNER,
+      joinedAt: WRITTEN_AT,
+      createdAt: WRITTEN_AT,
+      updatedAt: WRITTEN_AT,
+    },
+  },
+});
+
+export const BUSINESS_MEMBERS = table({
+  entity: BusinessMember,
+  userColumn: "memberUserId",
+  erasure: "blank-column",
+  export: {
+    via: "the export's notes: for a person in a business somebody else owns, their name and role there, since when, and what they paid for it; for its owner, everybody's name and role, with the id their payments carry",
+    columns: ["id", "name", "role", "joinedAt"],
+    excluded: {
+      businessId: "the business's own id; its name is given instead",
+      memberUserId: GIVEN_ONCE,
+      inviteTokenHash: "secret: the hash that identifies the link, never exported",
+      inviteExpiresAt: "when an open link stops working, 7 days after it was made",
+      createdAt: "when the owner added the name, before the person joined",
+      leftAt: "when they left, on a name kept for payments; their account is off it by then",
+      updatedAt: WRITTEN_AT,
+    },
+  },
+  reset: {
+    kind: "keep",
+    reason:
+      "the records belong to the business; a person leaves it to be rid of it, and a reset by the owner deletes the business with its people",
+  },
+  valueMap: {
+    noUserFacts:
+      "who is in which business; a business's records belong to it and never feed the person's own figures",
+    columns: [
+      "id",
+      "businessId",
+      "memberUserId",
+      "name",
+      "role",
+      "joinedAt",
+      "leftAt",
+      "inviteTokenHash",
+      "inviteExpiresAt",
+      "createdAt",
+      "updatedAt",
+    ],
   },
 });

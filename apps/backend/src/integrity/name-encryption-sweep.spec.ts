@@ -233,6 +233,8 @@ describe("countNames and describeNameCounts", () => {
         "user_profiles.first_name",
         "user_profiles.last_name",
         "view_accesses.email",
+        "businesses.owner_name",
+        "business_members.name",
       ].map(
         (column) => `${column}: rows=0 empty=0 plaintext=0 ciphertext=[] longest=0 undecryptable=0`,
       ),

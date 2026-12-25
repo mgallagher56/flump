@@ -49,6 +49,8 @@ export const NAME_COLUMNS = {
   user_profiles: ["first_name", "last_name"],
   // The address a person typed for somebody who may not use Flump (DPIA view-only access, R10).
   view_accesses: ["email"],
+  businesses: ["owner_name"],
+  business_members: ["name"],
 } as const;
 
 export type NameTable = keyof typeof NAME_COLUMNS;

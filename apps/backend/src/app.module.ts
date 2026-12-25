@@ -46,6 +46,7 @@ import { PlatformModule } from "./platform.module";
 import { FLUMP_ROUTES } from "./product/api-routes";
 import { FLUMP_SWITCHES } from "./product/feature-flags";
 import { FLUMP_USER_DATA } from "./product/flump-user-data";
+import { JoinedAreasModule } from "./product/joined-areas.module";
 import { FLUMP_RETENTION_POLICIES } from "./product/retention-policies";
 
 /**
@@ -103,6 +104,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     PlusSharingModule,
     CheckInRemindersModule,
     PlusEmailsModule,
+    JoinedAreasModule,
     HouseholdModule,
     SplitCostsModule,
     BusinessModule,

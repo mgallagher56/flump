@@ -3,7 +3,7 @@ import { Check, Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn 
 import { numericTransformer } from "./numeric.transformer";
 
 /**
- * One payment for a business, as typed. What the business owes its owner is worked out by the
+ * One payment for a business, as typed. What the business owes its people is worked out by the
  * finance engine when it is shown, never stored. The migration declares the foreign keys: the
  * business it belongs to, and the cost it was for, which must be the same business's (ON DELETE SET
  * NULL, so a payment outlives its cost). It also has the trigger that queues a dropped receipt's object for
@@ -12,6 +12,7 @@ import { numericTransformer } from "./numeric.transformer";
 @Entity("business_payments")
 @Index("IDX_business_payments_business", ["businessId"])
 @Index("IDX_business_payments_cost", ["costId", "businessId"])
+@Index("IDX_business_payments_member", ["paidByMemberId", "businessId"])
 @Check("CHK_business_payments_amount", `"amount" > 0`)
 @Check(
   "CHK_business_payments_original",
@@ -19,6 +20,7 @@ import { numericTransformer } from "./numeric.transformer";
 )
 @Check("CHK_business_payments_paid_by", `"paid_by" IN ('business', 'owner')`)
 @Check("CHK_business_payments_share", `"share_percent" BETWEEN 1 AND 99`)
+@Check("CHK_business_payments_member", `"paid_by_member_id" IS NULL OR "paid_by" = 'owner'`)
 @Check("CHK_business_payments_repaid", `"repaid_on" IS NULL OR "paid_by" = 'owner'`)
 @Check(
   "CHK_business_payments_receipt_key",
@@ -69,15 +71,22 @@ export class BusinessPayment {
   @Column({ name: "paid_on", type: "date" })
   paidOn: string;
 
-  /** `owner` when they paid with their own money, which the business then owes them. */
+  /** `owner` when somebody paid with their own money, which the business then owes them. */
   @Column({ name: "paid_by", type: "varchar", length: 10 })
   paidBy: SaveBusinessPaymentRequest["paidBy"];
+
+  /**
+   * Which of the business's people that was, always the same business's. Null for the owner, so a
+   * hand-over moves these.
+   */
+  @Column({ name: "paid_by_member_id", type: "uuid", nullable: true })
+  paidByMemberId: string | null;
 
   /** How much of it was for the business, 1 to 99. Null when all of it was. */
   @Column({ name: "share_percent", type: "smallint", nullable: true })
   sharePercent: number | null;
 
-  /** The day the business paid its owner back. */
+  /** The day the business paid them back. */
   @Column({ name: "repaid_on", type: "date", nullable: true })
   repaidOn: string | null;
 

@@ -36,6 +36,7 @@ describe("retention policies (BE-06, D4)", () => {
       "ask_usage_stale_pending",
       "receipt_reads_stale_pending",
       "import_batches_staged_expired",
+      "business_invitations_expired",
     ]);
     // Pending AI questions are settled as fallbacks, outside the where.
     expect(clears[0]?.where).toContain(`"outcome" = 'pending'`);
@@ -46,6 +47,8 @@ describe("retention policies (BE-06, D4)", () => {
     // The where selects staged rows; the SET moves them to expired, outside the where.
     expect(clears[2]?.where).toContain(`"status" = 'staged'`);
     expect(clears[2]?.clear).toContain(`"status" = 'expired'`);
+    expect(clears[3]?.where).toContain(`"invite_expires_at"`);
+    expect(clears[3]?.clear).toContain(`"invite_expires_at" = NULL`);
   });
 
   it("deletes a feedback note 12 months after it was sent (owner, 11 Dec 2026)", () => {

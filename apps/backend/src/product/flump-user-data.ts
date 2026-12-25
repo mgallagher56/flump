@@ -4,8 +4,10 @@ import type { EntityManager } from "typeorm";
 import { AccountDetail } from "../entities/account-detail.entity";
 import { AccountGoal } from "../entities/account-goal.entity";
 import { Account } from "../entities/account.entity";
+import { BusinessMember } from "../entities/business-member.entity";
 import { SplitPerson } from "../entities/split-person.entity";
 import { Transaction } from "../entities/transaction.entity";
+import { assertBusinessIsTheirsAlone, leaveBusiness } from "../modules/privacy/business-leave";
 import { exportNotes } from "../modules/privacy/export-notes";
 import { leaveHousehold } from "../modules/privacy/household-leave";
 import { forgetSplitCosts } from "../modules/privacy/split-costs-leave";
@@ -44,12 +46,23 @@ export const FLUMP_USER_DATA: UserData = {
     schemaVersion: ACCOUNT_EXPORT_SCHEMA_VERSION,
     sections: Object.keys(ACCOUNT_EXPORT_SECTIONS),
     notes: exportNotes,
-    // Split costs groups are in the export's notes, not a section, and count as data all the same.
-    holdsMore: (dataSource, userId) =>
-      dataSource.getRepository(SplitPerson).exists({ where: { memberUserId: userId } }),
+    holdsMore: async (dataSource, userId) => {
+      const mine = { where: { memberUserId: userId } };
+      const inGroup = await dataSource.getRepository(SplitPerson).exists(mine);
+      const inBusiness = await dataSource.getRepository(BusinessMember).exists(mine);
+      return inGroup || inBusiness;
+    },
   },
   erasure: {
+    assertAllowed: assertBusinessIsTheirsAlone,
     beforeTables: [
+      {
+        name: "business",
+        run: async (manager, userId) => {
+          await leaveBusiness(manager, userId);
+          return {};
+        },
+      },
       {
         // E34 C3: close the person's household (the other person loses only their membership row)
         // and remove their open invitation link; the same function as leaving. Before the tables,

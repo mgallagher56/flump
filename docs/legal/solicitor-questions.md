@@ -48,6 +48,8 @@ Added 22 December 2026.
 - **Fairness.** Is it fair to ask for consent and, with no answer, save the same name on legitimate interests?
 - **The record of a "Reject".** It is kept for 183 days so that we do not ask again. Is it strictly necessary (Schedule A1 paragraph 4)?
 
+14. **People in a business (built, closed).** Flump for Business lets a company's owner name directors and a bookkeeper, and let them in with a link. The owner types their names, and some never use Flump. Three things to confirm. Is Flump a processor for the business here, so that business terms and a data processing agreement are needed? When somebody leaves or deletes their account, their name stays on payments that the business owes or owed them, as part of its accounting records: is that right against their right to erasure? An owner cannot delete their account while others have joined: they hand the business over, remove the others or close it first. Somebody who has not agreed to the current terms cannot open the business, so they are told to agree to them or to email support. Does that respect the owner's right to erasure?
+
 ## The law behind the privacy assessments
 
 Added 23 December 2026. The owner asked for the assessments (`dpia-*.md`) to use plain words, so the exact references they used to quote are kept here for you to check. An AI model chose them and no solicitor has confirmed any of them. "Read" means the drafter read the text on 25 November 2026; the rest came from the drafter's knowledge, or from the plan where the column says so.

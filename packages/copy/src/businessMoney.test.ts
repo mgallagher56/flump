@@ -52,7 +52,7 @@ describe("the words for dates and money", () => {
 
   it("says what kind of money came in, unless it is something else", () => {
     expect(businessMoneyInLine({ receivedOn: TODAY, kind: "owner" }, same)).toBe(
-      `${TODAY}, put in by you`,
+      `${TODAY}, put in by an owner or director`,
     );
     expect(businessMoneyInLine({ receivedOn: TODAY, kind: "other" }, same)).toBe(TODAY);
   });
@@ -61,7 +61,9 @@ describe("the words for dates and money", () => {
     expect(businessMonthName("2026-12")).toBe("December 2026");
     const month = { earned: 30.3, paid: 112.6, putIn: 0 };
     expect(businessMonthSums(month, money)).toBe("£30.30 in and £112.60 out");
-    expect(businessMonthSums({ ...month, putIn: 5 }, money)).toContain("with £5.00 put in by you");
+    expect(businessMonthSums({ ...month, putIn: 5 }, money)).toContain(
+      "with £5.00 put in by its owners or directors",
+    );
     expect(businessMonthWord(month)).toBe("more out than in");
     expect(businessMonthWord({ ...month, earned: 200 })).toBe("more in than out");
     expect(businessMonthWord({ ...month, earned: 112.6 })).toBe("the same in and out");

@@ -13,13 +13,14 @@ import type { ChangeHandler, ReviewField } from "../../changes/change-handler";
 import { dryRunRefusal } from "../../changes/dry-run";
 import { BusinessCost } from "../../entities/business-cost.entity";
 import type { JsonObject } from "../../entities/import-batch.entity";
-import { businessOf } from "./business-access";
+import { lockOwnBusiness, ownBusiness } from "./business-access";
 import { capRefusal, changeName, editedBefore, originalOf, reviewFields } from "./business-changes";
 import { createCostIn, deleteCostIn, restoreCostIn, updateCostIn } from "./business-writes";
 
 const BusinessCostSnapshot = z.strictObject({
   id: Uuid,
   cost: SaveBusinessCostRequest,
+  businessId: Uuid.optional(),
   paymentIds: z.array(Uuid),
   createdAt: IsoDateTime,
 });
@@ -55,7 +56,7 @@ async function findCost(
   userId: string,
   id: string,
 ): Promise<BusinessCost | null> {
-  const business = await businessOf(em, userId);
+  const business = await ownBusiness(em, userId);
   return business && em.getRepository(BusinessCost).findOneBy({ id, businessId: business.id });
 }
 
@@ -68,7 +69,7 @@ async function saveOver(
 ): Promise<{ updatedAt: Date }> {
   const row = await findCost(em, userId, id);
   const body = SaveBusinessCostRequest.parse({ ...(row && formOf(row)), ...fields });
-  return updateCostIn(em, userId, id, body, expected);
+  return updateCostIn(em, await lockOwnBusiness(em, userId, "Cost"), id, body, expected);
 }
 
 export const businessCostHandler: ChangeHandler<
@@ -87,7 +88,7 @@ export const businessCostHandler: ChangeHandler<
   detailFields: ["name", "paidTo"],
 
   async listIds(em, userId) {
-    const business = await businessOf(em, userId);
+    const business = await ownBusiness(em, userId);
     return business
       ? em
           .getRepository(BusinessCost)
@@ -103,17 +104,25 @@ export const businessCostHandler: ChangeHandler<
   async checkFields(em, userId, change) {
     const sent = Object.keys(change.fields);
     if (change.action === "add") {
-      if (!(await businessOf(em, userId))) {
+      if (!(await ownBusiness(em, userId))) {
         return { code: "kind_not_available" };
       }
-      return dryRunRefusal(em, sent, (sp) => createCostIn(sp, userId, change.fields));
+      return dryRunRefusal(em, sent, async (sp) =>
+        createCostIn(sp, await lockOwnBusiness(sp, userId, "Business"), change.fields),
+      );
     }
     const merged = SaveBusinessCostRequest.safeParse({ ...change.prior, ...change.fields });
     if (!merged.success) {
       return { field: String(merged.error.issues[0]?.path[0]) };
     }
-    return dryRunRefusal(em, sent, (sp) =>
-      updateCostIn(sp, userId, change.targetId, merged.data, change.expected),
+    return dryRunRefusal(em, sent, async (sp) =>
+      updateCostIn(
+        sp,
+        await lockOwnBusiness(sp, userId, "Cost"),
+        change.targetId,
+        merged.data,
+        change.expected,
+      ),
     );
   },
 
@@ -122,7 +131,7 @@ export const businessCostHandler: ChangeHandler<
   },
 
   async findDuplicate(em, userId, fields) {
-    const business = await businessOf(em, userId);
+    const business = await ownBusiness(em, userId);
     return (
       business !== null &&
       em
@@ -135,7 +144,12 @@ export const businessCostHandler: ChangeHandler<
   },
 
   async applyAdd(em, userId, fields, newId) {
-    const { id, updatedAt } = await createCostIn(em, userId, fields, newId ? { id: newId } : {});
+    const { id, updatedAt } = await createCostIn(
+      em,
+      await lockOwnBusiness(em, userId, "Business"),
+      fields,
+      newId ? { id: newId } : {},
+    );
     return { id, updatedAt };
   },
 
@@ -153,14 +167,22 @@ export const businessCostHandler: ChangeHandler<
   },
 
   async applyDelete(em, userId, id, expected) {
-    const { cost, paymentIds } = await deleteCostIn(em, userId, id, expected);
+    const { cost, paymentIds } = await deleteCostIn(
+      em,
+      await lockOwnBusiness(em, userId, "Cost"),
+      id,
+      expected,
+    );
     const createdAt = cost.createdAt.toISOString();
-    return { snapshot: { id, cost: formOf(cost), paymentIds, createdAt } };
+    return {
+      snapshot: { id, businessId: cost.businessId, cost: formOf(cost), paymentIds, createdAt },
+    };
   },
 
-  async restore(em, userId, { id, cost, paymentIds, createdAt }) {
+  async restore(em, userId, { id, businessId, cost, paymentIds, createdAt }) {
+    const place = await lockOwnBusiness(em, userId, "Business", businessId);
     const kept = { id, paymentIds, createdAt: new Date(createdAt) };
-    await restoreCostIn(em, userId, kept, cost);
+    await restoreCostIn(em, place, kept, cost);
     return "restored";
   },
 

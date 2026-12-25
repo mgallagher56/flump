@@ -13,14 +13,15 @@ import type { ChangeHandler, ReviewField } from "../../changes/change-handler";
 import { dryRunRefusal } from "../../changes/dry-run";
 import { BusinessCost } from "../../entities/business-cost.entity";
 import { BusinessPayment } from "../../entities/business-payment.entity";
-import type { JsonValue, StagedChange } from "../../entities/import-batch.entity";
-import { businessOf } from "./business-access";
+import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
+import { lockOwnBusiness, ownBusiness } from "./business-access";
 import { capRefusal, changeName, editedBefore, originalOf, reviewFields } from "./business-changes";
 import { createPaymentIn, deletePaymentIn, updatePaymentIn } from "./business-writes";
 
 const BusinessPaymentSnapshot = z.strictObject({
   id: Uuid,
   payment: SaveBusinessPaymentRequest,
+  businessId: Uuid.optional(),
   createdAt: IsoDateTime,
 });
 type BusinessPaymentSnapshot = z.infer<typeof BusinessPaymentSnapshot>;
@@ -47,6 +48,7 @@ const formOf = (row: BusinessPayment): SaveBusinessPaymentRequest => ({
   original: originalOf(row),
   paidOn: row.paidOn,
   paidBy: row.paidBy,
+  paidByMemberId: row.paidByMemberId,
   sharePercent: row.sharePercent,
   repaidOn: row.repaidOn,
   notes: row.notes,
@@ -57,7 +59,7 @@ async function findPayment(
   userId: string,
   id: string,
 ): Promise<BusinessPayment | null> {
-  const business = await businessOf(em, userId);
+  const business = await ownBusiness(em, userId);
   return business && em.getRepository(BusinessPayment).findOneBy({ id, businessId: business.id });
 }
 
@@ -66,7 +68,7 @@ async function findCost(
   userId: string,
   id: string,
 ): Promise<BusinessCost | null> {
-  const business = await businessOf(em, userId);
+  const business = await ownBusiness(em, userId);
   return business && em.getRepository(BusinessCost).findOneBy({ id, businessId: business.id });
 }
 
@@ -79,8 +81,10 @@ async function saveOver(
 ): Promise<{ updatedAt: Date }> {
   const row = await findPayment(em, userId, id);
   const body = SaveBusinessPaymentRequest.parse({ ...(row && formOf(row)), ...fields });
-  return updatePaymentIn(em, userId, id, body, expected);
+  return updatePaymentIn(em, await lockOwnBusiness(em, userId, "Payment"), id, body, expected);
 }
+
+const namesPayer = (fields: JsonObject): boolean => "paidBy" in fields;
 
 const namedCost = (change: StagedChange): string | null => {
   const costId = change.fields?.costId;
@@ -123,7 +127,7 @@ export const businessPaymentHandler: ChangeHandler<
   },
 
   async listIds(em, userId) {
-    const business = await businessOf(em, userId);
+    const business = await ownBusiness(em, userId);
     return business
       ? em
           .getRepository(BusinessPayment)
@@ -137,6 +141,7 @@ export const businessPaymentHandler: ChangeHandler<
       row && {
         etag: etagFor(row.updatedAt),
         prior: formOf(row),
+        ...(row.paidByMemberId !== null && { locksEdit: namesPayer }),
         ...(row.receiptFilename !== null && { refusesDelete: "has_receipt" as const }),
       }
     );
@@ -147,19 +152,29 @@ export const businessPaymentHandler: ChangeHandler<
     const savedFields = (fields: SaveBusinessPaymentRequest) =>
       stagedCost(scope?.changes, fields.costId) ? { ...fields, costId: null } : fields;
     if (change.action === "add") {
-      if (!(await businessOf(em, userId))) {
+      if (!(await ownBusiness(em, userId))) {
         return { code: "kind_not_available" };
       }
-      return dryRunRefusal(em, sent, (sp) =>
-        createPaymentIn(sp, userId, savedFields(change.fields)),
+      return dryRunRefusal(em, sent, async (sp) =>
+        createPaymentIn(
+          sp,
+          await lockOwnBusiness(sp, userId, "Business"),
+          savedFields(change.fields),
+        ),
       );
     }
     const merged = SaveBusinessPaymentRequest.safeParse({ ...change.prior, ...change.fields });
     if (!merged.success) {
       return { field: String(merged.error.issues[0]?.path[0]) };
     }
-    return dryRunRefusal(em, sent, (sp) =>
-      updatePaymentIn(sp, userId, change.targetId, savedFields(merged.data), change.expected),
+    return dryRunRefusal(em, sent, async (sp) =>
+      updatePaymentIn(
+        sp,
+        await lockOwnBusiness(sp, userId, "Payment"),
+        change.targetId,
+        savedFields(merged.data),
+        change.expected,
+      ),
     );
   },
 
@@ -177,7 +192,7 @@ export const businessPaymentHandler: ChangeHandler<
   },
 
   async findDuplicate(em, userId, fields) {
-    const business = await businessOf(em, userId);
+    const business = await ownBusiness(em, userId);
     return (
       business !== null &&
       em
@@ -192,7 +207,11 @@ export const businessPaymentHandler: ChangeHandler<
   },
 
   async applyAdd(em, userId, fields) {
-    const { id, updatedAt } = await createPaymentIn(em, userId, fields);
+    const { id, updatedAt } = await createPaymentIn(
+      em,
+      await lockOwnBusiness(em, userId, "Business"),
+      fields,
+    );
     return { id, updatedAt };
   },
 
@@ -213,14 +232,23 @@ export const businessPaymentHandler: ChangeHandler<
   },
 
   async applyDelete(em, userId, id, expected) {
-    const row = await deletePaymentIn(em, userId, id, { expected, keepIfReceipt: true });
-    return { snapshot: { id, payment: formOf(row), createdAt: row.createdAt.toISOString() } };
+    const row = await deletePaymentIn(em, await lockOwnBusiness(em, userId, "Payment"), id, {
+      expected,
+      keepIfReceipt: true,
+    });
+    const { businessId } = row;
+    const createdAt = row.createdAt.toISOString();
+    return { snapshot: { id, businessId, payment: formOf(row), createdAt } };
   },
 
-  async restore(em, userId, { id, payment, createdAt }) {
+  async restore(em, userId, { id, businessId, payment, createdAt }) {
+    const place = await lockOwnBusiness(em, userId, "Business", businessId);
     const cost = payment.costId === null ? null : await findCost(em, userId, payment.costId);
     const body = { ...payment, costId: cost?.id ?? null };
-    await createPaymentIn(em, userId, body, { id, createdAt: new Date(createdAt) });
+    await createPaymentIn(em, place, body, {
+      id,
+      createdAt: new Date(createdAt),
+    });
     return "restored";
   },
 
@@ -240,7 +268,11 @@ export const businessPaymentHandler: ChangeHandler<
 
   project(change, current, context) {
     const named = (fields: typeof current, cost: JsonValue | undefined) =>
-      fields && "costId" in fields ? { ...fields, cost: cost ?? null } : fields;
+      fields && {
+        ...fields,
+        ...("costId" in fields && { cost: cost ?? null }),
+        ...(typeof fields.paidByMemberId === "string" && { paidBy: "other_person" }),
+      };
     const fields = named(change.fields ?? null, context?.after);
     return {
       title: changeName(change, current),

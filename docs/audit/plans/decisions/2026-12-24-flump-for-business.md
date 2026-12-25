@@ -9,8 +9,8 @@ The owner asked whether Flump for Business should be a switch inside the app, be
 What follows from it:
 
 - **A cost or a payment belongs to the business, not to a person.** `business_costs` and `business_payments` name only their business, and `businesses` names its owner. A second person can then join a business without any record moving.
-- **Who may use a business is decided in one place,** `businessOf` in `business.service.ts`. Today it is the owner.
-- **The owner's account deletion and financial reset still remove the business and all its records,** and their export still holds them. What happens to a business with several people is a question for the people and roles step.
+- **Who may use a business is decided in one place,** `businessFor` in `business-access.ts`.
+- **The owner's account deletion and financial reset still remove the business and all its records,** and their export still holds them. A business with other people in it is covered under People and roles.
 - **No record is lost in the move** (signed by `fable-decider`, 24 December 2026). The old foreign keys made each row's user the owner of its business. The migration counts any row where that is not so and, if there is one, stops with nothing changed. It was rehearsed on a database built by every earlier migration, with rows in it: every row was the same after it, and the same with its user after a revert. The two older migrations it touches are matched by name, so a database that has run them never runs them again.
 - **Receipts still count towards the owner's own limits,** as decided on 22 December.
 
@@ -48,3 +48,34 @@ What the year pack's code relies on:
 - **One deadline covers the whole download.** A slow reader must not hold the database connection. It is under the host's 15-minute limit on a request.
 - **Each file is marked as deflated at level 0.** Some programs cannot read a stored file whose size comes after it.
 - **A receipt's name in the ZIP is letters, digits and spaces only,** so what somebody typed can name no folder.
+
+People and roles (25 December 2026):
+
+- **Three roles.** The owner does everything. A director keeps the records and can rename the business. A bookkeeper keeps the records. Only the owner says who is in it, hands it over or closes it, because each of those decides what other people can see or lose.
+- **A person is a name first, and may never have an account.** A business can owe money to somebody who does not use Flump. The owner types the name. Flump never fills it from a person's own profile, and never shows anybody's account or email to the others.
+- **A link lets one person in.** It works once, for 7 days, is shown once and is kept only as a hash. The owner sends it themselves, so Flump learns nobody's email address. Making one, handing over and closing need a sign-in from the last 15 minutes.
+- **One business for one person,** their own or somebody else's. The switch then always has one place to go. Being in several is left until somebody needs it.
+- **What each person is owed is worked out from who paid.** A payment made with somebody's own money names them, or nobody when it was the owner. Whoever adds it is taken to have paid unless they say otherwise.
+- **Handing over** goes to a director who has joined. The old owner becomes a director, and what each is owed goes with them. It is refused when the two use different currencies, because the business's figures are in its owner's. Every open link stops working, because the old owner has seen each of them and could come back with one after being removed. The new owner is not asked first: they can hand it back or close it. Look at this again before the area opens to anyone else.
+- **Receipts, plan and currency stay the owner's,** whoever adds a record.
+- **An owner cannot delete their account while others have joined** (owner of Flump, 25 December 2026, on a decision card). They hand the business over, remove the others or close it first. Somebody who has not agreed to the current terms cannot open the business to do that, so the refusal there says to agree or to email support. The solicitor is asked whether that is enough for a person's right to have their data erased.
+- **An owner cannot reset their figures while others have joined.** They hand the business over, remove the others or close it first, each in one step.
+- **Joining switches Business on for the person,** and they are not made to set up their own money first. Somebody who came only for the business may never want to.
+- **Somebody else in the business can always leave or delete their account.** The business keeps its records. Their name stays only where payments say the business owes or owed them, because that is the business's own accounting record. It is then shown as no longer in the business, and goes with the last of those payments. Otherwise it goes at once. The solicitor is asked about this.
+- **Resetting their own figures does not take a person out of a business,** because none of its records are theirs.
+- **Money put in is not kept per person.** It says "an owner or director", on the pages and in the year pack, because Flump does not ask which of them it was. The notes can say.
+- **Before anyone else can use it,** require a phone app that has this part. An older one cannot agree to delete the business with an account, and shows everything owed as owed to its reader.
+- **Only its owner's AI app reaches a business.** An AI app connected by a director or bookkeeper reads and changes nothing of it, because its records are not theirs to share. The owner's AI app is told that somebody else paid, never who, and cannot change whom a payment is owed to.
+- **Undoing a deleted payment never moves what is owed.** If the person who paid is no longer in the business's records, the payment stays deleted, and the review says that one change was kept.
+- **Before anyone else can use it,** add what other people pay for the business to the privacy assessment of AI connections (`dpia-mcp.md`), for the owner of Flump to accept. The business's owner's AI app can read those payments, marked as paid by another person, and never whose they are.
+- **An export gives the owner the business's records and the names in them.** Anybody else is given their own name, role and payments, and nothing about the others.
+
+What the code for people relies on:
+
+- **`businessFor` is the one place that decides what a person may do.** The business's row is the first row locked, always. The cost is locked before the payment. Another order can deadlock.
+- **`lockBusinessPlaces` is taken before any row,** by everything that gives somebody a business or a place in one. The unique indexes alone would allow one of each.
+- **A person's place is read twice before the answer is none,** because a hand-over between the two reads moves them from one place to the other.
+- **A link is read again once the business is held,** so two people cannot both use it. Every link that cannot be used gives the same 410, and no token is ever logged.
+- **`paidByMemberId` of null means the owner.** A hand-over swaps the two and gives each payment a new version, so a form from before it is refused.
+- **`forgetLeavers` runs after a payment is changed or deleted,** because that can remove the last reason to keep a name.
+- **The invitation cookie can be replaced by a link in another tab.** The page sends back which link it is about, never the token.

@@ -25,6 +25,8 @@ export const NAME_TARGETS = [
   { table: "user_profiles", column: "first_name" },
   { table: "user_profiles", column: "last_name" },
   { table: "view_accesses", column: "email" },
+  { table: "businesses", column: "owner_name" },
+  { table: "business_members", column: "name" },
 ] as const;
 
 export type NameTarget = (typeof NAME_TARGETS)[number];
@@ -306,6 +308,8 @@ export async function sweepNames(
     plans: 0,
     user_profiles: 0,
     view_accesses: 0,
+    businesses: 0,
+    business_members: 0,
   };
   for (const target of NAME_TARGETS) {
     for await (const rows of batches(runner, target, batchSize)) {

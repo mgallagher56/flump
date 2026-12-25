@@ -21,6 +21,7 @@ import {
   BUSINESS_COSTS,
   BUSINESS_DATES,
   BUSINESS_MONEY_IN,
+  BUSINESS_MEMBERS,
   BUSINESSES,
 } from "../modules/business/user-data";
 import {
@@ -136,6 +137,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
   HOUSEHOLD_SHARED_BUDGET_ENTRIES,
   HOUSEHOLD_ACCOUNT_MATCHES,
   SPLIT_PEOPLE,
+  BUSINESS_MEMBERS,
 ];
 
 /**
@@ -279,6 +281,11 @@ export const NOT_USER_LINK_COLUMNS: Readonly<Record<string, { column: string; re
   "BudgetEntry.ownership": {
     column: "ownership",
     reason: "ownership mode ('sole' | 'joint') for E34, not a link to a user",
+  },
+  "Business.ownerName": {
+    column: "owner_name",
+    reason:
+      "the owner's name as they typed it for the others in the business, not a link to a user",
   },
   "UserProfile.propertyOwnershipShare": {
     column: "property_ownership_share",

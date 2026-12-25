@@ -91,6 +91,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         "user_profiles",
         "accounts",
         "household_invitations",
+        "businesses",
         "plus_invitations",
         "plus_members",
         "view_accesses",
@@ -314,6 +315,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [`household-hash-${n}`, `${OWNER_ID}_${n}`],
         );
       }
+      await ds.query(
+        `WITH b AS (INSERT INTO businesses (user_id, name) VALUES ($1, 'Acme Ltd') RETURNING id)
+         INSERT INTO business_members (id, business_id, name, role, invite_token_hash, invite_expires_at)
+         SELECT gen_random_uuid(), b.id, v.name, 'director', 'business-hash-' || v.name, v.expires
+         FROM b, (VALUES ('Old', ${ago("1 second")}), ('Open', ${ago("-1 second")})) AS v (name, expires)`,
+        [OWNER_ID],
+      );
       // Links to a Flump Plus plan for two: an expired one goes at once, one still open stays.
       for (const [n, expires] of [
         ["1", ago("1 second")],
@@ -441,6 +449,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           bank_oauth_states: 1,
           idempotency_keys: 1,
           household_invitations_expired: 1,
+          business_invitations_expired: 1,
           plus_invitations_expired: 1,
           plus_members_ended: 4,
           view_accesses_links_expired: 1,
@@ -548,6 +557,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await count("rental_share_onto_property_backfill")).toBe(1);
       expect(await count("invoice_tax_record_category_backfill")).toBe(1);
       expect(await count("household_invitations")).toBe(1);
+      expect(
+        await ds.query(`SELECT name, invite_token_hash FROM business_members ORDER BY name`),
+      ).toEqual([
+        { name: "Old", invite_token_hash: null },
+        { name: "Open", invite_token_hash: "business-hash-Open" },
+      ]);
       const notes: Array<{ message: string }> = await ds.query(
         "SELECT message FROM feedback_reports ORDER BY created_at",
       );

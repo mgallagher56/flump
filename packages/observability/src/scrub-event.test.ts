@@ -451,6 +451,12 @@ describe("household invitation tokens (web /household/join/<token>)", () => {
     );
   });
 
+  it("treats a link into a business the same (web /business/join/<token>)", () => {
+    expect(scrubEvent({ transaction: `GET /business/join/${token}` })?.transaction).toBe(
+      "GET /business/join/[redacted]",
+    );
+  });
+
   it("leaves the bare /household/join page and other household paths alone", () => {
     expect(scrubEvent({ transaction: "GET /household/join" })?.transaction).toBe(
       "GET /household/join",

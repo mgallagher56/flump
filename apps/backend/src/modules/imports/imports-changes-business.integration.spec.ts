@@ -13,6 +13,7 @@ import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { STAGED_REF_PREFIX } from "../../changes/change-handler";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { BusinessCost } from "../../entities/business-cost.entity";
+import { BusinessMember } from "../../entities/business-member.entity";
 import { BusinessPayment } from "../../entities/business-payment.entity";
 import { Business } from "../../entities/business.entity";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
@@ -22,6 +23,7 @@ import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
 import { businessForAgent } from "../agent/business-for-agent";
+import { lockOwnBusiness } from "../business/business-access";
 import { createPaymentIn, updateCostIn } from "../business/business-writes";
 import { ImportsService } from "./imports.service";
 import type { StageChangesInput } from "./imports.types";
@@ -32,6 +34,8 @@ const PRIYA = "priya-business-changes";
 const NOBODY = "nobody-business-changes";
 const SAMS = "00000000-0000-4000-8000-000000000901";
 const PRIYAS = "00000000-0000-4000-8000-000000000902";
+const JO = "jo-business-changes";
+const JOS_PLACE = "00000000-0000-4000-8000-000000000903";
 const OLD = new Date("2026-12-01T09:00:00.000Z");
 const V = etagFor(OLD);
 
@@ -128,6 +132,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
       return String(must(identifiers[0], "payment").id);
     };
+    const joJoins = (over: Partial<BusinessMember> = {}) =>
+      ds.getRepository(BusinessMember).insert({
+        id: JOS_PLACE,
+        businessId: SAMS,
+        memberUserId: JO,
+        name: "Jo Smith",
+        role: "director",
+        joinedAt: OLD,
+        ...over,
+      });
     const costs = () => ds.getRepository(BusinessCost).find({ order: { name: "ASC" } });
     const payments = () => ds.getRepository(BusinessPayment).find({ order: { name: "ASC" } });
 
@@ -315,6 +329,84 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await costs()).toMatchObject([{ name: "Domain", businessId: PRIYAS }]);
     });
 
+    describe("with other people in the business", () => {
+      it("gives nothing of it to the AI app of somebody who joined, and takes no change", async () => {
+        await joJoins();
+        const cost = await saveCost();
+        expect(await read(JO)).toBeNull();
+        const staged = await stage(
+          [add("a", "business_cost", HOSTING), edit("e", "business_cost", cost, { amount: 1 })],
+          JO,
+        );
+        expect(staged.changeErrors).toEqual([
+          { ref: "a", code: "kind_not_available" },
+          { ref: "e", code: "target_not_found" },
+        ]);
+      });
+
+      it("saves nothing once the business has been handed over", async () => {
+        const staged = await stage([add("a", "business_cost", HOSTING)]);
+        await joJoins({ memberUserId: SAM });
+        await ds.getRepository(Business).update({ id: SAMS }, { userId: JO });
+        await expect(save(staged.batchId, ["a"])).rejects.toMatchObject({ status: 409 });
+        expect(await costs()).toEqual([]);
+      });
+
+      it("says a payment is owed to somebody else, never who, and does not change whom", async () => {
+        await joJoins();
+        const id = await savePayment({ paidByMemberId: JOS_PLACE });
+        const shared = await read(SAM);
+        expect(shared?.payments).toMatchObject([{ id, paidBy: "other_person" }]);
+        expect(JSON.stringify(shared)).not.toMatch(/Jo Smith|000000000903/);
+
+        const payer = await stage([edit("e", "business_payment", id, { paidBy: "business" })]);
+        expect(payer.changeErrors).toEqual([{ ref: "e", code: "locked" }]);
+
+        const staged = await stage([edit("e", "business_payment", id, { amount: 61 })]);
+        await save(staged.batchId, ["e"]);
+        expect(await payments()).toMatchObject([{ amount: 61, paidByMemberId: JOS_PLACE }]);
+      });
+
+      it("puts a deleted payment back as owed to the person who made it", async () => {
+        await joJoins();
+        const id = await savePayment({ paidByMemberId: JOS_PLACE });
+        const staged = await stage([remove("d", "business_payment", id)]);
+        expect((await review(staged.batchId)).changes[0]?.fields).toContainEqual({
+          name: "paidBy",
+          before: "other_person",
+          after: null,
+          format: "text",
+        });
+        await save(staged.batchId, ["d"]);
+        expect(await undo(staged.batchId)).toEqual({ restored: 1, removed: 0, kept: 0 });
+        expect(await payments()).toMatchObject([{ id, paidByMemberId: JOS_PLACE }]);
+      });
+
+      it("puts nothing back into another business the person has named since", async () => {
+        const cost = await saveCost();
+        const payment = await savePayment();
+        const staged = await stage([
+          remove("c", "business_cost", cost),
+          remove("p", "business_payment", payment),
+        ]);
+        await save(staged.batchId, ["c", "p"]);
+        await ds.getRepository(Business).delete({ id: SAMS });
+        await ds.getRepository(Business).insert({ userId: SAM, name: "Second Ltd" });
+        expect(await undo(staged.batchId)).toEqual({ restored: 0, removed: 0, kept: 2 });
+        expect([await costs(), await payments()]).toEqual([[], []]);
+      });
+
+      it("does not put it back as owed to the owner when that person is gone", async () => {
+        await joJoins({ memberUserId: null, joinedAt: null, leftAt: OLD });
+        const id = await savePayment({ paidByMemberId: JOS_PLACE });
+        const staged = await stage([remove("d", "business_payment", id)]);
+        await save(staged.batchId, ["d"]);
+        expect(await ds.getRepository(BusinessMember).count()).toBe(0);
+        expect(await undo(staged.batchId)).toEqual({ restored: 0, removed: 0, kept: 1 });
+        expect(await payments()).toEqual([]);
+      });
+    });
+
     it("never says that a guessed name or payee is the saved one", async () => {
       const cost = await saveCost({ paidTo: "Jo Smith" });
       const payment = await savePayment({ costId: cost, paidTo: "Jo Smith" });
@@ -369,8 +461,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
       let onPage: Promise<unknown> = Promise.resolve();
       await ds.transaction(async (em) => {
-        await updateCostIn(em, SAM, cost, body, undefined);
-        onPage = ds.transaction((page) => createPaymentIn(page, SAM, payment));
+        await updateCostIn(em, await lockOwnBusiness(em, SAM, "Cost"), cost, body, undefined);
+        onPage = ds.transaction(async (page) =>
+          createPaymentIn(page, await lockOwnBusiness(page, SAM, "Business"), payment),
+        );
         await vi.waitFor(async () => {
           const [{ waiting }] = await ds.query(
             `SELECT count(*)::int AS waiting FROM pg_stat_activity
@@ -378,7 +472,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           );
           expect(waiting).toBe(1);
         });
-        await createPaymentIn(em, SAM, payment);
+        await createPaymentIn(em, await lockOwnBusiness(em, SAM, "Business"), payment);
       });
       await onPage;
       expect(await payments()).toHaveLength(2);

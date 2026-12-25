@@ -378,6 +378,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         expect(await checks()).toEqual([
           { name: "CHK_account_goals_label_encrypted", valid: true },
           { name: "CHK_accounts_name_encrypted", valid: true },
+          { name: "CHK_business_members_name_encrypted", valid: true },
+          { name: "CHK_businesses_owner_name_encrypted", valid: true },
           { name: "CHK_mcp_tokens_name_encrypted", valid: true },
           { name: "CHK_plans_changes_encrypted", valid: true },
           { name: "CHK_plans_name_encrypted", valid: true },

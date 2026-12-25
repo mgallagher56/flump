@@ -14,6 +14,12 @@ import type {
   BusinessCostInput,
   BusinessPaymentInput,
 } from "@flump/finance-engine/business-costs";
+import {
+  BUSINESS_PEOPLE,
+  BUSINESS_PEOPLE_SAVED,
+  businessPeopleRefusedLine,
+} from "./businessPeople.js";
+import type { BusinessFaces } from "./businessPeople.js";
 import { BUSINESS_ADD } from "./spaces.js";
 
 export const BUSINESS_PAGE = {
@@ -46,15 +52,18 @@ export const BUSINESS_PAGE = {
   owedTitle: "Owed back to you",
   owedDescription:
     "The business's part of what you paid with your own money and have not marked as paid back.",
+  /** The same two once there are other people in the business. */
+  owedToAllTitle: "Owed back",
+  owedToAllDescription:
+    "The business's part of what each person paid with their own money and has not had back.",
   repay: "Mark as paid back",
   paymentsTitle: "Payments",
   /** The browser tab's title. */
   paymentsTab: "Business payments",
-  paymentsDescription: "See what has been paid for the business and what it owes you.",
+  paymentsDescription: "See what has been paid for the business and what it owes back.",
   allPaymentsTitle: "All payments",
   noPaymentsTitle: "No payments yet",
   noPaymentsDescription: "Add what has been paid and its receipt if you have one.",
-  owed: "owed back to you",
 } as const;
 
 export const BUSINESS_NAME_FORM = {
@@ -101,7 +110,7 @@ export const BUSINESS_PAYMENT_FORM = {
   paidOn: "Date paid",
   paidOnMissing: "Enter the full date it was paid.",
   paidBy: "Who paid?",
-  repaidOn: "Date the business paid you back",
+  repaidOn: "Date the business paid it back",
   repaidHint: "Leave it empty until it has.",
   receipt: "Receipt",
   viewReceipt: "View",
@@ -113,10 +122,30 @@ export const BUSINESS_PAID_BY: Record<BusinessPaymentInput["paidBy"], string> = 
   owner: "Me",
 };
 
+/** Stands for the owner among those who can have paid, as the owner has no row of their own. */
+export const OWNER_PAID = "owner";
+
+export const businessPayers = (
+  { ownerName, people, memberId }: BusinessFaces,
+  named: string | null = null,
+) => {
+  const reader = memberId ?? OWNER_PAID;
+  const all = [
+    { value: OWNER_PAID, label: ownerName ?? BUSINESS_PEOPLE.ownerUnnamed },
+    ...people
+      .filter(({ id, left }) => !left || id === named)
+      .map(({ id, name }) => ({ value: id, label: name })),
+  ];
+  return [
+    { value: reader, label: BUSINESS_PAID_BY.owner },
+    ...all.filter(({ value }) => value !== reader),
+  ];
+};
+
 export const BUSINESS_REPAY_FORM = {
   title: "Mark as paid back",
-  date: "Date the business paid you back",
-  dateMissing: "Enter the full date it paid you back.",
+  date: "Date the business paid it back",
+  dateMissing: "Enter the full date it was paid back.",
   part: "If only some of it was paid back, open each of those payments and add the date there.",
   save: "Mark as paid back",
 } as const;
@@ -131,8 +160,16 @@ export const businessOwedLine = (money: string, payments: number) =>
 export const businessPaidLine = (money: string, payments: number) =>
   `${money} paid so far, in ${paymentCount(payments)}.`;
 
-/** The label of the one figure that is owed: "3 payments you made". */
-export const businessOwedLabel = (payments: number) => `${paymentCount(payments)} you made`;
+/** The label of a figure that is owed: "3 payments you made". `name` is null for the reader. */
+export const businessOwedLabel = (payments: number, name: string | null) =>
+  `${paymentCount(payments)} ${name ?? "you"} made`;
+
+/** Said under the amount of a payment not yet paid back. `name` is null for the reader. */
+export const businessOwedWord = (name: string | null) => `owed back to ${name ?? "you"}`;
+
+/** Starts with the words on the button: "Mark as paid back to Priya". */
+export const businessRepayLabel = (name: string | null) =>
+  `${BUSINESS_PAGE.repay} to ${name ?? "you"}`;
 
 export const BUSINESS_FREQUENCY: Record<BusinessCostFrequency, string> = {
   monthly: "Every month",
@@ -235,6 +272,7 @@ export const BUSINESS_PHONE = {
   errorBody: "Nothing has changed. Check your connection and try again.",
   /** No clear answer. Sending the same thing again never adds it twice. */
   saveFailed: "We could not save that. Check your connection and try again.",
+  businessGone: "You are no longer in that business, so nothing was changed.",
   gone: "That cost was deleted somewhere else, so nothing was changed.",
   /** The figures are held from an earlier read, as the last one failed. */
   outOfDate: "We could not get the latest figures, so these may be out of date.",
@@ -256,7 +294,7 @@ export const BUSINESS_PHONE = {
 
 /** Said once a save lands, so it is seen and read out. */
 export const BUSINESS_SAVED = {
-  "save-business": "Business name saved",
+  "save-business": "Name saved",
   "add-cost": "Cost added",
   "update-cost": "Cost saved",
   "delete-cost": "Cost deleted",
@@ -271,6 +309,7 @@ export const BUSINESS_SAVED = {
   "add-money-in": "Money in added",
   "update-money-in": "Money in saved",
   "delete-money-in": "Money in deleted",
+  ...BUSINESS_PEOPLE_SAVED,
 } as const;
 
 /** In place of the above when the payment was saved and something went wrong with its receipt. */
@@ -300,9 +339,15 @@ const BUSINESS_ADD_MONEY_IN_REFUSED =
 
 /** Also said when it was marked the first time and the answer to that was lost. */
 const BUSINESS_REPAY_REFUSED =
-  "What you are owed had already changed, so this did not mark anything. The page now shows the latest, so check it first.";
+  "What is owed back had already changed, so this did not mark anything. The page now shows the latest, so check it first.";
+
+const BUSINESS_ROLE_CHANGED =
+  "Your part in this business has changed, so this was not saved. The page now shows the latest.";
 
 export const businessRefusedLine = (intent: string | undefined, status?: number): string => {
+  if (status === 403) {
+    return BUSINESS_ROLE_CHANGED;
+  }
   if (status !== 409 && status !== 422) {
     return BUSINESS_REFUSED;
   }
@@ -318,5 +363,8 @@ export const businessRefusedLine = (intent: string | undefined, status?: number)
   if (intent === "add-money-in") {
     return BUSINESS_ADD_MONEY_IN_REFUSED;
   }
-  return intent === "add-payment" ? BUSINESS_ADD_PAYMENT_REFUSED : BUSINESS_REFUSED;
+  if (intent === "add-payment") {
+    return BUSINESS_ADD_PAYMENT_REFUSED;
+  }
+  return businessPeopleRefusedLine(intent) ?? BUSINESS_REFUSED;
 };

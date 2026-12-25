@@ -3109,7 +3109,24 @@ facts:
         }
       - { surface: export, path: apps/backend/src/modules/business/user-data.ts }
     verdict: holds
-    note: "Owner, 22 Dec 2026: one a person. It owns its costs and payments, which carry no user_id (24 Dec 2026). Not the business name on invoices (invoicing_settings.business_name), which is for a sole trader."
+    note: "Owner, 22 Dec 2026: one a person, and others can be in it (business-people). It owns its costs and payments, which carry no user_id (24 Dec 2026). Not the business name on invoices (invoicing_settings.business_name), which is for a sole trader."
+
+  - id: business-people
+    name: Who is in a business (its owner's name, and each other person's name, role, account and open link)
+    area: business
+    source_of_truth:
+      {
+        ref: "businesses.owner_name; business_members.name, role, member_user_id, joined_at, invite_token_hash, invite_expires_at",
+        path: apps/backend/src/entities/business-member.entity.ts,
+      }
+    writers:
+      - { surface: business, path: apps/backend/src/modules/business/business-people.service.ts }
+    readers:
+      - { surface: business, path: apps/backend/src/modules/business/business-access.ts }
+      - { surface: business, path: apps/web/app/features/business/business.server.ts }
+      - { surface: export, path: apps/backend/src/modules/privacy/business-notes.ts }
+    verdict: holds
+    note: "Owner, 25 Dec 2026. business-access.ts is the one place that says what a role may do. Names are typed by the owner and never read from a person's profile. A person is in one business at most, their own or somebody else's. Rollout area `business`, off."
 
   - id: business-balance
     name: What the company had in the bank on a day (amount, day)
@@ -3202,11 +3219,11 @@ facts:
     note: "Owner, 22 Dec 2026: the company's money, never read by Budget, net worth, breathing room or Self Assessment. Rollout area `business`, off."
 
   - id: business-payments
-    name: What was paid for the company (which cost, name, who it was paid to, amount, price in another currency, day, who paid, business share, day repaid, notes, receipt)
+    name: What was paid for the company (which cost, name, who it was paid to, amount, price in another currency, day, who paid and which person it was, business share, day repaid, notes, receipt)
     area: business
     source_of_truth:
       {
-        ref: "business_payments.cost_id, name, paid_to, amount, original_amount, original_currency, rate, paid_on, paid_by, share_percent, repaid_on, notes, receipt_filename, receipt_mime_type",
+        ref: "business_payments.cost_id, name, paid_to, amount, original_amount, original_currency, rate, paid_on, paid_by, paid_by_member_id, share_percent, repaid_on, notes, receipt_filename, receipt_mime_type",
         path: apps/backend/src/entities/business-payment.entity.ts,
       }
     writers:
@@ -3225,7 +3242,7 @@ facts:
       - {
           surface: business,
           path: apps/backend/src/modules/business/business.service.ts,
-          note: "packages/finance-engine/src/business-costs.ts: what the company owes its owner, worked out when shown and never stored",
+          note: "packages/finance-engine/src/business-costs.ts: what the company owes each person who paid with their own money, worked out when shown and never stored",
         }
       - { surface: export, path: apps/backend/src/modules/business/user-data.ts }
     verdict: holds

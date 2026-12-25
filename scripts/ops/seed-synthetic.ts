@@ -102,6 +102,7 @@ export const USER_DATA_TABLES = [
   "business_costs",
   "business_dates",
   "business_money_in",
+  "business_members",
   "businesses",
   // The hours log for hourly pay (user_id is a plain column, no foreign key).
   "pay_hours",

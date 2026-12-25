@@ -1,5 +1,5 @@
-import "reflect-metadata";
 import { randomUUID } from "node:crypto";
+import "reflect-metadata";
 import {
   DEFAULT_ENABLED_PAGES,
   NAME_CIPHERTEXT_PATTERN,
@@ -17,6 +17,7 @@ import {
   SPLIT_COSTS_DOWN_REFUSAL,
 } from "../../migrations/AddSplitCosts1798430000000";
 import { AddSplitLinks1798475300000 } from "../../migrations/AddSplitLinks1798475300000";
+import { SettingsAreas } from "../../product/joined-areas.module";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { must } from "../../testing/must";
@@ -70,7 +71,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs (real Po
     });
     await ds.initialize();
     await resetToMigrated(ds);
-    service = new SplitCostsService(ds);
+    service = new SplitCostsService(ds, new SettingsAreas());
   });
 
   beforeEach(async () => {
