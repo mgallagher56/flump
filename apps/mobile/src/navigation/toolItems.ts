@@ -3,8 +3,8 @@ import {
   STUDENT_LOAN_PENSION_ENTRY,
   STUDENT_LOAN_PENSION_SWITCH,
 } from "@flump/copy/studentLoanPension";
+import type { IconName } from "../components/Icon/iconNames";
 import type { IconTileTone } from "../components/IconTile/IconTile.styles";
-import type { IconName } from "./navItems";
 
 /**
  * Web's calculator catalogue (`packages/ui/src/tools/toolCatalog.ts`, `TOOL_CATALOGUE`) as plain

@@ -4,8 +4,8 @@
  * group's header tile. Under "What you owe" every debt shares the debt apricot; the home itself
  * keeps the mortgage teal. Plain data: the tiles are decorative and hidden from a screen reader.
  */
+import type { IconName } from "../../components/Icon/iconNames";
 import type { IconTileTone } from "../../components/IconTile/IconTile.styles";
-import type { IconName } from "../../navigation/navItems";
 
 export interface AccountTile {
   name: IconName;

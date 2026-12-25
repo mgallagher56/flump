@@ -3,107 +3,12 @@
  * `BOTTOM_BAR_TABS` plus More, and More is web's All features grid: `AUTH_NAV_ROUTES`' groups,
  * filtered by the pages the person has switched on (`pageSwitches.ts`, E12 S9), and
  * `MENU_FOOTER_ROUTES`, with Profile and Settings, which web leaves to its profile menu.
- * Plain data with no imports, so web's Vitest suite reads it:
+ * Plain data (one type import, erased), so web's Vitest suite reads it:
  * `apps/web/app/components/navigation/mobileNavParity.test.tsx` fails when the two drift. Labels
  * are web's English locale strings.
  */
 
-/**
- * A stamp glyph the app draws, by its source file's name in `packages/icons/svg` (lucide's kebab
- * name). `Icon` draws it from `@flump/icons/native` (M3); web's `mobileNavParity.test.tsx` checks
- * each tab and More row names the same glyph web's navigation uses.
- */
-export type StampIconName =
-  | "house"
-  | "scale"
-  | "wallet"
-  | "calculator"
-  | "banknote"
-  | "ellipsis"
-  | "piggy-bank"
-  | "coins"
-  | "briefcase"
-  | "trending-down"
-  | "trending-up"
-  | "building-2"
-  | "settings"
-  | "sliders-horizontal"
-  | "user-plus"
-  | "bot"
-  | "log-out"
-  | "menu"
-  | "file-text"
-  | "monitor"
-  | "sun"
-  | "moon"
-  | "info"
-  | "circle-dashed"
-  | "credit-card"
-  | "eye-off"
-  | "chart-line"
-  | "chart-pie"
-  | "layout-grid"
-  | "arrow-up-down"
-  | "shield-check"
-  | "hand-coins"
-  | "users"
-  | "landmark"
-  | "history"
-  | "zap"
-  | "folder"
-  | "clipboard-list"
-  | "clipboard-copy"
-  | "inbox"
-  | "pause"
-  | "play"
-  | "layers"
-  | "graduation-cap"
-  | "pound-sterling"
-  | "percent"
-  | "circle-check"
-  | "circle"
-  | "plus"
-  | "user-round"
-  | "receipt"
-  | "calendar"
-  | "grip-vertical"
-  | "move-horizontal"
-  | "calendar-check"
-  | "calendar-days"
-  | "rotate-ccw"
-  | "pencil"
-  | "trash-2"
-  | "lightbulb"
-  | "list-checks"
-  | "sprout"
-  | "key-round"
-  | "download"
-  | "table-2"
-  | "braces"
-  | "laptop"
-  | "copy"
-  | "clock"
-  | "wallet-cards";
-
-/**
- * A direction glyph (spec 3.5) or the close mark: these stay lucide's line shapes, as on web
- * (`directionShapes.ts`).
- */
-export type DirectionIconName =
-  | "chevron-right"
-  | "chevron-left"
-  | "arrow-up"
-  | "arrow-down"
-  | "arrow-right"
-  | "chevron-up"
-  | "chevron-down"
-  | "check"
-  | "x"
-  | "minus"
-  | "search";
-
-/** Any glyph the app draws. */
-export type IconName = StampIconName | DirectionIconName;
+import type { IconName } from "../components/Icon/iconNames";
 
 export interface TabItem {
   /** Web's key. */

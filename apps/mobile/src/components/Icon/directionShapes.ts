@@ -6,7 +6,7 @@
  * data (one type import, erased): web's `mobileNavParity.test.tsx` checks each against
  * lucide-react's own shape.
  */
-import type { DirectionIconName } from "./navItems";
+import type { DirectionIconName } from "./iconNames";
 
 /** Each glyph's `<path>` data, in lucide's order. */
 export const DIRECTION_SHAPES: Readonly<Record<DirectionIconName, ReadonlyArray<string>>> = {

@@ -1,12 +1,12 @@
 import { HOME_ARRANGE } from "@flump/copy/homeArrange";
 import { useEffect, useMemo, useState } from "react";
 import { Animated, Platform, View } from "react-native";
-import type { IconName } from "../../navigation/navItems";
 import { useFocusAfterDraw } from "../../navigation/useFocusAfterDraw";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { pressedStyle } from "../Button/Button.styles";
 import { SAID_BY_CHART } from "../ChartFigure/ChartFigure";
 import { Icon } from "../Icon/Icon";
+import type { IconName } from "../Icon/iconNames";
 import { IconTile } from "../IconTile/IconTile";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { Pressable } from "../Pressable/Pressable";

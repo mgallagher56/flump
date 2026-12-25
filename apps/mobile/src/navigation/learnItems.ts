@@ -1,6 +1,6 @@
 import type { LearnDomain, LearnIconName } from "@repo/ui/learn";
+import type { IconName } from "../components/Icon/iconNames";
 import type { IconTileTone } from "../components/IconTile/IconTile.styles";
-import type { IconName } from "./navItems";
 
 /**
  * Web's `ICON_TILE_DOMAIN_TONE` for the money guides' domains (`@repo/ui/learn`): budget and pay

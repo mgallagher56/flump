@@ -1,8 +1,8 @@
 import { StyleSheet } from "react-native";
-import type { IconName } from "../../navigation/navItems";
 import type { PageLayout } from "../../theme/pageColumn";
 import { textStyle } from "../../theme/textStyle";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
+import type { IconName } from "../Icon/iconNames";
 import type { HeroChange } from "./HeroFigure";
 
 /** Web's delta icons: an arrow up or down, a dash for no change. Never a colour for a fall. */

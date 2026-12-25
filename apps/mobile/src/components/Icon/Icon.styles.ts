@@ -1,5 +1,5 @@
-import type { IconName } from "../../navigation/navItems";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
+import type { IconName } from "./iconNames";
 
 export type IconSize = "sm" | "md";
 /**

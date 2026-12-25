@@ -23,7 +23,7 @@ import {
   MORE_GROUPS,
   TOOLS_AND_GUIDES,
 } from "../../navigation/navItems";
-import type { IconName, MorePage } from "../../navigation/navItems";
+import type { MorePage } from "../../navigation/navItems";
 import { groupHolding } from "../../navigation/pageSwitches";
 import type { MoreEntry } from "../../navigation/pageSwitches";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -32,6 +32,7 @@ import { Button } from "../Button/Button";
 import { pressedStyle } from "../Button/Button.styles";
 import { FlumpLogo } from "../FlumpLogo/FlumpLogo";
 import { Icon, PlainIcons } from "../Icon/Icon";
+import type { IconName } from "../Icon/iconNames";
 import { IconTile } from "../IconTile/IconTile";
 import { PlusTag } from "../PlusTag/PlusTag";
 import { Pressable } from "../Pressable/Pressable";

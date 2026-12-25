@@ -1,5 +1,5 @@
 import type { ExampleId } from "@flump/copy/example";
-import type { IconName } from "../../navigation/navItems";
+import type { IconName } from "../Icon/iconNames";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
 
 /** Each example's stamp, on its card, the switch and the details. */

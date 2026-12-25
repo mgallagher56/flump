@@ -4,10 +4,10 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "r
 import { useWindowDimensions, View } from "react-native";
 import { TAB_BAR_LABEL, tabPosition } from "../../copy/navigation";
 import { SafeArea } from "../../device/safeArea";
-import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
 import { Icon } from "../Icon/Icon";
+import type { IconName } from "../Icon/iconNames";
 import { IconTile } from "../IconTile/IconTile";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";

@@ -4,12 +4,10 @@ import { createContext, useContext, useId, useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import Svg, { Circle, Defs, G, Mask, Path, Rect } from "react-native-svg";
-import { DIRECTION_SHAPES } from "../../navigation/directionShapes";
-import type { DirectionIconName, IconName } from "../../navigation/navItems";
-import { STAMP_GLYPHS } from "../../navigation/stampGlyphs";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
 import { GradientDef } from "../TokenGradient/TokenGradient";
+import { DIRECTION_SHAPES } from "./directionShapes";
 import {
   createStyles,
   ICON_SIZES,
@@ -20,6 +18,8 @@ import {
   svgId,
 } from "./Icon.styles";
 import type { IconColor, IconSize, IconStamp } from "./Icon.styles";
+import type { DirectionIconName, IconName } from "./iconNames";
+import { STAMP_GLYPHS } from "./stampGlyphs";
 
 export interface IconProps {
   name: IconName;

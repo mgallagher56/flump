@@ -3,13 +3,13 @@ import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/
 import { Children, isValidElement, useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import type { IconName } from "../../navigation/navItems";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { Card } from "../Card/Card";
 import { SAID_BY_CHART } from "../ChartFigure/ChartFigure";
 import { FigureWorking } from "../FigureWorking/FigureWorking";
+import type { IconName } from "../Icon/iconNames";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { formatWholePounds, Money } from "../Money/Money";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
