@@ -15,13 +15,14 @@ import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
 import type { UserIdentityAdapter } from "../../identity/identity.adapter";
+import { rowsOfUser } from "../../user-data/user-data";
 import { BANK_CONSENT_REVOKER } from "../banking/bank-consent-revoker";
 import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { endRevokedAiAppAuthorizations } from "../privacy/end-ai-app-authorizations";
 import { stopSharingHousing } from "../privacy/household-leave";
 import { lockUserData, withoutWriteFence } from "../privacy/user-data-lock";
-import { CASCADE_ONLY_TABLES, rowsOfUser, USER_DATA_REGISTRY } from "../privacy/user-data-registry";
+import { CASCADE_ONLY_TABLES, USER_DATA_REGISTRY } from "../privacy/user-data-registry";
 import { stopGivenAccess } from "../privacy/view-access-leave";
 
 /**

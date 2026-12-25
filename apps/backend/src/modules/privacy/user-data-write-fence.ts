@@ -1,4 +1,4 @@
-import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { Inject, Injectable, ServiceUnavailableException } from "@nestjs/common";
 import type { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/common";
 import { Observable } from "rxjs";
 import { DataSource } from "typeorm";
@@ -11,6 +11,8 @@ import type {
   TransactionStartEvent,
 } from "typeorm";
 import { accountDeletedException } from "../../auth/recent-login";
+import { USER_DATA } from "../../user-data/user-data";
+import type { UserData } from "../../user-data/user-data";
 import { AccountDeletionService } from "./account-deletion.service";
 import {
   fencedRequest,
@@ -19,7 +21,6 @@ import {
   tryLockUserDataShared,
 } from "./user-data-lock";
 import type { FencedRequest } from "./user-data-lock";
-import { USER_DATA_REGISTRY, USER_LINKED_TABLES } from "./user-data-registry";
 
 /** A write refused because an erasure or reset of the same user is running: try again shortly. */
 const userDataBusyException = () =>
@@ -136,6 +137,7 @@ export class UserDataWriteFence implements EntitySubscriberInterface {
   constructor(
     private readonly dataSource: DataSource,
     private readonly deletion: AccountDeletionService,
+    @Inject(USER_DATA) private readonly userData: UserData,
   ) {
     dataSource.subscribers.push(this);
   }
@@ -220,11 +222,11 @@ export class UserDataWriteFence implements EntitySubscriberInterface {
   private columns(): Map<string, Array<string>> {
     this.userColumns ??= new Map(
       [
-        ...USER_DATA_REGISTRY.map((t) => ({
+        ...this.userData.tables.map((t) => ({
           entity: t.entity,
           properties: [t.businessColumn ?? "userId"],
         })),
-        ...USER_LINKED_TABLES.map((t) => ({
+        ...this.userData.linkedTables.map((t) => ({
           entity: t.entity,
           properties: [t.userColumn, ...(t.secondUserColumn ? [t.secondUserColumn] : [])],
         })),

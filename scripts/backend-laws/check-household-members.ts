@@ -31,7 +31,7 @@ export const ALLOWED_FILES: Record<string, string> = {
     "the erasure, export and reset decision for the table",
   "apps/backend/src/modules/privacy/household-leave.ts":
     "the one leave function, used by leaving and by account erasure",
-  "apps/backend/src/modules/privacy/account-export.service.ts":
+  "apps/backend/src/modules/privacy/export-notes.ts":
     "the export's notes on the person's own membership",
 };
 

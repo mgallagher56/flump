@@ -20,8 +20,10 @@ import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { must } from "../../testing/must";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
+import { BankConsentBeforeErasure } from "../banking/bank-consent-before-erasure";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
+import { FLUMP_USER_DATA } from "../privacy/flump-user-data";
 import {
   resolveTombstoneKey,
   TOMBSTONE_KEY_ENV_VAR,
@@ -89,10 +91,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("AuthGate (real Postg
     const deletion = new AccountDeletionService(
       ds,
       new InMemoryIdentityAdapter(),
-      new LoggingBankConsentRevoker(),
+      new BankConsentBeforeErasure(ds, new LoggingBankConsentRevoker()),
       countingReceiptCleanup(),
       countingStripeCleanup(),
       countingRevenueCatCleanup(),
+      FLUMP_USER_DATA,
     );
     const terms = new TermsAcceptanceService(ds.getRepository(TermsAcceptance));
     return { gate: new AuthGateService(ds, deletion, terms), deletion, terms };

@@ -16,8 +16,8 @@ import {
   AccountExportService,
   csvExportFileName,
   ExportDeadlineError,
-  isAccountExportKey,
 } from "./account-export.service";
+import { FLUMP_USER_DATA, isAccountExportKey } from "./flump-user-data";
 
 function createMockDataSource(options: {
   rowsByEntity?: Record<string, Array<Record<string, unknown>>>;
@@ -69,7 +69,7 @@ function createMockDataSource(options: {
 const exportService = (
   dataSource: ReturnType<typeof createMockDataSource>["dataSource"],
   receiptStore: InMemoryReceiptObjectStore = new InMemoryReceiptObjectStore(),
-) => new AccountExportService(dataSource as never, receiptStore);
+) => new AccountExportService(dataSource as never, receiptStore, FLUMP_USER_DATA);
 
 describe("AccountExportService CSV export (E19 portability)", () => {
   it("formats CSV filenames and validates section keys", () => {

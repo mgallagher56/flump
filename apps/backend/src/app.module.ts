@@ -23,6 +23,8 @@ import { RetentionModule } from "./jobs/retention.module";
 import { AgentModule } from "./modules/agent/agent.module";
 import { AiDataAccessModule } from "./modules/ai-data-access/ai-data-access.module";
 import { AskModule } from "./modules/ask/ask.module";
+import { BankConsentBeforeErasure } from "./modules/banking/bank-consent-before-erasure";
+import { BankingModule } from "./modules/banking/banking.module";
 import { BillingModule } from "./modules/billing/billing.module";
 import { budgetEntryHandler } from "./modules/budget/budget-entry-change.handler";
 import { BudgetModule } from "./modules/budget/budget.module";
@@ -42,6 +44,7 @@ import { workLogHandler } from "./modules/invoicing/work-log-change.handler";
 import { LegalNoticesModule } from "./modules/legal-notices/legal-notices.module";
 import { NewsEmailsModule } from "./modules/news-emails/news-emails.module";
 import { PlansModule } from "./modules/plans/plans.module";
+import { FLUMP_USER_DATA } from "./modules/privacy/flump-user-data";
 import { PrivacyModule } from "./modules/privacy/privacy.module";
 import { UserDataWriteFenceInterceptor } from "./modules/privacy/user-data-write-fence";
 import { payHoursEntryHandler } from "./modules/profile/pay-hours-entry-change.handler";
@@ -63,6 +66,7 @@ import { ObservabilityModule } from "./observability/observability.module";
 import { slowQueryOptions } from "./observability/slow-query.logger";
 import { NoStoreInterceptor } from "./security/no-store.interceptor";
 import { SecurityModule } from "./security/security.module";
+import { UserDataModule } from "./user-data/user-data.module";
 
 /**
  * Every kind a change set can hold, with its domain module's handler. Typed against every
@@ -93,6 +97,11 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     ChangeHandlersModule.forRoot(changeHandlers),
+    UserDataModule.forRoot({
+      userData: FLUMP_USER_DATA,
+      beforeErasure: BankConsentBeforeErasure,
+      imports: [BankingModule],
+    }),
     AuthModule,
     AppConfigModule,
     SecurityModule,

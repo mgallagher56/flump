@@ -28,11 +28,13 @@ import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
+import { BankConsentBeforeErasure } from "../banking/bank-consent-before-erasure";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { PayHistoryService } from "../profile/pay-history.service";
 import { UserProfileService } from "../profile/user-profile.service";
 import { AccountDeletionService } from "./account-deletion.service";
 import { AccountExportService } from "./account-export.service";
+import { FLUMP_USER_DATA } from "./flump-user-data";
 import { lockUserData, runAsUserRequest, withoutWriteFence } from "./user-data-lock";
 import { UserDataWriteFence, UserDataWriteFenceInterceptor } from "./user-data-write-fence";
 
@@ -92,12 +94,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       fenceDeletion = new AccountDeletionService(
         ds,
         new InMemoryIdentityAdapter(),
-        new LoggingBankConsentRevoker(),
+        new BankConsentBeforeErasure(ds, new LoggingBankConsentRevoker()),
         countingReceiptCleanup(),
         countingStripeCleanup(),
         countingRevenueCatCleanup(),
+        FLUMP_USER_DATA,
       );
-      new UserDataWriteFence(ds, fenceDeletion);
+      new UserDataWriteFence(ds, fenceDeletion, FLUMP_USER_DATA);
     }, 60_000);
 
     afterAll(async () => {
@@ -113,10 +116,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       deletion = new AccountDeletionService(
         ds,
         new InMemoryIdentityAdapter(),
-        new LoggingBankConsentRevoker(),
+        new BankConsentBeforeErasure(ds, new LoggingBankConsentRevoker()),
         countingReceiptCleanup(),
         countingStripeCleanup(),
         countingRevenueCatCleanup(),
+        FLUMP_USER_DATA,
       );
       vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
       vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
@@ -377,7 +381,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await budgetRows(USER_B)).toBe(0);
       const chunks: Array<string> = [];
       await asRequest(USER_B, () =>
-        new AccountExportService(ds, new InMemoryReceiptObjectStore()).writeExport(
+        new AccountExportService(ds, new InMemoryReceiptObjectStore(), FLUMP_USER_DATA).writeExport(
           USER_B,
           async (c) => {
             chunks.push(c);

@@ -1,6 +1,5 @@
 import type { AccountExportKey } from "@flump/api-contract";
-import { Raw } from "typeorm";
-import type { FindOptionsWhere, ObjectLiteral } from "typeorm";
+import type { ObjectLiteral } from "typeorm";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
@@ -50,165 +49,15 @@ import { UserProfile } from "../../entities/user-profile.entity";
 import { ViewAccess } from "../../entities/view-access.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { WorkTimer } from "../../entities/work-timer.entity";
+import { OWNER, ROW_ID, table, GIVEN_ONCE, WRITTEN_AT } from "../../user-data/user-data";
+import type { UserDataTable, UserLinkedTable } from "../../user-data/user-data";
 import { institutionDisplayName } from "../banking/institution-display-name";
-
-/**
- * What "reset all financial data" does to a table (BE-04, M-PRIV1).
- * - `financial-clear`: every row of the user's is deleted (for the profile: the financial fields
- *   are set back to their defaults and the row stays).
- * - `revoke`: the rows are credentials; deleting them revokes them.
- * - `keep`: the rows survive a reset. Account deletion still removes them.
- */
-type ResetHandling = {
-  kind: "financial-clear" | "revoke" | "keep";
-  reason: string;
-};
-
-type Columns<E> = ReadonlyArray<keyof E & string>;
-
-/**
- * An export field that is not stored but computed from a stored column of the same row, so the
- * export document keeps a field the API contract promises after its column was dropped.
- */
-interface DerivedExportColumn<E> {
-  /** The stored column it is computed from; read even when it is not itself exported. */
-  from: keyof E & string;
-  /** Turns the stored value into the exported one. */
-  compute: (stored: unknown) => string | null;
-  /** Why the field is derived rather than stored. */
-  reason: string;
-}
-
-/** One table of a user's data. `D` names its derived export fields, if any. */
-export interface UserDataTable<E extends ObjectLiteral = ObjectLiteral, D extends string = string> {
-  entity: new () => E;
-  /** Key in the export document and in the audit counts (`removed`). */
-  key: AccountExportKey;
-  /**
-   * Set when the rows belong to a business and not to a person, so the table has no `userId`: the
-   * column that names the business. Its owner is then the user. Every read and delete goes through
-   * `rowsOfUser`, which knows both kinds.
-   */
-  businessColumn?: keyof E & string;
-  /**
-   * Account deletion removes every row that is the user's. Always true: it is here so the
-   * coverage test can read one explicit decision per table.
-   */
-  deleteOnErasure: true;
-  export: {
-    /** `object`: at most one row, exported as an object or null. `rows`: an array. */
-    shape: "object" | "rows";
-    /**
-     * Allow-list of properties written to the export, in this order: stored columns, and the
-     * names in `derived`.
-     */
-    columns: ReadonlyArray<(keyof E & string) | NoInfer<D>>;
-    /** Export fields computed from a stored column instead of read from one of their own. */
-    derived?: Readonly<Record<D, DerivedExportColumn<E>>>;
-    /** Properties deliberately left out, each with the reason. With `columns`, covers every column. */
-    excluded: Partial<Record<keyof E & string, string>>;
-    /** Stable order for paging. */
-    orderBy: Columns<E>;
-    /** Rows read per page. Small where a row can be large (receipts are up to 5 MB). */
-    batchSize: number;
-  };
-  reset: ResetHandling;
-  /**
-   * Where each column sits in the value map (docs/system/value-map.yaml), for the "One home per
-   * value" check (scripts/check-value-map.ts). Either every column is tied to the id of the fact it
-   * holds or listed as holding no fact, with the reason; or the whole table holds no fact about the
-   * user. user-data-registry.spec.ts checks that every column is covered exactly once.
-   */
-  valueMap: ValueMapTie<E>;
-}
-
-/** A column's place in the value map: the id of the fact it holds, or why it holds none. */
-type ValueMapTie<E> =
-  | {
-      facts: Partial<Record<keyof E & string, string>>;
-      notFacts: Partial<Record<keyof E & string, string>>;
-    }
-  | {
-      noUserFacts: string;
-      /** Every column, listed so that a new column on the table still has to be placed. */
-      columns: ReadonlyArray<keyof E & string>;
-    };
-
-/**
- * A table that links to a user but is not a section of the export document (the sections are fixed
- * by the API contract): the household and Split costs tables. Erasure, export and reset are each decided
- * here and applied explicitly by account deletion and the export; user-data-registry.spec.ts and
- * the real-Postgres coverage test hold them to the same column-by-column rules as the registry.
- */
-export interface UserLinkedTable<E extends ObjectLiteral = ObjectLiteral> {
-  entity: new () => E;
-  /** The one column that holds the user's id. */
-  userColumn: keyof E & string;
-  /**
-   * For a row that names two people (who pays for whose Flump Plus): the column with the other
-   * one's id. Erasing either person deletes the row, so only with `delete-rows`, unless
-   * `keptWithoutSecond` says otherwise.
-   */
-  secondUserColumn?: keyof E & string;
-  /**
-   * The row is the first person's own record and stays when the second is erased: which function
-   * takes the second person out of it, and why it stays.
-   */
-  keptWithoutSecond?: string;
-  /**
-   * `delete-rows`: the rows are the user's; erasure deletes them. `blank-column`: the rows are not
-   * the user's (a shared group's); erasure sets `userColumn` to null and keeps the row.
-   */
-  erasure: "delete-rows" | "blank-column";
-  export: {
-    /** Where the user's link appears in the export instead of a section of its own. */
-    via: string;
-    /** Properties described there. */
-    columns: Columns<E>;
-    /** Properties deliberately left out, each with the reason. With `columns`, covers every column. */
-    excluded: Partial<Record<keyof E & string, string>>;
-  };
-  reset: ResetHandling;
-  valueMap: ValueMapTie<E>;
-}
-
-/**
- * Checks an entry against its own entity's columns, then widens it for the shared list. One name
- * for both kinds, so scripts/check-value-map.ts reads every `table({ entity, valueMap })` entry.
- */
-function table<E extends ObjectLiteral, D extends string = never>(
-  t: UserDataTable<E, D>,
-): UserDataTable;
-function table<E extends ObjectLiteral>(t: UserLinkedTable<E>): UserLinkedTable;
-function table(t: unknown): unknown {
-  return t;
-}
-
-const inBusinessOwnedByUser = (column: string) =>
-  `${column} IN (SELECT "id" FROM "businesses" WHERE "user_id" = :businessOwner)`;
-
-/**
- * The rows of `t` that are the user's: how account deletion, the reset and the export pick
- * them, whether the table names the user or a business.
- */
-export function rowsOfUser(
-  t: Pick<UserDataTable, "businessColumn">,
-  userId: string,
-): FindOptionsWhere<ObjectLiteral> {
-  if (!t.businessColumn) {
-    return { userId };
-  }
-  return { [t.businessColumn]: Raw(inBusinessOwnedByUser, { businessOwner: userId }) };
-}
-
-// a description of the userId field, not a credential
-// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username
-const USER_ID_IN_ENVELOPE = "the same for every row; given once as the document's userId";
-
-/** Reasons for columns that hold no fact about the user, shared by the valueMap entries. */
-const ROW_ID = "the row's own id";
-const OWNER = "the owner of the row";
-const WRITTEN_AT = "when the row was written, kept by the database";
+import {
+  jsonOrStoredText,
+  readableReceipt,
+  readableUndoData,
+  unlessLinked,
+} from "./exported-values";
 
 /**
  * Every entity that carries a user id, with its delete, export and reset handling. The order is the
@@ -218,7 +67,9 @@ const WRITTEN_AT = "when the row was written, kept by the database";
  * user-data-registry.spec.ts fails when an entity in ENTITIES has a user id column and no entry
  * here, or when an entry does not classify one of its columns as exported or excluded.
  */
-export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
+export const USER_DATA_REGISTRY: ReadonlyArray<
+  UserDataTable<ObjectLiteral, string, AccountExportKey>
+> = [
   table({
     entity: Transaction,
     key: "transactions",
@@ -226,9 +77,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     export: {
       shape: "rows",
       columns: ["id", "accountId", "amount", "description", "category", "timestamp"],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: { kind: "financial-clear", reason: "account movements are financial data" },
     valueMap: {
@@ -249,9 +101,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     export: {
       shape: "rows",
       columns: ["id", "accountId", "targetAmount", "targetDate", "label", "createdAt", "updatedAt"],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: {
       kind: "financial-clear",
@@ -289,9 +142,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "importBatchId",
         "updatedAt",
       ],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: { kind: "financial-clear", reason: "monthly balance history is financial data" },
     valueMap: {
@@ -318,9 +172,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     export: {
       shape: "rows",
       columns: ["month", "completedAt"],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["month"],
       batchSize: 500,
+      holds: "data",
     },
     reset: { kind: "financial-clear", reason: "check-ins confirm balances that reset removes" },
     // A row is a started check-in; completedAt (null until then) says it was finished (CH-3).
@@ -349,11 +204,13 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "expiresAt",
       ],
       excluded: {
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
         idempotencyKey: "a random retry key made by the browser, not personal data",
       },
       orderBy: ["id"],
       batchSize: 20,
+      holds: "data",
+      exported: { revertData: readableUndoData },
     },
     reset: {
       kind: "financial-clear",
@@ -417,9 +274,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         // Held before it was added (AddAccountHeldBefore1798710000000), after the existing columns.
         "heldBefore",
       ],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: { kind: "financial-clear", reason: "accounts and balances are financial data" },
     valueMap: {
@@ -481,13 +339,14 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         },
       },
       excluded: {
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
         accessToken: "secret: a bank credential, never exported",
         refreshToken: "secret: a bank credential, never exported",
         syncStartedAt: "operational: the sync lease, cleared when each sync ends",
       },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: {
       kind: "financial-clear",
@@ -520,13 +379,14 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       shape: "rows",
       columns: ["id", "institutionId", "expiresAt", "createdAt"],
       excluded: {
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
         stateHash: "secret: identifies a pending bank consent, never exported",
         codeVerifier: "secret: the PKCE verifier for a pending bank consent, never exported",
         redirectUri: "server configuration, not the user's data",
       },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "bookkeeping",
     },
     reset: {
       kind: "revoke",
@@ -576,9 +436,11 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "dueMonths",
         "oneOff",
       ],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
+      exported: { amount: unlessLinked },
     },
     reset: { kind: "financial-clear", reason: "income and outgoings are financial data" },
     valueMap: {
@@ -612,9 +474,11 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     export: {
       shape: "rows",
       columns: ["id", "name", "changes", "createdAt", "updatedAt"],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
+      exported: { changes: jsonOrStoredText },
     },
     reset: {
       kind: "financial-clear",
@@ -632,9 +496,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     export: {
       shape: "rows",
       columns: ["id", "periodStart", "periodEnd", "hours", "createdAt", "updatedAt"],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: {
       kind: "financial-clear",
@@ -652,9 +517,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     export: {
       shape: "rows",
       columns: ["id", "startMonth", "kind", "amount", "createdAt", "updatedAt"],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: {
       kind: "financial-clear",
@@ -681,9 +547,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "createdAt",
         "updatedAt",
       ],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: {
       kind: "financial-clear",
@@ -720,9 +587,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "createdAt",
         "updatedAt",
       ],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: { kind: "financial-clear", reason: "billable work log entries are financial data" },
     valueMap: {
@@ -768,12 +636,13 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "updatedAt",
       ],
       excluded: {
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
         issuedAt:
           "internal timestamp of when the invoice moved from draft to issued; issueDate is exported",
       },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: { kind: "financial-clear", reason: "invoices and billed amounts are financial data" },
     valueMap: {
@@ -852,6 +721,8 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
+      receiptFiles: true,
     },
     reset: { kind: "financial-clear", reason: "what a company paid is financial data" },
     valueMap: {
@@ -910,6 +781,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       excluded: {},
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: { kind: "financial-clear", reason: "what a company pays for is financial data" },
     valueMap: {
@@ -941,9 +813,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     export: {
       shape: "rows",
       columns: ["id", "name", "createdAt", "updatedAt"],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: {
       kind: "financial-clear",
@@ -973,9 +846,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "createdAt",
         "updatedAt",
       ],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: {
       kind: "financial-clear",
@@ -1021,7 +895,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "updatedAt",
       ],
       excluded: {
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
         receiptKey:
           "the receipt's opaque key in object storage, meaningless outside Flump; the file itself is exported as receiptData",
         receiptSize:
@@ -1032,6 +906,9 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       orderBy: ["id"],
       // Each row's receipt file (up to 4 MB) is read from object storage into receiptData.
       batchSize: 5,
+      holds: "data",
+      receiptFiles: true,
+      exported: { receiptData: readableReceipt },
     },
     reset: { kind: "financial-clear", reason: "tax records and receipts are financial data" },
     valueMap: {
@@ -1083,11 +960,12 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "createdAt",
       ],
       excluded: {
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
         argsFingerprint: "a keyed hash with no meaning outside the server, not the arguments",
       },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: {
       kind: "keep",
@@ -1120,9 +998,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     export: {
       shape: "rows",
       columns: ["id", "questionId", "figuresHash", "answer", "createdAt"],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: {
       kind: "financial-clear",
@@ -1152,9 +1031,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "reason",
         "createdAt",
       ],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "bookkeeping",
     },
     reset: {
       kind: "keep",
@@ -1186,9 +1066,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     export: {
       shape: "rows",
       columns: ["id", "outcome", "costMicroUsd", "createdAt"],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "bookkeeping",
     },
     reset: {
       kind: "keep",
@@ -1208,9 +1089,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     export: {
       shape: "rows",
       columns: ["id", "action", "actorType", "targetId", "requestId", "metadata", "createdAt"],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "bookkeeping",
     },
     reset: {
       kind: "keep",
@@ -1238,9 +1120,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     export: {
       shape: "rows",
       columns: ["id", "kind", "version", "targetId", "grantedAt", "withdrawnAt"],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "bookkeeping",
     },
     reset: {
       kind: "keep",
@@ -1259,9 +1142,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     export: {
       shape: "rows",
       columns: ["termsVersionAgreed", "privacyNoticeVersionShown", "acceptedAt"],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["acceptedAt", "termsVersionAgreed", "privacyNoticeVersionShown"],
       batchSize: 500,
+      holds: "bookkeeping",
     },
     reset: {
       kind: "keep",
@@ -1281,9 +1165,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     export: {
       shape: "rows",
       columns: ["document", "version", "claimedAt", "sentAt", "skippedReason"],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["claimedAt", "document", "version"],
       batchSize: 500,
+      holds: "bookkeeping",
     },
     reset: {
       kind: "keep",
@@ -1318,12 +1203,13 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "updatedAt",
       ],
       excluded: {
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
         unsubscribeToken:
           "the secret in the reminder email's unsubscribe link; it only turns reminders off, and an export file is often shared, so it stays out",
       },
       orderBy: ["updatedAt"],
       batchSize: 1,
+      holds: "bookkeeping",
     },
     reset: {
       kind: "keep",
@@ -1353,9 +1239,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     export: {
       shape: "rows",
       columns: ["month", "claimedAt", "sentAt", "outcome"],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["month"],
       batchSize: 500,
+      holds: "bookkeeping",
     },
     reset: {
       kind: "keep",
@@ -1391,7 +1278,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "updatedAt",
       ],
       excluded: {
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
         id: "an internal row id that means nothing outside the database",
         contactId: "Resend's id for the person's place on the list; it says nothing about them",
         addressCode: "always empty here: only a website sign-up with no account has one",
@@ -1399,6 +1286,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       },
       orderBy: ["updatedAt"],
       batchSize: 1,
+      holds: "bookkeeping",
     },
     reset: {
       kind: "keep",
@@ -1443,11 +1331,12 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "createdAt",
       ],
       excluded: {
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
         tokenHash: "secret: the hash that authenticates the token, never exported",
       },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: {
       kind: "revoke",
@@ -1480,10 +1369,11 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       columns: ["dataSets", "showPersonalDetails", "version", "createdAt", "updatedAt"],
       excluded: {
         id: "internal row id, never shown in Flump",
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
       },
       orderBy: ["createdAt"],
       batchSize: 1,
+      holds: "bookkeeping",
     },
     reset: {
       kind: "revoke",
@@ -1523,7 +1413,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "createdAt",
       ],
       excluded: {
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
         sessionKey:
           "a hash of the AuthKit authorization id, used only to match tokens to the connection",
         updatedAt: "the version an edit is checked against, not a fact about the connection",
@@ -1532,6 +1422,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: {
       // Not deleted: a token the AI app already holds stays valid until it expires, so a deleted row
@@ -1570,7 +1461,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       shape: "rows",
       columns: ["id", "routeId", "statusCode", "createdAt"],
       excluded: {
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
         key: "a random retry key made by the client, not personal data",
         requestHash: "a hash of a request body, with no meaning outside the server",
         responseBody:
@@ -1579,6 +1470,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "bookkeeping",
     },
     reset: {
       kind: "financial-clear",
@@ -1626,9 +1518,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "createdAt",
         "updatedAt",
       ],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 1,
+      holds: "data",
     },
     reset: {
       kind: "financial-clear",
@@ -1673,9 +1566,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "createdAt",
         "updatedAt",
       ],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "data",
     },
     reset: {
       kind: "keep",
@@ -1721,9 +1615,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "createdAt",
         "updatedAt",
       ],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 500,
+      holds: "bookkeeping",
     },
     reset: {
       kind: "keep",
@@ -1757,9 +1652,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     export: {
       shape: "object",
       columns: ["stripeCustomerId", "createdAt"],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["createdAt"],
       batchSize: 100,
+      holds: "bookkeeping",
     },
     reset: {
       kind: "keep",
@@ -1845,9 +1741,10 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "createdAt",
         "updatedAt",
       ],
-      excluded: { userId: USER_ID_IN_ENVELOPE },
+      excluded: { userId: GIVEN_ONCE },
       orderBy: ["id"],
       batchSize: 1,
+      holds: "data",
     },
     reset: {
       kind: "financial-clear",
@@ -1953,7 +1850,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
           "when the kept figures were worked out, often the moment the other member opened the household view, so it would show their activity (G4)",
         householdId:
           "an internal id that would only link the person to the other member, never exported",
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
         sharesJointSummary:
           "retired with the joint summary (23 December 2026): always false, so it says nothing about the person",
         slot: "which of the two places the person holds, a database cap, not a fact about them; read only to give the household's income comparison answer from the person's side",
@@ -1991,7 +1888,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
       excluded: {
         id: "the link's own id, meaningless outside Flump",
         tokenHash: "secret: the hash that identifies the link, never exported",
-        inviterUserId: USER_ID_IN_ENVELOPE,
+        inviterUserId: GIVEN_ONCE,
         createdAt: "when the link was made, given by its expiry less 48 hours",
       },
     },
@@ -2014,7 +1911,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
       excluded: {
         householdId:
           "an internal id that would only link the person to the other member, never exported",
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
         shareRef: "a random reference the other member's match points at, never exported",
       },
     },
@@ -2040,7 +1937,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
       via: "the export's notes: that somebody else pays for the person's Flump Plus, or that they pay for a second person, since when and until when",
       columns: ["joinedAt", "endsAt"],
       excluded: {
-        memberUserId: USER_ID_IN_ENVELOPE,
+        memberUserId: GIVEN_ONCE,
         payerUserId: "the other person's id: neither person is ever told who the other is",
       },
     },
@@ -2059,7 +1956,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
       columns: ["expiresAt"],
       excluded: {
         tokenHash: "secret: the hash that identifies the link, never exported",
-        payerUserId: USER_ID_IN_ENVELOPE,
+        payerUserId: GIVEN_ONCE,
         createdAt: "when the link was made, given by its expiry less 7 days",
       },
     },
@@ -2093,7 +1990,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
       ],
       excluded: {
         id: ROW_ID,
-        giverUserId: USER_ID_IN_ENVELOPE,
+        giverUserId: GIVEN_ONCE,
         viewerUserId: "the other person's id: neither person is ever given the other's",
         tokenHash: "secret: the hash that identifies the link, never exported",
         updatedAt: WRITTEN_AT,
@@ -2136,7 +2033,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
       excluded: {
         householdId:
           "an internal id that would only link the person to the other member, never exported",
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
       },
     },
     reset: {
@@ -2159,7 +2056,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
       columns: ["accountId"],
       excluded: {
         shareRef: "a reference to the other member's shared account, never exported",
-        userId: USER_ID_IN_ENVELOPE,
+        userId: GIVEN_ONCE,
       },
     },
     reset: {
@@ -2185,7 +2082,7 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
       excluded: {
         id: ROW_ID,
         groupId: "the group's own id, meaningless outside Flump; its name is given instead",
-        memberUserId: USER_ID_IN_ENVELOPE,
+        memberUserId: GIVEN_ONCE,
         createdAt: "when somebody added the name to the group, before the person joined it",
         hasLeft: "whether the group leaves them out of new costs, a setting of the group's",
         updatedAt: WRITTEN_AT,
@@ -2211,9 +2108,6 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     },
   }),
 ];
-
-/** Row counts per registry table, for audit events. Counts only, never values. */
-export type RemovedCounts = Partial<Record<AccountExportKey, number>>;
 
 /**
  * Entities in ENTITIES that are deliberately not user data, each with the reason. The coverage

@@ -18,9 +18,11 @@ import { UserProfile } from "../entities/user-profile.entity";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../testing/change-handlers";
 import { resolveDbTestMode } from "../testing/dbTestMode";
+import { UserDataModule } from "../user-data/user-data.module";
 import { AgentModule } from "./agent/agent.module";
 import { FinancialPictureService } from "./agent/financial-picture.service";
 import { McpController } from "./agent/mcp.controller";
+import { BankConsentBeforeErasure } from "./banking/bank-consent-before-erasure";
 import { BankingModule } from "./banking/banking.module";
 import { BankProviderRegistry } from "./banking/providers/provider.registry";
 import { BillingAdminController } from "./billing/billing-admin.controller";
@@ -43,6 +45,7 @@ import { InvoicingModule } from "./invoicing/invoicing.module";
 import { InvoicingService } from "./invoicing/invoicing.service";
 import { AccountDeletionService } from "./privacy/account-deletion.service";
 import { AccountExportService } from "./privacy/account-export.service";
+import { FLUMP_USER_DATA } from "./privacy/flump-user-data";
 import { PrivacyModule } from "./privacy/privacy.module";
 import { AuthGateService } from "./profile/auth-gate.service";
 import { ProfileModule } from "./profile/profile.module";
@@ -176,6 +179,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("each domain module b
   // The composition root's change handler map, which the imports module (and the agent, through
   // it) takes from a global platform module.
   const changeHandlers = ChangeHandlersModule.forRoot(CHANGE_HANDLERS_FOR_TESTS);
+  // What the product holds on a person, which the privacy module takes from another.
+  const userData = UserDataModule.forRoot({
+    userData: FLUMP_USER_DATA,
+    beforeErasure: BankConsentBeforeErasure,
+    imports: [BankingModule],
+  });
   const cases: Array<[string, Type, Array<Type>, Array<DynamicModule>?]> = [
     ["banking", BankingModule, [BankProviderRegistry]],
     ["snapshots", SnapshotsModule, [SnapshotsController]],
@@ -184,9 +193,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("each domain module b
     ["invoicing", InvoicingModule, [InvoicingController, InvoicingService]],
     ["imports", ImportsModule, [ImportsController], [changeHandlers]],
     ["finance", FinanceModule, [FinanceController, FinanceService]],
-    ["privacy", PrivacyModule, [AccountDeletionService, AccountExportService]],
-    ["profile", ProfileModule, [UserProfileController, UserProfileService, AuthGateService]],
-    ["agent", AgentModule, [McpController, FinancialPictureService], [changeHandlers]],
+    ["privacy", PrivacyModule, [AccountDeletionService, AccountExportService], [userData]],
+    [
+      "profile",
+      ProfileModule,
+      [UserProfileController, UserProfileService, AuthGateService],
+      [userData],
+    ],
+    ["agent", AgentModule, [McpController, FinancialPictureService], [changeHandlers, userData]],
     [
       "billing",
       BillingModule,
@@ -199,7 +213,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("each domain module b
         StripeWebhookService,
       ],
     ],
-    ["workspace", WorkspaceModule, [WorkspaceController, WorkspaceService]],
+    ["workspace", WorkspaceModule, [WorkspaceController, WorkspaceService], [userData]],
   ];
 
   it.each(cases)("%s", async (_name, domainModule, resolves, platform = []) => {

@@ -5,8 +5,10 @@ import { RowShapeError } from "../../common/parse-rows";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/billingDeps";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
+import { BankConsentBeforeErasure } from "../banking/bank-consent-before-erasure";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "./account-deletion.service";
+import { FLUMP_USER_DATA } from "./flump-user-data";
 import { TOMBSTONE_KEY_ENV_VAR } from "./tombstone-key";
 import { runAsUserRequest, tryLockUserDataShared } from "./user-data-lock";
 import { UserDataWriteFence } from "./user-data-write-fence";
@@ -63,13 +65,14 @@ describe("UserDataWriteFence: a lock probe that does not parse", () => {
     const deletion = new AccountDeletionService(
       dataSource,
       new InMemoryIdentityAdapter(),
-      new LoggingBankConsentRevoker(),
+      new BankConsentBeforeErasure(dataSource, new LoggingBankConsentRevoker()),
       countingReceiptCleanup(),
       countingStripeCleanup(),
       countingRevenueCatCleanup(),
+      FLUMP_USER_DATA,
     );
     const isErased = vi.spyOn(deletion, "isErasedForWrite");
-    const fence = new UserDataWriteFence(dataSource, deletion);
+    const fence = new UserDataWriteFence(dataSource, deletion, FLUMP_USER_DATA);
     const event = {
       connection: dataSource,
       dataSource,

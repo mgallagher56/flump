@@ -26,6 +26,7 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { at, must } from "../../testing/must";
 import { AccountExportService } from "./account-export.service";
+import { FLUMP_USER_DATA } from "./flump-user-data";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const PERSON = ["user", "export", String(Date.now())].join("_");
@@ -142,7 +143,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await ds.query(`DELETE FROM "${table}"`);
       }
       receipts = new InMemoryReceiptObjectStore();
-      exporter = new AccountExportService(ds, receipts);
+      exporter = new AccountExportService(ds, receipts, FLUMP_USER_DATA);
     });
 
     afterEach(() => {
@@ -267,6 +268,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         "Flump Plus for two: you joined a plan somebody else pays for on 2026-11-06.",
         "Flump Plus for two: a second person joined your plan on 2026-11-07. That ends on 2026-12-08.",
         "Flump Plus for two: your open link for a second person stops working on 2026-11-21.",
+      ]);
+    });
+
+    it("dates a note by the day in the UK, also just after midnight in summer", async () => {
+      await ds.query(
+        `INSERT INTO plus_members (member_user_id, payer_user_id, joined_at) VALUES ($1, $2, '2026-07-15T23:30:00Z')`,
+        [PERSON, `${PERSON}_payer`],
+      );
+      expect(await personalNotes()).toEqual([
+        "Flump Plus for two: you joined a plan somebody else pays for on 2026-07-16.",
       ]);
     });
 

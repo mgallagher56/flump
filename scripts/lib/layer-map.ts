@@ -69,6 +69,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "receipts",
       "security",
       "testing",
+      "user-data",
     ]),
     ...under(`${BACKEND}/entities`, [
       "account-deletion-tombstone.entity.ts",
@@ -310,7 +311,10 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "imports",
       "invoicing",
       "plans",
+      "privacy/exported-values.ts",
+      "privacy/split-costs-leave.ts",
       "privacy/split-costs-notes.ts",
+      "privacy/undo-data-names.ts",
       "receipt-reading",
       "retirement",
       "snapshots",
@@ -386,9 +390,12 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "billing/plus-sharing.service.ts",
       "check-in-reminders",
       "household",
+      // What Flump holds on a person, for the shared deletion, export and reset.
+      "privacy/export-notes.ts",
+      "privacy/flump-user-data.ts",
       "privacy/sharing-notes.ts",
-      // Lists every table too.
       "privacy/user-data-registry.ts",
+      "privacy/view-access-leave.ts",
       "profile",
       "view-access",
       "workspace",

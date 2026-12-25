@@ -1,21 +1,20 @@
 import { ACCOUNT_EXPORT_SECTIONS } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
-import { EXPORT_SECTION_KIND } from "./account-export.service";
 import { USER_DATA_REGISTRY } from "./user-data-registry";
 
 // "Download your data" is offered on the terms screen only when a "data"
-// section has a row. A new registry section must be classified here, or this fails.
-describe("EXPORT_SECTION_KIND", () => {
+// section has a row. Each table says which kind it is, so a new
+// section does not compile until it is classified.
+describe("what each export section holds", () => {
   it("classifies every registry section and every export section, and nothing else", () => {
-    const classified = Object.keys(EXPORT_SECTION_KIND).sort();
-    expect(USER_DATA_REGISTRY.map((t) => t.key).sort()).toEqual(classified);
-    expect(Object.keys(ACCOUNT_EXPORT_SECTIONS).sort()).toEqual(classified);
+    expect(USER_DATA_REGISTRY.map((t) => t.key).sort()).toEqual(
+      Object.keys(ACCOUNT_EXPORT_SECTIONS).sort(),
+    );
   });
 
   it("names the bookkeeping sections in one place", () => {
-    const bookkeeping = Object.entries(EXPORT_SECTION_KIND)
-      .filter(([, kind]) => kind === "bookkeeping")
-      .map(([key]) => key)
+    const bookkeeping = USER_DATA_REGISTRY.filter((t) => t.export.holds === "bookkeeping")
+      .map((t) => t.key)
       .sort();
     expect(bookkeeping).toEqual([
       "aiDataAccess",

@@ -1,7 +1,7 @@
 {
   ".claude/skills/verify-flump/journeys/invoicing.ts": 1,
   ".claude/skills/verify-flump/journeys/monthly-check-in.ts": 1,
-  "apps/backend/src/modules/privacy/account-export.service.ts": 3,
+  "apps/backend/src/modules/privacy/account-export.service.ts": 2,
   "apps/backend/src/modules/snapshots/london-date.ts": 1,
   "apps/marketing/src/components/Footer/Footer.tsx": 1,
   "apps/web/app/components/structure/footer/AppFooter/AppFooter.tsx": 1,

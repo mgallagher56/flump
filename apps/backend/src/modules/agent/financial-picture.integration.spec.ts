@@ -21,11 +21,13 @@ import {
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
+import { BankConsentBeforeErasure } from "../banking/bank-consent-before-erasure";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import type { BankProviderRegistry } from "../banking/providers/provider.registry";
 import { AccountIntakeService } from "../finance/account-intake.service";
 import { FinanceService } from "../finance/finance.service";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
+import { FLUMP_USER_DATA } from "../privacy/flump-user-data";
 import { UserProfileService } from "../profile/user-profile.service";
 import { FinancialPictureService } from "./financial-picture.service";
 
@@ -93,10 +95,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         new AccountDeletionService(
           ds,
           identity,
-          revoker,
+          new BankConsentBeforeErasure(ds, revoker),
           countingReceiptCleanup(),
           countingStripeCleanup(),
           countingRevenueCatCleanup(),
+          FLUMP_USER_DATA,
         ),
         { requirePlus: async () => undefined },
       );
