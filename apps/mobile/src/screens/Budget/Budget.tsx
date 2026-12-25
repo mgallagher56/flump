@@ -126,7 +126,7 @@ import {
   useHouseholdBudgetLineSharing,
   useHouseholdMembership,
 } from "../../data/household";
-import { isLocalRow, PROFILE_ROW } from "../../data/outbox";
+import { isLocalRow, PROFILE_ROW, waitsToSend } from "../../data/outbox";
 import { useNotSentNote, useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useChecklistMutations, useProfile, useSaveProfile } from "../../data/profile";
 import { queryKeys } from "../../data/queryKeys";
@@ -518,7 +518,8 @@ function Ready({
   const shellOffline = useContext(ShellContext)?.offline ?? false;
   // Since 11 December 2026 an add or a change to a row is kept on the phone offline and sent on
   // reconnect, so Edit budget and the add sheet stay open offline; the wizard and deletes do not.
-  const keepsEdits = useOutboxContext() !== null;
+  const kept = useOutboxContext();
+  const keepsEdits = kept !== null;
   const savesLater = shellOffline && keepsEdits;
   const offline = shellOffline && !keepsEdits;
   const waiting = useWaitingRows();
@@ -664,6 +665,15 @@ function Ready({
     setActionError(null);
     setToast({ message, count: toasts.current });
   };
+  const waitedBeforeList = useRef<ReadonlySet<string> | null>(null);
+  const editsNow = () => kept?.outbox.getState().edits ?? [];
+  const sayIfListStillWaits = () => {
+    const before = waitedBeforeList.current;
+    waitedBeforeList.current = null;
+    if (before && waitsToSend(editsNow().filter((edit) => !before.has(edit.id)))) {
+      say(OFFLINE_EDITS.kept);
+    }
+  };
   /** Says how a change made straight from the page ended. */
   const report = (result: BudgetWriteResult, failed: string) => {
     if (result === "saved" || result === "kept") {
@@ -794,7 +804,10 @@ function Ready({
           ukRules={ukRules}
           entries={savedRows}
           housingPayment={page.housingPayment}
-          onAddEntry={addSuggested}
+          onAddEntry={(entry, key) => {
+            waitedBeforeList.current ??= new Set(editsNow().map((edit) => edit.id));
+            return addSuggested(entry, key);
+          }}
           startPicks={picks}
           onPicksChange={setPicks}
           onStepShown={onMessage}
@@ -804,11 +817,13 @@ function Ready({
             markStep("budget", true).catch(() => undefined);
             openEditor();
             onMessage();
+            sayIfListStillWaits();
           }}
           onCancel={() => {
             setPicks(NO_BUDGET_PICKS);
             setView("budget");
             onMessage();
+            sayIfListStillWaits();
           }}
           makeKey={Crypto.randomUUID}
         />
