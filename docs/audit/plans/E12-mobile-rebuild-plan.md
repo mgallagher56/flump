@@ -1964,7 +1964,7 @@ Agents never do these. Each is listed with when it is needed.
 | OS9 | Add `mobile-checks` and `mobile-e2e-android` to the branch rules on GitHub, each after its PR has merged with the job in `required-checks.json` (both are in `required-checks.json`; since 26 November 2026 the e2e job runs light only on pull requests, the smoke set when only shared packages change, and every flow in light and dark on `main` and nightly, so it still reports on every pull request) | After S1a and S2c | None |
 | OS10 | Sentry: a mobile project and its key, after the scrubber tests | S18 | Free tier |
 | OS11 | Incorporation, if not done, about 8 weeks before Apple enrolment (round 3, item 15) | Before OS4 | Varies |
-| OS12 | Submission keys for EAS Submit: an App Store Connect API key, and a Google Play service account with access to the app (steps: `docs/runbooks/google-play.md`) | S19 | None |
+| OS12 | Submission keys for EAS Submit: an App Store Connect API key (steps: `docs/runbooks/testflight.md`), and a Google Play service account with access to the app (steps: `docs/runbooks/google-play.md`) | S19 | None |
 | OS13 | The first Android upload may need to be made by hand in the Play Console before EAS Submit can upload [U] | S19 | None |
 | OS14 | An `EXPO_TOKEN` secret in the `google-play` environment, for the "Play release" workflow (`docs/runbooks/google-play.md`) | S19, if used | None |
 | OS15 | WorkOS production environment: register the app's redirect there too, before a store build points at it | S19 | None |

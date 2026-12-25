@@ -56,7 +56,7 @@ describe("SendFeedback", () => {
               kind: "bug",
               message: "The chart does not load",
               source: "mobile.more",
-              // Jest reads app.config.ts's version "0.0.0".
+              // Jest has no app config, so this is appVersion's fallback.
               appVersion: "0.0.0",
               platform,
             },

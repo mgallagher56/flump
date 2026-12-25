@@ -103,7 +103,7 @@ Dotted lines: Umami only when switched on, and GitHub only checks and releases (
 | Service                   | What it is for                                                                      | Where it is configured                                        | Status      |
 | ------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------- |
 | Expo (SDK and EAS)        | Builds and runs the phone app.                                                      | `apps/mobile/app.config.ts`, `apps/mobile/eas.json`           | In use      |
-| Apple (App Store Connect) | iPhone distribution and in-app purchase products.                                   | `docs/runbooks/revenuecat.md`                                 | Owner setup |
+| Apple (App Store Connect) | iPhone distribution and in-app purchase products.                                   | `docs/runbooks/testflight.md`, `docs/runbooks/revenuecat.md`  | Owner setup |
 | Google Play               | Android distribution and in-app purchase products. Developer account being created. | `docs/runbooks/google-play.md`, `docs/runbooks/revenuecat.md` | Owner setup |
 
 ## Source control, CI and security

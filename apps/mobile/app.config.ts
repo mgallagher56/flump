@@ -264,7 +264,7 @@ const baseConfig: ExpoConfig = {
   name: "Flump",
   slug: "flump",
   scheme: "flump",
-  version: "0.0.0",
+  version: "1.0.0",
   // Phones stay in portrait. Tablets turn to any way up (tablet plan, owner pick 11 Dec 2026): on
   // iPad, Expo writes all four orientations under `UISupportedInterfaceOrientations~ipad` whenever
   // `supportsTablet` is on (App Store multitasking needs them, and from the iOS 27 SDK an iPad window
