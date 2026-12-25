@@ -162,7 +162,8 @@ export const VIEW_ACCESS_SETTINGS = {
   change: "Change",
   stop: "Stop access",
   lostLink: "We cannot show the link again. If it is lost, stop this access and make a new link.",
-  stopFailed: "We could not stop this access. It is still open. Try again.",
+  stopFailed:
+    "We could not confirm that this access has stopped, so it may still be open. Try again.",
   ended: "Access that has ended",
   kept: "We keep this for 13 months so that you can check who could look.",
   noAddress: "Email address removed",

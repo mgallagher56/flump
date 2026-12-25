@@ -126,7 +126,7 @@ describe("<ViewAccessSection />", () => {
     show([OPEN_ACCESS], ["viewAccess"], () => ({
       ok: false,
       problem: "other",
-      error: "It is still open.",
+      error: "It may still be open.",
     }));
     fireEvent.click(screen.getByRole("button", { name: "Stop access for sam@example.com" }));
     const alert = await screen.findByRole("alert");

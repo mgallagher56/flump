@@ -167,7 +167,7 @@ describe("changing and stopping", () => {
     backendFetch.mockRejectedValueOnce(refusal(500));
     expect((await stopAction("tok", "a1")).data).toMatchObject({
       ok: false,
-      error: expect.stringContaining("still open"),
+      error: expect.stringContaining("may still be open"),
     });
     expect((await stopAction("tok", null)).data).toMatchObject({ ok: false });
   });
