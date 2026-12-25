@@ -102,12 +102,12 @@ describe("useSignedInStackOptions Back beside the sidebar", () => {
     },
   );
 
-  it.each([
-    ["profile", undefined],
-    ["page/[key]", "connectAi"],
-  ])("%s %s opened from Settings keeps Back to Settings", async (name, key) => {
-    expect((await headerAt(true, name, key, "settings/index")).props.onBack).toBeDefined();
-  });
+  it.each([["page/[key]", "connectAi"]])(
+    "%s %s opened from Settings keeps Back to Settings",
+    async (name, key) => {
+      expect((await headerAt(true, name, key, "settings/index")).props.onBack).toBeDefined();
+    },
+  );
 
   it.each([
     ["settings/data", undefined],

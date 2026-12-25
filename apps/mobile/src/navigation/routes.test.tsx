@@ -645,21 +645,37 @@ describe("the signed-in routes", () => {
     expect(screen.queryByRole("link", { name: "Home screen" })).toBeNull();
   });
 
-  it("Settings' top Profile row opens Profile", async () => {
-    const { router } = await openApp("/settings");
-    await userEvent.setup().press(screen.getByRole("link", { name: "Profile" }));
-    expect(router.getPathname()).toBe("/profile");
-    expect(await screen.findByTestId("profile-money-basics")).toBeOnTheScreen();
-  });
-
-  it("More's Profile tile opens Profile, whose links reach Pay and Settings", async () => {
+  it("Profile and Settings are tabs: one takes the other's place, and Back leaves both", async () => {
     const { router } = await openApp("/more");
     const user = userEvent.setup();
     await user.press(await screen.findByRole("link", { name: "Profile" }));
     expect(router.getPathname()).toBe("/profile");
     expect(await screen.findByTestId("profile-money-basics")).toBeOnTheScreen();
-    await user.press(screen.getByRole("link", { name: "Settings" }));
+    expect(await areaLink("profile")).toBeSelected();
+    await user.press(await areaLink("settings"));
     expect(router.getPathname()).toBe("/settings");
+    expect(await areaLink("settings")).toBeSelected();
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveProp(
+      "accessibilityHint",
+      "Profile pages, 2 of 2",
+    );
+    await user.press(await areaLink("profile"));
+    expect(appStack(router)).toEqual(["(tabs)", "profile"]);
+    await user.press(screen.getByRole("button", { name: "Back" }));
+    expect(router.getPathname()).toBe("/more");
+  });
+
+  it("a tab goes back to its page where a link put this one on top of it, not to a second copy", async () => {
+    const { router } = await openApp("/profile");
+    await act(async () => appRouter.push("/settings"));
+    await userEvent.setup().press(await areaLink("profile"));
+    expect(appStack(router)).toEqual(["(tabs)", "profile"]);
+  });
+
+  it("a page under Settings has no tabs, only Back to the list", async () => {
+    await openApp("/settings/security");
+    expect(await screen.findByTestId("settings-security")).toBeOnTheScreen();
+    expect(screen.queryByTestId("area-tabs")).toBeNull();
   });
 
   it("More's Home tile opens the Home tab, and Mortgage estimates its own page", async () => {
@@ -2822,6 +2838,17 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(await screen.findByTestId("area-tabs")).toBeOnTheScreen();
   });
 
+  it.each(["profile", "settings"])(
+    "shows no Profile and Settings tabs on /%s, as the sidebar has a row for each",
+    async (page) => {
+      await openApp(`/${page}`);
+      await screen.findByTestId("sidebar");
+      expect(screen.queryByTestId("area-tabs")).toBeNull();
+      await act(async () => windowOf(599, 820));
+      expect(await areaLink(page)).toBeSelected();
+    },
+  );
+
   it("once narrowed, arriving fresh at a page off the phone's bar still opens it stacked", async () => {
     const { router } = await openApp("/");
     await screen.findByTestId("home");
@@ -3009,13 +3036,13 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
   });
 
   describe("Settings as list and detail (tablet plan, piece 3)", () => {
-    it("the list sits beside Profile; a row picks its page in place and the path stays /settings", async () => {
+    it("the list sits beside Preferences; a row picks its page in place and the path stays /settings", async () => {
       const { router } = await openApp("/settings");
       expect(await screen.findByTestId("settings-list-detail")).toBeOnTheScreen();
-      expect(await settingsPane("profile").findByTestId("profile-money-basics")).toBeOnTheScreen();
-      // Beside the list, Profile has no link back to it.
-      expect(screen.queryByTestId("profile-open-settings")).toBeNull();
-      expect(screen.getByRole("button", { name: "Profile" })).toBeSelected();
+      expect(
+        await settingsPane("preferences").findByText("What counts in your net worth"),
+      ).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Preferences" })).toBeSelected();
       await userEvent.setup().press(screen.getByRole("button", { name: "Security" }));
       expect(router.getPathname()).toBe("/settings");
       expect(appStack(router)).toEqual(["(tabs)", "settings/index"]);
@@ -3024,12 +3051,12 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
       expect(screen.getByTestId("sidebar-row-settings")).toBeSelected();
     });
 
-    it("in portrait, Profile opened from the list has Back to it, as the rows beside it do", async () => {
+    it("in portrait, a page opened from the list has Back to it", async () => {
       windowOf(820, 1180);
       const { router } = await openApp("/settings");
       expect(backButton()).toBeNull();
-      await userEvent.setup().press(await screen.findByRole("link", { name: "Profile" }));
-      expect(router.getPathname()).toBe("/profile");
+      await userEvent.setup().press(await screen.findByRole("link", { name: "Security" }));
+      expect(router.getPathname()).toBe("/settings/security");
       await userEvent.setup().press(screen.getByRole("button", { name: "Back" }));
       expect(router.getPathname()).toBe("/settings");
     });

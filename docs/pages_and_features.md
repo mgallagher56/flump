@@ -1094,6 +1094,8 @@ The childcare calculator's "Add to budget" opens Budget's add sheet filled in, t
 
 Screen: `Settings`, `SettingsProfile`, `SettingsPhone`, `SettingsWidgets`, `SettingsSecurity`, `SettingsPlan`, `DataSettings`, `ResetFinancialData`, `DeleteAccount`.
 
+Profile and Settings are tabs above the title (25 December 2026, as on web), except beside a tablet's side menu, which lists both. One takes the other's place, so Back leaves both. On a wide page the Settings list shows Preferences beside it first.
+
 Profile (picture, chosen from the phone's photos or deleted while online and shown on More, name, year of birth, and sign-in email with **Change email** on its own page, `ChangeEmail`), Preferences (Full view or Clear view while its area is on, net worth switches, check-in day, date reminders while their area is on, phone tabs, quick actions), What you use (every feature a person can switch on and off, in web's three groups), This phone (theme, **Hide amounts**, and a note that **App lock** is always on), Security (account email; Change password opens the website), Plan (only while the `plus` area is on: **Your plan**, Flump or Flump Plus and the date it runs to, and the plan for two under it (`PlusForTwoSection`: make and share a link, remove the other person, leave, or paste a link somebody gave you; buying for two is in "See plans"; new plans and links need `plusForTwo`)), Data (download your data through the share sheet, delete your financial data with the phrase RESET, delete your account with the phrase DELETE, the AI answers switch while the `ask` flag is on, and the legal pages), Household (only for someone in a household: who it is with, Leave household, and the accounts they share, each with Stop sharing).
 
 **Date reminders** (Preferences; `dateReminders` rollout area, Off by default; phone only): notifications made on the phone itself, at 9am or later, before a date already saved in Flump.
@@ -1177,7 +1179,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   Words that name the device (sign-out, offline changes, Settings hints, app lock) say "this iPad" on an iPad and "this device" on a large Android screen (a tablet, an unfolded foldable, a Chromebook or a desktop window), where a phone says "this phone"; the Settings page for choices kept on the device is "This iPad" or "This device" there too (16 December 2026), and Phone tabs keeps its name.
   On a tablet the sign-in card, its legal links and the terms screen sit in the middle of the column.
   Settings is list and detail from 840 points wide (tablet plan, piece 3, PR F, as web's settings page shows one tab beside its tab list): the list sits on the left, 320 points wide, and the picked page (Profile, Preferences, What you use, This iPad or This device, Security, Data, or Household for someone in one) fills the rest under its title, each scrolling on its own.
-  Profile shows until a row is picked, then the last one picked; the picked row is marked and announced as selected, and the path stays `/settings`.
+  Preferences shows until a row is picked, then the last one picked; the picked row is marked and announced as selected, and the path stays `/settings`.
   Connect AI, and the pages a pane opens (delete your account, delete your financial data, Connect AI), still open on their own pages, with Back to the list and the same pane.
   A link to `/settings/<page>` opens that page on its own as before.
   Picking a row moves screen-reader focus to the new page's heading, so the change is announced.

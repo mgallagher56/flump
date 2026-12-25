@@ -7,7 +7,6 @@ import {
   PROFILE_BASICS,
   PROFILE_PICTURE,
   SECURITY,
-  SETTINGS,
 } from "@flump/copy/settings";
 import {
   EARLIEST_BIRTH_YEAR,
@@ -24,7 +23,6 @@ import { DataList } from "../../components/DataList/DataList";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { FormField } from "../../components/FormField/FormField";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
-import { ListRow } from "../../components/ListRow/ListRow";
 import { formatWholePounds } from "../../components/Money/Money";
 import { ProfilePicture } from "../../components/ProfilePicture/ProfilePicture";
 import { SaveFailure } from "../../components/SaveFailure/SaveFailure";
@@ -65,15 +63,13 @@ export interface SettingsProfileProps {
   onEditPayDetails: () => void;
   /** Opens the page that changes the sign-in email. */
   onChangeEmail: () => void;
-  /** Opens the Settings list. Left out in Settings' own detail pane, beside the list. */
-  onOpenSettings?: () => void;
   focus?: "birthYear";
 }
 
 /**
  * Profile: who you are and your money basics (name, sign-in email, pay, tax region, year of birth and partner
  * mode). Name and year of birth save on leaving the field; pay and tax region open Pay's Edit pay details sheet;
- * a picture is chosen from the phone's photos and saves at once; ends with a link to Settings.
+ * a picture is chosen from the phone's photos and saves at once.
  */
 export function SettingsProfile({
   offline,
@@ -82,7 +78,6 @@ export function SettingsProfile({
   marketingOrigin,
   onEditPayDetails,
   onChangeEmail,
-  onOpenSettings,
   focus,
 }: SettingsProfileProps) {
   const profile = useProfile({ enabled: !offline });
@@ -141,7 +136,6 @@ export function SettingsProfile({
       offline={offline}
       onEditPayDetails={onEditPayDetails}
       onChangeEmail={onChangeEmail}
-      onOpenSettings={onOpenSettings}
       focus={focus}
     />
   );
@@ -152,7 +146,6 @@ function ProfileForm({
   offline,
   onEditPayDetails,
   onChangeEmail,
-  onOpenSettings,
   focus,
 }: {
   profile: AppProfile;
@@ -160,7 +153,6 @@ function ProfileForm({
   offline: boolean;
   onEditPayDetails: () => void;
   onChangeEmail: () => void;
-  onOpenSettings?: () => void;
   focus?: "birthYear";
 }) {
   // Offline on a phone that keeps changes, a save is kept here and sent on reconnect.
@@ -213,16 +205,6 @@ function ProfileForm({
         onLayoutY={showBasics}
         onEditPayDetails={onEditPayDetails}
       />
-      {onOpenSettings ? (
-        <Card variant="glass" padding="sm">
-          <ListRow
-            label={SETTINGS.title}
-            tile={{ name: "settings", tone: "teal", size: 24 }}
-            testID="profile-open-settings"
-            onPress={onOpenSettings}
-          />
-        </Card>
-      ) : null}
     </Screen>
   );
 }
@@ -248,6 +230,18 @@ function Group({
       <SaveFailure message={error} testID={`${testID}-error`} />
     </Card>
   );
+}
+
+/**
+ * Leaving the page while a field is still being typed in is leaving the field too: the tabs and
+ * Back take the page away without the field losing the keyboard first, so nothing else saves it.
+ */
+function useLeaveOnUnmount(leave: () => void) {
+  const latest = useRef(leave);
+  useEffect(() => {
+    latest.current = leave;
+  }, [leave]);
+  useEffect(() => () => latest.current(), []);
 }
 
 /** A name: typed freely, saved when the field is left and only when it changed (web's rule). */
@@ -293,6 +287,7 @@ function NameField({
       setText(saved ?? "");
     }
   };
+  useLeaveOnUnmount(() => void leave());
   return (
     <FormField label={label}>
       <TextField
@@ -498,6 +493,7 @@ function BirthYearField({ saved, saves }: { saved: number | null; saves: Profile
       void saves.save("basics", { birthYear: year });
     }
   };
+  useLeaveOnUnmount(leave);
   return (
     <FormField
       label={BIRTH_YEAR.label}

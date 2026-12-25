@@ -26,7 +26,6 @@ const props = (over: Partial<SettingsProfileProps> = {}): SettingsProfileProps =
   marketingOrigin: "https://m.test.invalid",
   onEditPayDetails: jest.fn(),
   onChangeEmail: jest.fn(),
-  onOpenSettings: jest.fn(),
   ...over,
 });
 
@@ -107,7 +106,7 @@ describe("SettingsProfile", () => {
     jest.restoreAllMocks();
   });
 
-  it("shows details, money basics and the Settings row, and sends nobody to the website", async () => {
+  it("shows details and money basics, and sends nobody to the website", async () => {
     const h = household(OWNER);
     const api = fakeApi(
       routes(h, {
@@ -120,7 +119,7 @@ describe("SettingsProfile", () => {
         }),
       }),
     );
-    const { onEditPayDetails, onOpenSettings } = await profilePage(api);
+    const { onEditPayDetails } = await profilePage(api);
     await settle();
 
     expect(screen.getAllByRole("header").map((hNode) => stringProp(hNode, "children"))).toEqual([
@@ -145,9 +144,34 @@ describe("SettingsProfile", () => {
     expect(onEditPayDetails).toHaveBeenCalledTimes(1);
 
     expect(screen.queryByText(/website/i)).toBeNull();
+  });
 
-    await user.press(screen.getByRole("link", { name: "Settings" }));
-    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+  it("saves a name or a year still being typed when the page is left", async () => {
+    const api = profileWithYear(1984);
+    await profilePage(api);
+    await settle();
+    await fireEvent.changeText(screen.getByLabelText("First name"), "Zed");
+    await fireEvent.changeText(yearField(), "1985");
+    expect(patches(api)).toHaveLength(0);
+    await screen.unmount();
+    await settle();
+    expect(patches(api).map((call) => call.body)).toEqual([
+      expect.objectContaining({ firstName: "Zed" }),
+      expect.objectContaining({ birthYear: 1985 }),
+    ]);
+  });
+
+  it("sends nothing on leaving the page once a field has saved, or with a year out of range", async () => {
+    const api = profileWithYear(1984);
+    await profilePage(api);
+    await settle();
+    await fireEvent.changeText(screen.getByLabelText("First name"), "Zed");
+    await fireEvent(screen.getByLabelText("First name"), "blur");
+    await settle();
+    await fireEvent.changeText(yearField(), "19");
+    await screen.unmount();
+    await settle();
+    expect(patches(api)).toHaveLength(1);
   });
 
   it("shows the email from GET /user-profile/email under the names, as text", async () => {

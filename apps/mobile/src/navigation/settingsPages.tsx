@@ -31,14 +31,8 @@ import { SECURITY_SETTINGS_WEB_ROUTE, useShell, webLink } from "./shell";
  * pane on a wide page (tablet plan, piece 3), so both open the same page with the same links.
  */
 
-/**
- * Profile: who you are and your money basics. On its own page it ends with a link to Settings;
- * beside the Settings list (`inPane`) it does not. Opened at `focus` if given.
- */
-export function ProfileSettingsPage({
-  inPane = false,
-  focus,
-}: { inPane?: boolean } & Pick<SettingsProfileProps, "focus">) {
+/** Profile: who you are and your money basics, opened at `focus` if given. */
+export function ProfileSettingsPage({ focus }: Pick<SettingsProfileProps, "focus">) {
   const shell = useShell();
   const openTab = useOpenTab();
   return (
@@ -50,7 +44,6 @@ export function ProfileSettingsPage({
       onEditPayDetails={() => openTab({ pathname: "/pay", params: { edit: "1" } })}
       onChangeEmail={() => router.push("/settings/change-email")}
       focus={focus}
-      onOpenSettings={inPane ? undefined : () => router.push("/settings")}
     />
   );
 }

@@ -45,7 +45,7 @@ appId: io.flump.app
       id: "settings-pages"
     timeout: 15000
 - assertNotVisible:
-    id: "settings-pane-profile"
+    id: "settings-pane-preferences"
 - assertVisible:
     text: "This iPad|This device"
 - takeScreenshot: tablet-sidebar-settings-${THEME}

@@ -6,7 +6,8 @@ auth: required
 purpose: |-
   Standalone Profile page reached from its tile in More and flump://settings/profile.
   Holds who you are (your picture, added or changed from the phone's photos and deleted, or your initials; editable first and last name saved on leaving the field, and the sign-in email, with Change email to its own page) and your money basics (year of birth, saved on leaving the field, then pay, tax region and partner mode).
-  Pay and tax region open the Income tab's Edit pay details sheet; Partner mode is changed in What you use; ends with a link to Settings.
+  Pay and tax region open the Income tab's Edit pay details sheet; Partner mode is changed in What you use.
+  Profile and Settings are tabs above the title, except beside the tablet's side menu, which lists both.
   ?focus=birth-year opens it at the year of birth, for Retirement's "Add your year of birth" and Edit pay details' "Open Profile".
   The picture is made small on the phone (512 px, a JPEG or a PNG) and saved online only: offline its buttons are not shown, and it never waits on the phone to be sent.
   Offline, the name, year of birth and pay details still save on a phone that keeps changes, kept on the phone until Flump answers.

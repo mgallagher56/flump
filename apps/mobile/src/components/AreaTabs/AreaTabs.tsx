@@ -58,6 +58,8 @@ export function AreaTabs({ items, activeKey, label, onSelect }: AreaTabsProps) {
       <ScrollView
         ref={scroller}
         horizontal
+        // Profile has the keyboard open under this row: the first press picks the tab.
+        keyboardShouldPersistTaps="handled"
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}
         onLayout={(event: LayoutChangeEvent) => {

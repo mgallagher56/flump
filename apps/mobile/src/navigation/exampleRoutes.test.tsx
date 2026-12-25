@@ -274,6 +274,13 @@ describe("looking around with an example", () => {
     await waitFor(() => expect(screen).toHavePathname("/"));
   });
 
+  it("shows no Profile and Settings tabs, as both only ask for an account", async () => {
+    await lookAround("renting");
+    await go("/settings");
+    expect(screen).toHavePathname("/settings");
+    expect(screen.queryByTestId("area-tabs")).toBeNull();
+  });
+
   it("opens the notice at once in place of a sheet that would save", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     const { user } = await lookAround("renting");

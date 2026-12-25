@@ -34,7 +34,7 @@ appId: io.flump.app
     rightOf:
       id: "accounts-own"
 - takeScreenshot: tablet-wide-accounts-${THEME}
-# Settings: the list beside Profile, then beside Security once that row is picked.
+# Settings: the list beside Preferences, then beside Security once that row is picked.
 - tapOn:
     id: "sidebar-row-settings"
 - extendedWaitUntil:
@@ -42,7 +42,7 @@ appId: io.flump.app
       id: "settings-list-detail"
     timeout: 15000
 - assertVisible:
-    id: "settings-pane-profile"
+    id: "settings-pane-preferences"
     rightOf:
       id: "settings-pages"
 - tapOn:
