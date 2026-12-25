@@ -224,6 +224,18 @@ export function validateAssignment(assignment: PersonaAssignment): Array<[Person
 /** How names are stored: as typed, or encrypted under their row id (E36 H4). */
 export interface SeedNames {
   account: (id: string, name: string) => string;
+  /** A first or last name on the profile row `id`. */
+  profile: (id: string, column: ProfileNameColumn, name: string) => string;
+}
+
+type ProfileNameColumn = "first_name" | "last_name";
+
+function profileTarget(column: ProfileNameColumn) {
+  const target = NAME_TARGETS.find((t) => t.table === "user_profiles" && t.column === column);
+  if (!target) {
+    throw new Error(`user_profiles.${column} is not an encrypted name.`);
+  }
+  return target;
 }
 
 /**
@@ -232,11 +244,14 @@ export interface SeedNames {
  */
 export function seedNames(env: Record<string, string | undefined>): SeedNames {
   if (frozenNameMode(env) === "off") {
-    return { account: (_id, name) => name };
+    return { account: (_id, name) => name, profile: (_id, _column, name) => name };
   }
   const ring = resolveFrozenNameKeyring(env);
   const accounts = NAME_TARGETS[0];
-  return { account: (id, name) => frozenEncryptName(accounts, id, name, ring) };
+  return {
+    account: (id, name) => frozenEncryptName(accounts, id, name, ring),
+    profile: (id, column, name) => frozenEncryptName(profileTarget(column), id, name, ring),
+  };
 }
 
 async function insertPersona(
@@ -246,17 +261,19 @@ async function insertPersona(
   names: SeedNames,
 ) {
   const p = persona.profile;
+  // E36 H4: the id is made here so the names can be encrypted under it, as the app stores them.
+  const profileId = randomUUID();
   await db.query(
     `INSERT INTO user_profiles
        (user_id, first_name, last_name, employment_type, annual_salary,
         monthly_take_home, has_mortgage, pension_percent, pension_employer_percent,
         is_salary_sacrifice, has_rental_income, rental_income_monthly, enabled_pages,
-        dashboard_widgets, dashboard_widget_order, onboarding_completed)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$13,$13,true)`,
+        dashboard_widgets, dashboard_widget_order, onboarding_completed, id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$13,$13,true,$14)`,
     [
       userId,
-      p.firstName,
-      p.lastName,
+      names.profile(profileId, "first_name", p.firstName),
+      names.profile(profileId, "last_name", p.lastName),
       p.employmentType,
       p.annualSalary,
       p.monthlyTakeHome,
@@ -267,6 +284,7 @@ async function insertPersona(
       p.hasRentalIncome ?? false,
       p.rentalIncomeMonthly ?? null,
       p.enabledPages.join(","), // TypeORM simple-array storage
+      profileId,
     ],
   );
 

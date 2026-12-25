@@ -93,7 +93,10 @@ describe("household rules", () => {
     ["household.get.invitation", { [`SELECT "expires_at"`]: BAD }, (s) => s.get(VIEWER)],
     [
       "household.get.with-name",
-      { [`SELECT "household_id", "shares_retirement_estimate"`]: [MEMBER], [`AS "name"`]: BAD },
+      {
+        [`SELECT "household_id", "shares_retirement_estimate"`]: [MEMBER],
+        [`p."first_name"`]: BAD,
+      },
       (s) => s.get(VIEWER),
     ],
     [

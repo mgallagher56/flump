@@ -230,6 +230,8 @@ describe("countNames and describeNameCounts", () => {
         "split_links.token",
         "plans.name",
         "plans.changes",
+        "user_profiles.first_name",
+        "user_profiles.last_name",
       ].map(
         (column) => `${column}: rows=0 empty=0 plaintext=0 ciphertext=[] longest=0 undecryptable=0`,
       ),

@@ -114,7 +114,8 @@ export const ENCRYPTED_NAME_LOOKALIKE_MESSAGE =
 
 /**
  * A name the backend stores encrypted (account names, goal labels, AI connection names and the words
- * typed in Split costs). Typed
+ * typed in Split costs; a person's first and last name refuse the same format in update-profile.ts).
+ * Typed
  * input in the encrypted format is refused, so no stored plaintext can look like ciphertext. This
  * narrows request input only.
  */

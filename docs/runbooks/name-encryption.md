@@ -1,13 +1,15 @@
 # Name encryption (E36 H4)
 
-Field-level encryption of `accounts.name`, `account_goals.label`, `mcp_tokens.name` and the Group expenses text (`split_groups.name`, `split_people.name`, `split_costs.what`, `split_activity.what`, and the share link `split_links.token`) and saved plans (`plans.name`, `plans.changes`) (decision SD5, design `name-encryption-design.md` with its section 6 review fixes). Only the owner runs these steps: they change stored data on staging. The code is safe to deploy before any of this: with `NAME_ENCRYPTION_MODE` unset nothing is encrypted, decrypted or required.
+Field-level encryption of `accounts.name`, `account_goals.label`, `mcp_tokens.name` and the Group expenses text (`split_groups.name`, `split_people.name`, `split_costs.what`, `split_activity.what`, and the share link `split_links.token`) saved plans (`plans.name`, `plans.changes`) and a person's own first and last name (`user_profiles.first_name`, `user_profiles.last_name`, owner 25 December 2026) (decision SD5, design `name-encryption-design.md` with its section 6 review fixes). Only the owner runs these steps: they change stored data on staging. The code is safe to deploy before any of this: with `NAME_ENCRYPTION_MODE` unset nothing is encrypted, decrypted or required.
 
 Both data steps are staged in `apps/backend/src/staged-migrations/`, outside the folder boot runs, so merging the code changes no stored data and records no migration:
 
 1. `EncryptNames1795770100000`, the backfill. Deploy 1 is its own PR that moves it into `src/migrations`, after the drill and the key below.
 2. `NameCiphertextChecks1795780000000`, the CHECK constraints. Deploy 2 is a later PR that moves it in.
 
-The API refuses a typed account name, goal label, AI connection name or plan name in the ciphertext format, so no stored plaintext looks like ciphertext.
+The API refuses a typed account name, goal label, AI connection name, plan name, first name or last name in the ciphertext format, so no stored plaintext looks like ciphertext.
+
+Raw SQL is not seen by the entity subscriber, so every raw read of a protected column selects the row id with the value and decrypts with `readName` in app code. For profile names the one raw reader is the household partner name (`partnerFirstName` in `apps/backend/src/modules/household/household.service.ts`); everything else reads the profile through TypeORM with its id.
 
 **Losing the key loses every name, and every backup taken after deploy 1 is useless without it.**
 
@@ -37,4 +39,4 @@ After a quiet period, a separate PR moves `apps/backend/src/staged-migrations/Na
 
 ## Not covered
 
-Plaintext copies, of saved plans too, stay in `idempotency_keys.response_body` (24 hours) and `import_batches` (accepted limits, `docs/security/crypto-inventory.md`). The key sits in the backend's environment, so a compromised backend still reads names; the protection covers a leaked dump, a leaked backup and a read-only database role.
+Plaintext copies, of saved plans too, stay in `idempotency_keys.response_body` (24 hours) and `import_batches` (accepted limits, `docs/security/crypto-inventory.md`). A person's first and last name also stay with WorkOS, which a profile save updates, and an old `display_name` stays in `profile_column_drop_backfill` until the retention job removes it 30 days after its drop. The key sits in the backend's environment, so a compromised backend still reads names; the protection covers a leaked dump, a leaked backup and a read-only database role.

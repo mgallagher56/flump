@@ -187,6 +187,16 @@ class AcceptRefused extends Error {
 
 const iso = (value: Date): string => value.toISOString();
 
+/**
+ * The other member's first name as the household shows it: decrypted in app code under its own
+ * profile row (E36 H4; raw SQL is not seen by the name subscriber), then trimmed. Blank is none.
+ */
+function partnerFirstName(row: z.infer<typeof NameRow> | undefined): string | null {
+  const plain = readName("user_profiles", "first_name", row?.id, row?.first_name ?? null);
+  const trimmed = plain?.trim() ?? "";
+  return trimmed === "" ? null : trimmed;
+}
+
 /** Row shapes of the raw queries below, as `pg` returns them (timestamptz as Date, numeric as string). */
 const AnyRow = z.object({});
 const MemberRow = z.object({
@@ -209,7 +219,8 @@ const INCOME_COMPARISON_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
 const RetirementSharingRow = z.object({ shares_retirement_estimate: z.boolean() });
 const RetirementTargetRow = z.object({ retirement_target_yearly_gbp: z.string().nullable() });
 const ExpiresRow = z.object({ expires_at: z.date() });
-const NameRow = z.object({ name: z.string().nullable() });
+/** The other member's profile id and stored first name (encrypted under E36 H4 when switched on). */
+const NameRow = z.object({ id: z.string().nullable(), first_name: z.string().nullable() });
 const InviterRow = z.object({ inviter_user_id: z.string() });
 const IdRow = z.object({ id: z.string() });
 const SharedAccountRow = z.object({ id: z.string(), includes_past: z.boolean() });
@@ -419,7 +430,7 @@ export class HouseholdService {
 
   /**
    * The caller's own state. `withName` is the other member's first name from their own profile,
-   * else their display name, else null; nothing else about them (coordinator ruling, 25 Nov 2026).
+   * trimmed, else null; nothing else about them (coordinator ruling, 25 Nov 2026).
    */
   async get(userId: string): Promise<HouseholdResponse> {
     this.assertEnabled();
@@ -449,7 +460,7 @@ export class HouseholdService {
         "household.get.with-name",
         NameRow,
         await this.dataSource.query(
-          `SELECT NULLIF(btrim(p."first_name"), '') AS "name"
+          `SELECT p."id"::text AS "id", p."first_name"
            FROM "household_members" o
            LEFT JOIN "user_profiles" p ON p."user_id" = o."user_id"
            WHERE o."household_id" = $1 AND o."user_id" <> $2`,
@@ -470,7 +481,7 @@ export class HouseholdService {
       );
       household = {
         sharesJointSummary: false,
-        withName: names[0]?.name ?? null,
+        withName: partnerFirstName(names[0]),
         sharesRetirementEstimate: member.shares_retirement_estimate === true,
         sharesIncomeComparison: member.shares_income_comparison === true,
         currenciesDiffer: await isMixedCurrencyHousehold(this.dataSource, userId),

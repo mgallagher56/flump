@@ -45,6 +45,12 @@ const decrypted = (row: Snapshot[number]): string | null => {
   if (row.table === "account_goals") {
     return decryptName("account_goals", "label", row.id, row.value, RING);
   }
+  if (row.table === "user_profiles.first_name") {
+    return decryptName("user_profiles", "first_name", row.id, row.value, RING);
+  }
+  if (row.table === "user_profiles.last_name") {
+    return decryptName("user_profiles", "last_name", row.id, row.value, RING);
+  }
   return row.table === "accounts"
     ? decryptName("accounts", "name", row.id, row.value, RING)
     : decryptName("mcp_tokens", "name", row.id, row.value, RING);
@@ -109,7 +115,20 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       return rows[0]?.id ?? "";
     };
 
-    /** Seeds every literal the design lists and returns the plaintext by row. */
+    /** A profile with both names; returns its row id. */
+    const insertProfile = async (
+      user: string,
+      first: string | null,
+      last: string | null,
+    ): Promise<string> => {
+      const rows: Array<{ id: string }> = await ds.query(
+        `INSERT INTO user_profiles (user_id, first_name, last_name) VALUES ($1, $2, $3) RETURNING id::text AS id`,
+        [user, first, last],
+      );
+      return rows[0]?.id ?? "";
+    };
+
+    /** Seeds every literal the design lists and returns the plaintext by row (and column). */
     const seed = async (): Promise<Map<string, string | null>> => {
       const plain = new Map<string, string | null>();
       const a1 = await insertAccount(MULTIBYTE);
@@ -119,6 +138,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       plain.set(await insertGoal(a1, LONG_LABEL), LONG_LABEL);
       plain.set(await insertGoal(a2, null), null);
       plain.set(await insertToken("Claude desktop"), "Claude desktop");
+      // A person's own names (owner, 25 December 2026): keyed by row and column, since one row
+      // holds both.
+      const p1 = await insertProfile("user-a", "Zoë", "O'Neill");
+      const p2 = await insertProfile("user-b", null, "");
+      plain.set(`${p1}.first_name`, "Zoë").set(`${p1}.last_name`, "O'Neill");
+      plain.set(`${p2}.first_name`, null).set(`${p2}.last_name`, "");
       return plain;
     };
 
@@ -127,6 +152,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         `SELECT 'accounts' AS "table", id::text AS id, name AS value, updated_at::text AS updated FROM accounts
        UNION ALL SELECT 'account_goals', id::text, label, updated_at::text FROM account_goals
        UNION ALL SELECT 'mcp_tokens', id::text, name, NULL FROM mcp_tokens
+       UNION ALL SELECT 'user_profiles.first_name', id::text, first_name, updated_at::text FROM user_profiles
+       UNION ALL SELECT 'user_profiles.last_name', id::text, last_name, updated_at::text FROM user_profiles
        ORDER BY 1, 2`,
       );
       return rows;
@@ -142,8 +169,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
         const after = await snapshot();
         expect(after.map((r) => [r.id, r.updated])).toEqual(before.map((r) => [r.id, r.updated]));
+        expect(after.filter((r) => r.table.startsWith("user_profiles"))).toHaveLength(4);
         for (const row of after) {
-          const expected = plain.get(row.id);
+          const column = row.table.startsWith("user_profiles.") ? row.table.slice(14) : null;
+          const expected = plain.get(column ? `${row.id}.${column}` : row.id);
           if (expected === null || expected === "") {
             expect(row.value).toBe(expected);
           } else {
@@ -341,6 +370,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           { name: "CHK_split_groups_name_encrypted", valid: true },
           { name: "CHK_split_links_token_encrypted", valid: true },
           { name: "CHK_split_people_name_encrypted", valid: true },
+          { name: "CHK_user_profiles_first_name_encrypted", valid: true },
+          { name: "CHK_user_profiles_last_name_encrypted", valid: true },
         ]);
         const [{ name }] = await ds.query(`SELECT name FROM accounts WHERE id = $1`, [late]);
         expect(decryptName("accounts", "name", late, name, RING)).toBe("Late plaintext");

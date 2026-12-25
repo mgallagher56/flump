@@ -129,6 +129,31 @@ describe("seedNames (E36 H4)", () => {
     });
   });
 
+  test("encrypts a profile first and last name under the profile row and its own column", () => {
+    const env = {
+      NODE_ENV: "production",
+      NAME_ENCRYPTION_MODE: "write",
+      NAME_ENCRYPTION_KEY: "k".repeat(40),
+    };
+    const ring = resolveFrozenNameKeyring(env);
+    const first = NAME_TARGETS.find(
+      (t) => t.table === "user_profiles" && t.column === "first_name",
+    );
+    const last = NAME_TARGETS.find((t) => t.table === "user_profiles" && t.column === "last_name");
+    if (!first || !last) {
+      throw new Error("user_profiles name targets missing");
+    }
+    const stored = seedNames(env).profile(id, "first_name", "Synthetic");
+    expect(classifyName(first, id, stored, ring)).toEqual({
+      kind: "ciphertext",
+      version: 1,
+      plain: "Synthetic",
+    });
+    // Bound to its column: the same value read as the last name does not decrypt.
+    expect(classifyName(last, id, stored, ring)).toMatchObject({ kind: "undecryptable" });
+    expect(seedNames({ NODE_ENV: "production" }).profile(id, "last_name", "P1")).toBe("P1");
+  });
+
   test("refuses before writing when the mode is set without a key", () => {
     expect(() => seedNames({ NODE_ENV: "production", NAME_ENCRYPTION_MODE: "strict" })).toThrow(
       "NAME_ENCRYPTION_KEY must be set to at least 32 characters.",

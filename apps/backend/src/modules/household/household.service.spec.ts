@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { z } from "zod";
 import { describeException } from "../../contract/api-exception.filter";
 import type { FeatureStatesService } from "../../features/feature-states.service";
+import { encryptName, NameCipherError } from "../../security/name-cipher";
 import type { ExchangeRatesService } from "../exchange-rates/exchange-rates.service";
 import type { AccountDeletionService } from "../privacy/account-deletion.service";
 import { householdBudgetIn, readHouseholdBudget } from "./household-budget-rows";
@@ -133,6 +134,16 @@ const viewRow = (fields: ViewRowFields) => ({
   history: null,
   ...fields,
 });
+
+/** Name encryption on, with a test key (E36 H4). */
+const writeNameMode = () => {
+  vi.stubEnv("NODE_ENV", "test");
+  vi.stubEnv("RAILWAY_ENVIRONMENT", "");
+  vi.stubEnv("NAME_ENCRYPTION_KEYS", "");
+  // Low entropy on purpose, built at runtime: a test key must not look like a real secret.
+  vi.stubEnv("NAME_ENCRYPTION_KEY", "n".repeat(40));
+  vi.stubEnv("NAME_ENCRYPTION_MODE", "write");
+};
 
 describe("HouseholdService per-item sharing and the household view (E34 C4)", () => {
   const saved = process.env.HOUSEHOLD_ENABLED;
@@ -1087,6 +1098,55 @@ describe("HouseholdService the Child Benefit charge for two (E34 C6)", () => {
       );
       const body = await service.get(VIEWER);
       expect(body.household?.sharesIncomeComparison).toBe(true);
+    });
+
+    describe("the other member's first name (E36 H4: decrypted in app code, never ciphertext)", () => {
+      const PROFILE = "33333333-3333-4333-8333-333333333333";
+      const withPartnerName = (firstName: string | null) =>
+        serviceWith((sql) => {
+          if (sql.includes(`p."first_name"`)) {
+            return [{ id: PROFILE, first_name: firstName }];
+          }
+          return sql.includes(`"shares_income_comparison"`) &&
+            sql.includes(`FROM "household_members"`)
+            ? [
+                {
+                  household_id: HOUSEHOLD,
+                  shares_retirement_estimate: false,
+                  shares_income_comparison: false,
+                },
+              ]
+            : [];
+        }).service;
+
+      afterEach(() => {
+        vi.unstubAllEnvs();
+      });
+
+      it("decrypts a stored first name under the partner's profile row, then trims it", async () => {
+        writeNameMode();
+        const stored = encryptName("user_profiles", "first_name", PROFILE, " Grace ");
+        const body = await withPartnerName(stored).get(VIEWER);
+        expect(body.household?.withName).toBe("Grace");
+      });
+
+      it("fails closed on a stored name that does not decrypt under that row", async () => {
+        writeNameMode();
+        // Encrypted under another profile row: the AAD does not match.
+        const other = encryptName("user_profiles", "first_name", HOUSEHOLD, "Grace");
+        await expect(withPartnerName(other).get(VIEWER)).rejects.toThrow(NameCipherError);
+      });
+
+      it.each([
+        [" Grace ", "Grace"],
+        ["   ", null],
+        ["", null],
+        [null, null],
+      ])("with the mode unset, reads %j as stored: %j", async (stored, shown) => {
+        vi.stubEnv("NAME_ENCRYPTION_MODE", "");
+        const body = await withPartnerName(stored).get(VIEWER);
+        expect(body.household?.withName).toBe(shown);
+      });
     });
   });
 
