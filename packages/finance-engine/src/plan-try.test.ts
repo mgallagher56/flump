@@ -143,13 +143,28 @@ describe("the lines an option offers", () => {
     "Pet insurance",
     "Life assurance",
     "Overdraft",
+    "Remortgage",
+    "Refinanced van",
+    "Financed laptop",
+    "Credit-card",
+    "Buy-now-pay-later",
+    "Invested",
+    "Cash Isa",
+    "lisa",
   ])("leaves out %s, as a name or a category", (name) => {
     expect(offered("newAmount", [line({ id: "a", name })])).toEqual([]);
     expect(offered("pause", [line({ id: "a", category: name })])).toEqual([]);
     expect(offered("setAside", [line({ id: "a", name, category: "savings" })])).toEqual([]);
   });
 
-  it.each(["Spotify Premium", "Holiday fund", "Visa trip", "Loaned bike"])("offers %s", (name) => {
+  it.each([
+    "Spotify Premium",
+    "Holiday fund",
+    "Visa trip",
+    "Loaned bike",
+    "Lisa's birthday",
+    "Isa’s birthday",
+  ])("offers %s", (name) => {
     expect(offered("newAmount", [line({ id: "a", name })])).toEqual(["a"]);
   });
 

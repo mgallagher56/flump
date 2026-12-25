@@ -9,7 +9,6 @@ import type {
 } from "@flump/finance-engine/plans";
 import { formatCurrency, formatMonthYear } from "@flump/format";
 
-/** Whole pounds: "£2,107". */
 const pounds = (value: number) => formatCurrency(value);
 const pence = (value: number) => formatCurrency(value, undefined, { fractionDigits: 2 });
 const month = (value: string) => formatMonthYear(`${value}-01`, { month: "long" });

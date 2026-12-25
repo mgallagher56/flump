@@ -1,5 +1,6 @@
 import type { PlanDto } from "@flump/api-contract";
 import { SavePlanRequest } from "@flump/api-contract";
+import { LATE_PART } from "@flump/copy/latePart";
 import { TRY_PLUS_NOTE } from "@flump/copy/plan";
 import {
   PLAN_A_CHANGE,
@@ -19,6 +20,14 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { LEAVE_STEPS_COPY } from "~/features/budget/components/LeaveBudgetStepsDialog/LeaveBudgetStepsDialog";
 
+const formFile = vi.hoisted(() => ({
+  fetch: vi.fn<() => Promise<PlanChangeFormComponent>>(),
+  fetched: vi.fn<() => PlanChangeFormComponent | null>(),
+}));
+vi.mock("./components/PlanChangeForm/planChangeFormFile", () => ({
+  fetchPlanChangeForm: formFile.fetch,
+  fetchedPlanChangeForm: formFile.fetched,
+}));
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 interface Sent {
   intent: string | undefined;
@@ -69,6 +78,8 @@ import PlansRoute, {
   shouldRevalidate as listShouldRevalidate,
 } from "~/routes/app.plan-a-change._index";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
+import { PlanChangeForm } from "./components/PlanChangeForm/PlanChangeForm";
+import type { PlanChangeFormComponent } from "./components/PlanChangeForm/planChangeFormFile";
 import { PlanEditor } from "./components/PlanEditor/PlanEditor";
 import {
   BUDGET_ROWS,
@@ -104,6 +115,8 @@ const answers = (sent: Sent): { success: true; plan?: PlanDto } => {
 const refused = (body: object, status: number) => data({ success: false, ...body }, { status });
 
 beforeEach(() => {
+  formFile.fetch.mockReset().mockResolvedValue(PlanChangeForm);
+  formFile.fetched.mockReset().mockReturnValue(null);
   plans = [CAR_PLAN, PAY_PLAN];
   server.plans.mockImplementation(() => plans);
   server.rows.mockReturnValue(PLAN_ROWS);
@@ -213,6 +226,17 @@ describe("a new plan opened from things you could try", () => {
     await user.click(press("Add to plan"));
     expect(screen.queryByTestId("plan-try-result")).toBeNull();
     expect(screen.getByText(/£20 a month from March 2027/)).toBeDefined();
+  });
+
+  it("can be tried again when the form could not be fetched", async () => {
+    formFile.fetch.mockRejectedValue(new Error("offline"));
+    formFile.fetched.mockReturnValue(null);
+    const user = await openTry("newAmount");
+    expect(await screen.findByText(LATE_PART.openFailed)).toBeDefined();
+    formFile.fetch.mockResolvedValue(PlanChangeForm);
+    await user.click(press(LATE_PART.tryAgain));
+    expect(await screen.findByRole("heading", { name: TRY_NAME.newAmount })).toBeDefined();
+    expect(screen.queryByText(LATE_PART.openFailed)).toBeNull();
   });
 
   it("says plainly that no line fits, with nothing to add", async () => {

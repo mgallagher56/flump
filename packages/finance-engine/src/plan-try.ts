@@ -43,7 +43,7 @@ export const emptyTryDraft = (option: PlanTry): TryDraft => ({
 });
 
 const LEFT_OUT_NAME =
-  /\b(debts?|loans?|credit cards?|store cards?|overdrafts?|finance|hire purchase|BNPL|buy now,? pay later|repayments?|arrears|mortgages?|borrowing|pensions?|SIPPs?|ISAs?|LISAs?|invest(?:ing|ments?)?|stocks|shares|insurance|assurance)\b/i;
+  /\b(?:debts?|loans?|(?:credit|store)[ -]cards?|overdrafts?|(?:re)?financ(?:e|ed|ing)|hire[ -]purchase|BNPL|buy[ -]now,?[ -]pay[ -]later|repayments?|arrears|(?:re)?mortgag(?:es?|ed|ing)|borrow(?:ed|ing)|pensions?|SIPPs?|L?ISAs?(?!['’]s)|invest(?:ed|ing|ments?)?|stocks|shares|insurance|assurance)\b/i;
 
 const isLeftOutAccount = (account: RawAccount): boolean =>
   account.type === "Investment" ||

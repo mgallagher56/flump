@@ -94,7 +94,7 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
   );
   const [form, setForm] = useState<OpenForm | null>(null);
   const [picking, setPicking] = useState(false);
-  const [formFailed, setFormFailed] = useState(false);
+  const [failedForm, setFailedForm] = useState<OpenForm | null>(null);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
   const [leaveTo, setLeaveTo] = useState<string | null>(null);
@@ -191,26 +191,24 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
     }
   };
 
-  const openForm = (draft: PlanStarterDraft, editing: PlanChange | null) => {
-    setFormFailed(false);
+  const openWhenReady = (opening: OpenForm) =>
     openLateForm(
       () => {
         setPicking(false);
-        setForm({ draft, opened: draft, editing });
+        setForm(opening);
       },
-      () => setFormFailed(true),
+      () => setFailedForm(opening),
     );
+  const openForm = (draft: PlanStarterDraft, editing: PlanChange | null) => {
+    setFailedForm(null);
+    openWhenReady({ draft, opened: draft, editing });
   };
   const needsPlus = usePlusOn() && tryOption !== null && !hasPlus;
   const openTried = useEffectEvent(() => {
-    if (tryOption === null || needsPlus) {
-      return;
+    if (tryOption !== null && !needsPlus) {
+      const draft = emptyTryDraft(tryOption);
+      openWhenReady({ draft, opened: draft, editing: null });
     }
-    const draft = emptyTryDraft(tryOption);
-    openLateForm(
-      () => setForm({ draft, opened: draft, editing: null }),
-      () => setFormFailed(true),
-    );
   });
   useEffect(() => openTried(), []);
   const closeForm = () => {
@@ -342,7 +340,23 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
         </Card>
       ) : null}
       {isSlow ? <InlineAlert tone="info">{LATE_PART.opening}</InlineAlert> : null}
-      {formFailed ? <InlineAlert tone="danger">{LATE_PART.openFailed}</InlineAlert> : null}
+      {failedForm ? (
+        <InlineAlert
+          action={
+            <Button
+              size="sm"
+              type="button"
+              variant="outline"
+              onClick={() => openForm(failedForm.draft, failedForm.editing)}
+            >
+              {LATE_PART.tryAgain}
+            </Button>
+          }
+          tone="danger"
+        >
+          {LATE_PART.openFailed}
+        </InlineAlert>
+      ) : null}
       {form !== null && ChangeForm ? (
         <Card grain="standard" padding="md">
           <ChangeForm

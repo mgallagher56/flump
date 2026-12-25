@@ -21,7 +21,7 @@ import { PLAN_ID, savedPlan, SOFA } from "../../data/savedPlansTestData";
 import { renterHousehold } from "../../features/budget/budgetTestData";
 import { NOW, routes } from "../../features/check-in/checkInTestData";
 import type { Household } from "../../features/check-in/checkInTestData";
-import { bodyField, savedFrom } from "../../testing/bodies";
+import { savedFrom } from "../../testing/bodies";
 import { everyString } from "../../testing/everyString";
 import { stringProp } from "../../testing/hostTree";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
@@ -180,6 +180,20 @@ describe("a new plan opened from things you could try", () => {
     expect(screen.getByText(TRY_PLUS_NOTE)).toBeOnTheScreen();
     expect(screen.queryByTestId("plan-change-form")).toBeNull();
     expect(screen.getByTestId("plan-add")).toBeOnTheScreen();
+  });
+
+  it("keeps what was typed when the connection drops and comes back", async () => {
+    const api = apiWith(renterHousehold(), [], {
+      "GET /features": () => new Promise(() => {}),
+    });
+    const { ui, queryClient } = withApi(page(null, true, "extraMoney").element, api.client);
+    await render(ui);
+    await settle();
+    await type("plan-change-form-amount", "250");
+    const online = page(null, false, "extraMoney").element;
+    await screen.rerender(withApi(online, api.client, queryClient).ui);
+    await settle();
+    expect(valueOf("plan-change-form-amount")).toBe("250");
   });
 
   it("opens the form when Flump Plus could not be read", async () => {
@@ -526,20 +540,21 @@ describe("Use in my budget", () => {
     expect(screen.queryByText(PLAN_USE.used)).not.toBeOnTheScreen();
   });
 
-  it("names no plan for a change that is not saved in one", async () => {
-    const h = renterHousehold();
-    const api = apiWith(h, [], { "POST /budget-entries": added(h) });
-    await show(api, null);
+  it("asks for the plan to be saved first, for a new change and an edited one", async () => {
+    await show(apiWith(renterHousehold(), []), null);
     await addBoiler();
     await press("plan-change-form-submit");
-    await user().press(
-      screen.getByRole("button", { name: "Use in my budget: Boiler: £3,000 in March 2027" }),
-    );
-    await settle();
-    await press("plan-use-form-save");
-    const [sent] = ofMethod(api, "POST");
-    expect(bodyField(sent?.body, "name")).toBe("Boiler");
-    expect(sent?.body).not.toHaveProperty("fromPlan");
+    expect(screen.getByText(PLAN_USE.saveFirst)).toBeOnTheScreen();
+    expect(screen.queryByText(PLAN_USE.use)).not.toBeOnTheScreen();
+    await cleanup();
+
+    await show(apiWith(renterHousehold()));
+    expect(screen.getByText(PLAN_USE.use)).toBeOnTheScreen();
+    await press(onRow("edit"));
+    await type("plan-change-form-amount", "950");
+    await press("plan-change-form-submit");
+    expect(screen.getByText(PLAN_USE.saveFirst)).toBeOnTheScreen();
+    expect(screen.queryByText(PLAN_USE.use)).not.toBeOnTheScreen();
   });
 
   it("is never kept to send later: a connection lost with the form open sends and saves nothing", async () => {

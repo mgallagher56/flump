@@ -11,10 +11,12 @@ import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
 import { loadWorkspaceSnapshot } from "~/services/backend-client.server";
 
+const nothing = { default: () => null };
 const ThingsToTry = lazy<FC>(() =>
-  import("~/features/plans/components/ThingsToTry/ThingsToTry").then(({ ThingsToTry }) => ({
-    default: ThingsToTry,
-  })),
+  import("~/features/plans/components/ThingsToTry/ThingsToTry").then(
+    (module) => ({ default: module.ThingsToTry }),
+    () => nothing,
+  ),
 );
 
 export const meta: MetaFunction = () => [{ title: `${YEAR_PLAN.title} | Flump` }];

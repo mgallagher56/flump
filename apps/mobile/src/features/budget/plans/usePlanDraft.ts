@@ -71,6 +71,7 @@ export function usePlanDraft(opened: PlanDto | null, plans: ReadonlyArray<PlanDt
     name: base?.name ?? name,
     changes,
     unsaved,
+    isSaved: (change: PlanChange) => base?.changes.some((one) => same([one], [change])) === true,
     saving,
     problem,
     clearProblem: () => setProblem(null),

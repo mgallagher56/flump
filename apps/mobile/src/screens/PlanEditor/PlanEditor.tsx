@@ -147,10 +147,15 @@ function usePlusForTry(enabled: boolean): "waiting" | "needed" | "open" {
   const { features, waiting } = useFeaturesRead({ enabled });
   const plusOn = features?.includes("plus") === true;
   const { data, isLoading, failureCount } = useEntitlements({ enabled: enabled && plusOn });
+  const [answered, setAnswered] = useState<"needed" | "open" | null>(null);
   if (waiting || (isLoading && failureCount === 0)) {
-    return "waiting";
+    return answered ?? "waiting";
   }
-  return plusOn && data?.plus === false ? "needed" : "open";
+  const answer = plusOn && data?.plus === false ? "needed" : "open";
+  if (answer !== answered) {
+    setAnswered(answer);
+  }
+  return answer;
 }
 
 type ElsewhereLink = keyof typeof PLAN_USE.elsewhere;
@@ -346,13 +351,15 @@ function Editor({
         link: { label: PLAN_USE.goTo[use.link], onPress },
       };
     }
+    if (!plan.base || !plan.isSaved(change)) {
+      return { note: PLAN_USE.saveFirst };
+    }
+    const fromPlan = { planId: plan.base.id, changeId: change.id };
     if (hasEarlierLineChange(change, plan.changes)) {
       return { note: PLAN_USE.earlierFirst };
     }
     const row = use.kind === "edit" ? budget.saved.get(use.entryId) : undefined;
     const values = planEntryValues(use, row, budget.partnerMode);
-    const saved = plan.base?.changes.some((one) => one.id === change.id);
-    const fromPlan = plan.base && saved ? { planId: plan.base.id, changeId: change.id } : undefined;
     return values
       ? {
           onUse: () => {
