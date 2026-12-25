@@ -1,5 +1,5 @@
 # Builds the Android app for Google Play's internal testing track and the iPhone app for TestFlight,
-# when a release pull request merges or by hand (Actions, "App release", Run workflow). Expo (EAS)
+# each night after a day with a release, or by hand (Actions, "App release", Run workflow). Expo (EAS)
 # does the builds, signs them and uploads them: it holds the signing and store keys, so none is ever
 # in GitHub. These jobs only ask for the builds, so they end in a few minutes and the builds go on at
 # expo.dev.
@@ -9,12 +9,10 @@ name: App release
 
 on:
   workflow_dispatch:
-  # release-please changes this file only in its release pull request, so other merges start nothing.
-  push:
-    branches:
-      - main
-    paths:
-      - .release-please-manifest.json
+  # Once a day, not once a release: Expo's free plan has 15 builds a month for each phone (owner,
+  # 25 December 2026).
+  schedule:
+    - cron: "0 4 * * *"
 
 permissions:
   contents: read
@@ -24,6 +22,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  due:
+    name: 📅 Look for a release since yesterday
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      build: ${{ steps.look.outputs.build }}
+
+    steps:
+      # release-please changes this file only in its release pull request. The day runs from 04:00 to
+      # 04:00 whenever GitHub starts the job, so a late start neither misses a release nor builds it twice.
+      - name: 📅 Look for a release
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          releases=1
+          if [ "$EVENT" = "schedule" ]; then
+            releases=$(gh api -X GET "repos/$GITHUB_REPOSITORY/commits" -f sha=main \
+              -f path=.release-please-manifest.json \
+              -f since="$(date -u -d yesterday +%Y-%m-%dT04:00:00Z)" \
+              -f until="$(date -u +%Y-%m-%dT04:00:00Z)" --jq length)
+          fi
+          echo "Releases to build: $releases"
+          echo "build=$([ "$releases" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   app-release:
     name: 📲 Build and send to testers (${{ matrix.platform }})
     strategy:
@@ -33,8 +60,9 @@ jobs:
         include:
           - platform: android
           - platform: ios
+    needs: due
     # A store build is only ever made from main.
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.due.outputs.build == 'true'
     runs-on: ubuntu-latest
     # Holds EXPO_TOKEN, and lets only main use it: the line above could be taken out on a branch.
     environment: google-play

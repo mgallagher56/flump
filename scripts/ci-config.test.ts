@@ -1401,13 +1401,15 @@ describe("App release (docs/runbooks/google-play.md, docs/runbooks/testflight.md
     readFileSync(resolve(import.meta.dir, "../apps/mobile/eas.json"), "utf8"),
   );
 
-  test("starts by hand or when a release merges, only from main, and can only read the repository", () => {
+  test("starts by hand or once a day after a release, only from main, and can only read the repository", () => {
     expect(readWorkflow("app-release.yml").on).toEqual({
       workflow_dispatch: null,
-      push: { branches: ["main"], paths: [".release-please-manifest.json"] },
+      schedule: [{ cron: "0 4 * * *" }],
     });
+    const { due, "app-release": build } = readWorkflow("app-release.yml").jobs;
+    expect(due?.if).toBe("github.ref == 'refs/heads/main'");
+    expect(build?.if).toBe("github.ref == 'refs/heads/main' && needs.due.outputs.build == 'true'");
     expect(workflow).toMatch(/\npermissions:\n {2}contents: read\n/);
-    expect(workflow).toContain("if: github.ref == 'refs/heads/main'");
     expect(workflow).toMatch(/\n {4}permissions:\n {6}contents: read\n(?! {6})/);
     expect(workflow).toContain("persist-credentials: false");
   });
