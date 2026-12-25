@@ -29,7 +29,7 @@ import {
 import { BadRequestException } from "@nestjs/common";
 import { STUDENT_LOAN_PLANS, UserProfile } from "../../entities/user-profile.entity";
 import type { StudentLoanPlan } from "../../entities/user-profile.entity";
-import type { RemovedCounts } from "../privacy/user-data-registry";
+import type { RemovedCounts } from "../../user-data/user-data";
 
 /** Profile formatting, field validation and update defaults behind UserProfileService. */
 const PG_UNIQUE_VIOLATION = "23505";

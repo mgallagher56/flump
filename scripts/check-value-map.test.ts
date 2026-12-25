@@ -100,6 +100,15 @@ describe("one home per value: the fixture map", () => {
     // String constants are followed to their text.
     expect(entry.notFacts.get("createdAt")).toBe("when the row was written, kept by the database");
   });
+
+  test("follows a reason imported from the shared file", () => {
+    const own = "table({ entity: Account, valueMap: { facts: {}, notFacts: { id: ROW_ID } } });";
+    const shared = 'export const ROW_ID = "the row\'s own id";';
+    const reason = (source: string) =>
+      defined(readRegistry("user-data-registry.ts", own, source)[0]).notFacts.get("id");
+    expect(reason(shared)).toBe("the row's own id");
+    expect(reason("")).toBeUndefined();
+  });
 });
 
 describe("malformed", () => {

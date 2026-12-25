@@ -29,9 +29,11 @@ import { emptyEntityTables } from "../../testing/emptyTables";
 import { financeServiceWithIntake } from "../../testing/finance-service";
 import { must } from "../../testing/must";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
+import { BankConsentBeforeErasure } from "../banking/bank-consent-before-erasure";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { UserProfileService } from "../profile/user-profile.service";
 import { AccountDeletionService } from "./account-deletion.service";
+import { FLUMP_USER_DATA } from "./flump-user-data";
 
 // E1 D-06 / C-18 on real Postgres: the multi-row deletes not already covered elsewhere (the
 // financial data reset and the bank disconnect) commit whole or not at all. Account deletion is
@@ -173,10 +175,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         new AccountDeletionService(
           ds,
           identity,
-          revoker,
+          new BankConsentBeforeErasure(ds, revoker),
           countingReceiptCleanup(),
           countingStripeCleanup(),
           countingRevenueCatCleanup(),
+          FLUMP_USER_DATA,
         ),
         { requirePlus: async () => undefined },
       );

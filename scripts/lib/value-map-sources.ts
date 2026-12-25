@@ -129,9 +129,14 @@ export interface RegistryValueMap {
 /**
  * Reads the `valueMap` of every `table({ entity, ..., valueMap })` entry in
  * user-data-registry.ts. A spread (`...TECHNICAL_COLUMNS`) of a top-level object constant in the
- * same file is followed.
+ * same file is followed, and so is a string constant of that file or of `sharedSource`, the file
+ * the common reasons are imported from.
  */
-export function readRegistry(file: string, source: string): Array<RegistryValueMap> {
+export function readRegistry(
+  file: string,
+  source: string,
+  sharedSource = "",
+): Array<RegistryValueMap> {
   const sf = parse(file, source);
   const constants = new Map<string, ts.ObjectLiteralExpression>();
   for (const stmt of sf.statements) {
@@ -149,7 +154,7 @@ export function readRegistry(file: string, source: string): Array<RegistryValueM
     }
   }
   const strings = new Map<string, string>();
-  for (const stmt of sf.statements) {
+  for (const stmt of [...parse("shared.ts", sharedSource).statements, ...sf.statements]) {
     if (!ts.isVariableStatement(stmt)) {
       continue;
     }

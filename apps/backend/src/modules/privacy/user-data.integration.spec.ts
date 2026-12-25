@@ -72,6 +72,7 @@ import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { emptyEntityTables } from "../../testing/emptyTables";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { at, must } from "../../testing/must";
+import { BankConsentBeforeErasure } from "../banking/bank-consent-before-erasure";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountIntakeService } from "../finance/account-intake.service";
 import { HouseholdService } from "../household/household.service";
@@ -79,6 +80,7 @@ import { ImportsService } from "../imports/imports.service";
 import { UserProfileService } from "../profile/user-profile.service";
 import { AccountDeletionService } from "./account-deletion.service";
 import { AccountExportService, ExportDeadlineError } from "./account-export.service";
+import { FLUMP_USER_DATA } from "./flump-user-data";
 import { tombstoneSubjectHash } from "./tombstone-key";
 import {
   CASCADE_ONLY_TABLES,
@@ -143,12 +145,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     deletion = new AccountDeletionService(
       ds,
       identity,
-      new LoggingBankConsentRevoker(),
+      new BankConsentBeforeErasure(ds, new LoggingBankConsentRevoker()),
       receiptCleanup,
       countingStripeCleanup(),
       countingRevenueCatCleanup(),
+      FLUMP_USER_DATA,
     );
-    exporter = new AccountExportService(ds, receiptStore);
+    exporter = new AccountExportService(ds, receiptStore, FLUMP_USER_DATA);
     vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
     vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
   });

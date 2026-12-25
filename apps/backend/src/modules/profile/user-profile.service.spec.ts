@@ -11,8 +11,8 @@ import type { Mock } from "vite-plus/test";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { at } from "../../testing/must";
 import { withProfileManager } from "../../testing/profile-manager";
+import { rowsOfUser } from "../../user-data/user-data";
 import { DATA_LOCK_STATEMENT } from "../privacy/user-data-lock";
-import { rowsOfUser } from "../privacy/user-data-registry";
 import { EMAIL_LOOKUP_TIMEOUT_MS, UserProfileService } from "./user-profile.service";
 
 type DeleteRepo = { delete: Mock };

@@ -28,8 +28,10 @@ import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { emptyTables } from "../../testing/emptyTables";
 import { must } from "../../testing/must";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
+import { BankConsentBeforeErasure } from "../banking/bank-consent-before-erasure";
 import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
+import { FLUMP_USER_DATA } from "../privacy/flump-user-data";
 import { UserProfileService } from "./user-profile.service";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -146,10 +148,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         new AccountDeletionService(
           ds,
           identity,
-          { revokeAll },
+          new BankConsentBeforeErasure(ds, { revokeAll }),
           countingReceiptCleanup(),
           countingStripeCleanup(),
           countingRevenueCatCleanup(),
+          FLUMP_USER_DATA,
         ),
         { requirePlus: async () => undefined },
       );

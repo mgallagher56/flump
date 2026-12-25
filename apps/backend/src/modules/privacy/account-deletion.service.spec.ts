@@ -1,4 +1,5 @@
 import { Logger, ServiceUnavailableException } from "@nestjs/common";
+import type { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { InMemoryIdentityAdapter, WorkOSIdentityAdapter } from "../../identity/identity.adapter";
 import {
@@ -9,8 +10,11 @@ import {
 } from "../../testing/billingDeps";
 import { at } from "../../testing/must";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
+import type { BeforeErasure } from "../../user-data/user-data";
+import { BankConsentBeforeErasure } from "../banking/bank-consent-before-erasure";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "./account-deletion.service";
+import { FLUMP_USER_DATA } from "./flump-user-data";
 import { TOMBSTONE_KEY_ENV_VAR, tombstoneSubjectHash } from "./tombstone-key";
 import {
   DATA_LOCK_STATEMENT,
@@ -101,6 +105,9 @@ function fakeDataSource() {
   };
 }
 
+/** The erasures below that hold no bank connection. */
+const noOutsideServices: BeforeErasure = { run: async () => undefined };
+
 describe("AccountDeletionService", () => {
   const saved = process.env[TOMBSTONE_KEY_ENV_VAR];
   const savedNodeEnv = process.env.NODE_ENV;
@@ -129,10 +136,11 @@ describe("AccountDeletionService", () => {
     new AccountDeletionService(
       f.ds as never,
       identity,
-      new LoggingBankConsentRevoker(),
+      noOutsideServices,
       countingReceiptCleanup(),
       countingStripeCleanup(),
       countingRevenueCatCleanup(),
+      FLUMP_USER_DATA,
     );
 
   /** The service over a stand-in data source that only answers the tombstone read. */
@@ -140,10 +148,11 @@ describe("AccountDeletionService", () => {
     new AccountDeletionService(
       { getRepository: () => ({ exists }) } as never,
       identity,
-      new LoggingBankConsentRevoker(),
+      noOutsideServices,
       countingReceiptCleanup(),
       countingStripeCleanup(),
       countingRevenueCatCleanup(),
+      FLUMP_USER_DATA,
     );
 
   it("deletes every registry table in order, then the login, and logs counts only", async () => {
@@ -152,13 +161,15 @@ describe("AccountDeletionService", () => {
     const revoke = vi.spyOn(revoker, "revokeAll");
     const stripeCleanup = new CountingStripeCleanup();
     const revenueCatCleanup = new CountingRevenueCatCleanup();
+    const dataSource: DataSource = f.ds as never;
     const service = new AccountDeletionService(
-      f.ds as never,
+      dataSource,
       identity,
-      revoker,
+      new BankConsentBeforeErasure(dataSource, revoker),
       countingReceiptCleanup(),
       stripeCleanup,
       revenueCatCleanup,
+      FLUMP_USER_DATA,
     );
 
     await expect(service.deleteAccount("user_A")).resolves.toEqual({ status: "deleted" });
@@ -259,10 +270,11 @@ describe("AccountDeletionService", () => {
     const service = new AccountDeletionService(
       f.ds as never,
       identity,
-      new LoggingBankConsentRevoker(),
+      noOutsideServices,
       countingReceiptCleanup(),
       countingStripeCleanup(),
       countingRevenueCatCleanup(),
+      FLUMP_USER_DATA,
     );
     await service.deleteAccount("user_A");
     expect(f.deletes[0]).toBe("LOCK");
@@ -274,10 +286,11 @@ describe("AccountDeletionService", () => {
     const service = new AccountDeletionService(
       f.ds as never,
       identity,
-      new LoggingBankConsentRevoker(),
+      noOutsideServices,
       countingReceiptCleanup(),
       countingStripeCleanup(),
       countingRevenueCatCleanup(),
+      FLUMP_USER_DATA,
     );
     identity.deleteFailure = new Error("WorkOS unavailable");
     await expect(service.deleteAccount("user_A")).resolves.toEqual({
@@ -304,10 +317,11 @@ describe("AccountDeletionService", () => {
     const service = new AccountDeletionService(
       f.ds as never,
       identity,
-      new LoggingBankConsentRevoker(),
+      noOutsideServices,
       countingReceiptCleanup(),
       countingStripeCleanup(),
       countingRevenueCatCleanup(),
+      FLUMP_USER_DATA,
     );
     const error = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
     const thrown = await service.deleteAccount("user_A").catch((error: unknown) => error);
@@ -330,10 +344,11 @@ describe("AccountDeletionService", () => {
     const service = new AccountDeletionService(
       f.ds as never,
       identity,
-      new LoggingBankConsentRevoker(),
+      noOutsideServices,
       countingReceiptCleanup(),
       countingStripeCleanup(),
       countingRevenueCatCleanup(),
+      FLUMP_USER_DATA,
     );
     await expect(service.isErased("user_A")).resolves.toBe(false);
     await service.deleteAccount("user_A");
@@ -424,13 +439,15 @@ describe("AccountDeletionService", () => {
     const f = fakeDataSource();
     const revoker = new LoggingBankConsentRevoker();
     vi.spyOn(revoker, "revokeAll").mockRejectedValue(new Error("provider down"));
+    const dataSource: DataSource = f.ds as never;
     const service = new AccountDeletionService(
-      f.ds as never,
+      dataSource,
       identity,
-      revoker,
+      new BankConsentBeforeErasure(dataSource, revoker),
       countingReceiptCleanup(),
       countingStripeCleanup(),
       countingRevenueCatCleanup(),
+      FLUMP_USER_DATA,
     );
     const warn = vi.mocked(Logger.prototype.warn);
     warn.mockClear();

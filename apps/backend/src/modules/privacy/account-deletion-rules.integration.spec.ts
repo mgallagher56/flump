@@ -29,8 +29,10 @@ import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { emptyTables } from "../../testing/emptyTables";
 import { must } from "../../testing/must";
 import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
+import { BankConsentBeforeErasure } from "../banking/bank-consent-before-erasure";
 import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "./account-deletion.service";
+import { FLUMP_USER_DATA } from "./flump-user-data";
 import { TOMBSTONE_KEY_ENV_VAR, tombstoneSubjectHash } from "./tombstone-key";
 import { USER_DATA_REGISTRY } from "./user-data-registry";
 
@@ -55,10 +57,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       new AccountDeletionService(
         ds,
         identity,
-        { revokeAll },
+        new BankConsentBeforeErasure(ds, { revokeAll }),
         countingReceiptCleanup(),
         countingStripeCleanup(),
         countingRevenueCatCleanup(),
+        FLUMP_USER_DATA,
       );
 
     const addAccount = (n: number, userId: string) =>
@@ -349,7 +352,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       identity.deleteFailure = new Error("sign-in down");
       await expect(service.deleteAccount(PERSON)).resolves.toEqual({ status: "identity_pending" });
       expect(warn.mock.calls).toEqual([
-        ["Bank consent revoke warning: Error (provider down)"],
+        ["Before erasure warning: Error (provider down)"],
         ["account_deleted identity removal pending: Error (sign-in down)"],
       ]);
       expect((await tombstone()).identityDeletedAt).toBeNull();

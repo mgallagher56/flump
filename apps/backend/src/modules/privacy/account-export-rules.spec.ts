@@ -5,8 +5,10 @@ import { SplitPerson } from "../../entities/split-person.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { must } from "../../testing/must";
+import { rowsOfUser } from "../../user-data/user-data";
 import { AccountExportService, ExportDeadlineError } from "./account-export.service";
-import { rowsOfUser, USER_DATA_REGISTRY } from "./user-data-registry";
+import { FLUMP_USER_DATA } from "./flump-user-data";
+import { USER_DATA_REGISTRY } from "./user-data-registry";
 
 const PERSON = ["user", "export", "rules"].join("_");
 
@@ -63,7 +65,7 @@ const answerWhenRowsAreIn = async (holder: unknown) => {
     });
     return repository;
   });
-  const service = new AccountExportService(ds, new InMemoryReceiptObjectStore());
+  const service = new AccountExportService(ds, new InMemoryReceiptObjectStore(), FLUMP_USER_DATA);
   return { answer: await service.hasExportableData(PERSON), asked };
 };
 
@@ -109,7 +111,7 @@ const exporter = () => {
     const run = typeof first === "function" ? first : must(second, "the work");
     return run(manager);
   });
-  return new AccountExportService(ds, new InMemoryReceiptObjectStore());
+  return new AccountExportService(ds, new InMemoryReceiptObjectStore(), FLUMP_USER_DATA);
 };
 
 describe("the export deadline", () => {

@@ -8,10 +8,10 @@ import { AccountDetail } from "../../entities/account-detail.entity";
 import { Business } from "../../entities/business.entity";
 import { ImportBatch } from "../../entities/import-batch.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
+import { rowsOfUser } from "../../user-data/user-data";
 import {
   NON_USER_ENTITIES,
   NOT_USER_LINK_COLUMNS,
-  rowsOfUser,
   USER_DATA_REGISTRY,
   USER_LINKED_TABLES,
 } from "./user-data-registry";

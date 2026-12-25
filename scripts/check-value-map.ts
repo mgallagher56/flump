@@ -59,6 +59,8 @@ const repoRoot = resolve(import.meta.dir, "..");
 const MAP = "docs/system/value-map.yaml";
 const ENTITIES = "apps/backend/src/entities";
 const REGISTRY = "apps/backend/src/modules/privacy/user-data-registry.ts";
+/** Where the registry's common reasons (`OWNER`, `ROW_ID`) are written. */
+const REASONS = "apps/backend/src/user-data/user-data.ts";
 const FINDINGS = "docs/audit/system-2026-11/FINDINGS.md";
 const baselinePath = resolve(import.meta.dir, "value-map-baseline.json");
 
@@ -164,7 +166,12 @@ for (const root of FORMULA_ROOTS) {
 
 const problems = [
   ...validateMap(map, repo),
-  ...checkCoverage({ map, entities, registry: readRegistry(REGISTRY, read(REGISTRY)), foundKeys }),
+  ...checkCoverage({
+    map,
+    entities,
+    registry: readRegistry(REGISTRY, read(REGISTRY), read(REASONS)),
+    foundKeys,
+  }),
 ];
 
 // --- Baseline ----------------------------------------------------------------------------------

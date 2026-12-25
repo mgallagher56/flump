@@ -118,7 +118,7 @@ Every table that carries `user_id` is listed once in `apps/backend/src/modules/p
 - `DELETION_TOMBSTONE_KEY` must be at least 32 characters. Production refuses to start without it (SEC-A). Any other environment without a usable key, outside local development and test, starts, and deletion answers 503 and changes nothing.
 - **Never rotate `DELETION_TOMBSTONE_KEY`.** Tombstones are found by recomputing the HMAC under the same key; after a rotation every existing tombstone is unfindable, so pending deletions cannot be retried cleanly and erased accounts' tokens are no longer refused.
 
-`GET /user-profile/export/summary` answers `{ hasData }` only: whether any "data" section (`EXPORT_SECTION_KIND` in `account-export.service.ts`) holds a row for the caller, so the terms screen offers the download only then. It returns no data and writes no audit row.
+`GET /user-profile/export/summary` answers `{ hasData }` only: whether any "data" section (`export.holds` in `user-data-registry.ts`) holds a row for the caller, so the terms screen offers the download only then. It returns no data and writes no audit row.
 
 ### Export document (`GET /user-profile/export`)
 

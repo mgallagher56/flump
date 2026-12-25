@@ -1,6 +1,6 @@
-import type { AccountExportKey, DeleteUserResponse } from "@flump/api-contract";
+import type { DeleteUserResponse } from "@flump/api-contract";
 import { Inject, Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
-import { DataSource, In, LessThan } from "typeorm";
+import { DataSource, LessThan } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { allowAuditDelete } from "../../audit/audit-delete-guard";
 import { recordAuditEvent } from "../../audit/audit-events";
@@ -8,19 +8,17 @@ import { queueRevenueCatDeletion, RevenueCatCleanup } from "../../billing/revenu
 import { StripeCleanup } from "../../billing/stripe-cleanup";
 import { safeErrorSummary } from "../../common/log-safe";
 import { AccountDeletionTombstone } from "../../entities/account-deletion-tombstone.entity";
-import { AccountDetail } from "../../entities/account-detail.entity";
-import { AccountGoal } from "../../entities/account-goal.entity";
-import { Account } from "../../entities/account.entity";
-import { BankConnection } from "../../entities/bank-connection.entity";
-import { Transaction } from "../../entities/transaction.entity";
 import { USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
 import type { UserIdentityAdapter } from "../../identity/identity.adapter";
 import { ReceiptCleanup } from "../../receipts/receipt-cleanup";
-import { BANK_CONSENT_REVOKER } from "../banking/bank-consent-revoker";
-import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
-import { leaveHousehold } from "./household-leave";
+import { BEFORE_ERASURE, rowsOfUser, USER_DATA } from "../../user-data/user-data";
+import type {
+  BeforeErasure,
+  ErasureStep,
+  RemovedCounts,
+  UserData,
+} from "../../user-data/user-data";
 import { forgetNewsSignUp } from "./news-sign-up-leave";
-import { forgetSplitCosts } from "./split-costs-leave";
 import {
   resolveTombstoneKey,
   TOMBSTONE_KEY_ENV_VAR,
@@ -28,15 +26,24 @@ import {
   tombstoneSubjectHash,
 } from "./tombstone-key";
 import { lockUserData, withoutWriteFence } from "./user-data-lock";
-import { rowsOfUser, USER_DATA_REGISTRY, USER_LINKED_TABLES } from "./user-data-registry";
-import type { RemovedCounts } from "./user-data-registry";
-import { forgetViewedAccess } from "./view-access-leave";
 
 /** Bound on the in-process cache of erased user ids (cleared whole when full). */
 const ERASED_CACHE_MAX = 10_000;
 
 const ACCOUNT_DELETION_UNAVAILABLE =
   "Account deletion is not available right now. Try again later.";
+
+/** What one pass of an erasure removed: rows by table key, and each step's own counts by its name. */
+interface Removal {
+  removed: RemovedCounts;
+  steps: Record<string, Record<string, number>>;
+}
+
+function addCounts(into: Record<string, number>, more: Readonly<Record<string, number>>): void {
+  for (const [key, n] of Object.entries(more)) {
+    into[key] = (into[key] ?? 0) + n;
+  }
+}
 
 /** 503 in the standard error envelope with a stable code (N1), so clients can branch on it. */
 const accountDeletionUnavailable = () =>
@@ -59,10 +66,11 @@ export class AccountDeletionService {
   constructor(
     private readonly dataSource: DataSource,
     @Inject(USER_IDENTITY_ADAPTER) private readonly identity: UserIdentityAdapter,
-    @Inject(BANK_CONSENT_REVOKER) private readonly bankConsentRevoker: BankConsentRevoker,
+    @Inject(BEFORE_ERASURE) private readonly beforeErasure: BeforeErasure,
     private readonly receiptCleanup: ReceiptCleanup,
     private readonly stripeCleanup: StripeCleanup,
     private readonly revenueCatCleanup: RevenueCatCleanup,
+    @Inject(USER_DATA) private readonly userData: UserData,
   ) {
     const { key, warning } = resolveTombstoneKey(process.env);
     this.key = key;
@@ -148,48 +156,25 @@ export class AccountDeletionService {
     this.erasedCache.clear();
   }
 
-  /**
-   * Deletes every row of the user's from every registry table, children first. Before the
-   * accounts go, history and transactions keyed to the user's account ids are removed whatever
-   * their user_id (the same belt and braces the reset uses). Idempotent.
-   */
+  /** Deletes every row of the user's from every table the product declares, children first. */
   private async sweep(manager: EntityManager, userId: string): Promise<RemovedCounts> {
-    const removed: RemovedCounts = {};
-    const add = (key: AccountExportKey, n: number | null | undefined) => {
-      removed[key] = (removed[key] ?? 0) + (n ?? 0);
-    };
-    const accountIds = (
-      await manager.getRepository(Account).find({ where: { userId }, select: { id: true } })
-    ).map((a) => a.id);
-    if (accountIds.length > 0) {
-      add(
-        "transactions",
-        (await manager.getRepository(Transaction).delete({ accountId: In(accountIds) })).affected,
-      );
-      add(
-        "accountDetails",
-        (await manager.getRepository(AccountDetail).delete({ accountId: In(accountIds) })).affected,
-      );
-      add(
-        "accountGoals",
-        (await manager.getRepository(AccountGoal).delete({ accountId: In(accountIds) })).affected,
-      );
-    }
+    const removed = await this.userData.erasure.removeStrays(manager, userId);
     // SEC-F: audit_events refuses a DELETE unless the transaction declares why. Transaction-local,
     // so it ends when the erasure transaction does.
     await allowAuditDelete(manager, "erasure");
-    for (const t of USER_DATA_REGISTRY) {
-      add(t.key, (await manager.getRepository(t.entity).delete(rowsOfUser(t, userId))).affected);
+    for (const t of this.userData.tables) {
+      const { affected } = await manager.getRepository(t.entity).delete(rowsOfUser(t, userId));
+      removed[t.key] = (removed[t.key] ?? 0) + (affected ?? 0);
     }
     return removed;
   }
 
   /**
-   * The tables that are not an export section (USER_LINKED_TABLES), each by its own `erasure`
+   * The tables that are not an export section (`linkedTables`), each by its own `erasure`
    * rule.
    */
   private async sweepLinked(manager: EntityManager, userId: string): Promise<void> {
-    for (const t of USER_LINKED_TABLES) {
+    for (const t of this.userData.linkedTables) {
       const repo = manager.getRepository(t.entity);
       const where = { [t.userColumn]: userId };
       if (t.erasure === "delete-rows") {
@@ -224,82 +209,57 @@ export class AccountDeletionService {
     }
     const subjectHash = tombstoneSubjectHash(key, userId);
 
-    // (a) Bank consent, before Flump's copy of the connections goes. Never blocks the erasure.
-    await this.revokeBankConsent(userId);
+    // (a) Outside services, before our copy of what they need goes. Never blocks the erasure.
+    await this.runBeforeErasure(userId);
 
     // (b) One transaction: every registry table, children first, then the tombstone.
-    const { tombstone, removed, household, splitCosts } = await this.dataSource.transaction(
-      async (manager) => {
-        // First statement: serialise with a financial-data reset of the same user (see lockUserData).
-        await lockUserData(manager, userId);
-        // E34 C3: close the person's household (the other person loses only their membership row)
-        // and remove their open invitation link; the same function as leaving. Before the registry
-        // sweep, because the lockUserData above holds back this person's requests and not the other
-        // member's: leaving locks the household row and then, by cascade, the shares (E34 C4), while
-        // the sweep's delete of the accounts locks those shares. The other way round, this erasure
-        // and the other member leaving at once each held what the other waited for, and one failed.
-        const household = await leaveHousehold(manager, userId);
-        const removed = await this.sweep(manager, userId);
-        // Split costs: the person's groups stay for the others in them, without the person's name,
-        // or go when nobody else there has an account. Before the linked sweep, which would only
-        // blank the link and leave the name.
-        const splitCosts = await forgetSplitCosts(manager, userId);
-        // View-only access they were given ends and loses their address; what they gave goes below.
-        await forgetViewedAccess(manager, userId);
-        await this.sweepLinked(manager, userId);
-        // The RevenueCat customer is keyed by the user id, which no row holds once this commits, so
-        // the clean-up queue takes it here. A retry of the erasure queues it again: harmless.
-        await queueRevenueCatDeletion(manager, userId);
-        const now = new Date();
-        const tombstones = manager.getRepository(AccountDeletionTombstone);
-        // A retry keeps the first deletion time: ON CONFLICT DO NOTHING, then read the row back.
-        const inserted = await tombstones
-          .createQueryBuilder()
-          .insert()
-          .values({
-            subjectHash,
-            deletedAt: now,
-            identityDeletedAt: null,
-            expiresAt: tombstoneExpiry(now),
-          })
-          .orIgnore()
-          .returning(["id"])
-          .execute();
-        // Opportunistic retention: tombstones past their 24 months go on the next write.
-        await tombstones.delete({ expiresAt: LessThan(now) });
-        const tombstone = await tombstones.findOneByOrFail({ subjectHash });
-        // BE-06 (H12): one audit row per erasure, written with the tombstone it describes. No user
-        // id (the account is gone): the tombstone id links the two. A retry finds the first
-        // tombstone (the insert was ignored and returned no row) and records nothing new.
-        if (Array.isArray(inserted.raw) && inserted.raw.length > 0) {
-          await recordAuditEvent(manager, {
-            userId: null,
-            action: "user.deleted",
-            targetId: tombstone.id,
-            metadata: { removed },
-          });
-        }
-        return { tombstone, removed, household, splitCosts };
-      },
-    );
+    const { tombstone, removed, steps } = await this.dataSource.transaction(async (manager) => {
+      // First statement: serialise with a financial-data reset of the same user (see lockUserData).
+      await lockUserData(manager, userId);
+      const { removed, steps } = await this.removeAll(manager, userId);
+      // The RevenueCat customer is keyed by the user id, which no row holds once this commits, so
+      // the clean-up queue takes it here. A retry of the erasure queues it again: harmless.
+      await queueRevenueCatDeletion(manager, userId);
+      const now = new Date();
+      const tombstones = manager.getRepository(AccountDeletionTombstone);
+      // A retry keeps the first deletion time: ON CONFLICT DO NOTHING, then read the row back.
+      const inserted = await tombstones
+        .createQueryBuilder()
+        .insert()
+        .values({
+          subjectHash,
+          deletedAt: now,
+          identityDeletedAt: null,
+          expiresAt: tombstoneExpiry(now),
+        })
+        .orIgnore()
+        .returning(["id"])
+        .execute();
+      // Opportunistic retention: tombstones past their 24 months go on the next write.
+      await tombstones.delete({ expiresAt: LessThan(now) });
+      const tombstone = await tombstones.findOneByOrFail({ subjectHash });
+      // BE-06 (H12): one audit row per erasure, written with the tombstone it describes. No user
+      // id (the account is gone): the tombstone id links the two. A retry finds the first
+      // tombstone (the insert was ignored and returned no row) and records nothing new.
+      if (Array.isArray(inserted.raw) && inserted.raw.length > 0) {
+        await recordAuditEvent(manager, {
+          userId: null,
+          action: "user.deleted",
+          targetId: tombstone.id,
+          metadata: { removed },
+        });
+      }
+      return { tombstone, removed, steps };
+    });
 
     // (b2) Sweep again now the tombstone is committed. Signed-in requests and /mcp cannot write
     // after (b) (UserDataWriteFence: they wait for the lock, then see the tombstone). A write that
     // takes no fence (a background job) could commit while (b) ran: this second pass (also
     // run on every retry) removes it. One that commits after this pass is not caught.
-    const stragglers = await this.dataSource.transaction(async (manager) => {
-      const counts = {
-        household: await leaveHousehold(manager, userId),
-        removed: await this.sweep(manager, userId),
-        splitCosts: await forgetSplitCosts(manager, userId),
-      };
-      await forgetViewedAccess(manager, userId);
-      await this.sweepLinked(manager, userId);
-      return counts;
-    });
-    for (const [k, n] of Object.entries(stragglers.removed) as Array<[AccountExportKey, number]>) {
-      removed[k] = (removed[k] ?? 0) + n;
-    }
+    const stragglers = await this.dataSource.transaction((manager) =>
+      this.removeAll(manager, userId),
+    );
+    addCounts(removed, stragglers.removed);
     this.rememberErased(userId);
     // (b3) Receipt files, Stripe customer and RevenueCat customer deletion outboxes. Deleting
     // tax_records and billing_customers in (b) queued each item via trigger, and (b) queued the
@@ -313,12 +273,14 @@ export class AccountDeletionService {
     // and the scrubber passes this exact shape through (isAuditEventEntry).
     try {
       this.logger.log({ event: "account_deleted", tombstoneId: tombstone.id, removed });
-      this.logger.log(
-        `account_deleted_household tombstoneId=${tombstone.id} householdsClosed=${household.households + stragglers.household.households} invitationsRemoved=${household.invitations + stragglers.household.invitations}`,
-      );
-      this.logger.log(
-        `account_deleted_split_costs tombstoneId=${tombstone.id} groupsDeleted=${splitCosts.groupsDeleted + stragglers.splitCosts.groupsDeleted} groupsLeft=${splitCosts.groupsLeft + stragglers.splitCosts.groupsLeft}`,
-      );
+      for (const [name, counts] of Object.entries(steps)) {
+        addCounts(counts, stragglers.steps[name] ?? {});
+        if (Object.keys(counts).length === 0) {
+          continue;
+        }
+        const words = Object.entries(counts).map(([what, n]) => `${what}=${n}`);
+        this.logger.log(`account_deleted_${name} tombstoneId=${tombstone.id} ${words.join(" ")}`);
+      }
     } catch {
       // logging failure is ignored
     }
@@ -345,15 +307,30 @@ export class AccountDeletionService {
     return { status: "deleted" };
   }
 
-  private async revokeBankConsent(userId: string): Promise<void> {
+  /**
+   * Everything an erasure removes: the product's own steps round the sweep of its tables. The
+   * linked tables go last, as a step may need a link that their sweep clears.
+   */
+  private async removeAll(manager: EntityManager, userId: string): Promise<Removal> {
+    const { beforeTables, afterTables } = this.userData.erasure;
+    const steps: Removal["steps"] = {};
+    const run = async (list: ReadonlyArray<ErasureStep>) => {
+      for (const step of list) {
+        steps[step.name] = { ...(await step.run(manager, userId)) };
+      }
+    };
+    await run(beforeTables);
+    const removed = await this.sweep(manager, userId);
+    await run(afterTables);
+    await this.sweepLinked(manager, userId);
+    return { removed, steps };
+  }
+
+  private async runBeforeErasure(userId: string): Promise<void> {
     try {
-      const connections = await this.dataSource.getRepository(BankConnection).find({
-        where: { userId },
-        select: { id: true, institutionId: true, authType: true },
-      });
-      await this.bankConsentRevoker.revokeAll(userId, connections);
+      await this.beforeErasure.run(userId);
     } catch (error) {
-      this.logger.warn(`Bank consent revoke warning: ${safeErrorSummary(error)}`);
+      this.logger.warn(`Before erasure warning: ${safeErrorSummary(error)}`);
     }
   }
 }
