@@ -2,6 +2,8 @@ import type { Server } from "node:http";
 import type { Express } from "express";
 
 const DEFAULT_PORT = 3000;
+const HEADERS_TIMEOUT_MS = 30_000;
+const REQUEST_TIMEOUT_MS = 120_000;
 
 /** PORT unset or empty gives 3000. An explicit value must be an integer from 1 to 65535. */
 export function resolvePort(raw: string | undefined): number {
@@ -50,6 +52,8 @@ export function listen(
     log(`[web] http://localhost:${port}${host ? ` (host ${host})` : ""}`);
   };
   const server = host ? app.listen(port, host, onListen) : app.listen(port, onListen);
+  server.headersTimeout = HEADERS_TIMEOUT_MS;
+  server.requestTimeout = REQUEST_TIMEOUT_MS;
   server.on("error", fail);
   return server;
 }

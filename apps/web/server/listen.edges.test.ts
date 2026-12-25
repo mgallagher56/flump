@@ -27,3 +27,12 @@ describe("listen after binding", () => {
     server.close();
   });
 });
+
+describe("listen time limits", () => {
+  it("gives a client 30 seconds to send its headers and two minutes for the whole request", () => {
+    const server = listen(express(), { port: 0, exit: vi.fn(), log: () => {} });
+    expect(server.headersTimeout).toBe(30_000);
+    expect(server.requestTimeout).toBe(120_000);
+    server.close();
+  });
+});
