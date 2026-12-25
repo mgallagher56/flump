@@ -405,6 +405,8 @@ function AppShell({ user, focused = false, plain = false, children }: AppShellPr
                         // Its full column: auto side margins would otherwise shrink a flex item to fit.
                         width: "100%",
                         maxWidth: "1536px",
+                        // Home sets its own width, wider than this on a large screen.
+                        "&:has(> main > [data-wide-page])": { maxWidth: "none" },
                         margin: "0 auto",
                         paddingX: { base: "12px", md: "24px" },
                       })}

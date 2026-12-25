@@ -361,6 +361,19 @@ export const GraduationCap = /* @__PURE__ */ createGlyph({
   ],
 });
 
+export const GripVertical = /* @__PURE__ */ createGlyph({
+  name: "GripVertical",
+  classes: "lucide-grip-vertical",
+  parts: [
+    ["stem", "M9 5h.01", 3.4],
+    ["stem", "M15 5h.01", 3.4],
+    ["stem", "M9 12h.01", 3.4],
+    ["stem", "M15 12h.01", 3.4],
+    ["stem", "M9 19h.01", 3.4],
+    ["stem", "M15 19h.01", 3.4],
+  ],
+});
+
 export const HandCoins = /* @__PURE__ */ createGlyph({
   name: "HandCoins",
   classes: "lucide-hand-coins",
@@ -622,6 +635,16 @@ export const Moon = /* @__PURE__ */ createGlyph({
   name: "Moon",
   classes: "lucide-moon",
   parts: [["body", "M20.5 13.5A8.5 8.5 0 1 1 10.5 3.5a6.5 6.5 0 0 0 10 10Z"]],
+});
+
+export const MoveHorizontal = /* @__PURE__ */ createGlyph({
+  name: "MoveHorizontal",
+  classes: "lucide-move-horizontal",
+  parts: [
+    ["stem", "M2 12h20"],
+    ["stem", "m6 8-4 4 4 4"],
+    ["stem", "m18 8 4 4-4 4"],
+  ],
 });
 
 export const Pause = /* @__PURE__ */ createGlyph({
@@ -994,6 +1017,7 @@ export const webGlyphs = {
   Filter,
   Folder,
   GraduationCap,
+  GripVertical,
   HandCoins,
   History,
   Home: House,
@@ -1021,6 +1045,7 @@ export const webGlyphs = {
   Monitor,
   Moon,
   MoreHorizontal: Ellipsis,
+  MoveHorizontal,
   Pause,
   Pencil,
   Percent,

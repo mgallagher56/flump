@@ -14,7 +14,6 @@ import { Screen } from "../../components/Screen/Screen";
 import type { ScreenHandle } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import type { TextRef } from "../../components/Text/Text";
-import { useUkRules } from "../../country/ukRules";
 import { useEntitlements } from "../../data/entitlements";
 import { isFeatureOn, isPlusForTwoOn, useFeaturesRead } from "../../data/features";
 import { usePlusSharing, usePlusSharingWrites } from "../../data/plusSharing";
@@ -56,7 +55,6 @@ export function SettingsPlan({
         ? { kind: "unavailable" }
         : { kind: "loading" };
   const profile = useProfile({ enabled: !offline && plusOn });
-  const ukRules = useUkRules();
   const screen = useRef<ScreenHandle>(null);
   const planHeading = useRef<TextRef>(null);
   const planY = useRef(0);
@@ -80,7 +78,7 @@ export function SettingsPlan({
     offered.current = offers;
   }, [offers, hasPlus]);
 
-  const on = plusBenefitsOn((area) => isFeatureOn(flags.features, area), ukRules);
+  const on = plusBenefitsOn((area) => isFeatureOn(flags.features, area), profile.data ?? {});
   const onGet = offers && !paying ? goToPlan : undefined;
   // The profile decides which part comes first, so they wait for it rather than move.
   const plusParts =

@@ -20,6 +20,14 @@ export const HOME_CHART_TYPES = [
   "datesAhead",
   "daysWorked",
   "taxSteps",
+  "paySplit",
+  "billMonths",
+  "debtPath",
+  "retirementIncome",
+  "pensionPath",
+  "homePath",
+  "allowances",
+  "invoiceMonths",
 ] as const;
 export type HomeChartType = (typeof HOME_CHART_TYPES)[number];
 
@@ -51,6 +59,14 @@ export const HOME_CHART_SOURCES = {
   datesAhead: ["dates"],
   daysWorked: ["hours", "earnings"],
   taxSteps: ["thisYear", "lastYear"],
+  paySplit: ["pay"],
+  billMonths: ["budget"],
+  debtPath: ["debts"],
+  retirementIncome: ["retirement"],
+  pensionPath: ["retirement"],
+  homePath: ["mortgage"],
+  allowances: ["allowances"],
+  invoiceMonths: ["invoices"],
 } as const satisfies Readonly<Record<HomeChartType, readonly [string, ...Array<string>]>>;
 export type HomeChartSource = (typeof HOME_CHART_SOURCES)[HomeChartType][number];
 
@@ -71,6 +87,14 @@ export const HOME_CHART_MONTHS: Readonly<Record<HomeChartType, ReadonlyArray<num
   datesAhead: [18, 12, 6],
   daysWorked: [3, 6],
   taxSteps: [],
+  paySplit: [],
+  billMonths: [],
+  debtPath: [],
+  retirementIncome: [],
+  pensionPath: [],
+  homePath: [],
+  allowances: [],
+  invoiceMonths: [6, 12],
 };
 
 export const HOME_CHART_VIEWS = ["chart", "table"] as const;

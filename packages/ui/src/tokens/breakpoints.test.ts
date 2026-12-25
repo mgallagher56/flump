@@ -17,6 +17,11 @@ describe("shared conditions", () => {
         "@media screen and (forced-colors: none) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
       motionNotPaused: "html:not([data-motion=reduce]) &",
       inText: "p &, label &, span > &, figcaption &, blockquote &",
+      homeThreeColumns: "@container sections (min-width: 88rem)",
+      homeTwoCharts: "@container sections (min-width: 58.5rem)",
+      homeWideCard: {
+        "@container sections (min-width: 29rem)": { "[data-wide] &": "@slot" },
+      },
       inList: "li:has(+ li) > &, li + li > &",
       nativeDisabled: "&:is(:disabled, [disabled])",
       touchedOrHovered: "&&:is(:hover, [data-hover], :active, [data-active])",

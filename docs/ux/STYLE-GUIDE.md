@@ -239,7 +239,7 @@ Spacing is a 4px scale: 0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96, 128. No
 
 | What | Value |
 | --- | --- |
-| Content width | 1200px at most (`sizes.page.max`) **[PR 1]** |
+| Content width | 1200px at most (`sizes.page.max`) **[PR 1]**. Home alone goes to 1760px, in three columns ([decision](../audit/plans/decisions/2026-12-25-one-home-section.md)) |
 | Page gutters | 16px on a phone, 24px from 768px, 40px from 1024px |
 | App header to h1 | 20px on a phone, 32px from 1024px |
 | Under `PageHeader` (app look, W1) | Below 768px, 20px more, so 56px to the next block (36 + 20). From 768px nothing more, so 36px (owner, 24 Dec 2026; `page-header-gap.spec.ts`) |

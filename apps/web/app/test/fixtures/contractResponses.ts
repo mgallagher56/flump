@@ -105,6 +105,7 @@ export const profileFixture = {
   goalOrder: null,
   homeDefaultCharts: null,
   homeCharts: null,
+  homeLayout: null,
   clearView: false,
   hasResetFinancialData: false,
   onboardingCompleted: true,

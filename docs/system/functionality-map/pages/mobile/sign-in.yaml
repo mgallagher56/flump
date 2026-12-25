@@ -125,6 +125,17 @@ sections:
       - salary
       - pay-history
       - work-log-entries
+      - typed-take-home
+      - budget-entry-bills
+      - account-rate
+      - account-monthly-amount
+      - mortgage-term-and-fix-end
+      - repayment-type
+      - pension-rates
+      - retirement-plan
+      - birth-year
+      - tax-records
+      - invoices
     figures_shown:
       - home-chart-figures
   - id: visibility-sheet

@@ -44166,6 +44166,24 @@
                       ],
                       "default": null
                     },
+                    "homeLayout": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "hourlyRate": {
                       "anyOf": [
                         {
@@ -44501,6 +44519,7 @@
                     "quickActions",
                     "homeDefaultCharts",
                     "homeCharts",
+                    "homeLayout",
                     "clearView",
                     "introsSeen",
                     "yourYearHidden",
@@ -44854,7 +44873,15 @@
                                 "inAndOut",
                                 "datesAhead",
                                 "daysWorked",
-                                "taxSteps"
+                                "taxSteps",
+                                "paySplit",
+                                "billMonths",
+                                "debtPath",
+                                "retirementIncome",
+                                "pensionPath",
+                                "homePath",
+                                "allowances",
+                                "invoiceMonths"
                               ],
                               "type": "string"
                             },
@@ -44893,6 +44920,32 @@
                           "enum": ["pie", "blocks", "datesAhead"],
                           "type": "string"
                         },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "homeLayout": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "key": {
+                              "pattern": "^(?:[A-Za-z]{1,32}|(?:account|chart):[A-Za-z0-9-]{1,36})$",
+                              "type": "string"
+                            },
+                            "width": {
+                              "enum": ["half", "full"],
+                              "type": "string"
+                            }
+                          },
+                          "required": ["key"],
+                          "type": "object"
+                        },
+                        "maxItems": 200,
                         "type": "array"
                       },
                       {
@@ -45430,6 +45483,24 @@
                       ],
                       "default": null
                     },
+                    "homeLayout": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "hourlyRate": {
                       "anyOf": [
                         {
@@ -45765,6 +45836,7 @@
                     "quickActions",
                     "homeDefaultCharts",
                     "homeCharts",
+                    "homeLayout",
                     "clearView",
                     "introsSeen",
                     "yourYearHidden",
@@ -46120,6 +46192,24 @@
                       ],
                       "default": null
                     },
+                    "homeLayout": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "hourlyRate": {
                       "anyOf": [
                         {
@@ -46455,6 +46545,7 @@
                     "quickActions",
                     "homeDefaultCharts",
                     "homeCharts",
+                    "homeLayout",
                     "clearView",
                     "introsSeen",
                     "yourYearHidden",
@@ -48691,6 +48782,24 @@
                           ],
                           "default": null
                         },
+                        "homeLayout": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "additionalProperties": {},
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "hourlyRate": {
                           "anyOf": [
                             {
@@ -49026,6 +49135,7 @@
                         "quickActions",
                         "homeDefaultCharts",
                         "homeCharts",
+                        "homeLayout",
                         "clearView",
                         "introsSeen",
                         "yourYearHidden",
@@ -54797,6 +54907,24 @@
                           ],
                           "default": null
                         },
+                        "homeLayout": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "additionalProperties": {},
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "hourlyRate": {
                           "anyOf": [
                             {
@@ -55132,6 +55260,7 @@
                         "quickActions",
                         "homeDefaultCharts",
                         "homeCharts",
+                        "homeLayout",
                         "clearView",
                         "introsSeen",
                         "yourYearHidden",

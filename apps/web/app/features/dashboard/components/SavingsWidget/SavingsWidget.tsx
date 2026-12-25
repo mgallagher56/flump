@@ -6,6 +6,7 @@ import type { FC } from "react";
 import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { QUICK_ACTION_ROUTES } from "~/components/navigation/quickActions";
 import type { HomeCardLineView } from "../../homeCardLines";
+import { SECTION_COLOURS } from "../../sectionColours";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
 
@@ -29,6 +30,7 @@ export const SavingsWidget: FC<SavingsWidgetProps> = ({ data, graph = null }) =>
   const words = balanceCardWords("savings", known);
   return (
     <WidgetCard
+      colour={SECTION_COLOURS.savings}
       figure={
         known && data ? (
           <SharedFigure name="savings-total">

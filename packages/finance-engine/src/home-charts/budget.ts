@@ -9,7 +9,7 @@ import type { PieFigures } from "./accounts.js";
 import { emptyChart, roundPennies } from "./types.js";
 import type {
   HomeChartChoice,
-  HomeChartData,
+  HomeChartSavedData,
   HomeChartEmpty,
   HomeChartMonth,
   HomeChartResult,
@@ -35,7 +35,7 @@ const monthOf = (today: string): HomeChartMonth => today.slice(0, 7);
  */
 export function selectBudgetPie(
   choice: HomeChartChoice,
-  data: HomeChartData,
+  data: HomeChartSavedData,
 ): PieFigures | HomeChartEmpty {
   const rows = budgetLinesInMonth(data.budgetRows, monthOf(data.today));
   const totals = selectBudgetTotals(rows);
@@ -103,7 +103,7 @@ export interface InAndOutFigures extends HomeChartResult<"inAndOut"> {
  */
 export function selectInAndOut(
   choice: HomeChartChoice,
-  data: HomeChartData,
+  data: HomeChartSavedData,
 ): InAndOutFigures | HomeChartEmpty {
   const countsSavings = !choice.leftOut.includes("savings");
   const start = monthOf(data.today);

@@ -43,6 +43,14 @@ describe("homeChartWords", () => {
     ["inAndOut", "£172 left over a month until March 2027"],
     ["datesAhead", "5 dates in the next 18 months"],
     ["taxSteps", "Your pay reaches into the 20% tax band"],
+    ["paySplit", "You keep £2,469 of £3,200 a month"],
+    ["billMonths", "£2,160 of bills due in the next 12 months"],
+    ["debtPath", "Your cards and loans reach £0 in August 2029"],
+    ["retirementIncome", "£29,200 a year at 68 in today's prices"],
+    ["pensionPath", "Your pots could come to £185,000 to £531,000 by 67"],
+    ["homePath", "£91,800 of your home is yours now"],
+    ["allowances", "ISA allowance: £1,350 of £20,000 used"],
+    ["invoiceMonths", "£1,180 is waiting to be paid"],
   ] as const)("says what the %s chart shows", (type, title) => {
     expect(wordsOf(type).title).toBe(title);
   });
@@ -123,6 +131,45 @@ describe("homeChartWords", () => {
     const ended = { month: "2027-12", moneyIn: 0, moneyOut: 0, leftOver: 0 };
     const months = [...figures.months, ended];
     expect(homeChartWords(chart, { ...figures, months })?.foot).toBeNull();
+  });
+
+  it("says what each estimate rests on, and its target where there is one", () => {
+    const { workedOut } = example;
+    if (!workedOut || workedOut.debtPath.kind === "empty" || workedOut.homePath.kind === "empty") {
+      throw new Error("The example household has every chart");
+    }
+    expect(wordsOf("debtPath").note).toBe(
+      "This assumes you keep paying £235 a month and borrow nothing more. It uses a rate of 24.9% once a 0% deal ends, where you have not saved one.",
+    );
+    const debtPath = {
+      ...workedOut.debtPath,
+      assumedRate: null,
+      paymentsEstimated: true,
+      leavesOutOverdraft: true,
+    };
+    expect(
+      wordsOf("debtPath", {}, { ...example, workedOut: { ...workedOut, debtPath } }).note,
+    ).toBe(
+      "This assumes you keep paying £235 a month and borrow nothing more. A payment you have not saved is estimated. Your overdraft is not counted.",
+    );
+    expect(wordsOf("retirementIncome").note).toMatch(/^Your target is £32,000 a year\./);
+    expect(wordsOf("homePath").note).not.toContain("whole home");
+    const homePath = { ...workedOut.homePath, isJoint: true };
+    expect(
+      wordsOf("homePath", {}, { ...example, workedOut: { ...workedOut, homePath } }).note,
+    ).toContain("The amounts are for the whole home, not your share.");
+  });
+
+  it("says what is waiting outside the months shown, and what was paid when nothing is", () => {
+    expect(wordsOf("invoiceMonths").note).not.toContain("outside");
+    const early = { status: "issued", issueDate: "2025-10-01", subtotal: 90, total: 90 } as const;
+    const paid = { ...early, status: "paid", issueDate: "2026-12-01" } as const;
+    expect(
+      wordsOf("invoiceMonths", {}, exampleHomeCharts({ invoices: [early, paid] })).note,
+    ).toContain("£90 of it was sent outside these months.");
+    expect(wordsOf("invoiceMonths", {}, exampleHomeCharts({ invoices: [paid] })).title).toBe(
+      "£90 paid in the last 6 months",
+    );
   });
 
   it("does not call part of net worth the whole of it", () => {

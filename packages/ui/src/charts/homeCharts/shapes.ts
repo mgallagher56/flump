@@ -1,29 +1,47 @@
 import {
+  ALLOWANCE_NAMES,
+  allowanceUse,
   blockName,
   changeInWords,
   dateAheadName,
   dateAheadWhen,
   dayLevelNames,
+  farAhead,
   GOAL_UNNAMED,
+  HOME_PATH,
   homeChartKeyName,
+  INVOICE_MONTHS,
   leftOverInWords,
   OWN_AND_OWE,
+  RETIREMENT_SOURCE_NAMES,
+  retirementTarget,
   signed,
   stepName,
+  PAY_SPLIT_LABELS,
 } from "@flump/copy/homeCharts";
 import type {
+  AllowanceKey,
+  AllowancesFigures,
   BarFigures,
+  BillMonthsFigures,
   BlocksFigures,
   DateAheadKind,
   DatesAheadFigures,
   DaysWorkedFigures,
+  DebtPathFigures,
   GoalMarksFigures,
   HomeChartFigures,
   HomeChartGroup,
+  HomePathFigures,
   InAndOutFigures,
+  InvoiceMonthsFigures,
   LineFigures,
   OwnAndOweFigures,
+  PaySplitFigures,
+  PensionPathFigures,
   PieFigures,
+  RetirementIncomeFigures,
+  RetirementIncomeSource,
   StepsFigures,
   TaxStepsFigures,
   ThenAndNowFigures,
@@ -327,9 +345,25 @@ function lineScene(line: LineFigures, room: SceneRoom): HomeChartScene {
 /** Names under one row of bars (UX C7). */
 const MOST_NAMES = 6;
 
-function barScene(bars: BarFigures, room: SceneRoom): HomeChartScene {
+interface MonthColumn {
+  month: string;
+  /** Null for a month that is not known, which has no bar. */
+  value: number | null;
+  /** Stands on the bar in a paler fill: an amount still to come. */
+  pale?: number;
+  /** The row of the chart's table that a pointer shows. Null for a month the table leaves out. */
+  row: number | null;
+}
+
+/** A bar for each month, with the amount written over one of them. */
+function monthColumns(
+  columns: ReadonlyArray<MonthColumn>,
+  { tone, marked }: { tone: SceneTone; marked: string },
+  room: SceneRoom,
+): HomeChartScene {
   const { width, textScale } = room;
-  const known = bars.bars.map(({ value }) => value ?? 0);
+  const heightOf = ({ value, pale = 0 }: MonthColumn): number => (value ?? 0) + pale;
+  const known = columns.map(heightOf);
   const top = 26 * textScale;
   const scene = emptyScene(width, top + PLOT_HEIGHT + 26 * textScale);
   const plot = amountsScale(scene, roundScale(Math.min(...known), Math.max(...known)), room, {
@@ -337,22 +371,38 @@ function barScene(bars: BarFigures, room: SceneRoom): HomeChartScene {
     bottom: top + PLOT_HEIGHT,
     right: width,
   });
-  const slot = (width - plot.left) / bars.bars.length;
+  const slot = (width - plot.left) / columns.length;
   const across = Math.min(34, slot * 0.72);
   const zero = plot.y(0);
-  bars.bars.forEach(({ value }, row) => {
-    const x = plot.left + slot * row + (slot - across) / 2;
-    if (value !== null) {
-      scene.marks.push(
-        bar(x, zero, across, plot.y(value), bars.of === "takeHome" ? "series5" : "series1"),
-      );
+  columns.forEach(({ value, pale = 0, row }, i) => {
+    const x = plot.left + slot * i + (slot - across) / 2;
+    if (value !== null && (value !== 0 || pale === 0)) {
+      scene.marks.push(bar(x, zero, across, plot.y(value), tone, pale > 0 ? 0 : 4));
     }
-    scene.hits.push({ row, x: plot.left + slot * row, y: top, width: slot, height: PLOT_HEIGHT });
+    if (pale > 0) {
+      const from = plot.y(value ?? 0);
+      const to = plot.y((value ?? 0) + pale);
+      scene.marks.push({
+        shape: "rect",
+        x: x + 1,
+        y: to + 1,
+        width: across - 2,
+        height: Math.max(1, from - to - 2),
+        radius: 3,
+        fill: tone,
+        fade: 0.2,
+        stroke: tone,
+        strokeWidth: 1.5,
+      });
+    }
+    if (row !== null) {
+      scene.hits.push({ row, x: plot.left + slot * i, y: top, width: slot, height: PLOT_HEIGHT });
+    }
   });
-  const step = Math.ceil(bars.bars.length / MOST_NAMES);
-  const named = bars.bars
-    .map(({ month }, i) => ({ name: monthOnly(month), i }))
-    .filter(({ i }) => (bars.bars.length - 1 - i) % step === 0);
+  const step = Math.ceil(columns.length / MOST_NAMES);
+  const named = columns.flatMap(({ month }, i) =>
+    (columns.length - 1 - i) % step === 0 ? [{ name: monthOnly(month), i }] : [],
+  );
   namesUnder(
     scene,
     named.map(({ name }) => name),
@@ -361,17 +411,344 @@ function barScene(bars: BarFigures, room: SceneRoom): HomeChartScene {
     { left: plot.left, right: width },
     textScale,
   );
-  const latest = pounds(bars.latest.value);
-  const wide = textWidth(latest, textScale, true);
-  const last = bars.bars.findIndex(({ month }) => month === bars.latest.month);
-  const middle = Math.min(plot.left + slot * (last + 0.5), width - wide / 2);
-  const under = bars.bars
-    .filter((_, i) => Math.abs(plot.left + slot * (i + 0.5) - middle) < (wide + across) / 2)
-    .map(({ value }) => plot.y(Math.max(0, value ?? 0)));
+  const at = columns.findIndex(({ month }) => month === marked);
+  const amount = pounds(known[at] ?? 0);
+  const wide = textWidth(amount, textScale, true);
+  const middle = Math.min(
+    Math.max(plot.left + slot * (at + 0.5), plot.left + wide / 2),
+    width - wide / 2,
+  );
+  const under = known.flatMap((height, i) =>
+    Math.abs(plot.left + slot * (i + 0.5) - middle) < (wide + across) / 2
+      ? [plot.y(Math.max(0, height))]
+      : [],
+  );
   scene.marks.push(
-    label(latest, middle, Math.min(...under) - 8, textScale, { anchor: "middle", strong: true }),
+    label(amount, middle, Math.min(...under) - 8, textScale, { anchor: "middle", strong: true }),
   );
   scene.cursor = "band";
+  return scene;
+}
+
+const barScene = (bars: BarFigures, room: SceneRoom): HomeChartScene =>
+  monthColumns(
+    bars.bars.map((each, row) => ({ ...each, row })),
+    { tone: bars.of === "takeHome" ? "series5" : "series1", marked: bars.latest.month },
+    room,
+  );
+
+/** The month with the most in it, the first where two are the same. */
+const largestMonth = (columns: ReadonlyArray<{ month: string; amount: number }>): string =>
+  columns.reduce((most, each) => (each.amount > most.amount ? each : most), {
+    month: "",
+    amount: 0,
+  }).month;
+
+function billScene({ months }: BillMonthsFigures, room: SceneRoom): HomeChartScene {
+  const due = months.filter(({ amount }) => amount > 0);
+  return monthColumns(
+    months.map((each) => ({
+      month: each.month,
+      value: each.amount > 0 ? each.amount : null,
+      row: each.amount > 0 ? due.indexOf(each) : null,
+    })),
+    { tone: "series4", marked: largestMonth(months) },
+    room,
+  );
+}
+
+function invoiceScene({ months, waiting }: InvoiceMonthsFigures, room: SceneRoom): HomeChartScene {
+  const scene = monthColumns(
+    months.map((each, row) => ({
+      month: each.month,
+      value: each.paid > 0 ? each.paid : null,
+      pale: each.waiting,
+      row,
+    })),
+    {
+      tone: "series5",
+      marked: largestMonth(
+        months.map((each) => ({ month: each.month, amount: each.paid + each.waiting })),
+      ),
+    },
+    room,
+  );
+  if (waiting > 0) {
+    scene.key.push(
+      { label: INVOICE_MONTHS.paid, tone: "series5" },
+      { label: INVOICE_MONTHS.waiting, tone: "series5", fade: 0.2 },
+    );
+  }
+  return scene;
+}
+
+const PAY_TONES: Readonly<Record<PaySplitFigures["shares"][number]["part"], SceneTone>> = {
+  takeHome: "series5",
+  incomeTax: "series4",
+  nationalInsurance: "series8",
+  pension: "series6",
+  studentLoan: "other",
+};
+const RETIREMENT_TONES: Readonly<Record<RetirementIncomeSource, SceneTone>> = {
+  statePension: "series4",
+  pensions: "series6",
+  otherPots: "series5",
+};
+
+const SPLIT_BAR = 44;
+/** The least a part is drawn, so a small one can still be seen. */
+const LEAST_PART = 3;
+
+/** One bar split into its parts, with a list under it, and a mark at a target where there is one. */
+function splitScene(
+  parts: ReadonlyArray<{ label: string; detail: string; amount: number; tone: SceneTone }>,
+  target: number | null,
+  { width, textScale }: SceneRoom,
+): HomeChartScene {
+  const total = parts.reduce((sum, { amount }) => sum + amount, 0);
+  const whole = Math.max(total, target ?? 0);
+  const top = target === null ? 0 : 26 * textScale;
+  const scene = emptyScene(width, top + SPLIT_BAR);
+  let from = 0;
+  parts.forEach(({ label: name, detail, amount, tone }, row) => {
+    const to = from + (amount / whole) * width;
+    const across = Math.max(LEAST_PART, to - from - 2);
+    const x = Math.min(from, width - across);
+    scene.marks.push({
+      shape: "rect",
+      x,
+      y: top,
+      width: across,
+      height: SPLIT_BAR,
+      radius: 4,
+      fill: tone,
+    });
+    scene.hits.push({ row, x, y: top, width: across, height: SPLIT_BAR });
+    scene.rows.push({ label: name, detail, tone });
+    from = to;
+  });
+  if (target !== null) {
+    const x = Math.min(width - 1, (target / whole) * width);
+    if (target > total) {
+      scene.marks.push({
+        shape: "rect",
+        x: from + 1,
+        y: top + 1,
+        width: Math.max(1, x - from - 2),
+        height: SPLIT_BAR - 2,
+        radius: 4,
+        fill: "other",
+        fade: 0.18,
+      });
+    }
+    const name = retirementTarget(target);
+    const wide = textWidth(name, textScale, true);
+    scene.marks.push(
+      {
+        shape: "line",
+        x1: x,
+        x2: x,
+        y1: top - 6,
+        y2: top + SPLIT_BAR,
+        stroke: "text",
+        strokeWidth: 2,
+      },
+      label(name, Math.min(width, Math.max(wide, x)), top - 12, textScale, {
+        anchor: "end",
+        strong: true,
+      }),
+    );
+  }
+  return scene;
+}
+
+const paySplitScene = ({ shares }: PaySplitFigures, room: SceneRoom): HomeChartScene =>
+  splitScene(
+    shares.map(({ part, amount, share }) => ({
+      label: PAY_SPLIT_LABELS[part],
+      detail: `${pounds(amount)} (${share})`,
+      amount,
+      tone: PAY_TONES[part],
+    })),
+    null,
+    room,
+  );
+
+const retirementScene = (
+  { sources, target }: RetirementIncomeFigures,
+  room: SceneRoom,
+): HomeChartScene =>
+  splitScene(
+    sources.map(({ source, amount }) => ({
+      label: RETIREMENT_SOURCE_NAMES[source],
+      detail: farAhead(amount),
+      amount,
+      tone: RETIREMENT_TONES[source],
+    })),
+    target,
+    room,
+  );
+
+interface Band {
+  low: ReadonlyArray<number>;
+  high: ReadonlyArray<number>;
+  tone: SceneTone;
+  fade: number;
+}
+
+/** Shaded areas over the time ahead, with a dotted line for each amount followed (UX C5). */
+function pathScene(
+  {
+    names,
+    bands,
+    lines,
+  }: {
+    names: ReadonlyArray<string>;
+    bands: ReadonlyArray<Band>;
+    lines: ReadonlyArray<{ values: ReadonlyArray<number>; tone: SceneTone }>;
+  },
+  room: SceneRoom,
+): HomeChartScene {
+  const { width, textScale } = room;
+  const top = Math.max(12, labelSize(textScale) * 0.6);
+  const scene = emptyScene(width, top + PLOT_HEIGHT + 26 * textScale);
+  const most = Math.max(...bands.flatMap(({ high }) => high));
+  const plot = amountsScale(scene, roundScale(0, most), room, {
+    top,
+    bottom: top + PLOT_HEIGHT,
+    right: width - 2,
+  });
+  const last = names.length - 1;
+  const x = (i: number): number => plot.left + (i / last) * (plot.right - plot.left);
+  const along = (values: ReadonlyArray<number>) =>
+    values.map((value, i) => [x(i), plot.y(value)] as const);
+  scene.marks.push(
+    ...bands.map(({ low, high, tone, fade }): SceneMark => ({
+      shape: "path",
+      d: `${polyline([...along(high), ...along(low).reverse()])}Z`,
+      fill: tone,
+      fade,
+    })),
+    ...lines.map(({ values, tone }): SceneMark => ({
+      shape: "path",
+      d: polyline(along(values)),
+      stroke: tone,
+      strokeWidth: PATH_WIDTH,
+      dotted: true,
+    })),
+  );
+  const step = Math.max(1, Math.ceil(last / 3));
+  const named = names
+    .map((name, i) => ({ name, i }))
+    .filter(({ i }) => i % step === 0 || i === last);
+  namesUnder(
+    scene,
+    named.map(({ name }) => name),
+    (i) => x(named[i]?.i ?? 0),
+    plot.bottom + 20 * textScale,
+    { left: 0, right: width },
+    textScale,
+  );
+  const slot = (plot.right - plot.left) / last;
+  scene.hits.push(
+    ...names.map((_, row) => ({
+      row,
+      x: x(row) - slot / 2,
+      y: 0,
+      width: slot,
+      height: plot.bottom,
+    })),
+  );
+  scene.cursor = "line";
+  return scene;
+}
+
+const fromNow = (months: ReadonlyArray<{ month: string }>): Array<string> =>
+  months.map(({ month }, i) => (i === 0 ? "Now" : shortMonth(month)));
+
+function debtScene({ points }: DebtPathFigures, room: SceneRoom): HomeChartScene {
+  const owed = points.map((point) => point.owed);
+  return pathScene(
+    {
+      names: fromNow(points),
+      bands: [{ low: owed.map(() => 0), high: owed, tone: "series3", fade: 0.2 }],
+      lines: [{ values: owed, tone: "series3" }],
+    },
+    room,
+  );
+}
+
+function pensionScene({ points }: PensionPathFigures, room: SceneRoom): HomeChartScene {
+  const pots = (growth: "lower" | "middle" | "higher") => points.map((point) => point.pots[growth]);
+  return pathScene(
+    {
+      names: points.map(({ age }, i) => (i === 0 ? "Now" : `${age}`)),
+      bands: [{ low: pots("lower"), high: pots("higher"), tone: "series6", fade: 0.22 }],
+      lines: [{ values: pots("middle"), tone: "series6" }],
+    },
+    room,
+  );
+}
+
+function homeScene({ points, value }: HomePathFigures, room: SceneRoom): HomeChartScene {
+  const owed = points.map((point) => point.owed);
+  const scene = pathScene(
+    {
+      names: fromNow(points),
+      bands: [
+        { low: owed, high: owed.map(() => value), tone: "series1", fade: 0.45 },
+        { low: owed.map(() => 0), high: owed, tone: "series8", fade: 0.3 },
+      ],
+      lines: [{ values: owed, tone: "series8" }],
+    },
+    room,
+  );
+  scene.key.push(
+    { label: HOME_PATH.yours, tone: "series1", fade: 0.45 },
+    { label: HOME_PATH.owed, tone: "series8", fade: 0.3 },
+  );
+  return scene;
+}
+
+const ALLOWANCE_TONES: Readonly<Record<AllowanceKey, SceneTone>> = {
+  isa: "series5",
+  savingsInterest: "series2",
+  dividends: "series6",
+};
+const ALLOWANCE_BAR = 14;
+
+/** A bar for each allowance, filled as far as it is used. */
+function allowancesScene(
+  { allowances }: AllowancesFigures,
+  { width, textScale }: SceneRoom,
+): HomeChartScene {
+  const each = 48 * textScale + ALLOWANCE_BAR;
+  const scene = emptyScene(width, each * allowances.length);
+  allowances.forEach(({ key, used, allowance }, row) => {
+    const top = each * row;
+    const name = ALLOWANCE_NAMES[key];
+    const amount = allowanceUse(used, allowance);
+    // The amount goes under the name where the two do not fit on one line.
+    const oneLine = endsFit([[name, amount]], width, textScale);
+    const nameAt = top + (oneLine ? 34 : 16) * textScale;
+    const track = { x: 0, y: top + 42 * textScale, height: ALLOWANCE_BAR, radius: 7 };
+    scene.marks.push(
+      label(name, 0, nameAt, textScale, { tone: "text" }),
+      oneLine
+        ? label(amount, width, nameAt, textScale, { anchor: "end", strong: true })
+        : label(amount, 0, top + 34 * textScale, textScale, { strong: true }),
+      { ...track, shape: "rect", width, fill: "other", fade: 0.22 },
+    );
+    if (used > 0) {
+      scene.marks.push({
+        ...track,
+        shape: "rect",
+        width: Math.max(ALLOWANCE_BAR, Math.min(1, used / allowance) * width),
+        fill: ALLOWANCE_TONES[key],
+      });
+    }
+    scene.hits.push({ row, x: 0, y: top, width, height: each });
+  });
   return scene;
 }
 
@@ -1317,6 +1694,22 @@ function sceneAt(figures: HomeChartFigures, room: SceneRoom): HomeChartScene | n
       return daysScene(figures, room);
     case "taxSteps":
       return taxScene(figures, room);
+    case "paySplit":
+      return paySplitScene(figures, room);
+    case "billMonths":
+      return billScene(figures, room);
+    case "debtPath":
+      return debtScene(figures, room);
+    case "retirementIncome":
+      return retirementScene(figures, room);
+    case "pensionPath":
+      return pensionScene(figures, room);
+    case "homePath":
+      return homeScene(figures, room);
+    case "allowances":
+      return allowancesScene(figures, room);
+    case "invoiceMonths":
+      return invoiceScene(figures, room);
   }
 }
 

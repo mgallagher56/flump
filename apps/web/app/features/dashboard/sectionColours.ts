@@ -1,3 +1,4 @@
+import type { HomeExtraCard } from "@flump/api-contract";
 import { ICON_TILE_DOMAIN_TONE } from "@repo/ui";
 import type { IconTileDomain, IconTileTone } from "@repo/ui";
 import type { DashboardWidgetKey } from "~/utils/pageConfig";
@@ -49,3 +50,25 @@ export const SECTION_COLOURS = Object.fromEntries(
     toColour(ICON_TILE_DOMAIN_TONE[SECTION_DOMAIN[key]]),
   ]),
 ) as Record<DashboardWidgetKey, SectionColour>;
+
+/** The area each added card's figure comes from, so its colour is the one its page has. */
+const EXTRA_CARD_DOMAIN: Record<HomeExtraCard | "account", IconTileDomain> = {
+  income: "pay",
+  leftOver: "budget",
+  billsAhead: "budget",
+  goals: "savings",
+  nextDates: "net-worth",
+  breathingRoom: "budget",
+  retirementIncome: "pension",
+  workLog: "pay",
+  taxPot: "tax",
+  groupExpenses: "budget",
+  allowances: "savings",
+  savedPlan: "budget",
+  business: "pay",
+  // The colour of the line it draws, which is one of the graph colours.
+  account: "savings",
+};
+
+export const extraCardColour = (card: HomeExtraCard | "account"): SectionColour =>
+  toColour(ICON_TILE_DOMAIN_TONE[EXTRA_CARD_DOMAIN[card]]);

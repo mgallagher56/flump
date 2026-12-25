@@ -6,6 +6,7 @@ import type { FC } from "react";
 import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
 import { UnverifiedEstimateBadge } from "~/features/tax/components/UnverifiedEstimateBadge/UnverifiedEstimateBadge";
 import { SALARY_SETTINGS_PATH, sourcePagePath } from "~/features/tax/tax-paths";
+import { SECTION_COLOURS } from "../../sectionColours";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
 import { taxFigure } from "./TaxWidget.styles";
@@ -61,6 +62,7 @@ export const TaxWidget: FC<TaxWidgetProps> = ({ data }) => {
   });
   return (
     <WidgetCard
+      colour={SECTION_COLOURS.tax}
       figure={
         known ? (
           <span className={taxFigure()}>

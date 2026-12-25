@@ -336,6 +336,11 @@ export const UserProfileDto = z.strictObject({
    */
   homeDefaultCharts: z.array(z.string()).nullable().default(null),
   homeCharts: z.array(z.record(z.string(), z.unknown())).nullable().default(null),
+  /**
+   * Home's cards and charts in one order, or null before the person has made one. Loose like the
+   * charts; `resolveHomeLayout` drops what it does not know. An older backend sends none.
+   */
+  homeLayout: z.array(z.record(z.string(), z.unknown())).nullable().default(null),
   /** Clear view, plain lists on one page in place of Home. An older backend sends none: Full view. */
   clearView: z.boolean().default(false),
   /**

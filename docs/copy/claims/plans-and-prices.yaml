@@ -82,7 +82,7 @@
     - test: apps/backend/src/modules/profile/user-profile.controller.spec.ts
       has: "needs Flump Plus for the person's own charts, an empty list too, and writes nothing"
     - test: packages/copy/src/plusBenefits.test.ts
-      has: "offers the nine kinds of chart that are not free, and every other part"
+      has: "offers the 17 kinds of chart that are not free, and every other part"
   lines:
     - "Your own charts on Home. You choose what each one counts."
     - "Your own charts on Home: add more kinds and choose what each one counts"

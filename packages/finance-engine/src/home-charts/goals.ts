@@ -1,5 +1,10 @@
 import { emptyChart, sumOf } from "./types.js";
-import type { HomeChartChoice, HomeChartData, HomeChartEmpty, HomeChartResult } from "./types.js";
+import type {
+  HomeChartChoice,
+  HomeChartSavedData,
+  HomeChartEmpty,
+  HomeChartResult,
+} from "./types.js";
 
 export interface GoalMark {
   id: string;
@@ -40,7 +45,7 @@ const HEADROOM = 1.05;
  */
 export function selectGoalMarks(
   choice: HomeChartChoice,
-  data: HomeChartData,
+  data: HomeChartSavedData,
 ): GoalMarksFigures | HomeChartEmpty {
   if (!data.goals) {
     return emptyChart("notRead");

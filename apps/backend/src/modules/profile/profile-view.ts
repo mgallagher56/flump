@@ -4,18 +4,21 @@ import {
   DASHBOARD_SECTION_KEYS,
   DefaultHomeChartList,
   HomeChartList,
+  HomeLayout,
   isIntroKey,
   isYourYearPart,
   isPhoneTabKey,
   MAX_BREATHING_ROOM_CHOICE_IDS,
   isQuickActionKey,
   MAX_HOME_CHARTS,
+  MAX_HOME_LAYOUT,
   PHONE_TAB_COUNT,
   QUICK_ACTION_MAX,
 } from "@flump/api-contract";
 import type {
   GoalOrderEntry,
   HomeChart,
+  HomeLayoutItem,
   UpdateChecklistRequest,
   UpdateProfileRequest,
 } from "@flump/api-contract";
@@ -224,6 +227,17 @@ export function homeChartsOrNull(value: unknown): Array<HomeChart> | null {
   throw new BadRequestException(`homeCharts must be up to ${MAX_HOME_CHARTS} charts or null`);
 }
 
+/** Home's cards and charts in one order, or null for none. What the contract refuses is a 400. */
+export function homeLayoutOrNull(value: unknown): Array<HomeLayoutItem> | null {
+  const layout = HomeLayout.nullable().safeParse(value);
+  if (layout.success) {
+    return layout.data;
+  }
+  throw new BadRequestException(
+    `homeLayout must be up to ${MAX_HOME_LAYOUT} different cards and charts, or null`,
+  );
+}
+
 /**
  * The intros the person has seen: known intro keys, each once. Anything else is a 400. The list
  * replaces the saved one (the request is conditional on If-Match like every profile update).
@@ -306,6 +320,7 @@ export function formatProfileRow(profile: UserProfile) {
     goalOrder: profile.goalOrder ?? null,
     homeDefaultCharts: Array.isArray(profile.homeDefaultCharts) ? profile.homeDefaultCharts : null,
     homeCharts: Array.isArray(profile.homeCharts) ? profile.homeCharts : null,
+    homeLayout: Array.isArray(profile.homeLayout) ? profile.homeLayout : null,
     clearView: profile.clearView ?? false,
     studentLoanPlans: profile.studentLoanPlans ?? null,
     housingStatus: profile.housingStatus ?? null,
@@ -464,6 +479,7 @@ export function clearFinancialProfileFields(profile: UserProfile): void {
   profile.breathingRoomKeptIncomeIds = null;
   profile.breathingRoomTargetMonths = null;
   profile.homeCharts = null;
+  profile.homeLayout = null;
   profile.taxRegion = null;
   profile.birthYear = null;
   profile.childBenefitChildren = null;

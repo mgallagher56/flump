@@ -1,7 +1,10 @@
+import { isAreaOpen } from "./home-area-access.js";
+import type { HomeAreaAccess, HomeAreaRule } from "./home-area-access.js";
 import {
   DEFAULT_HOME_CHARTS,
   HOME_CHART_MONTHS,
   HOME_CHART_SOURCES,
+  HOME_CHART_TYPES,
   HomeChart,
   isDefaultHomeChart,
   isHomeChartType,
@@ -26,6 +29,25 @@ const DEFAULT_LEFT_OUT: Partial<Record<HomeChartType, ReadonlyArray<string>>> = 
 };
 
 const FULL_WIDTH: ReadonlySet<HomeChartType> = new Set(["datesAhead"]);
+
+/** The area behind each chart that has one of its own to open. */
+const CHART_AREA: Partial<Record<HomeChartType, HomeAreaRule>> = {
+  paySplit: { area: "pay", ukOnly: true },
+  billMonths: { area: "yearlyBills" },
+  debtPath: { area: "debt", onWith: "debt" },
+  retirementIncome: { area: "retirement", onWith: "retirement" },
+  pensionPath: { area: "retirement", onWith: "retirement" },
+  homePath: { area: "mortgage", onWith: "mortgage" },
+  allowances: { area: "allowances" },
+  invoiceMonths: { area: "workLog", onWith: "invoicing" },
+};
+
+/** The charts whose area is closed to this person, or turned off by them. */
+export const closedHomeCharts = (access: HomeAreaAccess): Array<HomeChartType> =>
+  HOME_CHART_TYPES.filter((type) => {
+    const rule = CHART_AREA[type];
+    return rule !== undefined && !isAreaOpen(rule, access);
+  });
 
 /** A new chart of a type, with its default data. */
 export const newHomeChart = (type: HomeChartType, id: string): HomeChart => ({
@@ -108,6 +130,22 @@ export interface SavedHomeCharts {
   homeCharts?: ReadonlyArray<unknown> | null;
 }
 
+/**
+ * The ids of every chart the person still has, drawn by this version and for their plan or not: a
+ * kind added by a newer version, or their own charts while Flump Plus has lapsed.
+ */
+export const savedChartIds = ({
+  homeCharts,
+  homeDefaultCharts,
+}: SavedHomeCharts): Array<string> => [
+  ...(homeCharts ?? []).flatMap((saved) =>
+    typeof saved === "object" && saved !== null && "id" in saved && typeof saved.id === "string"
+      ? [saved.id]
+      : [],
+  ),
+  ...(homeDefaultCharts ?? DEFAULT_HOME_CHARTS),
+];
+
 /** What a change to the charts saves: only the list that changed. */
 export interface HomeChartsChange {
   homeDefaultCharts?: Array<DefaultHomeChart> | null;
@@ -128,18 +166,37 @@ export function homeChartChoices(
   const own = canCustomise && Boolean(saved.homeCharts);
   const charts = resolveHomeCharts(saved, canCustomise).filter((chart) => own || hasFigures(chart));
 
-  const listed = (next: ReadonlyArray<HomeChart>): HomeChartsChange => {
+  const listed = (
+    next: ReadonlyArray<HomeChart>,
+    order?: ReadonlyArray<string>,
+  ): HomeChartsChange => {
     if (own || !next.every(isPlainDefault)) {
       return { homeCharts: withUnknownCharts(saved.homeCharts, next) };
     }
     const shown = next.flatMap(({ type }) => (isDefaultHomeChart(type) ? [type] : []));
-    // A default with nothing to draw yet was never taken off, so it stays on the list.
+    // A default with nothing to draw yet was never taken off, so it stays, and in its own place.
     const waiting = resolveHomeCharts(saved, false).flatMap((chart) =>
       isDefaultHomeChart(chart.type) && !shown.includes(chart.type) && !hasFigures(chart)
         ? [chart.type]
         : [],
     );
-    return { homeDefaultCharts: [...shown, ...waiting] };
+    if (order) {
+      const place = (type: string) => (order.includes(type) ? order.indexOf(type) : order.length);
+      return {
+        homeDefaultCharts: [...shown, ...waiting].sort((a, b) => place(a) - place(b)),
+      };
+    }
+    const left = [...shown];
+    const inPlace = resolveHomeCharts(saved, false).flatMap(({ type }) => {
+      if (!isDefaultHomeChart(type)) {
+        return [];
+      }
+      if (waiting.includes(type)) {
+        return [type];
+      }
+      return shown.includes(type) ? left.splice(0, 1) : [];
+    });
+    return { homeDefaultCharts: [...inPlace, ...left] };
   };
 
   const onHome = charts.map(({ type }) => type);
@@ -177,6 +234,14 @@ export function homeChartChoices(
         next.splice(from + offset, 0, moved);
       }
       return listed(next);
+    },
+    /** The charts in the order of these ids. One that is not named goes at the end. */
+    arrange: (ids: ReadonlyArray<string>) => {
+      const place = ({ id }: HomeChart) => (ids.includes(id) ? ids.indexOf(id) : ids.length);
+      return listed(
+        [...charts].sort((a, b) => place(a) - place(b)),
+        ids,
+      );
     },
     bringBack: (): HomeChartsChange =>
       canCustomise ? { homeCharts: null, homeDefaultCharts: null } : { homeDefaultCharts: null },

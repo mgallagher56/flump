@@ -99,7 +99,14 @@ const DIALOGS: Array<SweepDialog> = [
   },
   { name: "budget-add-category", url: "/app/budget", open: button(/^Add category$/) },
   { name: "check-in", url: "/app/accounts/history?checkIn=1", open: async () => {} },
-  { name: "dashboard-widgets", url: "/", open: button(/^Choose what shows here$/) },
+  {
+    name: "dashboard-widgets",
+    url: "/",
+    open: async (p) => {
+      await p.getByRole("button", { name: /^Change this page$/ }).click();
+      await p.getByRole("button", { name: /^Add a card or chart$/ }).click();
+    },
+  },
   { name: "add-savings-account", url: "/app/savings", open: button(/^Add (an )?account$/) },
   // The self assessment payslip and cost forms sit behind the page's opt-in, which saves the
   // profile, so they are left out for a PAYE household (and the receipt dialog needs a saved record).

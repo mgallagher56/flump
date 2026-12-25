@@ -1,7 +1,6 @@
 import { getUkCalendarDate } from "../uk-tax-year-calendar.js";
-import { homeChartData } from "./data.js";
-import type { HomeChartRows } from "./data.js";
-import type { HomeChartData } from "./types.js";
+import { homeChartDataInFull } from "./worked-out.js";
+import type { EveryHomeChartRow, HomeChartData } from "./worked-out.js";
 
 /** How far each month is from the first balance to today's. */
 const PACE = [0, 0.07, 0.15, 0.13, 0.26, 0.35, 0.44, 0.5, 0.58, 0.69, 0.77, 0.9, 1];
@@ -20,7 +19,7 @@ const FIRST_DAY = Date.UTC(2026, 9, 1);
 const SAVED = { createdAt: "2026-09-01T09:00:00Z", updatedAt: "2026-09-01T09:00:00Z" };
 const DAILY_HOURS = [2, 3, 4, 5, 7.5];
 
-const ROWS: HomeChartRows = {
+const ROWS: EveryHomeChartRow = {
   now: new Date("2026-12-24T12:00:00Z"),
   checkedIn: true,
   profile: {
@@ -31,6 +30,8 @@ const ROWS: HomeChartRows = {
     pensionPercent: 5,
     isSalarySacrifice: false,
     studentLoanPlans: [],
+    birthYear: 1990,
+    pensionEmployerPercent: 5,
   },
   accounts: [
     { id: "home", name: "Home", type: "Property", balance: 240_000 },
@@ -40,8 +41,16 @@ const ROWS: HomeChartRows = {
       type: "Mortgage",
       balance: 148_200,
       fixedRateEndDate: "2028-06-30",
+      interestRate: 4.4,
+      termMonths: 276,
     },
-    { id: "isa", name: "Stocks and shares ISA", type: "Investment", balance: 8200 },
+    {
+      id: "isa",
+      name: "Stocks and shares ISA",
+      type: "Investment",
+      balance: 8200,
+      monthlyContribution: 150,
+    },
     { id: "saver", name: "Easy access savings", type: "Saving", balance: 4280 },
     { id: "current", name: "Current account", type: "Current", balance: 1640 },
     {
@@ -50,8 +59,17 @@ const ROWS: HomeChartRows = {
       type: "Credit Card",
       balance: 1850,
       promoZeroPercentUntil: "2027-03-15",
+      interestRate: 0,
+      monthlyContribution: 75,
     },
-    { id: "loan", name: "Car loan", type: "Loan", balance: 4600 },
+    {
+      id: "loan",
+      name: "Car loan",
+      type: "Loan",
+      balance: 4600,
+      interestRate: 6.9,
+      monthlyContribution: 160,
+    },
   ],
   accountDetails: [
     ...monthly("home", 234_000, 240_000),
@@ -77,7 +95,23 @@ const ROWS: HomeChartRows = {
     { id: "phone", category: "bills", name: "Phone contract", amount: 40, endMonth: "2027-06" },
     { id: "energy", category: "bills", name: "Energy", amount: 300 },
     { id: "food", category: "expenses", name: "Food", amount: 480 },
-    { id: "gifts", category: "other", name: "Gifts", amount: 180 },
+    // £2,160 a year, so £180 a month.
+    {
+      id: "insurance",
+      category: "other",
+      name: "Car insurance",
+      amount: 640,
+      frequency: "annual",
+      dueMonths: [3],
+    },
+    {
+      id: "holiday",
+      category: "other",
+      name: "Summer holiday",
+      amount: 1520,
+      frequency: "annual",
+      dueMonths: [7],
+    },
     { id: "saving", category: "savings", name: "Saving", amount: 250 },
     { id: "nursery", category: "expenses", name: "Nursery", amount: 160, startMonth: "2027-04" },
   ],
@@ -99,8 +133,33 @@ const ROWS: HomeChartRows = {
       amount: hours * 30,
     };
   }),
+  retirement: {
+    plan: {
+      retirementAge: 67,
+      planToAge: 90,
+      target: { kind: "typed", yearlyAmount: 32_000 },
+      statePensionAge: 68,
+      statePensionAnnualForecastGbp: 12_548,
+    },
+    parts: { countSpendingSteps: false, countFinalSalary: false, countLifetimeIsaBonus: false },
+  },
+  invoices: [
+    ...[420, 0, 760, 540, 910, 0, 680, 1020, 640, 880, 730].map((total, i) => {
+      const month = `2026-${String(i + 1).padStart(2, "0")}`;
+      return {
+        status: "paid" as const,
+        issueDate: `${month}-02`,
+        paidDate: `${month}-20`,
+        subtotal: total,
+        total,
+      };
+    }),
+    { status: "issued", issueDate: "2026-11-28", subtotal: 380, total: 380 },
+    { status: "issued", issueDate: "2026-12-12", subtotal: 800, total: 800 },
+  ],
+  closed: [],
 };
 
 /** One made-up household with something for every Home chart: the example on the Plus page, and tests. */
-export const exampleHomeCharts = (rows: Partial<HomeChartRows> = {}): HomeChartData =>
-  homeChartData({ ...ROWS, ...rows });
+export const exampleHomeCharts = (rows: Partial<EveryHomeChartRow> = {}): HomeChartData =>
+  homeChartDataInFull({ ...ROWS, ...rows });

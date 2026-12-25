@@ -20,7 +20,7 @@ import type { AccountMonth, HomeChartGroup } from "./groups.js";
 import { emptyChart, FEWEST_MONTHS, roundPennies, sumOf } from "./types.js";
 import type {
   HomeChartChoice,
-  HomeChartData,
+  HomeChartSavedData,
   HomeChartEmpty,
   HomeChartMonth,
   HomeChartPart,
@@ -75,19 +75,19 @@ export function pieOf(
 }
 
 /** What a chart of what is owned leaves out: a debt would not be in it anyway. */
-const heldNotCounted = ({ netWorthLeftOut }: HomeChartData) =>
+const heldNotCounted = ({ netWorthLeftOut }: HomeChartSavedData) =>
   netWorthLeftOut.filter(
     (kind) => kind === "property" || kind === "pension" || kind === "childSavings",
   );
 
 /** Why nothing owned can be drawn: no account, or none that net worth counts. */
-const noneHeld = (data: HomeChartData) =>
+const noneHeld = (data: HomeChartSavedData) =>
   heldNotCounted(data).length > 0 ? "notCounted" : "accounts";
 
 /** What is owned today, by kind of account. */
 export function selectAccountsPie(
   choice: HomeChartChoice,
-  data: HomeChartData,
+  data: HomeChartSavedData,
 ): PieFigures | HomeChartEmpty {
   const owned = amountsToday(data).filter(({ group, value }) => !isOwedGroup(group) && value > 0);
   const parts = groupParts(owned);
@@ -139,14 +139,14 @@ const groupLine = (group: HomeChartGroup, months: ReadonlyArray<AccountMonth>): 
 
 /** Every part in the months a chart covers, left out or not. */
 const partsOverTime = (
-  data: HomeChartData,
+  data: HomeChartSavedData,
   { months }: HomeChartChoice,
   by: "group" | "account",
 ): Array<HomeChartPart> => partsOverMonths(accountMonths(data, { leftOut: [], months }) ?? [], by);
 
 export function selectLine(
   choice: HomeChartChoice,
-  data: HomeChartData,
+  data: HomeChartSavedData,
 ): LineFigures | HomeChartEmpty {
   if (choice.source === "netWorth") {
     const covered = monthsCovered(data.series, choice.months ?? null);
@@ -210,7 +210,7 @@ export interface StepsFigures extends HomeChartResult<"steps"> {
 /** What each kind of account did to net worth, one after another. */
 export function selectSteps(
   choice: HomeChartChoice,
-  data: HomeChartData,
+  data: HomeChartSavedData,
 ): StepsFigures | HomeChartEmpty {
   const parts = partsOverTime(data, choice, "group");
   const months = accountMonths(data, choice);
@@ -256,7 +256,7 @@ export interface OwnAndOweFigures extends HomeChartResult<"ownAndOwe"> {
 
 export function selectOwnAndOwe(
   choice: HomeChartChoice,
-  data: HomeChartData,
+  data: HomeChartSavedData,
 ): OwnAndOweFigures | HomeChartEmpty {
   const parts = partsOverTime(data, choice, "group");
   const months = accountMonths(data, choice)?.map(({ month, carried, amounts }) => ({
@@ -316,7 +316,7 @@ const isHeld = (group: HomeChartGroup): group is HeldGroup => !isOwedGroup(group
 /** What is owned, one block for each account sized by its amount, with mortgages taken off property. */
 export function selectBlocks(
   choice: HomeChartChoice,
-  data: HomeChartData,
+  data: HomeChartSavedData,
 ): BlocksFigures | HomeChartEmpty {
   const today = amountsToday(data).filter(
     ({ group, value }) => value > 0 && (isHeld(group) || group === "mortgages"),
@@ -396,7 +396,7 @@ const MAX_PAIRS = 6;
 /** Each account's balance at the start of the months covered beside its balance now. */
 export function selectThenAndNow(
   choice: HomeChartChoice,
-  data: HomeChartData,
+  data: HomeChartSavedData,
 ): ThenAndNowFigures | HomeChartEmpty {
   const parts = partsOverTime(data, choice, "account");
   const months = accountMonths(data, choice);

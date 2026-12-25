@@ -980,6 +980,33 @@ describe("UserProfileService (Deep Module)", () => {
     });
   });
 
+  describe("Home's order", () => {
+    const homeLayout = [
+      { key: "income", width: "full" as const },
+      { key: "chart:a" },
+      { key: "savings" },
+    ];
+
+    it("saves it, leaves it alone when absent, clears it with null and starts as null", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+      expect(await service.getProfile("user-123")).toMatchObject({ homeLayout: null });
+      expect(await service.updateProfile("user-123", { homeLayout })).toMatchObject({ homeLayout });
+      const untouched = await service.updateProfile("user-123", { employmentType: "employed" });
+      expect(untouched).toMatchObject({ homeLayout });
+      const cleared = await service.updateProfile("user-123", { homeLayout: null });
+      expect(cleared).toMatchObject({ homeLayout: null });
+    });
+
+    it("rejects what the contract refuses with a 400, saving nothing", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+      mockUserProfileRepo.save.mockClear();
+      await expect(
+        service.updateProfile("user-123", { homeLayout: [{ key: "savings" }, { key: "savings" }] }),
+      ).rejects.toThrow("homeLayout must be up to 200 different cards and charts, or null");
+      expect(mockUserProfileRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
   describe("quick actions", () => {
     it("saves up to four actions in the order sent, an empty pick, null clears, and absent leaves them", async () => {
       const row = { id: "profile-1", userId: "user-123" };

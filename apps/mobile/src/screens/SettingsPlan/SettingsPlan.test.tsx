@@ -182,6 +182,20 @@ describe("SettingsPlan", () => {
       scrollTo.mockRestore();
     });
 
+    it.each([
+      ["on", ["debt"], true],
+      ["off", ["pension"], false],
+    ])("names a chart whose area this person has %s", async (_is, enabledPages, isNamed) => {
+      const api = fakeApi({
+        "GET /features": () => ({ features: ["plus", "homeCharts", "debt"] }),
+        "GET /me/entitlements": () => FREE,
+        "GET /user-profile": () => ({ enabledPages }),
+      });
+      await render(withApi(<SettingsPlan offline={false} canBuy />, api.client).ui);
+      await screen.findByTestId("plus-charts");
+      expect(JSON.stringify(screen.toJSON()).includes("Debt countdown")).toBe(isNamed);
+    });
+
     it("puts work first for somebody who works for themselves", async () => {
       const api = planApi(() => FREE, ["plus", "homeCharts", "workLog"]);
       await render(withApi(<SettingsPlan offline={false} canBuy />, api.client).ui);

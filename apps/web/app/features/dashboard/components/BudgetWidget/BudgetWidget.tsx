@@ -4,6 +4,7 @@ import type { FigureWorking } from "@flump/finance-engine";
 import { Money } from "@repo/ui";
 import type { FC } from "react";
 import { breathingRoomPhrase } from "~/utils/breathingRoom";
+import { SECTION_COLOURS } from "../../sectionColours";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { WidgetCard } from "../WidgetCard/WidgetCard";
 import { monthsOfCoverText } from "./BudgetWidget.styles";
@@ -54,6 +55,7 @@ export const BudgetWidget: FC<BudgetWidgetProps> = ({ data }) => {
 
   return (
     <WidgetCard
+      colour={SECTION_COLOURS.budget}
       figure={
         spendingKnown ? (
           <span data-figure="budget.outgoings">

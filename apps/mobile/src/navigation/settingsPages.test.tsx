@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import type { PlanActionProps } from "../components/PlanAction/PlanAction";
 import type { ReceiptReadingSettingProps } from "../components/ReceiptReadingSetting/ReceiptReadingSetting";
 import { loadUmamiConfig } from "../config";
-import { CountryContext } from "../country/ukRules";
 import type { RolloutFeatures } from "../data/features";
 import { VISIT_COUNTING_OFF_KEY } from "../device/storageKeys";
 import { plusPurchases } from "../features/plus/plusPurchases";
@@ -23,6 +22,7 @@ jest.mock("./shell", () => ({
 /** The plan SettingsPlan has read: null while "Your plan" is hidden or not read yet. */
 let mockPlanShown: EntitlementsResponse | null = null;
 let mockFeatures: RolloutFeatures = null;
+let mockProfile: { country: string } | undefined;
 const mockPlanPage = jest.fn((_props: SettingsPlanProps) => null);
 const mockPlanAction = jest.fn((_props: PlanActionProps) => null);
 
@@ -50,6 +50,10 @@ jest.mock("../config", () => ({
 jest.mock("../data/features", () => ({
   ...jest.requireActual<typeof import("../data/features")>("../data/features"),
   useFeatures: () => mockFeatures,
+}));
+jest.mock("../data/profile", () => ({
+  ...jest.requireActual<typeof import("../data/profile")>("../data/profile"),
+  useProfile: () => ({ data: mockProfile }),
 }));
 jest.mock("../data/ask", () => ({
   askFlagOn: () => false,
@@ -110,6 +114,7 @@ describe("PlanSettingsPage", () => {
     jest.mocked(usePlusPurchase).mockReset().mockReturnValue(store);
     mockPlanShown = null;
     mockFeatures = null;
+    mockProfile = undefined;
     mockPlanAction.mockClear();
   });
 
@@ -127,11 +132,8 @@ describe("PlanSettingsPage", () => {
   ] as const)("names %s", async (_what, features, country, on) => {
     mockPlanShown = { plus: false, until: null, source: null, shared: false };
     mockFeatures = features;
-    await render(
-      <CountryContext.Provider value={country}>
-        <PlanSettingsPage />
-      </CountryContext.Provider>,
-    );
+    mockProfile = { country };
+    await render(<PlanSettingsPage />);
     expect(mockPlanAction.mock.lastCall?.[0].benefits).toEqual({
       charts: [],
       plans: false,

@@ -17,4 +17,12 @@ export const HOME_CHART_NAMES: Readonly<Record<HomeChartType, { name: string; hi
   datesAhead: { name: "Dates ahead", hint: "Shows when rates and costs end" },
   daysWorked: { name: "Days worked", hint: "Shows your work log by day" },
   taxSteps: { name: "Tax steps", hint: "Shows the tax bands your pay reaches" },
+  paySplit: { name: "Pay split", hint: "Shows where a month's pay goes" },
+  billMonths: { name: "Bills by month", hint: "Shows when yearly bills are due" },
+  debtPath: { name: "Debt countdown", hint: "When your cards and loans would be paid off" },
+  retirementIncome: { name: "Retirement income", hint: "Shows where it would come from" },
+  pensionPath: { name: "Pension path", hint: "Shows what your pots could grow to" },
+  homePath: { name: "Your home", hint: "Shows how much is yours each year" },
+  allowances: { name: "Allowances used", hint: "Compares each with its limit" },
+  invoiceMonths: { name: "Invoices by month", hint: "Shows what is paid and waiting" },
 };

@@ -2,8 +2,15 @@
  * What Flump Plus adds and the words for it, on the website's Plus page and the phone's "Your plan".
  * Prices are not here: the phone's come from its store.
  */
-import { DEFAULT_HOME_CHARTS, HOME_CHART_TYPES, SAVED_PLANS_MAX } from "@flump/api-contract";
-import type { FeatureKey, HomeChartType } from "@flump/api-contract";
+import {
+  closedHomeCharts,
+  DEFAULT_HOME_CHARTS,
+  FEATURE_KEYS,
+  HOME_CHART_TYPES,
+  SAVED_PLANS_MAX,
+  usesUkRules,
+} from "@flump/api-contract";
+import type { FeatureKey, HomeAreaAccess, HomeChartType } from "@flump/api-contract";
 import { FREE_PLAN_LIMITS } from "@flump/business-details";
 import { PLAN_NAMES } from "./planNames.js";
 
@@ -27,15 +34,19 @@ const compareRow = (
   plus: string | boolean,
 ): Array<PlusCompareRow> => (isOn ? [{ name, free, plus }] : []);
 
+/** Home offers a person only the charts of the areas they have turned on, for their country. */
 export function plusBenefitsOn(
   isFeatureOn: (area: FeatureKey) => boolean,
-  ukRules: boolean,
+  person: Pick<HomeAreaAccess, "country" | "enabledPages">,
 ): PlusBenefitsOn {
   // Tax steps, like Self Assessment, are only for the UK.
-  const hasUkTax = ukRules && isFeatureOn("selfAssessment");
+  const hasUkTax = usesUkRules(person.country) && isFeatureOn("selfAssessment");
   const invoices = isFeatureOn("workLog");
+  const closed = closedHomeCharts({ ...person, features: FEATURE_KEYS.filter(isFeatureOn) });
   const isOpen = (type: HomeChartType) =>
-    (type !== "daysWorked" || invoices) && (type !== "taxSteps" || hasUkTax);
+    !closed.includes(type) &&
+    (type !== "daysWorked" || invoices) &&
+    (type !== "taxSteps" || hasUkTax);
   return {
     charts: isFeatureOn("homeCharts")
       ? HOME_CHART_TYPES.filter((type) => !isFree(type) && isOpen(type))

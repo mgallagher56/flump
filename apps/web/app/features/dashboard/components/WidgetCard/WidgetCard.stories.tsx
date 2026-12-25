@@ -1,15 +1,46 @@
 import { HOME_SECTION_ORDER } from "@flump/api-contract";
+import { HOME_SECTION } from "@flump/copy/homeCards";
 import { selectHomeCardLines } from "@flump/finance-engine";
 import type { FigureWorking } from "@flump/finance-engine";
 import { PiggyBank } from "@flump/icons/web";
 import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
+import { Children, isValidElement } from "react";
+import type { ReactNode } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { homeCardLineViews } from "../../homeCardLines";
+import { homeGridSpans } from "../../homeGrid";
+import { SECTION_COLOURS } from "../../sectionColours";
 import { WIDGET_ICONS } from "../../widgetIcons";
-import { widgetGrid } from "../HomeDashboard/HomeDashboard.styles";
-import { SECTION_COPY } from "../WidgetVisibilityPanel/WidgetVisibilityPanel";
+import { boardGrid, boardRoom, boardSlot } from "../HomeBoard/HomeBoard.styles";
 import { WidgetCard } from "./WidgetCard";
+
+/** Cards in their places, as Home sets them. */
+const Board = ({ children }: { children: ReactNode }) => {
+  const cards = Children.toArray(children);
+  const spans = homeGridSpans(
+    cards.map(() => ({ isChart: false, isWide: false })),
+    2,
+  );
+  return (
+    <div className={boardRoom()}>
+      <ul className={boardGrid()}>
+        {cards.map((card, i) => {
+          const span = spans[i];
+          return (
+            <li
+              className={boardSlot({ narrowColumns: span?.columns, narrowRows: span?.rows })}
+              data-wide={span?.columns === 2 ? "" : undefined}
+              key={isValidElement(card) ? card.key : i}
+            >
+              {card}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
 
 const meta: Meta<typeof WidgetCard> = {
   title: "3. Patterns/Dashboard/WidgetCard",
@@ -17,9 +48,9 @@ const meta: Meta<typeof WidgetCard> = {
   parameters: { layout: "padded" },
   decorators: [
     (Story) => (
-      <div className={widgetGrid({ odd: true })}>
+      <Board>
         <Story />
-      </div>
+      </Board>
     ),
   ],
   args: {
@@ -27,6 +58,7 @@ const meta: Meta<typeof WidgetCard> = {
     title: "Savings",
     icon: PiggyBank,
     label: "Savings and investments",
+    colour: SECTION_COLOURS.savings,
     figure: "£12,000",
     line: "Across your savings and investment accounts.",
     link: { to: "/app/savings", label: "Open savings" },
@@ -83,17 +115,18 @@ export const WithGraphSideBySide: Story = {
     ),
   ],
   render: (args) => (
-    <div className={widgetGrid()}>
+    <Board>
       <WidgetCard {...args} />
       <WidgetCard
         {...args}
+        colour={SECTION_COLOURS.debt}
         id="debt"
         figure="December 2028"
         label="Debt-free date (estimate)"
         link={{ to: "/app/debt", label: "Open cards and loans" }}
         title="Cards and loans"
       />
-    </div>
+    </Board>
   ),
   play: async ({ canvasElement }) => {
     const edges = (id: string) => {
@@ -131,20 +164,21 @@ export const NotSet: Story = {
 /** Each section in its own colour: a top edge and an icon tile, never a status colour. */
 export const EverySection: Story = {
   render: () => (
-    <div className={widgetGrid()}>
+    <Board>
       {HOME_SECTION_ORDER.map((key) => (
         <WidgetCard
           figure="£12,000"
           icon={WIDGET_ICONS[key]}
+          colour={SECTION_COLOURS[key]}
           id={key}
           key={key}
           label="A saved figure"
           line="One line about the figure."
-          link={{ to: `/app/${key}`, label: `Open ${SECTION_COPY[key].label.toLowerCase()}` }}
-          title={SECTION_COPY[key].label}
+          link={{ to: `/app/${key}`, label: `Open ${HOME_SECTION[key].label.toLowerCase()}` }}
+          title={HOME_SECTION[key].label}
         />
       ))}
-    </div>
+    </Board>
   ),
   play: async ({ canvasElement }) => {
     const colours = Array.from(canvasElement.querySelectorAll("[data-section-colour]")).map((el) =>

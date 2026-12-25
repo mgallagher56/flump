@@ -96,5 +96,10 @@ export const sharedConditions = {
   wholeFigure: "&& *:not([data-figure-aside], [data-figure-aside] *)",
   glyphLines: "& path, & polyline",
   controlsInside: "& :is(input, button, select, a)",
+  /** Home's cards and charts: room for two charts side by side, and for three columns. */
+  homeTwoCharts: "@container sections (min-width: 58.5rem)",
+  homeThreeColumns: "@container sections (min-width: 88rem)",
+  /** A card across the whole of a narrow Home, where its graph has room beside its figure. */
+  homeWideCard: { "@container sections (min-width: 29rem)": { "[data-wide] &": "@slot" } },
   touchedOrHovered: "&&:is(:hover, [data-hover], :active, [data-active])",
 } as const;

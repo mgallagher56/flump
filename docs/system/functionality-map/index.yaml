@@ -29,6 +29,8 @@ excluded_routes:
     reason: Resource action endpoint for the Send feedback dialog (All features grid and footer); posts one note to the API with the session's token. No UI.
   - route_file: apps/web/app/routes/app.home-charts.ts
     reason: Resource route that hands Home the rows behind its charts through the signed-in session, once the page has loaded; no UI.
+  - route_file: apps/web/app/routes/app.home-cards.ts
+    reason: Resource route that hands Home every card a person can add, with their own figures, once they start to change the page; no UI.
   - route_file: apps/web/app/routes/app.business.receipts.$id.tsx
     reason: Resource route streaming one business payment's receipt file through the signed-in session; no UI.
   - route_file: apps/web/app/routes/app.tax._index.tsx

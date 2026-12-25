@@ -120,6 +120,7 @@ export interface UserProfile {
   goalOrder?: Array<{ kind: string; id: string }> | null;
   homeDefaultCharts?: Array<string> | null;
   homeCharts?: ReadonlyArray<unknown> | null;
+  homeLayout?: ReadonlyArray<unknown> | null;
   /** Clear view, plain lists on one page, in place of Home. */
   clearView?: boolean;
   createdAt: string;
@@ -170,6 +171,7 @@ export const DEFAULT_PROFILE: UserProfile = {
   goalOrder: null,
   homeDefaultCharts: null,
   homeCharts: null,
+  homeLayout: null,
   clearView: false,
   createdAt: "",
   updatedAt: "",
@@ -272,6 +274,7 @@ export const normalizeProfile = (p: Partial<UserProfile>): UserProfile => ({
   goalOrder: p.goalOrder ?? null,
   homeDefaultCharts: Array.isArray(p.homeDefaultCharts) ? p.homeDefaultCharts : null,
   homeCharts: Array.isArray(p.homeCharts) ? p.homeCharts : null,
+  homeLayout: Array.isArray(p.homeLayout) ? p.homeLayout : null,
 });
 
 function messageFrom(err: unknown, fallback: string): Error {

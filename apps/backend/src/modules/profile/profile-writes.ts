@@ -38,6 +38,7 @@ import {
   phoneTabsOrNull,
   homeChartsOrNull,
   homeDefaultChartsOrNull,
+  homeLayoutOrNull,
   introsSeenList,
   quickActionsOrNull,
   studentLoanPlansOrNull,
@@ -207,6 +208,9 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
   }
   if (body.homeCharts !== undefined) {
     profile.homeCharts = homeChartsOrNull(body.homeCharts);
+  }
+  if (body.homeLayout !== undefined) {
+    profile.homeLayout = homeLayoutOrNull(body.homeLayout);
   }
   if (body.clearView !== undefined) {
     profile.clearView = body.clearView;

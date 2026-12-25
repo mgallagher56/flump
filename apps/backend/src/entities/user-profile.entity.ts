@@ -424,6 +424,13 @@ export class UserProfile {
   @Column({ name: "home_charts", type: "jsonb", nullable: true })
   homeCharts: Array<SavedHomeChart> | null;
 
+  /**
+   * Home's cards and charts in one order, each a `HomeLayoutItem` (@flump/api-contract): a card's or
+   * chart's key and a card's width, never an amount or a name. Null = the order Home starts with.
+   */
+  @Column({ name: "home_layout", type: "jsonb", nullable: true })
+  homeLayout: Array<{ key: string; width?: string | undefined }> | null;
+
   /** Clear view, plain lists on one page, in place of Home. Shared by web and phone. */
   @Column({ name: "clear_view", default: false })
   clearView: boolean;

@@ -14,7 +14,7 @@ vi.mock("~/hooks/useUserProfile", async (importOriginal) => ({
   }),
 }));
 
-vi.mock("../WidgetVisibilityPanel/WidgetVisibilityPanel", () => {
+vi.mock("../../homeBoardParts", () => {
   throw new Error("offline");
 });
 
@@ -59,9 +59,9 @@ const renderHome = () =>
   );
 
 describe("HomeDashboard with no connection", () => {
-  it("says the chooser could not open, and keeps the page", async () => {
+  it("says the page cannot be changed, and keeps the page", async () => {
     renderHome();
-    fireEvent.click(screen.getByRole("button", { name: "Choose what shows here" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change this page" }));
     expect(await screen.findByText(/This could not open/)).toBeTruthy();
     expect(screen.getByTestId("widget-card-savings")).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
