@@ -26,6 +26,7 @@
   --colors-text-on-hero: #0a2533;
   --colors-text-hero-figure: #0a2533;
   --colors-border: #c9d8e4;
+  --colors-border-section: #c9d8e4;
   --colors-border-subtle: #d7e3ec;
   --colors-border-strong: #6c8598;
   --colors-border-input: #647e92;
@@ -51,7 +52,8 @@
   --colors-surface-wash-soft: rgba(134, 195, 226, 0.1);
   --colors-surface-wash: rgba(134, 195, 226, 0.14);
   --colors-surface-wash-strong: rgba(134, 195, 226, 0.16);
-  --colors-text-hero-figure: #86c3e2;
+  --colors-surface-hero: #0e4359;
+  --colors-border-hero: #2d789a;
   --colors-border-focus-ring: #86c3e2;
   --colors-material-pointer-light: rgba(134, 195, 226, 0.06);
 }
@@ -78,6 +80,7 @@
   --colors-text-on-hero: #241742;
   --colors-text-hero-figure: #241742;
   --colors-border: #d8d1e6;
+  --colors-border-section: #d8d1e6;
   --colors-border-subtle: #e3deee;
   --colors-border-strong: #867b9c;
   --colors-border-input: #7f7396;
@@ -103,7 +106,8 @@
   --colors-surface-wash-soft: rgba(185, 164, 232, 0.1);
   --colors-surface-wash: rgba(185, 164, 232, 0.14);
   --colors-surface-wash-strong: rgba(185, 164, 232, 0.16);
-  --colors-text-hero-figure: #b9a4e8;
+  --colors-surface-hero: #453564;
+  --colors-border-hero: #7c64ab;
   --colors-border-focus-ring: #b9a4e8;
   --colors-material-pointer-light: rgba(185, 164, 232, 0.06);
 }
@@ -130,6 +134,7 @@
   --colors-text-on-hero: #3d1223;
   --colors-text-hero-figure: #3d1223;
   --colors-border: #e6d0d6;
+  --colors-border-section: #e6d0d6;
   --colors-border-subtle: #eddce0;
   --colors-border-strong: #997781;
   --colors-border-input: #936f79;
@@ -155,7 +160,8 @@
   --colors-surface-wash-soft: rgba(237, 163, 183, 0.1);
   --colors-surface-wash: rgba(237, 163, 183, 0.14);
   --colors-surface-wash-strong: rgba(237, 163, 183, 0.16);
-  --colors-text-hero-figure: #eda3b7;
+  --colors-surface-hero: #612d3e;
+  --colors-border-hero: #a65870;
   --colors-border-focus-ring: #eda3b7;
   --colors-material-pointer-light: rgba(237, 163, 183, 0.06);
 }
@@ -182,6 +188,7 @@
   --colors-text-on-hero: #33250a;
   --colors-text-hero-figure: #33250a;
   --colors-border: #e2d7bd;
+  --colors-border-section: #e2d7bd;
   --colors-border-subtle: #e7e0d0;
   --colors-border-strong: #8e805e;
   --colors-border-input: #887954;
@@ -207,7 +214,8 @@
   --colors-surface-wash-soft: rgba(232, 197, 116, 0.1);
   --colors-surface-wash: rgba(232, 197, 116, 0.14);
   --colors-surface-wash-strong: rgba(232, 197, 116, 0.16);
-  --colors-text-hero-figure: #e8c574;
+  --colors-surface-hero: #4b3c18;
+  --colors-border-hero: #846e39;
   --colors-border-focus-ring: #e8c574;
   --colors-material-pointer-light: rgba(232, 197, 116, 0.06);
 }
@@ -234,6 +242,7 @@
   --colors-text-on-hero: #1b242d;
   --colors-text-hero-figure: #1b242d;
   --colors-border: #d3d7db;
+  --colors-border-section: #d3d7db;
   --colors-border-subtle: #dee1e4;
   --colors-border-strong: #7c8289;
   --colors-border-input: #747b82;
@@ -259,7 +268,8 @@
   --colors-surface-wash-soft: rgba(192, 201, 210, 0.1);
   --colors-surface-wash: rgba(192, 201, 210, 0.14);
   --colors-surface-wash-strong: rgba(192, 201, 210, 0.16);
-  --colors-text-hero-figure: #c0c9d2;
+  --colors-surface-hero: #363f48;
+  --colors-border-hero: #68727b;
   --colors-border-focus-ring: #c0c9d2;
   --colors-material-pointer-light: rgba(192, 201, 210, 0.06);
 }

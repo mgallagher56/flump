@@ -129,7 +129,7 @@ describe("CarouselDots", () => {
     const rest = carouselDotRecipe.raw({ current: false });
     const current = carouselDotRecipe.raw({ current: true });
     expect(current.width).not.toBe(rest.width);
-    expect(current.backgroundColor).toBe("primary");
+    expect(current.backgroundColor).toBe("chart.primary");
     expect(rest.backgroundColor).toBe("transparent");
   });
 });

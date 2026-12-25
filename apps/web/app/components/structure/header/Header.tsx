@@ -23,6 +23,7 @@ import { useExample } from "~/hooks/useExample";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useRootUser } from "~/hooks/useRootUser";
 import { useSpaces } from "~/hooks/useSpaces";
+import { useUserProfile } from "~/hooks/useUserProfile";
 import { useThemeContext } from "~/ThemeContext";
 import { areaFor, hasOrbs } from "~/utils/areaFor";
 import { isFeatureOn } from "~/utils/rollout";
@@ -50,6 +51,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   // The root loader's user from any route, including the root error boundary; in the browser it
   // keeps the last known user when a failed data request dropped the root data (P17).
   const user = useRootUser();
+  const { profile } = useUserProfile();
   const features = useRolloutFeatures();
   const example = useExample();
   const { canSwitch, inBusiness } = useSpaces();

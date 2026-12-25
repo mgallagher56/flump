@@ -40,6 +40,9 @@ interface DarkColour {
   edge: string;
   /** The ink on the main button's fill. */
   onPrimary: string;
+  /** The headline card and its edge, as deep as mint's own two, so the same light ink reads on it. */
+  hero: string;
+  heroEdge: string;
 }
 
 interface ColourValues {
@@ -82,6 +85,8 @@ export const appColours = {
       softHover: "#2e3f48",
       edge: "#608192",
       onPrimary: "#0b2636",
+      hero: "#0e4359",
+      heroEdge: "#2d789a",
     },
   },
   violet: {
@@ -110,6 +115,8 @@ export const appColours = {
       softHover: "#3e374c",
       edge: "#7f749a",
       onPrimary: "#221640",
+      hero: "#453564",
+      heroEdge: "#7c64ab",
     },
   },
   rose: {
@@ -138,6 +145,8 @@ export const appColours = {
       softHover: "#4b353b",
       edge: "#976e79",
       onPrimary: "#3a1020",
+      hero: "#612d3e",
+      heroEdge: "#a65870",
     },
   },
   honey: {
@@ -166,6 +175,8 @@ export const appColours = {
       softHover: "#463c26",
       edge: "#8c794e",
       onPrimary: "#2d2006",
+      hero: "#4b3c18",
+      heroEdge: "#846e39",
     },
   },
   stone: {
@@ -194,6 +205,8 @@ export const appColours = {
       softHover: "#3b3d40",
       edge: "#777c81",
       onPrimary: "#1b2128",
+      hero: "#363f48",
+      heroEdge: "#68727b",
     },
   },
 } as const satisfies Record<AppColourName, ColourValues>;
@@ -232,6 +245,7 @@ export function appColourTokens(name: AppColourName): {
       "text.onHero": light.onHero,
       "text.heroFigure": light.onHero,
       border: light.border,
+      "border.section": light.border,
       "border.subtle": light.borderSubtle,
       "border.strong": light.borderStrong,
       "border.input": light.borderInput,
@@ -256,7 +270,8 @@ export function appColourTokens(name: AppColourName): {
       "surface.wash.soft": alpha(dark.primary, 0.1),
       "surface.wash": alpha(dark.primary, 0.14),
       "surface.wash.strong": alpha(dark.primary, 0.16),
-      "text.heroFigure": dark.primary,
+      "surface.hero": dark.hero,
+      "border.hero": dark.heroEdge,
       "border.focusRing": dark.primary,
       // Mint has 0.07. There, honey and stone take muted text under 4.5:1.
       "material.pointerLight": alpha(dark.primary, 0.06),

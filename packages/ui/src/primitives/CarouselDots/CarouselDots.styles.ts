@@ -72,7 +72,9 @@ export const carouselDotRecipe = cva({
       true: {
         width: "20px",
         borderColor: "primary",
-        backgroundColor: "primary",
+        // A graphic-only fill with no text on it: `chart.primary` is the same mint as `primary`
+        // and is the sanctioned token for such fills (AGENTS.md section 2).
+        backgroundColor: "chart.primary",
       },
       false: {},
     },

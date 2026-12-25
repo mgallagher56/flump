@@ -618,6 +618,16 @@ describe("Architecture & Design System Laws", () => {
           reason:
             "next-section circle as prototype 11 (teal fill in light, mint in dark): its icon in primary.foreground clears 6.3:1 in light and about 10:1 in dark (guard change, coordinator sign-off)",
         },
+        "apps/web/app/components/navigation/NavigationProgress/NavigationProgress.styles.ts": {
+          count: 1,
+          reason:
+            "the 2px page-loading bar: an empty div, graphic only, no text or icon; follows the app colour, 3:1 or more on canvas, card and hero in both themes (guard change, signed by an independent decider, 25 Dec 2026)",
+        },
+        "apps/web/app/features/intro/components/IntroTour/IntroTour.styles.ts": {
+          count: 1,
+          reason:
+            "the current step dot (&[data-current]): an empty aria-hidden span beside the 'n of m' text, graphic only; follows the app colour, 3:1 or more on canvas, card and border.subtle in both themes (guard change, signed by an independent decider, 25 Dec 2026)",
+        },
       };
       const repoRoot = path.resolve(__dirname, "../../../..");
       const roots = [
