@@ -151,6 +151,14 @@ describe("the plan loaders", () => {
     expect(backendFetch.mock.calls.map(([path]) => path)).toEqual(["/plans", "/plans"]);
   });
 
+  it("starts Plan next year only on a new plan that asks for it", async () => {
+    await expect(asking("?start=next-year")).resolves.toMatchObject({ asksNextYear: true });
+    await expect(asking("?start=other")).resolves.toMatchObject({ asksNextYear: false });
+    await expect(asking("?start=next-year", PLAN_ID)).resolves.toMatchObject({
+      asksNextYear: false,
+    });
+  });
+
   it("answers a plan that is not there as a missing page", async () => {
     await expect(loadPlan(args("gone"))).rejects.toMatchObject({
       data: { kind: "not-found" },

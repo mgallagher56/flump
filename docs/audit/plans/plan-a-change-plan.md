@@ -15,7 +15,7 @@ A person tries one or more changes on their own budget and sees the next two yea
 
 - The table `plans` keeps an id, the user, a name (up to 60 characters), up to 20 changes and dates. The name and the changes are encrypted at rest, because a plan can hint at a baby, a move or a lost job. No copy of the budget and no result is kept.
 - Three kinds of change: add a line, change a line's amount, stop or pause a line. Each has a first month and, if it ends, a last month. The forms offer the next 24 months; monthly payments can run past them.
-- The starters ("A big cost", "A spell of lower pay", "New hours or a new job", "Going self-employed", "If my income stopped", "If a cost went up", "Moving home", "Having a child") are forms that write those three kinds. A starter is not stored.
+- The starters ("A big cost", "A spell of lower pay", "New hours or a new job", "Going self-employed", "If my income stopped", "If a cost went up", "Moving home", "Having a child", and "Plan next year") are forms that write those three kinds. A starter is not stored.
 - The sums are in `@flump/finance-engine/plans`: `planDraftProblems` and `planDraftChanges` (forms), `comparePlan` and `planBreathingRoom` (results), `planChangeUse` (what "Use in my budget" opens). The words are in `@flump/copy/planAChange`, and those of the forms in `@flump/copy/planAChangeForms`, which loads with them. Web and phone add no sums and no words of their own.
 - Switch: `plans`, off by default, never open to more people than `budgetDates`.
 
@@ -207,6 +207,10 @@ Conditions, ruled by `fable-decider` on 25 December 2026. They wait for the owne
 15. It is never pushed: no notification, badge, email, Home card or check-in link. Views and presses are not counted.
 16. The Flump Plus line is the same for everyone, shows no figure or count of dates, and never says that Plus saves money.
 17. It stays out of AI tools, AI questions and analytics.
+
+## Plan next year
+
+One form for the year after this one, behind its own switch, `nextYearPlan`. While it is on it is the first way to start a change, and the Year plan links to it. It goes through the budget in this order: money in, housing, bills and expenses, yearly bills, one-off costs, then the lines that end. The sums are in `packages/finance-engine/src/plan-next-year.ts` and the words in `packages/copy/src/planNextYear.ts`. The rules and the worked example are in `decisions/2026-12-25-plan-next-year.md`.
 
 ## Before the switch opens
 

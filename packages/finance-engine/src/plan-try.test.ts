@@ -57,6 +57,7 @@ function changesOf(draft: TryDraft) {
       monthlyPayments: String,
       stillIn: "",
       extraMoney: "Extra money",
+      lineName: ({ name }) => name,
       ...MOVE_WORDS,
       ...SELF_EMPLOYED_WORDS,
       ...CHILD_WORDS,

@@ -6,6 +6,7 @@ A person tries changes to their budget and sees the next two years beside their 
 
 - `pc-starters` eleven ways to start: a big cost, lower pay, new hours or a new job, going self-employed, income stopped, a cost that went up, moving home, having a child, and adding, changing or stopping a line.
 - `pc-try` the five "Things you could try" on the Year plan, each a form in a new plan, for Flump Plus.
+- `pc-next-year` "Plan next year", one form for the year after this one, from the starters or the Year plan.
 - `pc-result` both sides worked out as the person types, before anything is saved.
 - `pc-save` one saved plan on the free plan, and more with Flump Plus.
 - `pc-use` one change opens in the Budget form, and leaves the plan once it is saved.
@@ -23,6 +24,7 @@ Preconditions:
 - `V drive plan-a-change-pay-and-home <run-id>` works out new hours and a bought home in one plan. It leaves `Flump Plus` off and can run again on the same run.
 - `V drive plan-a-change-having-a-child <run-id>` works out leave pay, Child Benefit and childcare in one plan, and checks that the saved plan names no leave. It can run again on the same run.
 - `V drive plan-a-change-self-employed <run-id>` works out the tax on new work beside a job that stops, and checks that the saved plan holds only its lines. It can run again on the same run.
+- `V drive plan-a-change-next-year <run-id>` opens the form from the Year plan, puts a percentage on one bill and reads the year's totals. It also switches on `Year plan` and `Plan next year`. It can run again on the same run.
 - `V drive plan-a-change-things-to-try <run-id>` opens the list from the Year plan, pauses a cost and sets more aside. It switches on `Flump Plus` at the end to see the note, so drive it last or on a new run.
 - `V drive plan-a-change-next-few-years <run-id>` reads the list of dates, sets its last debt's month beside the Debt page's, adds a plan's changes and turns `Flump Plus` on to see the one line. Drive it last or on a new run.
 - `V drive plan-a-change` needs a run with no saved plan. A second drive on the same run fails at the first step, so start a new run.

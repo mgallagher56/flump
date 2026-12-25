@@ -3,15 +3,18 @@ import { TRY_PLUS_NOTE } from "@flump/copy/plan";
 import {
   PLAN_A_CHANGE,
   PLAN_FORM,
+  PLAN_NEXT_YEAR_FORM,
   PLAN_STARTER_DETAIL,
   PLAN_STARTER_NAME,
   PLAN_USE,
 } from "@flump/copy/planAChange";
 import { planFormWords, tryResultWords } from "@flump/copy/thingsToTry";
 import {
+  emptyNextYearDraft,
   emptyPlanDraft,
   emptyTryDraft,
   MAX_PLAN_CHANGES,
+  nextYearTotals,
   planStartersFor,
   hasEarlierLineChange,
   planChangeUse,
@@ -52,7 +55,12 @@ import { useFeatures } from "../../data/features";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import { categoryChoices } from "../../features/budget/budgetModel";
 import { planEntryValues, savedBudgetLines } from "../../features/budget/plans/planBudgetForm";
-import { draftChanges, planLineChoices } from "../../features/budget/plans/planDrafts";
+import {
+  draftChanges,
+  draftChangesSoFar,
+  planLineChoices,
+  withSentLines,
+} from "../../features/budget/plans/planDrafts";
 import { planSaveProblem } from "../../features/budget/plans/planSaveProblem";
 import { usePlanDraft } from "../../features/budget/plans/usePlanDraft";
 import {
@@ -82,6 +90,7 @@ interface PlanEditorLinks {
 export interface PlanEditorProps extends PlanPageProps, PlanEditorLinks {
   id: string | null;
   tryOption?: PlanTry | null;
+  asksNextYear?: boolean;
   onOpenPlans: () => void;
   onUnsaved: (unsaved: boolean) => void;
 }
@@ -89,6 +98,7 @@ export interface PlanEditorProps extends PlanPageProps, PlanEditorLinks {
 export function PlanEditor({
   id,
   tryOption = null,
+  asksNextYear = false,
   onOpenPlans,
   onUnsaved,
   onOpenIncome,
@@ -121,6 +131,7 @@ export function PlanEditor({
           <Editor
             opened={plan}
             tryOption={tryOption}
+            asksNextYear={asksNextYear}
             needsPlus={plus === "needed"}
             onOpened={setOpened}
             plans={plans}
@@ -178,6 +189,7 @@ function previewIds() {
 function Editor({
   opened,
   tryOption,
+  asksNextYear,
   needsPlus,
   onOpened,
   plans,
@@ -189,6 +201,7 @@ function Editor({
 }: {
   opened: PlanDto | null;
   tryOption: PlanTry | null;
+  asksNextYear: boolean;
   needsPlus: boolean;
   onOpened: (plan: PlanDto) => void;
   plans: ReadonlyArray<PlanDto> | undefined;
@@ -202,6 +215,7 @@ function Editor({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const plan = usePlanDraft(opened, plans);
   const facts = usePlanFacts(budget);
+  const sentFacts = useMemo(() => withSentLines(facts), [facts]);
   const lines = useMemo(
     () => planLineChoices(facts, budget.rows.accounts ?? []),
     [facts, budget.rows.accounts],
@@ -223,15 +237,27 @@ function Editor({
       typedStep?.kind === "form"
         ? {
             ...typedStep,
-            draft: planDraftOnSaved(typedStep.draft, pay, facts.lines),
-            started: planDraftOnSaved(typedStep.started, pay, facts.lines),
+            draft: planDraftOnSaved(typedStep.draft, pay, sentFacts.lines),
+            started: planDraftOnSaved(typedStep.started, pay, sentFacts.lines),
           }
         : typedStep,
-    [typedStep, pay, facts.lines],
+    [typedStep, pay, sentFacts.lines],
   );
   const features = useFeatures({ enabled: !offline });
   const canSetBills = features?.includes("yearlyBills") === true;
   const offersLowerPay = features?.includes("retirementLowerPay") === true;
+  const offersNextYear = features?.includes("nextYearPlan") === true;
+  const nextYearStep = (): Step => {
+    const draft = emptyNextYearDraft(sentFacts, profile?.yearStartMonth ?? null, plan.changes);
+    return { kind: "form", draft, started: draft, editing: null };
+  };
+  const [waitsForNextYear, setWaitsForNextYear] = useState(asksNextYear);
+  if (waitsForNextYear && features) {
+    setWaitsForNextYear(false);
+    if (offersNextYear && typedStep === null) {
+      setStep(nextYearStep());
+    }
+  }
   const budgetLines = useMemo(() => savedBudgetLines(budget.saved), [budget.saved]);
 
   const shown = useMemo(() => {
@@ -241,7 +267,7 @@ function Editor({
     const { draft, editing } = step;
     return withStep(
       plan.changes,
-      draftChanges(draft, { thisMonth, editing }, previewIds()),
+      draftChangesSoFar(draft, { thisMonth, editing }, previewIds()),
       editing,
     );
   }, [plan.changes, step, thisMonth]);
@@ -251,6 +277,11 @@ function Editor({
     step?.kind === "form" && step.draft.starter === "tryOne" && shown.length > plan.changes.length
       ? tryResultWords(tryResult(step.draft.option, workings.comparison.periods[0]))
       : [];
+
+  const nextYear =
+    step?.kind === "form" && step.draft.starter === "nextYear"
+      ? nextYearTotals(facts, shown, step.draft.year)
+      : null;
 
   const typing =
     step?.kind === "form" && JSON.stringify(step.draft) !== JSON.stringify(step.started);
@@ -271,6 +302,7 @@ function Editor({
     onTop();
   };
   const goTo = (next: Step | null, title: string) => {
+    setWaitsForNextYear(false);
     setStep(next);
     setNoRoom(false);
     setDone(null);
@@ -373,6 +405,15 @@ function Editor({
           {PLAN_FORM.whatChanges}
         </Text>
         <Card padding="none">
+          {offersNextYear ? (
+            <ListRow
+              label={PLAN_NEXT_YEAR_FORM.name}
+              details={[PLAN_NEXT_YEAR_FORM.detail]}
+              accessibilityRole="button"
+              testID="plan-starter-nextYear"
+              onPress={() => goTo(nextYearStep(), PLAN_NEXT_YEAR_FORM.name)}
+            />
+          ) : null}
           {planStartersFor(pay).map((starter) => (
             <ListRow
               key={starter}
@@ -404,6 +445,7 @@ function Editor({
         pay={pay}
         hasNotice={shown.length > 0}
         tryWords={tryWords}
+        nextYear={nextYear}
         onOpenRetirement={offersLowerPay ? links.onOpenRetirement : undefined}
         onOpenChildcare={links.onOpenChildcare}
         editing={step.editing}

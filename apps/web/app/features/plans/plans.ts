@@ -5,6 +5,11 @@ export const NEW_PLAN = "new";
 export const NEW_PLAN_ROUTE = `${PLANS_ROUTE}/${NEW_PLAN}`;
 export const TRY_PARAM = "try";
 export const planTryPath = (option: PlanTry): string => `${NEW_PLAN_ROUTE}?${TRY_PARAM}=${option}`;
+const START_PARAM = "start";
+const NEXT_YEAR = "next-year";
+export const NEXT_YEAR_PATH = `${NEW_PLAN_ROUTE}?${START_PARAM}=${NEXT_YEAR}`;
+export const startsNextYear = (search: URLSearchParams): boolean =>
+  search.get(START_PARAM) === NEXT_YEAR;
 export const planPath = (id: string): string => `${PLANS_ROUTE}/${encodeURIComponent(id)}`;
 
 export const PLAN_INTENTS = ["create-plan", "save-plan", "delete-plan"] as const;

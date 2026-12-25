@@ -37,6 +37,7 @@ import { LeaveBudgetStepsDialog } from "~/features/budget/components/LeaveBudget
 import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
 import { usePlusOn } from "~/features/plus/usePlusOn";
 import { useLateComponent } from "~/hooks/useLateComponent";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { usePlanSave } from "../../hooks/usePlanSave";
 import type { PlanSaveAnswer } from "../../hooks/usePlanSave";
 import { planBasisFrom, planOutcome, savedCategories } from "../../planBasis";
@@ -58,6 +59,7 @@ export interface PlanEditorProps {
   planCount: number;
   rows: PlanRows;
   tryOption: PlanTry | null;
+  asksNextYear?: boolean;
   hasPlus: boolean;
 }
 
@@ -84,7 +86,14 @@ const withTypedChanges = (
 const CHANGES_HEADING = "plan-changes-heading";
 const ADD_HEADING = "plan-add-heading";
 
-export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOption, hasPlus }) => {
+export const PlanEditor: FC<PlanEditorProps> = ({
+  plan,
+  planCount,
+  rows,
+  tryOption,
+  asksNextYear = false,
+  hasPlus,
+}) => {
   const classes = planEditor();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -115,23 +124,21 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
         : planForm.onSaved(form.draft, basis.pay, facts.lines),
     [form, planForm, basis.pay, facts.lines],
   );
-  const typedChanges = useMemo(() => {
+  const [typedChanges, soFar] = useMemo(() => {
     if (form === null || draft === null || planForm === null) {
-      return [];
+      return [[], []];
     }
     let next = 0;
-    return planForm.changes(draft, {
+    const options = {
       thisMonth: facts.thisMonth,
       editing: form.editing,
       newId: () => `typed-${next++}`,
       words: PLAN_LINE_WORDS,
-    });
+    };
+    return [planForm.changes(draft, options), planForm.soFar(draft, options)];
   }, [form, draft, planForm, facts.thisMonth]);
   const editing = form?.editing?.id ?? null;
-  const shown = useMemo(
-    () => withTypedChanges(changes, typedChanges ?? [], editing),
-    [changes, typedChanges, editing],
-  );
+  const shown = useMemo(() => withTypedChanges(changes, soFar, editing), [changes, soFar, editing]);
   const outcome = useMemo(() => planOutcome(basis, shown), [basis, shown]);
   const hasRoom = editing !== null || planHasRoomFor(changes, typedChanges ?? []);
 
@@ -210,10 +217,18 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
     setFailedForm(null);
     openWhenReady(opening);
   };
+  const isEmpty = isBudgetEmpty(rows.budgetEntries);
+  const offersNextYear = useRolloutFeatures()?.includes("nextYearPlan") === true && !isEmpty;
+  const nextYearOpening: Opening = {
+    start: (ready) => ready.nextYear(facts, rows.userProfile?.yearStartMonth ?? null, changes),
+    editing: null,
+  };
   const needsPlus = usePlusOn() && tryOption !== null && !hasPlus;
   const openTried = useEffectEvent(() => {
     if (tryOption !== null && !needsPlus) {
       openWhenReady({ start: () => emptyTryDraft(tryOption), editing: null });
+    } else if (asksNextYear && offersNextYear) {
+      openWhenReady(nextYearOpening);
     }
   });
   useEffect(() => openTried(), []);
@@ -267,7 +282,6 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
     return words === null ? step : { kind: "words" as const, words, link: null };
   };
   const lostEveryChange = changes.length === 0 && saved !== null && planChangesOf(saved).length > 0;
-  const isEmpty = isBudgetEmpty(rows.budgetEntries);
   const isFull = changes.length >= MAX_PLAN_CHANGES;
   const showsPicker = form === null && !isFull && (picking || changes.length === 0);
   const categories = budgetPageCategories(
@@ -280,6 +294,13 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
       ? tryResult(draft.option, outcome.comparison.periods[0])
       : null;
 
+  const nextYear = useMemo(
+    () =>
+      draft?.starter === "nextYear" && planForm
+        ? planForm.yearTotals(facts, shown, draft.year)
+        : null,
+    [draft, planForm, facts, shown],
+  );
   const controls = (
     <div className={classes.controls}>
       {needsPlus && form === null && changes.length === 0 ? <PlusPrompt kind="tryOne" /> : null}
@@ -337,6 +358,7 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
             <PlanStarterPicker
               labelledBy={ADD_HEADING}
               starters={planStartersFor(basis.pay)}
+              onNextYear={offersNextYear ? () => openForm(nextYearOpening) : undefined}
               onPick={(starter) =>
                 openForm({ start: (form) => form.empty(starter, basis.pay), editing: null })
               }
@@ -373,6 +395,7 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
             facts={facts}
             hasNotice={shown.length > 0}
             hasRoom={hasRoom}
+            nextYear={nextYear}
             tried={tried}
             pay={basis.pay}
             key={`${form.opened.starter}-${editing ?? "new"}`}

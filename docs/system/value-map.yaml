@@ -3572,6 +3572,11 @@ facts:
           path: packages/finance-engine/src/year-plan.ts,
           note: "yearPlanFromMonth: the first of the twelve months; web and the mobile app call it",
         }
+      - {
+          surface: plan-a-change,
+          path: packages/finance-engine/src/plan-next-year.ts,
+          note: "nextYearOf: the year Plan next year is for; January when none is saved",
+        }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
     verdict: holds
     note: 'Owner, 22 Dec 2026 ("Allow the user to choose"). 1 to 12, or null for the next 12 months. Saved through PATCH /user-profile, never by an AI connection. It moves no other figure.'
@@ -4815,6 +4820,15 @@ figures:
           path: apps/web/app/features/year-plan/components/YearPlanPage/YearPlanPage.tsx,
         }
       - { surface: mobile-year-plan, path: apps/mobile/src/screens/YearPlan/YearPlan.tsx }
+      - {
+          surface: plan-a-change,
+          path: apps/web/app/features/plans/components/PlanNextYear/PlanNextYear.tsx,
+          note: "nextYearTotals: the same twelve months added up, with and without the plan",
+        }
+      - {
+          surface: mobile-plan-a-change,
+          path: apps/mobile/src/components/PlanNextYear/PlanNextYear.tsx,
+        }
     verdict: holds
     note: >-
       Each month is selectBudgetTotals over the entries that count in it, so a month with no yearly

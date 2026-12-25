@@ -27,6 +27,7 @@ const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
   "homeWidget",
   "mailingList",
   "moneyInOut",
+  "nextYearPlan",
   "overpayBesidePension",
   "parentalLeave",
   "plans",
@@ -106,6 +107,17 @@ describe("rollout flag rules", () => {
     expect(of("on", "on")).toBe("on");
     expect(of("on", "off")).toBe("off");
     expect(featuresOnFor(saved([["plans", "on"]]), true)).not.toContain("plans");
+  });
+
+  it("closes Plan next year with the area its own area is part of", () => {
+    for (const dates of ["on", "testers", "off"] as const) {
+      const states = saved([
+        ["budgetDates", dates],
+        ["plans", "on"],
+        ["nextYearPlan", "on"],
+      ]);
+      expect(effectiveStateOf("nextYearPlan", states)).toBe(dates);
+    }
   });
 
   it("lists the areas on for a caller in FEATURE_KEYS order", () => {

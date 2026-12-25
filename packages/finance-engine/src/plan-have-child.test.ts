@@ -106,6 +106,7 @@ const WORDS: PlanDraftWords = {
   ...SELF_EMPLOYED_WORDS,
   ...CHILD_WORDS,
   extraMoney: "Extra money",
+  lineName: ({ name }) => name,
 };
 const problems = (draft: HaveChildDraft) => planDraftProblems(draft, NOW);
 const changesOf = (draft: HaveChildDraft): Array<PlanChange> => {

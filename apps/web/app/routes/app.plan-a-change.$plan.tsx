@@ -16,12 +16,13 @@ export const action = plansAction;
 export const shouldRevalidate = revalidateOnConflict;
 
 export default function PlanRoute(): ReactElement {
-  const { plan, tryOption, ...page } = useLoaderData<typeof loader>();
+  const { plan, tryOption, asksNextYear, ...page } = useLoaderData<typeof loader>();
   return (
     <PlanEditor
-      key={plan?.id ?? `${NEW_PLAN}-${tryOption}`}
+      key={plan?.id ?? `${NEW_PLAN}-${tryOption}-${asksNextYear}`}
       plan={plan}
       tryOption={tryOption}
+      asksNextYear={asksNextYear}
       {...page}
     />
   );

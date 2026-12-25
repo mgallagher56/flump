@@ -68,7 +68,12 @@ function apiWith(
   return fakeApi(routes(h, { "GET /plans": () => ({ plans }), ...over }));
 }
 
-function page(id: string | null, offline = false, tryOption: PlanTry | null = null) {
+function page(
+  id: string | null,
+  offline = false,
+  tryOption: PlanTry | null = null,
+  asksNextYear = false,
+) {
   const links = {
     onSignOut: jest.fn(),
     onOpenBudget: jest.fn(),
@@ -85,6 +90,7 @@ function page(id: string | null, offline = false, tryOption: PlanTry | null = nu
       {...links}
       id={id}
       tryOption={tryOption}
+      asksNextYear={asksNextYear}
       offline={offline}
       marketingOrigin="https://m.test.invalid"
       now={NOW}
@@ -203,6 +209,58 @@ describe("a new plan opened from things you could try", () => {
   });
 });
 
+const openNextYear = async (features: ReadonlyArray<string>, asks = true) => {
+  const h = renterHousehold();
+  const api = apiWith(h, [], { "GET /features": () => ({ features }) });
+  await render(withApi(page(null, false, null, asks).element, api.client).ui);
+  await settle();
+  await settle();
+  return h;
+};
+
+describe("Plan next year", () => {
+  it("opens from its link, shows the year as it is typed, and adds every answer at once", async () => {
+    const h = await openNextYear(["plans", "nextYearPlan"]);
+    const pay = `plan-change-form-next-${rowId(h, "Salary after tax")}`;
+    await press("plan-change-form-submit");
+    expect(screen.getByText(PLAN_FORM_PROBLEM.nextYearNothing)).toBeOnTheScreen();
+    await press(`${pay}-changes`);
+    await press("plan-change-form-submit");
+    expect(screen.getByText("Enter an amount. It can be 0.")).toBeOnTheScreen();
+    await type(`${pay}-amount`, "2185");
+    await press(`${pay}-from`);
+    await press(`${pay}-from-option-2027-07`);
+    // 125 a month left over is 1,500 a year. 100 more for the 6 months from July is 600.
+    expect(
+      within(screen.getByTestId("plan-change-form-next-yours")).getByLabelText("Left over, £1,500"),
+    ).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId("plan-change-form-next-withPlan")).getByLabelText(
+        "Left over, £2,100",
+      ),
+    ).toBeOnTheScreen();
+    await press("plan-change-form-submit");
+    expect(screen.queryByTestId("plan-change-form")).toBeNull();
+    expect(screen.getByText(/£2,185 a month from July 2027/)).toBeOnTheScreen();
+  });
+
+  it("is the first way to start while its switch is on", async () => {
+    await openNextYear(["plans", "nextYearPlan"], false);
+    await press("plan-add");
+    const [first] = within(screen.getByTestId("plan-starters")).getAllByRole("button");
+    expect(first?.props.testID).toBe("plan-starter-nextYear");
+    await press("plan-starter-nextYear");
+    expect(screen.getByText("This plans January 2027 to December 2027.")).toBeOnTheScreen();
+  });
+
+  it("is not offered or opened while its switch is off", async () => {
+    await openNextYear(["plans"]);
+    expect(screen.queryByTestId("plan-change-form")).toBeNull();
+    await press("plan-add");
+    expect(screen.queryByTestId("plan-starter-nextYear")).toBeNull();
+  });
+});
+
 describe("a new plan", () => {
   it("offers every way to start, in order, with no result yet", async () => {
     await show(apiWith(renterHousehold()), null);
@@ -213,6 +271,7 @@ describe("a new plan", () => {
     await press("plan-add");
     const starters = within(screen.getByTestId("plan-starters")).getAllByRole("button");
     expect(starters.map((row) => String(row.props.testID))).toEqual([
+      "plan-starter-nextYear",
       ...PLAN_STARTERS.map((starter) => `plan-starter-${starter}`),
       "plan-starters-cancel",
     ]);

@@ -4,11 +4,12 @@ import { LATE_PART } from "@flump/copy/latePart";
 import { NEXT_YEARS } from "@flump/copy/nextFewYears";
 import { TRY_PLUS_NOTE } from "@flump/copy/plan";
 import { PLAN_A_CHANGE, PLAN_FORM, PLAN_RESULT, PLAN_USE } from "@flump/copy/planAChange";
-import { PLAN_NEW_PAY } from "@flump/copy/planAChangeForms";
+import { PLAN_FORM_PROBLEM, PLAN_NEW_PAY } from "@flump/copy/planAChangeForms";
+import { NEXT_YEAR_PROBLEM, PLAN_NEXT_YEAR } from "@flump/copy/planNextYear";
 import { THINGS_TO_TRY, TRY_NAME } from "@flump/copy/thingsToTry";
 import type { PlanChange } from "@flump/finance-engine/plans";
 import { ToastProvider } from "@repo/ui";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { createRoutesStub, data, useLocation } from "react-router";
@@ -53,6 +54,7 @@ vi.mock("./plans.server", () => ({
       plan: plans.find(({ id }) => id === params.plan) ?? null,
       planCount: plans.length,
       tryOption: new URL(request.url).searchParams.get("try"),
+      asksNextYear: new URL(request.url).searchParams.get("start") === "next-year",
       hasPlus: server.hasPlus(),
       rows: server.rows(),
     };
@@ -70,6 +72,7 @@ vi.mock("./plans.server", () => ({
   },
 }));
 
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import PlanRoute, {
   action as planAction,
   loader as planLoader,
@@ -81,6 +84,7 @@ import PlansRoute, {
   shouldRevalidate as listShouldRevalidate,
 } from "~/routes/app.plan-a-change._index";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
+import type { RolloutFeatures } from "~/utils/rollout";
 import { planForm } from "./components/PlanChangeForm/planForm";
 import type { PlanForm } from "./components/PlanChangeForm/planFormFile";
 import { PlanEditor } from "./components/PlanEditor/PlanEditor";
@@ -132,7 +136,7 @@ beforeEach(() => {
 
 const Budget = () => <p>Budget page {useLocation().search}</p>;
 const Nothing = () => null;
-const open = async (path: string, heading: string) => {
+const open = async (path: string, heading: string, features: RolloutFeatures = null) => {
   const Stub = createRoutesStub([
     {
       path: "/app/plan-a-change",
@@ -153,9 +157,11 @@ const open = async (path: string, heading: string) => {
     { path: "/app/budget", Component: Budget },
   ]);
   render(
-    <ToastProvider>
-      <Stub initialEntries={[path]} />
-    </ToastProvider>,
+    <RolloutFeaturesContext.Provider value={features}>
+      <ToastProvider>
+        <Stub initialEntries={[path]} />
+      </ToastProvider>
+    </RolloutFeaturesContext.Provider>,
   );
   await screen.findByRole("heading", { level: 1, name: heading });
   return userEvent.setup();
@@ -274,6 +280,125 @@ describe("a new plan opened from things you could try", () => {
     server.hasPlus.mockReturnValue(false);
     await openNew();
     expect(screen.queryByTestId("plus-prompt")).toBeNull();
+  });
+});
+
+describe("Plan next year", () => {
+  const NEXT_YEAR = "/app/plan-a-change/new?start=next-year";
+
+  it("opens from its link, counts finished answers while one is still to finish, and adds them all at once", async () => {
+    server.rows.mockReturnValue({ ...PLAN_ROWS, userProfile: { ...PROFILE, yearStartMonth: 4 } });
+    const user = await open(NEXT_YEAR, "New plan", ["plans", "nextYearPlan"]);
+    const form = within(await screen.findByTestId("plan-change-form"));
+    expect(form.getByText("This plans April 2027 to March 2028.")).toBeDefined();
+    expect(screen.queryByTestId("plan-next-totals")).toBeNull();
+    const pay = within(form.getByRole("group", { name: "Pay next year" }));
+    await user.click(pay.getByRole("radio", { name: PLAN_NEXT_YEAR.changes }));
+    await user.type(form.getByRole("textbox", { name: PLAN_NEXT_YEAR.newAmount.monthly }), "2500");
+    const [payFrom, gymFrom] = form.getAllByRole("combobox", { name: PLAN_NEXT_YEAR.from });
+    await user.selectOptions(payFrom ?? document.body, "2027-06");
+    // 12 x 300 = 3,600 left over. 100 more for the 10 months from June is 1,000.
+    const leftOver = form.getByRole("row", { name: /^Left over/ });
+    expect(
+      within(leftOver)
+        .getAllByRole("cell")
+        .map(({ textContent }) => textContent),
+    ).toEqual(["£3,600", "£4,600"]);
+    await user.type(form.getByRole("textbox", { name: PLAN_NEXT_YEAR.percent }), "10");
+    await user.click(press("Add to plan"));
+    expect(form.getAllByText(NEXT_YEAR_PROBLEM.from)).toHaveLength(1);
+    expect(within(leftOver).getByText("£4,600")).toBeDefined();
+    expect(document.activeElement).toBe(gymFrom);
+    await user.selectOptions(gymFrom ?? document.body, "2027-04");
+    await user.click(form.getByRole("checkbox", { name: "Gym" }));
+    expect(form.getByText("£50 becomes £55 a month.")).toBeDefined();
+    await user.click(press("Add to plan"));
+    expect(screen.queryByTestId("plan-change-form")).toBeNull();
+    expect(screen.getByText(/£2,500 a month from June 2027/)).toBeDefined();
+    expect(screen.getByText(/£55 a month from April 2027/)).toBeDefined();
+  });
+
+  it("holds back a bill or percentage it cannot read, and leaves out a line the plan changes", async () => {
+    const bill = {
+      ...PLAN_ROWS.budgetEntries[2],
+      id: "7d9f1a52-3c0e-4b8a-9f61-2a4b8c1d0e01",
+      name: "Car insurance",
+      frequency: "annual" as const,
+      dueMonths: [3],
+    };
+    server.rows.mockReturnValue({
+      ...PLAN_ROWS,
+      budgetEntries: [...PLAN_ROWS.budgetEntries, bill],
+    });
+    const user = await open(NEXT_YEAR, "New plan", ["plans", "nextYearPlan"]);
+    const form = within(await screen.findByTestId("plan-change-form"));
+    const next = form.getByRole("textbox", { name: PLAN_NEXT_YEAR.renewalNext("Car insurance") });
+    await user.type(next, "6..0");
+    await user.click(press("Add to plan"));
+    expect(form.getByText(NEXT_YEAR_PROBLEM.amount)).toBeDefined();
+    expect(document.activeElement).toBe(next);
+    await user.clear(next);
+    expect(form.queryByText(NEXT_YEAR_PROBLEM.amount)).toBeNull();
+    const percent = form.getByRole("textbox", { name: PLAN_NEXT_YEAR.percent });
+    await user.type(percent, "1..5");
+    expect(form.getByText(NEXT_YEAR_PROBLEM.percent)).toBeDefined();
+    await user.clear(percent);
+    await user.type(next, "660");
+    await user.click(press("Add to plan"));
+    await user.click(press(PLAN_A_CHANGE.addAnother));
+    await user.click(screen.getByTestId("plan-starter-nextYear"));
+    const again = within(await screen.findByTestId("plan-change-form"));
+    expect(again.getByText(PLAN_NEXT_YEAR.planned("Car insurance"))).toBeDefined();
+    expect(again.queryByRole("textbox", { name: /Car insurance/ })).toBeNull();
+  });
+
+  it("moves to the first line that can be ticked, or to the month when none can", async () => {
+    const [pay, , gym] = PLAN_ROWS.budgetEntries;
+    if (!pay || !gym) {
+      throw new Error("The fixtures hold pay and a gym");
+    }
+    const rows = [
+      { ...gym, endMonth: "2028-02" },
+      {
+        ...gym,
+        id: "7d9f1a52-3c0e-4b8a-9f61-2a4b8c1d0e01",
+        name: "Books",
+        endMonth: "2028-06",
+        amountChanges: [{ month: "2028-05", amount: 60 }],
+      },
+    ];
+    server.rows.mockReturnValue({ ...PLAN_ROWS, budgetEntries: [pay, ...rows] });
+    const user = await open(NEXT_YEAR, "New plan", ["plans", "nextYearPlan"]);
+    const form = within(await screen.findByTestId("plan-change-form"));
+    const month = form.getByRole("combobox", { name: PLAN_NEXT_YEAR.from });
+    await user.type(form.getByRole("textbox", { name: PLAN_NEXT_YEAR.percent }), "10");
+    await user.selectOptions(month, "2028-04");
+    expect(form.getByText(/It ends in February 2028\.$/)).toBeDefined();
+    await user.click(press("Add to plan"));
+    expect(form.getByText(NEXT_YEAR_PROBLEM.picked)).toBeDefined();
+    expect(document.activeElement).toBe(form.getByRole("checkbox", { name: "Books" }));
+    expect(form.getByText(/From May 2028, £60 becomes £66 a month\.$/)).toBeDefined();
+    await user.selectOptions(month, "2028-09");
+    await user.click(press("Add to plan"));
+    expect(form.getByText(NEXT_YEAR_PROBLEM.noLine)).toBeDefined();
+    expect(document.activeElement).toBe(month);
+  });
+
+  it("is the first choice of a new plan while its switch is on", async () => {
+    const user = await open("/app/plan-a-change/new", "New plan", ["plans", "nextYearPlan"]);
+    const starters = screen.getAllByTestId(/^plan-starter-/);
+    expect(starters[0]?.dataset.testid).toBe("plan-starter-nextYear");
+    await user.click(screen.getByTestId("plan-starter-nextYear"));
+    await user.click(await screen.findByRole("button", { name: "Add to plan" }));
+    expect(screen.getByText(PLAN_FORM_PROBLEM.nextYearNothing)).toBeDefined();
+  });
+
+  it("is not offered or opened while its switch is off", async () => {
+    await open(NEXT_YEAR, "New plan", ["plans"]);
+    expect(screen.queryByTestId("plan-starter-nextYear")).toBeNull();
+    expect(screen.getByTestId("plan-starter-bigCost")).toBeDefined();
+    await act(async () => void (await formFile.fetch.mock.results[0]?.value));
+    expect(screen.queryByTestId("plan-change-form")).toBeNull();
   });
 });
 

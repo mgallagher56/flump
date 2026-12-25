@@ -6,8 +6,11 @@ import type {
   PlanStarter,
 } from "@flump/finance-engine/plans";
 import { formatCurrency, formatMonthYear } from "@flump/format";
+import { categoryLabel } from "./budgetShared.js";
 
 const pounds = (value: number) => formatCurrency(value);
+const poundsAndPence = (value: number) =>
+  formatCurrency(value, undefined, { fractionDigits: Number.isInteger(value) ? 0 : 2 });
 const month = (value: string) => formatMonthYear(`${value}-01`, { month: "long" });
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -147,6 +150,12 @@ export const PLAN_STARTER_DETAIL: Readonly<Record<PlanStarter, string>> = {
   stopLine: "It stops for good or until a month you pick.",
 };
 
+/** The form that starts from the whole budget. It comes before the starters. */
+export const PLAN_NEXT_YEAR_FORM = {
+  name: "Plan next year",
+  detail: "Your budget carries on into next year as it is. Say what changes.",
+} as const;
+
 export const PLAN_FORM = {
   whatChanges: "What would change?",
   costName: "What is it for?",
@@ -223,6 +232,7 @@ export const PLAN_LINE_WORDS: PlanDraftWords = {
   extraMoney: "Extra money",
   newWork: "New work",
   selfAssessmentTax: "Self Assessment tax",
+  lineName: ({ name, category }) => (name.trim() || categoryLabel(category)).slice(0, 120),
 };
 
 export const PLAN_USE = {
@@ -270,7 +280,7 @@ export function planChangeWords(change: PlanChange): string {
     const { name, amount, frequency, startMonth, endMonth } = change;
     const once = frequency === "monthly" && startMonth === endMonth;
     const often = once ? "" : ` ${FREQUENCY[frequency]}`;
-    return `${name}: ${pounds(amount)}${often} ${between(startMonth, endMonth)}`;
+    return `${name}: ${poundsAndPence(amount)}${often} ${between(startMonth, endMonth)}`;
   }
   const when = between(change.fromMonth, change.toMonth);
   if (change.kind === "stop") {
@@ -282,5 +292,5 @@ export function planChangeWords(change: PlanChange): string {
   if ("percent" in to) {
     return `${change.lineName}: ${Math.abs(to.percent)}% ${to.percent > 0 ? "more" : "less"} ${when}`;
   }
-  return `${change.lineName}: ${pounds(to.amount)} ${FREQUENCY[to.frequency]} ${when}`;
+  return `${change.lineName}: ${poundsAndPence(to.amount)} ${FREQUENCY[to.frequency]} ${when}`;
 }

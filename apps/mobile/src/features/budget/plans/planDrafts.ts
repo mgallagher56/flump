@@ -4,6 +4,7 @@ import {
   fitsTry,
   isHomeLine,
   PLAN_TRIES,
+  planChangesSoFar,
   planFormChanges,
   planLineRef,
 } from "@flump/finance-engine/plans";
@@ -93,3 +94,14 @@ export const draftChanges = (
   newId: () => string,
 ): Array<PlanChange> | null =>
   planFormChanges(draft, { ...context, newId, words: PLAN_LINE_WORDS });
+
+export const draftChangesSoFar = (
+  draft: PlanStarterDraft,
+  context: DraftContext,
+  newId: () => string,
+): Array<PlanChange> => planChangesSoFar(draft, { ...context, newId, words: PLAN_LINE_WORDS });
+
+export const withSentLines = (facts: YearPlanFacts): YearPlanFacts => ({
+  ...facts,
+  lines: facts.lines.filter((line) => !isLocalRow(planLineRef(line)?.entryId)),
+});

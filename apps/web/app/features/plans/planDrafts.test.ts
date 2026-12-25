@@ -1,6 +1,9 @@
+import { SavePlanRequest } from "@flump/api-contract";
 import { PLAN_LINE_WORDS } from "@flump/copy/planAChange";
 import {
+  emptyNextYearDraft,
   emptyPlanDraft,
+  nextYearChanges,
   PLAN_STARTERS,
   planDraftChanges,
   planDraftOf,
@@ -21,6 +24,42 @@ import {
 
 const THIS_MONTH = "2027-01";
 const { facts, pay } = planBasisFrom(PLAN_ROWS);
+
+describe("Plan next year", () => {
+  it("makes a plan the contract takes, also from the longest budget name", () => {
+    const party = {
+      id: "7d9f1a52-3c0e-4b8a-9f61-2a4b8c1d0e01",
+      name: "p".repeat(100),
+      category: "expenses",
+      amount: 480,
+      frequency: "monthly",
+      isIncome: false,
+      isEssential: false,
+      oneOff: true,
+      startMonth: "2027-06",
+      endMonth: "2027-06",
+    } as const;
+    const empty = emptyNextYearDraft({ lines: [party], thisMonth: THIS_MONTH }, null);
+    const draft = { ...empty, again: empty.rows.oneOffs.map(({ key }) => key) };
+    const changes = nextYearChanges(draft, () => crypto.randomUUID(), PLAN_LINE_WORDS);
+    expect(changes).toHaveLength(1);
+    expect(SavePlanRequest.safeParse({ name: "2028", changes }).error).toBeUndefined();
+  });
+});
+
+describe("a percentage in Plan next year", () => {
+  it("is one the contract takes, with more decimals typed and a later amount in the budget", () => {
+    const [, , gym] = BUDGET_ROWS;
+    const lines = gym ? [{ ...gym, amountChanges: [{ month: "2028-09", amount: 60 }] }] : [];
+    const draft = {
+      ...emptyNextYearDraft({ lines, thisMonth: THIS_MONTH }, null),
+      rises: { expenses: { percent: 7.555, from: "2028-04", picked: [GYM] } },
+    };
+    const changes = nextYearChanges(draft, () => crypto.randomUUID(), PLAN_LINE_WORDS);
+    expect(changes).toMatchObject([{ to: { percent: 7.56 } }]);
+    expect(SavePlanRequest.safeParse({ name: "2028", changes }).error).toBeUndefined();
+  });
+});
 
 describe("emptyPlanDraft", () => {
   it("suggests nothing for either parent", () => {

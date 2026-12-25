@@ -21,6 +21,7 @@ export const YEAR_PLAN = {
   april: "April is closest to the UK tax year",
   saveFailed: "We could not save that choice. Try again.",
   yearAfter: "The year after",
+  planNextYear: "Plan next year",
   yearBefore: "The year before",
   billsLabel: "Yearly bills",
   landing: "In the month they land",

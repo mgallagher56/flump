@@ -7,6 +7,7 @@ import type { PlanBudgetLine } from "./plan-changes.js";
 import { emptyHaveChildDraft, withHaveChild } from "./plan-have-child.js";
 import type { MoveHomeDraft } from "./plan-move-home.js";
 import { canWorkOutNewPay, withNewPay } from "./plan-new-pay.js";
+import { nextYearChanges, nextYearOnSaved } from "./plan-next-year.js";
 import { selfEmployedRates } from "./plan-self-employed.js";
 import type { PlanStarter } from "./plan-starter-names.js";
 import { lastPlanMonth, planDraftChanges, planDraftProblems } from "./plan-starters.js";
@@ -141,6 +142,9 @@ export const planDraftOnSaved = (
   if (draft.starter === "selfEmployed") {
     return { ...draft, rates: selfEmployedRates(pay) };
   }
+  if (draft.starter === "nextYear") {
+    return nextYearOnSaved(draft, lines);
+  }
   if (draft.starter === "newPay") {
     return withNewPay(pay, { ...draft, joint: isJointPlanLine(lines, draft.line?.ref) });
   }
@@ -248,3 +252,12 @@ export function planFormChanges(
       : { ...change, fromMonth: from, toMonth: to },
   );
 }
+
+/** The changes to show while a form is being filled in. */
+export const planChangesSoFar = (
+  draft: PlanStarterDraft,
+  options: PlanFormContext & PlanDraftOptions,
+): Array<PlanChange> =>
+  draft.starter === "nextYear"
+    ? nextYearChanges(draft, options.newId, options.words)
+    : (planFormChanges(draft, options) ?? []);
