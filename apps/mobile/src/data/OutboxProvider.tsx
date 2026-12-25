@@ -14,6 +14,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -28,6 +29,7 @@ import type { EditsDevice, Outbox, OutboxState, QueuedEdit, WatchedRow } from ".
 import { OUTBOX_KINDS } from "./outboxKinds";
 import { startSendRetry } from "./sendRetry";
 import type { Foreground } from "./sendRetry";
+import { useStillCurrent } from "./sessionQueryClient";
 
 /** The app's own place in front or behind, as React Native reports it. */
 const appForeground: Foreground = {
@@ -147,6 +149,12 @@ export function OutboxProvider({
     outbox?.setApi(api);
   }, [outbox, api]);
 
+  // And the cache of the moment: each signed-in session has its own (`useSessionQueryClient`).
+  const stillCurrent = useStillCurrent(queryClient);
+  useLayoutEffect(() => {
+    outbox?.setQueryClient(queryClient);
+  }, [outbox, queryClient]);
+
   // Sign-out and the other wipes clear the file; memory follows.
   useEffect(() => {
     if (!device || !outbox) {
@@ -256,8 +264,15 @@ export function OutboxProvider({
   }, [outbox, offline]);
 
   const value = useMemo(
-    () => (outbox ? { outbox, offline, keptNotices } : null),
-    [outbox, offline, keptNotices],
+    () =>
+      outbox
+        ? {
+            outbox: forSession(outbox, () => stillCurrent(queryClient)),
+            offline,
+            keptNotices,
+          }
+        : null,
+    [outbox, offline, keptNotices, queryClient, stillCurrent],
   );
   return (
     <OutboxContext.Provider value={value}>
@@ -265,6 +280,22 @@ export function OutboxProvider({
     </OutboxContext.Provider>
   );
 }
+
+/**
+ * The outbox as one session's screens hold it. A save that fails after its person signed out (Flump
+ * could not be reached) would keep its change here to send later, for whoever is signed in by then:
+ * once the session's cache has been let go, nothing more is kept or sent through it.
+ */
+function forSession(outbox: Outbox, live: () => boolean): Outbox {
+  return {
+    ...outbox,
+    add: (edit) => (live() ? outbox.add(edit) : Promise.reject(new Error(SIGNED_OUT))),
+    update: (edit) => (live() ? outbox.update(edit) : Promise.reject(new Error(SIGNED_OUT))),
+    flush: () => (live() ? outbox.flush() : Promise.resolve()),
+  };
+}
+
+const SIGNED_OUT = "Signed out since this change was made";
 
 /** Tells the messages about kept changes whether any still wait to be sent. */
 function ChangesWait({ children }: { children: ReactNode }) {

@@ -67,7 +67,7 @@ function Root() {
           api: current.api.client,
         }}
       >
-        <ApiProvider client={current.api.client} queryClient={testQueryClient()} signedIn>
+        <ApiProvider client={current.api.client} queryClient={testQueryClient()}>
           <Stack screenOptions={{ headerShown: false }} />
         </ApiProvider>
       </SessionProvider>

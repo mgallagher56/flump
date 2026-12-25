@@ -11,8 +11,8 @@ import { startApp } from "../src/auth/startApp";
 import { HOME_TITLE } from "../src/copy/brand";
 import { ApiProvider } from "../src/data/ApiProvider";
 import { OutboxProvider } from "../src/data/OutboxProvider";
-import { createQueryClient } from "../src/data/queryClient";
 import { startQuietReads } from "../src/data/retirementPlan";
+import { useSessionQueryClient } from "../src/data/sessionQueryClient";
 import { workOutDeviceNoun } from "../src/device/deviceNoun";
 import { hideLogBoxInFixtureBuild, isFixtureBuild } from "../src/device/fixtureLogBox";
 import { deviceMotionPreferenceStore } from "../src/device/motionPreference";
@@ -97,18 +97,17 @@ function UpdateGate({ children }: { children: ReactNode }) {
 }
 
 /**
- * The API client and the query cache, which is dropped whenever nobody is signed in. While someone
- * is signed in and online, each successful read is saved to the sealed offline cache (E12 S7).
+ * The API client and the query cache, which is new for each signed-in session (`useSessionQueryClient`).
+ * While someone is signed in and online, each successful read is saved to the sealed offline cache
+ * (E12 S7).
  */
-function DataLayer({
-  queryClient,
-  children,
-}: {
-  queryClient: ReturnType<typeof createQueryClient>;
-  children: ReactNode;
-}) {
+function DataLayer({ children }: { children: ReactNode }) {
   const app = useSession();
   const signedIn = app ? sessionHoldsData(app.state.status) : false;
+  // Any read answering 410 account_deleted shows the last step of the deletion (E12 S9).
+  const queryClient = useSessionQueryClient(signedIn, {
+    onAccountDeleted: () => app?.session.deletionPending(),
+  });
   // Store purchases reach the signed-in person's account: RevenueCat gets their id at "Your plan".
   const getAccessToken = useCallback(() => app?.session.getAccessToken() ?? null, [app]);
   usePlusIdentity(app?.state.status, getAccessToken);
@@ -132,7 +131,6 @@ function DataLayer({
       client={app?.api ?? null}
       importWriteClient={app?.importWriteApi ?? null}
       queryClient={queryClient}
-      signedIn={signedIn}
       receipts={app?.receipts ?? null}
       pictures={app?.pictures ?? null}
     >
@@ -151,10 +149,6 @@ function DataLayer({
 
 export default function RootLayout() {
   const [{ app, problem }] = useState(() => startApp(loadCreateAppSession));
-  // Any read answering 410 account_deleted shows the last step of the deletion (E12 S9).
-  const [queryClient] = useState(() =>
-    createQueryClient({ onAccountDeleted: () => app?.session.deletionPending() }),
-  );
   // The colour theme choice, read before the first frame and kept through sign-out (E12 S9).
   const [themeStore] = useState(deviceThemePreferenceStore);
   // The lasting Reduce motion choice, kept on this phone the same way (app redesign A9, G6).
@@ -168,7 +162,7 @@ export default function RootLayout() {
           <SectionOpenProvider store={sectionStore}>
             {/* A null app makes the first route say why sign-in is off; dev screens still open. */}
             <SessionProvider app={app} problem={problem}>
-              <DataLayer queryClient={queryClient}>
+              <DataLayer>
                 <UpdateGate>
                   <ThemedStack />
                 </UpdateGate>

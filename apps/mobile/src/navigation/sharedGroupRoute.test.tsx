@@ -14,8 +14,7 @@ import { sessionHoldsData } from "../auth/sessionMachine";
 import type { SessionState } from "../auth/sessionMachine";
 import { SessionProvider } from "../auth/SessionProvider";
 import { Text } from "../components/Text/Text";
-import { ApiProvider } from "../data/ApiProvider";
-import { fakeApi, realClient, testQueryClient } from "../data/fakeApi";
+import { fakeApi, realClient, SessionData, sessionCache } from "../data/fakeApi";
 import type { SignInCodes } from "../data/signInCodes";
 import { GROUP, SHARED_LISBON } from "../data/splitCostsTestData";
 import { deviceSplitLink } from "../device/splitLink";
@@ -39,7 +38,7 @@ jest.mock("react-native-webview", () => {
 });
 
 let current: { app: FakeApp; client: ReturnType<typeof realClient>["client"] };
-let queryClient: ReturnType<typeof testQueryClient>;
+const cache = sessionCache();
 
 function Root() {
   const { app, client } = current;
@@ -47,9 +46,9 @@ function Root() {
   return (
     <ThemeProvider scheme="light">
       <SessionProvider app={{ ...app.app, api: client }}>
-        <ApiProvider client={client} queryClient={queryClient} signedIn={sessionHoldsData(status)}>
+        <SessionData signedIn={sessionHoldsData(status)} client={client} seen={cache}>
           <Stack screenOptions={{ headerShown: false }} />
-        </ApiProvider>
+        </SessionData>
       </SessionProvider>
     </ThemeProvider>
   );
@@ -74,7 +73,6 @@ async function openApp(url: string, state: SessionState, over: Parameters<typeof
     sessionHoldsData(app.session.getState().status) ? "access_1" : null,
   );
   current = { app, client };
-  queryClient = testQueryClient();
   const path = await openSystemPath({ path: url, initial: true });
   const router = await renderRouter(
     {

@@ -451,6 +451,11 @@ export interface Outbox {
   wipe(): Promise<void>;
   /** Sends with this client from now on (the session made a new one, or has none). */
   setApi(api: ApiClient | null): void;
+  /**
+   * Shows edits in this cache from now on: the session's new one (`useSessionQueryClient`). A run
+   * already going keeps the cache it started with, so an answer it gets after sign-out lands there.
+   */
+  setQueryClient(queryClient: QueryClient): void;
   /** Whether a change to the row `target` waits here: a later change must queue behind it. */
   waitsFor(target: string): boolean;
   /** Whether a run is sending this edit now. */
@@ -749,6 +754,7 @@ export function createOutbox(deps: {
   const dropping = new Set<string>();
   let epoch = 0;
   let client = deps.api;
+  let cache = deps.queryClient;
   const listeners = new Set<(next: OutboxState) => void>();
 
   function set(next: Partial<OutboxState>) {
@@ -807,7 +813,7 @@ export function createOutbox(deps: {
   }
 
   function showEdit(edit: QueuedEdit) {
-    deps.kinds[edit.kind].show(deps.queryClient, edit, undefined, deps.now());
+    deps.kinds[edit.kind].show(cache, edit, undefined, deps.now());
   }
 
   const showsIn = (edit: QueuedEdit, key: QueryKey) =>
@@ -839,7 +845,7 @@ export function createOutbox(deps: {
         held = true;
         continue;
       }
-      deps.kinds[edit.kind].show(deps.queryClient, edit, updatedAt, deps.now());
+      deps.kinds[edit.kind].show(cache, edit, updatedAt, deps.now());
     }
     if (held) {
       void freshRun().then(() => showIn(key));
@@ -863,15 +869,14 @@ export function createOutbox(deps: {
   /** Puts `edit`'s reads right after it is dropped: read again, with what still waits shown. */
   async function unshow(edit: QueuedEdit) {
     const spec = deps.kinds[edit.kind];
-    spec.hide(deps.queryClient, edit);
+    const queryClient = cache;
+    spec.hide(queryClient, edit);
     // What else still waits for the same reads stays shown.
     for (const key of spec.keys) {
       showIn(key);
     }
     for (const key of spec.keys) {
-      await deps.queryClient
-        .invalidateQueries({ queryKey: key, exact: true })
-        .catch(() => undefined);
+      await queryClient.invalidateQueries({ queryKey: key, exact: true }).catch(() => undefined);
     }
   }
 
@@ -1153,6 +1158,7 @@ export function createOutbox(deps: {
    */
   async function sendOne(
     api: ApiClient,
+    queryClient: QueryClient,
     edit: QueuedEdit,
     startedAt: number,
   ): Promise<boolean | "held"> {
@@ -1173,7 +1179,7 @@ export function createOutbox(deps: {
       spec.sentVersion ? spec.sentVersion(edit) : (edit.version ?? null);
     if (spec.firstSaveUnchecked === true && sentVersion(current) === null) {
       // Never sent blind over a row saved since: read it first (`catchUp`).
-      const caught = await catchUp(api, spec, current);
+      const caught = await catchUp(api, queryClient, spec, current);
       if (caught === "offline") {
         return false;
       }
@@ -1192,7 +1198,7 @@ export function createOutbox(deps: {
         if (lost && spec.ownId !== true) {
           await replace(current.id, { ...current, check: { reason: "maybeSaved" } });
           for (const key of spec.keys) {
-            await deps.queryClient
+            await queryClient
               .invalidateQueries({ queryKey: key, exact: true })
               .catch(() => undefined);
           }
@@ -1227,7 +1233,7 @@ export function createOutbox(deps: {
           return "held";
         }
         if (failure === "conflict" && spec.mode === "update" && spec.current) {
-          const merged = await merge(api, spec, current);
+          const merged = await merge(api, queryClient, spec, current);
           if (merged === "offline") {
             return false;
           }
@@ -1261,7 +1267,7 @@ export function createOutbox(deps: {
       }
       const drawnOver = spec.keys.length === 0;
       if (drawnOver) {
-        await sent.land(deps.queryClient).catch(() => undefined);
+        await sent.land(queryClient).catch(() => undefined);
       }
       await settle(current);
       if (drawnOver) {
@@ -1270,7 +1276,7 @@ export function createOutbox(deps: {
       if (spec.mode === "add") {
         await retarget(current.target, sent);
       }
-      await sent.land(deps.queryClient).catch(() => undefined);
+      await sent.land(queryClient).catch(() => undefined);
       return true;
     }
     // Changed elsewhere again and again while this run sent it: the next run tries again.
@@ -1305,6 +1311,7 @@ export function createOutbox(deps: {
    */
   async function merge(
     api: ApiClient,
+    queryClient: QueryClient,
     spec: EditKindSpec,
     edit: QueuedEdit,
   ): Promise<QueuedEdit | "asked" | "landed" | "offline"> {
@@ -1316,7 +1323,7 @@ export function createOutbox(deps: {
       await replace(edit.id, { ...edit, check: { reason: "gone" } });
       return "asked";
     }
-    return mergeWith(row, edit);
+    return mergeWith(queryClient, row, edit);
   }
 
   /** The row as Flump has it now: null when it is gone, "offline" when Flump could not be read. */
@@ -1340,6 +1347,7 @@ export function createOutbox(deps: {
    */
   async function catchUp(
     api: ApiClient,
+    queryClient: QueryClient,
     spec: EditKindSpec,
     edit: QueuedEdit,
   ): Promise<QueuedEdit | "asked" | "landed" | "offline"> {
@@ -1350,11 +1358,12 @@ export function createOutbox(deps: {
     if (!row || row.version === null) {
       return edit;
     }
-    return mergeWith(row, edit);
+    return mergeWith(queryClient, row, edit);
   }
 
   /** `edit` merged field by field with `row` as Flump has it now. */
   async function mergeWith(
+    queryClient: QueryClient,
     row: SavedRow,
     edit: QueuedEdit,
   ): Promise<QueuedEdit | "asked" | "landed"> {
@@ -1385,7 +1394,7 @@ export function createOutbox(deps: {
       // Already there (an earlier send landed and its answer was lost, or the same change was made
       // elsewhere): nothing to send. Flump holds its values, so later bases take them.
       await settle(edit);
-      await row.land(deps.queryClient).catch(() => undefined);
+      await row.land(queryClient).catch(() => undefined);
       return "landed";
     }
     const { version } = row;
@@ -1413,6 +1422,8 @@ export function createOutbox(deps: {
   async function run(): Promise<void> {
     await load();
     const startedAt = epoch;
+    // Its answers land in the cache of the session it started in, never in a later person's.
+    const queryClient = cache;
     set({ sending: true });
     try {
       const blocked = new Set<string>();
@@ -1446,7 +1457,7 @@ export function createOutbox(deps: {
             blocked.add(edit.target);
             continue;
           }
-          reached = await sendOne(api, edit, startedAt);
+          reached = await sendOne(api, queryClient, edit, startedAt);
         } finally {
           if (epoch === startedAt) {
             inFlight = null;
@@ -1525,6 +1536,9 @@ export function createOutbox(deps: {
     showIn,
     setApi(next) {
       client = next;
+    },
+    setQueryClient(next) {
+      cache = next;
     },
     waitsFor: (target) => state.edits.some((e) => e.target === target),
     isSending: (id) => inFlight === id,

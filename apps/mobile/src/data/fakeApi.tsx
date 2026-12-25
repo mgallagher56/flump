@@ -70,6 +70,7 @@ import { ApiProvider } from "./ApiProvider";
 import { CountryProvider } from "./CountryProvider";
 import { createQueryClient } from "./queryClient";
 import type { ReceiptDevice } from "./receiptFiles";
+import { useSessionQueryClient } from "./sessionQueryClient";
 
 interface FakeCall {
   method: string;
@@ -376,6 +377,42 @@ export function testQueryClient(): QueryClient {
   const queryClient = createQueryClient();
   clients.add(queryClient);
   return queryClient;
+}
+
+/** Where a test reads the cache `SessionData` gives now (`current`). */
+export function sessionCache() {
+  const seen = {
+    current: testQueryClient(),
+    set(client: QueryClient) {
+      clients.add(client);
+      seen.current = client;
+    },
+  };
+  return seen;
+}
+
+/**
+ * The data door as `DataLayer` in `app/_layout.tsx` gives it: a cache for each signed-in session.
+ * The cache of the moment is handed to `seen` (`sessionCache`), so a test can read what each holds.
+ */
+export function SessionData({
+  signedIn,
+  client,
+  seen,
+  children,
+}: {
+  signedIn: boolean;
+  client: ApiClient | null;
+  seen: Pick<ReturnType<typeof sessionCache>, "set">;
+  children?: ReactNode;
+}) {
+  const queryClient = useSessionQueryClient(signedIn);
+  seen.set(queryClient);
+  return (
+    <ApiProvider client={client} queryClient={queryClient}>
+      {children}
+    </ApiProvider>
+  );
 }
 
 /** Wraps a screen in the theme and the data door, with a fresh cache for each test. */

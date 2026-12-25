@@ -1,9 +1,11 @@
-import type { QueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react-native";
 import { useEffect } from "react";
+import type { ReactNode } from "react";
 import { Text } from "../components/Text/Text";
 import { keptProfileEdit, memoryOutboxDevice } from "../testing/outboxDevice";
-import { fail, fakeApi, testQueryClient, withApi } from "./fakeApi";
+import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
+import { fail, fakeApi, SessionData, sessionCache, testQueryClient, withApi } from "./fakeApi";
 import type { FakeRoute } from "./fakeApi";
 import { OutboxProvider } from "./OutboxProvider";
 import {
@@ -25,10 +27,6 @@ const UPDATED_AT = "2026-11-20T09:15:00.000Z";
 
 /** The person who signs in on the phone after the one whose save is still going. */
 const NEXT_PERSON = { firstName: "Next", updatedAt: UPDATED_AT };
-const signInNext = (queryClient: QueryClient) => {
-  queryClient.clear();
-  queryClient.setQueryData(queryKeys.userProfile(), NEXT_PERSON);
-};
 
 describe("patchProfile", () => {
   it("sends a PATCH with the body as given and If-Match from updatedAt, as web does", async () => {
@@ -183,6 +181,94 @@ async function mounted(routes: Parameters<typeof fakeApi>[0]) {
   return { api, save, queryClient };
 }
 
+/** Stands in for a request's answer until the request is made. */
+const noAnswerYet = (_answer: () => object) => undefined;
+
+/**
+ * A request Flump answers only when the test calls `answer`, with a body or a `fail`. Requests
+ * after the first answer at once with `then`.
+ */
+function heldRequest(then: FakeRoute = () => ({ updatedAt: "2026-11-21T10:00:00.000Z" })) {
+  const held = { answer: noAnswerYet, asked: 0 };
+  const route: FakeRoute = (body) => {
+    held.asked += 1;
+    if (held.asked > 1) {
+      return then(body);
+    }
+    return new Promise((resolve, reject) => {
+      held.answer = (answer) => {
+        try {
+          resolve(answer());
+        } catch (error) {
+          reject(error);
+        }
+      };
+    });
+  };
+  return { held, route };
+}
+
+/** The outbox beside the session's cache, as `DataLayer` in `app/_layout.tsx` puts it. */
+function SessionOutbox({
+  phone,
+  api,
+  children,
+}: {
+  phone: ReturnType<typeof memoryOutboxDevice>;
+  api: ReturnType<typeof fakeApi>["client"];
+  children: ReactNode;
+}) {
+  return (
+    <OutboxProvider device={phone.device} api={api} queryClient={useQueryClient()} offline={false}>
+      {children}
+    </OutboxProvider>
+  );
+}
+
+/**
+ * The profile in a signed-in session, as `DataLayer` gives it: a cache for each session, and the
+ * outbox beside it when `phone` is given. `signInNext` signs the person out and the next one in,
+ * whose profile is `NEXT_PERSON`; `seen.current` is the cache of the moment.
+ */
+async function inSession(
+  routes: Parameters<typeof fakeApi>[0],
+  phone?: ReturnType<typeof memoryOutboxDevice>,
+) {
+  const api = fakeApi(routes);
+  const seen = sessionCache();
+  let save: SaveProfile | undefined;
+  const app = (signedIn: boolean, showing: boolean) => {
+    const shown = showing ? <Harness onSave={(s) => (save = s)} /> : null;
+    return (
+      <ThemeProvider scheme="light">
+        <SessionData signedIn={signedIn} client={api.client} seen={seen}>
+          {phone ? (
+            <SessionOutbox phone={phone} api={api.client}>
+              {shown}
+            </SessionOutbox>
+          ) : (
+            shown
+          )}
+        </SessionData>
+      </ThemeProvider>
+    );
+  };
+  const view = await render(app(true, true));
+  await waitFor(() => expect(screen.getByTestId("counts")).toHaveTextContent("true"));
+  if (!save) {
+    throw new Error("no save function");
+  }
+  const signInNext = async () => {
+    await view.rerender(app(false, false));
+    await view.rerender(app(true, false));
+    seen.current.setQueryData(queryKeys.userProfile(), NEXT_PERSON);
+  };
+  return { api, save, seen, signInNext };
+}
+
+const patches = (api: ReturnType<typeof fakeApi>) =>
+  api.calls.filter((call) => call.method === "PATCH");
+
 describe("useSaveProfile", () => {
   it("writes the answer into the one profile query, keeping fields the answer leaves out", async () => {
     const { save, queryClient } = await mounted({
@@ -210,41 +296,50 @@ describe("useSaveProfile", () => {
   });
 
   it("lets go of a save the person signed out during: the next person's profile is left alone", async () => {
-    let signOut: (() => void) | undefined;
-    const { api, save, queryClient } = await mounted({
+    const { held, route } = heldRequest();
+    const { api, save, seen, signInNext } = await inSession({
       "GET /user-profile": () => ({ netWorthCountsProperty: true, updatedAt: UPDATED_AT }),
-      "PATCH /user-profile": () => {
-        signOut?.();
-        return { firstName: "Old", updatedAt: "2026-11-21T10:00:00.000Z" };
-      },
+      "PATCH /user-profile": route,
     });
-    signOut = () => signInNext(queryClient);
+    let saving: Promise<Array<string>> = Promise.resolve([]);
+    await act(async () => {
+      // The second waits behind the first.
+      saving = Promise.all([save({ firstName: "Old" }), save({ lastName: "Person" })]);
+    });
+    await waitFor(() => expect(patches(api)).toHaveLength(1));
+    // The person signs out, and the next one signs in, before Flump answers the first.
+    await signInNext();
     let results: Array<string> = [];
     await act(async () => {
-      // The second waits behind the first, so it is never sent.
-      results = await Promise.all([save({ firstName: "Old" }), save({ lastName: "Person" })]);
+      held.answer(() => ({ firstName: "Old", updatedAt: "2026-11-21T10:00:00.000Z" }));
+      results = await saving;
     });
-    expect(results).toEqual(["failed", "failed"]);
-    expect(api.calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
-    expect(queryClient.getQueryData(queryKeys.userProfile())).toEqual(NEXT_PERSON);
+    // The second is never sent: it would go with the next person's sign-in.
+    expect(results[1]).toBe("failed");
+    expect(patches(api)).toHaveLength(1);
+    expect(seen.current.getQueryData(queryKeys.userProfile())).toEqual(NEXT_PERSON);
   });
 
   it("does not try the pay again from this month for a person who has signed out", async () => {
-    let signOut: (() => void) | undefined;
-    const { api, save, queryClient } = await mounted({
+    const { held, route } = heldRequest();
+    const { api, save, seen, signInNext } = await inSession({
       "GET /user-profile": () => ({ netWorthCountsProperty: true, updatedAt: UPDATED_AT }),
-      "PATCH /user-profile": () => {
-        signOut?.();
-        return fail("client", 400, "pay_month_too_early");
-      },
+      "PATCH /user-profile": route,
     });
-    signOut = () => signInNext(queryClient);
+    let saving: Promise<string> = Promise.resolve("");
+    await act(async () => {
+      saving = save({ annualSalary: 42_000, payPaidFrom: "2026-01" });
+    });
+    await waitFor(() => expect(patches(api)).toHaveLength(1));
+    await signInNext();
     let result: string | undefined;
     await act(async () => {
-      result = await save({ annualSalary: 42_000, payPaidFrom: "2026-01" });
+      held.answer(() => fail("client", 400, "pay_month_too_early"));
+      result = await saving;
     });
     expect(result).toBe("failed");
-    expect(api.calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
+    expect(patches(api)).toHaveLength(1);
+    expect(seen.current.getQueryData(queryKeys.userProfile())).toEqual(NEXT_PERSON);
   });
 
   it.each([
@@ -507,7 +602,7 @@ describe("profileFullName", () => {
 });
 
 /** Online, with an empty outbox; the PATCH answers with `firstAnswer` once, then saves. */
-async function online(firstAnswer: (queryClient: QueryClient) => never) {
+async function online(firstAnswer: () => never) {
   const phone = memoryOutboxDevice();
   let patches = 0;
   const api = fakeApi({
@@ -515,7 +610,7 @@ async function online(firstAnswer: (queryClient: QueryClient) => never) {
     "PATCH /user-profile": () => {
       patches += 1;
       if (patches === 1) {
-        firstAnswer(queryClient);
+        firstAnswer();
       }
       return { checkInDay: 4, updatedAt: "2026-11-21T10:00:00.000Z" };
     },
@@ -573,13 +668,29 @@ describe("useSaveProfile when Flump cannot be reached with the network up (devic
   );
 
   it("no answer until the person has signed out: nothing is kept for the next person", async () => {
-    const { phone, queryClient, result } = await online((client) => {
-      signInNext(client);
-      return fail("unavailable");
+    const phone = memoryOutboxDevice();
+    const { held, route } = heldRequest();
+    const { api, save, seen, signInNext } = await inSession(
+      {
+        "GET /user-profile": () => ({ netWorthCountsProperty: true, updatedAt: UPDATED_AT }),
+        "PATCH /user-profile": route,
+      },
+      phone,
+    );
+    let saving: Promise<string> = Promise.resolve("");
+    await act(async () => {
+      saving = save({ checkInDay: 4 });
+    });
+    await waitFor(() => expect(patches(api)).toHaveLength(1));
+    await signInNext();
+    let result: string | undefined;
+    await act(async () => {
+      held.answer(() => fail("unavailable"));
+      result = await saving;
     });
     expect(result).toBe("failed");
     expect(phone.saved()).toEqual([]);
-    expect(queryClient.getQueryData(queryKeys.userProfile())).toEqual(NEXT_PERSON);
+    expect(seen.current.getQueryData(queryKeys.userProfile())).toEqual(NEXT_PERSON);
   });
 
   it.each([
@@ -597,12 +708,12 @@ const kept = (phone: ReturnType<typeof memoryOutboxDevice>) =>
 
 async function pictureSave(
   phone: ReturnType<typeof memoryOutboxDevice>,
-  patch: (body: unknown, queryClient: QueryClient) => ReturnType<FakeRoute>,
-  { offline = false, onAsked }: { offline?: boolean; onAsked?: () => void } = {},
+  patch: FakeRoute,
+  { offline = false }: { offline?: boolean } = {},
 ) {
   const api = fakeApi({
     "GET /user-profile": () => ({ netWorthCountsProperty: true, updatedAt: UPDATED_AT }),
-    "PATCH /user-profile": (body) => patch(body, queryClient),
+    "PATCH /user-profile": patch,
   });
   const queryClient = testQueryClient();
   queryClient.setQueryData(queryKeys.userProfile(), {
@@ -626,9 +737,7 @@ async function pictureSave(
   await waitFor(() => expect(screen.getByTestId("counts")).toHaveTextContent("true"));
   let result: string | undefined;
   await act(async () => {
-    const saving = save?.({ avatarUrl: "data:image/jpeg;base64,YQ==" }, { online: true });
-    onAsked?.();
-    result = await saving;
+    result = await save?.({ avatarUrl: "data:image/jpeg;base64,YQ==" }, { online: true });
   });
   return { api, result };
 }
@@ -670,21 +779,27 @@ describe("useSaveProfile online only (a picture)", () => {
 
   it("is not sent once the person signs out while a waiting change goes first", async () => {
     const phone = memoryOutboxDevice([keptProfileEdit({ checkInDay: 4 })]);
-    let asked: (() => void) | undefined;
-    const pictureAsked = new Promise<void>((resolve) => {
-      asked = resolve;
-    });
-    const { api, result } = await pictureSave(
-      phone,
-      async (_body, queryClient) => {
-        await pictureAsked;
-        signInNext(queryClient);
-        return { checkInDay: 4, updatedAt: "2026-11-21T10:00:00.000Z" };
+    const { held, route } = heldRequest();
+    const { api, save, signInNext } = await inSession(
+      {
+        "GET /user-profile": () => ({ netWorthCountsProperty: true, updatedAt: UPDATED_AT }),
+        "PATCH /user-profile": route,
       },
-      { onAsked: () => asked?.() },
+      phone,
     );
+    let saving: Promise<string> = Promise.resolve("");
+    await act(async () => {
+      saving = save({ avatarUrl: "data:image/jpeg;base64,YQ==" }, { online: true });
+    });
+    // The waiting change is being sent; the person signs out before Flump answers it.
+    await waitFor(() => expect(patches(api)).toHaveLength(1));
+    await signInNext();
+    let result: string | undefined;
+    await act(async () => {
+      held.answer(() => ({ checkInDay: 4, updatedAt: "2026-11-21T10:00:00.000Z" }));
+      result = await saving;
+    });
     expect(result).toBe("failed");
-    const patches = api.calls.filter((call) => call.method === "PATCH");
-    expect(patches.map((call) => call.body)).toEqual([{ checkInDay: 4 }]);
+    expect(patches(api).map((call) => call.body)).toEqual([{ checkInDay: 4 }]);
   });
 });

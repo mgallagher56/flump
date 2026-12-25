@@ -344,6 +344,48 @@ describe("sending", () => {
     expect(store.text).toBeNull();
   });
 
+  it("a send answered after the session's cache was let go lands in that cache, never the next one", async () => {
+    let answer: (row: unknown) => void = ignore;
+    const { outbox, queryClient } = setup({
+      "PATCH /budget-entries/11111111-1111-4111-8111-111111111111": () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    queryClient.setQueryData(queryKeys.budgetEntries(), [gym()]);
+    await outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    const sending = outbox.flush();
+    await tick();
+    // Signed out while Flump answered: the next session has a cache of its own.
+    const next = testQueryClient();
+    outbox.setQueryClient(next);
+    answer(gym({ amount: 40, updatedAt: V3 }));
+    await sending;
+    expect(next.getQueryCache().getAll()).toEqual([]);
+    expect(budget(queryClient).map((row) => row.amount)).toEqual([40]);
+  });
+
+  it("shows a waiting edit in the cache it was last given", async () => {
+    const { outbox } = setup();
+    const next = testQueryClient();
+    outbox.setQueryClient(next);
+    next.setQueryData(queryKeys.budgetEntries(), [gym()]);
+    await outbox.update({
+      kind: "budget.update",
+      target: "11111111-1111-4111-8111-111111111111",
+      body: { amount: 40 },
+      base: { amount: 35 },
+      version: V1,
+    });
+    expect(budget(next).map((row) => row.amount)).toEqual([40]);
+  });
+
   it("stops when Flump cannot be reached and keeps every edit for the next run", async () => {
     let reachable = false;
     const { outbox, api } = setup({
