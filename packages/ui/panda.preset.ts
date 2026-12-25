@@ -17,6 +17,7 @@ import {
   materialGradients,
   motionKeyframes,
   navConditions,
+  sharedConditions,
   radii,
   semanticTokens,
   shadows,
@@ -101,6 +102,7 @@ export const flumpPreset = {
       ...colorSchemeConditions,
       // Top nav switch (inline links vs menu button + drawer), shared by web and marketing.
       ...navConditions,
+      ...sharedConditions,
     },
   },
   theme: {

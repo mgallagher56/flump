@@ -15,7 +15,7 @@ export const documentRecipe = cva({
     overflow: "visible",
     "&[data-scene-settle]": {
       _motionSafe: {
-        "html:not([data-motion=reduce]) &": {
+        _motionNotPaused: {
           animationName: "slideUp",
           animationDuration: "scene",
           animationTimingFunction: "settle",

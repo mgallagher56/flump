@@ -79,7 +79,7 @@ describe("MobileBottomBar", () => {
     render(<MobileBottomBar items={sampleNavItems} />);
     // A container query on the bar in rem, so a root font-size of 200% triggers it too (phone
     // sweep 4: an em media query never saw it, and the bar ran off the side).
-    const q = "[@container_bottom-bar_(max-width:_19.49rem)]";
+    const q = "largeTextBottomBar";
     const nav = screen.getByRole("navigation", { name: "Primary mobile" }).className;
     expect(nav).toContain("cq-t_inline-size");
     expect(nav).toContain("cq-n_bottom-bar");

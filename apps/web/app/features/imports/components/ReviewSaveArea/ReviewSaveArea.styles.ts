@@ -20,7 +20,7 @@ export const reviewed = cva({
     marginBottom: "-72px",
     // A control reached by keyboard scrolls clear of the bar, an error above it included
     // (WCAG 2.4.11).
-    "& :is(input, button, select, a)": { scrollMarginBottom: "360px" },
+    _controlsInside: { scrollMarginBottom: "360px" },
   },
 });
 

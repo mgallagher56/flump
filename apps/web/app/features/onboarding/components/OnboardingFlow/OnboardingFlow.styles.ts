@@ -1,12 +1,10 @@
 import { sva } from "@repo/ui/styled-system/css";
 
-const WIDE_ONBOARDING = "@media (min-width: 70rem)";
-
 const stepEnterAnimation = (animationName: "slideUp" | "settleUp") =>
   ({
     "&[data-step-enter]": {
       _motionSafe: {
-        "html:not([data-motion=reduce]) &": {
+        _motionNotPaused: {
           animationName,
           animationDuration: "step",
           animationTimingFunction: "enter",
@@ -54,7 +52,7 @@ export const onboardingFlowRecipe = sva({
       // The app shell already adds the gap below the header.
       pt: { base: "0", md: "4" },
       pb: { base: "4", md: "10" },
-      [WIDE_ONBOARDING]: {
+      _wideSetUp: {
         display: "grid",
         gridTemplateColumns: "minmax(320px, 440px) minmax(0, 760px)",
         justifyContent: "center",
@@ -79,7 +77,7 @@ export const onboardingFlowRecipe = sva({
       backgroundColor: "surface.cardTranslucent",
       backgroundImage:
         "var(--grain-standard, none), radial-gradient(110% 110% at 10% 0%, token(colors.surface.wash.strong), transparent 62%)",
-      [WIDE_ONBOARDING]: {
+      _wideSetUp: {
         position: "sticky",
         top: "12",
         alignSelf: "start",
@@ -105,7 +103,7 @@ export const onboardingFlowRecipe = sva({
       borderRadius: "inherit",
       overflow: "hidden",
       pointerEvents: "none",
-      [WIDE_ONBOARDING]: { overflow: "visible" },
+      _wideSetUp: { overflow: "visible" },
       _highContrast: { display: "none" },
       _print: { display: "none" },
     },
@@ -114,7 +112,7 @@ export const onboardingFlowRecipe = sva({
       "--orb-size": "96px",
       left: "18px",
       top: "26px",
-      [WIDE_ONBOARDING]: {
+      _wideSetUp: {
         "--orb-size": "150px",
         left: "-36px",
         top: "-30px",
@@ -125,7 +123,7 @@ export const onboardingFlowRecipe = sva({
       "--orb-size": "44px",
       left: "110px",
       top: "18px",
-      [WIDE_ONBOARDING]: {
+      _wideSetUp: {
         "--orb-size": "70px",
         left: "auto",
         right: "26px",
@@ -137,7 +135,7 @@ export const onboardingFlowRecipe = sva({
       "--orb-size": "30px",
       left: "100px",
       bottom: "22px",
-      [WIDE_ONBOARDING]: {
+      _wideSetUp: {
         "--orb-size": "46px",
         left: "auto",
         right: "56px",
@@ -148,7 +146,7 @@ export const onboardingFlowRecipe = sva({
       display: "none",
       // In the base, where it does nothing while hidden, so it reuses a class other pages ship.
       gap: "1.5",
-      [WIDE_ONBOARDING]: {
+      _wideSetUp: {
         display: "grid",
         position: "absolute",
         left: "9",
@@ -179,7 +177,7 @@ export const onboardingFlowRecipe = sva({
       width: "min(280px, 100%)",
       marginLeft: "auto",
       rotate: "-2deg",
-      [WIDE_ONBOARDING]: {
+      _wideSetUp: {
         position: "absolute",
         left: "50%",
         top: "40%",

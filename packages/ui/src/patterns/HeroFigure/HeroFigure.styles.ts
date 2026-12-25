@@ -26,7 +26,7 @@ const heroInfoButtons = {
   // 25%, no shadow, in both themes. The glyph (text.onHero) on the tint is 9.7:1 in light
   // and 5.6:1 in dark; on the 40% hover tint 10.4:1 and 3.8:1 (non-text needs 3:1). The
   // tint sits on the glyph, not the button, whose 44px touch box reaches over the label.
-  "& [data-hero-info] button > svg": {
+  _heroInfoStamp: {
     boxSizing: "content-box",
     padding: "3px",
     margin: "-4px",

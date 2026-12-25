@@ -117,7 +117,7 @@ export const cardRecipe = cva({
             transitionTimingFunction: "standard",
           },
         },
-        "@media (hover: hover)": {
+        _canHover: {
           _hover: { _before: { opacity: "1" } },
         },
       },

@@ -90,7 +90,10 @@ export default defineConfig({
   // (24 Dec 2026). Panda sees tokens in styles and literal `token.var()` calls only: the rest are
   // named in panda.kept-tokens.ts, and scripts/check-web-styles.ts finds one that is missing.
   // Storybook draws every token, so it keeps them all.
-  optimize: { removeUnusedTokens: process.env.STORYBOOK !== "true" },
+  optimize: {
+    removeUnusedTokens: process.env.STORYBOOK !== "true",
+    removeUnusedKeyframes: process.env.STORYBOOK !== "true",
+  },
 
   // Use a JSX framework
   jsxFramework: "react",

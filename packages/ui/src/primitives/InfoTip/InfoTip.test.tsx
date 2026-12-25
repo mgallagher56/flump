@@ -77,11 +77,11 @@ describe("InfoTip panel", () => {
   it("tints only the icon's disc when open, never the 44px box over the words", () => {
     const raw = infoTipTriggerRecipe.raw({});
     expect(raw).not.toHaveProperty(["&&[data-state='open']", "backgroundColor"]);
-    expect(raw).toHaveProperty(["&&[data-state='open'] > svg", "background"], "primary.subtle");
+    expect(raw).toHaveProperty(["_stampOpen", "background"], "primary.subtle");
     expect(raw).toMatchObject({
-      "@media (any-pointer: coarse)": {
+      _anyPointerCoarse: {
         "&&": { width: "touch", height: "touch" },
-        "&&:is(:hover, [data-hover], :active, [data-active])": { backgroundColor: "transparent" },
+        _touchedOrHovered: { backgroundColor: "transparent" },
       },
     });
     expect(raw).toHaveProperty(["_highContrast", "&&", "backgroundColor"], "transparent");

@@ -1,9 +1,5 @@
 import { css, cva } from "@repo/ui/styled-system/css";
 
-/** PageBody's short-viewport query (a phone in landscape), kept literal so Panda extracts it. */
-const SHORT_VIEWPORT =
-  "@media screen and (max-height: 479.98px) and (orientation: landscape) and (pointer: coarse)";
-
 /** Added to `PageBody`, which owns the layout and the gap between sections. */
 export const pageRoot = cva({
   base: { minWidth: 0 },
@@ -17,7 +13,7 @@ export const savedSection = cva({
     gap: "page.section",
     minWidth: 0,
     // Closes up with PageBody's sections on a short landscape screen.
-    [SHORT_VIEWPORT]: { gap: "4" },
+    _shortViewport: { gap: "4" },
   },
 });
 

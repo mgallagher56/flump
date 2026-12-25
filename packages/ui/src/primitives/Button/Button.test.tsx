@@ -109,10 +109,10 @@ describe("Button Primitive", () => {
     const coarse = "[@media_(pointer:_coarse)]";
     expect(cls).toContain(`${coarse}:before:h_touch`);
     for (const selector of [
-      "[p_&,_label_&,_span_>_&,_figcaption_&,_blockquote_&]",
+      "inText",
       '[[data-variant="link"]_+_&]',
       '[&:has(+_[data-variant="link"])]',
-      "[li:has(+_li)_>_&,_li_+_li_>_&]",
+      "inList",
     ]) {
       expect(cls).toContain(`${coarse}:${selector}:before:content_none`);
     }

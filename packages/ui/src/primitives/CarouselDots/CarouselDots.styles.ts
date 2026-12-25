@@ -63,7 +63,7 @@ export const carouselDotRecipe = cva({
       transitionDuration: "fast",
       transitionTimingFunction: "standard",
     },
-    "@media (hover: hover)": {
+    _canHover: {
       "button:hover > &": { borderColor: "primary" },
     },
   },

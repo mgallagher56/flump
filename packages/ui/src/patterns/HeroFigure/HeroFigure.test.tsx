@@ -308,7 +308,7 @@ describe("HeroFigure with an aside", () => {
     expect(info?.querySelector("button")?.getAttribute("aria-haspopup")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Edit" }).closest("[data-hero-info]")).toBeNull();
 
-    const TINT = "& [data-hero-info] button > svg";
+    const TINT = "_heroInfoStamp";
     const HOVER = "& [data-hero-info] button:is(:hover, [data-hover]) > svg";
     // Off-white at 28% (40% on hover), an edge of the icon ink at 25%, and no stamp shadow.
     expect(heroFigure.raw({ tone: "hero" }).labelRow).toMatchObject({

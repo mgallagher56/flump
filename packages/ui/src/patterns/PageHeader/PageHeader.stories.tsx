@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "@storybook/test";
 import { Button, IconButton } from "../../primitives/Button/Button";
 import { domAs } from "../../testing";
+import { sharedConditions } from "../../tokens/breakpoints";
 import { PageHeader } from "./PageHeader";
-import { SHORT_VIEWPORT } from "./PageHeader.styles";
 
 const meta: Meta<typeof PageHeader> = {
   title: "3. Patterns/PageHeader",
@@ -286,7 +286,7 @@ const landscapePlay: Story["play"] = async ({ canvasElement }) => {
   // The same query the recipe uses (short, landscape and a coarse pointer), so the play checks the
   // compact header on a touch phone and the full header on a short desktop window or in
   // Storybook's Chromium, which has a fine pointer. The recipe test covers the rule itself.
-  const short = window.matchMedia(SHORT_VIEWPORT.replace(/^@media\s+/, "")).matches;
+  const short = window.matchMedia(sharedConditions.shortViewport.replace(/^@media\s+/, "")).matches;
   const description = canvas.getByText("See everything you own and owe in one place.");
   // The description is visually hidden, never display none, so screen readers still hear it.
   await expect(getComputedStyle(description).display).not.toBe("none");

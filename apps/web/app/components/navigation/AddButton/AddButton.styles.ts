@@ -4,7 +4,7 @@ import { cva } from "@repo/ui/styled-system/css";
  * A tablet's bar at large text (768px at 200% text is 24rem). In rem against the bar, as the bar's
  * own large-text query is (TopBar.styles CRAMPED_BAR), so it follows the browser's text size.
  */
-const LARGE_TEXT_BAR = "@container top-bar (max-width: 40rem)";
+const LARGE_TEXT_BAR = "_largeTextTopBar";
 
 const HIDDEN_LABEL = {
   position: "absolute",

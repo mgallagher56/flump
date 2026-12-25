@@ -114,7 +114,7 @@ describe("Card material", () => {
     expect(style._hover).toEqual({ borderColor: "border.strong", boxShadow: "cardHover" });
     expect(style._before?.opacity).toBe("0");
     expect(style._before?.backgroundImage).toContain("token(colors.material.glass.light)");
-    expect(style["@media (hover: hover)"]?._hover?._before).toEqual({ opacity: "1" });
+    expect(style["_canHover"]?._hover?._before).toEqual({ opacity: "1" });
     // The light's transition runs only when motion is allowed, from the motion tokens.
     expect(style._before?.transitionProperty).toBeUndefined();
     expect(style._before?._motionSafe).toEqual({
@@ -129,7 +129,7 @@ describe("Card material", () => {
     ["paper", cardRecipe.raw({ material: "paper", elevation: "interactive" })],
   ] as const)("never adds a top-only border or a transform on %s hover", (_m, raw) => {
     const style = raw;
-    const hoverRules = JSON.stringify([style._hover, style["@media (hover: hover)"] ?? {}]);
+    const hoverRules = JSON.stringify([style._hover, style["_canHover"] ?? {}]);
     expect(hoverRules).not.toMatch(/borderTop|borderBlockStart|transform|rotate|translate/);
   });
 

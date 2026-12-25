@@ -107,7 +107,11 @@ export default defineConfig(({ mode }) => {
       : { "import.meta.env.VITE_APP_VERSION": JSON.stringify(appVersion) },
     css: {
       postcss: {
-        plugins: [pandacss, autoprefixer],
+        plugins: [
+          pandacss,
+          // A browser without cascade layers ignores the components' styles, so it needs no prefixes.
+          autoprefixer({ overrideBrowserslist: "defaults and supports css-cascade-layers" }),
+        ],
       },
     },
     plugins: lazyPlugins(() => [

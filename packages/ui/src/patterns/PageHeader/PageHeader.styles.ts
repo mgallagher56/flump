@@ -13,8 +13,7 @@ const LARGE_TEXT_PHONE = "@container page-header (max-width: 15.99rem)";
  * header there push the headline figure below the first view, so the header goes compact: no page
  * icon or description, a smaller h1 and less space below (P78). Also used by PageBody.
  */
-export const SHORT_VIEWPORT =
-  "@media screen and (max-height: 479.98px) and (orientation: landscape) and (pointer: coarse)";
+export const SHORT_VIEWPORT = "_shortViewport";
 
 /**
  * Under md the orb group is 56px tall and drifts up to 5px, while a one-line title is about 37px:

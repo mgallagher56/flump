@@ -8,7 +8,7 @@ import { cva } from "../../../styled-system/css";
  * font size (browser text zoom and a root `font-size: 200%`), where an em media query never sees
  * it (phone sweep 4).
  */
-const LARGE_TEXT_PHONE = "@container bottom-bar (max-width: 19.49rem)";
+const LARGE_TEXT_PHONE = "_largeTextBottomBar";
 
 export const mobileBottomBarRoot = cva({
   base: {
@@ -84,7 +84,7 @@ export const mobileBottomBarLink = cva({
     // it used to fade out over `fast`, so a frame taken just after leaving Budget for Mortgage still
     // showed Budget filled although it was no longer current; and a touch browser keeps `:hover` on
     // the last tab tapped, so that tab looked darker on the next page.
-    "@media (hover: hover)": {
+    _canHover: {
       _motionSafe: {
         transitionProperty: "color",
         transitionDuration: "fast",

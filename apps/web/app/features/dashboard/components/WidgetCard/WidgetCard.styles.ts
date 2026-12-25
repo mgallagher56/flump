@@ -53,13 +53,12 @@ export const widgetCard = cva({
       _highContrast: { display: "none", backgroundImage: "none" },
       "@media print": { display: "none", backgroundImage: "none" },
     },
-    "@media screen and (forced-colors: none) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)":
-      {
-        "&[data-pointer-lit='true']:where(:root:not([data-motion='reduce']) *)": {
-          boxShadow: "depthHover",
-          _before: { opacity: "1" },
-        },
+    _mouseWithMotion: {
+      "&[data-pointer-lit='true']:where(:root:not([data-motion='reduce']) *)": {
+        boxShadow: "depthHover",
+        _before: { opacity: "1" },
       },
+    },
     "@media screen and (forced-colors: none)": {
       "&:has(:focus-visible)": {
         "--light-x": "50%",
@@ -226,7 +225,7 @@ export const widgetFigure = cva({
     // A figure passed as a node (`Money size="lg"`) takes the slot's type, so every card matches.
     // A badge beside the figure (`data-figure-aside`, the tax card's "Unverified estimate") keeps
     // its own size.
-    "&& *:not([data-figure-aside], [data-figure-aside] *)": {
+    _wholeFigure: {
       fontFamily: "inherit",
       fontSize: "inherit",
       fontWeight: "inherit",
