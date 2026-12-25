@@ -283,7 +283,13 @@ export function moneyOrNull(value: unknown, field: string): number | null {
 /** The profile row as it goes on the wire (E21 contract): every key present, decimals as numbers. */
 export function formatProfileRow(profile: UserProfile) {
   // last_active_at is retention bookkeeping (BE-06), not part of the profile contract.
-  const { lastActiveAt: _lastActiveAt, ...rest } = profile;
+  // displayName and hasSecondIncome are retired (decision 12): mapped until the drop PR, never sent.
+  const {
+    lastActiveAt: _lastActiveAt,
+    displayName: _displayName,
+    hasSecondIncome: _hasSecondIncome,
+    ...rest
+  } = profile;
   return {
     ...rest,
     // Nullable columns with no DB default are absent from a just-inserted entity; pin them to
@@ -446,6 +452,7 @@ export function clearFinancialProfileFields(profile: UserProfile): void {
   // The reset deletes every pay_hours row (USER_DATA_REGISTRY), so the average goes with them.
   profile.loggedHoursAWeek = null;
   profile.monthlyTakeHome = null;
+  profile.hasSecondIncome = false;
   profile.secondIncomeMonthly = null;
   profile.hasRentalIncome = false;
   profile.rentalIncomeMonthly = null;
