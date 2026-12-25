@@ -12,6 +12,7 @@ import { focusScreenReader } from "../../device/focusScreenReader";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { ShellContext } from "../../navigation/shell";
 import type { Shell } from "../../navigation/shell";
+import { SCREEN_READER_SETTLE_MS } from "../../navigation/useFocusAfterDraw";
 import { savedFrom } from "../../testing/bodies";
 import { fingerOn } from "../../testing/drag";
 import { callProp } from "../../testing/hostTree";
@@ -395,11 +396,18 @@ describe("the charts on Home", () => {
   it("moves a screen reader to the section's heading once a chart is taken off", async () => {
     await home(saved());
     await options("pie");
+    // The sheet reads its own heading first.
+    await act(() => jest.advanceTimersByTime(SCREEN_READER_SETTLE_MS));
     jest.mocked(focusScreenReader).mockClear();
     const sheet = screen.getByTestId("home-sheet");
     await press("home-item-take-off");
     await act(() => callProp(sheet, "onDismiss"));
+    // iOS first puts the focus where the chart's button was: an earlier move would be undone.
+    expect(focusScreenReader).not.toHaveBeenCalled();
+    await act(() => jest.advanceTimersByTime(SCREEN_READER_SETTLE_MS));
     expect(focusScreenReader).toHaveBeenCalledTimes(1);
+    const [[target] = []] = jest.mocked(focusScreenReader).mock.calls;
+    expect(target).toMatchObject({ props: { testID: "home-board-heading" } });
   });
 });
 

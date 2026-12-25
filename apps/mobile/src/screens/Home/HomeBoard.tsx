@@ -43,13 +43,13 @@ import { Skeleton } from "../../components/Skeleton/Skeleton";
 import { Text } from "../../components/Text/Text";
 import { CHECK_IN } from "../../copy/checkIn";
 import type { AppProfile } from "../../data/profile";
-import { focusScreenReader } from "../../device/focusScreenReader";
 import { EXTRA_CARD_LOOK, SECTION_CARD_LOOK } from "../../features/home/homeCardLooks";
 import { useHomeChartData } from "../../features/home/useHomeChartData";
 import type { HomeChartInputs } from "../../features/home/useHomeChartData";
 import { useHomeExtraCards } from "../../features/home/useHomeExtraCards";
 import type { ProfileSaves } from "../../features/settings/useProfileSaves";
 import { isPageShown } from "../../navigation/pageSwitches";
+import { useFocusAfterDraw } from "../../navigation/useFocusAfterDraw";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { AddCards } from "./AddCards";
@@ -196,12 +196,15 @@ export function HomeBoard({
     setFailedIn((place) => (place === "sheet" ? null : place));
   };
   // The button pressed has gone with its card, so the section's heading takes its place.
-  const heading = useRef<ComponentRef<typeof View>>(null);
+  // It can be scrolled off the screen by then, where VoiceOver never goes. And as the sheet goes,
+  // React Native puts the focus back on that button itself, so the move waits for that to pass.
+  const { target: heading, focusTarget: focusHeading } =
+    useFocusAfterDraw<ComponentRef<typeof View>>();
   const toHeading = useRef(false);
   const onSheetGone = () => {
     if (toHeading.current) {
       toHeading.current = false;
-      focusScreenReader(heading.current);
+      focusHeading();
     }
   };
   // It would open by itself once the connection is back. A chart half changed is worth that.
@@ -215,9 +218,9 @@ export function HomeBoard({
   useEffect(() => {
     if (!open && Platform.OS === "android" && toHeading.current) {
       toHeading.current = false;
-      focusScreenReader(heading.current);
+      focusHeading();
     }
-  }, [open]);
+  }, [open, focusHeading]);
 
   // Everything up to the first one whose figures are still being read, so nothing drawn moves.
   const drawn: Array<Drawn> = [];
