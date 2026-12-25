@@ -13,7 +13,7 @@ interface BusinessSpace {
   businessName: string | null;
   /** The first read is still on its way, so a null name is not known to be none. */
   waiting: boolean;
-  /** Business is on and its name is being read, so the switch is likely on its way. */
+  /** Business is on and its name is being read for the first time: the switch is likely to come. */
   reading: boolean;
 }
 
@@ -37,10 +37,11 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
     country: profile.data?.country,
   });
   const flags = useFeaturesRead({ enabled: !offline });
-  const { data, isLoading } = useBusiness({ enabled: on && !offline });
+  const { data, isLoading, errorUpdatedAt } = useBusiness({ enabled: on && !offline });
   const businessName = on ? (data?.business?.name ?? null) : null;
-  const reading = !offline && on && isLoading;
-  const waiting = !offline && (flags.waiting || profile.isLoading || reading);
+  // With no answer yet, each read after a failed one counts as loading again.
+  const reading = !offline && on && isLoading && errorUpdatedAt === 0;
+  const waiting = !offline && (flags.waiting || profile.isLoading || (on && isLoading));
   const space = useMemo(
     () => ({ businessName, waiting, reading }),
     [businessName, waiting, reading],

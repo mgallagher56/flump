@@ -2777,6 +2777,31 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await waitFor(() => expect(screen.queryByTestId("space-switch") !== null).toBe(kept));
   });
 
+  it("closes the switch's room once the business cannot be read, and keeps it closed on the next read", async () => {
+    data.profile.enabledPages = ["budget", "business"];
+    const second = held({ ...ACME });
+    let reads = 0;
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /business": () => {
+        reads += 1;
+        if (reads === 1) {
+          throw new Error("no answer");
+        }
+        return second.route();
+      },
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    await screen.findByTestId("sidebar-group-budget");
+    await waitFor(() => expect(screen.queryByTestId("sidebar-space")).toBeNull());
+    await act(async () => {
+      void current.queryClient.invalidateQueries({ queryKey: queryKeys.business() });
+    });
+    await waitFor(() => expect(reads).toBe(2));
+    expect(screen.queryByTestId("sidebar-space")).toBeNull();
+    await act(async () => second.release());
+    expect(await screen.findByTestId("space-switch")).toBeOnTheScreen();
+  });
+
   it("from a page pushed over the tabs, Settings replaces it, with Back to the tabs", async () => {
     const { router } = await openApp("/");
     await screen.findByTestId("home");
