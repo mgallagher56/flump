@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import type { ComponentType, PropsWithChildren } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { resetRememberedRootUser } from "~/hooks/useRootUser";
@@ -9,7 +9,7 @@ import { AreaPages } from "./AreaPages";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
-const show = (path: string, signedIn = true, wrapper?: ComponentType<PropsWithChildren>) => {
+const show = (path: string, signedIn = true, wrapper?: ComponentType<{ children: ReactNode }>) => {
   const root = signedIn
     ? {
         user: { id: "user-1" },

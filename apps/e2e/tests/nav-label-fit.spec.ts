@@ -194,21 +194,31 @@ test.describe("the Debt and borrowing nav label fits", () => {
     await page.goto("/app/debt");
     await waitForHydration(page);
     const menu = page.getByRole("navigation", { name: "Main menu" });
-    const fit = await measure(menu.getByText(LABEL, { exact: true }).first());
+    const fit = await measure(menu.getByText(LABEL, { exact: true }).filter({ visible: true }));
     expect(fit.lines).toBeLessThanOrEqual(2);
     expect(fit.clipped).toBe(false);
     expect(fit.ellipsis).toBe(false);
   });
 
-  test("tablet at 768 wide: every destination is in the side menu, once", async ({ page }) => {
+  test("tablet at 768 wide, menu collapsed: every destination is an icon or in its area's row, once", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 768, height: 800 });
     await page.goto("/app/accounts");
     await waitForHydration(page);
     const menu = page.getByRole("navigation", { name: "Main menu" });
-    // Collapsed to icons, no area is folded: every page shows at once.
     await menu.getByRole("button", { name: "Collapse menu" }).click();
-    const hrefs = await visibleHrefs(menu);
-    expect(new Set(hrefs).size, "a page listed twice in the menu").toBe(hrefs.length);
+    await expect(menu.getByRole("button", { name: "Expand menu" })).toBeVisible();
+    const icons = await visibleHrefs(menu);
+    const hrefs = [...icons];
+    for (const icon of icons) {
+      await page.goto(icon);
+      await waitForHydration(page);
+      // An area's icon opens its first page, and Profile and Settings list each other.
+      const row = await visibleHrefs(page.getByRole("navigation", { name: / pages$/ }));
+      hrefs.push(...row.filter((href) => !icons.includes(href)));
+    }
+    expect(new Set(hrefs).size, "a page listed twice").toBe(hrefs.length);
     for (const path of [
       "/",
       "/app/accounts",
