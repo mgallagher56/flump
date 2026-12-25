@@ -28,6 +28,8 @@ export const ViewedPage: FC<ViewedPageProps> = ({
 }) => {
   const { name } = shown;
   const [asking, setAsking] = useState(false);
+  // An earlier try's error is not about what is asked now.
+  const [tried, setTried] = useState(false);
   return (
     <PageBody>
       <div className={page()} data-testid="viewed-page" id="viewed-page">
@@ -39,7 +41,14 @@ export const ViewedPage: FC<ViewedPageProps> = ({
           <Text color="secondary" textStyle="body.sm">
             {VIEWED.looked}
           </Text>
-          <Button onClick={() => setAsking(true)} size="sm" variant="outline">
+          <Button
+            onClick={() => {
+              setTried(false);
+              setAsking(true);
+            }}
+            size="sm"
+            variant="outline"
+          >
             {leaveLabel(name)}
           </Button>
         </div>
@@ -47,9 +56,12 @@ export const ViewedPage: FC<ViewedPageProps> = ({
           cancelLabel={VIEWED.leaveCancel}
           confirmLabel={VIEWED.leave}
           description={leaveDescription(name)}
-          error={leaveError}
+          error={tried ? leaveError : null}
           id="view-access-leave-dialog"
-          onConfirm={onLeave}
+          onConfirm={() => {
+            setTried(true);
+            onLeave();
+          }}
           onOpenChange={setAsking}
           open={asking}
           pending={leaving}

@@ -13,6 +13,7 @@ import {
   leaveDescription,
   leaveLabel,
   leaveTitle,
+  leftMessage,
   lookedLine,
   lookLabel,
   monthsLabel,
@@ -23,9 +24,11 @@ import {
   VIEW_ACCESS_FORM,
   VIEW_ACCESS_LINK,
   VIEW_ACCESS_PART,
+  VIEW_ACCESS_SETTINGS,
   VIEW_JOIN,
   VIEW_JOIN_PROBLEM,
   VIEWED,
+  viewedOn,
   viewedFigures,
   viewedIsRounded,
   viewedRatesNotice,
@@ -109,6 +112,17 @@ describe("what the giver reads", () => {
     expect(VIEW_ACCESS_FORM.safety.join(" ")).toContain("cannot change anything");
     expect(VIEW_ACCESS_FORM.safety.join(" ")).toContain("keep a copy");
     expect(VIEW_ACCESS_FORM.taxHint).toContain("names of any clients");
+  });
+
+  it("says what an estimated tax bill needs, in a year with rent too", () => {
+    expect(VIEW_ACCESS_FORM.taxHint).toContain(
+      "They see an estimated tax bill only if you tick your pay too. If the year has rent in it, you must also tick what you own and what you owe.",
+    );
+  });
+
+  it("speaks of view-only access alone when nobody has it", () => {
+    // Somebody in a household, or an AI connection, may still see the figures.
+    expect(VIEW_ACCESS_SETTINGS.nobody).toBe("Nobody has view-only access to your finances.");
   });
 
   it("lists what an access shows in the order of the ticks, newest tax year first", () => {
@@ -196,6 +210,9 @@ describe("what the viewer reads", () => {
     expect(viewedTitle("Alex")).toBe("Alex");
     expect(viewedTitle(null)).toBe("Shared finances");
     expect(accessEnds("2027-03-25")).toBe("Access ends on 25 March 2027");
+    expect(viewedOn("2026-12-25")).toBe("Figures on 25 December 2026");
+    expect(leftMessage("Alex")).toBe("You no longer see Alex's finances.");
+    expect(leftMessage(null)).toBe("You no longer see this person's finances.");
     expect(lookLabel("Alex")).toBe("Look at Alex's finances");
     expect(leaveLabel(null)).toBe("Stop looking at this person's finances");
     expect(leaveTitle("Alex")).toBe("Stop looking at Alex's finances?");

@@ -9,13 +9,13 @@ import {
   stopLabel,
   VIEW_ACCESS_KIND_LABEL,
   VIEW_ACCESS_SETTINGS,
-  VIEWED,
 } from "@flump/copy/viewAccess";
 import { Eye } from "@flump/icons/web";
 import { Button, Card, CollapsibleDrawer, Heading, InlineAlert, PageSection, Text } from "@repo/ui";
+import { cx } from "@repo/ui/styled-system/css";
 import { useEffect, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
-import { Link, useFetcher } from "react-router";
+import { Link, useFetcher, useRevalidator } from "react-router";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import {
   changeAccessPath,
@@ -62,10 +62,35 @@ const Access: FC<{ access: ViewAccessDto; children?: ReactNode }> = ({ access, c
   </li>
 );
 
+/** The list could not be read: says so, with a way to read it again. */
+const NotLoaded: FC<{ onTryAgain: () => void }> = ({ onTryAgain }) => {
+  const { revalidate, state } = useRevalidator();
+  return (
+    <InlineAlert
+      action={
+        <Button
+          onClick={() => {
+            onTryAgain();
+            void revalidate();
+          }}
+          pending={state === "loading"}
+          size="sm"
+          variant="outline"
+        >
+          {VIEW_ACCESS_SETTINGS.tryAgain}
+        </Button>
+      }
+      tone="danger"
+    >
+      {VIEW_ACCESS_SETTINGS.unavailable}
+    </InlineAlert>
+  );
+};
+
 /**
  * Settings, Data: who can look at the person's finances, until when, and the way to stop it. While
- * view-only access is off there is nothing here unless access was given, and then the list and Stop
- * still work. Stopping is one press: no question, no sign-in.
+ * view-only access is off there is nothing here unless access was given, or whether it was could not
+ * be read. The list and Stop still work then. Stopping is one press: no question, no sign-in.
  */
 export const ViewAccessSection: FC<ViewAccessSectionProps> = ({ viewAccess }) => {
   // Not known counts as off, as in the area gate.
@@ -85,8 +110,19 @@ export const ViewAccessSection: FC<ViewAccessSectionProps> = ({ viewAccess }) =>
     }
   }, [stopped]);
 
+  // "Try again" is gone once the list is here, so focus goes to the list.
+  const triedAgain = useRef(false);
+  const content = useRef<HTMLDivElement>(null);
+  const loaded = viewAccess !== null;
+  useEffect(() => {
+    if (triedAgain.current && loaded) {
+      triedAgain.current = false;
+      content.current?.focus();
+    }
+  }, [loaded]);
+
   const items = viewAccess?.items ?? [];
-  if (!on && items.length === 0 && !stopped) {
+  if (!on && loaded && items.length === 0 && !stopped) {
     return null;
   }
   const current = items.filter(({ status }) => status !== "ended");
@@ -106,14 +142,18 @@ export const ViewAccessSection: FC<ViewAccessSectionProps> = ({ viewAccess }) =>
       title={VIEW_ACCESS_SETTINGS.title}
       tone="neutral"
     >
-      <div className={stack()}>
+      <div className={cx(stack(), focused())} ref={content} tabIndex={-1}>
         {stopped && pressed ? (
           <div className={focused()} ref={message} tabIndex={-1}>
             <InlineAlert tone="positive">{stoppedMessage(pressed)}</InlineAlert>
           </div>
         ) : null}
         {viewAccess === null ? (
-          <InlineAlert tone="danger">{VIEW_ACCESS_SETTINGS.unavailable}</InlineAlert>
+          <NotLoaded
+            onTryAgain={() => {
+              triedAgain.current = true;
+            }}
+          />
         ) : current.length === 0 ? (
           <Text>{VIEW_ACCESS_SETTINGS.nobody}</Text>
         ) : (
@@ -157,7 +197,7 @@ export const ViewAccessSection: FC<ViewAccessSectionProps> = ({ viewAccess }) =>
               <Link to={VIEW_ACCESS_GIVE_PATH}>{VIEW_ACCESS_SETTINGS.give}</Link>
             </Button>
             <Button asChild variant="link">
-              <Link to={VIEW_LIST_PATH}>{VIEWED.everyone}</Link>
+              <Link to={VIEW_LIST_PATH}>{VIEW_ACCESS_SETTINGS.sharedWithYou}</Link>
             </Button>
           </div>
         ) : null}

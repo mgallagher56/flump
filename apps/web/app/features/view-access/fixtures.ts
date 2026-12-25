@@ -141,3 +141,12 @@ export const ENDS = [
   { months: 3, endsOn: "2027-03-25" },
   { months: 12, endsOn: "2027-12-25" },
 ] as const;
+
+/** A tax year was ticked, and its records are gone since. */
+export const NO_FIGURES: ViewAccessFiguresDto = selectViewAccessFigures(
+  { today: TODAY },
+  { parts: [], taxYears: ["2026/27"] },
+);
+
+/** The day the figures were worked out, as the server says it. */
+export const FIGURES_ON = "2026-12-25";

@@ -286,3 +286,10 @@
       word: "mailer"
   lines:
     - "Send this link to them yourself. Flump does not send it."
+- id: view-only-access-link-once
+  fact: "A view-only link lets one person in. Nobody else can open it after that."
+  proof:
+    - test: apps/backend/test/authz/authz.view-access.spec.ts
+      has: "the same person opening it again gets the same access; two people at once, only one does"
+  lines:
+    - "The link works once."

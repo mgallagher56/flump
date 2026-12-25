@@ -270,13 +270,24 @@ describe("app.settings view-only access", () => {
 
   it("reads who can look whatever the flags say, and is null when that fails", async () => {
     backend([], STRIPE_PLUS);
-    expect((await runLoader("?tab=data")).viewAccess).toBeNull();
     const list = { items: [], taxYears: ["2026/27"] };
     const others = backendFetch.getMockImplementation();
     backendFetch.mockImplementation(async (endpoint) =>
       endpoint === "/view-access" ? list : (others?.(endpoint) ?? {}),
     );
     expect((await runLoader("?tab=data")).viewAccess).toEqual(list);
+    const answerWith = (status: number) =>
+      backendFetch.mockImplementation(async (endpoint) => {
+        if (endpoint === "/view-access") {
+          throw new BackendError("server", "/view-access", status);
+        }
+        return others?.(endpoint) ?? {};
+      });
+    answerWith(500);
+    expect((await runLoader("?tab=data")).viewAccess).toBeNull();
+    // An older backend has no such route, so nobody was given access.
+    answerWith(404);
+    expect((await runLoader("?tab=data")).viewAccess).toEqual({ items: [], taxYears: [] });
   });
 
   it("stops an access with one call", async () => {

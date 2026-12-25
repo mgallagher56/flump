@@ -1,10 +1,12 @@
 import { VIEW_JOIN, VIEW_JOIN_PROBLEM, VIEWED } from "@flump/copy/viewAccess";
 import { Button, Card, DocumentIllustration, EmptyState, Heading, PageBody, Text } from "@repo/ui";
+import { useEffect, useRef } from "react";
 import type { FC } from "react";
 import { Form, Link } from "react-router";
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { VIEW_JOIN_MARK_FIELD, VIEW_JOIN_PATH, VIEW_LIST_PATH } from "../../viewAccess";
 import type { ViewJoinOutcome } from "../../viewAccess";
+import { focused } from "../ViewAccessPreview/ViewAccessPreview.styles";
 import { actions, card, points, words } from "./ViewJoin.styles";
 
 export interface ViewJoinProps {
@@ -63,63 +65,78 @@ export const ViewJoin: FC<ViewJoinProps> = ({
   opening,
   supportEmail,
   privacyHref,
-}) => (
-  <PageBody>
-    {outcome === "ready" ? (
-      <Card className={card()} data-testid="view-join" grain="standard" id="view-join">
-        <Heading as="h1" size="lg">
-          {VIEW_JOIN.title}
-        </Heading>
-        <Text>{VIEW_JOIN.lead}</Text>
-        <div className={words()}>
-          <Text>{VIEW_JOIN.who}</Text>
-          {email === null ? null : <Text>{VIEW_JOIN.signedInAs(email)}</Text>}
-        </div>
-        <Heading as="h2" size="sm">
-          {VIEW_JOIN.knowTitle}
-        </Heading>
-        <ul className={points()}>
-          {VIEW_JOIN.know.map((point) => (
-            <li key={point}>{point}</li>
-          ))}
-        </ul>
-        {signedIn ? (
-          <div className={actions()}>
-            <Form method="post">
-              <input name={VIEW_JOIN_MARK_FIELD} type="hidden" value={linkMark} />
-              <Button pending={opening} type="submit" variant="primary">
-                {VIEW_JOIN.open}
+}) => {
+  const top = useRef<HTMLDivElement>(null);
+  const shown = useRef(outcome);
+  // Whichever takes the other's place is where the reader goes on from. Not on the first load.
+  useEffect(() => {
+    if (shown.current !== outcome) {
+      shown.current = outcome;
+      top.current?.focus();
+    }
+  }, [outcome]);
+  return (
+    <PageBody>
+      {outcome === "ready" ? (
+        <Card className={card()} data-testid="view-join" grain="standard" id="view-join">
+          <div className={focused()} ref={top} tabIndex={-1}>
+            <Heading as="h1" size="lg">
+              {VIEW_JOIN.title}
+            </Heading>
+          </div>
+          <Text>{VIEW_JOIN.lead}</Text>
+          <div className={words()}>
+            <Text>{VIEW_JOIN.who}</Text>
+            {email === null ? null : <Text>{VIEW_JOIN.signedInAs(email)}</Text>}
+          </div>
+          <Heading as="h2" size="sm">
+            {VIEW_JOIN.knowTitle}
+          </Heading>
+          <ul className={points()}>
+            {VIEW_JOIN.know.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+          {signedIn ? (
+            <div className={actions()}>
+              <Form method="post">
+                <input name={VIEW_JOIN_MARK_FIELD} type="hidden" value={linkMark} />
+                <Button pending={opening} type="submit" variant="primary">
+                  {VIEW_JOIN.open}
+                </Button>
+              </Form>
+              <SignInAgainButton label={VIEW_JOIN.signOut} returnPath={VIEW_JOIN_PATH} />
+            </div>
+          ) : (
+            <div className={actions()}>
+              <Button asChild variant="primary">
+                {/* A full load: `/login` answers with another site's address. */}
+                <a href={`/login?returnTo=${encodeURIComponent(VIEW_JOIN_PATH)}`}>
+                  {VIEW_JOIN.signIn}
+                </a>
               </Button>
-            </Form>
-            <SignInAgainButton label={VIEW_JOIN.signOut} returnPath={VIEW_JOIN_PATH} />
-          </div>
-        ) : (
-          <div className={actions()}>
-            <Button asChild variant="primary">
-              {/* A full load: `/login` answers with another site's address. */}
-              <a href={`/login?returnTo=${encodeURIComponent(VIEW_JOIN_PATH)}`}>
-                {VIEW_JOIN.signIn}
-              </a>
-            </Button>
-          </div>
-        )}
-        <Heading as="h2" size="sm">
-          {VIEW_JOIN.heldTitle}
-        </Heading>
-        {VIEW_JOIN.held.map((paragraph) => (
-          <Text color="secondary" key={paragraph} textStyle="body.sm">
-            {paragraph}
+            </div>
+          )}
+          <Heading as="h2" size="sm">
+            {VIEW_JOIN.heldTitle}
+          </Heading>
+          {VIEW_JOIN.held.map((paragraph) => (
+            <Text color="secondary" key={paragraph} textStyle="body.sm">
+              {paragraph}
+            </Text>
+          ))}
+          <Text color="secondary" textStyle="body.sm">
+            {VIEW_JOIN.remove(supportEmail)}
           </Text>
-        ))}
-        <Text color="secondary" textStyle="body.sm">
-          {VIEW_JOIN.remove(supportEmail)}
-        </Text>
-        <Button asChild variant="link">
-          <a href={privacyHref}>{VIEW_JOIN.privacy}</a>
-        </Button>
-      </Card>
-    ) : (
-      <Problem outcome={outcome} signedIn={signedIn} />
-    )}
-  </PageBody>
-);
+          <Button asChild variant="link">
+            <a href={privacyHref}>{VIEW_JOIN.privacy}</a>
+          </Button>
+        </Card>
+      ) : (
+        <div className={focused()} ref={top} role="alert" tabIndex={-1}>
+          <Problem outcome={outcome} signedIn={signedIn} />
+        </div>
+      )}
+    </PageBody>
+  );
+};

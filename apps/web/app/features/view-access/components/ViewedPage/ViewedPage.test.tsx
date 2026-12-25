@@ -12,6 +12,7 @@ const show = (more: Partial<ViewedPageProps> = {}) => {
     name: "Alex",
     currency: "GBP",
     figures: ALL_FIGURES,
+    figuresOn: "2026-12-25",
     endsOn: "2027-03-25",
     onPrint: vi.fn(),
     onLeave: vi.fn(),
@@ -28,9 +29,10 @@ const show = (more: Partial<ViewedPageProps> = {}) => {
 };
 
 describe("<ViewedPage />", () => {
-  it("is titled by the first name, with the last day under it", () => {
+  it("is titled by the first name, with the day of the figures and the last day under it", () => {
     show();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Alex");
+    expect(screen.getByText("Figures on 25 December 2026")).toBeTruthy();
     expect(screen.getByText("Access ends on 25 March 2027")).toBeTruthy();
     expect(screen.getByText("View only")).toBeTruthy();
   });
@@ -45,6 +47,7 @@ describe("<ViewedPage />", () => {
     fireEvent.click(screen.getByRole("button", { name: "Print or save as PDF" }));
     expect(onPrint).toHaveBeenCalledOnce();
     expect(printed?.textContent).toContain("No figure is advice.");
+    expect(printed?.textContent).toContain("Figures on 25 December 2026");
     expect(printed?.querySelector("button, a")).toBeNull();
     expect(printed?.textContent).not.toContain("first and last day you looked");
   });
@@ -59,9 +62,11 @@ describe("<ViewedPage />", () => {
     expect(onLeave).toHaveBeenCalledOnce();
   });
 
-  it("says when stopping did not work", () => {
+  it("says when stopping did not work, and only about this try", () => {
     show({ leaveError: "We could not stop it." });
     fireEvent.click(screen.getByRole("button", { name: "Stop looking at Alex's finances" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Stop looking" }));
     expect(screen.getByRole("alert").textContent).toContain("We could not stop it.");
   });
 });

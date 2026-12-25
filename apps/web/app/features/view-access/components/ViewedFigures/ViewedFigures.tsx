@@ -6,10 +6,12 @@ import {
   figuresNote,
   viewedFigures,
   viewedIsRounded,
+  viewedOn,
   viewedRatesNotice,
   viewedSections,
   viewedTaxYears,
   viewedTitle,
+  VIEWED,
 } from "@flump/copy/viewAccess";
 import type { ViewedSection } from "@flump/copy/viewAccess";
 import { Heading, InlineAlert, Text } from "@repo/ui";
@@ -31,6 +33,8 @@ export interface ViewedFiguresProps {
   /** Their currency, which may not be the one the viewer uses. */
   currency: string;
   figures: ViewAccessFiguresDto;
+  /** The UK day the figures were worked out, from the server: "2026-12-25". */
+  figuresOn: string;
   /** The last day of the access, "2027-03-25". */
   endsOn: string;
   /** The page's heading, or one below it where the page is about giving access. */
@@ -87,6 +91,7 @@ export const ViewedFigures: FC<ViewedFiguresProps> = ({
   name,
   currency,
   figures,
+  figuresOn,
   endsOn,
   titleAs = "h1",
 }) => {
@@ -94,12 +99,18 @@ export const ViewedFigures: FC<ViewedFiguresProps> = ({
   const main = viewedFigures(figures, whom);
   const sections = viewedSections(figures, whom);
   const rates = viewedRatesNotice(figures);
+  const years = viewedTaxYears(figures, whom);
+  // Only a tax year was ticked, and its records are gone.
+  const nothing = main.length + sections.length + years.length === 0;
   return (
     <div className={figuresSheet()} data-testid="viewed-figures" id="viewed-figures">
       <div>
         <Heading as={titleAs} size="xl">
           {viewedTitle(name)}
         </Heading>
+        <Text color="secondary" tabular>
+          {viewedOn(figuresOn)}
+        </Text>
         <Text color="secondary" tabular>
           {accessEnds(endsOn)}
         </Text>
@@ -113,7 +124,7 @@ export const ViewedFigures: FC<ViewedFiguresProps> = ({
           ))}
         </div>
       ) : null}
-      {viewedTaxYears(figures, whom).map((year) => (
+      {years.map((year) => (
         <div className={taxYear()} key={year.taxYear}>
           <Heading as="h2" id={yearId(year.taxYear)} size="lg" tabular>
             {year.title}
@@ -125,9 +136,10 @@ export const ViewedFigures: FC<ViewedFiguresProps> = ({
           </div>
         </div>
       ))}
+      {nothing ? <Text>{VIEWED.nothingYet}</Text> : null}
       <div className={endNotes()}>
         {viewedIsRounded(figures) ? <p className={note()}>{CLEAR_VIEW.rounded}</p> : null}
-        <p className={note()}>{figuresNote(name)}</p>
+        {nothing ? null : <p className={note()}>{figuresNote(name)}</p>}
         <p className={note()}>{askForMore(name)}</p>
       </div>
     </div>

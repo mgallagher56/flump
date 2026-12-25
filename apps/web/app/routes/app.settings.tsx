@@ -35,7 +35,7 @@ import { NEWS_EMAILS_INTENT } from "~/features/settings/newsEmails";
 import { newsEmailsAction, readNewsEmails } from "~/features/settings/newsEmails.server";
 import { parseSettingsTab } from "~/features/settings/settings-tabs";
 import { VIEW_ACCESS_INTENT } from "~/features/view-access/viewAccess";
-import { readViewAccess, stopAction } from "~/features/view-access/viewAccess.server";
+import { readViewAccessState, stopAction } from "~/features/view-access/viewAccess.server";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import { readAccountEmail } from "~/services/account-email.server";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
@@ -141,7 +141,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       ),
       // Who can look at the person's finances, read whatever `viewAccess` says: somebody who gave
       // access can always see it and stop it.
-      readViewAccess(accessToken, args.request.signal).catch((): null => null),
+      readViewAccessState(accessToken, args.request.signal),
     ]);
     // Chosen here so the first HTML already shows the tab `?tab=` names; unknown names, and a
     // Plan or Household tab that is not there, open General.

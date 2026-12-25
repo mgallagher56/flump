@@ -10,6 +10,7 @@ describe("<ViewAccessPreview />", () => {
       <ViewAccessPreview
         currency="GBP"
         endsOn="2027-03-25"
+        figuresOn="2026-12-25"
         figures={TAX_ONLY_FIGURES}
         name="Alex"
         onBack={onBack}
@@ -19,6 +20,7 @@ describe("<ViewAccessPreview />", () => {
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("What they will see");
     expect(document.activeElement?.textContent).toContain("What they will see");
+    expect(screen.getByText("Figures on 25 December 2026")).toBeTruthy();
     // The same component as the viewer's page.
     expect(container.querySelector("#viewed-figures")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Next" })).toBeTruthy();

@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { ViewJoin } from "./ViewJoin";
@@ -6,25 +7,34 @@ import type { ViewJoinProps } from "./ViewJoin";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
+const PROPS: ViewJoinProps = {
+  email: "sam@example.com",
+  linkMark: "mark",
+  opening: false,
+  outcome: "ready",
+  privacyHref: "https://flump.example/privacy",
+  signedIn: true,
+  supportEmail: "help@example.com",
+};
 const show = (props: Partial<ViewJoinProps> = {}) => {
-  const router = createMemoryRouter([
-    {
-      path: "/",
-      element: (
-        <ViewJoin
-          email="sam@example.com"
-          linkMark="mark"
-          opening={false}
-          outcome="ready"
-          privacyHref="https://flump.example/privacy"
-          signedIn
-          supportEmail="help@example.com"
-          {...props}
-        />
-      ),
-    },
-  ]);
+  const router = createMemoryRouter([{ path: "/", element: <ViewJoin {...PROPS} {...props} /> }]);
   return render(<RouterProvider router={router} />);
+};
+
+/** The page as its route draws it, with the server's answers on two buttons. */
+const Answered = () => {
+  const [outcome, setOutcome] = useState<ViewJoinProps["outcome"]>("ready");
+  return (
+    <>
+      <ViewJoin {...PROPS} outcome={outcome} />
+      <button onClick={() => setOutcome("busy")} type="button">
+        Refuse
+      </button>
+      <button onClick={() => setOutcome("ready")} type="button">
+        Start again
+      </button>
+    </>
+  );
 };
 
 describe("<ViewJoin />", () => {
@@ -58,6 +68,21 @@ describe("<ViewJoin />", () => {
     );
     expect(container.textContent).not.toContain("@");
     expect(screen.getByRole("button", { name: "Sign out and use another address" })).toBeTruthy();
+  });
+
+  it("puts focus on a refusal, announces it, and goes back to the card's heading", () => {
+    render(<RouterProvider router={createMemoryRouter([{ path: "/", element: <Answered /> }])} />);
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.click(screen.getByRole("button", { name: "Refuse" }));
+    expect(screen.getByRole("alert").textContent).toContain("We could not open this link");
+    expect(document.activeElement).toBe(screen.getByRole("alert"));
+    fireEvent.click(screen.getByRole("button", { name: "Start again" }));
+    expect(document.activeElement?.textContent).toBe("Someone has shared their finances with you");
+  });
+
+  it("leaves focus alone on a page that opens with a refusal", () => {
+    show({ outcome: "unusable" });
+    expect(document.activeElement).toBe(document.body);
   });
 
   it.each([

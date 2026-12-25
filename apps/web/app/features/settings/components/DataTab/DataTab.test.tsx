@@ -19,6 +19,7 @@ const fetcher = vi.hoisted(() => ({
 vi.mock("react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-router")>()),
   useFetcher: () => fetcher,
+  useRevalidator: () => ({ revalidate: vi.fn(), state: "idle" }),
 }));
 
 vi.mock("~/hooks/useUserProfile", async () => {
@@ -66,6 +67,13 @@ describe("<DataTab />", () => {
     fetcher.data = { ok: true, done: "stopped" };
     rerender(<DataTab viewAccess={{ items: [], taxYears: [] }} />);
     expect(screen.getByRole("heading", { name: "View-only access" })).toBeDefined();
+  });
+
+  it("still shows it while it is off when the read failed", async () => {
+    const { rerender } = render(<DataTab viewAccess={null} />);
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeDefined();
+    rerender(<DataTab viewAccess={{ items: [], taxYears: [] }} />);
+    expect(screen.queryByRole("heading", { name: "View-only access" })).toBeNull();
   });
 
   it("holds no place for it while it is off and nobody was given access", () => {

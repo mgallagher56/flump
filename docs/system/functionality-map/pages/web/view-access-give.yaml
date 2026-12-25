@@ -7,7 +7,7 @@ purpose: |-
   Let somebody look at chosen parts of the person's finances for a set time.
   The form asks who it is for, their own email address, what they can see (nothing is ticked to start with) and when it ends, 3 months unless changed.
   See what they will see draws the viewer's own page from the ticks. The address is shown once more before the link is made.
-  The link is shown once, to be sent by the person themselves. It works for 7 days and for that address only.
+  The link is shown once, to be sent by the person themselves. It works once, for 7 days and for that address only.
   Making a link needs a sign-in from the last 15 minutes: signing in again keeps the ticks and never the address.
   Belongs to the rollout flag viewAccess.
 route_file: apps/web/app/routes/app.view-access.give.tsx

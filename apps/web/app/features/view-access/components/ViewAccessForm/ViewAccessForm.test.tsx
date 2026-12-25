@@ -19,6 +19,12 @@ const show = (more: Partial<ViewAccessFormProps> = {}) => {
   return props;
 };
 
+const described = (name: string) =>
+  (screen.getByRole("checkbox", { name }).getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent)
+    .join(" ");
+
 describe("<ViewAccessForm />", () => {
   it("starts with nothing ticked and three months chosen", () => {
     show();
@@ -35,6 +41,24 @@ describe("<ViewAccessForm />", () => {
     const budget = screen.getByRole("checkbox", { name: "Your budget" });
     const hint = document.querySelector(`#${budget.getAttribute("aria-describedby")}`);
     expect(hint?.textContent).toContain("your take-home pay, a mortgage payment");
+  });
+
+  it("describes each tax year, and only those, by what an estimated bill needs", () => {
+    show({ taxYears: ["2026/27", "2025/26"], errors: { ticks: "Tick at least one." } });
+    for (const year of ["2026/27", "2025/26"]) {
+      const words = described(`Tax records for ${year}`);
+      expect(words).toContain("They see an estimated tax bill only if you tick your pay too.");
+      expect(words).toContain("Tick at least one.");
+    }
+    expect(described("Your budget")).not.toContain("estimated tax bill");
+    expect(screen.getByRole("group", { name: "Tax records" }).textContent).toContain(
+      "you must also tick what you own and what you owe",
+    );
+  });
+
+  it("says nothing about tax records when there are none", () => {
+    show({ taxYears: [] });
+    expect(screen.queryByRole("group", { name: "Tax records" })).toBeNull();
   });
 
   it("ticks and unticks a part and a tax year", () => {

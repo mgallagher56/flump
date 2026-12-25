@@ -21,7 +21,7 @@ import { useId } from "react";
 import type { FC } from "react";
 import { oneOf } from "~/utils/optionValue";
 import type { ViewAccessChoices, ViewAccessEnd } from "../../viewAccess";
-import { form, ticks, ticksLegend } from "./ViewAccessForm.styles";
+import { form, taxLegend, taxTicks, ticks, ticksLegend } from "./ViewAccessForm.styles";
 
 /** The parts in the order the viewer's page shows them. */
 const PARTS = ["pay", "accounts", "budget"] as const;
@@ -60,7 +60,9 @@ export const ViewAccessForm: FC<ViewAccessFormProps> = ({
   keepsEnd,
   errors,
 }) => {
-  const errorId = `${useId()}-ticks-error`;
+  const id = useId();
+  const errorId = `${id}-ticks-error`;
+  const taxHintId = `${id}-tax-hint`;
   const described = errors.ticks ? { "aria-describedby": errorId, invalid: true } : {};
   const endOptions = [
     ...(keepsEnd === null
@@ -134,22 +136,28 @@ export const ViewAccessForm: FC<ViewAccessFormProps> = ({
             }
           />
         ))}
-        {taxYears.map((year) => (
-          <Checkbox
-            {...described}
-            checked={choices.taxYears.includes(year)}
-            id={`view-access-year-${year.replace("/", "-")}`}
-            key={year}
-            label={taxYearTick(year)}
-            onChange={(event) =>
-              onChange({ taxYears: toggled(choices.taxYears, year, event.currentTarget.checked) })
-            }
-          />
-        ))}
         {taxYears.length > 0 ? (
-          <Text color="secondary" textStyle="body.sm">
-            {VIEW_ACCESS_FORM.taxHint}
-          </Text>
+          <fieldset className={taxTicks()}>
+            <legend className={taxLegend()}>{VIEW_ACCESS_FORM.taxTitle}</legend>
+            <Text color="secondary" id={taxHintId} textStyle="body.sm">
+              {VIEW_ACCESS_FORM.taxHint}
+            </Text>
+            {taxYears.map((year) => (
+              <Checkbox
+                {...described}
+                aria-describedby={errors.ticks ? `${errorId} ${taxHintId}` : taxHintId}
+                checked={choices.taxYears.includes(year)}
+                id={`view-access-year-${year.replace("/", "-")}`}
+                key={year}
+                label={taxYearTick(year)}
+                onChange={(event) =>
+                  onChange({
+                    taxYears: toggled(choices.taxYears, year, event.currentTarget.checked),
+                  })
+                }
+              />
+            ))}
+          </fieldset>
         ) : null}
       </fieldset>
       <RadioCardGroup

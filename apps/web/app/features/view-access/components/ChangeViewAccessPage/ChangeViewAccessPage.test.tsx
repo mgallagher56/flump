@@ -1,8 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { ALL_FIGURES, ENDED_ACCESS, ENDS, OPEN_ACCESS } from "../../fixtures";
-import { readViewAccessDraft } from "../../viewAccessDraft";
+import { ALL_FIGURES, ENDED_ACCESS, ENDS, FIGURES_ON, OPEN_ACCESS } from "../../fixtures";
 import { ChangeViewAccessPage } from "./ChangeViewAccessPage";
 import type { ChangeViewAccessPageProps } from "./ChangeViewAccessPage";
 
@@ -15,6 +14,12 @@ vi.mock("react-router", async (original) => ({
 
 const IDLE = { pending: false, problem: null, error: null };
 
+const page = (now: ChangeViewAccessPageProps) => (
+  <MemoryRouter>
+    <ChangeViewAccessPage {...now} />
+  </MemoryRouter>
+);
+
 /** An access to pay, the budget and 2026/27, which ends on 25 March 2027. */
 const show = (more: Partial<ChangeViewAccessPageProps> = {}) => {
   const props: ChangeViewAccessPageProps = {
@@ -23,26 +28,26 @@ const show = (more: Partial<ChangeViewAccessPageProps> = {}) => {
     taxYears: ["2025/26"],
     ends: ENDS,
     draft: null,
-    preview: { ...IDLE, figures: ALL_FIGURES },
+    preview: { ...IDLE, shown: { figures: ALL_FIGURES, figuresOn: FIGURES_ON } },
     onPreview: vi.fn(),
     save: { ...IDLE, saved: false },
     onSave: vi.fn(),
     stop: { ...IDLE, stopped: false },
     onStop: vi.fn(),
+    onSignInAgain: vi.fn(),
     ...more,
   };
-  render(
-    <MemoryRouter>
-      <ChangeViewAccessPage {...props} />
-    </MemoryRouter>,
-  );
-  return props;
+  const { rerender } = render(page(props));
+  return {
+    ...props,
+    now: (change: Partial<ChangeViewAccessPageProps>) => rerender(page({ ...props, ...change })),
+  };
 };
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const tick = (name: string) => fireEvent.click(screen.getByRole("checkbox", { name }));
 
 describe("<ChangeViewAccessPage />", () => {
-  beforeEach(() => window.sessionStorage.clear());
+  beforeEach(() => submit.mockReset());
 
   it("names whose access it is, and never asks for the address again", () => {
     show();
@@ -82,17 +87,71 @@ describe("<ChangeViewAccessPage />", () => {
   });
 
   it("keeps the ticks over signing in again, with whose access they are for", () => {
-    show({ save: { pending: false, problem: "recent-login", error: "x", saved: false } });
+    const { onSignInAgain } = show({
+      save: { pending: false, problem: "recent-login", error: "x", saved: false },
+    });
     tick("What you own and what you owe");
+    tick("Your budget");
     press("Sign in again");
     expect(submit).toHaveBeenCalledWith(
       { next: "/app/view-access/give" },
       { method: "post", action: "/logout" },
     );
-    expect(readViewAccessDraft()).toMatchObject({
+    // Only the change: the whole list could put back what is removed elsewhere meanwhile.
+    expect(onSignInAgain).toHaveBeenCalledWith({
       accessId: OPEN_ACCESS.id,
-      parts: ["pay", "budget", "accounts"],
+      kind: null,
+      add: { parts: ["accounts"], taxYears: [] },
+      remove: { parts: ["budget"], taxYears: [] },
+      months: null,
     });
+  });
+
+  it("puts a kept change on the access as it is now, not as it was", () => {
+    // Pay was taken away in another tab during the sign-in.
+    const { onSave } = show({
+      access: { ...OPEN_ACCESS, parts: ["budget"] },
+      draft: {
+        accessId: OPEN_ACCESS.id,
+        kind: null,
+        add: { parts: ["accounts"], taxYears: ["2019/20"] },
+        remove: { parts: ["budget"], taxYears: [] },
+        months: 12,
+      },
+    });
+    press("Save changes");
+    expect(onSave).toHaveBeenCalledWith({
+      // 2019/20 has no records now, so it is not offered.
+      add: { parts: ["accounts"], taxYears: [] },
+      remove: { parts: ["budget"], taxYears: [] },
+      months: 12,
+    });
+  });
+
+  it("takes focus back to the form, then to what the save said, from the preview", async () => {
+    const { now } = show();
+    press("See what they will see");
+    press("Back to your choices");
+    await waitFor(() =>
+      expect(document.activeElement?.textContent).toContain("Change view-only access"),
+    );
+    press("See what they will see");
+    press("Save changes");
+    await waitFor(() =>
+      expect(document.activeElement?.textContent).toContain("Change view-only access"),
+    );
+    now({ save: { pending: false, problem: "other", error: "Not saved.", saved: false } });
+    expect(document.activeElement?.textContent).toContain("Not saved.");
+    now({ save: { ...IDLE, saved: true } });
+    expect(document.activeElement?.textContent).toContain("Changes saved");
+  });
+
+  it("drops what a save said about the ticks once they are changed", () => {
+    show({ save: { pending: false, problem: "nothing-left", error: "x", saved: false } });
+    fireEvent.click(screen.getByRole("radio", { name: /In 12 months/ }));
+    expect(screen.getByText(/would leave them nothing to see/)).toBeTruthy();
+    tick("What you own and what you owe");
+    expect(screen.queryByText(/would leave them nothing to see/)).toBeNull();
   });
 
   it("shows what they will see", () => {

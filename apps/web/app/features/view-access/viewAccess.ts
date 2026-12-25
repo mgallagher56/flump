@@ -54,7 +54,7 @@ export interface ViewAccessEnd {
 export type ViewAccessProblem = "recent-login" | "nothing-left" | "other";
 
 export type ViewAccessActionData =
-  | { ok: true; done: "preview"; figures: ViewAccessFiguresDto }
+  | { ok: true; done: "preview"; figures: ViewAccessFiguresDto; figuresOn: string }
   | { ok: true; done: "given"; access: ViewAccessDto; link: string }
   | { ok: true; done: "saved" | "left" }
   | { ok: true; done: "stopped"; id: string }
@@ -69,8 +69,31 @@ export type ViewJoinOutcome = "ready" | ViewJoinProblem;
 const without = <T>(all: ReadonlyArray<T>, some: ReadonlyArray<T>) =>
   all.filter((item) => !some.includes(item));
 
+/** What was added to a set of ticks, and what was taken away. */
+export interface ViewAccessTickChange {
+  add: ViewAccessTicks;
+  remove: ViewAccessTicks;
+}
+
+export const NO_TICKS: ViewAccessTicks = { parts: [], taxYears: [] };
+
+const applied = <T>(all: ReadonlyArray<T>, added: ReadonlyArray<T>, removed: ReadonlyArray<T>) => [
+  ...new Set([...without(all, removed), ...added]),
+];
+
+/** The ticks of an access as it is now, with a change made to an earlier reading of it. */
+export function applyTickChange(
+  now: ViewAccessTicks,
+  { add, remove }: ViewAccessTickChange,
+): ViewAccessTicks {
+  return {
+    parts: applied(now.parts, add.parts, remove.parts),
+    taxYears: applied(now.taxYears, add.taxYears, remove.taxYears),
+  };
+}
+
 /** What changed between an access and the ticks now, sent as only what to add and remove. */
-export function ticksChanged(from: ViewAccessTicks, to: ViewAccessTicks) {
+export function ticksChanged(from: ViewAccessTicks, to: ViewAccessTicks): ViewAccessTickChange {
   return {
     add: {
       parts: without(to.parts, from.parts),

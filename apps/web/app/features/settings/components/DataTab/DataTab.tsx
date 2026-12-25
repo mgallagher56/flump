@@ -43,17 +43,23 @@ const ViewAccessSection = lazy(async () => {
 });
 
 export interface DataTabProps {
-  /** Who can look at the person's finances; null when it could not be read. */
+  /** Who can look at the person's finances; null when it could not be read, absent when not asked. */
   viewAccess?: ViewAccessState;
 }
 
-export const DataTab: FC<DataTabProps> = ({ viewAccess = null }) => {
+export const DataTab: FC<DataTabProps> = ({ viewAccess }) => {
   const { resetFinancialData } = useUserProfile();
   const ukRules = useUkRules();
   const features = useRolloutFeatures();
-  // Kept once shown: stopping the last access must still say that it has stopped.
-  const [gaveAccess] = useState((viewAccess?.items.length ?? 0) > 0);
-  const showViewAccess = gaveAccess || (features?.includes("viewAccess") ?? false);
+  // Kept once there was something to show: stopping the last access must still say it has stopped.
+  const hasViewAccess =
+    viewAccess === null ||
+    (viewAccess !== undefined && viewAccess.items.length > 0) ||
+    (features?.includes("viewAccess") ?? false);
+  const [hadViewAccess, setHadViewAccess] = useState(hasViewAccess);
+  if (hasViewAccess && !hadViewAccess) {
+    setHadViewAccess(true);
+  }
   const { status: deleteStatus, submit: handleDeleteAccount } = useDeleteAccount();
 
   const navigate = useNavigateOrLoad();
@@ -112,7 +118,7 @@ export const DataTab: FC<DataTabProps> = ({ viewAccess = null }) => {
 
   return (
     <div className={tabStack()} id="settings-data-tab" data-testid="settings-data-tab">
-      {showViewAccess ? (
+      {viewAccess !== undefined && hadViewAccess ? (
         <Suspense
           fallback={
             <PendingReveal

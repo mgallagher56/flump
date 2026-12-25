@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { ViewedList } from "./ViewedList";
@@ -27,6 +28,22 @@ const show = (more: Partial<ViewedListProps> = {}) => {
   return props;
 };
 
+/** The page as its route draws it: whoever was left is no longer in the list. */
+const Leaving = () => {
+  const [items, setItems] = useState(PEOPLE);
+  return (
+    <ViewedList
+      items={items}
+      leaveError={null}
+      leaving={false}
+      onLeave={({ id }) => setItems(items.filter((item) => item.id !== id))}
+      open
+    />
+  );
+};
+
+const alertInCheck = () => within(screen.getByRole("alertdialog")).queryByRole("alert");
+
 describe("<ViewedList />", () => {
   it("lists each person with the last day and a link to their figures", () => {
     show();
@@ -53,6 +70,28 @@ describe("<ViewedList />", () => {
     const dialog = screen.getByRole("alertdialog");
     expect(onLeave).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Stop looking" }));
-    expect(onLeave).toHaveBeenCalledWith("a");
+    expect(onLeave).toHaveBeenCalledWith(PEOPLE[0]);
+  });
+
+  it("says when leaving did not work, but not in the check for somebody else", () => {
+    show({ leaveError: "We could not stop it." });
+    fireEvent.click(screen.getByRole("button", { name: "Stop looking at Alex's finances" }));
+    expect(alertInCheck()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Stop looking" }));
+    expect(alertInCheck()?.textContent).toBe("We could not stop it.");
+    fireEvent.click(screen.getByRole("button", { name: "Keep looking" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stop looking at this person's finances" }));
+    expect(alertInCheck()).toBeNull();
+  });
+
+  it("puts focus on the heading once the row that was left is gone", async () => {
+    render(<RouterProvider router={createMemoryRouter([{ path: "/", element: <Leaving /> }])} />);
+    const opener = screen.getByRole("button", { name: "Stop looking at Alex's finances" });
+    opener.focus();
+    fireEvent.click(opener);
+    fireEvent.click(screen.getByRole("button", { name: "Stop looking" }));
+    await waitFor(() =>
+      expect(document.activeElement?.textContent).toBe("Everyone who shares with you"),
+    );
   });
 });

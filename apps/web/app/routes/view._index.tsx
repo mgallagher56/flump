@@ -4,8 +4,7 @@ import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react
 import { data, useLoaderData } from "react-router";
 import { PLAIN_SHELL_HANDLE } from "~/features/onboarding/focusedShell";
 import { ViewedList } from "~/features/view-access/components/ViewedList/ViewedList";
-import { useViewAccessWrite, viewAccessBody } from "~/features/view-access/useViewAccessWrite";
-import { VIEW_ACCESS_INTENT } from "~/features/view-access/viewAccess";
+import { useLeaveViewed } from "~/features/view-access/useLeaveViewed";
 import {
   leaveAction,
   readViewedList,
@@ -40,13 +39,13 @@ export const action = async (args: ActionFunctionArgs) => {
 
 export default function ViewedListRoute(): ReactElement {
   const { items, open } = useLoaderData<typeof loader>();
-  const leave = useViewAccessWrite();
+  const leave = useLeaveViewed();
   return (
     <ViewedList
       items={items}
       leaveError={leave.error}
       leaving={leave.pending}
-      onLeave={(id) => leave.send(viewAccessBody(VIEW_ACCESS_INTENT.leave, { id }))}
+      onLeave={leave.leave}
       open={open}
     />
   );

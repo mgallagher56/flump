@@ -6267,7 +6267,7 @@ browser_storage:
       storage: sessionStorage,
       user_data: false,
       path: apps/web/app/features/view-access/viewAccessDraft.ts,
-      note: "what was ticked, who it is for and when it ends while somebody giving or changing view-only access signs in again, with the time it was kept and the id of the access being changed; never the email address typed; read once, removed as it is read, dropped after 15 minutes, on sign-out and when the tab closes",
+      note: "what was ticked and unticked, who it is for and when it ends while somebody giving or changing view-only access signs in again, with a one-way mark of the signed-in person (never their id) so nobody else gets it, the time it was kept and the id of the access being changed; never the email address typed; removed as the page reads it, used or not, dropped after 15 minutes, on sign-out and when the tab closes; a change goes on to its own page in the history entry, which is emptied there",
     }
   - {
       key: flump-marketing-scroll,

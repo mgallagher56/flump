@@ -20,6 +20,7 @@ describe("<ViewAccessLinkShown />", () => {
     expect(screen.getByRole("button", { name: "Copy link" })).toBeTruthy();
     for (const words of [
       "Send this link to them yourself.",
+      "The link works once.",
       "It works for 7 days, until 1 January 2027, and only for jo@example.org.",
       "We cannot show this link again.",
       "What you own and what you owe",

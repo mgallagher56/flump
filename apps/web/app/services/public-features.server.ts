@@ -21,11 +21,13 @@ export async function readPublicFeatures(signal?: AbortSignal): Promise<Readonly
   return data.features;
 }
 
-/** The areas on for everyone; none when they cannot be read. */
-export async function loadPublicFeatures(signal?: AbortSignal): Promise<ReadonlyArray<FeatureKey>> {
+/** The areas on for everyone, or null ("not known") when they cannot be read. */
+export async function loadPublicFeatures(
+  signal?: AbortSignal,
+): Promise<ReadonlyArray<FeatureKey> | null> {
   try {
     return await readPublicFeatures(signal);
   } catch {
-    return [];
+    return null;
   }
 }

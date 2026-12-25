@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
 import { viewAccessBody } from "./useViewAccessWrite";
-import { changeAccessPath, ticksChanged, viewedPath } from "./viewAccess";
+import { applyTickChange, changeAccessPath, ticksChanged, viewedPath } from "./viewAccess";
 
 describe("ticksChanged", () => {
   it("names only what was added and what was taken away", () => {
@@ -14,6 +14,20 @@ describe("ticksChanged", () => {
       add: { parts: ["accounts"], taxYears: ["2026/27"] },
       remove: { parts: ["pay"], taxYears: [] },
     });
+  });
+});
+
+describe("applyTickChange", () => {
+  it("adds and removes on what is ticked now, once each, and puts nothing else back", () => {
+    expect(
+      applyTickChange(
+        { parts: ["budget", "accounts"], taxYears: ["2025/26"] },
+        {
+          add: { parts: ["accounts"], taxYears: ["2026/27"] },
+          remove: { parts: ["budget", "pay"], taxYears: [] },
+        },
+      ),
+    ).toEqual({ parts: ["accounts"], taxYears: ["2025/26", "2026/27"] });
   });
 });
 

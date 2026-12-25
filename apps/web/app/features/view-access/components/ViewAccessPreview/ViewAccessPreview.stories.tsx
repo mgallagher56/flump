@@ -10,6 +10,7 @@ const meta: Meta<typeof ViewAccessPreview> = {
   args: {
     name: "Alex",
     currency: "GBP",
+    figuresOn: "2026-12-25",
     endsOn: "2027-03-25",
     figures: TAX_ONLY_FIGURES,
     onBack: fn(),

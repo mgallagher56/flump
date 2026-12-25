@@ -6,8 +6,8 @@ import type { ViewAccessDraft } from "./viewAccessDraft";
 const DRAFT: ViewAccessDraft = {
   accessId: null,
   kind: "adviser",
-  parts: ["pay"],
-  taxYears: ["2026/27"],
+  add: { parts: ["pay"], taxYears: ["2026/27"] },
+  remove: { parts: ["budget"], taxYears: [] },
   months: 12,
 };
 const NOW = 1_800_000_000_000;
@@ -16,46 +16,58 @@ const save = (saved: string) => window.sessionStorage.setItem(VIEW_ACCESS_DRAFT_
 describe("the ticks kept over signing in again", () => {
   beforeEach(() => window.sessionStorage.clear());
 
-  it("comes back until it is dropped", () => {
-    keepViewAccessDraft(DRAFT, NOW);
-    expect(readViewAccessDraft(NOW + 60_000)).toEqual(DRAFT);
-    expect(readViewAccessDraft(NOW + 60_000)).toEqual(DRAFT);
+  it("come back until they are dropped", () => {
+    keepViewAccessDraft(DRAFT, "mark-a", NOW);
+    expect(readViewAccessDraft("mark-a", NOW + 60_000)).toEqual(DRAFT);
+    expect(readViewAccessDraft("mark-a", NOW + 60_000)).toEqual(DRAFT);
     dropViewAccessDraft();
-    expect(readViewAccessDraft(NOW + 60_000)).toBeNull();
+    expect(readViewAccessDraft("mark-a", NOW + 60_000)).toBeNull();
   });
 
-  it("keeps the choices and nothing else that is passed", () => {
+  it("are never another person's, nor anybody's when nobody is known", () => {
+    keepViewAccessDraft(DRAFT, "mark-a", NOW);
+    expect(readViewAccessDraft("mark-b", NOW)).toBeNull();
+    expect(readViewAccessDraft(null, NOW)).toBeNull();
+    window.sessionStorage.clear();
+    keepViewAccessDraft(DRAFT, null, NOW);
+    expect(window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY)).toBeNull();
+  });
+
+  it("hold the choices and nothing else that is passed", () => {
     const withEmail = { ...DRAFT, email: "sam@example.com" };
-    keepViewAccessDraft(withEmail, NOW);
+    keepViewAccessDraft(withEmail, "mark-a", NOW);
+    expect(window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY)).toContain("mark-a");
     expect(window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY)).not.toContain("sam");
   });
 
-  it("is dropped after 15 minutes", () => {
-    keepViewAccessDraft(DRAFT, NOW);
-    expect(readViewAccessDraft(NOW + 15 * 60_000 + 1)).toBeNull();
+  it("are dropped after 15 minutes", () => {
+    keepViewAccessDraft(DRAFT, "mark-a", NOW);
+    expect(readViewAccessDraft("mark-a", NOW + 15 * 60_000)).toEqual(DRAFT);
+    expect(readViewAccessDraft("mark-a", NOW + 15 * 60_000 + 1)).toBeNull();
   });
 
-  it("reads only choices the form has", () => {
+  it("are read only as choices the form has", () => {
     save(
       JSON.stringify({
+        personMark: "mark-a",
         at: NOW,
         accessId: 4,
         kind: "bank",
-        parts: ["x"],
-        taxYears: 3,
+        add: { parts: ["x"], taxYears: 3 },
+        remove: null,
         months: 2,
       }),
     );
-    expect(readViewAccessDraft(NOW)).toEqual({
+    expect(readViewAccessDraft("mark-a", NOW)).toEqual({
       accessId: null,
       kind: null,
-      parts: [],
-      taxYears: [],
+      add: { parts: [], taxYears: [] },
+      remove: { parts: [], taxYears: [] },
       months: null,
     });
     save("not json");
-    expect(readViewAccessDraft(NOW)).toBeNull();
+    expect(readViewAccessDraft("mark-a", NOW)).toBeNull();
     save("null");
-    expect(readViewAccessDraft(NOW)).toBeNull();
+    expect(readViewAccessDraft("mark-a", NOW)).toBeNull();
   });
 });

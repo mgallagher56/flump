@@ -99,7 +99,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   plan,
   plusSharing,
   adminPlusEnabled = null,
-  viewAccess = null,
+  viewAccess,
 }) => {
   const optionalTabs = {
     householdAvailable: household !== null,
@@ -192,7 +192,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
               <ConnectAiTab guideUrl={aiGuideUrl} serverUrl={mcpServerUrl} />
             </Tabs.Panel>
             <Tabs.Panel value="data">
-              <DataTab viewAccess={viewAccess} />
+              <DataTab {...(viewAccess !== undefined && { viewAccess })} />
             </Tabs.Panel>
             {household ? (
               <Tabs.Panel value="household">

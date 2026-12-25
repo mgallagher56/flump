@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { VIEW_ACCESS_FORM } from "@flump/copy/viewAccess";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 const backendFetch =
@@ -82,7 +82,10 @@ describe("giving view-only access", () => {
     expect(JSON.stringify(answer.data)).not.toContain("sam@");
   });
 
-  it("previews the ticks as a viewer would be sent them", async () => {
+  it("previews the ticks as a viewer would be sent them, with their UK day", async () => {
+    // Half past midnight on 1 July in the UK, still 30 June in UTC.
+    vi.useFakeTimers({ now: new Date("2026-06-30T23:30:00Z"), toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
     backendFetch.mockResolvedValueOnce({ pay: null });
     const answer = await previewAction(
       "tok",
@@ -90,7 +93,12 @@ describe("giving view-only access", () => {
     );
     expect(callOf()?.[0]).toBe("/view-access/preview");
     expect(callOf()?.[1]?.body).toEqual({ parts: ["pay"], taxYears: [] });
-    expect(answer.data).toEqual({ ok: true, done: "preview", figures: { pay: null } });
+    expect(answer.data).toEqual({
+      ok: true,
+      done: "preview",
+      figures: { pay: null },
+      figuresOn: "2026-07-01",
+    });
     backendFetch.mockRejectedValueOnce(refusal(500));
     expect(
       (await previewAction("tok", viewAccessBody("p", { parts: ["pay"], taxYears: [] }))).data,

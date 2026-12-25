@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "storybook/test";
-import { ALL_FIGURES, ENDS, TAX_YEARS, WAITING_ACCESS } from "../../fixtures";
+import { ALL_FIGURES, ENDS, FIGURES_ON, TAX_YEARS, WAITING_ACCESS } from "../../fixtures";
 import { GiveViewAccessPage } from "./GiveViewAccessPage";
 
 const IDLE = { pending: false, problem: null, error: null };
@@ -13,10 +13,11 @@ const meta: Meta<typeof GiveViewAccessPage> = {
     taxYears: TAX_YEARS,
     ends: ENDS,
     draft: null,
-    preview: { ...IDLE, figures: ALL_FIGURES },
+    preview: { ...IDLE, shown: { figures: ALL_FIGURES, figuresOn: FIGURES_ON } },
     onPreview: fn(),
     give: { ...IDLE, given: null },
     onGive: fn(),
+    onSignInAgain: fn(),
   },
 };
 

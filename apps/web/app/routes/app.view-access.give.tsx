@@ -17,8 +17,10 @@ import {
   readViewAccess,
   unknownIntent,
   viewAccessEnds,
+  viewAccessGiver,
   viewAccessToken,
 } from "~/features/view-access/viewAccess.server";
+import { keepViewAccessDraft } from "~/features/view-access/viewAccessDraft";
 import { useHydrated } from "~/hooks/useHydrated";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { throwRouteError } from "~/services/route-error.server";
@@ -27,10 +29,13 @@ export const meta: MetaFunction = () => [{ title: `${VIEW_ACCESS_FORM.giveTitle}
 
 /** The tax years that have records, and the day each choice of end would be. */
 export const loader = async (args: LoaderFunctionArgs) => {
-  const accessToken = await viewAccessToken(args);
+  const { accessToken, personMark } = await viewAccessGiver(args);
   try {
-    const { taxYears } = await readViewAccess(accessToken, args.request.signal);
-    return data({ taxYears, ends: viewAccessEnds() }, { headers: { "Cache-Control": "no-store" } });
+    const { items, taxYears } = await readViewAccess(accessToken, args.request.signal);
+    return data(
+      { taxYears, ends: viewAccessEnds(), personMark, accessIds: items.map(({ id }) => id) },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     throwRouteError(error);
   }
@@ -56,9 +61,9 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
 }) => (formMethod === undefined ? defaultShouldRevalidate : false);
 
 function GiveViewAccess(): ReactElement {
-  const { taxYears, ends } = useLoaderData<typeof loader>();
+  const { taxYears, ends, personMark, accessIds } = useLoaderData<typeof loader>();
   const { profile } = useUserProfile();
-  const draft = useViewAccessDraft(null);
+  const draft = useViewAccessDraft({ personMark, accessId: null, accessIds });
   const preview = useViewAccessWrite();
   const give = useViewAccessWrite();
   const given = give.answer?.done === "given" ? give.answer : null;
@@ -73,10 +78,11 @@ function GiveViewAccess(): ReactElement {
         )
       }
       onPreview={(ticks) => preview.send(viewAccessBody(VIEW_ACCESS_INTENT.preview, { ...ticks }))}
+      onSignInAgain={(kept) => keepViewAccessDraft(kept, personMark)}
       person={{ name: profile.firstName || null, currency: profile.currency }}
       preview={{
         ...preview,
-        figures: preview.answer?.done === "preview" ? preview.answer.figures : null,
+        shown: preview.answer?.done === "preview" ? preview.answer : null,
       }}
       taxYears={taxYears}
     />

@@ -34,6 +34,7 @@ export const ViewAccessLinkShown: FC<ViewAccessLinkShownProps> = ({ access, link
       </div>
       <Card className={shown()} grain="standard">
         <LinkToCopy label={VIEW_ACCESS_LINK.label} link={link} />
+        <Text>{VIEW_ACCESS_LINK.worksOnce}</Text>
         {access.linkExpiresAt === null ? null : (
           <Text tabular>
             {VIEW_ACCESS_LINK.works(

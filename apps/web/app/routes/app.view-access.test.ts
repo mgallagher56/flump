@@ -1,15 +1,16 @@
 // @vitest-environment node
 import type { LoaderFunctionArgs } from "react-router";
 import { RouterContextProvider } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 const backendFetch = vi.fn<(endpoint: string, opts?: { method?: string }) => Promise<object>>();
 vi.mock("~/services/backend-client.server", () => ({
   backendFetch: (...a: Parameters<typeof backendFetch>) => backendFetch(...a),
 }));
+let signedInAs = "u1";
 vi.mock("~/utils/auth.server", () => ({
-  getAuthSession: async () => ({ user: { id: "u1" }, accessToken: "tok" }),
+  getAuthSession: async () => ({ user: { id: signedInAs }, accessToken: "tok" }),
 }));
 
 import { OPEN_ACCESS } from "~/features/view-access/fixtures";
@@ -41,6 +42,19 @@ describe("the giver's pages", () => {
     expect(data.taxYears).toEqual(["2026/27"]);
     expect(data.ends.map(({ months }) => months)).toEqual([1, 3, 12]);
     expect(new Headers(init?.headers).get("Cache-Control")).toBe("no-store");
+  });
+
+  it("marks each person apart without their id, and names the accesses there are", async () => {
+    backendFetch.mockResolvedValue(LIST);
+    const { personMark: mine, accessIds } = (await giveLoader(args())).data;
+    expect(accessIds).toEqual([OPEN_ACCESS.id]);
+    expect(mine).toMatch(/^[\w-]{43}$/);
+    expect((await changeLoader(args(undefined, OPEN_ACCESS.id))).data.personMark).toBe(mine);
+    signedInAs = "u2";
+    onTestFinished(() => {
+      signedInAs = "u1";
+    });
+    expect((await giveLoader(args())).data.personMark).not.toBe(mine);
   });
 
   it("reads one access, and goes back to Settings for one that is not there", async () => {

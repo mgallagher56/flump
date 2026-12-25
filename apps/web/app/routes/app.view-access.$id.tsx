@@ -18,8 +18,10 @@ import {
   stopAction,
   unknownIntent,
   viewAccessEnds,
+  viewAccessGiver,
   viewAccessToken,
 } from "~/features/view-access/viewAccess.server";
+import { keepViewAccessDraft } from "~/features/view-access/viewAccessDraft";
 import { useHydrated } from "~/hooks/useHydrated";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { throwRouteError } from "~/services/route-error.server";
@@ -28,7 +30,7 @@ export const meta: MetaFunction = () => [{ title: `${VIEW_ACCESS_FORM.changeTitl
 
 /** One access of the person's own. One that is not there any more goes back to the list. */
 export const loader = async (args: LoaderFunctionArgs) => {
-  const accessToken = await viewAccessToken(args);
+  const { accessToken, personMark } = await viewAccessGiver(args);
   try {
     const { items, taxYears } = await readViewAccess(accessToken, args.request.signal);
     const access = items.find(({ id }) => id === args.params.id);
@@ -36,7 +38,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       throw redirect(VIEW_ACCESS_SETTINGS_PATH);
     }
     return data(
-      { access, taxYears, ends: viewAccessEnds() },
+      { access, taxYears, ends: viewAccessEnds(), personMark },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
@@ -67,9 +69,9 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
 }) => (formMethod === undefined ? defaultShouldRevalidate : false);
 
 function ChangeViewAccess(): ReactElement {
-  const { access, taxYears, ends } = useLoaderData<typeof loader>();
+  const { access, taxYears, ends, personMark } = useLoaderData<typeof loader>();
   const { profile } = useUserProfile();
-  const draft = useViewAccessDraft(access.id);
+  const draft = useViewAccessDraft({ personMark, accessId: access.id });
   const preview = useViewAccessWrite();
   const save = useViewAccessWrite();
   const stop = useViewAccessWrite();
@@ -90,11 +92,12 @@ function ChangeViewAccess(): ReactElement {
           }),
         )
       }
+      onSignInAgain={(kept) => keepViewAccessDraft(kept, personMark)}
       onStop={() => stop.send(viewAccessBody(VIEW_ACCESS_INTENT.stop, {}))}
       person={{ name: profile.firstName || null, currency: profile.currency }}
       preview={{
         ...preview,
-        figures: preview.answer?.done === "preview" ? preview.answer.figures : null,
+        shown: preview.answer?.done === "preview" ? preview.answer : null,
       }}
       save={{ ...save, saved: save.answer !== null }}
       stop={{ ...stop, stopped: stop.answer !== null }}

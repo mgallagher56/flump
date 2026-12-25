@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import type { LoaderFunctionArgs } from "react-router";
 import { RouterContextProvider } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 const backendFetch = vi.fn<(endpoint: string, opts?: { body?: unknown }) => Promise<object>>();
@@ -105,6 +105,27 @@ describe("/view/join/<token>", () => {
   });
 });
 
+describe("/view/join/<token> when it is not known whether the area is on", () => {
+  it.each([
+    ["before the terms are agreed", refusal(403, "terms_not_accepted")],
+    ["when the read fails", refusal(500)],
+  ])("keeps the link signed in, %s", async (_name, error) => {
+    backendFetch.mockRejectedValue(error);
+    const { headers } = await tokenLoader(args({ params: { token: TOKEN } }));
+    expect(headers.get("Set-Cookie")).toContain("Max-Age=3600");
+  });
+
+  it("keeps the link signed out", async () => {
+    accessToken = null;
+    callBackend.mockRejectedValue(refusal(500));
+    const { headers } = await tokenLoader(args({ params: { token: TOKEN } }));
+    expect(headers.get("Set-Cookie")).toContain("Max-Age=3600");
+    callBackend.mockResolvedValue({ status: 200, data: { features: ["budget"] } });
+    const off = await tokenLoader(args({ params: { token: TOKEN } }));
+    expect(off.headers.get("Set-Cookie")).toContain("Max-Age=0");
+  });
+});
+
 describe("/view/join", () => {
   it("shows the page without opening anything or asking the server about the link", async () => {
     backendFetch.mockResolvedValueOnce({ email: "sam@example.com" });
@@ -180,24 +201,25 @@ describe("/view and /view/<id>", () => {
     expect(headersOf(answer).get("Cache-Control")).toBe("no-store");
   });
 
-  it("answers the figures, or 404 and nothing about why", async () => {
+  it("answers the figures with their UK day, or 404 and nothing about why", async () => {
+    // Half past midnight on 1 July in the UK, still 30 June in UTC.
+    vi.useFakeTimers({ now: new Date("2026-06-30T23:30:00Z"), toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
     const viewed = { access: PERSON, currency: "GBP", figures: TAX_ONLY_FIGURES };
     backendFetch.mockResolvedValueOnce(viewed);
     const answer = await viewedLoader(args({ params: { id: ID } }));
-    expect(answer.data).toEqual({ viewed });
+    expect(answer.data).toEqual({ viewed, figuresOn: "2026-07-01" });
     expect(headersOf(answer).get("Cache-Control")).toBe("no-store");
     backendFetch.mockRejectedValueOnce(refusal(404));
     const gone = await viewedLoader(args({ params: { id: ID } }));
     expect(gone.init?.status).toBe(404);
-    expect(gone.data).toEqual({ viewed: null });
+    expect(gone.data.viewed).toBeNull();
   });
 
-  it("leaves from the page to the list, and from the list in place", async () => {
+  it("leaves from the page and from the list, and says it is done", async () => {
     backendFetch.mockResolvedValue({ success: true });
-    const left = responseOf(
-      await leaveFromPage(args({ params: { id: ID }, form: { intent: "x" } })),
-    );
-    expect(left.headers.get("Location")).toBe("/view");
+    const left = await leaveFromPage(args({ params: { id: ID }, form: { intent: "x" } }));
+    expect(left.data).toEqual({ ok: true, done: "left" });
     expect((await leaveFromList(args({ form: { id: ID } }))).data).toEqual({
       ok: true,
       done: "left",
@@ -207,7 +229,7 @@ describe("/view and /view/<id>", () => {
       `/viewed-access/${ID}/leave`,
     ]);
     backendFetch.mockRejectedValueOnce(refusal(500));
-    const failed = dataOf(await leaveFromPage(args({ params: { id: ID }, form: { intent: "x" } })));
+    const failed = await leaveFromPage(args({ params: { id: ID }, form: { intent: "x" } }));
     expect(failed.data.ok).toBe(false);
   });
 });

@@ -1,9 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { VIEW_ACCESS_DRAFT_KEY } from "~/utils/userStorage";
-import { ALL_FIGURES, ENDS, TAX_YEARS, WAITING_ACCESS } from "../../fixtures";
-import { readViewAccessDraft } from "../../viewAccessDraft";
+import { ALL_FIGURES, ENDS, FIGURES_ON, TAX_YEARS, WAITING_ACCESS } from "../../fixtures";
 import { GiveViewAccessPage } from "./GiveViewAccessPage";
 import type { GiveViewAccessPageProps } from "./GiveViewAccessPage";
 
@@ -27,10 +25,11 @@ const show = (more: Partial<GiveViewAccessPageProps> = {}) => {
     taxYears: TAX_YEARS,
     ends: ENDS,
     draft: null,
-    preview: { ...IDLE, figures: null },
+    preview: { ...IDLE, shown: null },
     onPreview: vi.fn(),
     give: { ...IDLE, given: null },
     onGive: vi.fn(),
+    onSignInAgain: vi.fn(),
     ...more,
   };
   const { rerender } = render(page(props));
@@ -53,7 +52,6 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 describe("<GiveViewAccessPage />", () => {
   beforeEach(() => {
     submit.mockReset();
-    window.sessionStorage.clear();
   });
 
   it("warns before access is given", () => {
@@ -98,26 +96,52 @@ describe("<GiveViewAccessPage />", () => {
     });
   });
 
-  it("shows what they will see, and goes back with the choices kept", () => {
+  it("shows what they will see, and goes back to the top of the form with the choices kept", async () => {
     const { onPreview, now } = show();
     press("See what they will see");
     expect(onPreview).not.toHaveBeenCalled();
     fillIn();
     press("See what they will see");
     expect(onPreview).toHaveBeenCalledWith({ parts: ["budget"], taxYears: ["2026/27"] });
-    now({ preview: { ...IDLE, figures: ALL_FIGURES } });
+    now({ preview: { ...IDLE, shown: { figures: ALL_FIGURES, figuresOn: FIGURES_ON } } });
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("What they will see");
     press("Back to your choices");
     expect(
       screen.getByRole<HTMLInputElement>("textbox", { name: "Their email address" }).value,
     ).toBe("sam@example.com");
+    await waitFor(() =>
+      expect(document.activeElement?.textContent).toContain("Give view-only access"),
+    );
+  });
+
+  it("drops each error as soon as its field is put right, and not before", () => {
+    show();
+    press("Make the link");
+    const email = screen.getByRole("textbox", { name: "Their email address" });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Your budget" }));
+    expect(screen.queryByText("Tick at least one thing they can see.")).toBeNull();
+    expect(screen.getByText("Choose who it is for.")).toBeTruthy();
+    fireEvent.change(email, { target: { value: "sam@" } });
+    expect(screen.getByText(/Enter a whole email address/)).toBeTruthy();
+    fireEvent.change(email, { target: { value: "sam@example.com" } });
+    expect(screen.queryByText(/Enter a whole email address/)).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "An accountant" }));
+    expect(screen.queryByText("Choose who it is for.")).toBeNull();
+  });
+
+  it("marks nothing wrong that was not asked about yet", () => {
+    show();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Your budget" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Your budget" }));
+    expect(screen.queryByText("Tick at least one thing they can see.")).toBeNull();
+    expect(screen.queryByText("Choose who it is for.")).toBeNull();
   });
 
   it("says when the figures could not be read", () => {
     const { now } = show();
     fillIn();
     press("See what they will see");
-    now({ preview: { ...IDLE, problem: "other", error: "We could not get them.", figures: null } });
+    now({ preview: { ...IDLE, problem: "other", error: "We could not get them.", shown: null } });
     expect(screen.getByRole("alert").textContent).toContain("We could not get them.");
   });
 
@@ -133,7 +157,7 @@ describe("<GiveViewAccessPage />", () => {
   });
 
   it("keeps the ticks, and never the address, over signing in again", () => {
-    const { now } = show();
+    const { now, onSignInAgain } = show();
     fillIn();
     now({ give: { ...IDLE, problem: "recent-login", error: "x", given: null } });
     press("Make the link");
@@ -145,19 +169,24 @@ describe("<GiveViewAccessPage />", () => {
       { next: "/app/view-access/give" },
       { method: "post", action: "/logout" },
     );
-    expect(window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY)).not.toContain("sam@example.com");
-    expect(readViewAccessDraft()).toEqual({
+    expect(onSignInAgain).toHaveBeenCalledWith({
       accessId: null,
       kind: "accountant",
-      parts: ["budget"],
-      taxYears: ["2026/27"],
+      add: { parts: ["budget"], taxYears: ["2026/27"] },
+      remove: { parts: [], taxYears: [] },
       months: 3,
     });
   });
 
   it("starts from the ticks that were kept", () => {
     show({
-      draft: { accessId: null, kind: "other", parts: ["pay"], taxYears: ["2019/20"], months: 12 },
+      draft: {
+        accessId: null,
+        kind: "other",
+        add: { parts: ["pay"], taxYears: ["2019/20"] },
+        remove: { parts: [], taxYears: [] },
+        months: 12,
+      },
     });
     expect(screen.getByText(/We kept your ticks/)).toBeTruthy();
     expect(

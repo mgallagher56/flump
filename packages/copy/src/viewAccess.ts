@@ -89,8 +89,10 @@ export const VIEW_ACCESS_FORM = {
     "Use their own work address and not one that other people share. Only somebody signed in with this address can open the link.",
   emailInvalid: "Enter a whole email address, such as sam@example.com.",
   sees: "What can they see?",
+  taxTitle: "Tax records",
+  /** What an estimate needs is `taxYearsOf` in @flump/finance-engine/view-access. */
   taxHint:
-    "Your Self Assessment income and costs for the year, with the names of any clients on them. If you tick your pay too, they can also see an estimated tax bill.",
+    "Your Self Assessment income and costs for the year, with the names of any clients on them. They see an estimated tax bill only if you tick your pay too. If the year has rent in it, you must also tick what you own and what you owe.",
   nothingTicked: "Tick at least one thing they can see.",
   ends: "When does it end?",
   keepEnd: "Keep the same day",
@@ -136,6 +138,7 @@ export const VIEW_ACCESS_LINK = {
   title: "Your link is ready",
   label: "Link to send",
   send: "Send this link to them yourself. Flump does not send it.",
+  worksOnce: "The link works once.",
   works: (email: string, expiresAt: string): string =>
     `It works for ${VIEW_ACCESS_LINK_TTL_DAYS} days, until ${ukDate(expiresAt)}, and only for ${email}.`,
   once: "We cannot show this link again. If you lose it, stop this access in Settings and make a new link.",
@@ -148,9 +151,12 @@ export const VIEW_ACCESS_LINK = {
 export const VIEW_ACCESS_SETTINGS = {
   title: "View-only access",
   description: "Let someone such as your accountant look at parts of your finances.",
-  nobody: "Nobody can look at your finances.",
-  unavailable: "We could not load who can look at your finances. Reload the page to try again.",
+  nobody: "Nobody has view-only access to your finances.",
+  unavailable: "We could not load who can look at your finances.",
+  tryAgain: "Try again",
   give: "Give view-only access",
+  /** The way to the viewer's own list. It must not read as the people this person let in. */
+  sharedWithYou: "See finances shared with you",
   sees: "They can see:",
   couldSee: "They could see:",
   change: "Change",
@@ -265,6 +271,7 @@ export const VIEWED = {
   signOut: "Sign out",
   noName: "Shared finances",
   nobody: "Nobody is sharing their finances with you at the moment.",
+  nothingYet: "There is nothing here to look at yet.",
   closed: "You cannot look at the moment. You can still stop looking for good.",
   ownFlump: "Go to your own Flump",
   goneTitle: "You can no longer look at this",
@@ -286,12 +293,16 @@ const startOf = (text: string): string => text.charAt(0).toUpperCase() + text.sl
 
 export const viewedTitle = (name: string | null): string => name ?? VIEWED.noName;
 export const accessEnds = (endsOn: string): string => `Access ends on ${longDate(endsOn)}`;
+/** The day the figures were worked out, as a UK date: "2026-12-25". */
+export const viewedOn = (date: string): string => `Figures on ${longDate(date)}`;
 export const lookLabel = (name: string | null): string => `Look at ${whose(name)} finances`;
 export const leaveLabel = (name: string | null): string =>
   `Stop looking at ${whose(name)} finances`;
 export const leaveTitle = (name: string | null): string => `${leaveLabel(name)}?`;
 export const leaveDescription = (name: string | null): string =>
   `You cannot undo this. To look again you would need a new link from ${person(name)}, who can see that access has ended.`;
+export const leftMessage = (name: string | null): string =>
+  `You no longer see ${whose(name)} finances.`;
 /** The one line about anything not on the page. It never says that something was left out. */
 export const askForMore = (name: string | null): string => `Ask ${person(name)} if you need more.`;
 export const figuresNote = (name: string | null): string =>

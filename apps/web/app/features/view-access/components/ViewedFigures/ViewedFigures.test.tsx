@@ -1,10 +1,18 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
-import { ALL_FIGURES, EMPTY_FIGURES, TAX_ONLY_FIGURES } from "../../fixtures";
+import { ALL_FIGURES, EMPTY_FIGURES, NO_FIGURES, TAX_ONLY_FIGURES } from "../../fixtures";
 import { ViewedFigures } from "./ViewedFigures";
 
 const show = (figures = ALL_FIGURES, name: string | null = "Alex") =>
-  render(<ViewedFigures currency="GBP" endsOn="2027-03-25" figures={figures} name={name} />);
+  render(
+    <ViewedFigures
+      currency="GBP"
+      endsOn="2027-03-25"
+      figures={figures}
+      figuresOn="2026-12-25"
+      name={name}
+    />,
+  );
 
 describe("<ViewedFigures />", () => {
   it("draws each part under its own heading, with the list named by it", () => {
@@ -51,6 +59,19 @@ describe("<ViewedFigures />", () => {
     const { container } = show(TAX_ONLY_FIGURES);
     expect(container.textContent).toContain("Ask Alex if you need more.");
     expect(container.textContent).not.toMatch(/\bpay\b|net worth|budget|not shared|not ticked/i);
+  });
+
+  it("says there is nothing to look at yet, and whom to ask, when no part has anything", () => {
+    const { container } = show(NO_FIGURES);
+    expect(screen.getByText("There is nothing here to look at yet.")).toBeTruthy();
+    expect(screen.getByText("Ask Alex if you need more.")).toBeTruthy();
+    expect(container.textContent).not.toContain("These figures are");
+  });
+
+  it("does not say so beside figures, nor beside a part with nothing saved", () => {
+    show(TAX_ONLY_FIGURES);
+    show(EMPTY_FIGURES);
+    expect(screen.queryByText("There is nothing here to look at yet.")).toBeNull();
   });
 
   it("never shows £0 for what is not saved", () => {

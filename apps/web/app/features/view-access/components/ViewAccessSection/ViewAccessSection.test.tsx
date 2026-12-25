@@ -29,12 +29,13 @@ const show = (
   after = items,
 ) => {
   const sent: Array<Array<FormDataEntryValue | null>> = [];
+  let now = items;
   const router = createMemoryRouter(
     [
       {
         id: "section",
         path: "/",
-        loader: () => read(sent.length > 0 ? after : items),
+        loader: () => read(sent.length > 0 ? after : now),
         element: (
           <RolloutFeaturesContext.Provider value={features}>
             <Loaded />
@@ -50,17 +51,22 @@ const show = (
     { hydrationData: { loaderData: { section: read(items) } } },
   );
   const { container } = render(<RouterProvider router={router} />);
-  return { sent, container };
+  return {
+    sent,
+    container,
+    answerWith: (rows: typeof items) => {
+      now = rows;
+    },
+  };
 };
 const stopped = (id: string): ViewAccessActionData => ({ ok: true, done: "stopped", id });
 
 describe("<ViewAccessSection />", () => {
   it.each([
     ["the area is off and nothing was given", [], []],
-    ["the area is off and the list was not read", null, []],
     ["the flags are not known and nothing was given", [], null],
   ] as const)("shows nothing when %s", (_name, items, features) => {
-    const { container } = show(items && [...items], features && [...features]);
+    const { container } = show([...items], features && [...features]);
     expect(container.textContent).toBe("");
   });
 
@@ -88,7 +94,7 @@ describe("<ViewAccessSection />", () => {
       screen.getByRole("link", { name: "Change access for sam@example.com" }).getAttribute("href"),
     ).toBe(`/app/view-access/${OPEN_ACCESS.id}`);
     expect(
-      screen.getByRole("link", { name: "Everyone who shares with you" }).getAttribute("href"),
+      screen.getByRole("link", { name: "See finances shared with you" }).getAttribute("href"),
     ).toBe("/view");
   });
 
@@ -107,7 +113,7 @@ describe("<ViewAccessSection />", () => {
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain(words));
     expect(document.activeElement?.textContent).toContain(words);
     expect(sent).toEqual([["view-access-stop", WAITING_ACCESS.id]]);
-    expect(screen.getByText("Nobody can look at your finances.")).toBeTruthy();
+    expect(screen.getByText("Nobody has view-only access to your finances.")).toBeTruthy();
   });
 
   it("still says it has stopped while the area is off and nothing is left", async () => {
@@ -137,8 +143,17 @@ describe("<ViewAccessSection />", () => {
     expect(row && within(row).queryByRole("button")).toBeNull();
   });
 
-  it("says when the list could not be read", () => {
-    show(null);
-    expect(screen.getByRole("alert").textContent).toContain("could not load who can look");
-  });
+  it.each([[["viewAccess"]], [[]]] as const)(
+    "says when the list could not be read, and reads it again, with these areas on: %j",
+    async (features) => {
+      const { answerWith } = show(null, [...features]);
+      expect(screen.getByRole("alert").textContent).toContain("could not load who can look");
+      answerWith([OPEN_ACCESS]);
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(await screen.findByRole("heading", { name: "sam@example.com" })).toBeTruthy();
+      expect(screen.queryByRole("alert")).toBeNull();
+      await waitFor(() => expect(document.activeElement?.textContent).toContain("sam@example.com"));
+      expect(document.activeElement).not.toBe(document.body);
+    },
+  );
 });

@@ -1,62 +1,98 @@
 import { ViewAccessDto, ViewAccessKind, ViewAccessMonths } from "@flump/api-contract";
 import { VIEW_ACCESS_DRAFT_KEY } from "~/utils/userStorage";
-import type { ViewAccessChoices } from "./viewAccess";
+import type { ViewAccessChoices, ViewAccessTickChange } from "./viewAccess";
 
 /** As long as a sign-in counts as recent: after that the ticks are from another time. */
 const DRAFT_MINUTES = 15;
 
-/** The ticks kept in this tab over "Sign in again". Never the email address. */
-export interface ViewAccessDraft extends ViewAccessChoices {
+/**
+ * What was ticked and unticked before "Sign in again". Never the email address, and never the whole
+ * list: the access may have changed elsewhere meanwhile. A new access starts from nothing ticked.
+ */
+export interface ViewAccessDraft
+  extends Pick<ViewAccessChoices, "kind" | "months">, ViewAccessTickChange {
   /** The access being changed, or null for a new one. */
   accessId: string | null;
 }
 
-/** Kept after signing out has cleared this browser's own data. */
-export function keepViewAccessDraft(draft: ViewAccessDraft, now = Date.now()): void {
-  const { accessId, kind, parts, taxYears, months } = draft;
+/** A draft as it is stored: whose it is, by the server's mark for them, and when it was kept. */
+export const markedDraft = (
+  { accessId, kind, add, remove, months }: ViewAccessDraft,
+  personMark: string,
+  now = Date.now(),
+) => ({ personMark, at: now, accessId, kind, add, remove, months });
+
+/** Kept after signing out has cleared this browser's own data. Not kept for nobody in particular. */
+export function keepViewAccessDraft(
+  draft: ViewAccessDraft,
+  personMark: string | null,
+  now = Date.now(),
+): void {
+  if (personMark === null) {
+    return;
+  }
   try {
     window.sessionStorage.setItem(
       VIEW_ACCESS_DRAFT_KEY,
-      JSON.stringify({ accessId, kind, parts, taxYears, months, at: now }),
+      JSON.stringify(markedDraft(draft, personMark, now)),
     );
   } catch {
     // Storage blocked: the person ticks again.
   }
 }
 
-/** The saved ticks, each read as the form's own choices or left out. */
-function draftFrom(saved: unknown, now: number): ViewAccessDraft | null {
+/** One side of the change, each tick read as the form's own or left out. */
+const ticksFrom = (saved: unknown) => {
+  const { parts, taxYears }: { parts?: unknown; taxYears?: unknown } =
+    typeof saved === "object" && saved !== null ? saved : {};
+  return {
+    parts: ViewAccessDto.shape.parts.safeParse(parts).data ?? [],
+    taxYears: ViewAccessDto.shape.taxYears.safeParse(taxYears).data ?? [],
+  };
+};
+
+/** A marked draft read back, or null for another person's, an old one or anything else. */
+export function viewAccessDraftFrom(
+  saved: unknown,
+  personMark: string | null,
+  now = Date.now(),
+): ViewAccessDraft | null {
   if (
+    personMark === null ||
     typeof saved !== "object" ||
     saved === null ||
-    !("at" in saved && "accessId" in saved && "kind" in saved) ||
-    !("parts" in saved && "taxYears" in saved && "months" in saved) ||
+    !("personMark" in saved && "at" in saved && "accessId" in saved && "kind" in saved) ||
+    !("add" in saved && "remove" in saved && "months" in saved) ||
+    saved.personMark !== personMark ||
     typeof saved.at !== "number" ||
     now - saved.at > DRAFT_MINUTES * 60_000
   ) {
     return null;
   }
-  const { accessId, kind, parts, taxYears, months } = saved;
+  const { accessId, kind, add, remove, months } = saved;
   return {
     accessId: typeof accessId === "string" ? accessId : null,
     kind: ViewAccessKind.safeParse(kind).data ?? null,
-    parts: ViewAccessDto.shape.parts.safeParse(parts).data ?? [],
-    taxYears: ViewAccessDto.shape.taxYears.safeParse(taxYears).data ?? [],
+    add: ticksFrom(add),
+    remove: ticksFrom(remove),
     months: ViewAccessMonths.safeParse(months).data ?? null,
   };
 }
 
 /** The kept ticks, left where they are: a drawing that React throws away must not lose them. */
-export function readViewAccessDraft(now = Date.now()): ViewAccessDraft | null {
+export function readViewAccessDraft(
+  personMark: string | null,
+  now = Date.now(),
+): ViewAccessDraft | null {
   try {
     const saved = window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY);
-    return saved === null ? null : draftFrom(JSON.parse(saved), now);
+    return saved === null ? null : viewAccessDraftFrom(JSON.parse(saved), personMark, now);
   } catch {
     return null;
   }
 }
 
-/** Removes the kept ticks, once the form holds them. */
+/** Removes the kept ticks, whoever they are for. */
 export function dropViewAccessDraft(): void {
   try {
     window.sessionStorage.removeItem(VIEW_ACCESS_DRAFT_KEY);

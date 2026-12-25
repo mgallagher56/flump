@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   GiveViewAccessRequest,
   GiveViewAccessResponse,
@@ -23,7 +24,7 @@ import { BackendError, isAreaClosed, isTermsNotAccepted } from "~/services/backe
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
 import { VIEW_JOIN_PATH } from "./viewAccess";
-import type { ViewAccessActionData, ViewAccessEnd } from "./viewAccess";
+import type { ViewAccessActionData, ViewAccessEnd, ViewAccessState } from "./viewAccess";
 
 const answer = (body: ViewAccessActionData, status = 200) =>
   data<ViewAccessActionData>(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -45,6 +46,15 @@ export const readViewAccess = (
 ): Promise<ViewAccessListResponse> =>
   backendFetch("/view-access", { accessToken, signal, schema: ViewAccessListResponse });
 
+/** The same for Settings: null when the read failed. An older backend with no such route has none. */
+export const readViewAccessState = (
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<ViewAccessState> =>
+  readViewAccess(accessToken, signal).catch((error: unknown): ViewAccessState =>
+    isBackendStatus(error, 404) ? { items: [], taxYears: [] } : null,
+  );
+
 /** What each choice of end would be today, counted as the server counts it. */
 export const viewAccessEnds = (now = new Date()): Array<ViewAccessEnd> =>
   VIEW_ACCESS_MONTHS.map((months) => ({
@@ -54,11 +64,23 @@ export const viewAccessEnds = (now = new Date()): Array<ViewAccessEnd> =>
 
 /** The signed-in person's token for a page that needs one, or a sign-in. */
 export async function viewAccessToken(args: LoaderFunctionArgs | ActionFunctionArgs) {
-  const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
+  return (await viewAccessGiver(args)).accessToken;
+}
+
+/** The token, with the mark that ties ticks kept in the browser to this person. Never their id. */
+export async function viewAccessGiver(args: LoaderFunctionArgs | ActionFunctionArgs) {
+  const session = await getAuthSession(args, { ensureSignedIn: true });
+  const { accessToken } = session;
+  const user: unknown = session.user;
   if (!accessToken) {
     throwRouteError(new BackendError("unauthorised", "/view-access"));
   }
-  return accessToken;
+  const known =
+    typeof user === "object" && user !== null && "id" in user && typeof user.id === "string";
+  const personMark = known
+    ? createHash("sha256").update(`view-access-draft:${user.id}`).digest("base64url")
+    : null;
+  return { accessToken, personMark };
 }
 
 /**
@@ -112,7 +134,7 @@ export async function previewAction(accessToken: string, form: FormData) {
       idempotencyKey: false,
       schema: ViewAccessFiguresDto,
     });
-    return answer({ ok: true, done: "preview", figures });
+    return answer({ ok: true, done: "preview", figures, figuresOn: getUkCalendarDate(new Date()) });
   } catch (error) {
     return writeFailed(error, VIEW_ACCESS_FORM.previewFailed);
   }

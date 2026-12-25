@@ -14,12 +14,13 @@ const meta: Meta<typeof ChangeViewAccessPage> = {
     taxYears: TAX_YEARS,
     ends: ENDS,
     draft: null,
-    preview: { ...IDLE, figures: null },
+    preview: { ...IDLE, shown: null },
     onPreview: fn(),
     save: { ...IDLE, saved: false },
     onSave: fn(),
     stop: { ...IDLE, stopped: false },
     onStop: fn(),
+    onSignInAgain: fn(),
   },
 };
 
