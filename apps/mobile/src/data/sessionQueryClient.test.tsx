@@ -1,16 +1,21 @@
 import { randomUUID } from "node:crypto";
+import type { ApiClient } from "@flump/api-client";
 import { useQueryClient } from "@tanstack/react-query";
 import { act, render, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { memoryOutboxDevice } from "../testing/outboxDevice";
 import { useAccountWrites } from "./accountWrites";
 import type { AccountWrites, AccountWriteResult } from "./accountWrites";
+import { useApi, useReceiptDevice } from "./ApiProvider";
 import { fail, fakeApi, SessionData, sessionCache } from "./fakeApi";
 import { OutboxProvider, useOutboxContext } from "./OutboxProvider";
 import type { OutboxContextValue } from "./OutboxProvider";
 import { usePayHistoryChanges } from "./payHistory";
 import type { PayHistoryChanges } from "./payHistory";
 import { queryKeys } from "./queryKeys";
+import type { ReadyReceipt, ReceiptDevice } from "./receiptFiles";
+import { useTaxRecordWrites } from "./taxRecords";
+import type { TaxRecordWrites } from "./taxRecords";
 
 const VERSION = "2026-12-14T09:00:00.000Z";
 
@@ -68,7 +73,104 @@ function AccountScreen({
   return null;
 }
 
+const RECORD_ID = "44444444-4444-4444-8444-444444444444";
+
+const RECEIPT_FILE: ReadyReceipt = {
+  uri: "file:///cache/manipulated/1.jpg",
+  name: "ink.jpg",
+  mimeType: "image/jpeg",
+};
+
+function TaxScreen({
+  onWrites,
+}: {
+  onWrites(writes: TaxRecordWrites, receipts: ReceiptDevice | null): void;
+}) {
+  onWrites(useTaxRecordWrites(), useReceiptDevice());
+  return null;
+}
+
+function ClientScreen({ onClient }: { onClient(client: ApiClient | null): void }) {
+  onClient(useApi());
+  return null;
+}
+
 describe("useSessionQueryClient", () => {
+  it("refuses a request from a session that has ended before it leaves the phone", async () => {
+    const api = fakeApi({ "GET /accounts": () => [] });
+    const seen = sessionCache();
+    const held: { current: ApiClient | null } = { current: null };
+    const app = (signedIn: boolean) => (
+      <SessionData signedIn={signedIn} client={api.client} seen={seen}>
+        {signedIn ? (
+          <ClientScreen
+            onClient={(next) => {
+              held.current = next;
+            }}
+          />
+        ) : null}
+      </SessionData>
+    );
+    const view = await render(app(true));
+    const old = need(held.current);
+    await view.rerender(app(false));
+    await view.rerender(app(true));
+    await expect(
+      old.request("/accounts", { schema: null, allowEmpty: true }),
+    ).rejects.toMatchObject({
+      code: "signed_out",
+    });
+    expect(api.calls).toEqual([]);
+  });
+
+  it("sends no receipt for a record whose save answered after sign-out", async () => {
+    const api = fakeApi({});
+    const upload = fakeApi({ [`PUT /tax-records/${RECORD_ID}/receipt`]: () => ({}) });
+    const receipts: ReceiptDevice = {
+      uploadApi: upload.client,
+      bytesOf: jest.fn(async () => new Blob(["jpeg"])),
+      pick: jest.fn(),
+      prepare: jest.fn(),
+      download: jest.fn(async () => ({ kind: "ready" as const, uri: "file:///cache/r.jpg" })),
+      discard: jest.fn(),
+      discardChosen: jest.fn(async () => undefined),
+      open: jest.fn(),
+    };
+    const seen = sessionCache();
+    const writes: { current: TaxRecordWrites | null } = { current: null };
+    const device: { current: ReceiptDevice | null } = { current: null };
+    const app = (signedIn: boolean) => (
+      <SessionData signedIn={signedIn} client={api.client} seen={seen} receipts={receipts}>
+        {signedIn ? (
+          <TaxScreen
+            onWrites={(next, held) => {
+              writes.current = next;
+              device.current = held;
+            }}
+          />
+        ) : null}
+      </SessionData>
+    );
+    const view = await render(app(true));
+    const old = need(writes.current);
+    const oldDevice = need(device.current);
+    // The record's save answers once the person has signed out and the next one signed in: the
+    // form then sends its receipt, with whatever token the phone holds now.
+    await view.rerender(app(false));
+    await view.rerender(app(true));
+    await act(async () => {
+      await old.uploadReceipt(RECORD_ID, RECEIPT_FILE);
+    });
+    expect(upload.calls).toEqual([]);
+    // The chosen file is still let go.
+    expect(receipts.discardChosen).toHaveBeenCalledWith(RECEIPT_FILE);
+    // Nor does its viewer fetch a stored receipt with the next person's token.
+    await expect(oldDevice.download("/tax-records/x/receipt", "image/jpeg")).resolves.toEqual({
+      kind: "ended",
+    });
+    expect(receipts.download).not.toHaveBeenCalled();
+  });
+
   it("keeps a save that answers after sign-out out of the next person's memory", async () => {
     let answer: (list: unknown) => void = notYet;
     const api = fakeApi({
