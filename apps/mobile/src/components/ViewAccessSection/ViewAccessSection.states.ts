@@ -43,6 +43,7 @@ export const ENDED: ViewAccessDto = {
 const holding = (...items: Array<ViewAccessDto>): ViewAccessRead => ({
   access: { items, taxYears: [] },
   failed: false,
+  failures: 0,
   reading: false,
   readAgain: () => {},
 });

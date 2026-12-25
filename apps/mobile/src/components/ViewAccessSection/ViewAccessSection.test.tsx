@@ -1,6 +1,6 @@
 import type { ViewAccessDto, ViewAccessListResponse } from "@flump/api-contract";
 import { act, render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { AccessibilityInfo, Linking } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { useStopViewAccess, useViewAccess } from "../../data/viewAccess";
@@ -239,6 +239,19 @@ describe("ViewAccessSection", () => {
       await expectFocusedOnce("view-access-title");
     },
   );
+
+  it("reads the message out when Try again fails too, once for each try", async () => {
+    const { user } = await show(() => fail("client", 400));
+    const again = await screen.findByRole("button", { name: "Try again" });
+    const say = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockReturnValue();
+    say.mockClear();
+    for (const times of [1, 2]) {
+      await user.press(again);
+      await waitFor(() => expect(say).toHaveBeenCalledTimes(times));
+      expect(say).toHaveBeenLastCalledWith(expect.stringContaining("could not load who can look"));
+    }
+    expect(focusScreenReader).not.toHaveBeenCalled();
+  });
 
   it("keeps the list and says it may be old when it could not be read again", async () => {
     let reads = 0;

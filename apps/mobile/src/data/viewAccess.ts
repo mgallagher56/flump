@@ -39,6 +39,8 @@ export interface ViewAccessRead {
   access: ViewAccessListResponse | undefined;
   /** The last read failed. It stays so while the list is being read again. */
   failed: boolean;
+  /** How many reads have failed, so that one more can be told from the last. */
+  failures: number;
   /** Being read. */
   reading: boolean;
   readAgain: () => void;
@@ -56,6 +58,7 @@ export function useViewAccess({ enabled }: { enabled: boolean }): ViewAccessRead
     access: data,
     // With no list held, a new read clears the query's error at once, but not its count.
     failed: data === undefined ? errorUpdateCount > 0 : isError,
+    failures: errorUpdateCount,
     reading: isFetching,
     readAgain: () => void refetch(),
   };

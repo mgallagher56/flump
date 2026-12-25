@@ -208,9 +208,10 @@ export function accessState(
 export function lookedLine({
   firstLookedOn: first,
   lastLookedOn: last,
-}: Pick<ViewAccessDto, "firstLookedOn" | "lastLookedOn">): string {
+  status,
+}: Pick<ViewAccessDto, "firstLookedOn" | "lastLookedOn" | "status">): string {
   if (first === null || last === null) {
-    return "They have not looked yet.";
+    return status === "ended" ? "They never looked." : "They have not looked yet.";
   }
   return first === last
     ? `They looked on ${longDate(first)}.`

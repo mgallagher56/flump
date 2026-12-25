@@ -9,9 +9,9 @@ import {
   VIEW_ACCESS_KIND_LABEL,
   VIEW_ACCESS_SETTINGS,
 } from "@flump/copy/viewAccess";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef } from "react";
 import type { ComponentRef, ReactNode } from "react";
-import { Linking, View } from "react-native";
+import { AccessibilityInfo, Linking, View } from "react-native";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
 import type { StopViewAccess, ViewAccessRead } from "../../data/viewAccess";
 import { useFocusAfterDraw } from "../../navigation/useFocusAfterDraw";
@@ -75,7 +75,8 @@ function Access({ access, children }: { access: ViewAccessDto; children?: ReactN
 export function ViewAccessSection({ read, on, stop, website }: ViewAccessSectionProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const { access, failed } = read;
+  const { access, failed, failures } = read;
+  const notRead = access ? VIEW_ACCESS_SETTINGS.mayBeOld : VIEW_ACCESS_SETTINGS.unavailable;
   const { stopped } = stop;
 
   // The button that was pressed is gone, so the screen reader goes to what happened. Left to itself
@@ -95,6 +96,7 @@ export function ViewAccessSection({ read, on, stop, website }: ViewAccessSection
   }, [stoppedId, focusMessage, stayPut]);
 
   // "Try again" is gone once the list is here, so the screen reader goes to the section's name.
+  // When it failed again nothing on screen changes, so what is there is read out.
   const {
     target: heading,
     focusTarget: focusHeading,
@@ -107,6 +109,13 @@ export function ViewAccessSection({ read, on, stop, website }: ViewAccessSection
       focusHeading();
     }
   }, [failed, focusHeading]);
+  const readOut = useEffectEvent(() => {
+    if (triedAgain.current) {
+      triedAgain.current = false;
+      AccessibilityInfo.announceForAccessibility(notRead);
+    }
+  });
+  useEffect(() => readOut(), [failures]);
 
   // What a stop did is what matters next, so an earlier "Try again" no longer moves the reader.
   const stopAccess = (item: ViewAccessDto) => {
@@ -164,11 +173,7 @@ export function ViewAccessSection({ read, on, stop, website }: ViewAccessSection
       <Text color="secondary">{VIEW_ACCESS_SETTINGS.description}</Text>
       {failed ? (
         <>
-          <InlineAlert
-            message={access ? VIEW_ACCESS_SETTINGS.mayBeOld : VIEW_ACCESS_SETTINGS.unavailable}
-            haptic={false}
-            testID="view-access-not-read"
-          />
+          <InlineAlert message={notRead} haptic={false} testID="view-access-not-read" />
           <Button
             label={VIEW_ACCESS_SETTINGS.tryAgain}
             variant="outline"
