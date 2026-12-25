@@ -33,6 +33,9 @@ const sheet = (step: string) => (
 
 const page = () => screen.getByTestId("bottom-sheet-page", { includeHiddenElements: true });
 
+const widest = (name: string) =>
+  viewStyle(screen.getByRole("button", { name }).props.style).maxWidth;
+
 describe("BottomSheet", () => {
   it("has its title as a heading, and closes from Done or a tap outside", async () => {
     const onClose = jest.fn();
@@ -70,8 +73,6 @@ describe("BottomSheet", () => {
         </BottomSheet>
       </ThemeProvider>,
     );
-    const widest = (name: string) =>
-      viewStyle(screen.getByRole("button", { name }).props.style).maxWidth;
     expect(widest("Done")).toBeUndefined();
     expect(widest("Save")).toBe(360);
     dimensions.mockRestore();
