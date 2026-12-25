@@ -84,7 +84,7 @@ export const AppColourSetting: FC<AppColourSettingProps> = ({ colour, hasPlus, o
       icon={Palette}
       id="settings-colour"
       title={APP_COLOUR.title}
-      tone="neutral"
+      tone="accent"
     >
       <AppColourSheet />
       <Card className={sectionCard()} grain="standard">

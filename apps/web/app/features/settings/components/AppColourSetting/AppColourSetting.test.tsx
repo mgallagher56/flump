@@ -32,6 +32,12 @@ describe("<AppColourSetting />", () => {
     expect(screen.queryByTestId("plus-prompt")).toBeNull();
   });
 
+  it("is tinted like the other sections with a card on Settings", () => {
+    show();
+    const seal = screen.getByTestId("settings-colour").querySelector("[data-tile-tone]");
+    expect(seal?.getAttribute("data-tile-tone")).toBe("accent");
+  });
+
   it("goes back to mint by saving no colour", async () => {
     const onSave = show({ colour: "rose" });
     expect(choice("Rose").checked).toBe(true);

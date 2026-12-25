@@ -218,6 +218,9 @@ export function renderColourChapter(tokens: BrandTokens): string {
           <p class="prose">
             Each area of household money keeps one assigned colour across icon tiles, section headers and card edges, and the marketing site's orbs, journey stops and sample charts take the same one. Accounts is petrol, a blue-teal, in both themes. Shown on the stamps the web app draws: the ring and glyph take the area's ink on a paper seal, and debt is apricot, never rose.
           </p>
+          <p class="prose">
+            Mint is the brand's colour and every account starts with it. With Flump Plus, a person can pick Sky, Cobalt, Violet, Orchid, Rose or any colour of their own for their app in Settings. The pick changes the headline card, links, outlines and page background. The logo, charts and product area colours stay as they are.
+          </p>
         </div>
         ${renderUiDomainTilesSpecimen()}
       </div>
