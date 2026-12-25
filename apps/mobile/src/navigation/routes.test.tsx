@@ -653,7 +653,7 @@ describe("the signed-in routes", () => {
     expect(await screen.findByTestId("profile-money-basics")).toBeOnTheScreen();
     expect(await areaLink("profile")).toBeSelected();
     await user.press(await areaLink("settings"));
-    expect(router.getPathname()).toBe("/settings");
+    expect(appStack(router)).toEqual(["(tabs)", "settings/index"]);
     expect(await areaLink("settings")).toBeSelected();
     expect(screen.getByRole("link", { name: "Settings" })).toHaveProp(
       "accessibilityHint",

@@ -36,7 +36,12 @@ import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { usePictureDevice } from "../../data/ApiProvider";
 import { useOutboxContext } from "../../data/OutboxProvider";
 import { classifyApiError } from "../../data/problems";
-import { parseProfileSummary, useAccountEmail, useProfile } from "../../data/profile";
+import {
+  parseProfileSummary,
+  useAccountEmail,
+  useProfile,
+  useProfileHeld,
+} from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useNeedsSetup } from "../../features/intro/useNeedsSetup";
@@ -235,13 +240,22 @@ function Group({
 /**
  * Leaving the page while a field is still being typed in is leaving the field too: the tabs and
  * Back take the page away without the field losing the keyboard first, so nothing else saves it.
+ * Signing out takes the page away too, and saves nothing: the session is ending.
  */
 function useLeaveOnUnmount(leave: () => void) {
+  const profileHeld = useProfileHeld();
   const latest = useRef(leave);
   useEffect(() => {
     latest.current = leave;
   }, [leave]);
-  useEffect(() => () => latest.current(), []);
+  useEffect(
+    () => () => {
+      if (profileHeld()) {
+        latest.current();
+      }
+    },
+    [profileHeld],
+  );
 }
 
 /** A name: typed freely, saved when the field is left and only when it changed (web's rule). */

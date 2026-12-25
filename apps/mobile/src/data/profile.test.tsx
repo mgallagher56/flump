@@ -201,6 +201,30 @@ describe("useSaveProfile", () => {
     await waitFor(() => expect(screen.getByTestId("counts")).toHaveTextContent("false"));
   });
 
+  it("lets go of a save the person signed out during: the next person's profile is left alone", async () => {
+    const next = { firstName: "Next", updatedAt: UPDATED_AT };
+    let signOut: (() => void) | undefined;
+    const { api, save, queryClient } = await mounted({
+      "GET /user-profile": () => ({ netWorthCountsProperty: true, updatedAt: UPDATED_AT }),
+      "PATCH /user-profile": () => {
+        signOut?.();
+        return { firstName: "Old", updatedAt: "2026-11-21T10:00:00.000Z" };
+      },
+    });
+    signOut = () => {
+      queryClient.clear();
+      queryClient.setQueryData(queryKeys.userProfile(), next);
+    };
+    let results: Array<string> = [];
+    await act(async () => {
+      // The second waits behind the first, so it is never sent.
+      results = await Promise.all([save({ firstName: "Old" }), save({ lastName: "Person" })]);
+    });
+    expect(results).toEqual(["failed", "failed"]);
+    expect(api.calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
+    expect(queryClient.getQueryData(queryKeys.userProfile())).toEqual(next);
+  });
+
   it.each([
     ["the year of birth", { birthYear: 1990 }, true],
     ["the check-in day", { checkInDay: 4 }, false],

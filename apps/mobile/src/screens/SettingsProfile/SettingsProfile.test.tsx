@@ -2,6 +2,7 @@ import { UpdateProfileRequest } from "@flump/api-contract";
 import { act, fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, ScrollView, StyleSheet } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { ApiProvider } from "../../data/ApiProvider";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { OutboxProvider } from "../../data/OutboxProvider";
@@ -10,6 +11,7 @@ import type { ChosenPicture } from "../../device/choosePicture";
 import { household, routes } from "../../features/check-in/checkInTestData";
 import { stringProp } from "../../testing/hostTree";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import type { SettingsProfileProps } from "./SettingsProfile";
 import { SettingsProfile } from "./SettingsProfile";
 
@@ -159,6 +161,25 @@ describe("SettingsProfile", () => {
       expect.objectContaining({ firstName: "Zed" }),
       expect.objectContaining({ birthYear: 1985 }),
     ]);
+  });
+
+  it("sends nothing typed by a person who signs out with a field still open", async () => {
+    const api = profileWithYear(1984);
+    const queryClient = testQueryClient();
+    const app = (signedIn: boolean) => (
+      <ThemeProvider scheme="light">
+        <ApiProvider client={api.client} queryClient={queryClient} signedIn={signedIn}>
+          {signedIn ? <SettingsProfile {...props()} /> : null}
+        </ApiProvider>
+      </ThemeProvider>
+    );
+    await render(app(true));
+    await settle();
+    await fireEvent.changeText(screen.getByLabelText("First name"), "Zed");
+    await screen.rerender(app(false));
+    await settle();
+    expect(patches(api)).toHaveLength(0);
+    expect(queryClient.getQueryData(queryKeys.userProfile())).toBeUndefined();
   });
 
   it("sends nothing on leaving the page once a field has saved, or with a year out of range", async () => {
