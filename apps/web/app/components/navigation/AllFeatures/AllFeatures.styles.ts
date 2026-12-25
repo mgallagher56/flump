@@ -156,3 +156,15 @@ export const featureFooterBrand = cva({
     color: "text.primary",
   },
 });
+
+/** Leaving an example posts a form, so it is a button that looks like the links beside it. */
+export const featureFooterButton = cva({
+  base: {
+    appearance: "none",
+    backgroundColor: "transparent",
+    borderWidth: "0",
+    padding: "0",
+    cursor: "pointer",
+    fontFamily: "inherit",
+  },
+});

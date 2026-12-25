@@ -1,14 +1,13 @@
 import { authkitLoader, refreshSession } from "@workos-inc/authkit-react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
-import { clearExampleCookie, readExampleCookie } from "~/features/example/exampleCookie.server";
-import { exampleSession } from "~/features/example/exampleSession.server";
 import { isOwnSignInOn, toSignIn } from "~/features/sign-in/signInSwitch.server";
 import {
   cookieName,
   readSetCookies,
   recordRefreshedCookies,
 } from "~/security/session-cookies.server";
+import { standInEndingCookie, standInSession } from "~/services/standInSession.server";
 import { hasDevSessionCookie, isDevSessionEnabled } from "~/utils/devSession.server";
 import { safeErrorSummary } from "~/utils/safeErrorSummary";
 import { applySessionPolicy } from "~/utils/sessionPolicy.server";
@@ -126,9 +125,9 @@ export async function getAuthSession(
     if (hasDevSessionCookie(args.request)) {
       return { user: DEV_SESSION_USER, accessToken: DEV_ACCESS_TOKEN, headers: undefined };
     }
-    const example = await exampleSession(args.request);
-    if (example) {
-      return example;
+    const standIn = await standInSession(args.request, args.url.pathname);
+    if (standIn) {
+      return standIn;
     }
     if (options.ensureSignedIn) {
       throw redirect("/login");
@@ -137,13 +136,14 @@ export async function getAuthSession(
   }
   try {
     const session = await loadSessionOnce(args);
-    if (session.user && readExampleCookie(args.request)) {
-      // Signed in now: the example must not come back in place of the sign-in page later.
-      recordRefreshedCookies(args.context, { "Set-Cookie": clearExampleCookie(args.request) });
+    const ending = session.user ? standInEndingCookie(args.request) : null;
+    if (ending) {
+      // Signed in now: the stand-in must not come back in place of the sign-in page later.
+      recordRefreshedCookies(args.context, { "Set-Cookie": ending });
     }
-    const example = session.user ? null : await exampleSession(args.request);
-    if (example) {
-      return example;
+    const standIn = session.user ? null : await standInSession(args.request, args.url.pathname);
+    if (standIn) {
+      return standIn;
     }
     if (session.user || !options.ensureSignedIn) {
       return { ...session };

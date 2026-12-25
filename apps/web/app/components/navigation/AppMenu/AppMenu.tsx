@@ -1,4 +1,5 @@
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
+import { EXAMPLE_LEAVE, PLUS_NAME } from "@flump/copy/menuWords";
 import { Inbox, LogOut, UserRound } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
 import { Icon, IconTile, StatusBadge } from "@repo/ui";
@@ -7,6 +8,8 @@ import { useId, useState } from "react";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { Form, Link, useLocation } from "react-router";
+import { LeaveExample } from "~/features/example/components/LeaveExample/LeaveExample";
+import { PlusTag } from "~/features/example/components/PlusTag/PlusTag";
 import { useWaitingImports } from "~/hooks/useWaitingImports";
 import { isUnder, navLabel } from "../buildNavManifest";
 import ComingSoonTag from "../ComingSoonTag/ComingSoonTag";
@@ -28,6 +31,8 @@ import { currentMenuRow, isCurrentMenuItem } from "./appMenuEntries";
 export interface AppMenuProps {
   /** `appMenuEntries`. */
   entries: Array<NavRouteItem>;
+  /** Looking around with an example: no Profile, and Leave the example in place of Sign out. */
+  isExample?: boolean;
 }
 
 const MenuLink: FC<{
@@ -39,7 +44,7 @@ const MenuLink: FC<{
 }> = ({ item, current, inGroup = false, waiting }) => {
   const { t } = useTranslation();
   const name = waiting ? WAITING_IMPORTS.menu : navLabel(t, item.label ?? item.key);
-  const tag = item.comingSoon ? navLabel(t, "comingSoon") : waiting;
+  const tag = item.comingSoon ? navLabel(t, "comingSoon") : item.plusTag ? PLUS_NAME : waiting;
   return (
     <RailTooltip label={tag ? `${name}: ${tag}` : name}>
       <Link
@@ -51,6 +56,7 @@ const MenuLink: FC<{
         <span className={menuText()}>
           <span>{name}</span>
           {item.comingSoon && <ComingSoonTag />}
+          {item.plusTag && <PlusTag />}
           {waiting ? (
             <StatusBadge size="sm" variant="info">
               {waiting}
@@ -62,6 +68,16 @@ const MenuLink: FC<{
   );
 };
 
+/** The last row's button: Sign out, or the way out of an example. */
+const leaveRow = (label: string) => (
+  <RailTooltip label={label}>
+    <button className={menuRow({ current: false })} type="submit">
+      <IconTile icon={LogOut} size={24} tone="neutral" />
+      <span className={menuText()}>{label}</span>
+    </button>
+  </RailTooltip>
+);
+
 const hasRoute = (item: NavRouteItem): item is NavRouteItem & { route: string } =>
   item.route !== undefined;
 
@@ -71,7 +87,7 @@ const hasRoute = (item: NavRouteItem): item is NavRouteItem & { route: string } 
  * current page (owner, 23 December 2026). Collapsed to icons, the side menu shows every page's icon
  * at once and no names, in CSS alone (`_menuRail` in the styles).
  */
-export const AppMenu: FC<AppMenuProps> = ({ entries }) => {
+export const AppMenu: FC<AppMenuProps> = ({ entries, isExample = false }) => {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const waitingImports = useWaitingImports();
@@ -132,10 +148,12 @@ export const AppMenu: FC<AppMenuProps> = ({ entries }) => {
           </div>
         );
       })}
-      <MenuLink
-        current={currentMenuRow(pathname) === "profile"}
-        item={{ key: "profile", route: PROFILE_ROUTE, icon: UserRound }}
-      />
+      {isExample ? null : (
+        <MenuLink
+          current={currentMenuRow(pathname) === "profile"}
+          item={{ key: "profile", route: PROFILE_ROUTE, icon: UserRound }}
+        />
+      )}
       {/* Listed only while one waits, as in the account menu. */}
       {waitingImports > 0 ? (
         <MenuLink
@@ -144,14 +162,13 @@ export const AppMenu: FC<AppMenuProps> = ({ entries }) => {
           waiting={WAITING_IMPORTS.badge(waitingImports)}
         />
       ) : null}
-      <Form action="/logout" className={menuSignOut()} method="post">
-        <RailTooltip label={navLabel(t, "logOut")}>
-          <button className={menuRow({ current: false })} type="submit">
-            <IconTile icon={LogOut} size={24} tone="neutral" />
-            <span className={menuText()}>{navLabel(t, "logOut")}</span>
-          </button>
-        </RailTooltip>
-      </Form>
+      {isExample ? (
+        <LeaveExample className={menuSignOut()}>{leaveRow(EXAMPLE_LEAVE)}</LeaveExample>
+      ) : (
+        <Form action="/logout" className={menuSignOut()} method="post">
+          {leaveRow(navLabel(t, "logOut"))}
+        </Form>
+      )}
     </div>
   );
 };

@@ -2,6 +2,7 @@ import { Icon, VisuallyHidden } from "@repo/ui";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
+import { useExample } from "~/hooks/useExample";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { AppMenu } from "../AppMenu/AppMenu";
@@ -23,6 +24,7 @@ export const SideMenu: FC = () => {
   const { t } = useTranslation();
   const { profile } = useUserProfile();
   const features = useRolloutFeatures();
+  const isExample = useExample() !== null;
   return (
     <nav aria-label="Main menu" className={sideMenuPanel()} data-side-menu="">
       <RailTooltip label={navLabel(t, "expandMenu")}>
@@ -38,10 +40,12 @@ export const SideMenu: FC = () => {
         </button>
       </RailTooltip>
       <AppMenu
+        isExample={isExample}
         entries={appMenuEntries({
           enabledPages: profile.enabledPages || [],
           features,
           country: profile.country,
+          isExample,
         })}
       />
     </nav>

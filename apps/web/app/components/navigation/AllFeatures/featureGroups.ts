@@ -3,6 +3,7 @@ import { isFeatureOn } from "~/utils/rollout";
 import type { RolloutFeatures } from "~/utils/rollout";
 import {
   AUTH_NAV_ROUTES,
+  exampleAccountRows,
   MENU_FOOTER_ROUTES,
   filterNavRoutes,
   HOME_NAV_ROUTE,
@@ -27,7 +28,11 @@ const ACCOUNT: ReadonlyArray<MenuFooterKey> = ["settings"];
  */
 export function featureGroups(
   enabledPages: Array<string>,
-  { features = null, country }: { features?: RolloutFeatures; country?: string | null } = {},
+  {
+    features = null,
+    country,
+    isExample = false,
+  }: { features?: RolloutFeatures; country?: string | null; isExample?: boolean } = {},
 ): Array<FeatureGroup> {
   const areas = filterNavRoutes(AUTH_NAV_ROUTES, enabledPages, { features, country });
   const rows = (keys: ReadonlyArray<MenuFooterKey>): Array<NavRouteItem> =>
@@ -46,7 +51,9 @@ export function featureGroups(
     { key: "toolsAndGuides", pages: rows(TOOLS) },
     {
       key: "yourAccount",
-      pages: [{ key: "profile", route: PROFILE_ROUTE, icon: UserRound }, ...rows(ACCOUNT)],
+      pages: isExample
+        ? exampleAccountRows(features)
+        : [{ key: "profile", route: PROFILE_ROUTE, icon: UserRound }, ...rows(ACCOUNT)],
     },
   ].filter((group) => group.pages.length > 0);
 }

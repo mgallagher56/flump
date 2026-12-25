@@ -1,0 +1,9 @@
+id: example-not-saved
+app: web
+route: /example/not-saved
+title: This is an example
+auth: public
+purpose: |-
+  What somebody looking around with an example sees in place of a page that is only a form or a setting, such as Settings, Profile and set-up.
+  It says that changes are not saved, with Create account and a way back to Home. Anybody else is sent to Pick an example, or Home when signed in.
+route_file: apps/web/app/routes/example.not-saved.tsx

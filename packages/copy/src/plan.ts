@@ -6,13 +6,14 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
 import { getUkCalendarDate } from "@flump/finance-engine/check-in";
 import { longDate } from "./longDate.js";
+import { PLUS_NAME } from "./menuWords.js";
 
 export const PLAN = {
   title: "Your plan",
   description: "The plan your account is on.",
   /** The free plan is just "Flump". */
   freeName: "Flump",
-  plusName: "Flump Plus",
+  plusName: PLUS_NAME,
   /** Plus from somebody else's plan for two. */
   paidByOther: "Somebody else pays for it",
   /** Phone. Shown quietly while the plan is read, never flashing a name. */

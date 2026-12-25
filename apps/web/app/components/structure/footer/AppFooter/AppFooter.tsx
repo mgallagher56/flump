@@ -7,6 +7,7 @@ import type { FC } from "react";
 import { Link as RouterLink } from "react-router";
 import { renderFooterLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { LazySendFeedbackDialog } from "~/features/send-feedback/lazySendFeedbackDialog";
+import { useExample } from "~/hooks/useExample";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
 import { legalHref, useMarketingOrigin } from "~/utils/legalLinks";
@@ -48,11 +49,14 @@ const CALCULATOR_LINK_KEYS = new Set(["tools-short", "tools"]);
 export const appFooterLinks = (
   features: RolloutFeatures,
   ukRules: boolean,
+  isExample = false,
 ): Array<SiteFooterLink> =>
   APP_FOOTER_LINKS.filter(
     (link) =>
       (isFeatureOn(features, "calculators") || !CALCULATOR_LINK_KEYS.has(link.key)) &&
-      (ukRules || link.key !== GUIDES_LINK_KEY),
+      (ukRules || link.key !== GUIDES_LINK_KEY) &&
+      // An example has no settings and no feedback.
+      !(isExample && (link.href.startsWith("/app/") || link.key === FEEDBACK_LINK_KEY)),
   );
 
 /** Privacy and Terms, on the marketing site, from 1024px (eight links do not fit at 768px). */
@@ -82,6 +86,7 @@ export const AppFooter: FC = () => {
   const marketingOrigin = useMarketingOrigin();
   const features = useRolloutFeatures();
   const ukRules = useUkRules();
+  const isExample = useExample() !== null;
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const feedbackButton = useRef<HTMLButtonElement | null>(null);
   const renderLink: SiteFooterRenderLink = (link, className, children) =>
@@ -106,7 +111,10 @@ export const AppFooter: FC = () => {
         bottom={appFooterLine(new Date().getFullYear())}
         bottomFrom="xl"
         className={appFooterSpacing()}
-        links={[...appFooterLinks(features, ukRules), ...appFooterLegalLinks(marketingOrigin)]}
+        links={[
+          ...appFooterLinks(features, ukRules, isExample),
+          ...appFooterLegalLinks(marketingOrigin),
+        ]}
         linksLabel="Footer"
         logo={<HomeLogo renderLink={renderFooterLogoLink} />}
         renderLink={renderLink}

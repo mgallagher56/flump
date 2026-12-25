@@ -148,6 +148,7 @@ export * from "./primitives/DataList/DataList";
 export * from "./primitives/DataList/DataList.styles";
 export { DatePicker, type DatePickerProps } from "./primitives/DatePicker/DatePicker";
 export * from "./primitives/Dialog/Dialog";
+export * from "./primitives/Dialog/DialogStandIn";
 export * from "./primitives/Dialog/Dialog.styles";
 export { focusWithoutJump } from "./primitives/Dialog/useDialogFocusReturn";
 export * from "./primitives/DisclosurePanel/DisclosurePanel";

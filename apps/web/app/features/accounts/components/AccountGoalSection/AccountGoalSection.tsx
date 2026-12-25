@@ -11,6 +11,7 @@ import type { FC } from "react";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
 import { GoalForm } from "~/features/savings/components/GoalForm/GoalForm";
 import type { GoalFormValues } from "~/features/savings/components/GoalForm/GoalForm";
+import { useSaidNotSaved } from "~/hooks/useExample";
 import {
   goalActionsRow,
   goalLabelText,
@@ -52,6 +53,7 @@ export const AccountGoalSection: FC<AccountGoalSectionProps> = ({
   error,
   onOpen,
 }) => {
+  const saidNotSaved = useSaidNotSaved();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [lastAction, setLastAction] = useState<"change" | "remove" | null>(null);
@@ -122,6 +124,9 @@ export const AccountGoalSection: FC<AccountGoalSectionProps> = ({
               <Button
                 disabled={pending}
                 onClick={() => {
+                  if (saidNotSaved()) {
+                    return;
+                  }
                   onOpen?.();
                   setStatusNote(null);
                   setEditingId(goal.id);

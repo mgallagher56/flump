@@ -38,6 +38,17 @@ export const AskForCode: Story = {
 
 export const AskForCodeDark: Story = { ...AskForCode, globals: { theme: "dark" } };
 
+/** While there are examples to look around with. */
+export const WithExamples: Story = {
+  args: { aside: { label: "Look around with an example", href: "/example" } },
+  play: async ({ canvasElement }) => {
+    const link = await within(canvasElement).findByRole("link", { name: /Look around/ });
+    await expect(link).toHaveAttribute("href", "/example");
+  },
+};
+
+export const WithExamplesDark: Story = { ...WithExamples, globals: { theme: "dark" } };
+
 export const TypeCode: Story = {
   tags: ["visual"],
   args: { email: "someone@example.com" },

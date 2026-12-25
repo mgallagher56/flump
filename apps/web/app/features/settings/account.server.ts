@@ -2,13 +2,13 @@ import { DeleteUserResponse as DeleteUserResponseSchema } from "@flump/api-contr
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { data, redirectDocument } from "react-router";
 import { apiConfig } from "~/config.server";
-import { fetchForSession } from "~/features/example/exampleSession.server";
 import { clearDevice } from "~/features/sign-in/signInCookies.server";
 import { withRequestIdHeader } from "~/security/request-id.server";
 import { appendSessionClearCookies } from "~/security/session-cookies.server";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { withClientIpHeaders } from "~/services/client-ip.server";
+import { fetchForSession } from "~/services/standInSession.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 import { ACCOUNT_DELETED_PATH, DELETE_ACCOUNT_CONFIRMATION } from "./account";
 import type { DeleteAccountActionData, DeleteUserResponse } from "./account";

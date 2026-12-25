@@ -16,6 +16,8 @@ vi.mock("@workos-inc/authkit-react-router", () => ({
   saveSession,
 }));
 vi.mock("~/utils/auth.server", () => ({ ensureSessionStorage: vi.fn() }));
+const offeredExamples = vi.hoisted(() => vi.fn<() => Promise<Array<string>>>(async () => []));
+vi.mock("~/features/example/exampleSession.server", () => ({ offeredExamples }));
 
 import { RouterContextProvider } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
@@ -100,12 +102,23 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const hasExamples = async () => {
+  const page = await get("/sign-in");
+  return page instanceof Response ? null : page.data.hasExamples;
+};
+
 describe("Flump's own sign-in page", () => {
   it("does not exist while the switch is off", async () => {
     vi.stubEnv("OWN_SIGN_IN", "");
     await expect(get("/sign-in")).rejects.toMatchObject({ init: { status: 404 } });
     await expect(post(SEND)).rejects.toMatchObject({ init: { status: 404 } });
     expect(asked).toEqual([]);
+  });
+
+  it("offers a look around only while there is an example to show", async () => {
+    expect(await hasExamples()).toBe(false);
+    offeredExamples.mockResolvedValueOnce(["renting"]);
+    expect(await hasExamples()).toBe(true);
   });
 
   it("asks the backend for a code, then shows the code step in this browser only", async () => {

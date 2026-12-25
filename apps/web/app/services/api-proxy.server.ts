@@ -15,13 +15,13 @@ import {
 } from "@flump/api-contract";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { apiConfig } from "~/config.server";
-import { fetchForSession } from "~/features/example/exampleSession.server";
 import { expectedOrigin } from "~/security/csrf.server";
 import { withRequestIdHeader } from "~/security/request-id.server";
 import { readSetCookies } from "~/security/session-cookies.server";
 import { getAuthSession } from "~/utils/auth.server";
 import { BackendError, kindFromStatus } from "./backend-error";
 import { signedClientIpHeaders } from "./client-ip.server";
+import { fetchForSession } from "./standInSession.server";
 
 /**
  * Same-origin `/api/*` proxy (E20-N4). The browser never holds the access token: it calls

@@ -22,7 +22,7 @@ let areas: Array<string>;
 
 beforeEach(() => {
   network = [];
-  areas = ["exampleView", "accountsList", "budget"];
+  areas = ["exampleView", "accountsList", "budget", "savings", "mortgage", "debt"];
   forgetOpenAreas();
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     network.push({
@@ -37,7 +37,10 @@ afterEach(() => {
   authkit.loader.mockReset();
 });
 
-function visit(cookie: string, init: RequestInit & { path?: string } = {}): LoaderFunctionArgs {
+function visit(
+  cookie: string,
+  init: Omit<RequestInit, "headers"> & { path?: string; headers?: Record<string, string> } = {},
+): LoaderFunctionArgs {
   const { path = "/app/accounts", headers, ...rest } = init;
   const url = `https://app.example.test${path}`;
   return {
@@ -48,6 +51,9 @@ function visit(cookie: string, init: RequestInit & { path?: string } = {}): Load
     context: new RouterContextProvider(),
   };
 }
+
+/** What Renting needs open. */
+const NEEDED = ["accountsList", "budget", "savings"];
 
 const PUBLIC_LIST = { url: "/v1/features/public", authorization: null };
 
@@ -112,12 +118,13 @@ describe("a session made of example figures", () => {
   });
 
   it.each([
-    ["the area is closed", "flump_example=renting", ["budget"]],
-    ["the cookie names no example", "flump_example=someone-else", ["exampleView"]],
+    ["the area is closed", "flump_example=renting", NEEDED],
+    ["an area it needs is closed", "flump_example=mortgage", ["exampleView", ...NEEDED]],
+    ["the cookie names no example", "flump_example=someone-else", ["exampleView", ...NEEDED]],
     [
       "the cookie holds a token of its own",
       "flump_example=example-figures:renting",
-      ["exampleView"],
+      ["exampleView", ...NEEDED],
     ],
   ])("is no session when %s", async (_why, cookie, open) => {
     areas = open;
@@ -125,4 +132,16 @@ describe("a session made of example figures", () => {
     const session = await getAuthSession(visit(cookie), { ensureSignedIn: false });
     expect(session).toMatchObject({ user: null, accessToken: null });
   });
+
+  it.each(["/login", "/signup", "/household/join", "/app/settings", "/account/export"])(
+    "leaves somebody at %s as signed out",
+    async (path) => {
+      authkit.loader.mockResolvedValue(SIGNED_OUT);
+      const session = await getAuthSession(visit("flump_example=renting", { path }), {
+        ensureSignedIn: false,
+      });
+      expect(session).toMatchObject({ user: null, accessToken: null });
+      expect(network).toEqual([]);
+    },
+  );
 });

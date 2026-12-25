@@ -6,7 +6,7 @@ import {
   topBarOptionalAction,
   useSlidingMarker,
 } from "@repo/ui";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useMemo, useRef, useState } from "react";
 import type { FC, ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
@@ -26,7 +26,9 @@ import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { createRenderNavLink } from "~/components/navigation/renderNavLink";
 import UserLogin from "~/components/navigation/UserLogin/UserLogin";
 import { useResponsive } from "~/context/ResponsiveContext";
+import { LazyExampleBar } from "~/features/example/lazyExample";
 import { useCodeOnOpen } from "~/hooks/useCodeOnOpen";
+import { useExample } from "~/hooks/useExample";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useRootUser } from "~/hooks/useRootUser";
 import { useUserProfile } from "~/hooks/useUserProfile";
@@ -58,6 +60,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   const user = useRootUser();
   const { profile } = useUserProfile();
   const features = useRolloutFeatures();
+  const example = useExample();
   const { pathname } = useLocation();
   // On phones the top bar keeps its menu button beside the bottom bar's More (owner ruling
   // 2026-11-14): both open the same grid of every page.
@@ -115,6 +118,13 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   return (
     <>
       <TopBar
+        banner={
+          example ? (
+            <Suspense fallback={null}>
+              <LazyExampleBar />
+            </Suspense>
+          ) : undefined
+        }
         controls="many"
         actions={
           <>
@@ -134,7 +144,8 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
             </div>
             {/* Accounts is the data every area reads, not a menu area (owner, 12 Dec 2026). */}
             {!!user && <AccountsLink comingSoon={!isFeatureOn(features, "accountsList")} />}
-            {!!user && <AvatarMenu user={user} />}
+            {/* An example has no profile, settings or sign-out: All features has what it does have. */}
+            {!!user && !example && <AvatarMenu user={user} />}
             {!user && (
               // On a small phone at large text the bar has no room for it; the menu offers it too.
               <div className={topBarOptionalAction()}>

@@ -6,6 +6,7 @@ import { Button, controlProps, FormField, InlineAlert, PageSection, Select } fro
 import { useEffect, useId, useRef, useState } from "react";
 import type { FC, FormEvent } from "react";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
+import { useSaidNotSaved } from "~/hooks/useExample";
 import {
   payoffActions,
   payoffFields,
@@ -98,7 +99,11 @@ export const PayoffGoal: FC<PayoffGoalProps> = ({
     }
   }, [statusNote]);
 
+  const saidNotSaved = useSaidNotSaved();
   const open = () => {
+    if (saidNotSaved()) {
+      return;
+    }
     onOpen?.();
     setLastAction(null);
     setFormOpen(true);

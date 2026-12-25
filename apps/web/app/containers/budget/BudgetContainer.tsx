@@ -99,6 +99,7 @@ import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import type { FromPlan } from "~/features/plans/components/PlanUseDialog/PlanUseDialog";
 import { usePlanUse } from "~/features/plans/hooks/usePlanUse";
 import { useAddParam } from "~/hooks/useAddParam";
+import { useSaidNotSaved } from "~/hooks/useExample";
 import { useLateComponent } from "~/hooks/useLateComponent";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
@@ -413,7 +414,11 @@ const BudgetContainer: FC = () => {
     open: openLateEditor,
     isSlow: isEditorSlow,
   } = useLateComponent(fetchedBudgetEditor, fetchBudgetEditor);
+  const saidNotSaved = useSaidNotSaved();
   const openWizard = () => {
+    if (saidNotSaved()) {
+      return;
+    }
     setActionError(null);
     openLateWizard(
       () => {
@@ -473,6 +478,9 @@ const BudgetContainer: FC = () => {
 
   /** Every way into the editor: at once when its file is here, or when it arrives. */
   const showEditor = (onOpen: () => void) => {
+    if (saidNotSaved()) {
+      return;
+    }
     setActionError(null);
     openLateEditor(
       () => {

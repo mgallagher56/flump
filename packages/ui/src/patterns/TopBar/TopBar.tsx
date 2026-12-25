@@ -36,6 +36,8 @@ export interface TopBarProps {
   activeKey?: string;
   /** Logo element, usually wrapped in a link home. */
   logo?: ReactNode;
+  /** Over the bar and as wide, held at the top with it. */
+  banner?: ReactNode;
   /** Right-hand slot: account menu, sign-in buttons. */
   actions?: ReactNode;
   /**
@@ -273,6 +275,7 @@ export const TopBar: FC<TopBarProps> = ({
   navLabel = "Primary",
   listRef,
   controls = "standard",
+  banner,
   className,
 }) => {
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -294,6 +297,7 @@ export const TopBar: FC<TopBarProps> = ({
 
   return (
     <header className={cx(topBarRoot(), className)} data-sticky-header="" data-top-bar="">
+      {banner}
       <div className={topBarInner({ controls })}>
         {menuSide === "start" && menuButton}
         {logo && <div className={topBarLogo()}>{logo}</div>}

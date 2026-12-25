@@ -7,6 +7,7 @@ import { Button, Icon, PageSection } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
+import { useSaidNotSaved } from "~/hooks/useExample";
 import { GoalCard } from "../GoalCard/GoalCard";
 import { GoalForm } from "../GoalForm/GoalForm";
 import type { GoalFormValues } from "../GoalForm/GoalForm";
@@ -67,7 +68,11 @@ export const SavingsGoals: FC<SavingsGoalsProps> = ({
           ? GOALS.saved
           : null;
 
+  const saidNotSaved = useSaidNotSaved();
   const open = (next: Editing) => {
+    if (saidNotSaved()) {
+      return;
+    }
     onOpen?.();
     setLastAction(null);
     setOpenForm(next);

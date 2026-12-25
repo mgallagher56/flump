@@ -50,6 +50,12 @@ export const EXAMPLE_ENTRY = {
 export const EXAMPLE_PICK = {
   title: "Pick an example",
   intro: "Each one fills Flump with made-up figures. You can switch to another at any time.",
+  /** Web, where the page can be the first one somebody sees. */
+  introWeb:
+    "Each one fills Flump with made-up figures. You can switch to another at any time, and no account is needed.",
+  /** Web. The card after the examples. */
+  ownTitle: "Ready to use your own?",
+  ownBody: "Start with ballpark figures. You can change them later.",
 } as const;
 
 /** The bar over every page while looking around. It cannot be closed. */
@@ -89,9 +95,6 @@ export const EXAMPLE_NOTICE = {
   createAccount: EXAMPLE_BAR.createAccount,
   keepLooking: "Keep looking around",
 } as const;
-
-/** In the menu, in place of Sign out. */
-export const EXAMPLE_LEAVE = "Leave the example";
 
 /** The made-up app shown as connected on Connect AI. */
 export const EXAMPLE_AI_APP = "Example AI app";

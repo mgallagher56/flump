@@ -13,10 +13,13 @@ import {
   dialogOverlayRecipe,
   dialogTitleRecipe,
 } from "./Dialog.styles";
+import { withDialogStandIn } from "./DialogStandIn";
 import { focusWithoutJump, useDialogFocusReturn } from "./useDialogFocusReturn";
 import { useVisualViewportInset } from "./useVisualViewportInset";
 
 export interface DialogProps {
+  /** It only shows things, so it still opens where a `DialogStandInContext` stands in for forms. */
+  readOnly?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Required: every dialog is named (J-04). Plain sentence case. */
@@ -70,7 +73,7 @@ export interface DialogProps {
  * overlay click dismiss, focus trapped while open and restored to the trigger on close.
  * Rendered in a portal so ancestor transforms cannot trap `position: fixed`.
  */
-export const Dialog: FC<DialogProps> = ({
+const DialogWindow: FC<DialogProps> = ({
   open,
   onOpenChange,
   title,
@@ -144,5 +147,7 @@ export const Dialog: FC<DialogProps> = ({
     </RadixDialog.Root>
   );
 };
+
+export const Dialog = withDialogStandIn(DialogWindow);
 
 export default Dialog;

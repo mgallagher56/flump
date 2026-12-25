@@ -1,10 +1,14 @@
 import {
   AccountDetailListResponse,
+  AccountGoalListResponse,
   AccountListResponse,
+  AccountResponse,
+  BudgetEntryListResponse,
   FEATURE_KEYS,
   FeatureListResponse,
   RetirementPlanResponse,
   UserProfileResponse,
+  WorkspaceResponse,
 } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -68,6 +72,32 @@ describe("createExampleFetch", () => {
     expect(await read(RetirementPlanResponse, "/retirement-plan")).toMatchObject({
       plan: { statePensionAnnualForecastGbp: 12_547.6, statePensionQualifyingYears: null },
     });
+  });
+
+  it("gives the website's one read the same rows as the lists, months and all", async () => {
+    const workspace = await read(WorkspaceResponse, "/workspace");
+    expect(workspace.accounts.items).toEqual(await read(AccountListResponse, "/accounts"));
+    expect(workspace.budgetEntries.items).toEqual(
+      await read(BudgetEntryListResponse, "/budget-entries"),
+    );
+    expect(workspace.profile).toEqual(await read(UserProfileResponse, "/user-profile"));
+    expect(workspace.accounts.items.flatMap(({ details }) => details)).toHaveLength(
+      (await read(AccountDetailListResponse, "/account-details")).length,
+    );
+  });
+
+  it.each(["renting", "mortgage"] as const)("opens each of %s's accounts by itself", async (id) => {
+    const from = example(FEATURE_KEYS, id);
+    const goals = [];
+    for (const account of await read(AccountListResponse, "/accounts", from)) {
+      expect(await read(AccountResponse, `/accounts/${account.id}`, from)).toEqual(account);
+      const own = await read(AccountGoalListResponse, `/accounts/${account.id}/goals`, from);
+      expect(own.goals.every(({ accountId }) => accountId === account.id)).toBe(true);
+      goals.push(...own.goals);
+    }
+    // Between them they hold every goal, none twice.
+    expect(await read(AccountGoalListResponse, "/account-goals", from)).toEqual({ goals });
+    expect(goals).toHaveLength(1);
   });
 
   it("records the six months before this one, ending at today's balances", async () => {

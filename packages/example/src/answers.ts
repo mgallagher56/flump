@@ -6,8 +6,11 @@ import {
   AccountDetailListResponse,
   AccountGoalListResponse,
   AccountListResponse,
+  AccountResponse,
   AI_DATA_SETS,
   AiDataAccessResponse,
+  BankConnectionCapabilityResponse,
+  BankConnectionListResponse,
   CheckInRemindersResponse,
   EntitlementsResponse,
   FeatureListResponse,
@@ -20,6 +23,7 @@ import {
   PlusSharingResponse,
   SnapshotCheckInsResponse,
   UserEmailResponse,
+  WorkspaceResponse,
   WorkTimerResponse,
 } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
@@ -84,43 +88,57 @@ export function exampleAnswers(
   const newId = idsOf(id);
   const at = now.toISOString();
   const store = savedStore(userId, now, newId, exampleAccounts(person));
+  const accounts = store.accounts.map((account) => ({
+    ...account,
+    details: store.details.filter(({ accountId }) => accountId === account.id),
+  }));
   const savings = store.accounts.find((account) => account.type === "Saving");
+  const goals = savings
+    ? [
+        {
+          id: newId(),
+          accountId: savings.id,
+          ...person.goal,
+          targetDate: null,
+          createdAt: at,
+          updatedAt: at,
+        },
+      ]
+    : [];
   const thisYear = Number(getUkCalendarDate(now).slice(0, 4));
+  const profile = savedProfile(userId, now, newId, {
+    ...householdFacts(household),
+    birthYear: thisYear - person.age,
+    enabledPages: pagesOn(person),
+    setupChecklistDismissed: true,
+    introsSeen: ["tour", "setup", "tax", "mortgage", "landlord", "invoicing"],
+  });
+  const budget = savedBudget(userId, now, newId, exampleBudget(person, store.accounts));
   const bodies = {
     "/features": FeatureListResponse.parse({
       features: open.filter((key) => EXAMPLE_AREAS.has(key)),
     }),
-    "/user-profile": savedProfile(userId, now, newId, {
-      ...householdFacts(household),
-      birthYear: thisYear - person.age,
-      enabledPages: pagesOn(person),
-      setupChecklistDismissed: true,
-      introsSeen: ["tour", "setup", "tax", "mortgage", "landlord", "invoicing"],
-    }),
+    "/user-profile": profile,
     "/user-profile/email": UserEmailResponse.parse({ email: null }),
     "/user-profile/pay-history": PayHistoryListResponse.parse({ entries: [] }),
     "/user-profile/pay-hours": PayHoursListResponse.parse({ entries: [], loggedHoursAWeek: null }),
-    "/accounts": AccountListResponse.parse(store.accounts),
-    "/account-details": AccountDetailListResponse.parse(store.details),
-    "/account-goals": AccountGoalListResponse.parse({
-      goals: savings
-        ? [
-            {
-              id: newId(),
-              accountId: savings.id,
-              ...person.goal,
-              targetDate: null,
-              createdAt: at,
-              updatedAt: at,
-            },
-          ]
-        : [],
+    "/accounts": AccountListResponse.parse(accounts),
+    // The website's one read of the four lists together.
+    "/workspace": WorkspaceResponse.parse({
+      profile,
+      accounts: { items: accounts, nextCursor: null },
+      budgetEntries: { items: budget, nextCursor: null },
+      taxRecords: { items: [], nextCursor: null },
     }),
+    "/bank-connections": BankConnectionListResponse.parse([]),
+    "/bank-connections/capability": BankConnectionCapabilityResponse.parse({ enabled: false }),
+    "/account-details": AccountDetailListResponse.parse(store.details),
+    "/account-goals": AccountGoalListResponse.parse({ goals }),
     "/snapshots/check-ins": SnapshotCheckInsResponse.parse({
       latestCompletedMonth: store.latestCompletedMonth,
       latestStartedMonth: store.latestStartedMonth,
     }),
-    "/budget-entries": savedBudget(userId, now, newId, exampleBudget(person, store.accounts)),
+    "/budget-entries": budget,
     "/retirement-plan": savedRetirementPlan(userId, {
       id: newId(),
       retirementAge: person.retirement.retirementAge,
@@ -171,5 +189,15 @@ export function exampleAnswers(
     "/tax-records": [],
     "/work-timer": WorkTimerResponse.parse({ timer: null }),
   };
-  return new Map(Object.entries(bodies));
+  // The website reads one account, and its goals, by themselves.
+  const oneAccount = accounts.flatMap((account): Array<[string, unknown]> => [
+    [`/accounts/${account.id}`, AccountResponse.parse(account)],
+    [
+      `/accounts/${account.id}/goals`,
+      AccountGoalListResponse.parse({
+        goals: goals.filter(({ accountId }) => accountId === account.id),
+      }),
+    ],
+  ]);
+  return new Map([...Object.entries(bodies), ...oneAccount]);
 }

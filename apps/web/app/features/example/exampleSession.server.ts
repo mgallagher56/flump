@@ -1,8 +1,15 @@
 import type { FeatureKey } from "@flump/api-contract";
-import { EXAMPLE_IDS } from "@flump/copy/example";
+import { EXAMPLE_IDS, EXAMPLE_NOTICE } from "@flump/copy/example";
 import type { ExampleId } from "@flump/copy/example";
 import { createExampleFetch } from "@flump/example/exampleFetch";
-import { readExampleCookie } from "./exampleCookie.server";
+import { examplesOffered } from "@flump/example/people";
+import type { ExampleShown } from "~/hooks/useExample";
+import { isExampleReadOnly } from "~/services/exampleRefusal";
+import { loadPublicFeatures } from "~/services/public-features.server";
+import { registerStandInSessions } from "~/services/standInSession.server";
+import type { StandInSession } from "~/services/standInSession.server";
+import { clearExampleCookie, readExampleCookie } from "./exampleCookie.server";
+import { opensInExample } from "./examplePaths";
 
 /**
  * Stands where an access token does while somebody looks around with an example. It is a name, not
@@ -23,19 +30,10 @@ async function openAreas(): Promise<ReadonlyArray<FeatureKey>> {
   if (kept && Date.now() - kept.at < OPEN_AREAS_TTL_MS) {
     return kept.areas;
   }
-  // Loaded when first needed: it reads the backend's address, which the session helpers must not
-  // need before their own start-up checks have run.
-  const { loadPublicFeatures } = await import("~/services/public-features.server");
   const areas = await loadPublicFeatures();
   // None is also the answer when they cannot be read, so it is asked again.
   kept = areas.length > 0 ? { at: Date.now(), areas } : null;
   return areas;
-}
-
-export interface ExampleSession {
-  user: { id: string; email: null };
-  accessToken: string;
-  headers: undefined;
 }
 
 /** The example a session's token names, or null for a real session's. */
@@ -43,13 +41,32 @@ function exampleOfToken(accessToken: string | null | undefined): ExampleId | nul
   return EXAMPLE_IDS.find((id) => accessToken === `${TOKEN_PREFIX}${id}`) ?? null;
 }
 
-/**
- * The session of somebody looking around, or null when they are not or the area has closed. Only
- * asked once there is no real session, so an example never stands in front of an account.
- */
-export async function exampleSession(request: Request): Promise<ExampleSession | null> {
+/** The examples a visitor can choose from now: none while the area is closed. */
+export async function offeredExamples(): Promise<ReadonlyArray<ExampleId>> {
+  const open = await openAreas();
+  return open.includes("exampleView") ? examplesOffered(open) : [];
+}
+
+/** The example chosen, or null when there is none or it is not offered now. */
+export async function chosenExample(request: Request): Promise<ExampleId | null> {
   const id = readExampleCookie(request);
-  if (!id || !(await openAreas()).includes("exampleView")) {
+  return id && (await offeredExamples()).includes(id) ? id : null;
+}
+
+/** What the app shows around an example's pages, or null for a real session or none. */
+export async function exampleShown(accessToken: string | null): Promise<ExampleShown | null> {
+  const id = exampleOfToken(accessToken);
+  return id && { id, offered: await offeredExamples() };
+}
+
+/**
+ * The session of somebody looking around at a page an example opens, or null. Only asked once there
+ * is no real session, so an example never stands in front of an account. `pathname` is the page's
+ * own, never a client navigation's `.data` address.
+ */
+async function exampleSession(request: Request, pathname: string): Promise<StandInSession | null> {
+  const id = opensInExample(pathname) ? await chosenExample(request) : null;
+  if (!id) {
     return null;
   }
   return {
@@ -59,17 +76,13 @@ export async function exampleSession(request: Request): Promise<ExampleSession |
   };
 }
 
-/**
- * The `fetch` a session's calls to the backend go through: the network for a real one, and the
- * built-in figures, which have no way to a network, for an example. Every call that carries a
- * session's token must use it (`exampleSession.guard.test.ts`).
- */
-export function fetchForSession(accessToken: string, network: typeof fetch = fetch): typeof fetch {
+/** Answers an example's calls from the built-in figures, which have no way to a network. */
+function exampleFetchFor(accessToken: string): typeof fetch | null {
   const id = exampleOfToken(accessToken);
-  if (id === null) {
-    return network;
+  if (!id) {
+    return null;
   }
-  return async (input, init) => {
+  return async (input: RequestInfo | URL, init?: RequestInit) => {
     const open = await openAreas();
     return createExampleFetch({ id, open, now: () => new Date(), onSave: () => undefined })(
       input,
@@ -77,3 +90,14 @@ export function fetchForSession(accessToken: string, network: typeof fetch = fet
     );
   };
 }
+
+registerStandInSessions({
+  sessionFor: exampleSession,
+  endingCookie: (request) => (readExampleCookie(request) ? clearExampleCookie(request) : null),
+  fetchFor: exampleFetchFor,
+  rootDataFor: async (accessToken) => {
+    const example = await exampleShown(accessToken);
+    return example && { example };
+  },
+  refusalOf: (error) => (isExampleReadOnly(error) ? EXAMPLE_NOTICE.message : null),
+});

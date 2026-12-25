@@ -10,6 +10,7 @@ import {
 import type { EnabledKey, FeatureKey, PhoneTabKey } from "@flump/api-contract";
 import {
   Banknote,
+  Bot,
   Briefcase,
   Building2,
   Calculator,
@@ -61,6 +62,8 @@ export interface NavRouteItem {
    * 16 December 2026).
    */
   comingSoon?: boolean;
+  /** Marked "Flump Plus": only in an example, while Plus is open to everyone. */
+  plusTag?: boolean;
   children?: Array<NavRouteItem>;
 }
 
@@ -72,6 +75,23 @@ export const SETTINGS_ROUTE = "/app/settings";
 
 /** Where "Connect AI" lands: the Connect AI tab of the settings page. */
 export const CONNECT_AI_ROUTE = "/app/settings?tab=connect-ai";
+
+/** Connect AI in an example, where Settings is closed. */
+const EXAMPLE_CONNECT_AI_ROUTE = "/app/connect-ai";
+
+/** An example's own row in the menus, in place of Settings and Profile. */
+export function exampleAccountRows(features: RolloutFeatures): Array<NavRouteItem> {
+  return features?.includes("connectAi")
+    ? [
+        {
+          key: "connectAi",
+          route: EXAMPLE_CONNECT_AI_ROUTE,
+          icon: Bot,
+          plusTag: features.includes("plus"),
+        },
+      ]
+    : [];
+}
 
 /** The changes an AI app prepared, each waiting for a review. */
 export const IMPORTS_ROUTE = "/app/imports";

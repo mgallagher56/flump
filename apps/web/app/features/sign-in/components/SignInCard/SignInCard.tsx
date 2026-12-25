@@ -45,6 +45,8 @@ export interface SignInCardProps {
   siteKey: string;
   /** Origin of the marketing site, where the legal pages live. */
   marketingOrigin: string;
+  /** A quiet link under the ways to sign in, such as a look around before making an account. */
+  aside?: { label: string; href: string };
 }
 
 /** A small text link to WorkOS's own page, which alone can take a passkey or a password. */
@@ -83,7 +85,8 @@ function useFocusedField(email: string | null, reply: SignInCardProps["reply"]) 
 
 /** Flump's own sign-in: an email address, then the code sent to it. */
 export const SignInCard: FC<SignInCardProps> = (props) => {
-  const { email, sentAt, isSentAgain, reply, busy, returnTo, siteKey, marketingOrigin } = props;
+  const { email, sentAt, isSentAgain, reply, busy, returnTo, siteKey, marketingOrigin, aside } =
+    props;
   const { isHeld, isPersonNeeded, onSubmit, onCheckChange, onInteractive } = useHeldSubmit();
   const field = useFocusedField(email, reply);
   // Gone while the next try is under way, so the same words are read out again if it fails too.
@@ -149,6 +152,12 @@ export const SignInCard: FC<SignInCardProps> = (props) => {
       </div>
       <div className={signInQuiet()}>
         <OtherPage search={search} />
+        {aside ? (
+          <Button asChild variant="link">
+            {/* A new document, without this page's security policy. */}
+            <a href={aside.href}>{aside.label}</a>
+          </Button>
+        ) : null}
       </div>
     </>
   );

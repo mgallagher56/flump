@@ -6007,6 +6007,13 @@ figures:
 # a fact names it under fact:. A trailing * means every key with that prefix.
 browser_storage:
   - {
+      key: flump_example,
+      storage: cookie,
+      user_data: false,
+      path: apps/web/app/features/example/exampleCookie.server.ts,
+      note: "which example somebody with no account is looking around with (exampleView, off); its name only, HttpOnly, gone with the browser session, cleared on signing in or leaving",
+    }
+  - {
       key: flump_onboarding_seed,
       storage: localStorage,
       user_data: true,

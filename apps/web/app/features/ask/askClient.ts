@@ -1,10 +1,7 @@
 import { AskResponse, AskStatusResponse } from "@flump/api-contract";
 import type { AskQuestionId } from "@flump/api-contract";
-import { ASK_QUESTIONS } from "@flump/finance-engine";
-import type { AskPage } from "@flump/finance-engine";
 import { apiFetch } from "~/services/api-client";
 import { BackendError } from "~/services/backend-error";
-import type { RolloutFeatures } from "~/utils/rollout";
 
 /**
  * The three calls behind "Ask about this page" and the Settings switch, through the same-origin
@@ -56,17 +53,4 @@ export function isAiDataAccessRequired(error: unknown): boolean {
     error.status === 409 &&
     error.code === "ai_data_access_required"
   );
-}
-
-/**
- * Whether the `ask` flag is known to be on. Unlike other areas, unknown flags (null) count as off:
- * AI questions are off by default and each one costs a call, so they wait for the list.
- */
-export function askFlagOn(features: RolloutFeatures): boolean {
-  return features?.includes("ask") === true;
-}
-
-/** Whether a page help's page has preset questions in finance-engine's catalogue (`AskPage`). */
-export function isAskPage(page: string): page is AskPage {
-  return Object.values(ASK_QUESTIONS).some((q) => q.page === page);
 }

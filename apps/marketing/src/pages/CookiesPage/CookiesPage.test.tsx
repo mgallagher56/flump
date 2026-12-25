@@ -28,6 +28,7 @@ const NOT_LISTED: Record<string, string> = {
   "wos-session": "the development name of the session cookie, and the old name that is cleared",
   flump_setup_checklist_dismissed: "no longer written or read, only removed on sign-out",
   flump_runway_calculator_settings: "no longer written, only removed",
+  flump_example: "set only while `exampleView` is open; the page must list it before that opens",
 };
 
 /** The browser storage kinds the cookies page covers: the two websites write only these. */

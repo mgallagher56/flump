@@ -1,5 +1,6 @@
 import { displayCurrency, setDisplayCurrency } from "@flump/format";
 import {
+  DialogStandInContext,
   MOTION_INIT_SCRIPT,
   OrbAreaProvider,
   PageActionsProvider,
@@ -10,7 +11,7 @@ import {
   usePageArrival,
 } from "@repo/ui";
 import { css, cx } from "@repo/ui/styled-system/css";
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { Fragment, lazy, Suspense, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import {
@@ -38,9 +39,13 @@ import {
 import { AppFooter } from "./components/structure/footer/AppFooter/AppFooter";
 import Header from "./components/structure/header/Header";
 import { ResponsiveProvider } from "./context/ResponsiveContext";
+import { exampleGateMiddleware } from "./features/example/exampleGate.server";
+import { exampleShown } from "./features/example/exampleSession.server";
+import { ExampleStandIn, LazyExampleLayer } from "./features/example/lazyExample";
 import { RouteErrorBoundary } from "./features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
 import { useIsFocusedShell } from "./features/onboarding/focusedShell";
 import { useCountPageViews } from "./hooks/useCountPageViews";
+import { ExampleContext, useExample } from "./hooks/useExample";
 import { useHydrated } from "./hooks/useHydrated";
 import { RolloutFeaturesContext } from "./hooks/useRolloutFeatures";
 import { RefusedRootDataContext, refusedRootDataFrom, useRootData } from "./hooks/useRootData";
@@ -113,6 +118,7 @@ export const links = () => [
 export const middleware = [
   displayCurrencyMiddleware,
   securityMiddleware,
+  exampleGateMiddleware,
   termsGateMiddleware,
   areaGateMiddleware,
 ];
@@ -210,6 +216,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
     features,
     waitingImports,
     termsUpcoming,
+    // The example somebody with no account is looking around with, or null.
+    example: await exampleShown(accessToken),
     // The browser's only public config channel (E20-N8): the three non-secret Sentry keys that
     // entry.client.tsx reads from `window.ENV`. Never add a token, API URL or other secret here.
     ENV: sentryPublicEnv(process.env),
@@ -267,6 +275,7 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
   // Signed in and not in a focused flow: the phone bar, the tablet side menu and the footer show.
   const hasAppNav = Boolean(user) && !focused;
   const hydrated = useHydrated();
+  const example = useExample();
   // The phone bar's three middle tabs come from the saved profile (Settings, General).
   const profile = useSavedProfile();
   // The hydration signal, set here so pages and the error boundary both raise it: chrome controls
@@ -314,7 +323,7 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
             flexDirection: "column",
             minHeight: "100dvh",
             // The TopBar's height at every width: its 50px logo, 8px above and below, 1px border.
-            "--app-header-offset": "67px",
+            "--app-header-offset": example ? "calc(67px + 3.25rem)" : "67px",
             "--app-bottom-bar-offset": {
               base: hasAppNav ? "72px" : "0px",
               _navInline: "0px",
@@ -327,66 +336,74 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
               md: "0px",
             },
           }),
+          // The switch between examples floats at the foot at every width.
+          example ? css({ paddingBottom: { base: "0", _navInline: "16" } }) : undefined,
         )}
       >
-        <PageActionsProvider>
-          <ToastProvider>
-            <OrbAreaProvider value={hasOrbs(area) ? area : undefined}>
-              {!focused && <Header />}
-              <div className={besideSideMenu()}>
-                {hasAppNav && <SideMenuSlot />}
+        <DialogStandInContext.Provider value={example ? ExampleStandIn : null}>
+          <PageActionsProvider>
+            <ToastProvider>
+              <OrbAreaProvider value={hasOrbs(area) ? area : undefined}>
+                {!focused && <Header />}
+                <div className={besideSideMenu()}>
+                  {hasAppNav && <SideMenuSlot />}
 
-                <div
-                  className={cx(
-                    besideSideMenuPage(),
-                    css({
-                      display: "flex",
-                      flexDirection: "column",
-                      // Its full column: auto side margins would otherwise shrink a flex item to fit.
-                      width: "100%",
-                      maxWidth: "1536px",
-                      margin: "0 auto",
-                      paddingX: { base: "12px", md: "24px" },
-                    }),
-                  )}
-                >
-                  <main
-                    data-page-shell="web"
-                    id="main-content"
-                    ref={mainRef}
-                    tabIndex={-1}
-                    className={css({
-                      flex: "1",
-                      // One gap between the sticky header and every page's first block, so no
-                      // page title or banner sits flush against the header.
-                      paddingTop: { base: "4", md: "6" },
-                      // One gap, the section gap, between every page's last block and the footer,
-                      // whether or not the page uses PageBody (which adds none inside this main).
-                      paddingBottom: "page.section",
-                      // A signed-out tool or guide page carries its own footer inside <main>: the
-                      // page fills <main>, with no gap under that footer.
-                      "&:has(> [data-own-footer])": {
+                  <div
+                    className={cx(
+                      besideSideMenuPage(),
+                      css({
                         display: "flex",
                         flexDirection: "column",
-                        paddingBottom: "0",
-                      },
-                    })}
+                        // Its full column: auto side margins would otherwise shrink a flex item to fit.
+                        width: "100%",
+                        maxWidth: "1536px",
+                        margin: "0 auto",
+                        paddingX: { base: "12px", md: "24px" },
+                      }),
+                    )}
                   >
-                    {children}
-                  </main>
-                  {!focused && <AppBottomBar profile={profile} user={user} />}
-                  {!focused && hydrated && Boolean(user) ? (
-                    <Suspense fallback={null}>
-                      <QuickActionsButton profile={profile} user={user} />
-                    </Suspense>
-                  ) : null}
+                    <main
+                      data-page-shell="web"
+                      id="main-content"
+                      ref={mainRef}
+                      tabIndex={-1}
+                      className={css({
+                        flex: "1",
+                        // One gap between the sticky header and every page's first block, so no
+                        // page title or banner sits flush against the header.
+                        paddingTop: { base: "4", md: "6" },
+                        // One gap, the section gap, between every page's last block and the footer,
+                        // whether or not the page uses PageBody (which adds none inside this main).
+                        paddingBottom: "page.section",
+                        // A signed-out tool or guide page carries its own footer inside <main>: the
+                        // page fills <main>, with no gap under that footer.
+                        "&:has(> [data-own-footer])": {
+                          display: "flex",
+                          flexDirection: "column",
+                          paddingBottom: "0",
+                        },
+                      })}
+                    >
+                      <Fragment key={example?.id}>{children}</Fragment>
+                    </main>
+                    {!focused && <AppBottomBar profile={profile} user={user} />}
+                    {!focused && hydrated && Boolean(user) ? (
+                      <Suspense fallback={null}>
+                        {example ? (
+                          <LazyExampleLayer example={example} />
+                        ) : (
+                          <QuickActionsButton profile={profile} user={user} />
+                        )}
+                      </Suspense>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
 
-              {hasAppNav && <AppFooter />}
-            </OrbAreaProvider>
-          </ToastProvider>
-        </PageActionsProvider>
+                {hasAppNav && <AppFooter />}
+              </OrbAreaProvider>
+            </ToastProvider>
+          </PageActionsProvider>
+        </DialogStandInContext.Provider>
       </div>
     </CountryContext.Provider>
   );
@@ -403,6 +420,7 @@ export default function App() {
     waitingImports,
     umamiScript,
     userProfile,
+    example,
   } = useLoaderData<typeof loader>();
   // Every amount below is written in this currency. Set while rendering, before any child renders,
   // and the shell is keyed on it, so a change of country draws every figure again. A signed-in
@@ -473,18 +491,20 @@ export default function App() {
           <RolloutFeaturesContext.Provider value={features ?? null}>
             <ResponsiveProvider serverIsMobile={isMobileClient}>
               <WaitingImportsContext.Provider value={waitingImports ?? 0}>
-                <AppShell key={currency} focused={focused} user={user}>
-                  <RouteOutlet />
-                  {/* Below the page, never above its h1 (UX-GUIDELINES E8). */}
-                  {termsUpcoming && !focused ? (
-                    <Suspense fallback={null}>
-                      <TermsChangeNotice
-                        {...termsUpcoming}
-                        next={`${location.pathname}${location.search}`}
-                      />
-                    </Suspense>
-                  ) : null}
-                </AppShell>
+                <ExampleContext.Provider value={example}>
+                  <AppShell key={currency} focused={focused} user={user}>
+                    <RouteOutlet />
+                    {/* Below the page, never above its h1 (UX-GUIDELINES E8). */}
+                    {termsUpcoming && !focused ? (
+                      <Suspense fallback={null}>
+                        <TermsChangeNotice
+                          {...termsUpcoming}
+                          next={`${location.pathname}${location.search}`}
+                        />
+                      </Suspense>
+                    ) : null}
+                  </AppShell>
+                </ExampleContext.Provider>
               </WaitingImportsContext.Provider>
             </ResponsiveProvider>
           </RolloutFeaturesContext.Provider>
@@ -555,9 +575,11 @@ function ErrorDocument() {
             <ResponsiveProvider serverIsMobile={rootData?.isMobileClient}>
               <WaitingImportsContext.Provider value={rootData?.waitingImports ?? 0}>
                 {/* useRootUser keeps a signed-in reader's shell when the root data was lost (P17). */}
-                <AppShell user={rootUser}>
-                  <RouteErrorBoundary headingLevel="h1" />
-                </AppShell>
+                <ExampleContext.Provider value={rootData?.example ?? null}>
+                  <AppShell user={rootUser}>
+                    <RouteErrorBoundary headingLevel="h1" />
+                  </AppShell>
+                </ExampleContext.Provider>
               </WaitingImportsContext.Provider>
             </ResponsiveProvider>
           </RolloutFeaturesContext.Provider>

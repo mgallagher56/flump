@@ -1,6 +1,6 @@
 import type { FeatureKey } from "@flump/api-contract";
-import { EXAMPLE_LEAVE } from "@flump/copy/example";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
+import { EXAMPLE_LEAVE } from "@flump/copy/menuWords";
 import { PLAN } from "@flump/copy/plan";
 import { useMemo } from "react";
 import { useWindowDimensions, View } from "react-native";

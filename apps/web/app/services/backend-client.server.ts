@@ -18,12 +18,12 @@ import type {
 } from "@flump/finance-engine";
 import type { LoaderFunctionArgs } from "react-router";
 import { apiConfig } from "~/config.server";
-import { fetchForSession } from "~/features/example/exampleSession.server";
 import { getRequestId, getRequestMemo, withRequestIdHeader } from "~/security/request-id.server";
 import type { RequestMemoEntry } from "~/security/request-id.server";
 import { getAuthSession } from "~/utils/auth.server";
 import { withClientIpHeaders } from "./client-ip.server";
 import { throwRouteError } from "./route-error.server";
+import { fetchForSession } from "./standInSession.server";
 
 type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 

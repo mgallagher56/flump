@@ -4,7 +4,7 @@ import { Info } from "@flump/icons/web";
 import { Dialog, Icon, IconButton, IconTile } from "@repo/ui";
 import { lazy, Suspense, useState } from "react";
 import type { FC } from "react";
-import { askFlagOn, isAskPage } from "~/features/ask/askClient";
+import { askFlagOn, isAskPage } from "~/features/ask/askPages";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
 import { PAGE_HELP_VISUAL, pageHelpChip } from "../../introVisuals";
@@ -70,6 +70,7 @@ export const PageHelp: FC<PageHelpProps> = ({ page }) => {
       {/* No Close button and no "open this again" note (Marc, 20 Dec 2026, H10): the close icon,
           Escape and the backdrop close it. */}
       <Dialog
+        readOnly
         className={classes.dialog}
         headerStart={headerStart}
         hideTitle={chip !== null}

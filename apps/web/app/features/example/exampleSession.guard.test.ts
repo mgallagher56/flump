@@ -5,11 +5,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 const APP = join(import.meta.dirname, "../..");
 /** Google's own token, sent from the browser to Google; and a header builder with no caller. */
-const NOT_A_BACKEND_CALL = ["features/tax/googleDrivePicker.ts", "utils/auth.server.ts"];
+const NOT_A_BACKEND_CALL = new Set(["features/tax/googleDrivePicker.ts", "utils/auth.server.ts"]);
 
 describe("calls that carry a session's token", () => {
   const senders = globSync("**/*.{ts,tsx}", { cwd: APP })
-    .filter((file) => !/\.(test|spec|stories)\./.test(file) && !NOT_A_BACKEND_CALL.includes(file))
+    .filter((file) => !/\.(test|spec|stories)\./.test(file) && !NOT_A_BACKEND_CALL.has(file))
     .map((file) => ({ file, source: readFileSync(join(APP, file), "utf8") }))
     .filter(({ source }) => source.includes("Bearer ${"));
 

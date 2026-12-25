@@ -65,6 +65,7 @@ export const SectionIntro: FC<SectionIntroProps> = ({
 
   return (
     <Dialog
+      readOnly
       footer={
         <>
           <Button

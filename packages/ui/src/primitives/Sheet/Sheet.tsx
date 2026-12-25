@@ -2,6 +2,7 @@ import * as RadixDialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { cx } from "../../../styled-system/css";
+import { withDialogStandIn } from "../Dialog/DialogStandIn";
 import { useDialogFocusReturn } from "../Dialog/useDialogFocusReturn";
 import { useVisualViewportInset } from "../Dialog/useVisualViewportInset";
 import { Icon } from "../Icon/Icon";
@@ -18,6 +19,8 @@ import {
 } from "./Sheet.styles";
 
 export interface SheetProps {
+  /** It only shows things, so it still opens where a `DialogStandInContext` stands in for forms. */
+  readOnly?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Required: every sheet is named (J-04). Plain sentence case. */
@@ -52,7 +55,7 @@ export interface SheetProps {
  * SimulatorSplitLayout's `renderControlsContainer({ open, onOpenChange, id, label, children })`:
  * `<Sheet open onOpenChange id title={label}>{children}</Sheet>`.
  */
-export const Sheet: FC<SheetProps> = ({
+const SheetWindow: FC<SheetProps> = ({
   open,
   onOpenChange,
   title,
@@ -109,5 +112,7 @@ export const Sheet: FC<SheetProps> = ({
     </RadixDialog.Root>
   );
 };
+
+export const Sheet = withDialogStandIn(SheetWindow);
 
 export default Sheet;
