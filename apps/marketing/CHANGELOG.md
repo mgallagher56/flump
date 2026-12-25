@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.3.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v3.2.0...flump/marketing-v3.3.0) (2026-12-25)
+
+
+### Features ✨
+
+* **budget:** plan a change and see it beside your own figures ([#1721](https://github.com/mgallagher56/flump/issues/1721)) ([d2e3526](https://github.com/mgallagher56/flump/commit/d2e3526fe622187243fe007df3c5b8c417befa4d))
+* **business:** switch between Personal and the business ([#1747](https://github.com/mgallagher56/flump/issues/1747)) ([2363e9d](https://github.com/mgallagher56/flump/commit/2363e9de41141df1189e30d856df7a7d4bcdd828))
+* **copy:** keep proof for every claim in the copy ([#1716](https://github.com/mgallagher56/flump/issues/1716)) ([2abfcbb](https://github.com/mgallagher56/flump/commit/2abfcbbad40f93c7375d00dca61123cc615c5b85))
+* **legal:** the cookies page lists the example cookie ([#1753](https://github.com/mgallagher56/flump/issues/1753)) ([1f9a13b](https://github.com/mgallagher56/flump/commit/1f9a13b42bd8eec9558138aeb3941f2329d56233))
+* **marketing:** add pages and charts for the newer features ([#1704](https://github.com/mgallagher56/flump/issues/1704)) ([6f0dd4b](https://github.com/mgallagher56/flump/commit/6f0dd4becc43397701f7a8d5c1103e3ea0cb4ee4))
+* **marketing:** offer a look around with an example on the home page ([#1742](https://github.com/mgallagher56/flump/issues/1742)) ([fabf886](https://github.com/mgallagher56/flump/commit/fabf886067a9556d2ab236cc38178c327a2ae706))
+* **onboarding:** set up with an AI app, off until it is opened ([#1743](https://github.com/mgallagher56/flump/issues/1743)) ([4d94f4b](https://github.com/mgallagher56/flump/commit/4d94f4b3234d21360c64cbc0952b7e33221a2e78))
+* **tax:** let the tax pot include payments on account ([#1738](https://github.com/mgallagher56/flump/issues/1738)) ([b9cc5de](https://github.com/mgallagher56/flump/commit/b9cc5de4e00c60b77bcafb591bc1f6c64075078e))
+* **web:** look around with an example before signing up, switched off ([#1737](https://github.com/mgallagher56/flump/issues/1737)) ([8107ea9](https://github.com/mgallagher56/flump/commit/8107ea937c053ba7f206b46d367e35f7a7691aa9))
+
 ## [3.2.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v3.1.0...flump/marketing-v3.2.0) (2026-12-24)
 
 

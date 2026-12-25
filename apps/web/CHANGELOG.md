@@ -1,5 +1,38 @@
 # Changelog
 
+## [2.3.0](https://github.com/mgallagher56/flump/compare/flump/web-v2.2.0...flump/web-v2.3.0) (2026-12-25)
+
+
+### Features ✨
+
+* **accounts:** ask if the money in a new account is new ([#1728](https://github.com/mgallagher56/flump/issues/1728)) ([f50c856](https://github.com/mgallagher56/flump/commit/f50c8565bc9611696ad56f5c590d5b902be35451))
+* **accounts:** reopen a closed account from the accounts list ([#1750](https://github.com/mgallagher56/flump/issues/1750)) ([7e551aa](https://github.com/mgallagher56/flump/commit/7e551aac705028836e3e0650ba13b8c939184bcb))
+* **budget:** list the dates ahead on Plan a change ([#1736](https://github.com/mgallagher56/flump/issues/1736)) ([eabb37e](https://github.com/mgallagher56/flump/commit/eabb37e1d50a4adc5415b43bb0fecaf04b250c07))
+* **budget:** offer five changes to try on the Year plan ([#1730](https://github.com/mgallagher56/flump/issues/1730)) ([42e8324](https://github.com/mgallagher56/flump/commit/42e8324033cc3c18bc7a5dab7259ad525b1e69e4))
+* **budget:** plan a change and see it beside your own figures ([#1721](https://github.com/mgallagher56/flump/issues/1721)) ([d2e3526](https://github.com/mgallagher56/flump/commit/d2e3526fe622187243fe007df3c5b8c417befa4d))
+* **budget:** plan going self-employed ([#1734](https://github.com/mgallagher56/flump/issues/1734)) ([af0af9d](https://github.com/mgallagher56/flump/commit/af0af9d7deb72a5ccc21070717ee639099fd4370))
+* **budget:** plan having a child ([#1729](https://github.com/mgallagher56/flump/issues/1729)) ([d273344](https://github.com/mgallagher56/flump/commit/d2733446bf244fb3b7b29f3269f75b5273effb7b))
+* **budget:** plan next year in Plan a change ([#1739](https://github.com/mgallagher56/flump/issues/1739)) ([c074ab1](https://github.com/mgallagher56/flump/commit/c074ab11b6f74259999eff151070e128ae67cd0d))
+* **business:** switch between Personal and the business ([#1747](https://github.com/mgallagher56/flump/issues/1747)) ([2363e9d](https://github.com/mgallagher56/flump/commit/2363e9de41141df1189e30d856df7a7d4bcdd828))
+* **connect-ai:** open Connect AI with the approval request of a waiting app ([#1724](https://github.com/mgallagher56/flump/issues/1724)) ([91441e1](https://github.com/mgallagher56/flump/commit/91441e11a014e5c2e298f843c7b715d3b8dee373))
+* **dashboard:** charts on Home to add, change and order, switched off ([#1745](https://github.com/mgallagher56/flump/issues/1745)) ([3832857](https://github.com/mgallagher56/flump/commit/3832857e4ecc000adb0eaf4c1870bd27da00b997))
+* **mobile:** charts on Home to add, change and order, switched off ([#1735](https://github.com/mgallagher56/flump/issues/1735)) ([2629609](https://github.com/mgallagher56/flump/commit/26296091e35c21830322dbabb83658eb618c3639))
+* **mobile:** draw the small graphs on Home's money cards ([#1722](https://github.com/mgallagher56/flump/issues/1722)) ([350d42f](https://github.com/mgallagher56/flump/commit/350d42fad82a8ef0fbcf50138efdcc2a18276202))
+* **mobile:** redesign the free calculators page ([#1723](https://github.com/mgallagher56/flump/issues/1723)) ([3b19101](https://github.com/mgallagher56/flump/commit/3b1910179894416d0af25bf58afeb2525cc641b4))
+* **onboarding:** set up with an AI app, off until it is opened ([#1743](https://github.com/mgallagher56/flump/issues/1743)) ([4d94f4b](https://github.com/mgallagher56/flump/commit/4d94f4b3234d21360c64cbc0952b7e33221a2e78))
+* **pension:** show self-employed people the payments into their own pots ([#1744](https://github.com/mgallagher56/flump/issues/1744)) ([31e25bb](https://github.com/mgallagher56/flump/commit/31e25bb53de27881ff57d22fff25037d668304a9))
+* **planning:** line up goals and debts in the person's own order ([#1731](https://github.com/mgallagher56/flump/issues/1731)) ([6eb3ab2](https://github.com/mgallagher56/flump/commit/6eb3ab2ba9826a970aa13ccf3bec7a814cb666d5))
+* **tax:** let the tax pot include payments on account ([#1738](https://github.com/mgallagher56/flump/issues/1738)) ([b9cc5de](https://github.com/mgallagher56/flump/commit/b9cc5de4e00c60b77bcafb591bc1f6c64075078e))
+* **tax:** record pension payments and take their relief off the bill ([#1741](https://github.com/mgallagher56/flump/issues/1741)) ([e9f6209](https://github.com/mgallagher56/flump/commit/e9f62093f1ea10d4c1eb4a50eb3a463d1be9f75a))
+* **web:** close the gap under page titles, open menus from the left and redesign All features ([#1708](https://github.com/mgallagher56/flump/issues/1708)) ([a24e8ad](https://github.com/mgallagher56/flump/commit/a24e8ad30df15750f6259d018ef7570ecf45d591))
+* **web:** look around with an example before signing up, switched off ([#1737](https://github.com/mgallagher56/flump/issues/1737)) ([8107ea9](https://github.com/mgallagher56/flump/commit/8107ea937c053ba7f206b46d367e35f7a7691aa9))
+
+
+### Performance ⚡️
+
+* **web:** leave component props out of the shared stylesheet ([#1725](https://github.com/mgallagher56/flump/issues/1725)) ([4f6a7a2](https://github.com/mgallagher56/flump/commit/4f6a7a264ae166df2b6260789100fc479a547b5c))
+* **web:** load Home without the Self Assessment page's code ([#1715](https://github.com/mgallagher56/flump/issues/1715)) ([91e0919](https://github.com/mgallagher56/flump/commit/91e09193edc0e2881c56fdb4bedd9df327e2da33))
+
 ## [2.2.0](https://github.com/mgallagher56/flump/compare/flump/web-v2.1.0...flump/web-v2.2.0) (2026-12-24)
 
 
