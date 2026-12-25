@@ -15,7 +15,7 @@ import type { TaxRecord } from "@flump/finance-engine";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mockRecords: Array<TaxRecord> = [
   {
@@ -200,6 +200,11 @@ import { SCOTTISH_BANDS_NOTE } from "~/features/tax/tax-labels";
 import { taxRecordDialogFile } from "~/features/tax/taxFormFiles";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import TaxContainer from "./TaxContainer";
+
+// The form's first load takes most of the second that findByRole waits on a busy machine.
+beforeAll(async () => {
+  await taxRecordDialogFile.fetch();
+});
 
 const openDrawer = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 /** The records drawer lists the selected year's records, so it opens on 2024/25. */

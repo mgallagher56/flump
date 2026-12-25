@@ -4,7 +4,7 @@ import type { TaxRecord } from "@flump/finance-engine";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const current = getCurrentUKTaxYear();
 const start = current.slice(0, 4);
@@ -92,6 +92,11 @@ vi.mock("react-router", () => ({
 import { SCOTTISH_BANDS_NOTE } from "~/features/tax/tax-labels";
 import { taxRecordDialogFile } from "~/features/tax/taxFormFiles";
 import TaxSourceContainer from "./TaxSourceContainer";
+
+// The form's first load takes most of the second that findByRole waits on a busy machine.
+beforeAll(async () => {
+  await taxRecordDialogFile.fetch();
+});
 
 /**
  * The page's one notice, read whether the allowance section around it is open or closed (closed,
