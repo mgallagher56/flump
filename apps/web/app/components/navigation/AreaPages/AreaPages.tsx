@@ -15,6 +15,7 @@ import {
   profileTabs,
   toolsAndGuidesItem,
 } from "../buildNavManifest";
+import { SETTINGS_ROUTE } from "../navConfig";
 import { createRenderNavLink } from "../renderNavLink";
 import { useNavItems } from "../useNavItems";
 import { areaPages } from "./AreaPages.styles";
@@ -65,6 +66,7 @@ export const AreaPages: FC = () => {
       // A new area is a new row, so its line does not slide in from the last one's place.
       key={area.label}
       label={`${area.label} pages`}
+      narrow={isUnder(pathname, SETTINGS_ROUTE)}
       renderLink={renderLink}
     />
   );

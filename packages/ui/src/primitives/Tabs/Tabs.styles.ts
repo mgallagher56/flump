@@ -3,10 +3,16 @@ import { cva } from "../../../styled-system/css";
 /**
  * Below 400px the tab row becomes a grid of two equal columns instead of a row that scrolls
  * sideways, so every label is in view (phone audit P06, P07): two tabs sit side by side, four make
- * a 2x2 grid and an odd last tab takes the full row (three read 2+1). Two columns at every text
+ * a 2x2 grid and an odd last tab takes the full row. Two columns at every text
  * size, so two tabs never stack and push the page's hero down; a long label wraps in its cell.
  */
 const NARROW = "@media screen and (max-width: 399.98px)";
+
+/**
+ * Three tabs share one row, so none is left alone under the other two. In rem: a reader who sets
+ * larger text in the browser, or zooms in, gets the two columns above.
+ */
+const NARROW_THREE = "@media screen and (min-width: 20rem) and (max-width: 399.98px)";
 
 /**
  * The root never grows past its parent, so a long tab list scrolls instead of widening the page. It
@@ -66,9 +72,17 @@ export const tabsList = cva({
     boxShadow: "tabTrack",
     [NARROW]: {
       display: "grid",
+      // Tabs in one row are one height, also when only one label wraps.
+      alignItems: "stretch",
       width: "100%",
       gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
       "& > :last-child:nth-child(odd)": { gridColumn: "1 / -1" },
+    },
+    [NARROW_THREE]: {
+      "&:has(> :nth-child(3):last-child)": {
+        gridTemplateColumns: "repeat(3, minmax(min-content, 1fr))",
+        "& > :last-child": { gridColumn: "auto" },
+      },
     },
   },
   variants: {
@@ -153,6 +167,9 @@ export const tabTrigger = cva({
     "@media (pointer: coarse)": { minHeight: "touch" },
     // In the narrow grid a label may wrap inside its cell rather than be cut.
     [NARROW]: { whiteSpace: "normal", textAlign: "center", minWidth: 0 },
+    [NARROW_THREE]: {
+      "&:is(:nth-child(3):last-child, :has(~ :nth-child(3):last-child))": { paddingInline: "1" },
+    },
   },
   variants: {
     size: {

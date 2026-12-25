@@ -45,17 +45,18 @@ export const dataListRow = cva({
       },
     },
     /**
-     * A row that opens something, in a list that runs to its card's edges. The words sit 16px in
-     * from the edge, and hover, press and keyboard focus draw one rounded layer inset 4px from the
-     * row's edges, so it never meets the card's corners and needs no
-     * clipping from the card (which would cut off focus rings and popovers). The layer is
-     * `surface.hover`, translucent, so the card's grain and sheen show through it.
+     * A row that opens something, in a list that runs to its card's edges (`padding="none"`). Its
+     * own padding is the card's (16px on a phone, where names need the room), so the words line
+     * up with those in other cards. Hover, press and keyboard focus draw one rounded layer inset
+     * 4px from the row's edges, so it never meets the card's corners and needs no clipping from
+     * the card (which would cut off focus rings and popovers). The layer is `surface.hover`,
+     * translucent, so the card's grain and sheen show through it.
      */
     interactive: {
       true: {
         position: "relative",
         isolation: "isolate",
-        paddingInline: "16px",
+        paddingInline: { base: "4", md: "density.cardPad" },
         cursor: "pointer",
         _before: {
           content: '""',
@@ -159,6 +160,15 @@ export const dataListChevron = cva({
 
 export const dataListFooter = cva({
   base: { display: "flex", paddingBlockStart: "12px" },
+  variants: {
+    /** The list runs to its card's edges, so the button keeps the card's padding itself. */
+    interactive: {
+      true: {
+        paddingInline: { base: "4", md: "density.cardPad" },
+        paddingBlockEnd: { base: "4", md: "density.cardPad" },
+      },
+    },
+  },
 });
 
 export const dataListCount = cva({

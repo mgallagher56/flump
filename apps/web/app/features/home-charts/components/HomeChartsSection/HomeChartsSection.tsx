@@ -161,6 +161,7 @@ export const HomeChartsSection: FC<HomeChartsSectionProps> = ({
         <Button
           aria-haspopup="dialog"
           data-testid={ADD_ID}
+          flush="end"
           id={ADD_ID}
           size="sm"
           variant="ghost"

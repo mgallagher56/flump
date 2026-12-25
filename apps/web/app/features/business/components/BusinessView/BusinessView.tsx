@@ -290,7 +290,7 @@ export const BusinessView: FC<BusinessViewProps> = ({
     };
   };
   const listOf = (rows: Array<BusinessCostRow<BusinessCostDto>>, label: string) => (
-    <Card grain="standard">
+    <Card grain="standard" padding="none">
       <DataList interactive items={rows.map(rowOf)} label={label} noun={NOUN} />
     </Card>
   );

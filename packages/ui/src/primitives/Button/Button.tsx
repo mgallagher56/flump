@@ -51,6 +51,7 @@ const ButtonBase = ({
   className,
   variant,
   size,
+  flush,
   square = false,
   pending = false,
   saved,
@@ -63,8 +64,8 @@ const ButtonBase = ({
   const isSaved = saved === true;
   const classes = cx(
     square && size !== "icon"
-      ? css(buttonRecipe.raw({ variant, size }), iconButtonRecipe.raw({ size }))
-      : buttonRecipe({ variant, size }),
+      ? css(buttonRecipe.raw({ variant, size }), iconButtonRecipe.raw({ size, flush }))
+      : buttonRecipe({ variant, size, flush }),
     className,
   );
   const busy = pending ? ({ "aria-busy": true, "aria-disabled": true } as const) : {};
@@ -182,7 +183,7 @@ export const IconButton = ({
 );
 
 export type ButtonLinkProps = ComponentProps<"a"> &
-  Omit<ButtonVariants, "size"> & {
+  Omit<ButtonVariants, "size" | "flush"> & {
     size?: "sm" | "md" | "lg";
     /** Style the single child (e.g. a router `<Link to>`) instead of rendering an `<a>`. */
     asChild?: boolean;

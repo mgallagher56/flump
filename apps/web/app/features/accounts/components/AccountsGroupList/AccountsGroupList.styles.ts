@@ -19,7 +19,7 @@ export const totalRow = cva({
     gap: "16px",
     margin: 0,
     paddingBlock: "16px",
-    paddingInline: "16px",
+    paddingInline: { base: "4", md: "density.cardPad" },
     borderTopWidth: "1px",
     borderTopStyle: "solid",
     borderTopColor: "border",

@@ -161,6 +161,11 @@ const itemCountsPlay: Story["play"] = async ({ canvasElement }) => {
     await expect(Math.round(defined(first).getBoundingClientRect().top)).toBe(
       Math.round(defined(second).getBoundingClientRect().top),
     );
+    // Three share one row too, so none is left alone under the other two.
+    const tops = within(canvas.getByRole("tablist", { name: "Three tools" }))
+      .getAllByRole("tab")
+      .map((tab) => Math.round(tab.getBoundingClientRect().top));
+    await expect(new Set(tops).size).toBe(1);
     for (const name of ["Three tools", "Four sections"]) {
       await expect(scrollerOf(name)).not.toHaveAttribute("data-overflow-start");
       await expect(scrollerOf(name)).not.toHaveAttribute("data-overflow-end");

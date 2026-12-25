@@ -90,7 +90,7 @@ export const BusinessPayments: FC<BusinessPaymentsProps> = ({
         id="business-paid-each-month"
       />
       {payments.length > 0 ? (
-        <Card grain="standard">
+        <Card grain="standard" padding="none">
           <DataList
             interactive
             items={payments.map(rowOf)}

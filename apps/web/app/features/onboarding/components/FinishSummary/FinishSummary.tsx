@@ -284,7 +284,7 @@ export const FinishSummary: FC<FinishSummaryProps> = ({
       ) : null}
 
       <div className={classes.actions}>
-        <Button onClick={onBack} size="sm" type="button" variant="ghost">
+        <Button flush="start" onClick={onBack} size="sm" type="button" variant="ghost">
           <Icon icon={ArrowLeft} size="sm" /> Back
         </Button>
         <Button

@@ -37,7 +37,7 @@ export const entryCell = cva({
 
 /** A stacked table keeps its cells to one line on a wide screen; the words in here wrap. */
 export const entryBody = cva({
-  base: { whiteSpace: "normal", minWidth: { md: "8rem" }, paddingBottom: "8px" },
+  base: { whiteSpace: "normal", minWidth: { md: "10rem" }, paddingBottom: "8px" },
 });
 
 export const cell = cva({ base: { verticalAlign: "top" } });

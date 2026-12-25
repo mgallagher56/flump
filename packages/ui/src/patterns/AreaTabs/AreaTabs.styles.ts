@@ -28,6 +28,10 @@ export const areaTabsInner = cva({
     marginInline: "auto",
     paddingInline: { base: "page.gutter.sm", md: "page.gutter.md", lg: "page.gutter.lg" },
   },
+  variants: {
+    // Over a page that keeps to one narrower column (`sizes.5xl`, Settings), with its gutters.
+    narrow: { true: { maxWidth: "calc(token(sizes.5xl) + 2 * token(spacing.page.gutter.lg))" } },
+  },
 });
 
 /**

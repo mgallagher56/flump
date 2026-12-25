@@ -72,7 +72,7 @@ export const StepFrame: FC<StepFrameProps> = ({
       {summary}
       <div className={classes.actions}>
         {onBack ? (
-          <Button onClick={onBack} size="sm" type="button" variant="ghost">
+          <Button flush="start" onClick={onBack} size="sm" type="button" variant="ghost">
             <Icon icon={ArrowLeft} size="sm" /> {STEP_ACTIONS.back}
           </Button>
         ) : (

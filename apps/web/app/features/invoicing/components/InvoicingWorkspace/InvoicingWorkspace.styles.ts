@@ -398,6 +398,9 @@ export const sectionActions = cva({
     flexWrap: "wrap",
     alignItems: "center",
     gap: "2",
+    // On a phone each line of buttons fills the card, so stacked ones end on one edge.
+    width: { base: "100%", sm: "auto" },
+    "& > button": { flexGrow: { base: "1", sm: "0" } },
   },
 });
 

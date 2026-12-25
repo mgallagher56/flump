@@ -59,9 +59,9 @@ export interface DataListProps {
   defaultExpanded?: boolean;
   /**
    * Each row opens something (its own link stretched over the row) and the list runs to its
-   * card's edges: rows pad 16px in, end in a chevron (as the phone's rows that open do) and draw
-   * the rounded hover, press and focus layer. Give the
-   * row's link `dataListRowLink` and `data-focus-managed`; it covers the row and draws the ring.
+   * card's edges: rows keep the card's own padding, end in a chevron (as the phone's rows that
+   * open do) and draw the rounded hover, press and focus layer. Give the row's link
+   * `dataListRowLink` and `data-focus-managed`; it covers the row and draws the ring.
    */
   interactive?: boolean;
   /**
@@ -172,7 +172,7 @@ export const DataList: FC<DataListProps> = ({
         })}
       </ul>
       {overflowing && !expanded ? (
-        <div className={dataListFooter()}>
+        <div className={dataListFooter({ interactive })}>
           <Button onClick={showAll} size="md" variant="secondary">
             <span>
               Show all <span className={cx(dataListCount())}>{countFormat.format(total)}</span>{" "}

@@ -151,6 +151,11 @@ export const buttonRecipe = cva({
       /** @deprecated Use `IconButton`. Square 40px button for icon-only content. */
       icon: { h: "10", w: "10", px: "0", "@media (pointer: coarse)": { minW: "touch" } },
     },
+    /**
+     * For a small `ghost` button on the start or end edge of what it sits in: takes back its side
+     * padding, which shows no edge, so its words line up with their neighbours and not 16px in.
+     */
+    flush: { start: { marginInlineStart: "-4" }, end: { marginInlineEnd: "-4" } },
   },
   compoundVariants: [
     // The inline link never takes a control height or padding, whatever the size.
@@ -175,6 +180,8 @@ export const iconButtonRecipe = cva({
       md: { w: "density.control.lg", h: "density.control.lg" },
       lg: { w: "14", h: "14" },
     },
+    // The room between a small button's edge and its glyph.
+    flush: { start: { marginInlineStart: "-3" }, end: { marginInlineEnd: "-3" } },
   },
   defaultVariants: { size: "md" },
 });

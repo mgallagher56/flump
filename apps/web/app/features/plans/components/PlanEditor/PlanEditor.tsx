@@ -365,7 +365,7 @@ export const PlanEditor: FC<PlanEditorProps> = ({
             />
             {changes.length > 0 ? (
               <div>
-                <Button size="sm" type="button" variant="ghost" onClick={closeForm}>
+                <Button flush="start" size="sm" type="button" variant="ghost" onClick={closeForm}>
                   {PLAN_FORM.cancel}
                 </Button>
               </div>
