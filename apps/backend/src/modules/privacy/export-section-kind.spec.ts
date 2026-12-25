@@ -1,6 +1,6 @@
 import { ACCOUNT_EXPORT_SECTIONS } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
-import { USER_DATA_REGISTRY } from "./user-data-registry";
+import { USER_DATA_REGISTRY } from "../../product/user-data-registry";
 
 // "Download your data" is offered on the terms screen only when a "data"
 // section has a row. Each table says which kind it is, so a new

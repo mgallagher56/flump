@@ -12,6 +12,7 @@ import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
+import { FLUMP_USER_DATA } from "../../product/flump-user-data";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import {
   allowAllPlanService,
@@ -27,7 +28,6 @@ import type { BankProviderRegistry } from "../banking/providers/provider.registr
 import { AccountIntakeService } from "../finance/account-intake.service";
 import { FinanceService } from "../finance/finance.service";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
-import { FLUMP_USER_DATA } from "../privacy/flump-user-data";
 import { UserProfileService } from "../profile/user-profile.service";
 import { FinancialPictureService } from "./financial-picture.service";
 
@@ -102,6 +102,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           FLUMP_USER_DATA,
         ),
         { requirePlus: async () => undefined },
+        FLUMP_USER_DATA,
       );
       // The provider registry and config are only used by bank sync, which load() never calls.
       const finance = new FinanceService(

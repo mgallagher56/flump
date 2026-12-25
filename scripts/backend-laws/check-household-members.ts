@@ -27,8 +27,6 @@ export const ALLOWED_DIRECTORIES: Record<string, string> = {
 export const ALLOWED_FILES: Record<string, string> = {
   "apps/backend/src/entities/household-member.entity.ts": "the entity itself",
   "apps/backend/src/config/typeorm.options.ts": "ENTITIES, the one list of entities",
-  "apps/backend/src/modules/privacy/user-data-registry.ts":
-    "the erasure, export and reset decision for the table",
   "apps/backend/src/modules/privacy/household-leave.ts":
     "the one leave function, used by leaving and by account erasure",
   "apps/backend/src/modules/privacy/export-notes.ts":

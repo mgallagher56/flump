@@ -15,23 +15,15 @@ import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
 import type { UserIdentityAdapter } from "../../identity/identity.adapter";
-import { rowsOfUser } from "../../user-data/user-data";
+import { rowsOfUser, USER_DATA } from "../../user-data/user-data";
+import type { UserData } from "../../user-data/user-data";
 import { BANK_CONSENT_REVOKER } from "../banking/bank-consent-revoker";
 import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { endRevokedAiAppAuthorizations } from "../privacy/end-ai-app-authorizations";
 import { stopSharingHousing } from "../privacy/household-leave";
 import { lockUserData, withoutWriteFence } from "../privacy/user-data-lock";
-import { CASCADE_ONLY_TABLES, USER_DATA_REGISTRY } from "../privacy/user-data-registry";
 import { stopGivenAccess } from "../privacy/view-access-leave";
-
-/**
- * Before-image tables whose rows hang off the profile row (CASCADE_ONLY_TABLES with parent
- * user_profiles). Table names are registry constants, never user input.
- */
-const PROFILE_BEFORE_IMAGE_TABLES = Object.entries(CASCADE_ONLY_TABLES)
-  .filter(([, entry]) => entry.parent === "user_profiles")
-  .map(([table]) => table);
 
 import { writeOnboardingSnapshot } from "../snapshots/first-snapshot";
 import { updateProfileIn } from "./profile-writes";
@@ -86,6 +78,7 @@ export class UserProfileService implements ProfileLifecycle {
     private readonly bankConsentRevoker: BankConsentRevoker,
     private readonly accountDeletion: AccountDeletionService,
     @Inject(PlanService) private readonly planService: Pick<PlanService, "requirePlus">,
+    @Inject(USER_DATA) private readonly userData: Pick<UserData, "tables" | "cascadeOnlyTables">,
   ) {}
 
   /** Bank-revoke seam (BE-04): never blocks the reset; a failure is logged without detail. */
@@ -314,7 +307,7 @@ export class UserProfileService implements ProfileLifecycle {
       });
       // Every registry table marked financial-clear or revoke (M-PRIV1), in deletion order. The
       // profile is the exception: its row stays and its financial fields are cleared below.
-      for (const t of USER_DATA_REGISTRY) {
+      for (const t of this.userData.tables) {
         if (t.entity === UserProfile || t.reset.kind === "keep") {
           continue;
         }
@@ -341,7 +334,10 @@ export class UserProfileService implements ProfileLifecycle {
         // Migration before-images hang off the profile row, which a reset keeps, so ON DELETE
         // CASCADE never fires: clear this user's rows here, so no rollback can bring back
         // financial data the user reset (security review, slice 6).
-        for (const table of PROFILE_BEFORE_IMAGE_TABLES) {
+        for (const [table, { parent }] of Object.entries(this.userData.cascadeOnlyTables)) {
+          if (parent !== "user_profiles") {
+            continue;
+          }
           const [exists] = await profileRepo.query<Array<{ t: string | null }>>(
             "SELECT to_regclass($1) AS t",
             [`public.${table}`],

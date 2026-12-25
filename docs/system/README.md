@@ -73,7 +73,7 @@ browser_storage:
 
 ### Where database columns are tied to the map
 
-Each table in [`apps/backend/src/modules/privacy/user-data-registry.ts`](../../apps/backend/src/modules/privacy/user-data-registry.ts) has a `valueMap`. The registry stays the legal list for export, erasure and reset; the map does not replace it.
+Each feature describes its own tables in a `user-data.ts` file, and each entry has a `valueMap`. [`apps/backend/src/product/user-data-registry.ts`](../../apps/backend/src/product/user-data-registry.ts) lists them in deletion order. The registry stays the legal list for export, erasure and reset; the map does not replace it.
 
 ```ts
 valueMap: {
@@ -103,7 +103,7 @@ It cannot follow a key passed in as a parameter (`setItem(key, ...)`); the calle
 ## Add, move or remove a value
 
 1. Edit [value-map.yaml](./value-map.yaml): add or change the fact, figure or browser key. Give a new entry a new id; never reuse an old one.
-2. For a new database column, add it to that table's `valueMap` in `user-data-registry.ts`, next to its export entry.
+2. For a new database column, add it to that table's `valueMap` in its feature's `user-data.ts`, next to its export entry.
 3. Run `bun scripts/check-value-map.ts`. It is also part of `bun run check:laws`.
 4. Commit the map and the registry in the same pull request as the code change.
 

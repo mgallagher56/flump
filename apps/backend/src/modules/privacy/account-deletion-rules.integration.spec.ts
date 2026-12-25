@@ -23,6 +23,8 @@ import { BankConnection } from "../../entities/bank-connection.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { Transaction } from "../../entities/transaction.entity";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
+import { FLUMP_USER_DATA } from "../../product/flump-user-data";
+import { USER_DATA_REGISTRY } from "../../product/user-data-registry";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
@@ -32,9 +34,7 @@ import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { BankConsentBeforeErasure } from "../banking/bank-consent-before-erasure";
 import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "./account-deletion.service";
-import { FLUMP_USER_DATA } from "./flump-user-data";
 import { TOMBSTONE_KEY_ENV_VAR, tombstoneSubjectHash } from "./tombstone-key";
-import { USER_DATA_REGISTRY } from "./user-data-registry";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const PERSON = ["user", "erase", String(Date.now())].join("_");

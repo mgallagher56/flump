@@ -2,7 +2,8 @@
  * Backend module-boundary law (BE-13; audit M22, architecture dimension). `apps/backend/src` has
  * three layers, and imports only point down:
  *
- * - the composition root (`main.ts`, `app.module.ts`), which may import anything;
+ * - the composition root (`main.ts`, `app.module.ts`, and `product/`, which lists what each feature
+ *   gives the shared parts), which may import anything;
  * - domain modules (`src/modules/<name>/`), one Nest module each, which may import platform code
  *   and only the other domain modules listed for them in `MODULE_DEPENDENCIES`;
  * - platform code (everything else: auth, config, contract, entities, security, observability and
@@ -88,13 +89,18 @@ export type Layer =
 export interface BoundaryViolation {
   file: string;
   line: number;
-  rule: "platform-imports-module" | "undeclared-module-edge" | "entities-import" | "graph";
+  rule:
+    | "platform-imports-module"
+    | "platform-imports-root"
+    | "undeclared-module-edge"
+    | "entities-import"
+    | "graph";
   text: string;
 }
 
 /** Layer of a path relative to `apps/backend/src`. */
 export function layerOf(srcRelative: string): Layer {
-  if (COMPOSITION_ROOT.has(srcRelative)) {
+  if (COMPOSITION_ROOT.has(srcRelative) || srcRelative.startsWith("product/")) {
     return { kind: "root" };
   }
   const parts = srcRelative.split("/");
@@ -158,6 +164,9 @@ export function checkEdge(from: string, to: string): BoundaryViolation["rule"] |
   if (a.kind === "platform") {
     if (b.kind === "module") {
       return "platform-imports-module";
+    }
+    if (b.kind === "root") {
+      return "platform-imports-root";
     }
     if (a.area === "entities" && !(b.kind === "platform" && b.area === "entities")) {
       return "entities-import";

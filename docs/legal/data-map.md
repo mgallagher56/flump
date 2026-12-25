@@ -97,7 +97,7 @@ Reflects E19 phase A changes: bank connection owner-only (off in production for 
 
 ## Account deletion, export and reset (BE-04)
 
-Every table that carries `user_id` is listed once in `apps/backend/src/modules/privacy/user-data-registry.ts` with its delete, export and reset handling. A unit test fails when an entity with a user id is not in the registry, or when a column is neither exported nor excluded with a reason; a real-Postgres test checks the catalogue's `user_id` tables against the registry.
+Every table that carries `user_id` has one entry, with its delete, export and reset handling, in the `user-data.ts` file of the feature it belongs to, and `apps/backend/src/product/user-data-registry.ts` lists the entries in deletion order. A unit test fails when an entity with a user id is not in the registry, or when a column is neither exported nor excluded with a reason; a real-Postgres test checks the catalogue's `user_id` tables against the registry.
 
 ### Deletion (`DELETE /user-profile`)
 
@@ -118,7 +118,7 @@ Every table that carries `user_id` is listed once in `apps/backend/src/modules/p
 - `DELETION_TOMBSTONE_KEY` must be at least 32 characters. Production refuses to start without it (SEC-A). Any other environment without a usable key, outside local development and test, starts, and deletion answers 503 and changes nothing.
 - **Never rotate `DELETION_TOMBSTONE_KEY`.** Tombstones are found by recomputing the HMAC under the same key; after a rotation every existing tombstone is unfindable, so pending deletions cannot be retried cleanly and erased accounts' tokens are no longer refused.
 
-`GET /user-profile/export/summary` answers `{ hasData }` only: whether any "data" section (`export.holds` in `user-data-registry.ts`) holds a row for the caller, so the terms screen offers the download only then. It returns no data and writes no audit row.
+`GET /user-profile/export/summary` answers `{ hasData }` only: whether any "data" section (`export.holds` in the table's `user-data.ts`) holds a row for the caller, so the terms screen offers the download only then. It returns no data and writes no audit row.
 
 ### Export document (`GET /user-profile/export`)
 

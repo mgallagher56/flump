@@ -22,6 +22,7 @@ import { BankConnection } from "../../entities/bank-connection.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
+import { FLUMP_USER_DATA } from "../../product/flump-user-data";
 import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/billingDeps";
@@ -34,7 +35,6 @@ import { PayHistoryService } from "../profile/pay-history.service";
 import { UserProfileService } from "../profile/user-profile.service";
 import { AccountDeletionService } from "./account-deletion.service";
 import { AccountExportService } from "./account-export.service";
-import { FLUMP_USER_DATA } from "./flump-user-data";
 import { lockUserData, runAsUserRequest, withoutWriteFence } from "./user-data-lock";
 import { UserDataWriteFence, UserDataWriteFenceInterceptor } from "./user-data-write-fence";
 
@@ -376,6 +376,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         new LoggingBankConsentRevoker(),
         deletion,
         { requirePlus: async () => undefined },
+        FLUMP_USER_DATA,
       );
       await asRequest(USER_B, () => profiles.resetFinancialData(USER_B));
       expect(await budgetRows(USER_B)).toBe(0);

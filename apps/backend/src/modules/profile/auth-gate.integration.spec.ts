@@ -13,6 +13,7 @@ import { cliDataSourceOptions } from "../../data-source.options";
 import { AccountDeletionTombstone } from "../../entities/account-deletion-tombstone.entity";
 import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
+import { FLUMP_USER_DATA } from "../../product/flump-user-data";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/billingDeps";
 import { caught } from "../../testing/caught";
@@ -23,7 +24,6 @@ import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { BankConsentBeforeErasure } from "../banking/bank-consent-before-erasure";
 import { LoggingBankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
-import { FLUMP_USER_DATA } from "../privacy/flump-user-data";
 import {
   resolveTombstoneKey,
   TOMBSTONE_KEY_ENV_VAR,

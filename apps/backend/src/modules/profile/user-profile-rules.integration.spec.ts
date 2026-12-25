@@ -22,6 +22,7 @@ import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { Consent } from "../../entities/consent.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
+import { FLUMP_USER_DATA } from "../../product/flump-user-data";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { countingRevenueCatCleanup, countingStripeCleanup } from "../../testing/billingDeps";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
@@ -31,7 +32,6 @@ import { countingReceiptCleanup } from "../../testing/receiptStoreDeps";
 import { BankConsentBeforeErasure } from "../banking/bank-consent-before-erasure";
 import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
-import { FLUMP_USER_DATA } from "../privacy/flump-user-data";
 import { UserProfileService } from "./user-profile.service";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -155,6 +155,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           FLUMP_USER_DATA,
         ),
         { requirePlus: async () => undefined },
+        FLUMP_USER_DATA,
       );
       warn.mockClear();
     });

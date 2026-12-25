@@ -7,10 +7,8 @@ import type { Problem, ValueMap } from "./value-map";
 import { keyCovers, SECOND_FORMULA_RULES } from "./value-map-sources";
 import type { EntityInfo, FoundKey, RegistryValueMap, SecondFormulaHit } from "./value-map-sources";
 
-const REGISTRY = "apps/backend/src/modules/privacy/user-data-registry.ts";
-
 /**
- * Every column of every table in the user-data registry is tied to a fact in the map or marked as
+ * Every column of every table entry in a `user-data.ts` file is tied to a fact in the map or marked as
  * holding no fact, and every browser key in the code is listed in the map (and every listed key is
  * still in the code).
  */
@@ -30,7 +28,7 @@ export function checkCoverage(input: {
       problems.push({
         rule: RULES.deadColumn,
         subject: entry.entity,
-        message: `${REGISTRY} lists ${entry.entity}, but no @Entity class of that name is in apps/backend/src/entities. Fix the registry entry`,
+        message: `${entry.file} lists ${entry.entity}, but no @Entity class of that name is in apps/backend/src/entities. Fix the registry entry`,
       });
       continue;
     }
@@ -39,7 +37,7 @@ export function checkCoverage(input: {
       problems.push({
         rule: RULES.unmappedColumn,
         subject: table,
-        message: `${table} (${entity.className}) has no valueMap in ${REGISTRY}. Add valueMap: { facts: { column: "fact-id" }, notFacts: { column: "reason" } }, or valueMap: { noUserFacts: "reason", columns: [every column] } if no column holds a fact about the user`,
+        message: `${table} (${entity.className}) has no valueMap in ${entry.file}. Add valueMap: { facts: { column: "fact-id" }, notFacts: { column: "reason" } }, or valueMap: { noUserFacts: "reason", columns: [every column] } if no column holds a fact about the user`,
       });
       continue;
     }
@@ -48,14 +46,14 @@ export function checkCoverage(input: {
         problems.push({
           rule: RULES.malformed,
           subject: `${table} noUserFacts reason`,
-          message: `${table}: valueMap.noUserFacts needs a reason of more than 20 characters in ${REGISTRY}. Say why no column holds a fact about the user`,
+          message: `${table}: valueMap.noUserFacts needs a reason of more than 20 characters in ${entry.file}. Say why no column holds a fact about the user`,
         });
       }
       if (!entry.listsColumns) {
         problems.push({
           rule: RULES.malformed,
           subject: `${table} noUserFacts columns`,
-          message: `${table}: valueMap.noUserFacts must list every column under columns: [...] in ${REGISTRY}, so a new column still has to be placed`,
+          message: `${table}: valueMap.noUserFacts must list every column under columns: [...] in ${entry.file}, so a new column still has to be placed`,
         });
       }
     }
@@ -66,7 +64,7 @@ export function checkCoverage(input: {
           problems.push({
             rule: RULES.malformed,
             subject: `${table}.${property} reason`,
-            message: `${table}.${property}: the valueMap.notFacts reason "${reason}" is too short in ${REGISTRY}. Say in more than 10 characters why it holds no fact`,
+            message: `${table}.${property}: the valueMap.notFacts reason "${reason}" is too short in ${entry.file}. Say in more than 10 characters why it holds no fact`,
           });
         }
       }
@@ -79,13 +77,13 @@ export function checkCoverage(input: {
         problems.push({
           rule: RULES.malformed,
           subject,
-          message: `${subject} is in both valueMap.facts and valueMap.notFacts of ${entity.className} in ${REGISTRY}. Keep one`,
+          message: `${subject} is in both valueMap.facts and valueMap.notFacts of ${entity.className} in ${entry.file}. Keep one`,
         });
       } else if (fact !== undefined && !factIds.has(fact)) {
         problems.push({
           rule: RULES.unmappedColumn,
           subject,
-          message: `${subject} is tied to fact "${fact}", which is not in docs/system/value-map.yaml. Add the fact to the map, or tie the column to an existing fact id in ${REGISTRY}`,
+          message: `${subject} is tied to fact "${fact}", which is not in docs/system/value-map.yaml. Add the fact to the map, or tie the column to an existing fact id in ${entry.file}`,
         });
       } else if (fact === undefined && !entry.notFacts.has(property)) {
         problems.push({
@@ -93,8 +91,8 @@ export function checkCoverage(input: {
           subject,
           message:
             entry.noUserFacts !== undefined
-              ? `${subject} (${entity.className}.${property}) is not in the value map. ${table} is marked noUserFacts in ${REGISTRY}: add the column to its columns list if it holds no fact about the user, or replace noUserFacts with facts and notFacts if it does`
-              : `${subject} (${entity.className}.${property}) is not in the value map. In ${REGISTRY}, add it to valueMap.facts with the id of the fact it holds (add the fact to docs/system/value-map.yaml if it is new), or to valueMap.notFacts with the reason it holds no fact`,
+              ? `${subject} (${entity.className}.${property}) is not in the value map. ${table} is marked noUserFacts in ${entry.file}: add the column to its columns list if it holds no fact about the user, or replace noUserFacts with facts and notFacts if it does`
+              : `${subject} (${entity.className}.${property}) is not in the value map. In ${entry.file}, add it to valueMap.facts with the id of the fact it holds (add the fact to docs/system/value-map.yaml if it is new), or to valueMap.notFacts with the reason it holds no fact`,
         });
       }
     }
@@ -103,7 +101,7 @@ export function checkCoverage(input: {
         problems.push({
           rule: RULES.deadColumn,
           subject: `${table}.${property}`,
-          message: `${entity.className}.${property} is in the valueMap of ${REGISTRY} but is not a column of ${table}. Remove it, or rename it to the column's property name`,
+          message: `${entity.className}.${property} is in the valueMap of ${entry.file} but is not a column of ${table}. Remove it, or rename it to the column's property name`,
         });
       }
     }

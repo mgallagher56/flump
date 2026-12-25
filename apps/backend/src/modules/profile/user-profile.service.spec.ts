@@ -9,6 +9,7 @@ import { IsNull } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Mock } from "vite-plus/test";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
+import { FLUMP_USER_DATA } from "../../product/flump-user-data";
 import { at } from "../../testing/must";
 import { withProfileManager } from "../../testing/profile-manager";
 import { rowsOfUser } from "../../user-data/user-data";
@@ -91,6 +92,7 @@ describe("UserProfileService (Deep Module)", () => {
         seams.bankConsentRevoker ?? { revokeAll: vi.fn().mockResolvedValue(undefined) },
         seams.accountDeletion ?? { isErased: vi.fn().mockResolvedValue(false) },
         { requirePlus },
+        FLUMP_USER_DATA,
       ] as unknown as ConstructorParameters<typeof UserProfileService>),
     );
 

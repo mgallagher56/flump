@@ -3,12 +3,12 @@ import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "@flump/api-contr
 import { getMetadataArgsStorage } from "typeorm";
 import type { FindOperator } from "typeorm";
 import { describe, expect, it } from "vite-plus/test";
-import { ENTITIES } from "../../config/typeorm.options";
-import { AccountDetail } from "../../entities/account-detail.entity";
-import { Business } from "../../entities/business.entity";
-import { ImportBatch } from "../../entities/import-batch.entity";
-import { UserProfile } from "../../entities/user-profile.entity";
-import { rowsOfUser } from "../../user-data/user-data";
+import { ENTITIES } from "../config/typeorm.options";
+import { AccountDetail } from "../entities/account-detail.entity";
+import { Business } from "../entities/business.entity";
+import { ImportBatch } from "../entities/import-batch.entity";
+import { UserProfile } from "../entities/user-profile.entity";
+import { rowsOfUser } from "../user-data/user-data";
 import {
   NON_USER_ENTITIES,
   NOT_USER_LINK_COLUMNS,
@@ -45,7 +45,7 @@ const looksUserLinked = (entity: { name: string }) =>
 
 describe("user-data registry coverage", () => {
   /** Registry tables plus the linked tables, each entity once. */
-  const handled = [
+  const handled: ReadonlyArray<unknown> = [
     ...USER_DATA_REGISTRY.map((t) => t.entity),
     ...USER_LINKED_TABLES.map((t) => t.entity),
   ];
@@ -54,7 +54,7 @@ describe("user-data registry coverage", () => {
     const withUserId = ENTITIES.filter((e) => columnsOf(e).some(isUserIdColumn));
     const registered = handled;
     expect(new Set(registered).size).toBe(registered.length);
-    const missing = withUserId.filter((e) => !registered.includes(e as never)).map((e) => e.name);
+    const missing = withUserId.filter((e) => !registered.includes(e)).map((e) => e.name);
     expect(missing, "entities with a user id and no delete/export/reset handling").toEqual([]);
     for (const t of USER_DATA_REGISTRY) {
       expect(ENTITIES).toContain(t.entity);
@@ -72,9 +72,7 @@ describe("user-data registry coverage", () => {
   it("an entity with any user-like column or relation is in the registry or the explicit allow-list", () => {
     const unhandled = ENTITIES.filter(
       (e) =>
-        looksUserLinked(e) &&
-        !handled.includes(e as never) &&
-        !Object.hasOwn(NON_USER_ENTITIES, e.name),
+        looksUserLinked(e) && !handled.includes(e) && !Object.hasOwn(NON_USER_ENTITIES, e.name),
     ).map((e) => e.name);
     expect(unhandled, "user-linked entities with no delete/export/reset handling").toEqual([]);
   });
@@ -95,7 +93,7 @@ describe("user-data registry coverage", () => {
   });
 
   it("everything outside the registry is in the allow-list, with a reason", () => {
-    const outside = ENTITIES.filter((e) => !handled.includes(e as never));
+    const outside = ENTITIES.filter((e) => !handled.includes(e));
     expect(outside.map((e) => e.name).sort()).toEqual(Object.keys(NON_USER_ENTITIES).sort());
     for (const reason of Object.values(NON_USER_ENTITIES)) {
       expect(reason.length).toBeGreaterThan(20);

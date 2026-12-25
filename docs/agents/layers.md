@@ -14,7 +14,7 @@ A test for a new piece: would a task manager want it? Then it is `base`. Would a
 
 ## The labels
 
-`scripts/lib/layer-map.ts` gives each folder its layer, and the longest matching path wins. A file may differ from its folder: `privacy/` is base, and the list of every table inside it is product. A label says what the code is for, even where its imports do not fit yet.
+`scripts/lib/layer-map.ts` gives each folder its layer, and the longest matching path wins. A file may differ from its folder: `privacy/` is base, and the export's notes inside it are product. Each feature describes its own tables in a `user-data.ts` file, and `apps/backend/src/product/` lists them for the shared deletion, export and reset. A label says what the code is for, even where its imports do not fit yet.
 
 A new folder directly under one of the `LABELLED_PARENTS`, a new entity and a new contract domain each need a label. Anything else takes the label of the folder it is in, so a new page or a new phone component needs nothing. A phone component that any app could use is worth labelling `base`, and so is a new web hook, service or helper that is plainly plumbing.
 

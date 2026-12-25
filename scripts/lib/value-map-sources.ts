@@ -108,13 +108,15 @@ export function readEntities(file: string, source: string): Array<EntityInfo> {
 // ---------------------------------------------------------------------------------------------
 
 export interface RegistryValueMap {
+  /** The file the entry is in. */
+  file: string;
   /** The entity class named by `entity:`. */
   entity: string;
   /** Property -> fact id. */
   facts: Map<string, string>;
   /**
    * Properties that hold no fact (ids, timestamps, operational columns), with the reason when it
-   * is a string literal or a string constant in the registry file. For a `noUserFacts` table these
+   * is a string literal or a string constant this check can follow. For a `noUserFacts` table these
    * are its listed `columns`, with the table's reason.
    */
   notFacts: Map<string, string | undefined>;
@@ -128,7 +130,7 @@ export interface RegistryValueMap {
 
 /**
  * Reads the `valueMap` of every `table({ entity, ..., valueMap })` entry in
- * user-data-registry.ts. A spread (`...TECHNICAL_COLUMNS`) of a top-level object constant in the
+ * one `user-data.ts` file. A spread (`...TECHNICAL_COLUMNS`) of a top-level object constant in the
  * same file is followed, and so is a string constant of that file or of `sharedSource`, the file
  * the common reasons are imported from.
  */
@@ -214,6 +216,7 @@ export function readRegistry(
       }
       if (entity) {
         const entry: RegistryValueMap = {
+          file,
           entity,
           facts: new Map(),
           notFacts: new Map(),

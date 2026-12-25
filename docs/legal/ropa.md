@@ -30,7 +30,7 @@ From 23 December 2026, a change is described where it applies in this document, 
 
 Decisions: open. The owner decides the items under "Open for the owner" at the end. Nothing here invents an answer to them.
 
-Sources: [`data-map.md`](./data-map.md), `apps/backend/src/modules/privacy/user-data-registry.ts`, `docs/system/value-map.yaml`, `docs/audit/plans/DECISIONS.md`.
+Sources: [`data-map.md`](./data-map.md), `apps/backend/src/product/user-data-registry.ts`, `docs/system/value-map.yaml`, `docs/audit/plans/DECISIONS.md`.
 
 ## Controller
 

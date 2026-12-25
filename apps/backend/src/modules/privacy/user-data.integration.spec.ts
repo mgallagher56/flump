@@ -59,6 +59,14 @@ import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { WorkTimer } from "../../entities/work-timer.entity";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
+import { FLUMP_USER_DATA } from "../../product/flump-user-data";
+import {
+  CASCADE_ONLY_TABLES,
+  ERASURE_QUEUE_COLUMNS,
+  NOT_USER_LINK_COLUMNS,
+  USER_DATA_REGISTRY,
+  USER_LINKED_TABLES,
+} from "../../product/user-data-registry";
 import { ReceiptCleanup } from "../../receipts/receipt-cleanup";
 import { InMemoryReceiptObjectStore, newReceiptKey } from "../../receipts/receipt-object-store";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
@@ -80,15 +88,7 @@ import { ImportsService } from "../imports/imports.service";
 import { UserProfileService } from "../profile/user-profile.service";
 import { AccountDeletionService } from "./account-deletion.service";
 import { AccountExportService, ExportDeadlineError } from "./account-export.service";
-import { FLUMP_USER_DATA } from "./flump-user-data";
 import { tombstoneSubjectHash } from "./tombstone-key";
-import {
-  CASCADE_ONLY_TABLES,
-  ERASURE_QUEUE_COLUMNS,
-  NOT_USER_LINK_COLUMNS,
-  USER_DATA_REGISTRY,
-  USER_LINKED_TABLES,
-} from "./user-data-registry";
 
 // BE-04 on real Postgres: erasure completeness, two-user isolation, rollback, retry after a WorkOS
 // failure, export contents and the reset. Drops the public schema, so a throwaway database only:
@@ -914,6 +914,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       new LoggingBankConsentRevoker(),
       deletion,
       { requirePlus: async () => undefined },
+      FLUMP_USER_DATA,
     ).resetFinancialData(USER_A);
     for (const table of [
       "pension_rates_backfill",
@@ -966,6 +967,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       new LoggingBankConsentRevoker(),
       deletion,
       { requirePlus: async () => undefined },
+      FLUMP_USER_DATA,
     ).resetFinancialData(USER_B);
     expect(await left()).toEqual([]);
   });
@@ -1056,6 +1058,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       new LoggingBankConsentRevoker(),
       deletion,
       { requirePlus: async () => undefined },
+      FLUMP_USER_DATA,
     ).resetFinancialData(USER_A);
     const rows: Array<{ account_id: string }> = await ds.query(
       "SELECT account_id FROM mortgage_repayment_type_backfill",
@@ -1088,6 +1091,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       new LoggingBankConsentRevoker(),
       deletion,
       { requirePlus: async () => undefined },
+      FLUMP_USER_DATA,
     ).resetFinancialData(USER_A);
     const rows: Array<{ budget_entry_id: string }> = await ds.query(
       "SELECT budget_entry_id FROM rent_share_backfill",
@@ -1222,6 +1226,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       new LoggingBankConsentRevoker(),
       deletion,
       { requirePlus: async () => undefined },
+      FLUMP_USER_DATA,
     ).resetFinancialData(USER_A);
 
     expect(await queuedKeys()).toEqual([keyA]);
@@ -1876,6 +1881,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       new LoggingBankConsentRevoker(),
       deletion,
       { requirePlus: async () => undefined },
+      FLUMP_USER_DATA,
     );
 
     await service.resetFinancialData(USER_A);
@@ -1999,6 +2005,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       new LoggingBankConsentRevoker(),
       deletion,
       { requirePlus: async () => undefined },
+      FLUMP_USER_DATA,
     );
 
   const addPotAccount = async (over: Partial<Account>): Promise<string> => {
@@ -2217,6 +2224,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       new LoggingBankConsentRevoker(),
       deletion,
       { requirePlus: async () => undefined },
+      FLUMP_USER_DATA,
     );
   };
 

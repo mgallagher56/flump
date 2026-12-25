@@ -1254,7 +1254,6 @@
     "apps/backend/src/modules/privacy/account-export.service.ts": 1,
     "apps/backend/src/modules/privacy/multi-row-delete-rollback.integration.spec.ts": 1,
     "apps/backend/src/modules/privacy/user-data-lock.integration.spec.ts": 2,
-    "apps/backend/src/modules/privacy/user-data-registry.spec.ts": 3,
     "apps/backend/src/modules/privacy/user-data-write-fence.integration.spec.ts": 4,
     "apps/backend/src/modules/privacy/user-data.integration.spec.ts": 5,
     "apps/backend/src/modules/profile/terms-acceptance.service.ts": 1,

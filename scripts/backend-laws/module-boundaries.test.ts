@@ -17,6 +17,7 @@ describe("module-boundaries law", () => {
   it("classifies the composition root, domain modules and platform code", () => {
     expect(layerOf("app.module.ts")).toEqual({ kind: "root" });
     expect(layerOf("main.ts")).toEqual({ kind: "root" });
+    expect(layerOf("product/flump-user-data.ts")).toEqual({ kind: "root" });
     expect(layerOf("modules/tax/tax.service.ts")).toEqual({ kind: "module", name: "tax" });
     expect(layerOf("modules/banking/providers/monzo.provider.ts")).toEqual({
       kind: "module",
@@ -38,6 +39,14 @@ describe("module-boundaries law", () => {
       "platform-imports-module",
     );
     expect(checkEdge("app.module.ts", "modules/privacy/privacy.module.ts")).toBeNull();
+  });
+
+  it("refuses anything but the root itself that imports the product's lists", () => {
+    const list = "product/flump-user-data.ts";
+    expect(checkEdge("config/typeorm.options.ts", list)).toBe("platform-imports-root");
+    expect(checkEdge("modules/tax/tax.service.ts", list)).toBe("undeclared-module-edge");
+    expect(checkEdge("app.module.ts", list)).toBeNull();
+    expect(checkEdge(list, "modules/tax/user-data.ts")).toBeNull();
   });
 
   it("keeps entities free of everything but entities", () => {

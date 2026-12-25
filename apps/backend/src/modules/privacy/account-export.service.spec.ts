@@ -10,14 +10,15 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 import { arrayField, parseBody, stringField } from "../../../test/support/parse-body";
 import { AuditEvent } from "../../entities/audit-event.entity";
+import { FLUMP_USER_DATA } from "../../product/flump-user-data";
 import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { writeName } from "../../security/name-cipher";
+import { isAccountExportKey } from "../profile/account-export-key";
 import {
   AccountExportService,
   csvExportFileName,
   ExportDeadlineError,
 } from "./account-export.service";
-import { FLUMP_USER_DATA, isAccountExportKey } from "./flump-user-data";
 
 function createMockDataSource(options: {
   rowsByEntity?: Record<string, Array<Record<string, unknown>>>;
