@@ -5,7 +5,7 @@ export const exampleBar = cva({
   base: { backgroundColor: "text.primary", color: "surface.card" },
 });
 
-/** The app shell adds its height, as drawn, to the header's (`--app-header-offset` in `root.tsx`). */
+/** Its height is added to the header's as drawn (`useShellRoom`). */
 export const exampleBarInner = cva({
   base: {
     display: "flex",
@@ -15,7 +15,7 @@ export const exampleBarInner = cva({
     flexWrap: "wrap",
     // Close at the sides on a phone, so the words keep to two lines on the narrowest (320px).
     gap: "2",
-    minHeight: "3.25rem",
+    minHeight: "12",
     py: "1",
     px: { base: "3", md: "6" },
     maxWidth: "1536px",
@@ -26,7 +26,8 @@ export const exampleBarInner = cva({
 export const exampleBarWords = cva({
   base: {
     display: "flex",
-    flex: "1 1 8rem",
+    flex: "1",
+    minWidth: "24",
     flexWrap: "wrap",
     columnGap: "3",
     textStyle: "body.sm",

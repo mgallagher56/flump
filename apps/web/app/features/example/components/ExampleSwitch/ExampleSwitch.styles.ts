@@ -13,6 +13,10 @@ export const switchLayer = cva({
     alignItems: "center",
     gap: "2",
     px: "3",
+    py: "0",
+    margin: "0",
+    borderWidth: "0",
+    minWidth: "0",
     pointerEvents: "none",
     "& > *": { pointerEvents: "auto" },
   },
@@ -37,7 +41,7 @@ export const switchTrack = cva({
 });
 
 export const switchDetails = cva({
-  base: { width: "min(22rem, 100%)", maxHeight: "60dvh", overflowY: "auto" },
+  base: { width: "100%", maxWidth: "360px", maxHeight: "60dvh", overflowY: "auto" },
 });
 
 export const switchHeading = cva({

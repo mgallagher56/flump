@@ -12,5 +12,5 @@ export const notBesideSideMenu = cva({ base: { _navSide: { display: "none" } } }
 
 /** Holds the example bar's place, in its colour, for the moment before the bar itself arrives. */
 export const exampleBarComing = cva({
-  base: { minHeight: "3.25rem", backgroundColor: "text.primary" },
+  base: { minHeight: "12", backgroundColor: "text.primary" },
 });

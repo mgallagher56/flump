@@ -1,12 +1,12 @@
 import { EXAMPLE_SWITCH, EXAMPLE_WORDS } from "@flump/copy/example";
 import type { ExampleId } from "@flump/copy/example";
 import { exampleDetails } from "@flump/example/details";
-import { Button, Card, DataList, Heading, Icon, IconTile, Text } from "@repo/ui";
+import { Button, Card, DataList, Heading, Icon, IconTile, Text, VisuallyHidden } from "@repo/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { FC } from "react";
 import { EXAMPLE_VISUAL } from "../../exampleVisuals";
-import { useShownHeight } from "../../hooks/useShownHeight";
+import { roomForSwitch, useShellRoom } from "../../hooks/useShellRoom";
 import { switchDetails, switchHeading, switchLayer, switchTrack } from "./ExampleSwitch.styles";
 
 export interface ExampleSwitchProps {
@@ -33,12 +33,9 @@ export const ExampleSwitch: FC<ExampleSwitchProps> = ({
   const words = EXAMPLE_WORDS[chosen];
   const visual = EXAMPLE_VISUAL[chosen];
   return (
-    <div
+    <fieldset
       className={switchLayer()}
       data-testid="example-switch"
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled group of buttons, not a fieldset.
-      role="group"
-      aria-label={EXAMPLE_SWITCH.label}
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) {
           setOpen(false);
@@ -46,6 +43,9 @@ export const ExampleSwitch: FC<ExampleSwitchProps> = ({
         }
       }}
     >
+      <legend>
+        <VisuallyHidden>{EXAMPLE_SWITCH.label}</VisuallyHidden>
+      </legend>
       {open ? (
         <Card
           className={switchDetails()}
@@ -75,7 +75,7 @@ export const ExampleSwitch: FC<ExampleSwitchProps> = ({
           />
         </Card>
       ) : null}
-      <div className={switchTrack()} ref={useShownHeight("--example-switch-height")}>
+      <div className={switchTrack()} ref={useShellRoom<HTMLDivElement>(roomForSwitch)}>
         {offered.map((id) => {
           const isChosen = id === chosen;
           return (
@@ -109,6 +109,6 @@ export const ExampleSwitch: FC<ExampleSwitchProps> = ({
           );
         })}
       </div>
-    </div>
+    </fieldset>
   );
 };

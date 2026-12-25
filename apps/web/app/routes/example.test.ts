@@ -3,6 +3,13 @@ import { data, RouterContextProvider } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+// The web server calls the backend over a private address, which nobody may be shown.
+vi.mock("~/config.server", () => ({
+  apiConfig: {
+    apiBaseUrl: "http://backend.railway.internal:8080",
+    publicApiBaseUrl: "https://api.example.test",
+  },
+}));
 vi.mock("~/utils/auth.server", () => ({ getAuthSession: vi.fn() }));
 vi.mock("~/features/example/exampleSession.server", () => ({
   offeredExamples: vi.fn(),
@@ -125,13 +132,25 @@ describe("the page in place of a form or a setting", () => {
 });
 
 describe("Connect AI's own page", () => {
-  it("opens in an example with two addresses and nothing of the session's", async () => {
+  it("opens in an example with two public addresses and nothing of the session's", async () => {
     session({ id: "example-renting" });
     vi.mocked(exampleShown).mockResolvedValue({ id: "renting", offered: ["renting"] });
-    const page = await connectAiLoader(args("/app/connect-ai"));
-    expect(Object.keys(page).sort()).toEqual(["guideUrl", "serverUrl"]);
-    expect(page.guideUrl).toMatch(/\/features\/ai-connection#setup$/);
-    expect(page.serverUrl).toMatch(/\/mcp$/);
+    vi.stubEnv("VITE_MARKETING_URL", "https://site.example.test");
+    expect(await connectAiLoader(args("/app/connect-ai"))).toEqual({
+      guideUrl: "https://site.example.test/features/ai-connection#setup",
+      serverUrl: "https://api.example.test/mcp",
+    });
+    vi.unstubAllEnvs();
+  });
+
+  it("gives somebody signed out nothing: Settings, which then asks them to sign in", async () => {
+    session(null);
+    vi.mocked(exampleShown).mockResolvedValue(null);
+    expect(await answer(async () => connectAiLoader(args("/app/connect-ai")))).toEqual({
+      status: 302,
+      to: "/app/settings?tab=connect-ai",
+      cookie: null,
+    });
   });
 
   it("sends the signed-in app to the settings tab", async () => {

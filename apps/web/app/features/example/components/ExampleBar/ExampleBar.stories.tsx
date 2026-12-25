@@ -29,38 +29,42 @@ export const Wide: Story = {
 /** Light over the dark theme, as it is dark over the light one. */
 export const Dark: Story = { ...Wide, globals: { theme: "dark" } };
 
-/** The narrowest phone: the words keep to two lines, inside the bar's height. */
+/** Edge to edge, as the app draws it: the canvas's own 24px would leave 272px of a 320px phone. */
+const edgeToEdge: Story["decorators"] = [
+  (Story) => (
+    <div style={{ margin: "-24px" }}>
+      <Story />
+    </div>
+  ),
+];
+
+/** The narrowest phone (320px): the words keep to two lines, inside the bar's height. */
 export const Phone: Story = {
-  decorators: [
-    (Story) => (
-      <div style={{ width: 320 }}>
-        <Story />
-      </div>
-    ),
-  ],
+  globals: { viewport: { value: "mobile1" } },
+  decorators: edgeToEdge,
   play: async ({ canvasElement }) => {
     const bar = within(canvasElement).getByTestId("example-bar");
+    await expect(bar.clientWidth).toBe(320);
     await expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth);
     await expect(bar.clientHeight).toBeLessThanOrEqual(52);
   },
 };
 
-/** Text at 200% on the narrowest phone, as a browser's own setting does it: nothing is cut off. */
+/** Text at 200% there, as a browser's own setting does it: nothing is cut off. */
 export const LargeText: Story = {
+  globals: { viewport: { value: "mobile1" } },
+  decorators: edgeToEdge,
   play: async ({ canvasElement }) => {
-    const root = canvasElement.ownerDocument.documentElement;
-    root.style.fontSize = "200%";
+    const page = canvasElement.ownerDocument.documentElement;
+    page.style.fontSize = "200%";
     try {
-      canvasElement.style.width = "320px";
-      const box = canvasElement.getBoundingClientRect();
       for (const control of within(canvasElement).getAllByRole("link")) {
         const { left, right } = control.getBoundingClientRect();
-        await expect(left).toBeGreaterThanOrEqual(box.left);
-        await expect(right).toBeLessThanOrEqual(box.right);
+        await expect(left).toBeGreaterThanOrEqual(0);
+        await expect(right).toBeLessThanOrEqual(page.clientWidth);
       }
     } finally {
-      root.style.fontSize = "";
-      canvasElement.style.width = "";
+      page.style.fontSize = "";
     }
   },
 };
