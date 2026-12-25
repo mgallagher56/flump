@@ -24,13 +24,17 @@ import { YOUR_YEAR_PARTS } from "./your-year.js";
  * rules it never runs.
  */
 
+/**
+ * A profile picture is only ever an uploaded image (owner, 25 December 2026): a png, jpeg or webp
+ * data URL, never a web address, so the server stores no link that loads from elsewhere. Only the
+ * request narrows (API contract law); a picture already saved as an address is still read back.
+ */
 const AvatarUrl = z
   .string()
   .max(PICTURE_MAX_DATA_URL_LENGTH)
   .refine(
-    (v) =>
-      /^https:\/\//.test(v) ? v.length <= 2048 : /^data:image\/(png|jpeg|webp);base64,/.test(v),
-    "must be an https URL or a png, jpeg or webp data URL",
+    (v) => /^data:image\/(png|jpeg|webp);base64,/.test(v),
+    "must be a png, jpeg or webp data URL",
   );
 
 const ShortText = z.string().trim().max(120);

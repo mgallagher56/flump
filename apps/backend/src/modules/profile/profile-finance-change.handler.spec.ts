@@ -55,7 +55,7 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
   it.each([
     ["firstName", "Ada"],
     ["lastName", "Lovelace"],
-    ["avatarUrl", "https://example.test/a.png"],
+    ["avatarUrl", "data:image/png;base64,AAAA"],
     ["enabledPages", ["budget"]],
     ["dashboardWidgets", ["debt"]],
     ["phoneTabs", ["budget", "debt", "tax"]],
