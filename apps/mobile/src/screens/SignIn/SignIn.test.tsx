@@ -1,7 +1,8 @@
 import { legalPage } from "@flump/business-details";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { Linking, StyleSheet } from "react-native";
+import { Dimensions, Linking, StyleSheet } from "react-native";
 import { hostAbove } from "../../testing/hostTree";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SignIn } from "./SignIn";
@@ -31,6 +32,37 @@ async function show(props: Partial<SignInProps> = {}, scheme: "light" | "dark" =
 }
 
 describe("SignIn", () => {
+  it.each([
+    ["an iPad", 1080, "center", "row"],
+    ["a phone", 390, undefined, undefined],
+  ] as const)(
+    "on %s every button fills the card, and the words line up with them",
+    async (_device, width, aligned, legalDirection) => {
+      const window = { width, height: 810, scale: 2, fontScale: 1 };
+      const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);
+      await show({ onLookAround: jest.fn(), onOpenSharedGroup: jest.fn() });
+      const card = within(screen.getByTestId("sign-in-card"));
+      const buttons = card.getAllByRole("button");
+      expect(buttons).toHaveLength(5);
+      for (const button of buttons) {
+        expect(viewStyle(button.props.style).maxWidth).toBeUndefined();
+      }
+      const name = card.getByRole("header", { name: "Flump" });
+      expect(textStyle(name.props.style).textAlign).toBe(aligned);
+      expect(textStyle(card.getByText("Finance without the fog").props.style).textAlign).toBe(
+        aligned,
+      );
+      expect(
+        viewStyle(card.getByTestId("sign-in-logo", { includeHiddenElements: true }).props.style)
+          .alignSelf,
+      ).toBe(aligned);
+      const legal = hostAbove(screen.getByRole("link", { name: legalPage("privacy").title }));
+      expect(viewStyle(legal.props.style).flexDirection).toBe(legalDirection);
+      expect(viewStyle(legal.props.style).justifyContent).toBe(aligned);
+      dimensions.mockRestore();
+    },
+  );
+
   it("the card and the legal links are one column up to 560, centred, never stretched left", async () => {
     await show();
     const card = screen.getByTestId("sign-in-card");

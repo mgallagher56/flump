@@ -128,6 +128,9 @@ export interface WindowPageSides {
  */
 export const PageAreaWidthContext = createContext<number | null>(null);
 
+/** True in a way-in card or a bottom sheet: a button fills it on a tablet too (`buttonMaxWidth`). */
+export const ButtonsFillContext = createContext(false);
+
 /**
  * The room either side of the page's column, for a row in it that runs edge to edge (`AreaTabs`):
  * what scrolls past is then cut by the screen, not by a margin. The header or page round it says it.

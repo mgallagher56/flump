@@ -7,6 +7,7 @@ import { FlumpLogo } from "../../components/FlumpLogo/FlumpLogo";
 import { ORB_IMAGES } from "../../components/OrbGroup/OrbGroup.styles";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
+import { ButtonsFillContext } from "../../theme/pageColumn";
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./StatusMessage.styles";
@@ -68,24 +69,26 @@ export function StatusMessage({
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <Screen centred edges={edges} testID={testID}>
-      <View style={styles.stack}>
-        <Card style={styles.card} testID="status-card">
-          <StillOrb />
-          <View style={styles.content}>
-            {illustration === undefined ? <FlumpLogo size="md" /> : illustration}
-            <Text accessibilityRole="header" textStyle="heading.lg" style={styles.heading}>
-              {heading}
-            </Text>
-            {body ? (
-              <Text textStyle="body.md" color="secondary">
-                {body}
+      <ButtonsFillContext value>
+        <View style={styles.stack}>
+          <Card style={styles.card} testID="status-card">
+            <StillOrb />
+            <View style={styles.content}>
+              {illustration === undefined ? <FlumpLogo size="md" /> : illustration}
+              <Text accessibilityRole="header" textStyle="heading.lg" style={styles.heading}>
+                {heading}
               </Text>
-            ) : null}
-            {children ? <View style={styles.actions}>{children}</View> : null}
-          </View>
-        </Card>
-        {after ? <View style={styles.after}>{after}</View> : null}
-      </View>
+              {body ? (
+                <Text textStyle="body.md" color="secondary">
+                  {body}
+                </Text>
+              ) : null}
+              {children ? <View style={styles.actions}>{children}</View> : null}
+            </View>
+          </Card>
+          {after ? <View style={styles.after}>{after}</View> : null}
+        </View>
+      </ButtonsFillContext>
     </Screen>
   );
 }

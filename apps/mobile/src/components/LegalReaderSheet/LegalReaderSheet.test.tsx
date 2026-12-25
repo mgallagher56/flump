@@ -1,10 +1,11 @@
 import type { LegalDocumentKey, LegalDocumentResponse } from "@flump/api-contract";
 import { legalPage } from "@flump/business-details";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, Linking, ScrollView } from "react-native";
+import { AccessibilityInfo, Dimensions, Linking, ScrollView } from "react-native";
 import { ApiProvider } from "../../data/ApiProvider";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { LegalReaderSheet } from "./LegalReaderSheet";
 
@@ -97,6 +98,13 @@ describe("LegalReaderSheet", () => {
     expect(screen.getByRole("header", { name: "Using Flump" })).toBeOnTheScreen();
     expect(screen.getByText("Be fair")).toBeOnTheScreen();
     expect(screen.getByText("0.8: first")).toBeOnTheScreen();
+  });
+
+  it("Done fills its foot on an iPad", async () => {
+    const window = { width: 1080, height: 810, scale: 2, fontScale: 1 };
+    jest.spyOn(Dimensions, "get").mockReturnValue(window);
+    await open();
+    expect(viewStyle(screen.getByTestId("legal-reader-done").props.style).maxWidth).toBeUndefined();
   });
 
   it("a screen reader starts on the title once the sheet is up, and again after Try again", async () => {

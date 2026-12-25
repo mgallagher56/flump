@@ -3,7 +3,7 @@ import type { SignInProvider } from "@flump/api-contract";
 import { SIGN_IN_CODE, SIGN_IN_PROBLEMS, signInSentBody } from "@flump/copy/signIn";
 import type { SignInProblem } from "@flump/copy/signIn";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, BackHandler, View } from "react-native";
+import { AccessibilityInfo, BackHandler, useWindowDimensions, View } from "react-native";
 import type { SignInNotice } from "../../auth/sessionMachine";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
@@ -20,6 +20,7 @@ import { SIGN_IN_NOTICES } from "../../copy/auth";
 import type { OwnSignInMode, SignInCodes } from "../../data/signInCodes";
 import type { TokenResult } from "../../data/workos";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { ButtonsFillContext, MOBILE_WIDTH_STEPS } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { HumanCheck } from "../HumanCheck/HumanCheck";
 import { createStyles } from "./SignInCode.styles";
@@ -53,7 +54,8 @@ export function SignInCode({
   onSignedIn,
 }: SignInCodeProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const tablet = useWindowDimensions().width >= MOBILE_WIDTH_STEPS.tablet;
+  const styles = useMemo(() => createStyles(theme, tablet), [theme, tablet]);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState<{ email: string; ticket: string; isAgain: boolean } | null>(
@@ -196,6 +198,7 @@ export function SignInCode({
       accessibilityRole="link"
       disabled={busy}
       label={SIGN_IN_CODE.otherPage}
+      style={styles.otherPage}
       variant="link"
       onPress={insteadOfWaiting(onOtherPage)}
     />
@@ -203,108 +206,110 @@ export function SignInCode({
 
   return (
     <Screen centred>
-      <View style={styles.stack}>
-        {/* Decorative: the heading says the name. */}
-        <FlumpLogo size="lg" />
-        <Card style={styles.card} testID="sign-in-code">
-          {sent ? (
-            <View style={styles.content}>
-              {top(SIGN_IN_CODE.sentHeading, signInSentBody(sent.email, "device"))}
-              <FormField label={SIGN_IN_CODE.codeLabel} error={errorFor("code_refused")}>
-                <TextField
-                  accessibilityLabel={SIGN_IN_CODE.codeLabel}
-                  autoComplete="one-time-code"
-                  keyboardType="number-pad"
-                  maxLength={7}
-                  testID="sign-in-code-field"
-                  value={code}
-                  onChangeText={setCode}
-                  onSubmitEditing={() => void check(sent.ticket)}
-                />
-              </FormField>
-              <View style={styles.actions}>
-                <Button
-                  disabled={busy && working !== "check"}
-                  label={SIGN_IN_CODE.signIn}
-                  pending={working === "check" || pending}
-                  size="lg"
-                  onPress={() => void check(sent.ticket)}
-                />
-                {humanCheck}
-                <Button
-                  disabled={busy && !isAsking}
-                  label={SIGN_IN_CODE.sendAgain}
-                  pending={isAsking}
-                  variant="secondary"
-                  onPress={pressSend}
-                />
-                <Button
-                  disabled={busy}
-                  label={SIGN_IN_CODE.changeEmail}
-                  variant="ghost"
-                  onPress={insteadOfWaiting(startAgain)}
-                />
-                {otherPage}
-              </View>
-            </View>
-          ) : (
-            <View style={styles.content}>
-              {top(SIGN_IN_CODE.heading, SIGN_IN_CODE.body)}
-              <FormField label={SIGN_IN_CODE.emailLabel} error={errorFor("email")}>
-                <TextField
-                  accessibilityLabel={SIGN_IN_CODE.emailLabel}
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  inputMode="email"
-                  testID="sign-in-email-field"
-                  value={email}
-                  onChangeText={setEmail}
-                  onSubmitEditing={pressSend}
-                />
-              </FormField>
-              <View>
-                {humanCheck}
-                <Button
-                  disabled={pending}
-                  label={SIGN_IN_CODE.send}
-                  pending={isAsking}
-                  size="lg"
-                  onPress={pressSend}
-                />
-              </View>
-              <View style={styles.divider}>
-                <View style={styles.line} />
-                <Text textStyle="body.sm" color="muted">
-                  {SIGN_IN_CODE.or}
-                </Text>
-                <View style={styles.line} />
-              </View>
-              <View style={styles.actions}>
-                {SIGN_IN_PROVIDER_NAMES.map((provider) => (
+      <ButtonsFillContext value>
+        <View style={styles.stack}>
+          {/* Decorative: the heading says the name. */}
+          <FlumpLogo size="lg" />
+          <Card style={styles.card} testID="sign-in-code">
+            {sent ? (
+              <View style={styles.content}>
+                {top(SIGN_IN_CODE.sentHeading, signInSentBody(sent.email, "device"))}
+                <FormField label={SIGN_IN_CODE.codeLabel} error={errorFor("code_refused")}>
+                  <TextField
+                    accessibilityLabel={SIGN_IN_CODE.codeLabel}
+                    autoComplete="one-time-code"
+                    keyboardType="number-pad"
+                    maxLength={7}
+                    testID="sign-in-code-field"
+                    value={code}
+                    onChangeText={setCode}
+                    onSubmitEditing={() => void check(sent.ticket)}
+                  />
+                </FormField>
+                <View style={styles.actions}>
+                  <Button
+                    disabled={busy && working !== "check"}
+                    label={SIGN_IN_CODE.signIn}
+                    pending={working === "check" || pending}
+                    size="lg"
+                    onPress={() => void check(sent.ticket)}
+                  />
+                  {humanCheck}
+                  <Button
+                    disabled={busy && !isAsking}
+                    label={SIGN_IN_CODE.sendAgain}
+                    pending={isAsking}
+                    variant="secondary"
+                    onPress={pressSend}
+                  />
                   <Button
                     disabled={busy}
-                    key={provider}
-                    label={SIGN_IN_CODE[provider]}
-                    leading={<ProviderMark provider={provider} />}
-                    variant="secondary"
-                    onPress={insteadOfWaiting(() => onProvider(provider))}
+                    label={SIGN_IN_CODE.changeEmail}
+                    variant="ghost"
+                    onPress={insteadOfWaiting(startAgain)}
                   />
-                ))}
-                {otherPage}
-                <Button
-                  disabled={busy}
-                  label={SIGN_IN_CODE.back}
-                  variant="ghost"
-                  onPress={insteadOfWaiting(onBack)}
-                />
+                  {otherPage}
+                </View>
               </View>
-            </View>
-          )}
-        </Card>
-        <View style={styles.legal}>
-          <LegalLinks marketingOrigin={marketingOrigin} />
+            ) : (
+              <View style={styles.content}>
+                {top(SIGN_IN_CODE.heading, SIGN_IN_CODE.body)}
+                <FormField label={SIGN_IN_CODE.emailLabel} error={errorFor("email")}>
+                  <TextField
+                    accessibilityLabel={SIGN_IN_CODE.emailLabel}
+                    autoCapitalize="none"
+                    autoComplete="email"
+                    inputMode="email"
+                    testID="sign-in-email-field"
+                    value={email}
+                    onChangeText={setEmail}
+                    onSubmitEditing={pressSend}
+                  />
+                </FormField>
+                <View>
+                  {humanCheck}
+                  <Button
+                    disabled={pending}
+                    label={SIGN_IN_CODE.send}
+                    pending={isAsking}
+                    size="lg"
+                    onPress={pressSend}
+                  />
+                </View>
+                <View style={styles.divider}>
+                  <View style={styles.line} />
+                  <Text textStyle="body.sm" color="muted">
+                    {SIGN_IN_CODE.or}
+                  </Text>
+                  <View style={styles.line} />
+                </View>
+                <View style={styles.actions}>
+                  {SIGN_IN_PROVIDER_NAMES.map((provider) => (
+                    <Button
+                      disabled={busy}
+                      key={provider}
+                      label={SIGN_IN_CODE[provider]}
+                      leading={<ProviderMark provider={provider} />}
+                      variant="secondary"
+                      onPress={insteadOfWaiting(() => onProvider(provider))}
+                    />
+                  ))}
+                  {otherPage}
+                  <Button
+                    disabled={busy}
+                    label={SIGN_IN_CODE.back}
+                    variant="ghost"
+                    onPress={insteadOfWaiting(onBack)}
+                  />
+                </View>
+              </View>
+            )}
+          </Card>
+          <View style={styles.legal}>
+            <LegalLinks marketingOrigin={marketingOrigin} />
+          </View>
         </View>
-      </View>
+      </ButtonsFillContext>
     </Screen>
   );
 }

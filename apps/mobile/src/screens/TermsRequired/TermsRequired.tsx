@@ -25,6 +25,7 @@ import type { TextRef } from "../../components/Text/Text";
 import { TRY_AGAIN } from "../../copy/auth";
 import { useAnnounceOnIos } from "../../device/announceOnIos";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { ButtonsFillContext } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./TermsRequired.styles";
 import { TermsWayOut } from "./TermsWayOut";
@@ -142,43 +143,45 @@ export function TermsRequired({
   }, [loading]);
   return (
     <Screen edges={edges} testID="terms-required">
-      <View style={styles.column} testID="terms-column">
-        <View style={styles.top}>
-          <OrbBand testID="terms-orbs" />
-          <Text ref={heading} accessibilityRole="header" textStyle="pageTitle">
-            {status ? termsHeading(status) : TERMS_PHONE.heading}
-          </Text>
-        </View>
-        {status ? (
-          <TermsForm
-            status={status}
-            saving={saving}
-            error={error}
-            styles={styles}
-            onRead={setReading}
-            onAccept={accept}
-          />
-        ) : loadFailed ? (
-          <View style={styles.group}>
-            <InlineAlert
-              haptic={false}
-              message={TERMS_PHONE.loadFailed}
-              testID="terms-load-failed"
-            />
-            <Button label={TRY_AGAIN} variant="secondary" testID="terms-retry" onPress={reload} />
+      <ButtonsFillContext value>
+        <View style={styles.column} testID="terms-column">
+          <View style={styles.top}>
+            <OrbBand testID="terms-orbs" />
+            <Text ref={heading} accessibilityRole="header" textStyle="pageTitle">
+              {status ? termsHeading(status) : TERMS_PHONE.heading}
+            </Text>
           </View>
-        ) : (
-          <Text color="secondary" accessibilityLiveRegion="polite" testID="terms-loading">
-            {TERMS_PHONE.loading}
-          </Text>
-        )}
-        <TermsWayOut
-          ask={status && termsAsk(status)}
-          waiting={loading}
-          onSignOut={onSignOut}
-          onDeleteAccount={onDeleteAccount}
-        />
-      </View>
+          {status ? (
+            <TermsForm
+              status={status}
+              saving={saving}
+              error={error}
+              styles={styles}
+              onRead={setReading}
+              onAccept={accept}
+            />
+          ) : loadFailed ? (
+            <View style={styles.group}>
+              <InlineAlert
+                haptic={false}
+                message={TERMS_PHONE.loadFailed}
+                testID="terms-load-failed"
+              />
+              <Button label={TRY_AGAIN} variant="secondary" testID="terms-retry" onPress={reload} />
+            </View>
+          ) : (
+            <Text color="secondary" accessibilityLiveRegion="polite" testID="terms-loading">
+              {TERMS_PHONE.loading}
+            </Text>
+          )}
+          <TermsWayOut
+            ask={status && termsAsk(status)}
+            waiting={loading}
+            onSignOut={onSignOut}
+            onDeleteAccount={onDeleteAccount}
+          />
+        </View>
+      </ButtonsFillContext>
       <LegalReaderSheet
         document={reading}
         marketingOrigin={marketingOrigin}

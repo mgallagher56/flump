@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { StatusBar } from "react-native";
+import { Dimensions, StatusBar } from "react-native";
 import { DISCARD } from "../../copy/forms";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import { callProp } from "../../testing/hostTree";
@@ -8,6 +8,7 @@ import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
+import { SheetModal } from "../SheetModal/SheetModal";
 import { Switch } from "../Switch/Switch";
 import { BottomSheet } from "./BottomSheet";
 import { bottomSheetStates } from "./BottomSheet.states";
@@ -32,6 +33,9 @@ const sheet = (step: string) => (
 
 const page = () => screen.getByTestId("bottom-sheet-page", { includeHiddenElements: true });
 
+const widest = (name: string) =>
+  viewStyle(screen.getByRole("button", { name }).props.style).maxWidth;
+
 describe("BottomSheet", () => {
   it("has its title as a heading, and closes from Done or a tap outside", async () => {
     const onClose = jest.fn();
@@ -55,6 +59,23 @@ describe("BottomSheet", () => {
     );
     expect(screen.getByRole("button", { name: "Save" })).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+  });
+
+  it("its buttons fill it on an iPad, while a full sheet's stop short as a page's do", async () => {
+    const window = { width: 1080, height: 810, scale: 2, fontScale: 1 };
+    const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);
+    await render(
+      <ThemeProvider scheme="light">
+        <BottomSheet visible title="Choose" onClose={jest.fn()} testID="sheet">
+          <SheetModal visible onRequestClose={jest.fn()}>
+            <Button label="Save" />
+          </SheetModal>
+        </BottomSheet>
+      </ThemeProvider>,
+    );
+    expect(widest("Done")).toBeUndefined();
+    expect(widest("Save")).toBe(360);
+    dimensions.mockRestore();
   });
 
   it("reads its heading again when it moves on to a next step, and not on any other change", async () => {
