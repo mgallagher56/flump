@@ -1337,13 +1337,13 @@ describe("UserProfileService (Deep Module)", () => {
       mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
     });
 
-    it("saves a sent avatar address and rental income", async () => {
+    it("saves a sent picture and rental income", async () => {
       const result = await service.updateProfile("user-123", {
-        avatarUrl: "https://example.test/avatar.png",
+        avatarUrl: "data:image/png;base64,AAAA",
         rentalIncomeMonthly: 500,
       });
       expect(result).toMatchObject({
-        avatarUrl: "https://example.test/avatar.png",
+        avatarUrl: "data:image/png;base64,AAAA",
         rentalIncomeMonthly: 500,
       });
     });

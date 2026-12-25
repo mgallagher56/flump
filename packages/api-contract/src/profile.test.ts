@@ -114,12 +114,6 @@ const parseUpdate = (body: unknown) => UpdateProfileRequest.safeParse(body).succ
 const idList = (n: number) => Array.from({ length: n }, (_, i) => `id-${i}`);
 
 describe("UpdateProfileRequest", () => {
-  it("takes a picture address of 2,048 characters and no more (data-minimisation.md)", () => {
-    // "https://a.b/" is 12 characters, so 2,036 more make 2,048.
-    expect(avatar(`https://a.b/${"p".repeat(2036)}`)).toBe(true);
-    expect(avatar(`https://a.b/${"p".repeat(2037)}`)).toBe(false);
-  });
-
   it.each(Object.entries(RETIRED_PART_THREE_FIELDS))(
     "refuses %s as an unknown key now the one-release grace is over",
     (key, value) => {
@@ -155,17 +149,20 @@ describe("UpdateProfileRequest", () => {
     expect(parsed.success).toBe(true);
   });
 
-  it("accepts https and image data-URL avatars, rejects other schemes", () => {
-    expect(avatar("https://example.com/a.png")).toBe(true);
+  it("accepts png, jpeg and webp data-URL avatars and refuses every web address", () => {
     expect(avatar("data:image/png;base64,AAAA")).toBe(true);
+    expect(avatar("data:image/jpeg;base64,AAAA")).toBe(true);
+    expect(avatar("data:image/webp;base64,AAAA")).toBe(true);
+    // Uploaded images only (owner, 25 December 2026): an https address is refused too.
+    expect(avatar("https://example.com/a.png")).toBe(false);
     expect(avatar("http://example.com/a.png")).toBe(false);
+    expect(avatar("data:image/gif;base64,AAAA")).toBe(false);
     expect(avatar("data:text/html;base64,AAAA")).toBe(false);
-    expect(avatar(`https://example.com/${"a".repeat(2048)}`)).toBe(false);
   });
 
-  it("takes an avatar only when the value starts with https:// or an image data URL", () => {
-    // The rule is "an https URL or a png, jpeg or webp data URL": the scheme must lead the value.
-    expect(avatar("javascript:alert(1)//https://example.com")).toBe(false);
+  it("takes an avatar only when the value starts with an image data URL", () => {
+    // The scheme must lead the value.
+    expect(avatar("javascript:alert(1)//data:image/png;base64,AAAA")).toBe(false);
     expect(avatar("x-data:image/png;base64,AAAA")).toBe(false);
   });
 

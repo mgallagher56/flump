@@ -165,7 +165,12 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
     { accountId: A, targetDate: "2027-03-02" },
     "targetDate",
   ],
-  ["a picture that is not https", UpdateProfileRequest, { avatarUrl: "http://a.b" }, "avatarUrl"],
+  [
+    "a picture that is a web address",
+    UpdateProfileRequest,
+    { avatarUrl: "https://a.b/p.png" },
+    "avatarUrl",
+  ],
   [
     "a Home section twice",
     UpdateProfileRequest,
@@ -205,12 +210,6 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
     AgentUpdateProfileFinanceRequest,
     { propertyOwnershipShare: 0.5 },
     "propertyOwnershipShare",
-  ],
-  [
-    "a picture address over 2,048 characters",
-    UpdateProfileRequest,
-    { avatarUrl: `https://a.b/${"p".repeat(2037)}` },
-    "avatarUrl",
   ],
   ["a checklist change that changes nothing", UpdateChecklistRequest, {}, ROOT],
   [

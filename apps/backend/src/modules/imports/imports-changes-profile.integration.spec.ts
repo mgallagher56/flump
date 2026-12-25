@@ -287,7 +287,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
               ref: "a",
               kind: "profile_finance",
               action: "edit",
-              fields: { avatarUrl: "https://example.test/a.png" },
+              fields: { avatarUrl: "data:image/png;base64,AAAA" },
             },
             {
               ref: "o",
