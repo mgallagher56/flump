@@ -31,6 +31,12 @@
       "import": "./dist/colourSheet.js",
       "default": "./dist/colourSheet.js"
     },
+    "./colour-sheet-version": {
+      "types": "./dist/colourSheetVersion.d.ts",
+      "module": "./src/colourSheetVersion.ts",
+      "import": "./dist/colourSheetVersion.js",
+      "default": "./dist/colourSheetVersion.js"
+    },
     "./contrast": {
       "types": "./dist/contrast.d.ts",
       "module": "./src/contrast.ts",

@@ -1,7 +1,7 @@
 import { cva, sva } from "../../../styled-system/css";
 
 export const colourPicker = cva({
-  base: { display: "grid", gap: "4", justifyItems: "start" },
+  base: { display: "grid", gap: "4", justifyItems: "start", width: "100%" },
 });
 
 /** The wheel beside its sliders, or above them where they would be cramped. */
@@ -9,7 +9,10 @@ export const colourPickerControls = cva({
   base: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4", width: "100%" },
 });
 
-/** The round field of colours. A finger on it moves the mark, never the page. */
+/**
+ * The round field of colours. A finger on it moves the mark, never the page. A contrast theme leaves
+ * it and the samples alone, because the colours are what they show.
+ */
 export const colourWheel = cva({
   base: {
     position: "relative",
@@ -19,6 +22,7 @@ export const colourWheel = cva({
     borderRadius: "full",
     cursor: "pointer",
     touchAction: "none",
+    forcedColorAdjust: "none",
   },
 });
 
@@ -56,6 +60,7 @@ export const colourPickerSample = sva({
       gap: "2",
       justifyItems: "start",
       width: "160px",
+      forcedColorAdjust: "none",
       p: "3",
       borderRadius: "card",
       borderWidth: "1px",

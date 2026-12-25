@@ -63,6 +63,12 @@ describe("<ColourPicker />", () => {
     expect(onChange).toHaveBeenCalledWith(point);
   });
 
+  it("leaves a right press alone", () => {
+    const onChange = show();
+    fireEvent.pointerDown(wheel(), { clientX: 100, clientY: 50, button: 2, pointerId: 1 });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("follows a pointer only while it is held, and stops at the rim", () => {
     const onChange = show();
     const field = wheel();

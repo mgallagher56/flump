@@ -185,6 +185,8 @@ export const radioCardGroupRecipe = sva({
       true: {
         grid: {
           gridTemplateColumns: "repeat(auto-fit, minmax(max(9.5rem, (100% - 24px) / 3), 1fr))",
+          // One left over on the last row, by twos and by threes, fills it.
+          "& > :last-child:nth-child(6n + 1)": { gridColumn: "1 / -1" },
           sm: {
             gridTemplateColumns: "repeat(auto-fit, minmax(max(9.5rem, (100% - 24px) / 3), 1fr))",
           },

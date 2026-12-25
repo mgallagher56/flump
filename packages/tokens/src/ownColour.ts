@@ -7,7 +7,8 @@
  */
 import type { ColourValues } from "./appColours.js";
 
-export type { ColourValues as OwnColourValues } from "./appColours.js";
+/** The values of a picked colour. Its sample is the colour itself. */
+export type OwnColourValues = Omit<ColourValues, "swatch">;
 
 type Linear = [red: number, green: number, blue: number];
 
@@ -46,15 +47,9 @@ const DARK: Readonly<Record<keyof ColourValues["dark"], Shade>> = {
   softHover: [0.044, 0.032],
   edge: [0.195, 0.053],
   onPrimary: [0.0135, 0.063],
-  hero: [0.0474, 0.074],
+  hero: [0.0465, 0.074],
   heroEdge: [0.163, 0.102],
 };
-
-/** The two ends of the round sample. */
-const SWATCH: readonly [Shade, Shade] = [
-  [0.6, 0.063],
-  [0.44, NAMED_STRENGTH],
-];
 
 const toLinear = (channel: number): number =>
   channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
@@ -151,12 +146,11 @@ export function wheelPoint(hex: string): WheelPoint {
 }
 
 /** Every value of a picked colour, "#rrggbb", in light and dark. */
-export function ownColourValues(hex: string): ColourValues {
+export function ownColourValues(hex: string): OwnColourValues {
   const { hue, strength } = wheelPoint(hex);
   const at = (shade: Shade): string =>
     atLuminance(shade, hue, (strength * FULL_STRENGTH) / NAMED_STRENGTH);
   return {
-    swatch: [at(SWATCH[0]), at(SWATCH[1])],
     light: {
       primary: at(LIGHT.primary),
       emphasis: at(LIGHT.emphasis),

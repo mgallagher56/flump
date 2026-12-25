@@ -228,7 +228,7 @@ export function appColourTokens(name: AppColourName): ColourTokens {
 }
 
 /** The same for any set of values: a person's own colour (`ownColour.ts`) is one. */
-export function colourTokens({ light, dark }: ColourValues): ColourTokens {
+export function colourTokens({ light, dark }: Omit<ColourValues, "swatch">): ColourTokens {
   return {
     light: {
       primary: light.primary,

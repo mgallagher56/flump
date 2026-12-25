@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { COLOUR_SHEET_VERSION } from "@flump/tokens/colour-sheet-version";
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AppColourSheet } from "./AppColourSheet";
@@ -25,7 +26,7 @@ describe("<AppColourSheet />", () => {
   it("links a sheet of its own for a colour of the person's own", () => {
     root.data = { appColoursHref: "/assets/app-colours.css" };
     const page = renderToString(<AppColourSheet colour="#d5a0d8" />);
-    expect(page).toContain('href="/app-colour/d5a0d8"');
+    expect(page).toContain(`href="/app-colour/d5a0d8?v=${COLOUR_SHEET_VERSION}"`);
     expect(page).not.toContain("app-colours.css");
   });
 

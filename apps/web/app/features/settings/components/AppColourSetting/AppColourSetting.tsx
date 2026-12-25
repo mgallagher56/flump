@@ -1,10 +1,10 @@
 import { isOwnColour } from "@flump/api-contract";
-import type { AppColour } from "@flump/api-contract";
+import type { AppColour, OwnColour } from "@flump/api-contract";
 import { APP_COLOUR, APP_COLOUR_CHOICES, APP_COLOUR_NAMES } from "@flump/copy/appColours";
 import type { AppColourChoice } from "@flump/copy/appColours";
 import { SAVE } from "@flump/copy/settings";
 import { Palette } from "@flump/icons/web";
-import { Card, PageSection, RadioCardGroup, useOptionalToast } from "@repo/ui";
+import { Button, Card, PageSection, RadioCardGroup, useOptionalToast } from "@repo/ui";
 
 import { useCallback, useState } from "react";
 import type { FC } from "react";
@@ -37,18 +37,21 @@ export const AppColourSetting: FC<AppColourSettingProps> = ({ colour, hasPlus, o
   const toast = useOptionalToast()?.toast;
   const [pending, setPending] = useState<AppColourChoice | null>(null);
   const [wheelOpen, setWheelOpen] = useState(false);
+  const [wheelFailed, setWheelFailed] = useState(false);
+  /** The person's own colour while they try a named one, which is saved in its place. */
+  const [kept, setKept] = useState<OwnColour | null>(null);
   const own = isOwnColour(colour) ? colour : null;
   const [error, setError] = useState<string>();
 
   const save = async (choice: AppColourChoice, next: AppColour | null) => {
-    if (pending) {
-      return;
-    }
     setPending(choice);
     setError(undefined);
     try {
       await onSave({ appColour: next });
-      toast?.({ title: SAVE.saved, tone: "positive" });
+      // The wheel's own button says so.
+      if (choice !== "own") {
+        toast?.({ title: SAVE.saved, tone: "positive" });
+      }
     } catch {
       setError(SAVE.failed);
     } finally {
@@ -57,8 +60,13 @@ export const AppColourSetting: FC<AppColourSettingProps> = ({ colour, hasPlus, o
   };
 
   const pick = (choice: AppColourChoice) => {
+    if (pending) {
+      return;
+    }
     setWheelOpen(choice === "own");
+    setWheelFailed(false);
     if (choice !== "own") {
+      setKept((before) => own ?? before);
       void save(choice, choice === "mint" ? null : choice);
     }
   };
@@ -66,8 +74,8 @@ export const AppColourSetting: FC<AppColourSettingProps> = ({ colour, hasPlus, o
   const shown = pending ?? (wheelOpen || own ? "own" : (colour ?? "mint"));
   const showsWheel = hasPlus && shown === "own";
   const code = useCodeOnOpen(loadWheel, {
-    open: showsWheel,
-    onFailed: useCallback(() => setWheelOpen(false), []),
+    open: showsWheel && !wheelFailed,
+    onFailed: useCallback(() => setWheelFailed(true), []),
   });
 
   return (
@@ -81,7 +89,7 @@ export const AppColourSetting: FC<AppColourSettingProps> = ({ colour, hasPlus, o
       <AppColourSheet />
       <Card className={sectionCard()} grain="standard">
         <RadioCardGroup
-          error={error}
+          error={showsWheel && wheelFailed ? APP_COLOUR.wheelFailed : error}
           hint={APP_COLOUR.note}
           id="settings-colour-choice"
           legend={APP_COLOUR.legend}
@@ -99,12 +107,18 @@ export const AppColourSetting: FC<AppColourSettingProps> = ({ colour, hasPlus, o
           }))}
           value={shown}
         />
-        {showsWheel && !code ? <div className={wheelComing()} /> : null}
+        {showsWheel && !code && !wheelFailed ? <div className={wheelComing()} /> : null}
+        {showsWheel && wheelFailed ? (
+          <Button onClick={() => setWheelFailed(false)} variant="secondary">
+            {APP_COLOUR.tryAgain}
+          </Button>
+        ) : null}
         {showsWheel && code ? (
           <code.Wheel
             colour={colour}
             onSave={(next) => void save("own", next)}
             saving={pending === "own"}
+            start={own ?? kept ?? colour}
           />
         ) : null}
         {hasPlus ? null : <PlusPrompt kind="appColour" />}

@@ -26,4 +26,6 @@ export const APP_COLOUR = {
   title: "Colour",
   legend: "Choose the colour of your Flump",
   note: "Charts keep their own colours, so each kind of account looks the same everywhere.",
+  wheelFailed: "We could not open the colour wheel. Nothing has changed.",
+  tryAgain: "Try again",
 } as const;

@@ -7,7 +7,15 @@ import type { OwnColourPickerProps } from "./OwnColourPicker";
 
 const show = (props: Partial<OwnColourPickerProps> = {}) => {
   const onSave = vi.fn();
-  render(<OwnColourPicker onSave={onSave} colour="sky" saving={false} {...props} />);
+  render(
+    <OwnColourPicker
+      onSave={onSave}
+      colour="sky"
+      saving={false}
+      start={props.colour ?? "sky"}
+      {...props}
+    />,
+  );
   return onSave;
 };
 const slider = (name: string) => screen.getByRole<HTMLInputElement>("slider", { name });
@@ -41,5 +49,21 @@ describe("<OwnColourPicker />", () => {
     expect(save().disabled).toBe(true);
     fireEvent.change(slider("Colour"), { target: { value: "90" } });
     expect(save().disabled).toBe(false);
+  });
+
+  it("opens where it is told to, which may not be the colour the app shows", async () => {
+    const onSave = show({ start: "#d5a0d8" });
+    await userEvent.click(save());
+    expect(onSave).toHaveBeenCalledWith("#d5a0d8");
+  });
+
+  it("says a save worked on the button pressed, which keeps the keyboard's place", async () => {
+    const props = { onSave: vi.fn(), saving: false, start: "sky" } as const;
+    const { rerender } = render(<OwnColourPicker colour="sky" {...props} />);
+    await userEvent.click(save());
+    rerender(<OwnColourPicker colour="#7dbbdc" {...props} />);
+    expect(document.activeElement).toBe(save());
+    expect(save().disabled).toBe(false);
+    expect(save().textContent).toContain("Saved");
   });
 });

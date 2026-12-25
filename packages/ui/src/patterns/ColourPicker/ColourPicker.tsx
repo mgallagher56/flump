@@ -41,14 +41,16 @@ export interface ColourPickerProps {
 /** A style that also sets CSS variables. */
 type VariableStyle = CSSProperties & Record<`--${string}`, string>;
 
+const NO_STRENGTH = wheelColour({ hue: 0, strength: 0 });
+
+/** The colours all the way round, at one strength, as the stops of a CSS gradient. */
+const roundAt = (strength: number): string =>
+  Array.from({ length: 25 }, (_, at) => wheelColour({ hue: at * 15, strength })).join(", ");
+
 /** The wheel as CSS: every colour round it at full strength, fading to none in the middle. */
-const wheelBackground = (): CSSProperties => {
-  const round = Array.from({ length: 25 }, (_, at) => wheelColour({ hue: at * 15, strength: 1 }));
-  const middle = wheelColour({ hue: 0, strength: 0 });
-  return {
-    backgroundImage: `radial-gradient(closest-side, ${middle}, transparent), conic-gradient(${round.join(", ")})`,
-  };
-};
+const wheelBackground = (): CSSProperties => ({
+  backgroundImage: `radial-gradient(closest-side, ${NO_STRENGTH}, transparent), conic-gradient(${roundAt(1)})`,
+});
 
 /** The point of the wheel under a pointer: up is 0 degrees, and round to the right. */
 function pointAt({ currentTarget, clientX, clientY }: PointerEvent<HTMLElement>): WheelPoint {
@@ -94,12 +96,14 @@ interface WheelSliderProps {
   /** What a screen reader says for the value. */
   valueText: string;
   onChange: (value: number) => void;
+  /** The colours along it, as a CSS image. */
+  track: string;
 }
 
 /** One of the wheel's two directions, for a keyboard, a screen reader or an unsteady hand. */
-const WheelSlider: FC<WheelSliderProps> = ({ label, value, max, valueText, onChange }) => {
+const WheelSlider: FC<WheelSliderProps> = ({ label, value, max, valueText, onChange, track }) => {
   const id = useId();
-  const fill: VariableStyle = { "--slider-fill": `${(value / max) * 100}%` };
+  const colours: VariableStyle = { "--slider-track": track };
   return (
     <div className={sliderFieldContainer()}>
       <label className={sliderFieldLabel()} htmlFor={id}>
@@ -112,7 +116,7 @@ const WheelSlider: FC<WheelSliderProps> = ({ label, value, max, valueText, onCha
         max={max}
         min={0}
         onChange={(event) => onChange(Number(event.target.value))}
-        style={fill}
+        style={colours}
         type="range"
         value={value}
       />
@@ -132,6 +136,7 @@ export const ColourPicker: FC<ColourPickerProps> = ({
   hueText,
 }) => {
   const background = useMemo(() => wheelBackground(), []);
+  const round = useMemo(() => roundAt(1), []);
   const values = useMemo(() => ownColourValues(colour), [colour]);
   const looks = colourPickerSample();
   const hue = Math.round(point.hue) % 360;
@@ -146,6 +151,9 @@ export const ColourPicker: FC<ColourPickerProps> = ({
           data-testid="colour-wheel"
           id="colour-wheel"
           onPointerDown={(event) => {
+            if (event.button !== 0) {
+              return;
+            }
             event.currentTarget.setPointerCapture(event.pointerId);
             onChange(pointAt(event));
           }}
@@ -163,6 +171,7 @@ export const ColourPicker: FC<ColourPickerProps> = ({
             label={labels.hue}
             max={359}
             onChange={(next) => onChange({ ...point, hue: next })}
+            track={`linear-gradient(to right, ${round})`}
             value={hue}
             valueText={hueText(hue)}
           />
@@ -170,6 +179,7 @@ export const ColourPicker: FC<ColourPickerProps> = ({
             label={labels.strength}
             max={100}
             onChange={(next) => onChange({ ...point, strength: next / 100 })}
+            track={`linear-gradient(to right, ${NO_STRENGTH}, ${wheelColour({ hue, strength: 1 })})`}
             value={strength}
             valueText={`${strength}%`}
           />

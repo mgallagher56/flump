@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
 import { appColours, colourTokens } from "./appColours.js";
 import { ownColourSheet } from "./colourSheet.js";
+import { COLOUR_SHEET_VERSION } from "./colourSheetVersion.js";
 import { luminanceOf, pairContrast, pairLabel, PASSING_PAIRS, toRgb } from "./contrast.js";
 import type { Theme } from "./contrast.js";
 import { dark, light } from "./native.generated.js";
@@ -32,7 +34,8 @@ function shortPairs(hex: string): Array<string> {
 const lightness = (hex: string) => luminanceOf(toRgb(hex));
 
 describe("a person's own colour", () => {
-  it.each([0, 0.25, 0.5, 0.75, 1])(
+  // The faint ones too: next to grey, rounding to 8 bits moves a shade the most.
+  it.each([0, 0.01, 0.03, 0.06, 0.1, 0.25, 0.5, 0.75, 1])(
     "passes every contrast pair that mint does all the way round the wheel, at strength %s",
     (strength) => {
       const round = Array.from({ length: 120 }, (_, at) => wheelColour({ hue: at * 3, strength }));
@@ -53,6 +56,20 @@ describe("a person's own colour", () => {
       for (const value of [shown.primary, shown.hero, atNight.primary, atNight.hero]) {
         const off = Math.abs(wheelPoint(value).hue - hue);
         expect(Math.min(off, 360 - off)).toBeLessThan(6);
+      }
+    }
+  });
+
+  it("keeps the strength that was picked", () => {
+    const strengths = [0, 0.25, 0.5, 0.75].map((strength) => {
+      const { light: shown, dark: atNight } = ownColourValues(wheelColour({ hue: 325, strength }));
+      return [shown.primary, shown.hero, atNight.primary, atNight.hero].map(
+        (value) => wheelPoint(value).strength,
+      );
+    });
+    for (const [at, stronger] of strengths.slice(1).entries()) {
+      for (const [value, strength] of stronger.entries()) {
+        expect(strength).toBeGreaterThan((strengths[at]?.[value] ?? 1) + 0.05);
       }
     }
   });
@@ -93,5 +110,12 @@ describe("the stylesheet of a person's own colour", () => {
     expect(sheet).toContain(':root[data-colour="#d5a0d8"][data-theme="light"] {');
     expect(sheet).toContain(`--colors-surface-hero: ${shown.hero};`);
     expect(sheet).toContain(`--colors-surface-hero: ${atNight.hero};`);
+  });
+
+  it("has a version that changes with what is written, so no browser keeps an old one", () => {
+    const sheets = ["#d5a0d8", "#7dbbdc", "#ff0000", "#808080"].map(ownColourSheet).join("");
+    expect(COLOUR_SHEET_VERSION).toBe(
+      createHash("sha256").update(sheets).digest("hex").slice(0, 8),
+    );
   });
 });
