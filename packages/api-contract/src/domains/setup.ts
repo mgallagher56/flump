@@ -10,7 +10,7 @@ import { FEATURE_NAME } from "./features.js";
 import type { FeatureKey } from "./features.js";
 import { SETTINGS_SWITCH_KEYS, TOUR_AREA_FEATURE } from "./intro.js";
 import type { SettingsSwitchKey, TourAreaKey } from "./intro.js";
-import { DASHBOARD_SECTION_KEYS } from "./profile.js";
+import { DASHBOARD_SECTION_KEYS } from "./update-profile.js";
 
 /**
  * Set-up's one question, "What would you like Flump to help with?" (Marc, 22 Dec 2026, plan "Set-up

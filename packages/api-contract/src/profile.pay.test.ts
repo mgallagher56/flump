@@ -1,13 +1,11 @@
 // @vitest-environment node
 import { API_PAY_FREQUENCIES, PAY_BASES } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
+import { CreatePayHoursRequest, PayBasis, PayFrequency } from "./domains/profile.js";
 import {
   AgentUpdateProfileFinanceRequest,
-  CreatePayHoursRequest,
-  PayBasis,
-  PayFrequency,
   UpdateProfileRequest,
-} from "./domains/profile.js";
+} from "./domains/update-profile.js";
 
 describe("pay frequency and basis on the wire", () => {
   it("lists the same choices as the engine", () => {

@@ -32,6 +32,7 @@ export * from "./domains/your-year.js";
 export * from "./domains/receipt-reading.js";
 export * from "./domains/plans.js";
 export * from "./domains/profile.js";
+export * from "./domains/update-profile.js";
 export * from "./domains/account-export.js";
 export * from "./domains/quick-actions.js";
 export * from "./domains/retirement.js";

@@ -483,6 +483,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "profile.ts",
       "quick-actions.ts",
       "setup.ts",
+      "update-profile.ts",
       "workspace.ts",
       "your-year.ts",
     ]),

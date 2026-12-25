@@ -13,11 +13,8 @@ import {
   CreateBudgetEntryChangeRequest,
   UpdateBudgetEntryChangeRequest,
 } from "./domains/budget-requests.js";
-import {
-  AgentUpdateProfileFinanceRequest,
-  isValidPayHoursStretch,
-  UpdatePayHoursChangeRequest,
-} from "./domains/profile.js";
+import { isValidPayHoursStretch, UpdatePayHoursChangeRequest } from "./domains/profile.js";
+import { AgentUpdateProfileFinanceRequest } from "./domains/update-profile.js";
 
 const A = "3f0e0c5e-7a55-4c1b-9d8c-0a1b2c3d4e5f";
 const B = "b8a7c6d5-1e2f-4a3b-8c4d-5e6f7a8b9c0d";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { INTRO_KEYS, isIntroKey, isSetUpDue } from "./intro.js";
-import { UpdateProfileRequest } from "./profile.js";
+import { UpdateProfileRequest } from "./update-profile.js";
 
 const updateAccepts = (introsSeen: unknown) =>
   UpdateProfileRequest.safeParse({ introsSeen }).success;
