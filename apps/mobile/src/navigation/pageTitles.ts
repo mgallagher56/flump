@@ -2,6 +2,7 @@ import { ACCOUNTS } from "@flump/copy/accounts";
 import { BUDGET } from "@flump/copy/budget";
 import { BUSINESS_PAGE } from "@flump/copy/business";
 import { CALCULATORS } from "@flump/copy/calculators";
+import { APP_SEARCH } from "@flump/copy/help/appSearch";
 import { HOME } from "@flump/copy/home";
 import { INVOICING_PAGE } from "@flump/copy/invoicing";
 import { MORTGAGE } from "@flump/copy/mortgage";
@@ -41,6 +42,7 @@ const OWN_TITLES = new Map<string, string>([
   ["yourYear", YOUR_YEAR.title],
   ["yearPlan", YEAR_PLAN.title],
   ["plans", PLAN_A_CHANGE.title],
+  ["search", APP_SEARCH.title],
 ]);
 
 /**

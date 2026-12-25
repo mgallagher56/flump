@@ -165,6 +165,10 @@ export function useOpenFromSidebar(): (key: string) => void {
         router.push("/profile");
         return;
       }
+      if (key === "search") {
+        router.push("/search");
+        return;
+      }
       openPage(key);
     },
     [activeKeys, features, onTab, overBusinessBar, openPage, openTab],

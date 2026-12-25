@@ -8,10 +8,11 @@ const EVERYTHING: SearchFacts = { features: null, enabledPages: null, household:
 const titles = (facts: Partial<SearchFacts> = {}) =>
   searchPlaces({ ...EVERYTHING, ...facts }).map(({ title }) => title);
 const first = (typed: string) =>
-  createSearch(searchPlaces(EVERYTHING), ({ title, words, under }) => ({
+  createSearch(searchPlaces(EVERYTHING), ({ title, words, line, under, weight }) => ({
     title,
     words,
-    answer: under,
+    weight,
+    answer: line ?? under,
   }))(typed)[0]?.key;
 
 describe("searchPlaces", () => {
@@ -38,8 +39,24 @@ describe("searchPlaces", () => {
     expect(titles({ features: ["plus"] })).toContain("Plan");
   });
 
+  it("leaves out what is switched off, and what is only for the UK abroad", () => {
+    expect(titles({ enabledPages: ["budget"] })).not.toContain("Savings");
+    expect(titles({ enabledPages: ["savings"] })).toContain("Savings");
+    const abroad = titles({ country: "IE" });
+    expect(abroad).not.toContain("Pension");
+    expect(abroad).not.toContain("Pensions and income above £100,000");
+  });
+
   it.each([
     ["salary", "takeHome"],
+    ["pay", "takeHome"],
+    ["tax", "takeHome"],
+    ["mortgage", "mortgage"],
+    ["isa", "savings"],
+    ["pension", "pension"],
+    ["password", "security"],
+    ["pay rise", "uk-pay-rise-take-home-calculator"],
+    ["student loan", "uk-student-loan-overpay-or-invest-calculator"],
     ["credit card", "debt"],
     ["house", "mortgage"],
     ["face id", "security"],

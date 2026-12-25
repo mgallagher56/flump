@@ -1,5 +1,6 @@
 import type { QuickActionKey } from "@flump/api-contract";
 import { APP_NAME } from "@flump/copy/brand";
+import { APP_SEARCH } from "@flump/copy/help/appSearch";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { EXAMPLE_LEAVE } from "@flump/copy/menuWords";
 import { PLAN } from "@flump/copy/plan";
@@ -694,7 +695,7 @@ export function Sidebar({
                   >
                     {onSearch && !waiting ? (
                       <Row
-                        label={SIDEBAR.search}
+                        label={APP_SEARCH.title}
                         icon="search"
                         {...place("search")}
                         rail={rail}

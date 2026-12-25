@@ -157,7 +157,7 @@ function SidebarNav({
       onSendFeedback={() => router.push("/feedback?from=sidebar")}
       onSearch={
         !inBusiness && features?.includes("helpCentre") === true
-          ? () => router.push("/search")
+          ? () => openFromSidebar("search")
           : undefined
       }
       onSignOut={shell.signOut}

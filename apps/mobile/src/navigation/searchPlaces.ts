@@ -15,7 +15,9 @@ export interface SearchPlace {
   readonly title: string;
   readonly under: string;
   readonly icon: IconName;
-  readonly words: string;
+  readonly words?: string;
+  readonly line?: string;
+  readonly weight?: number;
   readonly href?: Extract<Href, string>;
 }
 
@@ -24,6 +26,8 @@ export interface SearchFacts extends MoreNavFacts {
   readonly features: ReadonlyArray<FeatureKey> | null;
   readonly household: boolean;
 }
+
+const CALCULATOR_WEIGHT = 0.4;
 
 const wordsFor = (key: string): string => PAGE_WORDS[key] ?? "";
 
@@ -86,7 +90,8 @@ function calculatorPlaces(facts: SearchFacts, under: string): Array<SearchPlace>
             title: entry.title,
             under,
             icon: tool.icon,
-            words: `${tool.title} ${entry.description}`,
+            weight: CALCULATOR_WEIGHT,
+            line: `${tool.title}. ${entry.description}`,
             href: `/calculators/${entry.slug}` as const,
           },
         ]

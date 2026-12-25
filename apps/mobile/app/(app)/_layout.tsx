@@ -2,6 +2,7 @@ import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { ACCOUNT, HISTORY } from "@flump/copy/accounts";
 import { SET_UP_START } from "@flump/copy/aiSetUp";
 import { BUSINESS_PAGE } from "@flump/copy/business";
+import { APP_SEARCH } from "@flump/copy/help/appSearch";
 import { HEADER } from "@flump/copy/onboarding";
 import { SPLIT_COSTS_PAGE } from "@flump/copy/splitCosts";
 import { YOUR_YEAR } from "@flump/copy/yourYear";
@@ -10,7 +11,6 @@ import type { ReactElement } from "react";
 import { renderAppAskSection } from "../../src/components/AskSection/AskSection";
 import { HOME_TITLE } from "../../src/copy/brand";
 import { CHECK_IN } from "../../src/copy/checkIn";
-import { SIDEBAR } from "../../src/copy/navigation";
 import { CountryProvider } from "../../src/data/CountryProvider";
 import { useCheckInReminderSync } from "../../src/features/check-in/useCheckInReminderSync";
 import { useDateReminderSync } from "../../src/features/reminders/useDateReminderSync";
@@ -111,7 +111,7 @@ function SignedInStack() {
         options={{ headerShown: false, title: BUSINESS_PAGE.title }}
       />
       <Stack.Screen name="split" options={{ title: SPLIT_COSTS_PAGE.title }} />
-      <Stack.Screen name="search" options={{ headerShown: false, title: SIDEBAR.search }} />
+      <Stack.Screen name="search" options={{ headerShown: false, title: APP_SEARCH.title }} />
       <Stack.Screen name="+not-found" />
     </Stack>
   );

@@ -2,6 +2,7 @@ import type { HelpTopicKey } from "./article.js";
 
 /** The words of the search inside the apps. */
 export const APP_SEARCH = {
+  title: "Search",
   label: "Search pages and help",
   cancel: "Cancel",
   clear: "Clear search",
@@ -29,7 +30,6 @@ export const APP_HELP = {
   fullArticle: "Read the full article on our website",
   questions: "Common questions",
   related: "Related help",
-  notFound: "We could not find that answer",
 } as const;
 
 /** The articles the search shows before anything is typed. */

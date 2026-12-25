@@ -57,6 +57,27 @@ describe("Search", () => {
     jest.useRealTimers();
   });
 
+  it.each(["a", "in", "how do i "])(
+    "says nothing is missing for “%s”, which has no word yet",
+    async (words) => {
+      const type = await show();
+      await type(words);
+      expect(screen.queryByTestId("search-nothing")).toBeNull();
+      expect(screen.getByRole("header", { name: "Help to start with" })).toBeOnTheScreen();
+    },
+  );
+
+  it("opens a money guide, and closes from Cancel", async () => {
+    const onOpenGuide = jest.fn();
+    const onClose = jest.fn();
+    const type = await show({ onOpenGuide, onClose });
+    await type("payslip");
+    await fireEvent.press(screen.getByTestId("search-guide-reading-your-payslip"));
+    expect(onOpenGuide).toHaveBeenCalledWith("reading-your-payslip");
+    await fireEvent.press(screen.getByTestId("search-cancel"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("does not offer a message where none can be sent", async () => {
     const type = await show();
     await type("qqqq");

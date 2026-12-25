@@ -84,7 +84,6 @@ export const QUICK_ACTIONS_MENU = {
  * and web's words for collapsing it to icons and opening it again.
  */
 export const SIDEBAR = {
-  search: "Search",
   add: "Add",
   collapse: "Collapse menu",
   expand: "Expand menu",

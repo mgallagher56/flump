@@ -99,6 +99,7 @@ import { fakeWidgetFigures } from "../testing/fakeWidgetFigures";
 import { stringProp } from "../testing/hostTree";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 import { linkedPath } from "./nativeIntent";
+import { recentPages } from "./recentPages";
 
 /**
  * The signed-in routes as the app wires them (E12 S4, plan 9.7): the real route files under a root
@@ -2874,6 +2875,18 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(screen.getByTestId("sidebar-row-pension")).toBeSelected();
   });
 
+  it("opens one search, however often its row is pressed", async () => {
+    const { router } = await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    const user = userEvent.setup();
+    await user.press(await screen.findByTestId("sidebar-row-search"));
+    await act(async () => appRouter.push("/help/add-a-bill"));
+    await user.press(screen.getByTestId("sidebar-row-search"));
+    expect(appStack(router)).toEqual(["(tabs)", "search"]);
+    expect(screen.getByTestId("sidebar-row-search")).toBeSelected();
+  });
+
   it("flump://page/pension opens the Pension tab, its group open", async () => {
     const { router } = await openApp("/page/pension");
     await waitFor(() => expect(router.getPathname()).toBe("/pension"));
@@ -2942,6 +2955,7 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await user.press(screen.getByTestId("space-switch-business"));
     expect(await screen.findByTestId("business-year")).toBeOnTheScreen();
     expect(screen.queryByTestId("sidebar-row-budget")).toBeNull();
+    expect(screen.queryByTestId("sidebar-row-search")).toBeNull();
     expect(screen.getByTestId("sidebar-row-home")).toBeSelected();
     await user.press(screen.getByTestId("sidebar-row-costs"));
     expect(router.getPathname()).toBe("/business/costs");
@@ -3739,7 +3753,7 @@ describe("search", () => {
   });
 
   it("opens the page an answer is about, and links to the site once it is open to everyone", async () => {
-    const { router } = await openSearch("/help/add-a-bill", OPEN, ["helpCentre"]);
+    const { router } = await openSearch("/help/add-a-bill", OPEN, ["helpCentre", "budget"]);
     expect(await screen.findByTestId("help-answer-website")).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId("help-answer-open"));
     await waitFor(() => expect(router.getPathname()).toBe("/budget"));
@@ -3764,6 +3778,24 @@ describe("search", () => {
     expect(
       await screen.findByDisplayValue("I searched for “qqqq” and found nothing."),
     ).toBeOnTheScreen();
+  });
+
+  it("links to the site only for an article it shows to everyone", async () => {
+    const forMe = [...OPEN, "selfAssessment"];
+    await openSearch("/help/add-self-assessment-records", forMe, ["helpCentre"]);
+    expect(await screen.findByTestId("help-answer-open")).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(current.queryClient.getQueryState(queryKeys.publicFeatures())?.status).toBe("success"),
+    );
+    expect(screen.queryByTestId("help-answer-website")).toBeNull();
+  });
+
+  it("forgets the last pages when the person signs out", async () => {
+    const { app } = await openSearch("/budget", OPEN);
+    await screen.findByTestId("budget");
+    expect(recentPages()).toContain("/budget");
+    await act(async () => app.set({ status: "signedOut", notice: null }));
+    await waitFor(() => expect(recentPages()).toEqual([]));
   });
 
   it("says an answer it does not know is not found", async () => {

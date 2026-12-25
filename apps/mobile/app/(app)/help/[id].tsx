@@ -20,7 +20,10 @@ export default function HelpAnswerRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const articles = useHelpArticles();
   const article = articles.find((item) => item.id === id);
-  const onSite = usePublicFeatures(!shell.offline).data?.includes("helpCentre") === true;
+  const everyone = usePublicFeatures(!shell.offline).data;
+  const onSite =
+    everyone?.includes("helpCentre") === true &&
+    (article?.feature === undefined || everyone.includes(article.feature));
   return (
     <AreaGate pageKey="search" stacked>
       <Stack.Screen options={{ title: article?.title ?? "" }} />

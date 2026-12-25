@@ -1,7 +1,7 @@
 import { APP_SEARCH, FIRST_ARTICLES, TOPIC_LOOK } from "@flump/copy/help/appSearch";
 import { HELP_TOPICS } from "@flump/copy/help/article";
 import type { HelpArticle, HelpTopicKey } from "@flump/copy/help/article";
-import { createHelpSearch, createSearch } from "@flump/copy/help/search";
+import { createHelpSearch, createSearch, hasSearchWord } from "@flump/copy/help/search";
 import { LEARN_GUIDES } from "@repo/ui/learn";
 import { useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
@@ -98,9 +98,15 @@ export function Search({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [text, setText] = useState("");
-  const typed = text.trim();
+  const typed = hasSearchWord(text) ? text.trim() : "";
   const findPlaces = useMemo(
-    () => createSearch(places, ({ title, under, words }) => ({ title, words, answer: under })),
+    () =>
+      createSearch(places, ({ title, under, line, words, weight }) => ({
+        title,
+        words,
+        weight,
+        answer: line ?? under,
+      })),
     [places],
   );
   const findArticles = useMemo(() => createHelpSearch(articles), [articles]);
