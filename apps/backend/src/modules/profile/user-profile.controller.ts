@@ -238,13 +238,16 @@ export class UserProfileController {
   async resetFinancialData(
     @Req() req: AuthenticatedRequest,
     @Body() body: ResetFinancialDataRequest,
-  ): Promise<ResetFinancialDataResult> {
+  ): Promise<ResetFinancialDataResult & { profile: { plusLook: boolean } }> {
     const confirmation = (body as { confirmation?: unknown } | null)?.confirmation;
     if (!ResetFinancialDataRequest.shape.confirmation.safeParse(confirmation).success) {
       throw new BadRequestException("Type RESET to confirm.");
     }
     assertRecentLogin(req.user);
-    return this.userProfileService.resetFinancialData(req.user.id, req.user?.email);
+    const result = await this.userProfileService.resetFinancialData(req.user.id, req.user?.email);
+    // The data is gone by now, so only what cannot fail is added (`hasPlusLook` never throws).
+    const plusLook = await this.hasPlusLook(req.user.id);
+    return { ...result, profile: { ...result.profile, plusLook } };
   }
 
   /**

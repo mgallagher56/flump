@@ -511,6 +511,17 @@ describe("UserProfileController", () => {
       expect(res.profile.isSalarySacrifice).toBeNull();
       expect(res.profile.customBudgetCategories).toEqual([]);
     });
+
+    it("says whether Plus shows, so the apps keep its look after it", async () => {
+      openAreas("appColours", "plus");
+      getEntitlement.mockResolvedValueOnce(entitlement(true));
+      mockUserProfileRepo.findOne.mockResolvedValueOnce({ userId: "user-123" });
+      const res = await controller.resetFinancialData(
+        { user: { id: "user-123", email: "jane@example.com", authTime: freshAuthTime() } },
+        { confirmation: "RESET" },
+      );
+      expect(res.profile).toMatchObject({ plusLook: true });
+    });
   });
 
   describe("resetFinancialData confirmation and audit (security review)", () => {
