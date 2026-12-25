@@ -6,6 +6,7 @@ import { GROUP_TONES } from "../../utils/areaOrbTones";
 import { useCalmDetails } from "../../utils/calmDetails";
 import { FEATURE_TAG_LABELS, openFeatureGroups } from "../../utils/featureIndex";
 import type { FeatureGroup, FeatureLine } from "../../utils/featureIndex";
+import { isPlusOpen } from "../../utils/openAreas";
 import { GlassOrb } from "../GlassOrb/GlassOrb";
 import { SoftCard } from "../SoftCard/SoftCard";
 import {
@@ -87,6 +88,7 @@ const Line: FC<{ line: FeatureLine }> = ({ line }) => {
               {sentence}
             </p>
           ))}
+          {line.plusNote && isPlusOpen() && <p className={detailText}>{line.plusNote}</p>}
           {line.more && (
             <a className={moreLink} href={line.more.href}>
               More on the {line.more.page} page

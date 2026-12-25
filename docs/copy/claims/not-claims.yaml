@@ -438,7 +438,6 @@
     - "Part of 'plus': where Stripe Checkout returns people while the payment is confirmed."
     - "Part of 'plus': joining a plan somebody else pays for, behind an off switch (22 December 2026)."
     - "Part of 'budget-for-two': joining through a link the other person sent."
-    - "Behind an off switch (24 December 2026): gets its line when it opens to everyone."
     - "Behind an off switch (25 December 2026): gets its line when it opens to everyone."
 - reason: "The version history of the statement."
   lines:

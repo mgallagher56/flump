@@ -55,6 +55,17 @@ describe("FeatureIndex", () => {
     expect(link.getAttribute("href")).toBe("/features/budget#see-it");
   });
 
+  it("says what needs Flump Plus only once Plus is open", () => {
+    const note = "Keeping an order of your goals is part of Flump Plus.";
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["yearPlan", "goalsInOrder"]);
+    const { unmount } = render(<FeatureIndex />);
+    expect(detailsOf("goals-in-order").textContent).not.toContain(note);
+    unmount();
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["yearPlan", "goalsInOrder", "plus"]);
+    render(<FeatureIndex />);
+    expect(detailsOf("goals-in-order").textContent).toContain(note);
+  });
+
   it("opens a line when its summary is clicked and closes it on a second click, natively where it cannot animate", () => {
     // No Web Animations API: the details element toggles itself.
     const animate = HTMLElement.prototype.animate;

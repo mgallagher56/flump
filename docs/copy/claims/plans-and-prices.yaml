@@ -135,3 +135,12 @@
       has: "their terms and refund routes apply to what you buy there."
   lines:
     - "If you bought Flump Plus in the App Store or Google Play, cancel it there too. Deleting your account does not cancel it."
+- id: plus-goal-order
+  fact: "Keeping an order of goals and debts needs Flump Plus once Plus is open. Trying one, and clearing a saved one, do not."
+  proof:
+    - test: apps/backend/src/modules/profile/user-profile.service.spec.ts
+      has: "saves nothing without Flump Plus, and still lets an order be cleared"
+    - test: apps/marketing/src/components/FeatureIndex/FeatureIndex.test.tsx
+      has: "says what needs Flump Plus only once Plus is open"
+  lines:
+    - "Keeping an order of your goals is part of Flump Plus."
