@@ -97,6 +97,7 @@ export const profileFixture = {
   goalOrder: null,
   homeDefaultCharts: null,
   homeCharts: null,
+  clearView: false,
   hasResetFinancialData: false,
   onboardingCompleted: true,
   taxRegion: "SCOTLAND",
@@ -453,7 +454,7 @@ export function contractBody(method: string, path: string) {
   }
   // Open, so the routes behind them reach their success path.
   if (p === "/features") {
-    return { features: ["homeCharts"] };
+    return { features: ["homeCharts", "clearView"] };
   }
   if (p === "/features/public") {
     return { features: ["mailingList"] };

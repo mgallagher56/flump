@@ -120,6 +120,8 @@ export interface UserProfile {
   goalOrder?: Array<{ kind: string; id: string }> | null;
   homeDefaultCharts?: Array<string> | null;
   homeCharts?: ReadonlyArray<unknown> | null;
+  /** Clear view, plain lists on one page, in place of Home. */
+  clearView?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -168,6 +170,7 @@ export const DEFAULT_PROFILE: UserProfile = {
   goalOrder: null,
   homeDefaultCharts: null,
   homeCharts: null,
+  clearView: false,
   createdAt: "",
   updatedAt: "",
 };

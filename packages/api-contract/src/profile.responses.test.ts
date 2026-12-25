@@ -64,6 +64,7 @@ const profile = {
   breathingRoomExcludedAccountIds: [],
   homeDefaultCharts: null,
   homeCharts: null,
+  clearView: false,
   breathingRoomKeptIncomeIds: ["linked:take_home"],
   breathingRoomTargetMonths: 6,
   createdAt: "2026-11-01T09:00:00.000Z",

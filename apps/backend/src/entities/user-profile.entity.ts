@@ -439,6 +439,10 @@ export class UserProfile {
   @Column({ name: "home_charts", type: "jsonb", nullable: true })
   homeCharts: Array<SavedHomeChart> | null;
 
+  /** Clear view, plain lists on one page, in place of Home. Shared by web and phone. */
+  @Column({ name: "clear_view", default: false })
+  clearView: boolean;
+
   /**
    * Last authenticated request, at day precision (BE-06, ruling D4: accounts inactive for 24 months
    * are due for erasure). Written by LastActiveInterceptor; new rows start at now().

@@ -75,6 +75,13 @@ surfaces:
       path: apps/mobile/src/screens/YourYear/YourYear.tsx,
     }
   - {
+      id: clear-view,
+      name: Clear view,
+      kind: page,
+      route: /app/clear-view,
+      path: apps/web/app/routes/app.clear-view.tsx,
+    }
+  - {
       id: year-plan,
       name: Year plan,
       kind: page,
@@ -3565,6 +3572,32 @@ facts:
     verdict: holds
     note: Owner, 22 Dec 2026. Distinct part keys, or null for none hidden. Hidden ones are saved, so a part added later shows. Saved through PATCH /user-profile, never by an AI connection.
 
+  - id: clear-view
+    name: Whether Clear view stands in for Home
+    area: preferences
+    source_of_truth:
+      { ref: user_profiles.clear_view, path: apps/backend/src/entities/user-profile.entity.ts }
+    writers:
+      - {
+          surface: settings,
+          path: apps/web/app/features/settings/components/ViewSetting/ViewSetting.tsx,
+          note: "General, How Flump looks",
+        }
+      - {
+          surface: clear-view,
+          path: apps/web/app/routes/app.clear-view.tsx,
+          note: "Switch to Full view",
+        }
+    readers:
+      - {
+          surface: dashboard,
+          path: apps/web/app/features/clear-view/clearViewRoute.ts,
+          note: "showsClearView: Home goes to Clear view when it is chosen and the area is open",
+        }
+      - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
+    verdict: holds
+    note: Marc, 25 Dec 2026. Off until chosen. Saved through PATCH /user-profile, never by an AI connection. It moves no figure. The clearView rollout switch is off.
+
   - id: year-plan-start
     name: The month the person's year starts, for Year plan
     area: preferences
@@ -3963,6 +3996,7 @@ figures:
         }
     inputs: [account-balance, ownership-share, net-worth-choices, home-value]
     shown_on:
+      - { surface: clear-view, path: packages/finance-engine/src/clear-view.ts }
       - {
           surface: settings,
           path: apps/mobile/src/widgets/useWidgetFiguresSync.ts,
@@ -4108,6 +4142,32 @@ figures:
     links: []
     verdict: holds
     note: One selector for each of the twelve kinds, all built on the engine's own totals (net worth shares, budget totals, monthly amounts, income tax bands). Tax steps counts pay only and is labelled an unverified estimate.
+
+  - id: clear-view-lists
+    name: Clear view's four lists, their totals and the other totals
+    area: accounts
+    computed_by:
+      { function: selectClearViewFromRows, path: packages/finance-engine/src/clear-view.ts }
+    other_paths: []
+    inputs:
+      [
+        account-balance,
+        ownership-share,
+        net-worth-choices,
+        budget-entries,
+        breathing-room-choices,
+        salary,
+        typed-take-home,
+        pension-rates,
+      ]
+    shown_on:
+      - {
+          surface: clear-view,
+          path: apps/web/app/features/clear-view/components/ClearViewPage/ClearViewPage.tsx,
+        }
+    links: []
+    verdict: holds
+    note: It works out no total of its own. Each comes from the picture Home reads (net worth, budget totals and the section cards), and the rows are split so that they add up to it. The money out total is Budget's going out and saved together, and the page says so.
 
   - id: home-card-lines
     name: Each Home card's total by month, with an estimate for the next 12
@@ -4794,6 +4854,7 @@ figures:
         }
     inputs: [budget-entries]
     shown_on:
+      - { surface: clear-view, path: packages/finance-engine/src/clear-view.ts }
       - {
           surface: settings,
           path: apps/mobile/src/widgets/useWidgetFiguresSync.ts,
@@ -4939,6 +5000,7 @@ figures:
         breathing-room-choices,
       ]
     shown_on:
+      - { surface: clear-view, path: packages/finance-engine/src/clear-view.ts }
       - {
           surface: settings,
           path: apps/mobile/src/widgets/useWidgetFiguresSync.ts,

@@ -540,6 +540,16 @@ Component: `BudgetContainer`. Status: Usable.
 - **Me / Household switch** (E34 C5, household members only when the household switch is on): `HouseholdViewSwitch` toggles between Me and `HouseholdBudgetView`, which reads only `GET /household/budget`: the costs each person chose to share, their total, what each category comes to, and shared breathing room. Amounts kept in another currency are converted at the day's rate, with the original amount beside each cost and the rate's date.
   It has no income and no left over, and nothing in it can be edited.
 
+#### `/app/clear-view`
+
+Component: `ClearViewPage`. Closed until the `clearView` rollout flag is on. A person chooses it in Settings, General (**How Flump looks**), and it then opens in place of Home.
+
+- **Three figures**: net worth, left over each month and breathing room, the same ones the rest of the app shows.
+- **Four lists**: what you own, what you owe, money in and money out each month. Each has its total and an **Update** link to Accounts or Budget. Accounts that net worth leaves out are listed apart.
+- **Other totals**: savings and investments, pensions and the estimated tax bill, for the areas the person uses.
+- **Print or save as PDF**, **Settings**, **Switch to Full view**, and the monthly check-in when it is due.
+- It has no charts, calculators or what-ifs, and it changes no figure.
+
 #### `/app/year-plan`
 
 Component: `YearPlanPage`. Closed until the `yearPlan` rollout flag is on; the way in is **Year plan** beside Budget in the menu.
@@ -814,6 +824,7 @@ Settings page ("Settings") with a link back to Profile and five tabs (`?tab=gene
 
 - **General**: Net worth choices (`NetWorthChoices`, anchor `#net-worth`: property less its mortgage, the student loan and pensions, each shown once the person has such an account; pensions are left out until turned on), monthly check-in day (`CheckInDaySetting`), Motion (reduce motion), then, last, as they matter on a phone: Phone tabs (`PhoneTabsSetting`, anchor `#settings-phone-tabs`: the three tabs between Home and More on the phone bar, saved as `phoneTabs`; a page already used swaps places, switched-off pages are marked and give way on the bar, and Use the default tabs goes back to Accounts, Budget and Income) and quick actions.
   News by email (`NewsEmailSetting`, `GET` and `PUT /v1/news-emails`): shown only while the `mailingList` rollout area is on for the person, or they still get the emails.
+- **How Flump looks** (`ViewSetting`, in General, behind the `clearView` flag): Full view or Clear view, saved at once and shared with the phone.
 - **What you use** (`WhatYouUseTab`, also the menus' "Add or remove features" row; the phone has the same page at `flump://page/whatYouUse`): Every feature a person can switch on and off, in three groups (Your money: Cards and loans, Home and mortgage, and in the UK Pension and retirement; Work and property: Work log and invoicing, in the UK Self Assessment and Landlord and buy to let, and Business once its area is open; With other people: Group expenses once its area is open, and Partner mode); one just switched off says what is kept, and nothing is deleted. Retirement follows Pension. Partner mode is `partnerMode`, gating sole/joint ownership and share controls across accounts, debts, savings and budget while keeping already-joint items visible.
 - **Security**: Account email, password reset email, and for admins only a "Feedback and rollout" section linking `/app/feedback` and `/app/features`.
 - **Plan**: `PlanSection`, only while the `plus` rollout flag is on: "Flump" or "Flump Plus" with the London date it is paid until or "No end date"; "Manage subscription" opens the Stripe customer portal for a Stripe plan; Flump links to `/app/plus`; beta admins also get the "Give this account Plus" switch posting `intent=admin-plus` to `POST /v1/beta/admin/plus`, its state read by the loader from `GET /v1/beta/admin/plus` and hidden if that read fails. Under it, the plan for two (`PlusForTwoSection`: the payer makes a link to pass on, shown once and good for 7 days, sees since when the place is taken and can remove the person, who keeps Plus for 14 days; the second person sees that somebody else pays and can leave; neither is told who the other is; making a link needs the `plusForTwo` flag, the ways out do not).

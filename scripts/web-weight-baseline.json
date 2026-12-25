@@ -385,6 +385,12 @@
         "cssGzip": 41406
       }
     },
+    "routes/app.clear-view": {
+      "baseline": {
+        "firstLoadJsGzip": 281484,
+        "cssGzip": 41406
+      }
+    },
     "routes/app.connect-ai": {
       "baseline": {
         "firstLoadJsGzip": 311148,

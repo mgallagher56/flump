@@ -109,14 +109,31 @@ function taxCard(picture: FinancialPicture, rows: HomeCardsRows, taxYear: string
   };
 }
 
-/** Home's six section cards from the saved rows, every figure read from the one financial picture. */
-export function selectHomeCardsFromRows(rows: HomeCardsRows): HomeCards {
+/** The one financial picture Home's figures are read from, with the rates and tax year it uses. */
+export function homePictureFromRows(rows: HomeCardsRows): {
+  picture: FinancialPicture;
+  rates: UkTaxYearContext | null;
+  taxYear: string;
+} {
   const rates = ratesContextOn(rows.today);
   const taxYear = rates?.ratesYear ?? getUkTaxYearForDate(getUkCalendarDate(rows.today));
   const picture = buildFinancialPicture(financialPictureInputFromRows(rows), {
     asOf: rows.today,
     taxYear: rates?.ratesYear,
   });
+  return { picture, rates, taxYear };
+}
+
+/** Home's six section cards from the saved rows, every figure read from the one financial picture. */
+export function selectHomeCardsFromRows(rows: HomeCardsRows): HomeCards {
+  return homeCardsFromPicture(rows, homePictureFromRows(rows));
+}
+
+/** The same cards from a picture already built from those rows. */
+export function homeCardsFromPicture(
+  rows: HomeCardsRows,
+  { picture, rates, taxYear }: ReturnType<typeof homePictureFromRows>,
+): HomeCards {
   const accounts = rows.accounts ?? [];
   const hasPension = accounts.some((account) => account.type === "Pension");
   const hasMortgage = accounts.some((account) => account.type === "Mortgage");

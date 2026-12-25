@@ -68,6 +68,7 @@ const CLOSED_HERE: ReadonlyArray<string> = [
   "breathingRoomTarget",
   "budgetDates",
   "business",
+  "clearView",
   "dateReminders",
   "driveReceipts",
   "exampleView",

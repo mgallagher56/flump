@@ -14657,6 +14657,7 @@
                           "ask",
                           "breathingRoomTarget",
                           "business",
+                          "clearView",
                           "dateReminders",
                           "driveReceipts",
                           "exampleView",
@@ -14800,6 +14801,7 @@
                               "ask",
                               "breathingRoomTarget",
                               "business",
+                              "clearView",
                               "dateReminders",
                               "driveReceipts",
                               "exampleView",
@@ -15420,6 +15422,7 @@
                         "ask",
                         "breathingRoomTarget",
                         "business",
+                        "clearView",
                         "dateReminders",
                         "driveReceipts",
                         "exampleView",
@@ -15672,6 +15675,7 @@
                           "ask",
                           "breathingRoomTarget",
                           "business",
+                          "clearView",
                           "dateReminders",
                           "driveReceipts",
                           "exampleView",
@@ -44036,6 +44040,10 @@
                       ],
                       "default": null
                     },
+                    "clearView": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "country": {
                       "type": "string"
                     },
@@ -44489,6 +44497,7 @@
                     "quickActions",
                     "homeDefaultCharts",
                     "homeCharts",
+                    "clearView",
                     "introsSeen",
                     "yourYearHidden",
                     "yearStartMonth",
@@ -44688,6 +44697,9 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "clearView": {
+                    "type": "boolean"
                   },
                   "country": {
                     "maxLength": 2,
@@ -45292,6 +45304,10 @@
                       ],
                       "default": null
                     },
+                    "clearView": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "country": {
                       "type": "string"
                     },
@@ -45745,6 +45761,7 @@
                     "quickActions",
                     "homeDefaultCharts",
                     "homeCharts",
+                    "clearView",
                     "introsSeen",
                     "yourYearHidden",
                     "yearStartMonth",
@@ -45977,6 +45994,10 @@
                       ],
                       "default": null
                     },
+                    "clearView": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "country": {
                       "type": "string"
                     },
@@ -46430,6 +46451,7 @@
                     "quickActions",
                     "homeDefaultCharts",
                     "homeCharts",
+                    "clearView",
                     "introsSeen",
                     "yourYearHidden",
                     "yearStartMonth",
@@ -48543,6 +48565,10 @@
                           ],
                           "default": null
                         },
+                        "clearView": {
+                          "default": false,
+                          "type": "boolean"
+                        },
                         "country": {
                           "type": "string"
                         },
@@ -48996,6 +49022,7 @@
                         "quickActions",
                         "homeDefaultCharts",
                         "homeCharts",
+                        "clearView",
                         "introsSeen",
                         "yourYearHidden",
                         "yearStartMonth",
@@ -51936,6 +51963,10 @@
                           ],
                           "default": null
                         },
+                        "clearView": {
+                          "default": false,
+                          "type": "boolean"
+                        },
                         "country": {
                           "type": "string"
                         },
@@ -52389,6 +52420,7 @@
                         "quickActions",
                         "homeDefaultCharts",
                         "homeCharts",
+                        "clearView",
                         "introsSeen",
                         "yourYearHidden",
                         "yearStartMonth",

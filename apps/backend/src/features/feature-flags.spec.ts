@@ -19,6 +19,7 @@ const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
   "breathingRoomTarget",
   "budgetDates",
   "business",
+  "clearView",
   "dateReminders",
   "driveReceipts",
   "exampleView",

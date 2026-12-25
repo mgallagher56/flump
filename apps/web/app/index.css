@@ -334,6 +334,13 @@ main[tabindex="-1"]:focus {
     animation: none !important;
   }
 
+  /* A whole page printed (Clear view): its colours are the screen's, light on dark in the dark
+     theme, so on paper every word and line takes the document ink. */
+  [data-print-root="page"] * {
+    color: var(--colors-material-document-ink) !important;
+    border-color: currentcolor !important;
+  }
+
   [data-print-root] {
     page: flump-document;
     width: auto !important;

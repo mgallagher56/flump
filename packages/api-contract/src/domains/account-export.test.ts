@@ -51,6 +51,7 @@ const ROWS = {
     quickActions: ["addDebt"],
     homeDefaultCharts: ["pie"],
     homeCharts: [{ id: "a", type: "line" }],
+    clearView: true,
     introsSeen: ["tour"],
     yourYearHidden: ["own"],
     yearStartMonth: 4,

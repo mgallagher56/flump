@@ -1,0 +1,31 @@
+id: clear-view
+app: web
+route: /app/clear-view
+title: Your money
+auth: required
+purpose: |-
+  The person's main figures as plain lists on one page, with no charts, calculators or decoration.
+  Three figures come first: net worth, what is left over each month and breathing room.
+  Four lists follow: what you own, what you owe, money in and money out each month. Each has its total and a link to the page where it is changed.
+  Accounts that net worth leaves out are listed apart, and other totals (savings, pensions, the estimated tax bill) come last.
+  The monthly check-in is offered when it is due, and the page prints in dark ink on white.
+  It stands in for Home once chosen in Settings, General, and "Switch to Full view" goes back.
+  Closed until the clearView rollout flag is on.
+route_file: apps/web/app/routes/app.clear-view.tsx
+
+sections:
+  - id: figures-and-lists
+    component: apps/web/app/features/clear-view/components/ClearViewPage/ClearViewPage.tsx
+    facts_read:
+      - clear-view
+      - account-balance
+      - ownership-share
+      - net-worth-choices
+      - budget-entries
+      - breathing-room-choices
+    figures_shown:
+      - net-worth
+      - left-over
+      - months-of-cover
+      - clear-view-lists
+      - estimated-tax

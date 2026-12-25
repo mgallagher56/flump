@@ -208,6 +208,9 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
   if (body.homeCharts !== undefined) {
     profile.homeCharts = homeChartsOrNull(body.homeCharts);
   }
+  if (body.clearView !== undefined) {
+    profile.clearView = body.clearView;
+  }
   if (body.yourYearHidden !== undefined) {
     profile.yourYearHidden = yourYearHiddenOrNull(body.yourYearHidden);
   }

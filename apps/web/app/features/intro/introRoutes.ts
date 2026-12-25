@@ -1,5 +1,10 @@
 import { canUseBeforeSetup, isAiSetUpOpen, isSetUpDue } from "@flump/api-contract";
 import type { FeatureKey, IntroKey } from "@flump/api-contract";
+import {
+  CLEAR_VIEW_ROUTE,
+  choseClearView,
+  showsClearView,
+} from "~/features/clear-view/clearViewRoute";
 
 /** The intro for new users: the tour shown once before set-up (Marc, 16 Dec 2026). */
 export const WELCOME_ROUTE = "/app/welcome";
@@ -69,7 +74,8 @@ export function isSetupUnfinished(profile: unknown): profile is object {
 }
 
 /**
- * Where Home sends someone whose set-up is due, or null to open it. Home opens once set-up is
+ * Where Home sends someone whose set-up is due, or who chose Clear view (Marc, 25 Dec 2026), or
+ * null to open it. Home opens once set-up is
  * finished or left with "Save and exit" (`isSetUpDue`), and for someone using an area that needs no
  * figures (Marc, 22 Dec 2026), with a way back to set-up on it.
  * `readFeatures` gives the areas open to them, and is asked only when the answer turns on it.
@@ -79,7 +85,9 @@ export async function homeRedirectFor(
   readFeatures: () => Promise<OpenAreas>,
 ): Promise<string | null> {
   if (!isSetupUnfinished(profile) || !isSetUpDue(profile)) {
-    return null;
+    return choseClearView(profile) && showsClearView(profile, await readFeatures())
+      ? CLEAR_VIEW_ROUTE
+      : null;
   }
   if (!hasSeenIntro(profile, "tour")) {
     return WELCOME_ROUTE;

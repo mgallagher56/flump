@@ -127,6 +127,11 @@
       "import": "./dist/calculators-entry.js",
       "default": "./src/calculators-entry.ts"
     },
+    "./clear-view": {
+      "types": "./dist/clear-view-entry.d.ts",
+      "import": "./dist/clear-view-entry.js",
+      "default": "./src/clear-view-entry.ts"
+    },
     "./home-cards": {
       "types": "./dist/home-cards-entry.d.ts",
       "import": "./dist/home-cards-entry.js",

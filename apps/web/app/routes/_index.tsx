@@ -100,12 +100,13 @@ export const loader = async (args: LoaderFunctionArgs) => {
     return redirect(getMarketingUrl(args.request.url));
   }
 
-  // Set-up is due (not finished, nor left with "Save and exit"): the tour until it is seen, then set-up.
-  const setupRoute = await homeRedirectFor(userProfile, () =>
+  // Set-up is due (not finished, nor left with "Save and exit"): the tour until it is seen, then
+  // set-up. Once it is done, Clear view when the person chose it.
+  const insteadOfHome = await homeRedirectFor(userProfile, () =>
     accessToken ? loadRootFeatures(accessToken, args.request.signal) : Promise.resolve(null),
   );
-  if (setupRoute) {
-    return redirect(setupRoute);
+  if (insteadOfHome) {
+    return redirect(insteadOfHome);
   }
 
   const completedSteps = (userProfile?.setupChecklistCompletedSteps as Array<string>) ?? [];

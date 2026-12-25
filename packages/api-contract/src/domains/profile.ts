@@ -336,6 +336,8 @@ export const UserProfileDto = z.strictObject({
    */
   homeDefaultCharts: z.array(z.string()).nullable().default(null),
   homeCharts: z.array(z.record(z.string(), z.unknown())).nullable().default(null),
+  /** Clear view, plain lists on one page in place of Home. An older backend sends none: Full view. */
+  clearView: z.boolean().default(false),
   /**
    * The intro for new users: the tour (`tour`) and section intros (SECTION_SWITCH_KEYS) the person
    * has seen. Plain strings so a reader does not reject a key added later. An older backend sends

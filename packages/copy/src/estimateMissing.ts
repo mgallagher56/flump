@@ -25,3 +25,10 @@ export const addableEstimateFact = (
   (missing ?? []).find(
     (m): m is EstimateMissingFact => m === "annualSalary" || m === "selfEmploymentRecords",
   ) ?? null;
+
+/**
+ * Beside any tax figure (R6). The same words as `DELTA_PANEL_COPY.unverifiedBanner` in `@repo/ui`,
+ * which web's badge reads.
+ */
+export const UNVERIFIED_NOTICE =
+  "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.";

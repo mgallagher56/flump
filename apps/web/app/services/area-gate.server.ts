@@ -27,6 +27,7 @@ const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   [/^\/app\/accounts\/your-year(\/|$)/, "yourYear"],
   [/^\/app\/accounts(\/|$)/, "accountsList"],
   [/^\/app\/budget(\/|$)/, "budget"],
+  [/^\/app\/clear-view(\/|$)/, "clearView"],
   [/^\/app\/split-costs(\/|$)/, "splitCosts"],
   [/^\/app\/connect-ai(\/|$)/, "connectAi"],
   [/^\/app\/year-plan(\/|$)/, "yearPlan"],
@@ -49,9 +50,19 @@ const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   [/^\/plus\/join\/?$/, "plusForTwo"],
 ];
 
+/** The address as the router matches it: letter case and escapes such as `%2D` make no difference. */
+function asMatched(pathname: string): string {
+  try {
+    return decodeURIComponent(pathname).toLowerCase();
+  } catch {
+    return pathname.toLowerCase();
+  }
+}
+
 /** The rollout flag a page path belongs to, or undefined for a page that belongs to none. */
 export function areaOfPath(pathname: string): FeatureKey | undefined {
-  return AREA_PAGES.find(([pattern]) => pattern.test(pathname))?.[1];
+  const page = asMatched(pathname);
+  return AREA_PAGES.find(([pattern]) => pattern.test(page))?.[1];
 }
 
 interface FramePerson {

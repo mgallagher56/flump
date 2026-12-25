@@ -13,6 +13,7 @@ import { NetWorthChoices } from "~/features/settings/components/NetWorthChoices/
 import { NewsEmailSetting } from "~/features/settings/components/NewsEmailSetting/NewsEmailSetting";
 import { PhoneTabsSetting } from "~/features/settings/components/PhoneTabsSetting/PhoneTabsSetting";
 import { QuickActionsSetting } from "~/features/settings/components/QuickActionsSetting/QuickActionsSetting";
+import { ViewSetting } from "~/features/settings/components/ViewSetting/ViewSetting";
 import { NEWS_EMAILS_INTENT } from "~/features/settings/newsEmails";
 import type { NewsEmailsActionData } from "~/features/settings/newsEmails";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
@@ -81,6 +82,12 @@ export const GeneralTab: FC<GeneralTabProps> = ({
       )}
       {newsEmails && (newsEmails.available || newsEmails.subscribed) ? (
         <NewsEmailControl subscribed={newsEmails.subscribed} />
+      ) : null}
+      {features?.includes("clearView") ? (
+        <ViewSetting
+          clearView={profile.clearView === true}
+          onSave={(update) => updateProfile(update)}
+        />
       ) : null}
       <MotionSetting />
       {/* PHONE TABS: which pages the phone bar shows between Home and More, last: they matter only on a phone. */}
