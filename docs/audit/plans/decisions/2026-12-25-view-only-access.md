@@ -18,3 +18,4 @@ What follows, chosen by Claude:
 - **A viewer's download never says that access was stopped.** It gives the day they were given it, the end date they were told, and the days they looked. A viewer who remembers the end date can still work out that access stopped early. No wording can prevent that.
 - **We remove a viewer's address with a command** (`view-access:remove-address`), because stored addresses are encrypted and cannot be searched for in the database.
 - **The cookies page must list `flump_view_access_draft` and `flump_view_invite` before the area opens to anybody but the owner.** The owner approves those words with the privacy notice and the terms.
+- **The phone shows who can look and stops it. Giving, changing and looking are on the website.** Somebody with only their phone can end access at once. The phone never keeps the list for use offline, because it holds other people's email addresses.

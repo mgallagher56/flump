@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AiAnswersSetting } from "../components/AiAnswersSetting/AiAnswersSetting";
 import { PlanAction } from "../components/PlanAction/PlanAction";
 import { ReceiptReadingSetting } from "../components/ReceiptReadingSetting/ReceiptReadingSetting";
+import { ViewAccessSection } from "../components/ViewAccessSection/ViewAccessSection";
 import { VisitCountSetting } from "../components/VisitCountSetting/VisitCountSetting";
 import { loadUmamiConfig } from "../config";
 import { useUkRules } from "../country/ukRules";
@@ -12,6 +13,7 @@ import { askFlagOn, useAskClient } from "../data/ask";
 import { isFeatureOn, isPlusForTwoOn, useFeatures, useFeaturesRead } from "../data/features";
 import { useHouseholdMembership } from "../data/household";
 import { useReceiptReadingClient } from "../data/receiptReading";
+import { useStopViewAccess, useViewAccess } from "../data/viewAccess";
 import { useVisitCountingState } from "../device/visitCounting";
 import { plusPurchases } from "../features/plus/plusPurchases";
 import { usePlusPurchase } from "../features/plus/usePlusPurchase";
@@ -27,7 +29,12 @@ import { SettingsSecurity } from "../screens/SettingsSecurity/SettingsSecurity";
 import { WhatYouUse } from "../screens/WhatYouUse/WhatYouUse";
 import { useWidgetsAvailable } from "../widgets/useWidgetFiguresSync";
 import { useOpenTab } from "./openTab";
-import { SECURITY_SETTINGS_WEB_ROUTE, useShell, webLink } from "./shell";
+import {
+  SECURITY_SETTINGS_WEB_ROUTE,
+  useShell,
+  VIEW_ACCESS_SETTINGS_WEB_ROUTE,
+  webLink,
+} from "./shell";
 
 /**
  * The Settings pages as the app wires them, shared by their own routes and by Settings' detail
@@ -166,8 +173,30 @@ export function PhoneSettingsPage() {
   );
 }
 
+/** Who can look at the person's finances. Offline it is not read, so it is not there. */
+function ViewAccessSettings() {
+  const shell = useShell();
+  const features = useFeatures({ enabled: !shell.offline });
+  const { data, isError, isFetching, refetch } = useViewAccess({ enabled: !shell.offline });
+  const stop = useStopViewAccess();
+  if (shell.offline) {
+    return null;
+  }
+  return (
+    <ViewAccessSection
+      access={data}
+      failed={isError}
+      retrying={isFetching}
+      onRetry={() => void refetch()}
+      on={features?.includes("viewAccess") ?? false}
+      stop={stop}
+      website={webLink(shell, VIEW_ACCESS_SETTINGS_WEB_ROUTE)}
+    />
+  );
+}
+
 /**
- * Data: download, delete your financial data, delete your account, each on a page of its own, then
+ * Data: who has view-only access, download, delete your financial data, delete your account, each on a page of its own, then
  * the Count my visits, AI answers and Receipt reading switches and the legal pages. The Count my visits switch is
  * left out of a build that does not count visits (`loadUmamiConfig`), as it would change nothing.
  */
@@ -181,6 +210,7 @@ export function DataSettingsPage() {
   return (
     <DataSettings
       offline={shell.offline}
+      viewAccess={<ViewAccessSettings />}
       visitCount={
         countingConfigured ? (
           <VisitCountSetting

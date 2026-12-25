@@ -253,9 +253,9 @@ interface FiguresProps {
 /** What a list draws for an amount, and what a screen reader hears: the mask while they are hidden. */
 function useAmountWords() {
   const hidden = useAmountsHidden();
-  return (text: string, isAmount: boolean) =>
+  return (text: string, isAmount: boolean, mask: string = HIDE_AMOUNTS.mask) =>
     hidden && isAmount
-      ? { figure: HIDE_AMOUNTS.mask, spoken: HIDE_AMOUNTS.spoken }
+      ? { figure: mask, spoken: HIDE_AMOUNTS.spoken }
       : { figure: text, spoken: text };
 }
 
@@ -292,7 +292,9 @@ function Figures({
         <>
           <Card testID="clear-view-figures">
             {mainFigures(view, amountsHidden).map(({ key, label, value, isAmount, hint }) => {
-              const { figure, spoken } = amount(value, isAmount);
+              // Breathing room is a number of months, so its mask has no currency sign.
+              const mask = key === "breathingRoom" ? HIDE_AMOUNTS.plainMask : HIDE_AMOUNTS.mask;
+              const { figure, spoken } = amount(value, isAmount, mask);
               return (
                 <View
                   key={key}

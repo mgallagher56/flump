@@ -125,6 +125,10 @@ describe("what the giver reads", () => {
     expect(VIEW_ACCESS_SETTINGS.nobody).toBe("Nobody has view-only access to your finances.");
   });
 
+  it("counts the access that has ended on the phone's control", () => {
+    expect(VIEW_ACCESS_SETTINGS.showEnded(2)).toBe("Show access that has ended (2)");
+  });
+
   it("lists what an access shows in the order of the ticks, newest tax year first", () => {
     expect(seesList(ACCESS)).toEqual([
       "Your pay and pension payments",

@@ -50,6 +50,8 @@ export const queryKeys = {
   entitlements: () => [...all, "me", "entitlements"] as const,
   /** Not in the offline cache: the caller's side of a plan for two is read and changed online only. */
   plusSharing: () => [...all, "plus-sharing"] as const,
+  /** Not in the offline cache: who can look holds other people's email addresses. */
+  viewAccess: () => [...all, "view-access"] as const,
   /** Not in the offline cache: the email reminder choice is read and changed online only. */
   checkInReminders: () => [...all, "check-in-reminders"] as const,
   /** Not in the offline cache: the news email choice is read and changed online only. */
