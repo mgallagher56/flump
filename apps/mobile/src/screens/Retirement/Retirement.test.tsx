@@ -188,6 +188,15 @@ const typeIn = async (id: string, text: string) => {
   await settle();
 };
 
+/** The zone's line while closed, read by closing it and opening it again. */
+const closedSummary = async () => {
+  await openZone();
+  const line: unknown = screen.getByTestId("retirement-what-if-zone-summary").props.children;
+  await openZone();
+  return line;
+};
+const SAVED_SUMMARY = "Starting from your saved plan: retiring at 65, money lasting until age 90.";
+
 /** A strip card read out as one item: its label, the engine's figure and its line. */
 const cardName = (page: RetirementPage, index: 0 | 1 | 2 | 3) => {
   const card = page.strip?.[index];
@@ -662,19 +671,130 @@ describe("Retirement", () => {
       expect(screen.queryByText(/whole number of pounds/)).toBeNull();
     });
 
-    it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
+    // Each last figure is refused, and each one before it on the way there is a figure the box takes.
+    it.each([
+      ["retirement-age", ["7", "70", "700"], "Enter an age from 44 to 80."],
+      ["plan-to-age", ["9", "95", "950"], "Enter an age from 66 to 105."],
+      ["contribution", ["4", "41"], "Enter a percentage from 0 to 40 in steps of 0.5."],
+      ["retirement-age", ["70", "70x"], "Enter a whole number, such as 12."],
+      ["plan-to-age", ["95", "95x"], "Enter a whole number, such as 12."],
+      ["contribution", ["4", "4x"], "Enter a percentage with up to 1 decimal place, such as 24.9."],
+    ])(
+      "%s typed as %j: only the error, nothing for the figure before it",
+      async (box, typed, error) => {
+        await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
+        await screen.findByTestId("retirement-hero");
+        await openZone();
+        for (const text of typed) {
+          await typeIn(`retirement-what-if-${box}`, text);
+        }
+        expect(screen.getByText(error)).toBeOnTheScreen();
+        expect(screen.queryByTestId("retirement-what-if-result")).toBeNull();
+        expect(screen.queryByTestId("retirement-what-if-chart")).toBeNull();
+        if (box === "contribution") {
+          expect(
+            screen.getByTestId("retirement-what-if-contribution").props.accessibilityHint,
+          ).toBe(undefined);
+        }
+        expect(await closedSummary()).toBe(SAVED_SUMMARY);
+        await typeIn(`retirement-what-if-${box}`, "");
+        expect(screen.queryByText(error)).toBeNull();
+        expect(screen.getByTestId(`retirement-what-if-${box}`)).toHaveDisplayValue("");
+      },
+    );
+
+    it.each([
+      ["retirement-age", "70"],
+      ["plan-to-age", "95"],
+      ["contribution", "12"],
+    ])(
+      "%s emptied after %s: the saved plan's result, and the box stays blank",
+      async (box, text) => {
+        await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
+        await screen.findByTestId("retirement-hero");
+        await openZone();
+        const saved = screen.getByTestId("retirement-what-if-result").props
+          .accessibilityLabel as unknown;
+        await typeIn(`retirement-what-if-${box}`, text);
+        expect(screen.getByTestId("retirement-what-if-result")).not.toHaveProp(
+          "accessibilityLabel",
+          saved,
+        );
+        await typeIn(`retirement-what-if-${box}`, "");
+        expect(screen.getByTestId(`retirement-what-if-${box}`)).toHaveDisplayValue("");
+        expect(screen.getByTestId("retirement-what-if-result")).toHaveProp(
+          "accessibilityLabel",
+          saved,
+        );
+        expect(await closedSummary()).toBe(SAVED_SUMMARY);
+      },
+    );
+
+    it("extra monthly refused, unreadable or emptied: never the figure before it", async () => {
+      await retirement(fakeApi(planRoutes(selfEmployedRetirementHousehold())));
+      await screen.findByTestId("retirement-hero");
+      await openZone();
+      const saved = figure();
+      const box = "retirement-what-if-extra-monthly";
+      await typeIn(box, "600");
+      expect(figure()).not.toBe(saved);
+      await typeIn(box, "6000");
+      expect(screen.queryByTestId("retirement-what-if-result")).toBeNull();
+      await typeIn(box, "600x");
+      expect(
+        screen.getByText("Enter an amount in pounds, such as 250 or 250.50."),
+      ).toBeOnTheScreen();
+      expect(screen.queryByTestId("retirement-what-if-result")).toBeNull();
+      await typeIn(box, "");
+      expect(figure()).toBe(saved);
+      expect(screen.getByTestId(box)).toHaveDisplayValue("");
+    });
+
+    it("while a box is refused, another choice reads out no result", async () => {
+      const say = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
       await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
       await screen.findByTestId("retirement-hero");
       await openZone();
-      await typeIn("retirement-what-if-retirement-age", "60");
-      const age60Outcome = screen.getByTestId("retirement-what-if-outcome").props.children;
-      await typeIn("retirement-what-if-retirement-age", "abc");
-      expect(screen.getByTestId("retirement-what-if-outcome")).toHaveTextContent(age60Outcome);
-      expect(screen.getByText("Enter a whole number, such as 12.")).toBeOnTheScreen();
-      await typeIn("retirement-what-if-retirement-age", "");
-      expect(screen.queryByText("Enter a whole number, such as 12.")).toBeNull();
-      expect(screen.getByTestId("retirement-what-if-retirement-age")).toHaveDisplayValue("");
-      expect(screen.getByTestId("retirement-what-if-outcome")).toHaveTextContent(age60Outcome);
+      await typeIn("retirement-what-if-contribution", "4");
+      expect(say).toHaveBeenLastCalledWith(expect.stringContaining("~£"));
+      await typeIn("retirement-what-if-contribution", "41");
+      say.mockClear();
+      await fireEvent.press(screen.getByRole("radio", { name: "6% a year" }));
+      await settle();
+      expect(say).not.toHaveBeenCalled();
+      // The box put right, the result is read out again.
+      await typeIn("retirement-what-if-contribution", "4");
+      expect(say).toHaveBeenLastCalledWith(expect.stringContaining("~£"));
+      say.mockRestore();
+    });
+
+    it.each([
+      ["emptied", ""],
+      ["refused", "700"],
+    ])(
+      "retirement age %s: a refused plan-to-age goes back to the saved one",
+      async (_name, text) => {
+        await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
+        await screen.findByTestId("retirement-hero");
+        await openZone();
+        await typeIn("retirement-what-if-retirement-age", "75");
+        // By hand: retiring at 75, the age planned to runs from 76.
+        await typeIn("retirement-what-if-plan-to-age", "70");
+        expect(screen.getByText("Enter an age from 76 to 105.")).toBeOnTheScreen();
+        await typeIn("retirement-what-if-retirement-age", text);
+        // The saved 65 is used again, so that line no longer holds and the saved 90 is back.
+        expect(screen.queryByText("Enter an age from 76 to 105.")).toBeNull();
+        expect(screen.getByTestId("retirement-what-if-plan-to-age")).toHaveProp("value", "90");
+      },
+    );
+
+    it("a blank plan-to-age shows the one the result uses once the retirement age changes", async () => {
+      await retirement(fakeApi(planRoutes(ownerRetirementHousehold())));
+      await screen.findByTestId("retirement-hero");
+      await openZone();
+      await typeIn("retirement-what-if-plan-to-age", "");
+      await typeIn("retirement-what-if-retirement-age", "70");
+      expect(screen.getByTestId("retirement-what-if-plan-to-age")).toHaveProp("value", "90");
     });
 
     it("the drawer's Pension link opens the app's Pension page (ruling 8)", async () => {

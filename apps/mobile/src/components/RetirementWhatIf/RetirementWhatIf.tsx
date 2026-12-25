@@ -25,7 +25,6 @@ import { RetirementPotChart } from "../RetirementPotChart/RetirementPotChart";
 import { RetirementYearList } from "../RetirementYearList/RetirementYearList";
 import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
-import { unreadableError, useUnreadable } from "../ToolInputs/ToolInputs";
 import { WholeNumberInput } from "../WholeNumberInput/WholeNumberInput";
 import { createStyles } from "./RetirementWhatIf.styles";
 
@@ -59,7 +58,7 @@ export interface RetirementWhatIfProps {
   typed: Record<RetirementInputKey, number | null>;
   /** A typed figure the input cannot take, said under it. While any shows, no result shows. */
   errors: Partial<Record<RetirementInputKey, string>>;
-  /** Null for an empty input; NaN for lower pay words that cannot be read. */
+  /** Null for an empty input; NaN for words it cannot read. */
   onType: (key: RetirementInputKey, value: number | null) => void;
   onChange: <K extends RetirementChoiceKey>(key: K, value: RetirementScenarioValues[K]) => void;
   /** "October 2026: £149,000", from saved check-ins; null hides the section. */
@@ -72,7 +71,7 @@ export interface RetirementWhatIfProps {
   testID?: string;
 }
 
-/** An optional figure as typed: null while empty, NaN for words the input cannot read. */
+/** A figure as typed: null while empty, NaN for words the input cannot read. */
 const typedFigure = (value: number | null, text: string) =>
   value === null && text.trim() !== "" ? Number.NaN : value;
 
@@ -122,9 +121,9 @@ export interface RetirementWhatIfParts {
  * The two parts go in the Retirement screen's `ScenarioZone`, the inputs as its children and the
  * outcome as its `result`, so on a wide page they sit side by side as web's `SimulatorSplitLayout`
  * and on a phone the outcome sits 16 under the inputs. This is the one place that decides whether
- * the outcome shows. On a phone: the result unless an input is out of bounds, and "Counted towards
+ * the outcome shows. On a phone: the result unless an input is refused, and "Counted towards
  * retirement" whenever there is a saved line; with neither, no outcome at all, as before. On a wide
- * page always, so its column stays beside the inputs: while an input is out of bounds the result's
+ * page always, so its column stays beside the inputs: while an input is refused the result's
  * place holds web's empty prompt (`ResultBlock`'s `emptyPrompt`), never an empty column.
  */
 export function retirementWhatIfParts({
@@ -167,21 +166,18 @@ function InputFields({
 }: InputsProps & { testID: string }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const unreadable = useUnreadable<RetirementInputKey>(typed);
-  const handleType = (key: RetirementInputKey) =>
-    unreadable.read(key, (value) => onType(key, value));
-  const errorFor = (key: RetirementInputKey) =>
-    unreadable.has(key)
-      ? unreadableError(
-          key === "employeePercent" ? "percent" : key === "extraMonthly" ? "money" : "whole",
-          1,
-        )
-      : errors[key];
+  const handleType = (key: RetirementInputKey) => (value: number | null, text: string) =>
+    onType(key, typedFigure(value, text));
+  // The pounds of the percentage used, so nothing while the box is blank or refused.
+  const contributionHelper =
+    typed.employeePercent === null || errors.employeePercent
+      ? undefined
+      : scenario.contributionHelper;
   const { lowerPay } = scenario;
   const growthOptions = RETIREMENT_GROWTH_CASES.map((c) => ({ value: c, label: caseLabels[c] }));
   return (
     <>
-      <FormField label={ZONE.retirementAge} error={errorFor("retirementAge")}>
+      <FormField label={ZONE.retirementAge} error={errors.retirementAge}>
         <WholeNumberInput
           value={typed.retirementAge}
           onValueChange={handleType("retirementAge")}
@@ -189,7 +185,7 @@ function InputFields({
           testID={`${testID}-retirement-age`}
         />
       </FormField>
-      <FormField label={ZONE.planToAge} error={errorFor("planToAge")}>
+      <FormField label={ZONE.planToAge} error={errors.planToAge}>
         <WholeNumberInput
           value={typed.planToAge}
           onValueChange={handleType("planToAge")}
@@ -202,15 +198,15 @@ function InputFields({
         <>
           <FormField
             label={ZONE.contribution}
-            hint={scenario.contributionHelper}
-            error={errorFor("employeePercent")}
+            hint={contributionHelper}
+            error={errors.employeePercent}
           >
             <PercentInput
               value={typed.employeePercent}
               decimals={1}
               onValueChange={handleType("employeePercent")}
               accessibilityLabel={ZONE.contribution}
-              accessibilityHint={scenario.contributionHelper}
+              accessibilityHint={contributionHelper}
               testID={`${testID}-contribution`}
             />
           </FormField>
@@ -234,7 +230,7 @@ function InputFields({
         <FormField
           label={ZONE.extraMonthly}
           hint={ZONE.extraMonthlyHelper}
-          error={errorFor("extraMonthly")}
+          error={errors.extraMonthly}
         >
           <CurrencyInput
             value={typed.extraMonthly}
@@ -255,9 +251,7 @@ function InputFields({
               <FormField label={ZONE.lowerPayFromAge} error={errors.lowerPayFromAge}>
                 <WholeNumberInput
                   value={typed.lowerPayFromAge}
-                  onValueChange={(value, text) =>
-                    onType("lowerPayFromAge", typedFigure(value, text))
-                  }
+                  onValueChange={handleType("lowerPayFromAge")}
                   accessibilityLabel={ZONE.lowerPayFromAge}
                   testID={`${testID}-lower-pay-age`}
                 />
@@ -265,9 +259,7 @@ function InputFields({
               <FormField label={ZONE.lowerPayYearly} error={errors.lowerPayYearly}>
                 <CurrencyInput
                   value={typed.lowerPayYearly}
-                  onValueChange={(value, text) =>
-                    onType("lowerPayYearly", typedFigure(value, text))
-                  }
+                  onValueChange={handleType("lowerPayYearly")}
                   accessibilityLabel={ZONE.lowerPayYearly}
                   testID={`${testID}-lower-pay-yearly`}
                 />
@@ -305,7 +297,7 @@ function InputFields({
 
 /**
  * The what-if's outcome alone: the result, "Pot each year", "Counted towards retirement" and the
- * drawer, 16 apart. While an input is out of bounds the result, chart and drawer go; on a wide page
+ * drawer, 16 apart. While an input is refused the result, chart and drawer go; on a wide page
  * the result's place keeps web's empty prompt (`retirementWhatIfParts` decides it shows at all).
  */
 function Outcome({

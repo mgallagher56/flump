@@ -244,47 +244,35 @@ describe("RetirementWhatIf", () => {
     expect(onOpenPension).toHaveBeenCalledTimes(1);
   });
 
-  it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
-    const onType = jest.fn();
-    const { rerender } = await render(
-      <AtPageWidth width={null}>
-        <StatefulRetirementWhatIf base={retirementWhatIfStates.saved} onType={onType} />
-      </AtPageWidth>,
-    );
-    const expectedOutcome = retirementWhatIfStates.saved.scenario.resultFigure ?? "";
-
-    for (const [fieldId, errorText] of [
-      [`${ID}-retirement-age`, "Enter a whole number, such as 12."],
-      [`${ID}-plan-to-age`, "Enter a whole number, such as 12."],
-      [`${ID}-contribution`, "Enter a percentage with up to 1 decimal place, such as 24.9."],
+  it("words a box cannot read go to the caller as NaN, never the figure before them", async () => {
+    const { view, onType } = await draw(retirementWhatIfStates.saved);
+    for (const [box, key] of [
+      ["retirement-age", "retirementAge"],
+      ["plan-to-age", "planToAge"],
+      ["contribution", "employeePercent"],
     ] as const) {
-      const input = screen.getByTestId(fieldId);
-      onType.mockClear();
-      await fireEvent.changeText(input, "abc");
-      expect(onType).not.toHaveBeenCalled();
-      expect(screen.getByTestId(`${ID}-outcome`)).toHaveTextContent(expectedOutcome);
-      expect(screen.getByText(errorText)).toBeOnTheScreen();
-      await fireEvent.changeText(input, "");
-      expect(screen.queryByText(errorText)).toBeNull();
-      expect(input).toHaveDisplayValue("");
+      await fireEvent.changeText(screen.getByTestId(`${ID}-${box}`), "abc");
+      expect(onType).toHaveBeenLastCalledWith(key, Number.NaN);
+      await fireEvent.changeText(screen.getByTestId(`${ID}-${box}`), "");
+      expect(onType).toHaveBeenLastCalledWith(key, null);
     }
+    await view.rerender(at({ ...retirementWhatIfStates.noSalary, onType }));
+    await fireEvent.changeText(screen.getByTestId(`${ID}-extra-monthly`), "abc");
+    expect(onType).toHaveBeenLastCalledWith("extraMonthly", Number.NaN);
+  });
 
-    await rerender(
-      <AtPageWidth width={null}>
-        <StatefulRetirementWhatIf base={retirementWhatIfStates.noSalary} onType={onType} />
-      </AtPageWidth>,
-    );
-    const extra = screen.getByTestId(`${ID}-extra-monthly`);
-    onType.mockClear();
-    await fireEvent.changeText(extra, "abc");
-    expect(onType).not.toHaveBeenCalled();
-    expect(screen.getByTestId(`${ID}-outcome`)).toHaveTextContent(
-      retirementWhatIfStates.noSalary.scenario.resultFigure ?? "",
-    );
-    expect(screen.getByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeOnTheScreen();
-    await fireEvent.changeText(extra, "");
-    expect(screen.queryByText("Enter an amount in pounds, such as 250 or 250.50.")).toBeNull();
-    expect(extra).toHaveDisplayValue("");
+  it.each([
+    ["blank", {}],
+    ["refused", { employeePercent: "Enter a percentage from 0 to 40 in steps of 0.5." }],
+  ])("a %s contribution has no pounds line under it", async (_name, errors) => {
+    const props = retirementWhatIfStates.saved;
+    const helper = props.scenario.contributionHelper ?? "";
+    const { view } = await draw(props);
+    expect(screen.getByText(helper)).toBeOnTheScreen();
+    const employeePercent = "employeePercent" in errors ? 41 : null;
+    await view.rerender(at({ ...props, errors, typed: { ...props.typed, employeePercent } }));
+    expect(screen.queryByText(helper)).toBeNull();
+    expect(screen.getByTestId(`${ID}-contribution`).props.accessibilityHint).toBeUndefined();
   });
 
   it("Counted towards retirement: web's heading, its tip and the saved line", async () => {
