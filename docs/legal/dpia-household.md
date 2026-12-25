@@ -27,7 +27,7 @@ What people can use today (slice C1): one person can mark an account, a debt or 
 - **Sharing an account shares it from that month on.** Its monthly balances from before the month it was shared stay private unless its owner turns on "Include past balances" for that account (owner, 23 December 2026).
 - **Starting to share needs a recent sign-in.** Making an invitation, joining, and turning any sharing choice on need a sign-in from the last 15 minutes. Stopping, cancelling and leaving never ask (owner, 23 December 2026).
 - **The phone app is always locked** by the phone's own face, fingerprint or passcode, for everyone, with no way to switch it off (owner, 23 December 2026).
-- An invitation link lasts 48 hours. There is no household name. A member sees the other member's first name from that person's own profile, or their display name if no first name is set.
+- An invitation link lasts 48 hours. There is no household name. A member sees the other member's first name from that person's own profile.
 - Both people can leave, or stop sharing an account, on the website or the phone. Choosing to share an account is on the website.
 - There is no help line on any screen (owner, 22 December 2026: "let's avoid writing anything about economic abuse for now").
 
