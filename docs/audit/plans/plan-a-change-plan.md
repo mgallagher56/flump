@@ -140,7 +140,7 @@ The owner approved it on 24 December 2026 ("Build it, but timeline in Flump Plus
 - **Left out, and said so.** Student loan repayments, other income, other tax charges, pension contributions and losses.
 - **Known limit.** Tax can fall due after the plan ends. A start in April 2027 seen from December 2026 has its first payment in January 2029, two months after the plan stops. The form names that payment.
 
-Conditions, ruled by `fable-decider` on 25 December 2026. They wait for the owner's approval as v1.11 of the advice policy, which must come before the switch opens:
+Conditions, ruled by `fable-decider` on 25 December 2026. The owner approved them the same day. They are in the advice policy as v1.11:
 
 1. The form starts empty with nothing picked, the pay that stops included. Every sum is worked out on the device.
 2. Nothing says whether going self-employed is wise. The form shows no difference from the pay that stops.
@@ -188,7 +188,7 @@ The owner approved it on 24 December 2026 ("Build it, but timeline in Flump Plus
 
 **Place.** Last on the Plan a change page. It needs no saved plan and no budget. `plus` gates the list. A row whose page is closed to the person is left out.
 
-Conditions, ruled by `fable-decider` on 25 December 2026. They wait for the owner's approval as v1.12 of the advice policy, which must come before the switch opens:
+Conditions, ruled by `fable-decider` on 25 December 2026. The owner approved them the same day. They are in the advice policy as v1.12:
 
 1. The list holds only these: budget line start and end months, one-off and yearly bill months, one-off money in, fixed rate end months, savings goal months, card, loan and mortgage paid-off months and one picked plan's changes.
 2. No amount, balance, rate or payment of the person's shows in any row, label or note. The one rate shown is the assumed APR after a 0% deal, as the Debt page states it.
@@ -214,7 +214,6 @@ One form for the year after this one, behind its own switch, `nextYearPlan`. Whi
 
 ## Before the switch opens
 
-- The owner approves v1.11 and v1.12 of the advice policy.
 - The pricing page, the Plus page and the terms list saved plans, with the usual sign-off on the terms.
 - The website's feature list names both plan pages. They leave `PAGES_NOT_LISTED` in `apps/marketing/src/utils/featureIndex.ts`, which was signed only while the switch is off.
 - The minimum phone version is raised, with `budgetDates`.
