@@ -35,7 +35,7 @@ It refuses a device that is already running, as somebody may be using it, and re
 V doctor [run-id]
 ```
 
-Read only. Checks that the database answers, that the recorded backend and stand-in own their ports, that Alex can sign in to the backend, that this run's Metro is the one answering, that the app is installed and loads from it, and that the run was built from this checkout as it is now. Run it first when anything looks off. `FAIL the run matches the checkout` means `V down`, then `V up`.
+Read only. Checks that the database answers, that the recorded backend and stand-in own their ports, that Alex can sign in to the backend, that this run's Metro is the one answering, that the app is installed and loads from it, and that the run was built from this checkout as it is now. Run it first when anything looks off. `FAIL the run matches the checkout` means `V down`, then `V up`. Metro runs with `CI=1` and does not watch files, so relaunching the app after a checkout keeps the old code.
 
 ## Drive
 

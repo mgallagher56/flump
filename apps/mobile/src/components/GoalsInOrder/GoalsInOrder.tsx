@@ -12,7 +12,7 @@ import {
   paidNowText,
 } from "@flump/copy/goalsInOrder";
 import { GOALS_IN_ORDER_SECTION } from "@flump/copy/goalsInOrderSection";
-import { GOAL_ORDER_PLUS_NOTE } from "@flump/copy/plan";
+import { GOAL_ORDER_PLUS_NOTE, PLUS_PROMPT_LINK } from "@flump/copy/plan";
 import { GOALS } from "@flump/copy/savingsGoals";
 import { SAVE } from "@flump/copy/settings";
 import {
@@ -31,10 +31,11 @@ import type {
   GoalOrderRow,
 } from "@flump/finance-engine/goals-in-order";
 import { useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ComponentRef, ReactNode } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
-import { focusScreenReader } from "../../device/focusScreenReader";
 import type { GoalOrderSaves } from "../../features/budget/useGoalOrder";
+import { useShowAnswerInPage } from "../../navigation/showInPage";
+import { useFocusAfterDraw } from "../../navigation/useFocusAfterDraw";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -47,7 +48,6 @@ import { Pressable } from "../Pressable/Pressable";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
 import { Skeleton } from "../Skeleton/Skeleton";
 import { Text } from "../Text/Text";
-import type { TextRef } from "../Text/Text";
 import { createStyles } from "./GoalsInOrder.styles";
 
 export interface GoalsInOrderProps {
@@ -61,6 +61,7 @@ export interface GoalsInOrderProps {
   onOpenBudget: () => void;
   onOpenSavings: () => void;
   onOpenDebt: () => void;
+  onOpenPlus: () => void;
 }
 
 type Item = GoalOrderRow["item"];
@@ -171,17 +172,23 @@ function Order({
   onOpenBudget,
   onOpenSavings,
   onOpenDebt,
+  onOpenPlus,
 }: { facts: GoalOrderFacts } & Omit<GoalsInOrderProps, "goals">) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const hidden = useAmountsHidden();
-  const heading = useRef<TextRef>(null);
+  const heading = useFocusAfterDraw<ComponentRef<typeof View>>();
+  const problem = useFocusAfterDraw<ComponentRef<typeof View>>({ alreadyShown: true });
+  const note = useShowAnswerInPage(order.problem);
+  const [said, setSaid] = useState("");
   const [tried, setTried] = useState<Array<GoalOrderEntry> | null>(null);
+  const newest = useRef(tried);
   const saved = currentGoalOrder(facts.items, order.saved);
   const shown = tried ? currentGoalOrder(facts.items, tried) : saved;
   const changed = !sameGoalOrder(shown, saved);
   const view = selectGoalsInOrder(facts, shown);
   const changes = changed ? compareGoalOrders(facts, saved, shown) : [];
+  const title = changed ? GOALS_IN_ORDER.thisOrder : GOALS_IN_ORDER.yourOrder;
   const withoutAmount = goalsWithoutAmountText(facts);
 
   if (facts.items.length === 0) {
@@ -212,21 +219,32 @@ function Order({
   const change = (item: Item, move: GoalOrderMove) => {
     const next = moveInGoalOrder(shown, item, move);
     order.clearProblem();
+    newest.current = next;
     setTried(next);
+    const message = goalOrderMoved(item, move, next);
     if (move === "add" || move === "take-out") {
-      focusScreenReader(heading.current);
+      setSaid(message);
+      heading.focusTarget();
+    } else {
+      setSaid("");
+      heading.stayPut();
+      AccessibilityInfo.announceForAccessibility(message);
     }
-    AccessibilityInfo.announceForAccessibility(goalOrderMoved(item, move, next));
   };
-  const showSaved = (message: string) => {
-    setTried((now) => (now === tried ? null : now));
-    focusScreenReader(heading.current);
-    AccessibilityInfo.announceForAccessibility(message);
+  const showSaved = (message = "") => {
+    newest.current = null;
+    setTried(null);
+    setSaid(message);
+    heading.focusTarget();
   };
   const keep = async () => {
     const next = goalOrderToKeep({ ...facts, saved: order.saved, shown }, GOAL_ORDER_LIMIT);
-    if (await order.keep(next)) {
+    if (!(await order.keep(next))) {
+      problem.focusTarget();
+    } else if (newest.current === tried) {
       showSaved(GOALS_IN_ORDER.kept);
+    } else {
+      AccessibilityInfo.announceForAccessibility(GOALS_IN_ORDER.kept);
     }
   };
   const full = shown.length >= GOAL_ORDER_LIMIT;
@@ -248,9 +266,15 @@ function Order({
       ) : hidden ? null : (
         <Text tabular>{eachMonthText(view.eachMonth)}</Text>
       )}
-      <Text ref={heading} textStyle="label.md" accessibilityRole="header">
-        {changed ? GOALS_IN_ORDER.thisOrder : GOALS_IN_ORDER.yourOrder}
-      </Text>
+      <View
+        ref={heading.target}
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={said ? `${said} ${title}` : title}
+        testID="goals-in-order-heading"
+      >
+        <Text textStyle="label.md">{title}</Text>
+      </View>
       {view.order.length === 0 ? <Text color="secondary">{GOALS_IN_ORDER.empty}</Text> : null}
       {view.order.map((row, index) => (
         <Row key={rowId(row.item)} row={row} change={changes[index] ?? null} place={index + 1}>
@@ -285,7 +309,7 @@ function Order({
                 testID="goals-in-order-back"
                 onPress={() => {
                   order.clearProblem();
-                  showSaved(GOALS_IN_ORDER.yourOrder);
+                  showSaved();
                 }}
               />
             ) : null}
@@ -293,11 +317,27 @@ function Order({
         </>
       ) : null}
       {order.problem ? (
-        <InlineAlert
-          message={PROBLEM[order.problem]}
-          tone={order.problem === "plus" ? "info" : "danger"}
-          testID="goals-in-order-problem"
-        />
+        <View ref={note} style={styles.stack} testID="goals-in-order-refusal">
+          <InlineAlert
+            ref={problem.target}
+            announce={false}
+            message={PROBLEM[order.problem]}
+            tone={order.problem === "plus" ? "info" : "danger"}
+            testID="goals-in-order-problem"
+          />
+          {order.problem === "plus" ? (
+            <View style={styles.actions}>
+              <Button
+                label={PLUS_PROMPT_LINK}
+                variant="outline"
+                size="sm"
+                accessibilityRole="link"
+                testID="goals-in-order-plus-link"
+                onPress={onOpenPlus}
+              />
+            </View>
+          ) : null}
+        </View>
       ) : null}
       {view.notInOrder.length > 0 ? (
         <>

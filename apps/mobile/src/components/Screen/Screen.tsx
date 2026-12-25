@@ -902,8 +902,8 @@ export function Screen({
   );
   // A line that answers a press (a save that failed) can appear below the bottom of the page, where
   // nobody would see why their switch went back. The page scrolls just far enough to show it, unless
-  // what was pressed has been scrolled away. With no press (a screen reader's activation sends no
-  // touch) it is shown.
+  // what was pressed has been scrolled away. With a screen reader on it is always shown: its
+  // activation sends no touch, so the last press is an older one.
   const showInPage = useCallback(
     (line: ViewInstance) => {
       const scroller = own.current;
@@ -912,7 +912,7 @@ export function Screen({
       }
       scroller.measureInWindow((_sx, viewportTop) => {
         const press = lastPress.current;
-        if (press) {
+        if (press && !readerOn) {
           const pressedAt = press.y - viewportTop - (scrollY.current - press.scrollY);
           if (pressedAt < 0 || pressedAt > viewport.current) {
             return;
@@ -922,7 +922,7 @@ export function Screen({
         showLine(line);
       });
     },
-    [showLine],
+    [showLine, readerOn],
   );
   /** Whether a line is still being kept in view, which it then is. */
   const keepAnswerInView = () => {

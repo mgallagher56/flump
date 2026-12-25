@@ -75,6 +75,7 @@ export interface YearPlanProps {
   onOpenNextYear: () => void;
   onOpenSavings: () => void;
   onOpenDebt: () => void;
+  onOpenPlus: () => void;
   offline?: boolean;
   showGoals?: boolean;
   now?: () => Date;
@@ -88,6 +89,7 @@ export function YearPlan({
   onOpenNextYear,
   onOpenSavings,
   onOpenDebt,
+  onOpenPlus,
   offline = false,
   showGoals = false,
   now = () => new Date(),
@@ -130,6 +132,7 @@ export function YearPlan({
           onOpenBudget={onOpenBudget}
           onOpenSavings={onOpenSavings}
           onOpenDebt={onOpenDebt}
+          onOpenPlus={onOpenPlus}
           onOpenTry={onOpenTry}
           onOpenNextYear={onOpenNextYear}
           showRequest={goalsWanted ? "goals-in-order" : undefined}
@@ -151,6 +154,7 @@ function Body({
   onOpenNextYear,
   onOpenSavings,
   onOpenDebt,
+  onOpenPlus,
   showRequest,
   onShowAt,
 }: {
@@ -161,6 +165,7 @@ function Body({
   onOpenNextYear: () => void;
   onOpenSavings: () => void;
   onOpenDebt: () => void;
+  onOpenPlus: () => void;
   showRequest?: string;
   onShowAt: (y: number) => void;
 }) {
@@ -214,6 +219,7 @@ function Body({
       onOpenBudget={onOpenBudget}
       onOpenSavings={onOpenSavings}
       onOpenDebt={onOpenDebt}
+      onOpenPlus={onOpenPlus}
       onOpenTry={onOpenTry}
       onOpenNextYear={onOpenNextYear}
       showRequest={showRequest}
@@ -230,6 +236,7 @@ function Ready({
   onOpenBudget,
   onOpenSavings,
   onOpenDebt,
+  onOpenPlus,
   onOpenTry,
   onOpenNextYear,
   showRequest,
@@ -240,6 +247,7 @@ function Ready({
   onOpenBudget: () => void;
   onOpenSavings: () => void;
   onOpenDebt: () => void;
+  onOpenPlus: () => void;
   onOpenTry: (option: PlanTry) => void;
   onOpenNextYear: () => void;
   showRequest?: string;
@@ -343,6 +351,7 @@ function Ready({
             onOpenBudget={onOpenBudget}
             onOpenSavings={onOpenSavings}
             onOpenDebt={onOpenDebt}
+            onOpenPlus={onOpenPlus}
           />
         </ShownSection>
       ) : null}
@@ -359,12 +368,14 @@ function Goals({
   onOpenBudget,
   onOpenSavings,
   onOpenDebt,
+  onOpenPlus,
 }: {
   rows: Rows;
   offline: boolean;
   onOpenBudget: () => void;
   onOpenSavings: () => void;
   onOpenDebt: () => void;
+  onOpenPlus: () => void;
 }) {
   const goals = useAccountGoalsQuery({ enabled: !offline });
   const order = useGoalOrder();
@@ -387,6 +398,7 @@ function Goals({
       onOpenBudget={onOpenBudget}
       onOpenSavings={onOpenSavings}
       onOpenDebt={onOpenDebt}
+      onOpenPlus={onOpenPlus}
     />
   );
 }

@@ -200,6 +200,7 @@ function MorePageBody({
             }
             onOpenSavings={() => openTab("/savings")}
             onOpenDebt={() => openTab("/debt")}
+            onOpenPlus={() => router.push("/settings/plan")}
             showGoals={show === GOALS_IN_ORDER_SHOWN}
           />
         </OfflineReading>

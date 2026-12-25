@@ -2287,6 +2287,15 @@ describe("a line that answers a press", () => {
     expect(await showLine({ lineY: 2600, press: 650, drags })).toBeUndefined();
   });
 
+  it("is shown with a screen reader on, whose activation leaves an older press behind", async () => {
+    const reader = jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+    const drags = [{ from: 600, to: 1500 }];
+    const to = await showLine({ lineY: 2600, press: 650, drags });
+    expect(to?.y).toBeGreaterThanOrEqual(2600 + 40 - VIEWPORT);
+    reader.mockResolvedValue(false);
+    await render(pageSaying(null));
+  });
+
   it("a two-finger drag is not a press either", async () => {
     const drags = [
       { from: 600, to: 900 },

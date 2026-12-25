@@ -31,6 +31,7 @@ async function open({
         onOpenNextYear={onOpenNextYear}
         onOpenSavings={jest.fn()}
         onOpenDebt={jest.fn()}
+        onOpenPlus={jest.fn()}
         onSignOut={jest.fn()}
         marketingOrigin="https://m.test.invalid"
         now={NOW}
@@ -234,6 +235,7 @@ describe("YearPlan", () => {
         onOpenNextYear={jest.fn()}
         onOpenSavings={jest.fn()}
         onOpenDebt={jest.fn()}
+        onOpenPlus={jest.fn()}
         onSignOut={jest.fn()}
         marketingOrigin="https://m.test.invalid"
         now={NOW}

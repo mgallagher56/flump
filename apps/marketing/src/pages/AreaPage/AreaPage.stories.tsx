@@ -3,6 +3,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
+import { loadLateParts } from "../../utils/pageChunk";
 import { AreaPage } from "./AreaPage";
 
 const meta: Meta<typeof AreaPage> = {
@@ -24,6 +25,7 @@ const meta: Meta<typeof AreaPage> = {
       </HelmetProvider>
     ),
   ],
+  loaders: [async () => ({ late: await loadLateParts() })],
   parameters: { layout: "fullscreen" },
   args: { area: "accounts" },
 };
