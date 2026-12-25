@@ -62,6 +62,7 @@ export const HOME_CHARTS = {
   view: "Show as",
   width: "Width on Home",
   previewNote: "Changes show in the preview before you save.",
+  loadFailed: "We could not load your charts. Reload the page to try again.",
   saveFailed: "We could not save your charts. Nothing has changed. Try again.",
   amountsHidden: "This chart is not drawn while your amounts are hidden.",
   most: "Home holds up to 12 charts. Take one off to add another.",

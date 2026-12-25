@@ -98,13 +98,13 @@ Assign a colour to an entity once (for example by its position in a stable, sort
 
 ### The charts people put on Home
 
-Home's "Charts" section offers twelve kinds: Pie, Line, Bar, What moved it, Own and owe, Blocks, Goal marks, Then and now, In and out, Dates ahead, Days worked and Tax steps (owner, 24 Dec 2026). `selectHomeChart` works out the figures, `homeChartWords` writes the title, sentence and table, and `packages/ui/src/charts/homeCharts` lays each one out once as a list of shapes. An app only draws that list, so a change to a chart is made there. The phone draws them now, and web follows in its own change.
+Home's "Charts" section offers twelve kinds: Pie, Line, Bar, What moved it, Own and owe, Blocks, Goal marks, Then and now, In and out, Dates ahead, Days worked and Tax steps (owner, 24 Dec 2026). `selectHomeChart` works out the figures, `homeChartWords` writes the title, sentence and table, and `packages/ui/src/charts/homeCharts` lays each one out once as a list of shapes. The web and the phone only draw that list, so a change to a chart is made there.
 
 - **Three are free.** Pie (the budget), Blocks (what is owned) and Dates ahead show from the start, because none needs months of records. Each stays hidden until it has figures. Adding a chart or changing one is Flump Plus.
 - **The title is the finding** and the smaller line names the chart, so two pies are told apart. The menu on each card holds every action, and on the phone its button opens them in a sheet.
 - **Colours belong to a kind of account**, never to a rank, so savings is the same colour in every chart. Where a chart draws single accounts, the series order applies.
 - **"Show data"** sits under every drawing, and "Show as" in the editor puts the table in the drawing's place.
-- **On the phone the charts do not respond to touch**: the table holds every amount.
+- **A pointer or a tap reads out a row of that table**, never a figure the table lacks. On the phone the charts do not respond to touch: the table holds every amount.
 - **With amounts hidden**, the phone does not draw a chart, because its shape alone tells one month from another. The card keeps its name and says why.
 - **Debts** are "less owed" and "more owed", never plus and minus. A saved goal date that has passed is not pointed out.
 - **Dots still mean a forecast.** Only In and out draws them, for the months ahead.

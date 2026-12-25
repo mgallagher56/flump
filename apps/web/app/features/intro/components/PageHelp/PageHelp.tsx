@@ -17,7 +17,7 @@ import { pageHelpRecipe } from "./PageHelp.styles";
 // Loaded only when the help opens on a page with questions and the flag is on: AI questions are
 // off by default, so the pages' first load carries none of it.
 const AskSection = lazy(async () => ({
-  default: (await import("~/features/ask/components/AskSection/AskSection")).AskSection,
+  default: await (await import("~/features/ask/fetchAskSection")).fetchAskSection(),
 }));
 
 const ignore = () => undefined;

@@ -6,7 +6,7 @@
  *
  * For the web app's Panda `globalCss`: keyed on the attribute, so it ships once and only as CSS
  * (app redesign G11). The layer that holds every series of bars rises, so a stack rises as one; in a
- * chart drawn by hand that is the element marked `data-draws-up`.
+ * chart drawn by hand that is the element marked `data-draws-up`, or `data-draws-across` for lines.
  */
 export const chartDrawInGlobalCss = {
   "@media screen and (prefers-reduced-motion: no-preference)": {
@@ -16,7 +16,7 @@ export const chartDrawInGlobalCss = {
       "--chart-draw": "token(durations.draw) token(easings.standard) both var(--chart-play,)",
     },
     "[data-draw=waiting]": { "--chart-play": "paused" },
-    "[data-draw] :is(.recharts-line, .recharts-area)": {
+    "[data-draw] :is(.recharts-line, .recharts-area, [data-draws-across])": {
       animation: "drawAcross var(--chart-draw)",
     },
     "[data-draw] :is(g:has(> .recharts-bar), [data-draws-up])": {

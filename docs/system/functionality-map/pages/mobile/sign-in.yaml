@@ -14,7 +14,7 @@ purpose: |-
   A pencil in the hero's corner changes what counts in net worth in place, with the same choices as Settings, and links under it open Your accounts (Accounts is not a default tab, owner 12 Dec 2026) and net worth history.
   A card for each enabled money area follows, one across on most phones and two across on a wide one, and "Choose what shows here" under them shows, hides and reorders them; the choice is saved on the profile, so web and phone share it.
   The Cards and loans, Mortgage, Savings and Pension cards draw a small graph of up to 12 recorded months and a dotted estimate for the next 12, as on web; with Hide amounts on there is no graph.
-  With the homeCharts switch on, a Charts section follows the cards, of charts the person can add, change and order. Adding or changing one is Flump Plus. The choices are saved on the profile; web's Home does not draw them yet.
+  With the homeCharts switch on, a Charts section follows the cards, of charts the person can add, change and order. Adding or changing one is Flump Plus. The choices are saved on the profile, so web's Home shows the same ones.
   Each chart's options, the list to add from and the editor open in one sheet from the bottom.
   With Hide amounts on, a chart is not drawn, because its shape alone would tell one month from another.
   The switch is off.

@@ -38,6 +38,7 @@ import { HOME_VALUE_MISSING_TEXT } from "~/features/accounts/components/NetWorth
 import { WaitingAppRow } from "~/features/ai-connections/components/WaitingAppRow/WaitingAppRow";
 import type { McpConnectedApp } from "~/features/ai-connections/mcpConnectedApp";
 import { useMcpConnections } from "~/features/ai-connections/useMcpConnections";
+import type { HomeChartsProps } from "~/features/home-charts/components/HomeCharts/HomeCharts";
 import { HouseholdViewSwitch } from "~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch";
 import { HouseholdViewWait } from "~/features/household/components/HouseholdViewWait/HouseholdViewWait";
 import { useHouseholdView } from "~/features/household/hooks/useHouseholdView";
@@ -46,6 +47,7 @@ import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { HISTORY_ROUTE, isCheckInDue } from "~/features/snapshot/checkInDue";
 import type { CheckInDueInput } from "~/features/snapshot/checkInDue";
 import { londonMonth } from "~/features/snapshot/snapshotModel";
+import { useLateComponent } from "~/hooks/useLateComponent";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
@@ -171,9 +173,16 @@ const BringFiguresOffer = lazy(async () => ({
 }));
 
 const loadHouseholdView = () =>
-  import("~/features/household/components/HouseholdDashboardView/HouseholdDashboardView").then(
-    (module) => module.HouseholdDashboardView,
-  );
+  import("~/features/household/fetchHouseholdView").then((module) => module.fetchHouseholdView());
+
+const loadHomeCharts = () =>
+  import("~/features/home-charts/fetchHomeCharts").then((module) => module.fetchHomeCharts());
+
+/** The charts are fetched once the page has drawn, so they stay out of Home's first load. */
+const LateHomeCharts: FC<HomeChartsProps> = ({ pageHasNotice }) => {
+  const { Late } = useLateComponent<FC<HomeChartsProps>>(() => null, loadHomeCharts);
+  return Late ? <Late pageHasNotice={pageHasNotice} /> : null;
+};
 
 export const HomeDashboard: FC<HomeDashboardProps> = ({
   finishSetupAt = null,
@@ -673,6 +682,10 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
               </Button>
             </div>
           </section>
+
+          {persistVisibility && features?.includes("homeCharts") ? (
+            <LateHomeCharts pageHasNotice={showNotice} />
+          ) : null}
 
           {/* The page's one projection notice, for the estimates above, at the foot of the page. */}
           {showNotice ? <ProjectionNotice /> : null}

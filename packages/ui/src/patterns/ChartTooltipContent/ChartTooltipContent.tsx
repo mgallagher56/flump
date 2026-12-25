@@ -15,7 +15,8 @@ import {
 export interface ChartTooltipRow {
   id: string;
   label: string;
-  color: ChartSwatchColor;
+  /** Left out where the row has no mark of its own on the chart. */
+  color?: ChartSwatchColor;
   swatch?: ChartSwatchStyle;
   /** Pounds. Unknown (null, undefined, NaN) reads "Not set", never £0. */
   value: number | null | undefined;
@@ -53,7 +54,7 @@ export const ChartTooltipContent: FC<ChartTooltipContentProps> = ({
     <ul className={chartTooltipRows()}>
       {rows.map((row) => (
         <li className={chartTooltipRow()} key={row.id}>
-          <ChartSwatch color={row.color} swatch={row.swatch} />
+          {row.color ? <ChartSwatch color={row.color} swatch={row.swatch} /> : <span />}
           <span className={chartTooltipLabel()}>{row.label}</span>
           <span className={chartTooltipValue()}>
             {row.formattedValue !== undefined ? (
