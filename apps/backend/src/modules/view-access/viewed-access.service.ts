@@ -24,12 +24,20 @@ import {
   isOpen,
   isWaiting,
   linkUnusable,
+  sameValues,
   viewAccessNotFound,
   wrongEmail,
 } from "./view-access-rules";
 
+/**
+ * A to Z only. Lower-casing everything would turn some other letters into plain ones (the Kelvin sign
+ * into "k"), and so one address into somebody else's.
+ */
+const plainLowerCase = (address: string): string =>
+  address.trim().replaceAll(/[A-Z]/g, (letter) => letter.toLowerCase());
+
 const sameAddress = (a: string | null, b: string | null): boolean =>
-  a !== null && b !== null && a.trim().toLowerCase() === b.trim().toLowerCase();
+  a !== null && b !== null && plainLowerCase(a) === plainLowerCase(b);
 
 /**
  * View-only access, the viewer's side. Everything starts from the access row whose viewer is the
@@ -151,7 +159,10 @@ export class ViewedAccessService {
       const choice = { parts: row.parts, taxYears: row.taxYears };
       return { row, person: await this.figures.read(m, row.giverUserId, choice, now) };
     });
-    await this.dataSource.transaction((m) => this.recordLook(m, userId, id, now));
+    if (!(await this.dataSource.transaction((m) => this.recordLook(m, row, now)))) {
+      // The giver changed what can be seen while the figures were read, so they are read again.
+      return this.look(userId, id, now);
+    }
     return {
       access: { id: row.id, name: person.firstName, endsOn: row.endsOn },
       currency: Currency.parse(person.currency),
@@ -159,25 +170,28 @@ export class ViewedAccessService {
     };
   }
 
-  /** The day, written only when it is a new one. Ended while the figures were read: nothing sent. */
-  private async recordLook(
-    m: EntityManager,
-    viewerUserId: string,
-    id: string,
-    now: Date,
-  ): Promise<void> {
+  /**
+   * The day, written only when it is a new one. Ended while the figures were read: nothing sent.
+   * False when the giver has since changed what `read` allowed.
+   */
+  private async recordLook(m: EntityManager, read: ViewAccess, now: Date): Promise<boolean> {
+    const { id, viewerUserId } = read;
     const repo = m.getRepository(ViewAccess);
     const row = await repo.findOne({
-      where: { id, viewerUserId },
+      where: { id, viewerUserId: viewerUserId ?? undefined },
       lock: { mode: "pessimistic_write" },
     });
     if (!row || !isOpen(row, now)) {
       throw viewAccessNotFound();
     }
+    if (!sameValues(row.parts, read.parts) || !sameValues(row.taxYears, read.taxYears)) {
+      return false;
+    }
     const today = getUkCalendarDate(now);
     if (row.lastLookedOn === null || row.lastLookedOn < today) {
       await repo.update({ id }, { firstLookedOn: row.firstLookedOn ?? today, lastLookedOn: today });
     }
+    return true;
   }
 
   /** The viewer ends it. The same answer when there was nothing left to end. */

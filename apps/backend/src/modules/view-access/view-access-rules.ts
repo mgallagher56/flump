@@ -36,6 +36,13 @@ export const isOpen = (
 export const isInForce = (row: ViewAccess, now: Date): boolean =>
   isWaiting(row, now) || isOpen(row, now);
 
+/** The values of `next` that `current` does not hold. */
+export const added = <T>(current: ReadonlyArray<T>, next: ReadonlyArray<T>): Array<T> =>
+  next.filter((value) => !current.includes(value));
+
+export const sameValues = <T>(a: ReadonlyArray<T>, b: ReadonlyArray<T>): boolean =>
+  added(a, b).length === 0 && added(b, a).length === 0;
+
 /** The giver's own view of a row. A link nobody opened in time is not shown, so not given here. */
 export function viewAccessDto(row: ViewAccess, now: Date): ViewAccessDto {
   const waiting = row.linkExpiresAt !== null;

@@ -192,6 +192,80 @@ describe("selectViewAccessFigures", () => {
     expect(year?.estimate?.billDue).toBe("2028-01-31");
   });
 
+  it("sends no estimate for a year with rent unless the accounts are ticked, whatever the share", () => {
+    const rent = taxRecord({
+      id: "t-rent",
+      type: "income",
+      source: "rental",
+      category: "rental_income",
+      name: "Flat rent",
+      amount: 12_000,
+      frequency: "one-off",
+      date: "2026-06-01",
+    });
+    const withRent = (sharePercent: number): ViewAccessRows => ({
+      ...ROWS,
+      accounts: [account("Flat", "Property", 200_000, { isRental: true, sharePercent })],
+      taxRecords: [...(ROWS.taxRecords ?? []), rent],
+    });
+    const choice: ViewAccessChoice = { parts: ["pay"], taxYears: ["2026/27", "2025/26"] };
+    const [year, lastYear] = figures(choice, withRent(50)).taxYears;
+    expect(year?.records.map((record) => record.name)).toContain("Flat rent");
+    expect(year?.estimate).toBeNull();
+    // No rent that year, so nothing about a property is in it.
+    expect(lastYear?.estimate).not.toBeNull();
+    expect(figures(choice, withRent(100))).toEqual(figures(choice, withRent(50)));
+    const both = figures({ ...choice, parts: ["pay", "accounts"] }, withRent(50));
+    expect(both.taxYears[0]?.estimate?.bill).toBeGreaterThan(0);
+  });
+
+  it("shows the budget as the person sees it, with the lines filled in from pay and an account", () => {
+    const linked = (monthlyContribution: number, balance: number): ViewAccessRows => ({
+      ...ROWS,
+      accounts: [account("Rainy day pot", "Saving", balance, { monthlyContribution })],
+      budgetEntries: [
+        budgetEntry("b-rent", "housing", "Rent to Alex", 1200, { isEssential: true }),
+        {
+          ...budgetEntry("b-save", "savings", "Into the pot", 0),
+          linkKind: "savings",
+          linkAccountId: "id-of-Rainy day pot",
+        },
+      ],
+    });
+    const { budget, accounts, pay } = figures({ parts: ["budget"] }, linked(111, 6000));
+    const takeHome = figures({ parts: ["pay"] }).pay?.takeHomeMonthly;
+    expect(budget?.moneyIn.rows).toEqual([
+      { name: "Take-home pay", amount: takeHome, sharePercent: null, belowZero: false },
+    ]);
+    // 1,200 + the 111 saved on the account.
+    expect(budget?.moneyOut.total).toBe(1311);
+    expect([accounts, pay]).toEqual([null, null]);
+    // The monthly payment is the budget's; what the account holds is not.
+    expect(figures({ parts: ["budget"] }, linked(111, 99_999)).budget).toEqual(budget);
+  });
+
+  it("names the rates of a budget by its pay alone, never because there are tax records", () => {
+    // Next tax year's rates are not confirmed, so worked-out figures name the ones they use.
+    const later = { ...ROWS, today: new Date("2028-12-25T12:00:00Z") };
+    const records = [
+      taxRecord({
+        id: "t-later",
+        type: "income",
+        source: "self-employed",
+        category: "self_employed_income",
+        name: "Later client",
+        amount: 20_000,
+        frequency: "one-off",
+        date: "2028-06-01",
+      }),
+    ];
+    const withPay = { ...later, budgetEntries: [budgetEntry("b", "expenses", "Climbing", 300)] };
+    expect(figures({ parts: ["budget"] }, withPay).ratesNotice).not.toBeNull();
+    expect(
+      figures({ parts: ["budget"] }, { ...later, taxRecords: records }).ratesNotice,
+    ).toBeNull();
+  });
+
   it("never works out UK tax for somebody whose country has its own rules", () => {
     const abroad = { ...ROWS, profile: { ...ROWS.profile, country: "IE" } };
     const { pay, taxYears } = figures({ parts: ["pay"], taxYears: ["2026/27"] }, abroad);
@@ -215,6 +289,7 @@ describe("selectViewAccessFigures", () => {
   /**
    * The promise itself: a viewer cannot learn anything about a part that is not ticked, because
    * what they are sent is the same whatever that part holds. Each change alters one part's rows.
+   * This budget is all typed. One Flump fills in from pay or an account shows those lines (above).
    */
   describe("is the same whatever the parts left out hold", () => {
     const changes: Record<string, ViewAccessRows> = {

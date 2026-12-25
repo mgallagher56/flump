@@ -1,5 +1,11 @@
 import { getUkCalendarDate } from "@flump/format";
+import { In, IsNull, Not } from "typeorm";
 import type { EntityManager } from "typeorm";
+import { z } from "zod";
+import { parseFirstRow } from "../../common/parse-rows";
+import { ViewAccess } from "../../entities/view-access.entity";
+
+const CLEARED = z.object({ count: z.number() });
 
 /**
  * Holds every access a person has given or been given until the transaction ends, in one order, so
@@ -58,4 +64,49 @@ export async function stopGivenAccess(
      WHERE "giver_user_id" = $1 AND "ended_on" IS NULL AND "ends_on" >= $2::date`,
     [userId, getUkCalendarDate(now)],
   );
+}
+
+/**
+ * Removes a viewer's address when they ask us to by email (privacy notice, "If someone gave you
+ * view-only access"), which also ends the access. The person asking may have no account, and stored
+ * addresses are encrypted, so every one is read and compared here. A link nobody opened is deleted;
+ * opened access ends and stays as the giver's record. Safe to repeat. Says how many it found.
+ */
+export async function removeViewerAddress(
+  manager: EntityManager,
+  address: string,
+  now: Date = new Date(),
+): Promise<{ linksDeleted: number; accessCleared: number }> {
+  const wanted = address.trim().toLowerCase();
+  const held = await manager.getRepository(ViewAccess).find({
+    where: { email: Not(IsNull()) },
+    select: { id: true, email: true },
+  });
+  const ids = held.flatMap(({ id, email }) => (email?.toLowerCase() === wanted ? [id] : []));
+  if (ids.length === 0) {
+    return { linksDeleted: 0, accessCleared: 0 };
+  }
+  // Held first: a link opened since it was read is then cleared as opened access.
+  await manager.query(
+    `SELECT "id" FROM "view_accesses" WHERE "id" = ANY($1::uuid[]) ORDER BY "id" FOR UPDATE`,
+    [ids],
+  );
+  const links = await manager.getRepository(ViewAccess).delete({
+    id: In(ids),
+    linkExpiresAt: Not(IsNull()),
+  });
+  const cleared: unknown = await manager.query(
+    `WITH "cleared" AS (
+       UPDATE "view_accesses"
+       SET "ended_on" = COALESCE("ended_on", LEAST("ends_on", $2::date)),
+           "viewer_user_id" = NULL, "email" = NULL, "token_hash" = NULL
+       WHERE "id" = ANY($1::uuid[])
+       RETURNING 1)
+     SELECT count(*)::int AS "count" FROM "cleared"`,
+    [ids, getUkCalendarDate(now)],
+  );
+  return {
+    linksDeleted: links.affected ?? 0,
+    accessCleared: parseFirstRow("view-access.remove-address", CLEARED, cleared).count,
+  };
 }

@@ -28,6 +28,7 @@ import {
 } from "../../src/identity/identity.adapter";
 import { AccountDeletionService } from "../../src/modules/privacy/account-deletion.service";
 import { lockUserData } from "../../src/modules/privacy/user-data-lock";
+import { removeViewerAddress } from "../../src/modules/privacy/view-access-leave";
 import { ViewAccessFigures } from "../../src/modules/view-access/view-access-figures";
 import { ViewAccessService } from "../../src/modules/view-access/view-access.service";
 import { ViewedAccessService } from "../../src/modules/view-access/viewed-access.service";
@@ -497,6 +498,15 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
       expect(await open(token)).toBe(access.id);
     });
 
+    it("a look-alike letter in the confirmed address is a different address", async () => {
+      // The Kelvin sign, which lower-cases to a plain "k".
+      identity.emails.set(USER_B, "mar\u212A@example.co.uk");
+      const { token } = await give({ email: "mark@example.co.uk" });
+      await refused(openAs(h.tokens.b, token), 403, "wrong_email");
+      identity.emails.set(USER_B, "MARK@example.co.uk");
+      await open(token);
+    });
+
     it("an identity service that cannot answer is a 503, and the link still works", async () => {
       const { token } = await give();
       identity.outage = new Error("WorkOS is down");
@@ -768,6 +778,22 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
       expect((await rowOf(id)).firstLookedOn).toBeNull();
     });
 
+    it("a part taken away while the figures are being read is not sent", async () => {
+      const id = await shared();
+      const figures = h.app.get(ViewAccessFigures);
+      const read = figures.read.bind(figures);
+      const spy = vi.spyOn(figures, "read").mockImplementationOnce(async (...args) => {
+        const answer = await read(...args);
+        const less = { parts: ["budget" as const], taxYears: [] };
+        await giving().update({ id: USER_A, authTime: undefined }, id, less);
+        return answer;
+      });
+      const { figures: sent, text } = await look(id);
+      spy.mockRestore();
+      expect(sent.budget).not.toBeNull();
+      expect(text).not.toMatch(/Zebra|Xylophone|Walrus/);
+    });
+
     it("a look that cannot be recorded is not given", async () => {
       const id = await shared();
       await h.dataSource.query(
@@ -897,6 +923,23 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
       expect(await rows()).toEqual([]);
     });
 
+    it("a viewer who asks us by email loses their address and their access, opened or not", async () => {
+      const id = await shared();
+      const { access: waiting } = await give();
+      const other = await give({ email: EMAIL_C });
+      const remove = () =>
+        h.dataSource.transaction((m) => removeViewerAddress(m, " Priya@Example.co.uk "));
+      expect(await remove()).toEqual({ linksDeleted: 1, accessCleared: 1 });
+      expect((await run("look", h.tokens.b, { id })).status).toBe(404);
+      const left = await rows();
+      expect(left.map((r) => r.id)).toEqual([id, other.access.id]);
+      expect(left.map((r) => r.id)).not.toContain(waiting.id);
+      expect(left[0]).toMatchObject({ email: null, viewerUserId: null, tokenHash: null });
+      expect(left[0]?.endedOn).not.toBeNull();
+      expect(left[1]?.email).toBe(EMAIL_C);
+      expect(await remove()).toEqual({ linksDeleted: 0, accessCleared: 0 });
+    });
+
     it("a reset of the giver's money ends open access and removes waiting links", async () => {
       const id = await shared();
       const { access } = await give({ email: EMAIL_C });
@@ -917,6 +960,8 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
            "first_looked_on" = '2026-12-27', "last_looked_on" = '2026-12-28' WHERE "id" = $1`,
         [id],
       );
+      const VIEWER_NOTE =
+        "View-only access: on 2026-12-26 you were given access to look at somebody's finances, as their accountant, until 2027-03-26 at the latest. First looked on 2026-12-27 and last on 2026-12-28.";
       const notesOf = async (token: string): Promise<Array<string>> => {
         const res = await h.call("get", "/user-profile/export", token).buffer(true);
         expect(res.status).toBe(200);
@@ -926,9 +971,15 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
       expect(await notesOf(h.tokens.a)).toEqual([
         "View-only access: on 2026-12-26 you gave access to priya@example.co.uk (accountant), to see: pay and pension, accounts and debts, Self Assessment records for 2025/26. The last day is 2027-03-26. First looked on 2026-12-27 and last on 2026-12-28.",
       ]);
-      expect(await notesOf(h.tokens.b)).toEqual([
-        "View-only access: you were given access to look at somebody's finances, as their accountant. The last day is 2027-03-26. First looked on 2026-12-27 and last on 2026-12-28.",
-      ]);
+      expect(await notesOf(h.tokens.b)).toEqual([VIEWER_NOTE]);
+      // Stopped, or run out: the viewer reads the same words, and never that somebody stopped it.
+      for (const ended of ["2027-01-05", null]) {
+        await h.dataSource.query(
+          `UPDATE "view_accesses" SET "ended_on" = $2, "ends_on" = '2027-03-26' WHERE "id" = $1`,
+          [id, ended],
+        );
+        expect(await notesOf(h.tokens.b)).toEqual([VIEWER_NOTE]);
+      }
     });
   });
 });

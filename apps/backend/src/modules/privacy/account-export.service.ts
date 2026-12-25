@@ -720,10 +720,12 @@ async function viewAccessNotes(manager: EntityManager, userId: string): Promise<
       row.firstLookedOn && row.lastLookedOn
         ? ` First looked on ${row.firstLookedOn} and last on ${row.lastLookedOn}.`
         : "";
-    const ends = row.endedOn ? `It ended on ${row.endedOn}.` : `The last day is ${row.endsOn}.`;
     if (row.giverUserId !== userId) {
-      return `View-only access: you were given access to look at somebody's finances, as their ${row.kind === "other" ? "chosen viewer" : VIEWER_NAMES[row.kind]}. ${ends}${looked}`;
+      // The same words whether it is open, ran out, or was stopped: a viewer is never told that the
+      // other person stopped it.
+      return `View-only access: on ${getUkCalendarDate(row.createdAt)} you were given access to look at somebody's finances, as their ${row.kind === "other" ? "chosen viewer" : VIEWER_NAMES[row.kind]}, until ${row.endsOn} at the latest.${looked}`;
     }
+    const ends = row.endedOn ? `It ended on ${row.endedOn}.` : `The last day is ${row.endsOn}.`;
     const shown = [
       ...row.parts.map((part) => PART_NAMES[part]),
       ...row.taxYears.map((year) => `Self Assessment records for ${year}`),

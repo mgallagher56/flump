@@ -22,6 +22,7 @@
     "account-orphans:report": "bun src/scripts/account-orphans-report.ts",
     "retention:purge": "bun src/jobs/retention-purge.ts",
     "retention:umami": "bun src/jobs/umami-retention-purge.ts",
+    "view-access:remove-address": "bun src/scripts/remove-viewer-address.ts",
     "receipts:to-object-storage": "bun src/scripts/receipts-to-object-storage.ts",
     "eval:ask": "bun src/modules/ask/eval/ask-eval.main.ts",
     "eval:receipts": "bun src/modules/receipt-reading/eval/receipt-eval.main.ts"

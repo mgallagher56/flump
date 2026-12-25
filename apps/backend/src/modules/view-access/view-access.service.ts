@@ -20,8 +20,10 @@ import { hashInviteToken, newInviteToken } from "../../common/invite-token";
 import { ViewAccess } from "../../entities/view-access.entity";
 import { taxYearsWithRecords, ViewAccessFigures } from "./view-access-figures";
 import {
+  added,
   isInForce,
   isWaiting,
+  sameValues,
   viewAccessDto,
   viewAccessEnd,
   viewAccessNotFound,
@@ -47,13 +49,6 @@ const taxYearWithoutRecords = () =>
     error: "tax_year_without_records",
     message: "You have no records in a tax year you chose.",
   });
-
-/** The values of `next` that `current` does not hold. */
-const added = <T>(current: ReadonlyArray<T>, next: ReadonlyArray<T>): Array<T> =>
-  next.filter((value) => !current.includes(value));
-
-const sameValues = <T>(a: ReadonlyArray<T>, b: ReadonlyArray<T>): boolean =>
-  added(a, b).length === 0 && added(b, a).length === 0;
 
 /**
  * View-only access, the giver's side: every method reads and changes the caller's own access only,

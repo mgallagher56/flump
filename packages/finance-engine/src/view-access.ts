@@ -28,8 +28,12 @@ import type { UkTaxYearContext } from "./uk-tax-year-calendar.js";
  *
  * - Every field is copied by name. A figure added to Clear view does not reach a viewer until it is
  *   added here.
- * - A figure worked out from a part that is not ticked is left out too: breathing room needs the
- *   savings as well as the budget, and a tax estimate needs the pay.
+ * - The budget is the budget the person sees, with the lines Flump fills in from their pay, their
+ *   housing cost and an account's monthly payment. Without them its totals would be wrong. Where
+ *   the budget is ticked, the words beside it must say so.
+ * - Any other figure worked out from a part that is not ticked is left out: breathing room needs the
+ *   savings as well as the budget. A tax estimate needs the pay, and with rent in the year it needs
+ *   the accounts, which hold the person's share of the property.
  * - No ids, no notes and no receipts.
  */
 
@@ -108,8 +112,8 @@ export interface ViewAccessTaxYear {
   taxYear: string;
   records: Array<ViewAccessTaxRecord>;
   /**
-   * Null when pay is not ticked, as the estimate would say something about it, and for a person
-   * whose country does not use UK rules.
+   * Null when a part it is worked out from is not ticked, as it would say something about that part,
+   * and for a person whose country does not use UK rules.
    */
   estimate: ViewAccessTaxEstimate | null;
 }
@@ -177,27 +181,30 @@ const GROUP_ORDER: ReadonlyArray<TaxRecordGroup> = [...SELF_ASSESSMENT_SOURCE_OR
 
 function taxYearsOf(
   rows: ViewAccessRows,
-  ticked: ReadonlyArray<string>,
-  payTicked: boolean,
+  tickedYears: ReadonlyArray<string>,
+  ticked: (part: ViewAccessPart) => boolean,
 ): Array<ViewAccessTaxYear> {
   const records = rows.taxRecords ?? [];
-  const years = [...new Set(ticked)].sort().reverse();
+  const years = [...new Set(tickedYears)].sort().reverse();
   const facts = profileFactsFromProfile(rows.profile);
   // UK tax is never worked out for somebody whose country has its own rules, as in the picture.
-  const withEstimate = payTicked && facts.ukRules !== false;
+  const paysUkTax = ticked("pay") && facts.ukRules !== false;
   const estimates = selfAssessmentEstimates(
     {
       ...facts,
       accounts: rows.accounts ?? [],
     },
     records,
-    withEstimate ? years : [],
+    paysUkTax ? years : [],
   );
   return years.flatMap((taxYear) => {
     const active = records.filter((record) => isRecordActiveInTaxYear(record, taxYear));
     if (active.length === 0) {
       return [];
     }
+    // Whatever the share is, so that leaving the estimate out says nothing about it.
+    const withEstimate =
+      paysUkTax && (ticked("accounts") || !active.some((record) => record.source === "rental"));
     const headline = selfAssessmentHeadline(estimates.results[taxYear], taxYear);
     return [
       {
@@ -238,10 +245,11 @@ export function selectViewAccessFigures(
   choice: ViewAccessChoice,
 ): ViewAccessFigures {
   const ticked = (part: ViewAccessPart) => choice.parts.includes(part);
-  const view = selectClearViewFromRows(rows);
+  // Without the tax records: nothing read from this view is about them, its rates notice included.
+  const view = selectClearViewFromRows({ ...rows, taxRecords: [] });
   const rates = ratesContextOn(rows.today);
   const pay = ticked("pay") && rates !== null ? payOf(rows, rates.ratesYear) : null;
-  const taxYears = taxYearsOf(rows, choice.taxYears, ticked("pay"));
+  const taxYears = taxYearsOf(rows, choice.taxYears, ticked);
   // Worked-out pay or tax. A budget that counts worked-out pay brings its own notice.
   const usesRates =
     Boolean(pay?.deductions) || taxYears.some(({ estimate }) => typeof estimate?.bill === "number");
