@@ -337,6 +337,7 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "PATCH /business/payments/:id": business,
   "DELETE /business/payments/:id": business,
   "GET /business/payments/:id/receipt": business,
+  "GET /business/year-pack": business,
   "PUT /business/payments/:id/receipt": business,
   "DELETE /business/payments/:id/receipt": business,
   "GET /plans": plans,

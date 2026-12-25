@@ -130,6 +130,85 @@ export function businessMonths(
   }));
 }
 
+/** One business year, or any run of days. Both days are in it, YYYY-MM-DD. */
+export interface BusinessPeriod {
+  from: string;
+  to: string;
+}
+
+export interface BusinessYear<P, M> {
+  /** The records dated in it, earliest first. */
+  payments: Array<P>;
+  moneyIn: Array<M>;
+  ownerPaid: Array<P>;
+  sales: number;
+  /** Money in that was neither sales nor its owner's. */
+  other: number;
+  /** Money its owner put in. */
+  putIn: number;
+  /** The business's part of every payment in the year, and who made them. */
+  paid: number;
+  paidByBusiness: number;
+  paidByOwner: number;
+  /** What the owner was paid back in the year, and was still owed at the end of its last day. */
+  repaid: number;
+  owedAtEnd: number;
+}
+
+type OwnerPayment = Pick<BusinessPaymentInput, "repaidOn"> & { paidOn: string };
+
+/** One typed as paid back before it was paid was never owed, so it counts on the day it was paid. */
+const paidBackOn = ({ paidOn, repaidOn }: OwnerPayment): string | null =>
+  typeof repaidOn !== "string" ? null : repaidOn < paidOn ? paidOn : repaidOn;
+
+/** Whether the business still owed its owner for a payment at the end of a period. */
+export function isOwedAtEnd(payment: OwnerPayment, { to }: BusinessPeriod): boolean {
+  const back = paidBackOn(payment);
+  return payment.paidOn <= to && (back === null || back > to);
+}
+
+export function businessYear<
+  P extends BusinessPaymentInput & { paidOn: string },
+  M extends BusinessMoneyInInput,
+>(
+  records: { payments: ReadonlyArray<P>; moneyIn: ReadonlyArray<M> },
+  { from, to }: BusinessPeriod,
+): BusinessYear<P, M> {
+  const inYear = (date: string | null): boolean => date !== null && date >= from && date <= to;
+  const owedAt = (payment: P): boolean => isOwedAtEnd(payment, { from, to });
+
+  const payments = records.payments
+    .filter((p) => inYear(p.paidOn))
+    .sort((a, b) => a.paidOn.localeCompare(b.paidOn));
+  const moneyIn = records.moneyIn
+    .filter((m) => inYear(m.receivedOn))
+    .sort((a, b) => a.receivedOn.localeCompare(b.receivedOn));
+  const ownerPaid = records.payments
+    .filter((p) => p.paidBy === "owner" && (owedAt(p) || inYear(paidBackOn(p))))
+    .sort((a, b) => a.paidOn.localeCompare(b.paidOn));
+
+  const received = (kind: BusinessMoneyInInput["kind"]) =>
+    moneyIn.reduce((sum, m) => (m.kind === kind ? sum + pennies(m.amount) : sum), 0) / 100;
+  const part = (rows: ReadonlyArray<P>, counts: (payment: P) => boolean) =>
+    rows.reduce(
+      (sum, p) => (counts(p) ? sum + pennies(businessShare(p.amount, p.sharePercent)) : sum),
+      0,
+    ) / 100;
+  return {
+    payments,
+    moneyIn,
+    ownerPaid,
+    sales: received("sales"),
+    other: received("other"),
+    putIn: received("owner"),
+    paid: part(payments, () => true),
+    paidByBusiness: part(payments, (p) => p.paidBy === "business"),
+    paidByOwner: part(payments, (p) => p.paidBy === "owner"),
+    repaid: part(ownerPaid, (p) => inYear(paidBackOn(p))),
+    owedAtEnd: part(ownerPaid, owedAt),
+  };
+}
+
 export interface BusinessDateInput {
   id: string;
   name: string;

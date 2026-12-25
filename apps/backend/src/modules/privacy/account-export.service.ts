@@ -3,13 +3,15 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { EntityManager, FindOptionsOrder } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
+import { formatCsvRow, sanitizeCsvFormula } from "../../common/csv-export";
+import { withDeadline } from "../../common/stream-download";
+import type { DownloadWriter } from "../../common/stream-download";
 import { RECEIPT_OBJECT_STORE } from "../../receipts/receipt-object-store";
 import type { ReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { getReceiptObject } from "../../receipts/receipt-objects";
 import { sniffReceiptMime } from "../../security/receipt-validation";
 import { rowsOfUser, USER_DATA } from "../../user-data/user-data";
 import type { ExportRow, UserData, UserDataTable } from "../../user-data/user-data";
-import { formatCsvRow, sanitizeCsvFormula } from "./csv-export";
 import { withoutWriteFence } from "./user-data-lock";
 
 /**
@@ -37,16 +39,6 @@ const EXPORT_IDLE_IN_TRANSACTION_TIMEOUT_MS = 60_000;
  * part it stays under Railway's 15-minute request limit.
  */
 const EXPORT_RECEIPTS_DEADLINE_MS = 10 * 60_000;
-
-export class ExportDeadlineError extends Error {
-  constructor() {
-    super("export deadline exceeded");
-    this.name = "ExportDeadlineError";
-  }
-}
-
-/** Receives each chunk of the document; resolves once the chunk may be followed by the next. */
-export type ExportWriter = (chunk: string) => Promise<void>;
 
 /** `YYYY-MM-DD` (UTC) for the download's file name. */
 export function exportFileName(now: Date): string {
@@ -101,7 +93,7 @@ export class AccountExportService {
 
   async writeExport(
     userId: string,
-    rawWrite: ExportWriter,
+    rawWrite: DownloadWriter<string>,
     now: Date = new Date(),
     deadlineMs: number = EXPORT_DEADLINE_MS,
     receiptsDeadlineMs: number = EXPORT_RECEIPTS_DEADLINE_MS,
@@ -111,7 +103,7 @@ export class AccountExportService {
     // for its rows with a file, and the rest are held whole.
     const [streamed, ...heldTables] = tables.filter((t) => t.export.receiptFiles);
     const held = heldTables.map((table): HeldSection => ({ table, rows: [], pending: [] }));
-    const write = this.withDeadline(rawWrite, deadlineMs);
+    const write = withDeadline(rawWrite, deadlineMs);
     const pending: Array<PendingReceiptRow> = [];
     let first = true;
     await this.runReadOnlyExport(userId, async (manager) => {
@@ -146,7 +138,7 @@ export class AccountExportService {
         );
       }
     });
-    const late = this.withDeadline(rawWrite, receiptsDeadlineMs);
+    const late = withDeadline(rawWrite, receiptsDeadlineMs);
     const lateRow = async (row: ExportRow) => {
       await late(`${first ? "" : ","}${JSON.stringify(row)}`);
       first = false;
@@ -174,7 +166,7 @@ export class AccountExportService {
    */
   async writeCsvExport(
     userId: string,
-    rawWrite: ExportWriter,
+    rawWrite: DownloadWriter<string>,
     options: { section?: string; deadlineMs?: number; receiptsDeadlineMs?: number } = {},
   ): Promise<void> {
     const {
@@ -183,7 +175,7 @@ export class AccountExportService {
       receiptsDeadlineMs = EXPORT_RECEIPTS_DEADLINE_MS,
     } = options;
     const sectionTable = section === undefined ? undefined : this.tableOf(section);
-    const write = this.withDeadline(rawWrite, deadlineMs);
+    const write = withDeadline(rawWrite, deadlineMs);
     const pending: Array<PendingReceiptRow> = [];
     await this.runReadOnlyExport(userId, async (manager) => {
       if (sectionTable) {
@@ -212,7 +204,7 @@ export class AccountExportService {
     });
     const columns = sectionTable?.export.columns;
     if (columns && pending.length > 0) {
-      const late = this.withDeadline(rawWrite, receiptsDeadlineMs);
+      const late = withDeadline(rawWrite, receiptsDeadlineMs);
       await this.forEachPendingReceipt(pending, async (row) => {
         await late(formatCsvRow(columns.map((c) => row[c])));
       });
@@ -254,30 +246,6 @@ export class AccountExportService {
       ...tables.filter((t) => !t.export.receiptFiles),
       ...tables.filter((t) => t.export.receiptFiles),
     ];
-  }
-
-  private withDeadline(rawWrite: ExportWriter, deadlineMs: number): ExportWriter {
-    // A slow (or stalled) client must not hold a pool connection inside an open transaction: every
-    // write is raced against one overall deadline, and missing it aborts the export, which rolls
-    // the transaction back and frees the connection. The caller then cuts the response.
-    const deadline = Date.now() + deadlineMs;
-    return async (chunk) => {
-      const left = deadline - Date.now();
-      if (left <= 0) {
-        throw new ExportDeadlineError();
-      }
-      let timer: NodeJS.Timeout | undefined;
-      try {
-        await Promise.race([
-          rawWrite(chunk),
-          new Promise<never>((_, reject) => {
-            timer = setTimeout(() => reject(new ExportDeadlineError()), left);
-          }),
-        ]);
-      } finally {
-        clearTimeout(timer);
-      }
-    };
   }
 
   private async runReadOnlyExport(
@@ -405,7 +373,7 @@ export class AccountExportService {
     manager: EntityManager,
     table: UserDataTable,
     userId: string,
-    write: ExportWriter,
+    write: DownloadWriter<string>,
     pending: Array<PendingReceiptRow>,
   ): Promise<void> {
     if (table.export.shape === "object") {
@@ -433,7 +401,7 @@ export class AccountExportService {
     manager: EntityManager,
     table: UserDataTable,
     userId: string,
-    write: ExportWriter,
+    write: DownloadWriter<string>,
     pending: Array<PendingReceiptRow>,
     toCells: (row: ExportRow) => ExportRow = (row) => row,
   ): Promise<void> {

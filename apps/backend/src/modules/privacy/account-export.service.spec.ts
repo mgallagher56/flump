@@ -9,15 +9,12 @@ import { Logger } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 import { arrayField, parseBody, stringField } from "../../../test/support/parse-body";
+import { DownloadDeadlineError } from "../../common/stream-download";
 import { AuditEvent } from "../../entities/audit-event.entity";
 import { FLUMP_USER_DATA } from "../../product/flump-user-data";
 import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { writeName } from "../../security/name-cipher";
-import {
-  AccountExportService,
-  csvExportFileName,
-  ExportDeadlineError,
-} from "./account-export.service";
+import { AccountExportService, csvExportFileName } from "./account-export.service";
 
 function createMockDataSource(options: {
   rowsByEntity?: Record<string, Array<Record<string, unknown>>>;
@@ -221,14 +218,14 @@ describe("AccountExportService CSV export (E19 portability)", () => {
       const write = vi.fn(async () => undefined);
       await expect(
         service.writeCsvExport("user-1", write, { section: "accounts", deadlineMs: 0 }),
-      ).rejects.toBeInstanceOf(ExportDeadlineError);
+      ).rejects.toBeInstanceOf(DownloadDeadlineError);
       expect(write).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("aborts with ExportDeadlineError when the client writer stalls", async () => {
+  it("aborts with DownloadDeadlineError when the client writer stalls", async () => {
     const { dataSource } = createMockDataSource({});
     const service = exportService(dataSource);
 
@@ -237,7 +234,7 @@ describe("AccountExportService CSV export (E19 portability)", () => {
         section: "accounts",
         deadlineMs: 10,
       }),
-    ).rejects.toBeInstanceOf(ExportDeadlineError);
+    ).rejects.toBeInstanceOf(DownloadDeadlineError);
   });
 });
 

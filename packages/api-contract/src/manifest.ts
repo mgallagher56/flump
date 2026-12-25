@@ -32,6 +32,7 @@ import {
   BusinessCostResponse,
   BusinessOverviewResponse,
   BusinessResponse,
+  BusinessYearPackQuery,
   SaveBusinessCostRequest,
   SaveBusinessRequest,
 } from "./domains/business.js";
@@ -2542,6 +2543,16 @@ export const routes = {
       group: "business",
       response: BusinessPaymentResponse,
     }),
+    yearPack: defineRoute({
+      id: "business.yearPack",
+      method: "GET",
+      path: "business/year-pack",
+      auth: "user",
+      ownership: "user",
+      query: BusinessYearPackQuery,
+      feature: "business",
+      group: "business",
+    }),
     saveBalance: defineRoute({
       id: "business.saveBalance",
       method: "PUT",
@@ -2646,6 +2657,7 @@ export const routes = {
 /**
  * Routes whose 2xx body is not JSON, so they carry no response schema. Shrink-only.
  * - `business.receipt`, `tax.receipt`: the receipt file bytes.
+ * - `business.yearPack`: a ZIP of spreadsheets and receipts, streamed as a download.
  * - `mcp.post`, `mcp.get`: JSON-RPC over the MCP streamable transport, written to the raw response.
  * - `profile.export`, `profile.exportCsv`: streamed JSON/CSV download attachments.
  * - `app.hello`: a plain-text banner.
@@ -2653,6 +2665,7 @@ export const routes = {
 export const NON_JSON_RESPONSE_ROUTES = [
   "app.hello",
   "business.receipt",
+  "business.yearPack",
   "mcp.get",
   "mcp.post",
   "profile.export",

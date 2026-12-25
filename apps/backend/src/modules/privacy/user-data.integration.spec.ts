@@ -18,6 +18,7 @@ import {
 import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { queueRevenueCatDeletion, RevenueCatCleanup } from "../../billing/revenuecat-cleanup";
 import type { RevenueCatDeletion } from "../../billing/revenuecat.client";
+import { DownloadDeadlineError } from "../../common/stream-download";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
 import { AccountDeletionTombstone } from "../../entities/account-deletion-tombstone.entity";
 import { AccountDetail } from "../../entities/account-detail.entity";
@@ -90,7 +91,7 @@ import { HouseholdService } from "../household/household.service";
 import { ImportsService } from "../imports/imports.service";
 import { UserProfileService } from "../profile/user-profile.service";
 import { AccountDeletionService } from "./account-deletion.service";
-import { AccountExportService, ExportDeadlineError } from "./account-export.service";
+import { AccountExportService } from "./account-export.service";
 import { tombstoneSubjectHash } from "./tombstone-key";
 
 // BE-04 on real Postgres: erasure completeness, two-user isolation, rollback, retry after a WorkOS
@@ -1836,7 +1837,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       new Date(),
       300,
     );
-    await expect(stalled).rejects.toBeInstanceOf(ExportDeadlineError);
+    await expect(stalled).rejects.toBeInstanceOf(DownloadDeadlineError);
     const [{ open }] = await ds.query(
       `SELECT count(*)::int AS open FROM pg_stat_activity
        WHERE datname = current_database() AND state LIKE 'idle in transaction%'`,

@@ -10,6 +10,7 @@ import {
   ErrorResponse,
   etagFor,
 } from "@flump/api-contract";
+import { unzipSync } from "fflate";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { FeatureStatesService } from "../../src/features/feature-states.service";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
@@ -30,6 +31,9 @@ vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
  * feature_disabled.
  */
 const dbMode = resolveDbTestMode(process.env);
+
+const receiptsIn = (body: Uint8Array) =>
+  Object.keys(unzipSync(body)).filter((name) => name.startsWith("Receipts/"));
 
 describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
   let h: AuthzHarness;
@@ -80,6 +84,8 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
   const balanceBody = { balance: { amount: 99.5, date: "2026-12-24" } };
   const PDF = Buffer.from("%PDF-1.7\nreceipt body");
 
+  const YEAR_PACK = "/business/year-pack?from=2026-01-01&to=2026-12-31";
+
   interface Case {
     key: string;
     method: HttpMethod;
@@ -92,6 +98,7 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
   }
   const OWN: Array<Case> = [
     { key: "GET /business", method: "get", path: () => "/business" },
+    { key: "GET /business/year-pack", method: "get", path: () => YEAR_PACK },
     { key: "PUT /business", method: "put", path: () => "/business", body: { name: "B Ltd" } },
     {
       key: "POST /business/costs",
@@ -299,6 +306,33 @@ describe.skipIf(dbMode === "skip")("authz: business (real Postgres)", () => {
       exercised.add(`${key}:idor`);
     },
   );
+
+  it("a year pack holds the caller's own business only", async () => {
+    const pack = (token: string) =>
+      h
+        .call("get", YEAR_PACK, token)
+        .buffer(true)
+        .parse((res, done) => {
+          const chunks: Array<Buffer> = [];
+          res.on("data", (chunk: Buffer) => chunks.push(chunk));
+          res.on("end", () => done(null, Buffer.concat(chunks)));
+        });
+    expect((await pack(h.tokens.b)).status).toBe(404);
+    expect((await h.call("put", "/business", h.tokens.b, { name: "B Ltd" })).status).toBe(200);
+    const theirs = await pack(h.tokens.b);
+    const own = await pack(h.tokens.a);
+    expect([theirs.status, own.status]).toEqual([200, 200]);
+    expect(own.headers["content-type"]).toBe("application/zip");
+    expect(own.headers["content-disposition"]).toBe(
+      'attachment; filename="business-year-pack-2026-12-31.zip"',
+    );
+    expect([own, theirs].map((res) => receiptsIn(res.body))).toEqual([
+      [`Receipts/0001 ${paymentBody.paidOn} ${paymentBody.name}.pdf`],
+      [],
+    ]);
+    expect(Buffer.from(theirs.body).includes("A Ltd")).toBe(false);
+    exercised.add("GET /business/year-pack:idor");
+  });
 
   it("each person has their own business and costs", async () => {
     const before = await businessOf(h.tokens.a);

@@ -51,7 +51,7 @@ export interface StoredReceipt {
   driveFileId: string | null;
 }
 
-const EXTENSION: Record<ReceiptMimeType, string> = {
+export const RECEIPT_EXTENSION: Record<ReceiptMimeType, string> = {
   "image/png": "png",
   "image/jpeg": "jpg",
   "image/webp": "webp",
@@ -64,7 +64,7 @@ const EXTENSION: Record<ReceiptMimeType, string> = {
  */
 const receiptFilenameFrom = (header: unknown, mime: ReceiptMimeType): string => {
   if (header === undefined || header === null || header === "") {
-    return `receipt.${EXTENSION[mime]}`;
+    return `receipt.${RECEIPT_EXTENSION[mime]}`;
   }
   // A repeated header arrives as a list: refused like any other malformed name.
   if (typeof header !== "string") {

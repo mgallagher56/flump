@@ -6,6 +6,7 @@ import {
   groupBusinessDates,
   keptDoneOn,
   suggestedNextBusinessDate,
+  businessYear,
 } from "./business-money.js";
 import type { BusinessDateInput } from "./business-money.js";
 
@@ -202,5 +203,88 @@ describe("keptDoneOn", () => {
 
   it("is never set on a new date", () => {
     expect(keptDoneOn(null, "never", "2026-12-01")).toBeNull();
+  });
+});
+
+const yearPayment = (over: object) => ({
+  amount: 100,
+  paidOn: "2026-06-01",
+  paidBy: "business" as const,
+  sharePercent: null,
+  repaidOn: null as string | null,
+  ...over,
+});
+
+const ownerPayment = (amount: number, paidOn: string, repaidOn: string | null) =>
+  yearPayment({ amount, paidOn, repaidOn, paidBy: "owner" });
+
+describe("businessYear", () => {
+  const YEAR = { from: "2026-01-01", to: "2026-12-31" };
+  it("takes both end days, earliest first, and nothing outside them", () => {
+    const payments = ["2027-01-01", "2026-12-31", "2026-01-01", "2025-12-31"].map((paidOn) =>
+      yearPayment({ paidOn }),
+    );
+    const moneyIn = payments.map(({ paidOn }) => ({
+      amount: 5,
+      receivedOn: paidOn,
+      kind: "sales" as const,
+    }));
+    const year = businessYear({ payments, moneyIn }, YEAR);
+    expect(year.payments.map((p) => p.paidOn)).toEqual(["2026-01-01", "2026-12-31"]);
+    expect(year.moneyIn.map((m) => m.receivedOn)).toEqual(["2026-01-01", "2026-12-31"]);
+    expect(year).toMatchObject({ paid: 200, sales: 10 });
+  });
+
+  it("counts one typed as paid back before it was paid as paid back that day", () => {
+    const payment = { paidBy: "owner" as const, paidOn: "2026-06-01", repaidOn: "2025-06-10" };
+    const year = businessYear({ payments: [yearPayment(payment)], moneyIn: [] }, YEAR);
+    expect(year).toMatchObject({ paidByOwner: 100, repaid: 100, owedAtEnd: 0 });
+    expect(year.ownerPaid).toHaveLength(1);
+  });
+
+  it("keeps sales, other money and the owner's apart", () => {
+    const moneyIn = (["sales", "sales", "other", "owner"] as const).map((kind, i) => ({
+      amount: 0.1 * (i + 1),
+      receivedOn: "2026-03-01",
+      kind,
+    }));
+    expect(businessYear({ payments: [], moneyIn }, YEAR)).toMatchObject({
+      sales: 0.3,
+      other: 0.3,
+      putIn: 0.4,
+      paid: 0,
+    });
+  });
+
+  it("counts only the business's part, by who paid", () => {
+    const payments = [
+      yearPayment({ amount: 10 }),
+      // 60% of 180 is 108.
+      yearPayment({ amount: 180, sharePercent: 60, paidBy: "owner" }),
+    ];
+    expect(businessYear({ payments, moneyIn: [] }, YEAR)).toMatchObject({
+      paid: 118,
+      paidByBusiness: 10,
+      paidByOwner: 108,
+      owedAtEnd: 108,
+    });
+  });
+
+  it("works out what the owner was paid back in the year and was owed at the end of it", () => {
+    const payments = [
+      // Paid back before the year: neither.
+      ownerPayment(1, "2025-02-01", "2025-12-31"),
+      ownerPayment(2, "2025-02-01", "2026-01-01"),
+      ownerPayment(4, "2025-02-02", null),
+      ownerPayment(8, "2026-05-01", "2026-12-31"),
+      ownerPayment(16, "2026-05-02", "2027-01-01"),
+      ownerPayment(32, "2027-01-01", null),
+      yearPayment({ amount: 64 }),
+    ];
+    const year = businessYear({ payments, moneyIn: [] }, YEAR);
+    expect(year.repaid).toBe(2 + 8);
+    expect(year.owedAtEnd).toBe(4 + 16);
+    expect(year.ownerPaid.map((p) => p.amount)).toEqual([2, 4, 8, 16]);
+    expect(year.paidByOwner).toBe(8 + 16);
   });
 });
