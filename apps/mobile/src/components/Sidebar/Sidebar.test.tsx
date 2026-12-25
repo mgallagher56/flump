@@ -103,7 +103,7 @@ const topFade = () =>
 /** The row with this testID inside the scroll list, or null when it sits elsewhere. */
 const inList = (id: string) => within(screen.getByTestId("sidebar-list")).queryByTestId(id);
 
-/** The collapse button and the switch's room, top to bottom. */
+/** The collapse button and the switch, top to bottom. */
 const brandParts = () =>
   screen
     .getByTestId("sidebar-brand")
@@ -786,25 +786,24 @@ describe("Sidebar", () => {
   });
 
   it.each([false, true])(
-    "keeps the switch's room while it is on its way, under the button that collapses the menu (collapsed: %s)",
+    "draws the switch under the button that collapses the menu, so it cannot move it (collapsed: %s)",
     async (rail) => {
-      const props = { ...sidebarStates.spaceSwitch, rail };
-      const { view } = await sidebar({
-        ...props,
-        spaceSwitch: undefined,
-        spaceSwitchWaiting: true,
-      });
-      expect(brandParts()).toEqual(["sidebar-toggle", "sidebar-space"]);
-      expect(styleOf("sidebar-space").minHeight).toBe(48);
-      expect(screen.queryByTestId("space-switch")).toBeNull();
-      await view.unmount();
-      await sidebar(props);
+      await sidebar({ ...sidebarStates.spaceSwitch, rail });
       expect(brandParts()).toEqual(["sidebar-toggle", "sidebar-space"]);
       expect(
         within(screen.getByTestId("sidebar-space")).getByTestId("space-switch"),
       ).toBeOnTheScreen();
     },
   );
+
+  it("while the pages are not known, draws no Add, Home, page or footer row, and keeps the account rows", async () => {
+    await sidebar({ ...sidebarStates.defaultPages, entries: [], waiting: true });
+    expect(rowIds()).toEqual(["sidebar-row-profile"]);
+    expect(screen.queryByTestId("sidebar-add")).toBeNull();
+    expect(screen.queryByTestId("sidebar-footer")).toBeNull();
+    expect(screen.getByTestId("sidebar-toggle")).toBeOnTheScreen();
+    expect(screen.getByTestId("sidebar-sign-out")).toBeOnTheScreen();
+  });
 
   it("with no business, keeps no room for the switch", async () => {
     await sidebar(sidebarStates.defaultPages);

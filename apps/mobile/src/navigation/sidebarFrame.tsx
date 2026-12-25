@@ -84,11 +84,13 @@ function SidebarNav({
 }) {
   const shell = useShell();
   const example = useExample();
-  const { profile, features, waiting } = usePhoneTabs();
+  const { profile, features, waiting: tabsWaiting } = usePhoneTabs();
   const imports = useWaitingImports({ features, online: shown && !shell.offline });
   const openFromSidebar = useOpenFromSidebar();
   const openQuickAction = useOpenQuickAction();
   const { hasBusiness, reading } = useSpaces();
+  // A business brings the switch, and on its own pages other rows.
+  const waiting = tabsWaiting || reading;
   const inBusiness = useInBusiness();
   const data = profile.data;
   const selfEmployed = profileEmploymentType(data) === "self-employed";
@@ -137,7 +139,6 @@ function SidebarNav({
           <SpaceSwitchHere current={inBusiness ? "business" : "personal"} compact={rail} />
         ) : undefined
       }
-      spaceSwitchWaiting={reading}
     >
       {children}
     </Sidebar>

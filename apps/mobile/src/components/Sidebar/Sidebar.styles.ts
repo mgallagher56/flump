@@ -164,9 +164,8 @@ export const createStyles = (theme: Theme) =>
     brandRail: { alignItems: "center", paddingLeft: 0 },
     brandRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing["3"] },
     brandRowRail: { flexDirection: "column", gap: theme.spacing["1"] },
-    // A row of its own, so a name has the menu's width. While the switch is on its way it is as tall
-    // as the switch at the usual text sizes, so nothing under it moves when it comes.
-    space: { flexDirection: "row", minHeight: theme.sizes["control.lg"] },
+    // A row of its own, so a name has the menu's width.
+    space: { flexDirection: "row" },
     // At the row's end, its chevron over the groups' chevrons.
     toggle: { alignItems: "center", justifyContent: "center", borderRadius: theme.radii.lg },
     toggleAtEnd: { marginLeft: "auto" },

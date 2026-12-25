@@ -73,8 +73,9 @@ export interface SidebarProps {
   /** The switched-on pages in web's groups (`moreEntries` with nothing on a bar). */
   entries: ReadonlyArray<MoreEntry>;
   /**
-   * The pages are not known yet. Home then waits for them, as the tab bar does: Add comes above it
-   * at the same time, and would push it down under a quick tap.
+   * The pages, or whether there is a business to switch to, are not known yet. The switch, Add,
+   * Home, the pages and the footer then wait, as the tab bar does, and come together: any of them
+   * drawn first would move, under a quick tap, as the rest came.
    */
   waiting?: boolean;
   /**
@@ -111,8 +112,6 @@ export interface SidebarProps {
   onChooseQuickActions?: () => void;
   /** Personal or business, under the app's name, for a person with a business. */
   spaceSwitch?: ReactNode;
-  /** The switch may be on its way, so its room is kept. */
-  spaceSwitchWaiting?: boolean;
   /** Starts with the menu open (the dev gallery). */
   initiallyMenuOpen?: boolean;
   /** Collapsed to a strip of icons, one for each area (web's collapsed side menu). */
@@ -304,7 +303,6 @@ export function Sidebar({
   onQuickAction,
   onChooseQuickActions,
   spaceSwitch,
-  spaceSwitchWaiting = false,
   initiallyMenuOpen = false,
   rail = false,
   onRailChange,
@@ -339,7 +337,7 @@ export function Sidebar({
 
   const [menuOpen, setMenuOpen] = useState(initiallyMenuOpen);
   // The menu cannot outlive Add: set back as Add goes, so Add drawn again later starts closed.
-  const offered = shown && menu !== null;
+  const offered = shown && menu !== null && !waiting;
   if (!offered && menuOpen) {
     setMenuOpen(false);
   }
@@ -642,7 +640,7 @@ export function Sidebar({
                         <Icon name={rail ? "chevron-right" : "chevron-left"} />
                       </Pressable>
                     </View>
-                    {spaceSwitch || spaceSwitchWaiting ? (
+                    {spaceSwitch ? (
                       <View style={styles.space} testID="sidebar-space">
                         {spaceSwitch}
                       </View>
@@ -721,22 +719,24 @@ export function Sidebar({
                     })}
                   </View>
                   <View style={styles.spacer} />
-                  <View style={styles.footer} testID="sidebar-footer">
-                    <View
-                      style={styles.rows}
-                      onLayout={(event) => measured("footer", event)}
-                      testID="sidebar-footer-rows"
-                    >
-                      {footerPages.map((page) =>
-                        page === tools[0]
-                          ? groupRows(TOOLS_AND_GUIDES, tools)
-                          : tools.includes(page) || (rail && isImportsAtRest(page.key))
-                            ? null
-                            : pageRow(page, false),
-                      )}
+                  {waiting && pinAccount ? null : (
+                    <View style={styles.footer} testID="sidebar-footer">
+                      <View
+                        style={styles.rows}
+                        onLayout={(event) => measured("footer", event)}
+                        testID="sidebar-footer-rows"
+                      >
+                        {(waiting ? [] : footerPages).map((page) =>
+                          page === tools[0]
+                            ? groupRows(TOOLS_AND_GUIDES, tools)
+                            : tools.includes(page) || (rail && isImportsAtRest(page.key))
+                              ? null
+                              : pageRow(page, false),
+                        )}
+                      </View>
+                      {pinAccount ? null : accountRows}
                     </View>
-                    {pinAccount ? null : accountRows}
-                  </View>
+                  )}
                 </ScrollView>
                 {moreAbove ? (
                   <ListEndFade
