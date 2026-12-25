@@ -99,6 +99,14 @@ test.describe("the All features grid", () => {
       const last = grid.getByRole("button", { name: "Send feedback" });
       await last.scrollIntoViewIfNeeded();
       await expect(last).toBeInViewport({ ratio: 1 });
+      const fits = await last.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return {
+          big: Math.min(box.width, box.height) >= 44,
+          cut: el.scrollWidth > el.clientWidth,
+        };
+      });
+      expect(fits).toEqual({ big: true, cut: false });
     });
   }
 
