@@ -349,6 +349,8 @@ describe("figure-working core model and sentence formatter", () => {
 
   it("formats signed pounds cleanly including minus zero and always signDisplay", () => {
     expect(formatWorkingPounds(-0)).toBe("£0");
+    expect(formatWorkingPounds(-0, { showPence: true })).toBe("£0.00");
+    expect(formatWorkingPounds(-0.001, { showPence: true })).toBe("£0.00");
     expect(formatWorkingPounds(-1234)).toBe("\u2212£1,234");
     expect(formatWorkingPounds(1234, { signDisplay: "always" })).toBe("+£1,234");
     expect(formatWorkingPounds(-1234, { signDisplay: "always" })).toBe("\u2212£1,234");
@@ -442,14 +444,30 @@ describe("figure-working core model and sentence formatter", () => {
             displayedTerms.push(m[1] === "\u2212" ? -val : val);
           }
           expect(displayedTerms).toHaveLength(parts.length);
-          const displayedSum = displayedTerms.reduce((a, b) => a + b, 0);
-          expect(Math.round(displayedSum * 100)).toBe(Math.round(displayedTotal * 100));
+          // Added in whole pence: in pounds, -0.20 + 0.12 + 0.08 is a hair under nothing, which
+          // rounds to minus zero.
+          const displayedPence = displayedTerms.reduce(
+            (sum, term) => sum + Math.round(term * 100),
+            0,
+          );
+          expect(displayedPence).toBe(Math.round(displayedTotal * 100));
           expect(formatted.text).not.toContain("\u2014");
           expect(formatted.text).not.toContain("\u2013");
           expect(formatted.text).not.toContain("!");
           expect(formatted.text).not.toContain("&");
         },
       ),
+      {
+        examples: [
+          [
+            [
+              { labelKey: "a", sign: "+", pence: -20 },
+              { labelKey: "a", sign: "-", pence: -12 },
+              { labelKey: "a", sign: "-", pence: -8 },
+            ],
+          ],
+        ],
+      },
     );
   });
 });
