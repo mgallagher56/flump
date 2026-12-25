@@ -44,13 +44,28 @@
     - "Yes. Flump is free to use, with up to {…}. Flump Plus costs {…} and has no limit on them."
     - "No limit on invoices or receipts"
     - "{…} invoices a month and {…} receipts a tax year"
-    - "No monthly limit on issuing invoices. On the free plan you can issue"
-    - "No yearly limit on tax receipts. On the free plan you can attach"
+    - "On the free plan you can issue {…} invoices a month and attach {…} receipts each tax year. Plus has no limit on either."
+    - "On the free plan you can issue {…} invoices a month. Plus has no limit."
+    - "On the free plan you can attach {…} receipts each tax year. Plus has no limit."
+    - "{…} a month on the free plan"
+    - "The free plan holds"
+    - "Plus has no limit."
     - "You have issued {…} invoices this month, the most on the free plan. Flump Plus has no limit."
     - "Nothing was saved. The drafts you ticked to issue would pass the free plan's limit for this month. Untick some of them. Flump Plus has no limit."
     - "No monthly limit on issuing invoices. On the free plan you can issue {…} a month."
     - "No yearly limit on tax receipts. On the free plan you can attach {…} each tax year."
     - "We saved the record without the receipt. You have attached {…} receipts this tax year, the most on the free plan. Flump Plus has no limit."
+- id: plus-saves-more-plans
+  fact: "The free plan saves one plan to compare with a person's own figures. Flump Plus saves up to 100."
+  proof:
+    - code: packages/business-details/src/index.ts
+      has: "savedPlans: 1"
+    - test: apps/backend/src/modules/plans/plans.integration.spec.ts
+      has: "is 100 for everyone, counting only the person's own"
+    - test: apps/web/app/features/plus/plusBenefits.test.ts
+      has: "says the limits the free plan and Plus really have"
+  lines:
+    - "Set a change beside your own figures and see the next two years. The free plan saves one plan and Plus saves up to {…}."
 - id: plus-includes-connect-ai
   fact: "Connect AI is part of Flump Plus once both are open."
   proof:
@@ -87,6 +102,7 @@
     - test: apps/web/app/features/plus/components/PlanSection/PlanSection.test.tsx
       has: "on a Stripe plan, shows the London date it is paid until and opens the portal"
   lines:
+    - "You can change your mind within 14 days of your first payment and get a full refund."
     - "Monthly and annual renew until you cancel, and you can cancel online at any time. You can change your mind within 14 days of your first payment and get a full refund."
     - "If you move from a plan for one to a plan for two, you can change your mind within 14 days of moving and get a full refund of what you paid to move."
     - "Flump Plus monthly. {…}, paid today and then every month. It renews until you cancel. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on until the end of the month you have paid for. You can change your mind within 14 days of your first payment and get a full refund. To ask, use Send feedback in the menu."

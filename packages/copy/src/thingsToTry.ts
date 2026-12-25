@@ -2,13 +2,16 @@ import type { PlanStarterDraft, PlanTry, TryFigure, TryResult } from "@flump/fin
 import { formatCurrency } from "@flump/format";
 import { budgetMonthLabel } from "./budget.js";
 import { PLAN_NEXT_YEAR_FORM, PLAN_STARTER_DETAIL, PLAN_STARTER_NAME } from "./planAChange.js";
+import { PLAN_NAMES, TRY_NAME } from "./planNames.js";
 import { NO_YEAR_TOTAL } from "./yearPlanShared.js";
+
+export { TRY_NAME } from "./planNames.js";
 
 const pounds = (value: number) => formatCurrency(Math.abs(value));
 
 /** The advice policy fixes every word here: the same list and order for everyone. */
 export const THINGS_TO_TRY = {
-  title: "Things you could try",
+  title: PLAN_NAMES.thingsToTry,
   description: "Each one opens a plan where you type the change. Your budget stays as it is.",
   /** Everyone sees it while Flump Plus is on sale. */
   plus: "These are part of Flump Plus.",
@@ -19,14 +22,6 @@ export const THINGS_TO_TRY = {
   extra: "Amount each month",
   newMonth: "New month",
 } as const;
-
-export const TRY_NAME: Readonly<Record<PlanTry, string>> = {
-  newAmount: "A different amount for one cost",
-  pause: "A pause on one cost",
-  setAside: "A different amount set aside each month",
-  moveOneOff: "A one-off cost in a different month",
-  extraMoney: "Extra money coming in",
-};
 
 export const TRY_DETAIL: Readonly<Record<PlanTry, string>> = {
   newAmount: "One line in your budget has a new amount from a month you pick.",

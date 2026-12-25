@@ -26,6 +26,16 @@ vi.mock("react-router", async (importOriginal) => ({
 /** Renders with the rollout flags given, as the app shell provides them. */
 const withFeatures = (features: RolloutFeatures, ui: ReactElement) =>
   render(<RolloutFeaturesContext.Provider value={features}>{ui}</RolloutFeaturesContext.Provider>);
+const EVERYTHING: RolloutFeatures = [
+  "plus",
+  "homeCharts",
+  "plans",
+  "goalsInOrder",
+  "yearPlan",
+  "connectAi",
+  "workLog",
+  "selfAssessment",
+];
 const FREE = { plus: false, until: null, source: null, shared: false } as const;
 
 const TICK = "I have read the key terms. I want Flump Plus to start today and to pay now.";
@@ -51,6 +61,10 @@ const whyOff = () => {
 
 const choose = (name: RegExp | string) => fireEvent.click(screen.getByRole("radio", { name }));
 
+const sections = () =>
+  screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+const buyLinks = () => screen.queryAllByRole("link", { name: "Get Flump Plus" });
+
 const pageFrom = (cameFromSetUp: boolean) => (
   <PlusPage cameFromSetUp={cameFromSetUp} entitlements={FREE} onCheckout={vi.fn()} />
 );
@@ -65,17 +79,24 @@ describe("<PlusPage />", () => {
     expect(screen.queryByRole("link", { name: "Back to settings" })).toBeNull();
   });
 
-  it("lists what Plus adds, the free limits and the two prices, with no option chosen", () => {
-    withFeatures(["plus"], <PlusPage entitlements={FREE} onCheckout={vi.fn()} />);
+  it("offers what Plus adds, widest use first, then both plans and the form, with no option chosen", () => {
+    withFeatures(EVERYTHING, <PlusPage entitlements={FREE} onCheckout={vi.fn()} />);
     expect(screen.getByRole("heading", { level: 1, name: "Flump Plus" })).toBeDefined();
-    const facts = screen.getByTestId("plus-facts").textContent ?? "";
-    expect(facts).toContain("On the free plan you can issue 3 a month.");
-    expect(facts).toContain("On the free plan you can attach 20 each tax year.");
+    expect(sections()).toEqual([
+      "Charts of your own",
+      "More than one plan",
+      "Answers from your own figures",
+      "If you work for yourself",
+      "What is on each plan",
+      "Choose your plan",
+    ]);
+    const work = screen.getByTestId("plus-work").textContent;
+    expect(work).toContain(
+      "On the free plan you can issue 3 invoices a month and attach 20 receipts each tax year.",
+    );
     // Owner, 16 Dec 2026: banks stay off the Plus page until bank connection opens to buyers
     // (no web or phone screen connects a bank yet; E19 D3-B; claim register row PL2).
-    expect(facts).toContain("Connect AI: connect an AI assistant to Flump.");
-    expect(facts.toLowerCase()).not.toContain("bank");
-    expect(facts).not.toContain("investment");
+    expect(document.body.textContent?.toLowerCase()).not.toContain("bank");
     expect(screen.getByRole("radio", { name: /Monthly/ }).closest("label")?.textContent).toContain(
       "£4.99 a month",
     );
@@ -90,6 +111,37 @@ describe("<PlusPage />", () => {
     expect(whyOff()).toBe("Choose how you pay to continue.");
   });
 
+  it("leads every button to the order form's heading, which can take focus", () => {
+    withFeatures(EVERYTHING, <PlusPage entitlements={FREE} onCheckout={vi.fn()} />);
+    // The opening, the four parts and the table.
+    expect(buyLinks()).toHaveLength(6);
+    for (const link of buyLinks()) {
+      expect(link.getAttribute("href")).toBe("#plus-order");
+    }
+    const heading = document.getElementById("plus-order");
+    expect(heading?.textContent).toBe("Choose your plan");
+    expect(heading?.tabIndex).toBe(-1);
+  });
+
+  it("puts the part for people who work for themselves first for somebody self-employed", () => {
+    withFeatures(EVERYTHING, <PlusPage entitlements={FREE} worksForSelf onCheckout={vi.fn()} />);
+    expect(sections().slice(0, 2)).toEqual(["If you work for yourself", "Charts of your own"]);
+  });
+
+  it("still sells Plus while none of the other parts are open", () => {
+    withFeatures(["plus"], <PlusPage entitlements={FREE} onCheckout={vi.fn()} />);
+    expect(sections()).toEqual(["What is on each plan", "Choose your plan"]);
+    expect(screen.queryByTestId("plus-chart-ownAndOwe")).toBeNull();
+    expect(document.body.textContent).not.toContain("example figures");
+  });
+
+  it("says the charts and pictures show example figures", () => {
+    withFeatures(EVERYTHING, <PlusPage entitlements={FREE} onCheckout={vi.fn()} />);
+    expect(screen.getByTestId("plus-hero").textContent).toContain(
+      "The charts and pictures on this page show example figures.",
+    );
+  });
+
   it("links back to the plan in Settings, where the page is opened from", () => {
     withFeatures(["plus"], <PlusPage entitlements={FREE} onCheckout={vi.fn()} />);
     expect(screen.getByRole("link", { name: "Back to settings" }).getAttribute("href")).toBe(
@@ -99,16 +151,15 @@ describe("<PlusPage />", () => {
 
   it("leaves tax receipts out outside the UK, where no page takes one, and keeps the rest", () => {
     withFeatures(
-      ["plus"],
+      EVERYTHING,
       <OutsideUk>
         <PlusPage entitlements={FREE} onCheckout={vi.fn()} />
       </OutsideUk>,
     );
-    const facts = [...screen.getByTestId("plus-facts").children].map((li) => li.textContent);
-    expect(facts).toEqual([
-      "Connect AI: connect an AI assistant to Flump.",
-      "No monthly limit on issuing invoices. On the free plan you can issue 3 a month.",
-    ]);
+    expect(document.body.textContent).not.toMatch(/receipt/i);
+    expect(screen.getByTestId("plus-work").textContent).toContain(
+      "On the free plan you can issue 3 invoices a month. Plus has no limit.",
+    );
   });
 
   it("shows the chosen option's signed key terms, and the button opens only once ticked", () => {
@@ -183,6 +234,7 @@ describe("<PlusPage />", () => {
     expect(screen.getByRole("button", { name: AI_SET_UP.before.checkAgain })).toBeDefined();
     expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByTestId("plus-checkout")).toBeNull();
+    expect(buyLinks()).toHaveLength(0);
   });
 
   it("says Checkout did not open when it failed", () => {
@@ -207,6 +259,8 @@ describe("<PlusPage />", () => {
     expect(screen.getByTestId("plus-current-status").textContent).toBe(status);
     expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByRole("button", { name: "Continue to payment" })).toBeNull();
+    expect(buyLinks()).toHaveLength(0);
+    expect(screen.getByRole("link", { name: "Your plan in Settings" })).toBeDefined();
   });
 
   it("renders nothing while the plus area is off", () => {

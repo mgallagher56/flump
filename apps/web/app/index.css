@@ -231,6 +231,11 @@
   :root {
     --header-height: 72px;
   }
+
+  /* The Plus page's bar, under the header: 72px + 16px + 66px and a little more. */
+  html:has(#plus-buy-bar) {
+    scroll-padding-top: 160px;
+  }
 }
 
 /* The page canvas follows the active theme, so the area behind and below the content is never the
@@ -264,6 +269,14 @@ html {
 @media (max-width: 47.98rem) {
   html:has(#quick-actions-button) {
     scroll-padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* The Plus page's bar stands above both: 72px + 68px + 16px, and 116px tall where its button wraps.
+   Never more than half the view, so a phone on its side keeps room to scroll to. */
+@media (max-width: 1023.98px) {
+  html:has(#plus-buy-bar) {
+    scroll-padding-bottom: min(calc(272px + env(safe-area-inset-bottom, 0px)), 50vh);
   }
 }
 

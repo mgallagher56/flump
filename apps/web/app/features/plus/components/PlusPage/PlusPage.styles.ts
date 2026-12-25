@@ -1,25 +1,20 @@
 import { cva } from "@repo/ui/styled-system/css";
 
+/** More room between the parts than on a page of the person's own figures. */
+export const plusSections = cva({ base: { gap: "12" } });
+
 export const plusCard = cva({
   base: { display: "flex", flexDirection: "column", gap: "4", minWidth: 0 },
 });
 
-export const sectionHeading = cva({
-  base: { textStyle: "heading.sm", color: "text.primary", margin: 0 },
-});
-
-/** The facts about Plus: they quote the free plan's limits, so the figures line up. */
-export const factList = cva({
+export const orderCard = cva({
   base: {
     display: "flex",
     flexDirection: "column",
-    gap: "2",
-    margin: 0,
-    paddingInlineStart: "5",
-    listStyleType: "disc",
-    textStyle: "body.md",
-    color: "text.primary",
-    fontVariantNumeric: "tabular-nums",
+    gap: "4",
+    minWidth: 0,
+    maxWidth: "3xl",
+    marginInline: "auto",
   },
 });
 
@@ -30,4 +25,8 @@ export const plusNote = cva({
     margin: 0,
     fontVariantNumeric: "tabular-nums",
   },
+});
+
+export const endNote = cva({
+  base: { textStyle: "body.md", color: "text.secondary", margin: 0, textAlign: "center" },
 });

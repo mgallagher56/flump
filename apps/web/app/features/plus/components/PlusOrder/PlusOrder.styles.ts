@@ -9,9 +9,9 @@ export const checkoutWhy = cva({
   base: { textStyle: "body.sm", color: "text.secondary", margin: 0 },
 });
 
-/** A plan's price beside its name. */
+/** A plan's price, larger than how often it is paid. */
 export const price = cva({
-  base: { fontVariantNumeric: "tabular-nums" },
+  base: { textStyle: "numeric.lg", color: "text.primary" },
 });
 
 /** The chosen plan's key terms, boxed, right above the tick box and the button. */

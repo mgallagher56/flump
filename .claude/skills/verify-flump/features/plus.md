@@ -1,9 +1,10 @@
 # Flump Plus
 
-The Flump Plus page shows the ways to pay, the key terms of the one chosen, and a payment button that stays off until the person ticks that they agree. Settings shows which plan the account is on.
+The Flump Plus page shows what Plus adds, with an example household's charts and plans, then the ways to pay, the key terms of the one chosen, and a payment button that stays off until the person ticks that they agree. Settings shows which plan the account is on.
 
 ## Sub-features
 
+- `plus-offer` each part shows only while its own area is on, and every "Get Flump Plus" leads to the form.
 - `plus-terms` each way to pay shows its own key terms.
 - `plus-agree` payment needs a tick, and changing plan needs a new one.
 - `plus-no-stripe` when payment cannot open, the page says nothing was paid.
@@ -20,6 +21,7 @@ Preconditions:
 
 - Start the run with `V up --admin`, then switch the area on: `openArea(j, "Flump Plus", "/app/plus")` from `scripts/lib.ts` does it from the Rollout page (`/app/features`) and waits for the page to open. Any UK persona works. Shipped journey: `V drive plus <run-id>`.
 
+- **Offer.** Scroll to the table `What is on each plan`: `getByTestId("plus-buy-bar")` shows. Its link moves focus to the heading `Choose your plan` and the bar goes. Charts need `openArea(j, "Home charts", …)` first.
 - **Choose.** Before a choice, `getByTestId("plus-checkout")` is disabled and the page says `Choose how you pay to continue.` Choose radio `Monthly`: `getByTestId("plus-key-terms")` starts `Flump Plus monthly.`
 - **Agree.** Tick `getByTestId("plus-tick")`. The button turns on. Choose radio `Annual`: the terms change, the tick is cleared and the button is off again.
 - **No Stripe.** Tick and choose the button. `getByTestId("plus-checkout-error")` says `You have not paid anything.`

@@ -24,6 +24,20 @@ await journey("plus", async (j) => {
     await expect(terms).toHaveCount(0);
   });
 
+  await step("scrolled past the opening, a bar offers Plus and leads to the form", async () => {
+    const bar = page.getByTestId("plus-buy-bar");
+    await expect(bar).toHaveCount(0);
+    // Short, so that the table can fill the view: a new run has few parts open.
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await page.getByRole("table", { name: "What is on each plan" }).scrollIntoViewIfNeeded();
+    await expect(bar).toContainText("From £4.99 a month");
+    await bar.getByRole("link", { name: "Get Flump Plus" }).click();
+    await expect(page.getByRole("heading", { name: "Choose your plan" })).toBeFocused();
+    await expect(bar).toHaveCount(0);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(checkout).toBeInViewport();
+  });
+
   await step("Monthly shows its key terms, and the tick turns the button on", async () => {
     await page.getByRole("radio", { name: /^Monthly/ }).check();
     await expect(terms).toContainText("Flump Plus monthly.");

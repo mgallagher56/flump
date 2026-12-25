@@ -1,10 +1,16 @@
 import type { BillingPlan } from "@flump/api-contract";
+import { PLAN_ACTION } from "@flump/copy/plan";
 import { Button, Checkbox, InlineAlert, RadioCardGroup } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import type { BillingOutcome } from "~/features/plus/billing";
 import { PLAN_SETTINGS_PATH } from "~/features/plus/plusCopy";
-import { isBillingPlan, PLUS_PLAN_OPTIONS, plusPriceLine } from "~/features/plus/plusPlans";
+import {
+  formatPlusPrice,
+  isBillingPlan,
+  PLUS_PLAN_OPTIONS,
+  plusPaidLine,
+} from "~/features/plus/plusPlans";
 import type { PlanPeople } from "~/features/plus/plusPlans";
 import { PlusConfirming } from "../PlusConfirming/PlusConfirming";
 import {
@@ -71,7 +77,14 @@ export const PlusOrder: FC<PlusOrderProps> = ({
           (option) => ({
             value: option.plan,
             label: option.label,
-            description: <span className={price()}>{plusPriceLine(option.plan, people)}</span>,
+            description: (
+              <>
+                <strong className={price()}>{formatPlusPrice(option.plan, people)}</strong>{" "}
+                {PLAN_ACTION.plans[option.plan].period}
+                <br />
+                {plusPaidLine(option.plan, people)}
+              </>
+            ),
           }),
         )}
         value={plan ?? ""}

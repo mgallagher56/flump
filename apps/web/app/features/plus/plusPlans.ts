@@ -36,6 +36,16 @@ export function plusPriceLine(plan: BillingPlan, people: PlanPeople = 1): string
   return `${formatPlusPrice(plan, people)} ${PLAN_ACTION.plans[plan].period}`;
 }
 
+/** How a plan is paid, and what a year paid at once saves: "£14.89 less than 12 monthly payments". */
+export function plusPaidLine(plan: BillingPlan, people: PlanPeople = 1): string {
+  if (plan === "monthly") {
+    return "Paid every month";
+  }
+  const { monthly, annual } = (people === 2 ? BUSINESS_DETAILS.priceForTwo : BUSINESS_DETAILS.price)
+    .value;
+  return `${formatPrice(monthly * 12 - annual)} less than 12 monthly payments`;
+}
+
 /** Whether a value names one of the plans sold through Stripe Checkout. */
 export function isBillingPlan(value: unknown): value is BillingPlan {
   return typeof value === "string" && (BILLING_PLANS as ReadonlyArray<string>).includes(value);

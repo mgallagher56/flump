@@ -7,10 +7,11 @@ import type {
 } from "@flump/finance-engine/plans";
 import { budgetMonthLabel } from "./budget.js";
 import { PLAN_RESULT } from "./planAChange.js";
+import { PLAN_NAMES } from "./planNames.js";
 
 /** The advice policy fixes every word here. No sentence holds an amount. */
 export const NEXT_YEARS = {
-  title: "Your next few years",
+  title: PLAN_NAMES.nextFewYears,
   intro:
     "This list puts the dates Flump already has for your budget, savings goals and debts in date order.",
   plus: "This list is part of Flump Plus.",

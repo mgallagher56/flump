@@ -6,6 +6,7 @@ import { PlusPage } from "~/features/plus/components/PlusPage/PlusPage";
 import { billingAction, readEntitlements } from "~/features/plus/plus.server";
 import { readPlusSharing } from "~/features/plus/plusSharing.server";
 import { useBillingSession } from "~/features/plus/useBillingSession";
+import { useRootData } from "~/hooks/useRootData";
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
@@ -39,6 +40,7 @@ export const action = (args: ActionFunctionArgs) => billingAction(args);
 export default function PlusRoute(): ReactElement {
   const { entitlements, canMoveTo } = useLoaderData<typeof loader>();
   const billing = useBillingSession();
+  const profile = useRootData()?.userProfile;
   return (
     <PlusPage
       cameFromSetUp={useCameFromSetUp()}
@@ -46,6 +48,7 @@ export default function PlusRoute(): ReactElement {
       entitlements={entitlements}
       outcome={billing.outcome}
       pending={billing.pending}
+      worksForSelf={profile?.employmentType === "self-employed"}
       onCheckout={(plan, people) => billing.start("checkout", plan, people)}
       onMoveToTwo={(plan) => billing.start("change-to-two", plan)}
     />
