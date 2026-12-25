@@ -1,4 +1,8 @@
-import { businessYear } from "@flump/finance-engine/business-money";
+import { BUSINESS_YEAR_MAX_DAYS } from "@flump/api-contract";
+import {
+  BUSINESS_YEAR_MAX_DAYS as FORM_MAX_DAYS,
+  businessYear,
+} from "@flump/finance-engine/business-money";
 import { Logger } from "@nestjs/common";
 import { unzipSync } from "fflate";
 import { DataSource } from "typeorm";
@@ -167,6 +171,10 @@ describe("the year pack", () => {
 });
 
 const named = (name: string) => packedReceiptName(7, { name, paidOn: "2026-03-04" }, "image/jpeg");
+
+it("the forms allow as many days as the server does", () => {
+  expect(FORM_MAX_DAYS).toBe(BUSINESS_YEAR_MAX_DAYS);
+});
 
 describe("packedReceiptName", () => {
   it("names no other folder or file, whatever was typed", () => {

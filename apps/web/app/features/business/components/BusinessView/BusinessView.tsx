@@ -39,6 +39,7 @@ import type { SaveState } from "~/hooks/useIntentSave";
 import type { BusinessSave } from "../../business";
 import { useBusinessForms } from "../../useBusinessForms";
 import type { BusinessRecordKind } from "../../useBusinessForms";
+import { BusinessAccountant } from "../BusinessAccountant/BusinessAccountant";
 import { BusinessBalance } from "../BusinessBalance/BusinessBalance";
 import { BusinessDateList } from "../BusinessDateList/BusinessDateList";
 import { BusinessDates } from "../BusinessDates/BusinessDates";
@@ -53,7 +54,6 @@ export type BusinessPageName = "home" | "costs" | "payments" | "money-in" | "dat
 
 export interface BusinessViewProps extends BusinessOverviewResponse {
   page: BusinessPageName;
-  /** Today in London, "YYYY-MM-DD". */
   today: string;
   /** The person's own currency. */
   currency: string;
@@ -258,6 +258,12 @@ export const BusinessView: FC<BusinessViewProps> = ({
             </PageSection>
           ) : null}
           {groups.active.length === 0 ? noActiveCosts : null}
+          <BusinessAccountant
+            currency={currency}
+            moneyIn={moneyIn}
+            payments={payments}
+            today={today}
+          />
         </>
       ) : null}
       {business && page === "costs" ? (

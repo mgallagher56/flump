@@ -15,9 +15,9 @@ describe("calls that carry a session's token", () => {
 
   it("finds the ones there are", () => {
     expect(senders.map(({ file }) => file).sort()).toEqual([
-      "features/settings/account.server.ts",
       "services/api-proxy.server.ts",
       "services/backend-client.server.ts",
+      "services/download.server.ts",
     ]);
   });
 

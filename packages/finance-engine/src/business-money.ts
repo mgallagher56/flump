@@ -22,6 +22,7 @@ export interface BusinessMoneyInInput {
   kind: "sales" | "owner" | "other";
 }
 
+const DAY_MS = 86_400_000;
 const pennies = (amount: number) => Math.round(amount * 100);
 
 /**
@@ -135,6 +136,20 @@ export interface BusinessPeriod {
   from: string;
   to: string;
 }
+
+/** The twelve whole months before the one `today` is in: a start that the person changes to theirs. */
+export function lastTwelveMonths(today: string): BusinessPeriod {
+  const [year = 0, month = 1] = today.split("-").map(Number);
+  const to = addMonthsToDate("2000-01-31", (year - 2000) * 12 + month - 2);
+  return { from: addMonthsToDate(`${today.slice(0, 7)}-01`, -12), to };
+}
+
+/** The most days a year pack covers, as the server has it: 18 months, for a company's first year. */
+export const BUSINESS_YEAR_MAX_DAYS = 550;
+
+/** How many days a period is, the first and the last included. */
+export const daysInPeriod = ({ from, to }: BusinessPeriod): number =>
+  (Date.parse(to) - Date.parse(from)) / DAY_MS + 1;
 
 export interface BusinessYear<P, M> {
   /** The records dated in it, earliest first. */

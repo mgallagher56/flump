@@ -33,6 +33,8 @@ excluded_routes:
     reason: Resource route that hands Home every card a person can add, with their own figures, once they start to change the page; no UI.
   - route_file: apps/web/app/routes/app.business.receipts.$id.tsx
     reason: Resource route streaming one business payment's receipt file through the signed-in session; no UI.
+  - route_file: apps/web/app/routes/app.business.year-pack.ts
+    reason: Resource route streaming a business's year pack (a ZIP) through the signed-in session; no UI.
   - route_file: apps/web/app/routes/app.tax._index.tsx
     reason: Pure 301 redirect route sending old /app/tax links to /app/self-assessment.
   - route_file: apps/web/app/routes/app.tax.receipts.$id.tsx

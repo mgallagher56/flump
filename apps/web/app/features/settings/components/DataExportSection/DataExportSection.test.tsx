@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { AccountExportError, downloadAccountExport } from "~/features/settings/accountExport";
+import { downloadAccountExport } from "~/features/settings/accountExport";
+import { DownloadError } from "~/utils/downloadFile";
 import { DataExportSection } from "./DataExportSection";
 
 describe("<DataExportSection />", () => {
@@ -42,7 +43,7 @@ describe("<DataExportSection />", () => {
   });
 
   it("announces a failure", async () => {
-    const download = vi.fn().mockRejectedValue(new AccountExportError("failed"));
+    const download = vi.fn().mockRejectedValue(new DownloadError("failed"));
     render(<DataExportSection download={download} />);
     fireEvent.click(screen.getByRole("button", { name: "Download your data" }));
     expect((await screen.findByRole("alert")).textContent).toBe(
@@ -51,7 +52,7 @@ describe("<DataExportSection />", () => {
   });
 
   it("explains a rate limit", async () => {
-    const download = vi.fn().mockRejectedValue(new AccountExportError("rate_limited"));
+    const download = vi.fn().mockRejectedValue(new DownloadError("rate_limited"));
     render(<DataExportSection download={download} />);
     fireEvent.click(screen.getByRole("button", { name: "Download your data" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Wait a little");
