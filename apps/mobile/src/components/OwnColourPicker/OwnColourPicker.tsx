@@ -8,6 +8,7 @@ import { wheelColour, wheelPoint } from "@flump/tokens/own-colour";
 import type { WheelPoint } from "@flump/tokens/own-colour";
 import { useDeferredValue, useMemo, useState } from "react";
 import { View } from "react-native";
+import { useBackSwipeFromEdgeOnly } from "../../navigation/backSwipe";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { ColourSlider } from "../ColourSlider/ColourSlider";
@@ -47,6 +48,7 @@ export function OwnColourPicker({
   disabled = false,
   onSave,
 }: OwnColourPickerProps) {
+  useBackSwipeFromEdgeOnly();
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   // Until it is moved, the wheel holds exactly the colour it opened on.

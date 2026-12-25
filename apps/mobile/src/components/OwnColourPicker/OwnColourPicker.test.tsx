@@ -1,6 +1,10 @@
 import { ownColourValues, wheelColour } from "@flump/tokens/own-colour";
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { Stack } from "expo-router";
+import { renderRouter } from "expo-router/testing-library";
+import { useState } from "react";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
 import { OwnColourPicker } from "./OwnColourPicker";
 import type { OwnColourPickerProps } from "./OwnColourPicker";
 import { ownColourPickerStates } from "./OwnColourPicker.states";
@@ -18,6 +22,21 @@ const slider = (name: string) => screen.getByRole("adjustable", { name });
 const save = () => screen.getByRole("button", { name: "Use this colour" });
 const up = (name: string) =>
   fireEvent(slider(name), "accessibilityAction", { nativeEvent: { actionName: "increment" } });
+
+/** What the page tells iOS about a swipe back that starts away from its left edge. */
+const swipeFromAnywhere = () =>
+  JSON.stringify(screen.toJSON()).match(/"fullScreenSwipeEnabled":"(\w+)"/)?.[1];
+
+/** A page whose picker opens and closes. */
+function Page() {
+  const [open, setOpen] = useState(false);
+  return (
+    <ThemeProvider scheme="light">
+      <Button label="Your own" onPress={() => setOpen(!open)} />
+      {open ? <OwnColourPicker {...ownColourPickerStates.saved} /> : null}
+    </ThemeProvider>
+  );
+}
 
 describe("OwnColourPicker", () => {
   beforeEach(() => jest.useRealTimers());
@@ -66,5 +85,16 @@ describe("OwnColourPicker", () => {
   it("saves nothing offline", async () => {
     await show({ ...ownColourPickerStates.fromSky, disabled: true });
     expect(save()).toBeDisabled();
+  });
+
+  it("leaves iOS's swipe back only the page's edge while it is shown, so a drag to the right stays on the wheel", async () => {
+    await renderRouter({ _layout: () => <Stack />, index: Page });
+    const user = userEvent.setup();
+    const yourOwn = screen.getByRole("button", { name: "Your own" });
+    expect(swipeFromAnywhere()).toBe("undefined");
+    await user.press(yourOwn);
+    expect(swipeFromAnywhere()).toBe("false");
+    await user.press(yourOwn);
+    expect(swipeFromAnywhere()).toBe("undefined");
   });
 });
