@@ -1,5 +1,5 @@
 import { DataSource } from "typeorm";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import { AddSignInCodes1798530000000 } from "../../migrations/AddSignInCodes1798530000000";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
@@ -34,6 +34,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("sign_in_codes (real 
     await ds?.destroy();
   });
 
+  beforeEach(async () => {
+    await ds.query('DELETE FROM "sign_in_codes"');
+  });
+
   it("gives back a code's digest and attempt under its own ticket only, until it runs out", async () => {
     const live = { ticketId: "live", digest: "digest-1", attempt: "radar-1" };
     await store.save(live, soon());
@@ -44,6 +48,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("sign_in_codes (real 
   });
 
   it("clears codes that have run out when it saves the next one", async () => {
+    await store.save({ ticketId: "live", digest: "digest-1", attempt: null }, soon());
+    await store.save({ ticketId: "old", digest: "digest-2", attempt: null }, past());
     await store.save({ ticketId: "next", digest: "digest-3", attempt: null }, soon());
     const rows: Array<{ ticket_id: string }> = await ds.query(
       `SELECT "ticket_id" FROM "sign_in_codes" ORDER BY "ticket_id"`,

@@ -27,6 +27,7 @@ export type Mutant = {
   mutatorName: string;
   replacement?: string;
   status: MutantStatus;
+  statusReason?: string;
   location: { start: { line: number; column: number }; end: { line: number; column: number } };
 };
 

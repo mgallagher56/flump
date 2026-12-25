@@ -39,7 +39,8 @@ export function workerDatabaseUrl(baseUrl: string, poolId: string): string {
 const DUPLICATE_DATABASE = "42P04";
 const TEMPLATE_IN_USE = "55006";
 
-async function ensureDatabase(baseUrl: string, name: string): Promise<void> {
+/** Creates the database on the server of `baseUrl` unless it is there. */
+export async function ensureDatabase(baseUrl: string, name: string): Promise<void> {
   for (let attempt = 1; ; attempt++) {
     const ds = new DataSource({ type: "postgres", url: baseUrl, entities: [], migrations: [] });
     await ds.initialize();

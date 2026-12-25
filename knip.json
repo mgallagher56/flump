@@ -27,7 +27,12 @@
       "ignoreUnresolved": ["scripts/check-launch-readiness.ts"]
     },
     "apps/backend": {
-      "entry": ["src/data-source.ts", "src/migrations/*.ts", "src/scripts/*.ts"],
+      "entry": [
+        "src/data-source.ts",
+        "src/migrations/*.ts",
+        "src/scripts/*.ts",
+        "vitest.stryker-db.config.ts"
+      ],
       "project": ["src/**/*.ts", "test/**/*.ts"],
       "ignoreDependencies": ["@nestjs/schematics", "@typescript/typescript6"]
     },

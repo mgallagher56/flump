@@ -2,7 +2,7 @@
 
 Mutation testing makes one small fault at a time in the code (a `>` becomes `>=`, a `-` becomes `+`) and runs the tests. If no test fails, the fault "survived": the tests would not notice that mistake. The tool is [StrykerJS](https://stryker-mutator.io/). The plan is [E41](https://github.com/mgallagher56/flump/blob/f0642cd/docs/audit/plans/E41-mutation-testing-and-test-speed-plan.md).
 
-Status: a local check, not a CI job. Owner decision, 20 November 2026: "mutation testing takes a long time, so we shouldn't be running it in a pipeline. It should just be a local check we do irregularly, maybe once per month, to verify our tests are in a good state". Eleven packages have a Stryker config and a floor: `packages/finance-engine` (M1 and M2); from M3, `packages/mcp`, `api-contract`, `banking`, `observability`, `format`, `api-client` and `business-details`; from M4, `apps/backend` (guards, interceptors, auth, `security/`, `contract/` and the services, unit specs only, owner decision 11: "Keep unit only"); and from M5, `apps/web` (utils, hooks, services, state, containers and `server/`, the `unit` Vitest project only) and `packages/ui` (helpers and component logic). String faults are off in those last two (decision 7). Faults left over after the kill tests are in the [triage ledger](./mutation-triage.md). No workflow runs it, no job reminds anyone, and nothing checks how old a result is.
+Status: a local check, not a CI job. Owner decision, 20 November 2026: "mutation testing takes a long time, so we shouldn't be running it in a pipeline. It should just be a local check we do irregularly, maybe once per month, to verify our tests are in a good state". Eleven packages have a Stryker config and a floor: `packages/finance-engine` (M1 and M2); from M3, `packages/mcp`, `api-contract`, `banking`, `observability`, `format`, `api-client` and `business-details`; from M4, `apps/backend` (guards, interceptors, auth, `security/`, `contract/` and the services; unit and database specs since 24 December 2026, see [the backend's two passes](#the-backends-two-passes)); and from M5, `apps/web` (utils, hooks, services, state, containers and `server/`, the `unit` Vitest project only) and `packages/ui` (helpers and component logic). String faults are off in those last two (decision 7). Faults left over after the kill tests are in the [triage ledger](./mutation-triage.md). No workflow runs it, no job reminds anyone, and nothing checks how old a result is.
 
 ## The monthly check
 
@@ -25,14 +25,14 @@ How long each package took on the laptop (8 cores; the machine was often busy wi
 | `packages/finance-engine`                               |              56 to 106 min |
 | `apps/web`                                              |               about 85 min |
 | `packages/ui`                                           |               about 55 min |
-| `apps/backend`                                          |               20 to 29 min |
+| `apps/backend` (two passes, needs Docker)               |                 2 h 19 min |
 | `packages/mcp`                                          |               about 25 min |
 | `packages/api-contract`                                 |                about 3 min |
 | `packages/api-client`                                   |                about 2 min |
 | `packages/format`                                       |                about 1 min |
 | `packages/banking`, `observability`, `business-details` |           under 1 min each |
 
-`all` takes about four to five hours. Run one package at a time if that suits better.
+`all` takes about six to seven hours. Run one package at a time if that suits better.
 
 While a package runs:
 
@@ -44,8 +44,29 @@ Other commands:
 
 - One file while writing tests: `cd packages/mcp && node ../../node_modules/@stryker-mutator/core/bin/stryker.js run --mutate "src/auth/scopes.ts"` (a line range works too: `"src/x.ts:20-44"`). This reuses earlier results from `reports/mutation/stryker-incremental.json`; add `--force` to rerun everything. A module-level fault can keep a stale result in incremental mode, so confirm with `--force`.
 - Check a report again, or list what survived: `bun run mutation:score check apps/backend` and `bun run mutation:score survivors apps/backend` (each takes an optional report path).
-- The backend's Stryker config runs [`vitest.stryker.config.ts`](../../apps/backend/vitest.stryker.config.ts), the `unit` project of `vitest.config.ts` alone, with no database.
+- The backend's Stryker config runs [`vitest.stryker.config.ts`](../../apps/backend/vitest.stryker.config.ts), the `unit` project of `vitest.config.ts` alone, with no database. That is the first pass only.
 - The web app's Stryker config runs [`vitest.stryker.config.mts`](../../apps/web/vitest.stryker.config.mts), the `unit` project of `vite.config.mts` alone. The `storybook` project runs in a browser, which Stryker cannot mutation-test.
+
+## The backend's two passes
+
+Owner decision, 24 December 2026: "Yes, count both kinds", to the question "Count the database tests in the backend's regular fault check from now on?". It replaces decision 11 ("Keep unit only").
+
+`bun run mutation apps/backend` runs the unit specs on every fault, then the database specs on the places where a fault was missed, and joins the two reports. A fault counts as caught when either pass catches it. A fault that ends the second pass in an error keeps its unit result. Docker must be running.
+
+- The second pass uses [`vitest.stryker-db.config.ts`](../../apps/backend/vitest.stryker-db.config.ts), the `db` project without the migrations specs, against a Postgres container of its own. The container keeps its data in memory and is removed at the end, after Ctrl+C too.
+- `reports/mutation/mutation.json` holds the joined result, and `mutation:score` reads it. `mutation-unit.json` and `mutation-db.json` hold each pass. `mutation.html` shows the unit pass only.
+- The command lists faults that ended in an error, and faults caught only by a failed lock or a time limit, which may not be real catches. Look at both lists before you raise the floor.
+- Stryker runs only the tests that reach a fault, so a database test must not need rows that an earlier test left: it would fail whatever the fault does, and count as a catch.
+- Code that runs once when a file loads is not tried in the second pass, so its faults keep the unit result.
+
+The first full measurement, on 24 December 2026 (commit `011165389`):
+
+| Pass                | Faults | Killed / timed out / survived / no coverage | Without timeouts |
+| ------------------- | -----: | ------------------------------------------- | ---------------: |
+| Unit specs          | 12,735 | 8,239 / 8 / 1,551 / 2,937                   |           64.70% |
+| With database specs | 12,735 | 11,512 / 11 / 1,106 / 106                   |           90.40% |
+
+The database pass ran on 4,969 faults. Of these, 4 ended in an error and keep their unit result. Eight catches were taken out by hand: they came from tests that leaned on earlier ones or on the clock, and were missed when measured again.
 
 ## Recording a result
 
