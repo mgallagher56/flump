@@ -13,8 +13,10 @@ import { collapsibleSection } from "./CollapsibleSection.styles";
 
 export interface CollapsibleSectionProps extends Pick<
   SectionHeaderProps,
-  "title" | "description" | "icon" | "domain" | "tone" | "as" | "titleAddon" | "action"
+  "title" | "description" | "domain" | "tone" | "as" | "titleAddon" | "action" | "ruled"
 > {
+  /** The tile's icon. Without one there is no tile, for a short section inside a list of them. */
+  icon?: SectionHeaderProps["icon"];
   /** The section's content: a card, a list, a `ResultBlock`, a what-if. */
   children?: ReactNode;
   /** Id for the heading, so something can move focus to it. Generated when not given. */
@@ -88,6 +90,7 @@ export const CollapsibleSection: FC<CollapsibleSectionProps> = ({
   as = "h2",
   titleAddon,
   action,
+  ruled = true,
 }) => {
   const generatedId = useId();
   const contentId = useId();
@@ -97,7 +100,7 @@ export const CollapsibleSection: FC<CollapsibleSectionProps> = ({
   const [pressed, setPressed] = useState(false);
   const isOpen = open ?? rememberedOpen;
   const slots = collapsibleSection();
-  const headerSlots = sectionHeader();
+  const headerSlots = sectionHeader({ ruled });
   const headerId = `${id}-header`;
   const summaryId = `${headerId}-summary`;
   const closedSummary = isOpen ? undefined : summary;
@@ -158,7 +161,7 @@ export const CollapsibleSection: FC<CollapsibleSectionProps> = ({
       {/* SectionHeader's look, drawn here so the disclosure code loads only with this
           component: pages that use PageSection alone stay as light as before. */}
       <div className={headerSlots.root} data-testid={headerId} id={headerId}>
-        <IconTile domain={domain} icon={icon} tone={tone} />
+        {icon ? <IconTile domain={domain} icon={icon} tone={tone} /> : null}
         <div className={headerSlots.text}>
           <div className={headerSlots.titleRow}>
             <Heading as={as} id={headingId} size="md" tabIndex={-1}>

@@ -32,11 +32,11 @@ export const IncomeStep: Story = {
       throw new Error("Next missing");
     }
     await userEvent.click(next);
-    const blank = (await canvas.findAllByRole("button", { name: "Start blank" }))[0];
-    if (!blank) {
-      throw new Error("Start blank missing");
+    const listNext = (await canvas.findAllByRole("button", { name: /Next/ }))[0];
+    if (!listNext) {
+      throw new Error("Next missing on the list");
     }
-    await userEvent.click(blank);
+    await userEvent.click(listNext);
     await expect((await canvas.findAllByText("Salary"))[0]).toBeDefined();
   },
 };
@@ -54,7 +54,7 @@ export const EditMode: Story = {
 
 /**
  * "Add common budget items" on a budget that already has entries (the onboarding seed rows): the
- * saved rent shows as already in the budget, and only the missing items are added.
+ * saved rent shows as already in the budget, and only what is ticked is added.
  */
 export const AddMode: Story = {
   args: {
@@ -63,14 +63,14 @@ export const AddMode: Story = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(
-      canvas.getAllByRole("heading", { name: "Add common budget items" })[0],
-    ).toBeDefined();
+    await expect(canvas.getAllByRole("heading", { name: "What do you pay for?" })[0]).toBeDefined();
     await expect(canvas.getAllByText("Step 1 of 7")[0]).toBeDefined();
-    await expect(canvas.queryByRole("button", { name: "Start blank" })).toBeNull();
-    const add = canvas.getAllByRole("button", {
-      name: /Add (these|this) item/,
-    })[0];
+    const water = canvas.getAllByRole("checkbox", { name: "Water" })[0];
+    if (!water) {
+      throw new Error("Water missing");
+    }
+    await userEvent.click(water);
+    const add = canvas.getAllByRole("button", { name: "Add 1 item" })[0];
     if (!add) {
       throw new Error("Add button missing");
     }

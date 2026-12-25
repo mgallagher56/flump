@@ -22,6 +22,9 @@ const draw = (ui: ReactElement, store: SectionOpenStore = memorySectionOpenStore
     </ThemeProvider>,
   );
 
+const headerRule = () =>
+  viewStyle(screen.getByTestId("collapsible-section-header").props.style).borderBottomWidth;
+
 const toggle = (name: string) => screen.getByRole("button", { name });
 
 /** A section whose open state the screen holds, starting open. */
@@ -43,6 +46,14 @@ describe("CollapsibleSection", () => {
       <CollapsibleSection {...collapsibleSectionStates.closed} />,
       "collapsible-section-tile",
     );
+  });
+
+  it("draws the rule under its header unless told not to", async () => {
+    const view = await draw(<CollapsibleSection {...collapsibleSectionStates.closed} />);
+    expect(headerRule()).toBeGreaterThan(0);
+    await view.unmount();
+    await draw(<CollapsibleSection {...collapsibleSectionStates.closed} ruled={false} />);
+    expect(headerRule()).toBeUndefined();
   });
 
   it("starts closed: the title is a button, collapsed, with the summary as its hint and no content", async () => {

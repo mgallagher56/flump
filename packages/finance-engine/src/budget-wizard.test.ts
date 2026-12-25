@@ -4,15 +4,12 @@ import {
   buildWizardCommonEntryPayload,
   CHILD_COST_ITEMS,
   childcareBudgetPlan,
+  commonItem,
   hasCommonEntry,
   isSameCommonEntry,
   missingChildCostItems,
-  missingWizardCommonItems,
   selectBudgetWizardTotals,
   selectWizardAccountChoices,
-  WIZARD_COMMON_ITEMS,
-  wizardCommonItems,
-  wizardCommonItemsInWords,
 } from "./budget-wizard.js";
 import { PortfolioSnapshot } from "./portfolio.js";
 
@@ -37,20 +34,10 @@ describe("budget-wizard helpers", () => {
         isIncome: false,
       }),
     ).toBe(true);
-
-    const missing = missingWizardCommonItems([
-      { name: "Mortgage Payment", category: "housing", isIncome: false },
-      { name: "Energy", category: "bills", isIncome: false },
-      { name: "Wi-Fi", category: "bills", isIncome: false },
-    ]);
-    expect(missing.map((m) => m.label)).toEqual(["Council tax", "Water", "Groceries"]);
   });
 
   it("links housing common item when housingPayment exists and no linked housing entry is saved", () => {
-    const housingItem = WIZARD_COMMON_ITEMS[0];
-    if (!housingItem) {
-      throw new Error("expected housing common item");
-    }
+    const housingItem = { entry: commonItem("Rent / Mortgage", "housing", true) };
     expect(
       buildWizardCommonEntryPayload(
         housingItem,
@@ -157,30 +144,6 @@ describe("budget-wizard helpers", () => {
   });
 });
 
-describe("common items by country", () => {
-  it("offers council tax under UK rules only, and says exactly what it offers", () => {
-    expect(wizardCommonItems(true)).toEqual(WIZARD_COMMON_ITEMS);
-    expect(wizardCommonItems(false).map((item) => item.entry.name)).toEqual([
-      "Rent / Mortgage",
-      "Gas & Electricity",
-      "Water",
-      "Broadband",
-      "Groceries",
-    ]);
-    expect(wizardCommonItemsInWords(true)).toBe(
-      "Rent or mortgage, council tax, gas and electricity, water, broadband and groceries",
-    );
-    expect(wizardCommonItemsInWords(false)).toBe(
-      "Rent or mortgage, gas and electricity, water, broadband and groceries",
-    );
-  });
-
-  it("never counts council tax as missing outside the UK", () => {
-    expect(missingWizardCommonItems([]).map((m) => m.label)).toContain("Council tax");
-    expect(missingWizardCommonItems([], false).map((m) => m.label)).not.toContain("Council tax");
-  });
-});
-
 const labels = (items: ReadonlyArray<{ label: string }>) => items.map((item) => item.label);
 
 describe("costs for children", () => {
@@ -204,10 +167,6 @@ describe("costs for children", () => {
         isIncome: false,
       });
     }
-  });
-
-  it("is never part of the common entries", () => {
-    expect(WIZARD_COMMON_ITEMS.map((item) => item.entry.category)).not.toContain("children");
   });
 
   it("offers all of them to a budget with none", () => {

@@ -21,27 +21,4 @@ export const budgetSetupWizardStates = {
       { name: "Council Tax", category: "bills" },
     ],
   },
-  addOne: {
-    ...base,
-    mode: "add",
-    entries: [
-      { name: "Rent", category: "housing", linkKind: "housing" },
-      { name: "Council Tax", category: "bills" },
-      { name: "Gas & Electricity", category: "bills" },
-      { name: "Water", category: "bills" },
-      { name: "Groceries", category: "expenses" },
-    ],
-  },
-  allPresent: {
-    ...base,
-    mode: "add",
-    entries: [
-      { name: "Rent", category: "housing", linkKind: "housing" },
-      { name: "Council Tax", category: "bills" },
-      { name: "Gas & Electricity", category: "bills" },
-      { name: "Water", category: "bills" },
-      { name: "Broadband", category: "bills" },
-      { name: "Groceries", category: "expenses" },
-    ],
-  },
 } satisfies Record<string, BudgetSetupWizardProps>;

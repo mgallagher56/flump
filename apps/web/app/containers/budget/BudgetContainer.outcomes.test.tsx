@@ -196,7 +196,7 @@ const incomeStepIn2027 = async (profile: object) => {
   render(<BudgetContainer />);
   press("Add common budget items");
   press(/Next/);
-  await act(async () => press("Start blank"));
+  await act(async () => press(/Next/));
 };
 
 const handOver = (monthly: number, rerender: (ui: ReactNode) => void) => {
@@ -266,7 +266,7 @@ describe("BudgetContainer: what the person gets", () => {
     expect(screen.getByText("No budget yet")).toBeDefined();
     press("Add common budget items");
     press(/Next/);
-    await act(async () => press("Start blank"));
+    await act(async () => press(/Next/));
     expect(
       screen.getByText("No income yet. Add your salary or other earnings below."),
     ).toBeDefined();

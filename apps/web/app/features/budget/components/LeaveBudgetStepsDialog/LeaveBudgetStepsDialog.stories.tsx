@@ -30,3 +30,6 @@ export const AskedDark: Story = { globals: { theme: "dark" } };
 export const Saving: Story = { args: { saving: true } };
 
 export const SaveFailed: Story = { args: { failed: true } };
+
+/** Only ticks in the list of common costs are unsaved. */
+export const TicksOnly: Story = { args: { ticksOnly: true } };

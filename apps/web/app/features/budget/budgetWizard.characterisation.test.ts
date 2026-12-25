@@ -8,7 +8,6 @@ import {
 } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import { hasCommonEntry, isSameCommonEntry } from "./commonEntries";
-import { missingWizardCommonItems, WIZARD_COMMON_ITEMS } from "./wizardCommonItems";
 
 describe("budget wizard characterisation (before engine extraction)", () => {
   it("matches common entries by category and synonym groups, ignoring non-synonyms", () => {
@@ -37,16 +36,6 @@ describe("budget wizard characterisation (before engine extraction)", () => {
         isIncome: true,
       }),
     ).toBe(true);
-  });
-
-  it("returns only missing wizard common items", () => {
-    expect(missingWizardCommonItems([])).toHaveLength(WIZARD_COMMON_ITEMS.length);
-    const missing = missingWizardCommonItems([
-      { name: "Rent Payment", category: "housing", isIncome: false },
-      { name: "Energy", category: "bills", isIncome: false },
-      { name: "Food", category: "expenses", isIncome: false },
-    ]);
-    expect(missing.map((m) => m.label)).toEqual(["Council tax", "Water", "Broadband"]);
   });
 
   it("computes wizard summary totals with linked take-home, linked housing, and notSet", () => {

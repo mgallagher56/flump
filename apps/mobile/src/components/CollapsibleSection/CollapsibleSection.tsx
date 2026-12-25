@@ -37,6 +37,8 @@ export interface CollapsibleSectionProps {
   descriptionSaidElsewhere?: boolean;
   /** The leading stamp tile, decorative and hidden, as `SectionHeader`'s. */
   tile?: { name: IconName; tone: IconTileTone };
+  /** False drops the rule under the header, as web's. Default true. */
+  ruled?: boolean;
   /** Beside the title, outside the toggle: a working or an info tip. */
   titleAddon?: ReactNode;
   children: ReactNode;
@@ -75,6 +77,7 @@ export function CollapsibleSection({
   summary,
   descriptionSaidElsewhere = false,
   tile,
+  ruled = true,
   titleAddon,
   children,
   defaultOpen = false,
@@ -101,7 +104,7 @@ export function CollapsibleSection({
 
   return (
     <View style={styles.base} testID={testID}>
-      <View style={styles.header} testID={`${testID}-header`}>
+      <View style={[styles.header, ruled ? styles.ruled : null]} testID={`${testID}-header`}>
         {tile ? (
           <IconTile
             name={tile.name}
