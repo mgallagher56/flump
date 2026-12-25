@@ -1426,7 +1426,10 @@ describe("Google Play release (docs/runbooks/google-play.md)", () => {
   test("goes to internal testing and never names a key file", () => {
     expect(workflow).toContain("--profile production --auto-submit");
     expect(eas).toHaveProperty("submit", {
-      production: { android: { track: "internal", releaseStatus: "completed" } },
+      production: {
+        android: { track: "internal", releaseStatus: "completed" },
+        ios: { language: "en-GB" },
+      },
     });
   });
 

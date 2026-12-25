@@ -1,6 +1,7 @@
 {
   "cli": {
-    "appVersionSource": "remote"
+    "appVersionSource": "remote",
+    "promptToConfigurePushNotifications": false
   },
   "build": {
     "development": {
@@ -33,7 +34,8 @@
   },
   "submit": {
     "production": {
-      "android": { "track": "internal", "releaseStatus": "completed" }
+      "android": { "track": "internal", "releaseStatus": "completed" },
+      "ios": { "language": "en-GB" }
     }
   }
 }

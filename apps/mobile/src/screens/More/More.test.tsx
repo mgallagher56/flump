@@ -112,7 +112,7 @@ describe("More", () => {
     expect(onSendFeedback).toHaveBeenCalledTimes(1);
     // No email is opened any more (spec 11 Dec 2026).
     expect(openURL).not.toHaveBeenCalled();
-    // Jest runs with app.config.ts's version "0.0.0".
+    // Jest has no app config, so this is appVersion's fallback.
     expect(screen.getByTestId("more-version")).toHaveTextContent("Version 0.0.0");
   });
 
