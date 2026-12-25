@@ -3,17 +3,29 @@ import { css } from "@repo/ui/styled-system/css";
 /** Prototype 11's soft card: roomier padding; its corner is the `showcase` radius, on the card. */
 export const closeGlass = css({ p: "clamp(24px, 3vw, 48px)" });
 
-/** The stack, the question, one line, the button and the sign-in line, centred in one glass card. */
+/** The stack, the question, one line, the buttons and a note, centred in one glass card. */
 export const closeCard = css({
   display: "flex",
   flexDirection: "column",
   alignItems: "center",
   gap: "4",
   textAlign: "center",
-  // From 90rem the button grows with the heading (prototype 11). Only the button: the sign-in
-  // line's link stays inline text.
+});
+
+/** "Get started" and the example's button, side by side where both fit. */
+export const closeActions = css({
+  display: "flex",
+  flexWrap: "wrap",
+  justifyContent: "center",
+  gap: "3",
+  // The example's longer words keep to one line on a phone 390px wide.
+  "@media (max-width: 47.99rem)": { "& > a + a": { px: "5" } },
+  // From 90rem the buttons grow with the heading (prototype 11).
   "@media (min-width: 90rem)": { "& > a": { height: "auto", py: "4", px: "9", fontSize: "lg" } },
 });
+
+/** What the example's button opens. */
+export const closeNote = css({ textStyle: "body.sm", color: "text.secondary", margin: 0 });
 
 /** The picture across the card; the stack keeps to its own box inside it (`CloseStack`). */
 export const closePicture = css({ width: "full", mb: "2" });

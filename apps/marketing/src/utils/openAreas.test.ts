@@ -1,8 +1,10 @@
 // @vitest-environment node
+import { examplesOffered } from "@flump/example/people";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   isAreaOpen,
   isConnectAiOpen,
+  isExampleOpen,
   isGroupExpensesOpen,
   isMailingListOpen,
   isPlusForTwoOpen,
@@ -86,5 +88,26 @@ describe("isPlusForTwoOpen", () => {
     expect(isPlusForTwoOpen()).toBe(false);
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["plus", "plusForTwo"]);
     expect(isPlusForTwoOpen()).toBe(true);
+  });
+});
+
+describe("isExampleOpen", () => {
+  const needed = ["budget", "savings", "accountsList"] as const;
+
+  it("is open only while the view is, with the areas the web app needs to offer an example", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", null);
+    expect(isExampleOpen()).toBe(false);
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", needed);
+    expect(isExampleOpen()).toBe(false);
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["exampleView", ...needed]);
+    expect(isExampleOpen()).toBe(true);
+    expect(examplesOffered(needed)).toEqual(["renting"]);
+  });
+
+  it.each(needed)("is closed without %s, as Renting is", (missing) => {
+    const open = needed.filter((key) => key !== missing);
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["exampleView", ...open]);
+    expect(isExampleOpen()).toBe(false);
+    expect(examplesOffered(open)).toEqual([]);
   });
 });

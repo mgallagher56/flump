@@ -23,6 +23,11 @@ export function signUpHref(appUrl: string = getAppUrl()): string {
   return `${appUrl}/signup`;
 }
 
+/** Where somebody picks an example to look around the web app with, before making an account. */
+export function exampleHref(appUrl: string = getAppUrl()): string {
+  return `${appUrl}/example`;
+}
+
 /**
  * The web app's "Split a bill" calculator, open to signed-out visitors. Straight to the app's own
  * address, as the money guides' links are, so nobody goes through a redirect.

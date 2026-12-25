@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { closeMoment, HomeClose } from "./HomeClose";
 
@@ -13,6 +13,8 @@ function htmlElement(found: EventTarget | null | undefined): HTMLElement {
 
 vi.mock("../../motion/useGsapMoment", () => ({ useGsapMoment: vi.fn() }));
 vi.mock("../../utils/url", () => ({ getAppUrl: () => "https://app.example.test" }));
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("HomeClose", () => {
   it("asks the closing question on the calm canvas band (prototype 11), never a dark band", () => {
@@ -33,6 +35,21 @@ describe("HomeClose", () => {
     const preview = within(card).getByRole("link", { name: "Get started" });
     expect(preview.getAttribute("href")).toMatch(/\/signup$/);
     expect(preview.getAttribute("data-variant")).toBe("primary");
+  });
+
+  it("offers a look around with an example beside it, once that is open to everyone", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["exampleView", "budget", "savings", "accountsList"]);
+    render(<HomeClose />);
+    const card = screen.getByTestId("home-final-cta");
+    const links = within(card).getAllByRole("link");
+    expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["Get started", "https://app.example.test/signup"],
+      ["Look around with an example", "https://app.example.test/example"],
+    ]);
+    expect(links[1]?.getAttribute("data-variant")).toBe("secondary");
+    expect(
+      within(card).getByText("No account needed. See the app filled in with example figures."),
+    ).toBeDefined();
   });
 
   it("shows prototype 10's gathered stack, its Example tags in real text, hidden from assistive technology", () => {

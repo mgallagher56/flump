@@ -75,3 +75,18 @@ export function isBudgetForTwoOpen(): boolean {
 export function isPlusForTwoOpen(): boolean {
   return isPlusOpen() && isAreaOpen("plusForTwo");
 }
+
+/**
+ * What the first example, Renting, needs open. The web app offers an example only then, and its
+ * page answers 404 with none to offer. A test holds this to `@flump/example`, whose figures would
+ * weigh on the home page.
+ */
+const RENTING_NEEDS: ReadonlyArray<FeatureKey> = ["budget", "savings", "accountsList"];
+
+/**
+ * Whether anybody can look around the web app with an example before making an account, so the site
+ * may link to it. An unread list counts as closed.
+ */
+export function isExampleOpen(): boolean {
+  return isAreaOpen("exampleView") && RENTING_NEEDS.every(isAreaOpen);
+}
