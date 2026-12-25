@@ -125,6 +125,13 @@ describe("SelfEmployedPage", () => {
     ]);
   });
 
+  it("says the example leaves out payments on account, and that they can be included", () => {
+    renderPage();
+    expect(band("remaining")).toContain(
+      "This example does not include them. You can choose to include them in your own monthly amount.",
+    );
+  });
+
   it("draws income and costs on one scale", () => {
     renderPage();
     // Of the largest, 30,000: 26,000 is 86.67%, 3,100 is 10.33% and 4,000 is 13.33%.

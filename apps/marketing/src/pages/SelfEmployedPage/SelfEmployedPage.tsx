@@ -150,7 +150,8 @@ const LeftAfterTax: FC = () => {
               tone="sage"
             />
             <p className={quiet}>
-              HMRC may also ask for payments on account. The monthly amount does not include them.
+              HMRC may also ask for payments on account. This example does not include them. You can
+              choose to include them in your own monthly amount.
             </p>
             <UnverifiedLabel className={estimateLabel} />
           </ExampleCard>
