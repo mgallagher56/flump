@@ -6,6 +6,8 @@ import { sayNotSaved } from "~/services/exampleRefusal";
 export interface ExampleShown {
   id: ExampleId;
   offered: ReadonlyArray<ExampleId>;
+  /** Its figures as the switch lists them, worked out on the server so no page loads the workings. */
+  details: ReadonlyArray<{ label: string; value: string }>;
 }
 
 /** Provided by the app shell from the root loader's answer; null in the signed-in app. */

@@ -118,7 +118,7 @@ describe("Pick an example", () => {
 
 describe("the page in place of a form or a setting", () => {
   it("shows in an example only", async () => {
-    vi.mocked(exampleShown).mockResolvedValue({ id: "renting", offered: ["renting"] });
+    vi.mocked(exampleShown).mockResolvedValue({ id: "renting", offered: ["renting"], details: [] });
     expect(await notSavedLoader(args("/example/not-saved"))).toBeNull();
     vi.mocked(exampleShown).mockResolvedValue(null);
     expect(await answer(async () => notSavedLoader(args("/example/not-saved")))).toMatchObject({
@@ -134,7 +134,7 @@ describe("the page in place of a form or a setting", () => {
 describe("Connect AI's own page", () => {
   it("opens in an example with two public addresses and nothing of the session's", async () => {
     session({ id: "example-renting" });
-    vi.mocked(exampleShown).mockResolvedValue({ id: "renting", offered: ["renting"] });
+    vi.mocked(exampleShown).mockResolvedValue({ id: "renting", offered: ["renting"], details: [] });
     vi.stubEnv("VITE_MARKETING_URL", "https://site.example.test");
     expect(await connectAiLoader(args("/app/connect-ai"))).toEqual({
       guideUrl: "https://site.example.test/features/ai-connection#setup",

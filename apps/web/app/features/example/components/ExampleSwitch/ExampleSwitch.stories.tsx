@@ -1,3 +1,4 @@
+import { exampleDetails } from "@flump/example/details";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
 import { ExampleSwitch } from "./ExampleSwitch";
@@ -5,7 +6,12 @@ import { ExampleSwitch } from "./ExampleSwitch";
 const meta: Meta<typeof ExampleSwitch> = {
   title: "3. Patterns/Example/ExampleSwitch",
   component: ExampleSwitch,
-  args: { chosen: "mortgage", offered: ["renting", "mortgage"], onPick: () => undefined },
+  args: {
+    chosen: "mortgage",
+    details: exampleDetails("mortgage"),
+    offered: ["renting", "mortgage"],
+    onPick: () => undefined,
+  },
   parameters: { layout: "fullscreen" },
   decorators: [
     (Story) => (

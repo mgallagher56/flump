@@ -563,7 +563,7 @@ class HeldResizeObserver {
 
 describe("root App in an example", () => {
   it("puts the bar over the page, and the notice in place of a form", async () => {
-    showApp({ id: "renting", offered: ["renting", "mortgage"] });
+    showApp({ id: "renting", offered: ["renting", "mortgage"], details: [] });
     expect(await screen.findByRole("region", { name: "Example figures" })).toBeDefined();
     expect(await screen.findByRole("group", { name: EXAMPLE_SWITCH.label })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Add account" }));
@@ -573,7 +573,7 @@ describe("root App in an example", () => {
 
   it("leaves room for the bar and the switch, from before either can be measured", async () => {
     vi.stubGlobal("ResizeObserver", HeldResizeObserver);
-    showApp({ id: "renting", offered: ["renting", "mortgage"] });
+    showApp({ id: "renting", offered: ["renting", "mortgage"], details: [] });
     const page = await screen.findByRole("main");
     const shell = page.closest<HTMLElement>("[data-app-shell]");
     expect(shell?.className).toContain("115px");

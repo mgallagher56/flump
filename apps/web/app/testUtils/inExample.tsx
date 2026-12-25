@@ -4,7 +4,7 @@ import { expect, vi } from "vite-plus/test";
 import { ExampleContext } from "~/hooks/useExample";
 import { onExampleRefusal } from "~/services/exampleRefusal";
 
-const RENTING = { id: "renting", offered: ["renting", "mortgage"] } as const;
+const RENTING = { id: "renting", offered: ["renting", "mortgage"], details: [] } as const;
 
 /** What it holds is drawn as somebody looking around with an example sees it. */
 export const InExample: FC<{ children: ReactNode }> = ({ children }) => (

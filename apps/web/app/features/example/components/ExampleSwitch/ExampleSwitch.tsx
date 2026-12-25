@@ -1,10 +1,10 @@
 import { EXAMPLE_SWITCH, EXAMPLE_WORDS } from "@flump/copy/example";
 import type { ExampleId } from "@flump/copy/example";
-import { exampleDetails } from "@flump/example/details";
 import { Button, Card, DataList, Heading, Icon, IconTile, Text, VisuallyHidden } from "@repo/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { FC } from "react";
+import type { ExampleShown } from "~/hooks/useExample";
 import { EXAMPLE_VISUAL } from "../../exampleVisuals";
 import { roomForSwitch, useShellRoom } from "../../hooks/useShellRoom";
 import { switchDetails, switchHeading, switchLayer, switchTrack } from "./ExampleSwitch.styles";
@@ -12,6 +12,8 @@ import { switchDetails, switchHeading, switchLayer, switchTrack } from "./Exampl
 export interface ExampleSwitchProps {
   offered: ReadonlyArray<ExampleId>;
   chosen: ExampleId;
+  /** The chosen one's figures. */
+  details: ExampleShown["details"];
   onPick: (id: ExampleId) => void;
   /** Starts with the details open (stories). */
   initiallyOpen?: boolean;
@@ -24,6 +26,7 @@ export interface ExampleSwitchProps {
 export const ExampleSwitch: FC<ExampleSwitchProps> = ({
   offered,
   chosen,
+  details,
   onPick,
   initiallyOpen = false,
 }) => {
@@ -66,7 +69,7 @@ export const ExampleSwitch: FC<ExampleSwitchProps> = ({
             </div>
           </div>
           <DataList
-            items={exampleDetails(chosen).map(({ label, value }) => ({
+            items={details.map(({ label, value }) => ({
               id: label,
               label,
               valueDisplay: value,

@@ -8,7 +8,12 @@ import { applyRefreshedCookies } from "~/security/session-cookies.server";
 import { handleApiProxy } from "~/services/api-proxy.server";
 import { backendFetch, backendFetchBytes } from "~/services/backend-client.server";
 import { getAuthSession } from "~/utils/auth.server";
-import { forgetOpenAreas, hasExamplesNow, offeredExamples } from "./exampleSession.server";
+import {
+  exampleShown,
+  forgetOpenAreas,
+  hasExamplesNow,
+  offeredExamples,
+} from "./exampleSession.server";
 
 const authkit = vi.hoisted(() => ({ loader: vi.fn() }));
 vi.mock("@workos-inc/authkit-react-router", () => ({ authkitLoader: authkit.loader }));
@@ -70,6 +75,16 @@ describe("a session made of example figures", () => {
     });
     expect(profile.userId).toBe(session.user.id);
     expect(network).toEqual([PUBLIC_LIST]);
+  });
+
+  it("gives the switch the chosen example's own figures, and a real session none", async () => {
+    authkit.loader.mockResolvedValue(SIGNED_OUT);
+    const { accessToken } = await getAuthSession(visit("flump_example=mortgage"));
+    const shown = await exampleShown(accessToken);
+    expect(shown?.id).toBe("mortgage");
+    expect(shown?.details).toContainEqual({ label: "Salary", value: "£35,000 a year" });
+    expect(await exampleShown("real-token")).toBeNull();
+    expect(await exampleShown(null)).toBeNull();
   });
 
   it("refuses every way of saving or downloading, without the network", async () => {

@@ -1,6 +1,7 @@
 import type { FeatureKey } from "@flump/api-contract";
 import { EXAMPLE_IDS, EXAMPLE_NOTICE } from "@flump/copy/example";
 import type { ExampleId } from "@flump/copy/example";
+import { exampleDetails } from "@flump/example/details";
 import { createExampleFetch } from "@flump/example/exampleFetch";
 import { examplesOffered } from "@flump/example/people";
 import type { ExampleShown } from "~/hooks/useExample";
@@ -85,7 +86,7 @@ export async function chosenExample(request: Request): Promise<ExampleId | null>
 /** What the app shows around an example's pages, or null for a real session or none. */
 export async function exampleShown(accessToken: string | null): Promise<ExampleShown | null> {
   const id = exampleOfToken(accessToken);
-  return id && { id, offered: await offeredExamples() };
+  return id && { id, offered: await offeredExamples(), details: exampleDetails(id) };
 }
 
 /**

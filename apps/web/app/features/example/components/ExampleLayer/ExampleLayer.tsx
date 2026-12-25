@@ -44,6 +44,7 @@ export const ExampleLayer: FC<{ example: ExampleShown }> = ({ example }) => {
     <>
       <ExampleSwitch
         chosen={example.id}
+        details={example.details}
         offered={example.offered}
         onPick={(id) =>
           void submit(

@@ -10,7 +10,7 @@ import { ExampleLayer } from "./ExampleLayer";
 // The shared setup swaps the router's Form and hooks for stand-ins; these tests use the real ones.
 vi.unmock("react-router");
 
-const EXAMPLE: ExampleShown = { id: "mortgage", offered: ["renting", "mortgage"] };
+const EXAMPLE: ExampleShown = { id: "mortgage", offered: ["renting", "mortgage"], details: [] };
 
 const Page = () => {
   const saidNotSaved = useSaidNotSaved();

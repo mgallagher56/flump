@@ -1,10 +1,18 @@
+import { exampleDetails } from "@flump/example/details";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vite-plus/test";
 import { ExampleSwitch } from "./ExampleSwitch";
 
 const show = () => {
   const onPick = vi.fn();
-  render(<ExampleSwitch chosen="mortgage" offered={["renting", "mortgage"]} onPick={onPick} />);
+  render(
+    <ExampleSwitch
+      chosen="mortgage"
+      details={exampleDetails("mortgage")}
+      offered={["renting", "mortgage"]}
+      onPick={onPick}
+    />,
+  );
   return { onPick, chosen: screen.getByRole("button", { name: "Mortgage" }) };
 };
 const details = () => screen.queryByRole("heading", { name: "Employed with a mortgage" });
