@@ -5727,7 +5727,8 @@ figures:
   - id: next-few-years
     name: Your next few years (the months other pages already show, in date order)
     area: budget
-    computed_by: { function: selectNextFewYears, path: packages/finance-engine/src/plan-timeline.ts }
+    computed_by:
+      { function: selectNextFewYears, path: packages/finance-engine/src/plan-timeline.ts }
     other_paths: []
     inputs:
       [
