@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
+import { TALLEST_SHADOWED } from "../Card/Card.styles";
 import { GrainLayer } from "../GrainLayer/GrainLayer";
 import { OrbCluster, useShowsOrbs } from "../OrbCluster/OrbCluster";
 import { PlusExampleChart } from "../PlusExampleChart/PlusExampleChart";
@@ -26,11 +27,16 @@ export function PlusHero({ on, onGet }: PlusHeroProps) {
   const styles = useMemo(() => createStyles(theme), [theme]);
   const showsOrbs = useShowsOrbs();
   const [width, setWidth] = useState(0);
+  // With its chart, the largest text sizes make this taller than iOS can draw a shadow for.
+  const [tooTall, setTooTall] = useState(false);
   return (
     <View
-      style={styles.hero}
+      style={[styles.hero, tooTall ? null : styles.glow]}
       testID="plus-hero"
-      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+      onLayout={({ nativeEvent: { layout } }) => {
+        setWidth(layout.width);
+        setTooTall(layout.height > TALLEST_SHADOWED);
+      }}
     >
       <View
         style={styles.clip}

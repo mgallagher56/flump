@@ -26,8 +26,9 @@ export const createStyles = (theme: Theme) =>
       borderRadius: theme.radii.tray,
       borderColor: theme.colors["border.hero"],
       backgroundColor: theme.colors["surface.hero"],
-      boxShadow: theme.shadows.heroGlow,
     },
+    /** Left out past `TALLEST_SHADOWED`, as on `Card`. */
+    glow: { boxShadow: theme.shadows.heroGlow },
     clip: {
       position: "absolute",
       top: 0,

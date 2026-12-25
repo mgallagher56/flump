@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ComponentProps } from "react";
+import { StyleSheet } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { TALLEST_SHADOWED } from "../Card/Card.styles";
 import { PlusHero } from "./PlusHero";
 import { plusHeroStates as states } from "./PlusHero.states";
 
@@ -11,6 +13,16 @@ const show = (props: ComponentProps<typeof PlusHero>) =>
       <PlusHero {...props} />
     </ThemeProvider>,
   );
+
+/** Lays the card out this tall, and says whether it is then drawn with a shadow. */
+async function isShadowedAt(height: number) {
+  await act(async () => {
+    await fireEvent(screen.getByTestId("plus-hero"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 358, height } },
+    });
+  });
+  return StyleSheet.flatten(screen.getByTestId("plus-hero").props.style).boxShadow !== undefined;
+}
 
 describe("PlusHero", () => {
   it("says what Plus adds and goes to the plans, with no price", async () => {
@@ -33,6 +45,13 @@ describe("PlusHero", () => {
   it("draws no chart while Home charts are off", async () => {
     await show(states.noCharts);
     expect(screen.queryByTestId("home-chart-plus-ownAndOwe")).toBeNull();
+  });
+
+  it("drops its shadow when too tall for iOS to draw one, and takes it back", async () => {
+    await show(states.onFree);
+    expect(await isShadowedAt(TALLEST_SHADOWED)).toBe(true);
+    expect(await isShadowedAt(TALLEST_SHADOWED + 1)).toBe(false);
+    expect(await isShadowedAt(900)).toBe(true);
   });
 
   it("holds at 200% text", async () => {
