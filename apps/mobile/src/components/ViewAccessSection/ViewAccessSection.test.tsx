@@ -151,6 +151,25 @@ describe("ViewAccessSection", () => {
     expect(focusScreenReader).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    ["moves to the section's name once the list is here", false, 1],
+    ["leaves that move out once a stop is pressed", true, 0],
+  ])("after Try again, %s", async (_name, stops, moves) => {
+    jest.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const read = { ...states.nobody.read, access: list(OPEN) };
+    const { rerender } = await render(drawn({ ...states.nobody, read: { ...read, failed: true } }));
+    await user.press(screen.getByRole("button", { name: "Try again" }));
+    if (stops) {
+      await user.press(await stopButton("sam@example.com"));
+    }
+    await rerender(drawn({ ...states.nobody, read }));
+    await settle(SCREEN_READER_SETTLE_MS - 1);
+    expect(focusScreenReader).not.toHaveBeenCalled();
+    await settle(1);
+    expect(focusScreenReader).toHaveBeenCalledTimes(moves);
+  });
+
   it("still says a link has stopped while the area is off and nothing is left", async () => {
     let reads = 0;
     const { user } = await show(() => (reads++ === 0 ? list(WAITING) : list()), { on: false });

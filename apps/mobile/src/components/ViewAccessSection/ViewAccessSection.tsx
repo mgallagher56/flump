@@ -95,7 +95,11 @@ export function ViewAccessSection({ read, on, stop, website }: ViewAccessSection
   }, [stoppedId, focusMessage, stayPut]);
 
   // "Try again" is gone once the list is here, so the screen reader goes to the section's name.
-  const { target: heading, focusTarget: focusHeading } = useFocusAfterDraw<TextRef>();
+  const {
+    target: heading,
+    focusTarget: focusHeading,
+    stayPut: leaveHeading,
+  } = useFocusAfterDraw<TextRef>();
   const triedAgain = useRef(false);
   useEffect(() => {
     if (!failed && triedAgain.current) {
@@ -103,6 +107,13 @@ export function ViewAccessSection({ read, on, stop, website }: ViewAccessSection
       focusHeading();
     }
   }, [failed, focusHeading]);
+
+  // What a stop did is what matters next, so an earlier "Try again" no longer moves the reader.
+  const stopAccess = (item: ViewAccessDto) => {
+    triedAgain.current = false;
+    leaveHeading();
+    stop.send(item);
+  };
 
   const items = access?.items ?? [];
   if (!failed && (!access || (!on && items.length === 0 && !stopped))) {
@@ -136,7 +147,7 @@ export function ViewAccessSection({ read, on, stop, website }: ViewAccessSection
         variant="outline"
         pending={stop.running === item.id}
         disabled={stop.running !== null && stop.running !== item.id}
-        onPress={() => stop.send(item)}
+        onPress={() => stopAccess(item)}
       />
     </Access>
   );
