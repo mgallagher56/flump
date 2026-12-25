@@ -66,7 +66,7 @@ flowchart LR
   EAS --> Stores
 ```
 
-Dotted lines: Umami only when switched on, and GitHub only checks and releases (Railway deploys from its own dashboard; EAS builds are started by hand, from the "Play release" workflow for Android). Bank sync is not shown because no provider is built yet.
+Dotted lines: Umami only when switched on, and GitHub only checks and releases (Railway deploys from its own dashboard; EAS builds are started by the "App release" workflow). Bank sync is not shown because no provider is built yet.
 
 ## Hosting and infrastructure
 

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
 import { IP_RATE_LIMIT } from "../apps/backend/src/security/rate-limit.decorator";
 import { RateLimitStore } from "../apps/backend/src/security/rate-limit.store";
 import {
@@ -21,6 +22,7 @@ import {
   quarantineSummary,
 } from "../apps/e2e/quarantine";
 import { webServers } from "../apps/e2e/support/servers";
+import { isolatedPath } from "./lib/fake-bin";
 
 const repoRoot = resolve(import.meta.dir, "..");
 
@@ -148,6 +150,8 @@ type Job = {
   name?: string;
   if?: string;
   needs?: string | Array<string>;
+  permissions?: unknown;
+  environment?: unknown;
   outputs?: Record<string, string>;
   steps?: Array<{
     id?: string;
@@ -615,7 +619,7 @@ describe("merge gate (BE-01)", () => {
       "backup.yml",
       "load-smoke.yml",
       "mobile-device-apk.yml",
-      "play-release.yml",
+      "app-release.yml",
     ]) {
       for (const [id, job] of Object.entries(readWorkflow(file).jobs)) {
         for (const name of renderedNames(id, job)) {
@@ -1040,6 +1044,7 @@ describe("CI hardening (SEC-E)", () => {
   test("the workflow list is the one this file knows", () => {
     expect(workflowFiles.sort()).toEqual([
       "a11y-gate.yml",
+      "app-release.yml",
       "backup.yml",
       "ci-pipeline.yml",
       "expo-sdk-age.yml",
@@ -1047,7 +1052,6 @@ describe("CI hardening (SEC-E)", () => {
       "load-smoke.yml",
       "migration-clash.yml",
       "mobile-device-apk.yml",
-      "play-release.yml",
       "pr-description.yml",
       "release-please.yml",
       "repo-rules.yml",
@@ -1392,28 +1396,63 @@ const checkStoreConfig = (env: Record<string, string>) =>
     { env, cwd: resolve(import.meta.dir, "..") },
   ).exitCode;
 
-describe("Google Play release (docs/runbooks/google-play.md)", () => {
+describe("App release (docs/runbooks/google-play.md, docs/runbooks/testflight.md)", () => {
   const workflow = readFileSync(
-    resolve(import.meta.dir, "../.github/workflows/play-release.yml"),
+    resolve(import.meta.dir, "../.github/workflows/app-release.yml"),
     "utf8",
   );
   const eas: unknown = JSON.parse(
     readFileSync(resolve(import.meta.dir, "../apps/mobile/eas.json"), "utf8"),
   );
 
-  test("starts by hand or when a release merges, only from main, and can only read the repository", () => {
-    expect(readWorkflow("play-release.yml").on).toEqual({
+  test("starts by hand or once a day after a release, only from main, and can only read the repository", () => {
+    expect(readWorkflow("app-release.yml").on).toEqual({
       workflow_dispatch: null,
-      push: { branches: ["main"], paths: [".release-please-manifest.json"] },
+      schedule: [{ cron: "0 4 * * *" }],
     });
+    const { due, "app-release": build } = readWorkflow("app-release.yml").jobs;
+    expect(due?.if).toBe("github.ref == 'refs/heads/main'");
+    expect(build?.if).toBe("github.ref == 'refs/heads/main' && needs.due.outputs.build == 'true'");
     expect(workflow).toMatch(/\npermissions:\n {2}contents: read\n/);
-    expect(workflow).toContain("if: github.ref == 'refs/heads/main'");
-    expect(workflow).toMatch(/\n {4}permissions:\n {6}contents: read\n(?! {6})/);
+    expect(due?.permissions).toEqual({ contents: "read" });
+    expect(build?.permissions).toEqual({ contents: "read" });
     expect(workflow).toContain("persist-credentials: false");
   });
 
+  test("the nightly run builds only after a release between the last two 04:00s, and by hand always", () => {
+    const look = readWorkflow("app-release.yml").jobs.due?.steps?.find(({ id }) => id === "look");
+    const run = (event: string, releases: number) => {
+      const dir = mkdtempSync(join(tmpdir(), "app-release-"));
+      const fakes = {
+        gh: `#!/bin/sh\necho "$@" > "${dir}/asked"; echo ${releases}\n`,
+        date: '#!/bin/sh\ncase "$3" in "28 hours ago") echo START;; "4 hours ago") echo END;; esac\n',
+      };
+      execFileSync("bash", ["-e", "-c", look?.run ?? ""], {
+        env: {
+          PATH: isolatedPath(dir, { fakes }),
+          EVENT: event,
+          GITHUB_REPOSITORY: "o/r",
+          GITHUB_OUTPUT: join(dir, "output"),
+        },
+      });
+      const read = (name: string) =>
+        existsSync(join(dir, name)) ? readFileSync(join(dir, name), "utf8").trim() : "";
+      const result = { output: read("output"), asked: read("asked") };
+      rmSync(dir, { recursive: true });
+      return result;
+    };
+    expect(run("schedule", 2).output).toBe("build=true");
+    expect(run("schedule", 0).output).toBe("build=false");
+    expect(run("schedule", 0).asked).toContain(
+      "path=.release-please-manifest.json -f since=START -f until=END",
+    );
+    expect(run("workflow_dispatch", 0)).toEqual({ output: "build=true", asked: "" });
+  });
+
   test("gives the Expo token to one step, from the environment only main can use, and uses no other secret", () => {
-    expect(workflow).toMatch(/\n {4}environment: google-play\n/);
+    const { due, "app-release": build } = readWorkflow("app-release.yml").jobs;
+    expect(build?.environment).toBe("google-play");
+    expect(due?.environment).toBeUndefined();
     expect(workflow.match(/secrets\.\w+/g)).toEqual(["secrets.EXPO_TOKEN"]);
     expect(workflow).toMatch(/\n {8}env:\n {10}EXPO_TOKEN: /);
     expect(workflow).toContain(
@@ -1424,11 +1463,15 @@ describe("Google Play release (docs/runbooks/google-play.md)", () => {
   });
 
   test("goes to internal testing and never names a key file", () => {
-    expect(workflow).toContain("--profile production --auto-submit");
+    expect(workflow).toContain('--platform "$PLATFORM" --profile production --auto-submit');
+    expect(readWorkflow("app-release.yml").jobs["app-release"]?.strategy?.matrix?.include).toEqual([
+      { platform: "android" },
+      { platform: "ios" },
+    ]);
     expect(eas).toHaveProperty("submit", {
       production: {
         android: { track: "internal", releaseStatus: "completed" },
-        ios: { language: "en-GB" },
+        ios: { ascAppId: "6852071567" },
       },
     });
   });

@@ -1,0 +1,102 @@
+# Builds the Android app for Google Play's internal testing track and the iPhone app for TestFlight,
+# each night after a day with a release, or by hand (Actions, "App release", Run workflow). Expo (EAS)
+# does the builds, signs them and uploads them: it holds the signing and store keys, so none is ever
+# in GitHub. These jobs only ask for the builds, so they end in a few minutes and the builds go on at
+# expo.dev.
+# Setting up, going to production and what each fault means: docs/runbooks/google-play.md for Android
+# and the token, docs/runbooks/testflight.md for iPhone.
+name: App release
+
+on:
+  workflow_dispatch:
+  # Once a day, not once a release: Expo's free plan has 15 builds a month for each phone (owner,
+  # 25 December 2026).
+  schedule:
+    - cron: "0 4 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-release
+  cancel-in-progress: false
+
+jobs:
+  due:
+    name: 📅 Look for a release since yesterday
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      build: ${{ steps.look.outputs.build }}
+
+    steps:
+      # release-please changes this file only in its release pull request. The day runs from 04:00 to
+      # 04:00, so a start up to a day late neither misses a release nor builds it twice.
+      - name: 📅 Look for a release
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          releases=1
+          if [ "$EVENT" = "schedule" ]; then
+            releases=$(gh api -X GET "repos/$GITHUB_REPOSITORY/commits" -f sha=main \
+              -f path=.release-please-manifest.json \
+              -f since="$(date -u -d '28 hours ago' +%Y-%m-%dT04:00:00Z)" \
+              -f until="$(date -u -d '4 hours ago' +%Y-%m-%dT04:00:00Z)" --jq length)
+          fi
+          echo "Releases to build: $releases"
+          echo "build=$([ "$releases" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  app-release:
+    name: 📲 Build and send to testers (${{ matrix.platform }})
+    strategy:
+      # One store refusing a build does not stop the other's.
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+          - platform: ios
+    needs: due
+    # A store build is only ever made from main.
+    if: github.ref == 'refs/heads/main' && needs.due.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    # Holds EXPO_TOKEN, and lets only main use it: the line above could be taken out on a branch.
+    environment: google-play
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: ⚙️ Setup Bun and install dependencies
+        uses: ./.github/actions/bun-setup
+
+      - name: ⚙️ Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      # Expo's tool has a lockfile of its own, so the step that holds the token runs only packages
+      # the Dependency audit has checked.
+      - name: ⚙️ Install Expo's build tool
+        run: bun install --cwd scripts/eas-cli --frozen-lockfile --ignore-scripts
+
+      - name: 📲 Ask Expo to build, then upload to testers
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::The google-play environment has no EXPO_TOKEN secret. See docs/runbooks/google-play.md."
+            exit 1
+          fi
+          ../../scripts/eas-cli/node_modules/.bin/eas build --platform "$PLATFORM" --profile production --auto-submit --non-interactive --no-wait
