@@ -262,12 +262,14 @@ export function ifMatchFor(updatedAt: string | null | undefined): string | undef
 /**
  * `PATCH /user-profile`. Throws before sending a body the contract refuses, or a BackendError. The
  * charts on Home are left for the backend to check: it may know kinds this app does not, and they
- * go back with the rest of the list.
+ * go back with the rest of the list. `letGo` says the person has signed out since, so a second try
+ * is not sent.
  */
 export async function patchProfile(
   api: ApiClient | null,
   update: ProfileUpdate,
   updatedAt: string | null | undefined,
+  letGo: () => boolean = () => false,
 ): Promise<AppProfile> {
   const { homeCharts, ...known } = update;
   const body: ProfileUpdate = {
@@ -288,7 +290,8 @@ export async function patchProfile(
     // The month was checked against a pay history that has changed since, or was never read. The
     // pay still saves, from this month, and Income shows that month to change.
     const { payPaidFrom, ...rest } = body;
-    if (payPaidFrom && error instanceof BackendError && error.code === "pay_month_too_early") {
+    const tooEarly = error instanceof BackendError && error.code === "pay_month_too_early";
+    if (payPaidFrom && tooEarly && !letGo()) {
       return send(rest);
     }
     throw error;
@@ -448,6 +451,9 @@ export function useSaveProfile(): SaveProfile {
         }
         if (online && outbox?.outbox.waitsFor(PROFILE_ROW)) {
           await outbox.outbox.flush();
+          if (signedOut()) {
+            return "failed";
+          }
         }
         if (online && (later || outbox?.outbox.waitsFor(PROFILE_ROW))) {
           return "failed";
@@ -491,6 +497,7 @@ export function useSaveProfile(): SaveProfile {
             api,
             profileBody(update, fieldValues(current)),
             current?.updatedAt,
+            signedOut,
           );
           if (signedOut()) {
             return "failed";

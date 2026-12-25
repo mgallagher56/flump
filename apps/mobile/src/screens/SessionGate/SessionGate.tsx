@@ -164,8 +164,9 @@ export function SessionGate({ sharedGroup, children }: SessionGateProps) {
    * not rendered behind that cover: a native stack's screens sit outside a parent view's
    * accessibility flags, so a hidden shell still let a screen reader read figures. Unlock comes
    * back to the page (`useReturnAfterUnlock`); what a page held only in its own state (an unsaved
-   * field) is lost, except on Profile, which saves it on the way out. While the shell is mounted on iOS, the app switcher cover goes over it when away,
-   * and inside any open sheet (`SheetModal`), which is a window of its own above the shell.
+   * field) is lost, except on Profile, which saves it on the way out. While the shell is mounted on
+   * iOS, the app switcher cover goes over it when away, and inside any open sheet (`SheetModal`),
+   * which is a window of its own above the shell.
    */
   function signedInShell(): ReactElement {
     if (lock.locked) {
