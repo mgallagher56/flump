@@ -118,6 +118,20 @@ describe("RadioCardGroup defaults and ids", () => {
     expect(hintOf("Two")).toBe("Second hint");
   });
 
+  it("shows a sample beside a title without adding it to the choice's name", () => {
+    render(
+      <RadioCardGroup
+        legend="Colour"
+        options={[
+          { value: "a", label: "Sky", sample: <i>blue</i> },
+          { value: "b", label: "Rose" },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("radio", { name: "Sky" })).not.toBeNull();
+    expect(screen.getByText("blue").closest('[aria-hidden="true"]')).not.toBeNull();
+  });
+
   it("can be chosen without an error when no onValueChange is given", () => {
     const errors: Array<unknown> = [];
     const onError = (event: ErrorEvent) => {

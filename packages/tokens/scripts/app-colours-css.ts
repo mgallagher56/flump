@@ -12,10 +12,6 @@ const declarations = (tokens: Readonly<Record<string, string>>, indent: string):
     .map(([path, value]) => `${indent}${cssVariable(path)}: ${value};`)
     .join("\n");
 
-/**
- * Four rules a colour: each theme as the theme script sets it, then as the system asks for it when
- * the script never ran (colorScheme.ts, D30).
- */
 const colourRules = (name: AppColourName): string => {
   const root = `:root[data-colour="${name}"]`;
   const { light, dark } = appColourTokens(name);
@@ -25,18 +21,6 @@ ${declarations(light, "  ")}
 
 ${root}:is(.dark, [data-theme="dark"]) {
 ${declarations(dark, "  ")}
-}
-
-@media (prefers-color-scheme: light) {
-  ${root}:not(.dark, [data-theme]) {
-${declarations(light, "    ")}
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  ${root}:not([data-theme]) {
-${declarations(dark, "    ")}
-  }
 }
 `;
 };
@@ -51,7 +35,7 @@ const swatchRule = (name: string, [from, to]: readonly [string, string]): string
 export function renderAppColours(): string {
   return [
     `/*
- * The colours people on Flump Plus can pick. Generated from packages/tokens/src/appColours.ts by
+ * The colours people can pick. Generated from packages/tokens/src/appColours.ts by
  * \`bun run --cwd packages/tokens generate:tokens\`: never edit it by hand. It is a file of its own so
  * that nobody on mint downloads it.
  */

@@ -42,6 +42,8 @@ export interface GeneralTabProps {
    * gets them; null or undefined (unread, or an older backend) shows none.
    */
   newsEmails?: NewsEmailsResponse | null;
+  /** Whether Settings may speak of Flump Plus: not when the phone app opens it. */
+  plusShown?: boolean;
 }
 
 /**
@@ -54,6 +56,7 @@ export const GeneralTab: FC<GeneralTabProps> = ({
   netWorthChoices,
   checkInReminders,
   newsEmails,
+  plusShown = false,
 }) => {
   const { updateProfile } = useUserProfile();
   const features = useRolloutFeatures();
@@ -91,7 +94,7 @@ export const GeneralTab: FC<GeneralTabProps> = ({
           onSave={(update) => updateProfile(update)}
         />
       ) : null}
-      {appColoursOpen(features) ? (
+      {plusShown && appColoursOpen(features) ? (
         <AppColourSetting
           colour={shownAppColour(profile)}
           hasPlus={profile.plusLook === true}

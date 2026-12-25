@@ -132,6 +132,7 @@ export const middleware = [
   termsGateMiddleware,
   areaGate(async (accessToken, person) => ({
     businessName: await loadFrameBusinessName(accessToken, person),
+    appColoursHref: appColoursHref(person.features),
   })),
 ];
 

@@ -87,8 +87,14 @@ export class UserProfileController {
     );
   }
 
+  /** Mint when it cannot be told: a look must never fail a read of the profile, or a saved change. */
   private async hasPlusLook(userId: string): Promise<boolean> {
-    return (await this.appColoursOpen(userId)) && (await this.plan.getEntitlement(userId)).plus;
+    try {
+      return (await this.appColoursOpen(userId)) && (await this.plan.getEntitlement(userId)).plus;
+    } catch (error) {
+      this.logger.warn(`Plus look not read: ${safeErrorSummary(error)}`);
+      return false;
+    }
   }
 
   /** A colour needs the area open and Flump Plus. Going back to mint never does. */

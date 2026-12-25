@@ -460,6 +460,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
     ...under(`${WEB}/features`, [
       "accounts",
       "ai-set-up",
+      "app-colours",
       "ask",
       "budget",
       "business",
@@ -504,6 +505,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
     ]),
     ...under(`${CONTRACT}/domains`, [
       "ai-set-up.ts",
+      "app-colours.ts",
       "areas.ts",
       "ask-copy.ts",
       "ask.ts",

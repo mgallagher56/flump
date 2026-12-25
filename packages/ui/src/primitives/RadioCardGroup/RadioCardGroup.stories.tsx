@@ -1,6 +1,8 @@
+import { CreditCard, House, PiggyBank, Sprout } from "@flump/icons/web";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "@storybook/test";
 import { domAs } from "../../testing";
+import { Icon } from "../Icon/Icon";
 import { RadioCardGroup } from "./RadioCardGroup";
 import type { RadioCardOption } from "./RadioCardGroup";
 
@@ -103,6 +105,19 @@ export const LongContent: Story = {
   args: { options: longOptions },
   globals: { theme: "light" },
 };
+
+const sampleOptions = [
+  { value: "debt", label: "Debt", sample: <Icon icon={CreditCard} /> },
+  { value: "home", label: "Home", sample: <Icon icon={House} /> },
+  { value: "savings", label: "Savings", sample: <Icon icon={PiggyBank} />, disabled: true },
+  { value: "pension", label: "Pension", sample: <Icon icon={Sprout} /> },
+];
+
+export const WithSamples: Story = {
+  args: { options: sampleOptions, defaultValue: "home" },
+  globals: { theme: "light" },
+};
+export const WithSamplesDark: Story = { ...WithSamples, globals: { theme: "dark" } };
 
 /** App redesign 2.6: the checked card keeps its ring and is raised with the lit edge. */
 const liftPlay: Story["play"] = async ({ canvasElement }) => {

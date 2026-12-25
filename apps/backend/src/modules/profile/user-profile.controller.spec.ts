@@ -315,6 +315,23 @@ describe("UserProfileController", () => {
         plusLook: false,
       });
     });
+
+    it("says it after a save too, and answers without it when Plus cannot be read", async () => {
+      update.mockRestore();
+      openAreas("appColours", "plus");
+      mockUserProfileRepo.findOne.mockResolvedValue({ userId: "user-123" });
+      getEntitlement.mockResolvedValueOnce(entitlement(true));
+      expect(await controller.updateUserProfile(user, { appColour: "rose" })).toMatchObject({
+        appColour: "rose",
+        plusLook: true,
+      });
+      getEntitlement.mockRejectedValue(new Error("down"));
+      expect(await controller.getUserProfile(user)).toMatchObject({ plusLook: false });
+      expect(await controller.updateUserProfile(user, { firstName: "Ada" })).toMatchObject({
+        firstName: "Ada",
+        plusLook: false,
+      });
+    });
   });
 
   it("should be defined", () => {

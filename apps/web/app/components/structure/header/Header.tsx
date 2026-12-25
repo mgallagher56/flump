@@ -28,8 +28,8 @@ import { areaFor, hasOrbs } from "~/utils/areaFor";
 import { isFeatureOn } from "~/utils/rollout";
 
 import { compactOnly, wideOnly, exampleBarComing } from "./Header.styles";
+import { HeaderPlusTag } from "./HeaderPlusTag/HeaderPlusTag";
 import PauseMotionButton from "./PauseMotionButton/PauseMotionButton";
-import { PlusTag } from "./PlusTag/PlusTag";
 
 // Closed until a menu button opens them, so their code stays out of every page's first load
 // (`scripts/check-web-weight.ts`). Phones fetch it once the page has drawn, as More is always there.
@@ -150,7 +150,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
                 renderLink={profile.plusLook ? renderHomeLogoPlusLink : renderHomeLogoLink}
               />
             )}
-            {profile.plusLook ? <PlusTag besideSwitch={canSwitch} /> : null}
+            {profile.plusLook ? <HeaderPlusTag besideSwitch={canSwitch} /> : null}
           </>
         }
         menuControls={user ? ALL_FEATURES_ID : "mobile-nav-drawer"}

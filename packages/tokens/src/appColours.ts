@@ -258,6 +258,7 @@ export function appColourTokens(name: AppColourName): {
       "surface.wash.strong": alpha(dark.primary, 0.16),
       "text.heroFigure": dark.primary,
       "border.focusRing": dark.primary,
+      // Mint has 0.07. There, honey and stone take muted text under 4.5:1.
       "material.pointerLight": alpha(dark.primary, 0.06),
     },
   };

@@ -322,6 +322,25 @@ describe("root App landmarks", () => {
     expect(main?.className).toContain("pb_page.section");
   });
 
+  it.each([
+    ["the saved colour with Flump Plus", true, "sky"],
+    ["mint once Plus has ended", false, null],
+  ])("shows %s", async (_what, plusLook, shown) => {
+    const userProfile = { ...DEFAULT_PROFILE, appColour: "sky", plusLook };
+    const Stub = createRoutesStub([
+      {
+        id: "root",
+        path: "/",
+        loader: () => ({ ...rootData(mockUser)(), userProfile, appColoursHref: null }),
+        Component: App,
+        HydrateFallback: NullFallback,
+      },
+    ]);
+    render(<Stub initialEntries={["/"]} />, { container: document });
+    await screen.findByRole("link", { name: "Skip to content" });
+    expect(document.documentElement.getAttribute("data-colour")).toBe(shown);
+  });
+
   it("puts the Umami tag in the head only when the loader gives one", async () => {
     const attrs = [
       ["src", "https://stats.flump.example/script.js"],

@@ -71,6 +71,8 @@ The semantic namespaces are fixed: `surface`, `text`, `border`, `primary`, `acce
 | `accent.subtle` / `border` | `#d2eef0` / `#a9c6be` | `#2f2733` / `#5a4655` | The one tinted card or section on a page, and its edge |
 | `accent.onHero` | `#0b6b5d` | `#e3b5d1` | One sun shape on `surface.hero`; never text |
 
+**App colours.** A person on Flump Plus can pick another colour for the web app in place of mint and teal (`@flump/tokens/app-colours`, [decision](../audit/plans/decisions/2026-12-25-app-colours.md)). It replaces `primary`, the page and card surfaces, borders and the headline card. Chart, status, accent and logo tokens never change, and every colour passes the pairs mint does. **Enforced by** `appColours.test.ts`.
+
 **Rule C9. Mint is a fill in light, never text.** `#6fd0ba` fails as text on every light ground, so in light it appears only as the hero fill and the hero edge. Links, outline buttons and the focus ring are teal (`primary`, `#0b6b5d`, hover `primary.emphasis`). In dark, mint is the headline figure and the primary button. **Enforced by** `tokens.a11y.test.ts` for the pairs it lists; **Review only** for use.
 
 ### 2.3 Status colours

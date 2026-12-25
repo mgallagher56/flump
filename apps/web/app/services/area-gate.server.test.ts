@@ -182,7 +182,6 @@ describe("areaGate", () => {
         user: { id: "user_1" },
         userProfile: null,
         features: null,
-        appColoursHref: null,
         isMobileClient: false,
         marketingUrl: expect.any(String),
       },

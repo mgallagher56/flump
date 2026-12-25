@@ -10,7 +10,7 @@ export const navigationProgressBar = cva({
     height: "2px",
     zIndex: "toast",
     pointerEvents: "none",
-    backgroundColor: "chart.primary",
+    backgroundColor: "primary",
     // Reduced motion: a static bar still signals loading. Otherwise a slow, gentle pulse (a sweep
     // read as flicker on short loads).
     _motionSafe: {

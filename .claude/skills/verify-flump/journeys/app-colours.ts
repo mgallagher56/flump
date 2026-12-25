@@ -70,13 +70,13 @@ await journey("app-colours", async (j) => {
     page.evaluate(() => {
       const bar = document.querySelector("header");
       const parts = [...(bar?.querySelectorAll("a, button, #plus-tag") ?? [])]
-        .filter((part) => !part.parentElement?.closest("a, button"))
-        .map((part) => ({
-          name: part.getAttribute("aria-label") ?? part.textContent,
-          box: part.getBoundingClientRect(),
-        }))
-        // The picture and its menu are one button in two halves.
-        .filter(({ name, box }) => name !== "Your account menu" && box.width > 1 && box.top < 60)
+        .flatMap((part) => {
+          const name = part.getAttribute("aria-label") ?? part.textContent;
+          const box = part.getBoundingClientRect();
+          // The picture and its menu are one button in two halves.
+          const counts = name !== "Your account menu" && box.width > 1 && box.top < 60;
+          return counts ? [{ name, box }] : [];
+        })
         .sort((a, b) => a.box.left - b.box.left);
       return parts.flatMap(({ name, box }, at) => {
         const next = parts[at + 1];
