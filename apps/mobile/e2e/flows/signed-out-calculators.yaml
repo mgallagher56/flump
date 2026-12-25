@@ -1,6 +1,6 @@
 # E12 S17: signed-out calculators from the sign-in screen (no sandbox, no sample households, no
 # saved figures or network requests). Opens the list from SignIn, computes an overdraft estimate,
-# and returns to SignIn by Android's Back and by "Go to sign in". THEME comes from the runner.
+# and returns to SignIn by Android's Back and by a tool's "Go to sign in". THEME comes from the runner.
 appId: io.flump.app
 ---
 - runScript:
@@ -16,7 +16,7 @@ appId: io.flump.app
     visible:
       id: "calculators"
     timeout: 30000
-- assertVisible: "Calculators for UK debt, mortgages, student loans and tax. No account needed."
+- assertVisible: "Free during the beta. No account needed."
 - takeScreenshot: signed-out-calculators-list-${THEME}
 - scrollUntilVisible:
     element:

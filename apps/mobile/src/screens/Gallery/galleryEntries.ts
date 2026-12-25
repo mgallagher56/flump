@@ -531,6 +531,8 @@ import type { TokenGradientProps } from "../../components/TokenGradient/TokenGra
 import { tokenGradientStates } from "../../components/TokenGradient/TokenGradient.states";
 import { ToolInputs } from "../../components/ToolInputs/ToolInputs";
 import { toolInputsStates } from "../../components/ToolInputs/ToolInputs.states";
+import { ToolLeadCard } from "../../components/ToolLeadCard/ToolLeadCard";
+import { toolLeadCardStates } from "../../components/ToolLeadCard/ToolLeadCard.states";
 import { ToolList } from "../../components/ToolList/ToolList";
 import { toolListStates } from "../../components/ToolList/ToolList.states";
 import { ToolOutcome } from "../../components/ToolOutcome/ToolOutcome";
@@ -1207,6 +1209,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("LegalReaderSheet", LegalReaderSheetPreview, legalReaderSheetStates),
   entry("ReceiptSourceSheet", ReceiptSourceSheetPreview, receiptSourceSheetStates),
   entry("TaxRecordForm", TaxRecordForm, taxRecordFormStates),
+  entry("ToolLeadCard", ToolLeadCard, toolLeadCardStates),
   entry("ToolList", ToolList, toolListStates),
   entry("ToolOutcome", ToolOutcome, toolOutcomeStates),
   entry("ToolInputs", ToolInputs, toolInputsStates),

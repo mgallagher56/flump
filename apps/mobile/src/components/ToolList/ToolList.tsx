@@ -33,9 +33,9 @@ export interface ToolListProps {
 }
 
 /**
- * The calculators, as web's `/tools` tiles in one column (E12 S14): each row a domain tile, the
+ * Tools or guides, as web's `/tools` tiles in one column (E12 S14): each row a domain tile, the
  * tool's name and the line under it, and one control, the whole row, that opens it. The order is
- * the list's, which is web's. From 150% text the tile stays at 40 points and the row aligns to the
+ * the list's. From 150% text the tile stays at 40 points and the row aligns to the
  * top, so the name and line keep their width and the tile stays level with the name. On a wide page
  * (tablet plan, piece 3) each tool is a card of its own in a `PageGrid`, two across as web's
  * `ToolsGrid`.
@@ -67,7 +67,7 @@ export function ToolList({ tools, onOpen, testID = "tool-list" }: ToolListProps)
         testID={`${testID}-${tool.slug}-tile`}
       />
       <View style={styles.words}>
-        <Text textStyle="body.md" wholeWords>
+        <Text textStyle="body.md" style={styles.name} wholeWords>
           {tool.title}
         </Text>
         <Text textStyle="body.sm" color="secondary" wholeWords>

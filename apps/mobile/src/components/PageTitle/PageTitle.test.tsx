@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Dimensions } from "react-native";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -41,6 +41,33 @@ describe("PageTitle", () => {
   it("leaves a g's bottom room inside the clip, growing with the text", async () => {
     expect(await roomBelow(1.5)).toBe(6);
     expect(await roomBelow(2)).toBe(8);
+  });
+
+  it("large, stands a bigger title under a band of still orbs", async () => {
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 });
+    await render(
+      <ThemeProvider scheme="light" textScale={1}>
+        <PageTitle {...pageTitleStates.large} />
+      </ThemeProvider>,
+    );
+    expect(orbs()?.children).toHaveLength(4);
+    expect(textStyle(screen.getByRole("header").props.style)).toMatchObject({
+      fontSize: 36,
+      marginTop: -32,
+    });
+  });
+
+  it("large, is the ordinary title at large text, with no orbs", async () => {
+    await render(
+      <ThemeProvider scheme="light" textScale={1.5}>
+        <PageTitle {...pageTitleStates.large} />
+      </ThemeProvider>,
+    );
+    expect(orbs()).toBeNull();
+    const { fontSize, marginTop } = textStyle(screen.getByRole("header").props.style);
+    expect([fontSize, marginTop]).toEqual([48, undefined]);
   });
 
   it("draws no orbs without an area", async () => {

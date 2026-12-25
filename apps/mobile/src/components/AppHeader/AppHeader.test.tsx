@@ -305,8 +305,9 @@ describe("AppHeader", () => {
     await expectWholeWords(() => screen.getByRole("header", { name: "Your accounts" }), 0.5);
   });
 
-  // The title-always-scrolls state draws no words in the bar: its title is the page's.
-  it.each(Object.entries(appHeaderStates).filter(([name]) => name !== "titleAlwaysScrolls"))(
+  // These two draw no words in the bar: their title is the page's.
+  const titleOnPage = new Set(["titleAlwaysScrolls", "largeTitle"]);
+  it.each(Object.entries(appHeaderStates).filter(([name]) => !titleOnPage.has(name)))(
     "%s holds at 200%% text",
     async (_name, props) => {
       await expectHoldsAtDoubleText(<AppHeader {...props} />);
@@ -470,6 +471,11 @@ describe("AppHeader", () => {
       });
       expect(screen.queryByTestId("header-orbs", { includeHiddenElements: true })).toBeNull();
       expect(pause()).toBeOnTheScreen();
+    });
+
+    it("is absent for the larger title, whose orbs are still", async () => {
+      await draw(appHeaderStates.largeTitle);
+      expect(pause()).toBeNull();
     });
 
     it("is absent where no orbs show: Settings, no area, and large text", async () => {
@@ -716,6 +722,27 @@ describe("AppHeader", () => {
       await act(async () => {});
       expect(stickyTitle()).toBeNull();
       expect(pageTitle()).toHaveTextContent("Net worth history");
+    });
+
+    it("a larger title is the page's, drawn large, even with no button in the bar", async () => {
+      phone(1);
+      await render(
+        <ThemeProvider scheme="light" textScale={1}>
+          <AppHeader title="Money calculators" routeKey="accounts-1" largeTitle />
+          <Screen edges={[]} testID="page">
+            <Text>First line of the page</Text>
+          </Screen>
+        </ThemeProvider>,
+      );
+      await act(async () => {});
+      expect(stickyTitle()).toBeNull();
+      expect(pageTitle()).toHaveTextContent("Money calculators");
+      expect(titleStyle("Money calculators").fontSize).toBe(36);
+      // No line over the title and its orbs until they have passed under the header.
+      expect(viewStyle(screen.getByTestId("header-shell").props.style).borderBottomColor).toBe(
+        "transparent",
+      );
+      expect(opacity("header-line")).toBe(0);
     });
 
     it("a header measured past a quarter of the screen hands its title to the page", async () => {

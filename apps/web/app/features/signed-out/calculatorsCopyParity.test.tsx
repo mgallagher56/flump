@@ -116,20 +116,15 @@ const payoff = (
 describe("the mobile Calculators say what web's tools say", () => {
   it("the list's title, and its line without 'No account needed' and with it when signed out", async () => {
     const { CALCULATORS } = await load();
-    // Web renamed the list "Calculators" and moved "free during the beta" into its line (feature
-    // review names, December 2026); the app follows in its own change. Once it has, these fail:
-    // compare CALCULATORS.title, description and signedOutDescription with web's again.
+    // The phone's list has its own title and line (owner, 23 December 2026: the page's redesign).
+    // Both say it is free during the beta, and only signed out that no account is needed.
     expect([TOOLS_INDEX_TITLE, TOOLS_INDEX_DESCRIPTION]).toEqual([
       "Calculators",
       "Free during the beta for UK debt, mortgages, student loans and tax. No account needed.",
     ]);
-    expect(CALCULATORS.title).toBe("UK money calculators, free during the beta");
-    expect(`${CALCULATORS.description} No account needed.`).toBe(
-      "Calculators for UK debt, mortgages, student loans and tax. No account needed.",
-    );
-    expect(CALCULATORS.signedOutDescription).toBe(
-      "Calculators for UK debt, mortgages, student loans and tax. No account needed.",
-    );
+    expect(CALCULATORS.title).toBe("Money calculators");
+    expect(`${CALCULATORS.description} No account needed.`).toBe(CALCULATORS.signedOutDescription);
+    expect(CALCULATORS.signedOutDescription).toBe("Free during the beta. No account needed.");
   });
 
   it("debt payoff methods: every word, the row names and the announcement's branches", async () => {

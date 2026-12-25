@@ -7,7 +7,7 @@
  *
  * Words web has no version of: the website link to each tool's guide and common questions
  * (ruling 3), and what to type when a field cannot be read (web's sliders cannot hold such a
- * value). The index line leaves out "No account needed": the app is signed in (ruling 1). Web's
+ * value). The list has its own title and line. Web's
  * sign-up button and its short forms are not here (rulings 2 and scope).
  *
  * Copy guide rules: plain en-GB, sentence case, no exclamation marks or em dashes. Facts only:
@@ -19,13 +19,14 @@ import { formatCurrency } from "@flump/format";
 /** As `formatMoney(n).text` in `@repo/ui`: whole pounds, "£1,200". */
 const money = (n: number) => formatCurrency(n, undefined, { fractionDigits: 0 });
 
-/** The list's title and line: web's `TOOLS_INDEX_TITLE` and `TOOLS_INDEX_DESCRIPTION`. */
+/** The list's title and line, the phone's own (owner, 23 December 2026). */
 export const CALCULATORS = {
-  title: "UK money calculators, free during the beta",
-  description: "Calculators for UK debt, mortgages, student loans and tax.",
-  /** `TOOLS_INDEX_DESCRIPTION`'s words in full, shown when opened signed out (E12 S17). */
-  signedOutDescription:
-    "Calculators for UK debt, mortgages, student loans and tax. No account needed.",
+  title: "Money calculators",
+  description: "Free during the beta.",
+  signedOutDescription: "Free during the beta. No account needed.",
+  /** The row that ends the signed-out list, back to sign-in. */
+  saveYourFigures: "Save your own figures",
+  signInOrCreate: "Sign in or create an account",
   /** Way back to sign in or create an account from the signed-out calculators (E12 S17). */
   signedOutAccountNote: "Sign in or create an account to save your own figures.",
   goToSignIn: "Go to sign in",

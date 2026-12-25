@@ -20,4 +20,5 @@ export const createStyles = (theme: Theme) =>
     tile: { flexGrow: 1 },
     // The words wrap at large text rather than clip.
     words: { flex: 1, gap: theme.spacing["1"] },
+    name: { fontWeight: "600" },
   });

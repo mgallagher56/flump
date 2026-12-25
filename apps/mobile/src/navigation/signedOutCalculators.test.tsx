@@ -19,6 +19,7 @@ import type { ThemePreference, ThemePreferenceStore } from "../device/themePrefe
 import { stringProp } from "../testing/hostTree";
 import { MotionProvider } from "../theme/MotionProvider/MotionProvider";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
+import { TOOL_GROUPS } from "./toolGroups";
 import { TOOL_ITEMS } from "./toolItems";
 
 /**
@@ -28,6 +29,8 @@ import { TOOL_ITEMS } from "./toolItems";
  * deep links still gating behind SignIn, zero network requests, zero writes to storage or
  * preferences, ignoring any in-memory Pay hand-over, and static import isolation.
  */
+/** The row that ends the list, back to sign-in. */
+const LIST_SIGN_IN = "Save your own figures. Sign in or create an account";
 const NOW = new Date("2026-12-04T12:00:00Z");
 
 const mockSetItemAsync = jest.fn<Promise<void>, [string, string, unknown?]>(async () => {});
@@ -196,22 +199,14 @@ describe("signed-out calculators (S17)", () => {
 
     await user.press(screen.getByRole("button", { name: "Use calculators" }));
     expect(router.getPathname()).toBe("/tools");
-    expect(
-      screen.getByRole("header", { name: "UK money calculators, free during the beta" }),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByText(
-        "Calculators for UK debt, mortgages, student loans and tax. No account needed.",
-      ),
-    ).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Money calculators" })).toBeOnTheScreen();
+    expect(screen.getByText("Free during the beta. No account needed.")).toBeOnTheScreen();
     expect(screen.getAllByRole("link").map((l) => stringProp(l, "testID"))).toEqual(
-      TOOL_ITEMS.map((t) => `tool-list-${t.slug}`),
+      TOOL_GROUPS.flatMap(({ lead, rest }) => [lead, ...rest]).map((t) => `tool-list-${t.slug}`),
     );
-    expect(
-      screen.getByText("Sign in or create an account to save your own figures."),
-    ).toBeOnTheScreen();
+    expect(screen.getAllByRole("link")).toHaveLength(TOOL_ITEMS.length);
 
-    await user.press(screen.getByRole("button", { name: "Go to sign in" }));
+    await user.press(screen.getByRole("button", { name: LIST_SIGN_IN }));
     expect(router.getPathname()).toBe("/");
     expect(screen.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Create account" })).toBeOnTheScreen();
@@ -247,10 +242,10 @@ describe("signed-out calculators (S17)", () => {
     expect(screen.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
   });
 
-  it("Go to sign in also works when /tools is opened cold", async () => {
+  it("the list's way to sign in also works when /tools is opened cold", async () => {
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const router = await openApp("/tools");
-    await user.press(screen.getByRole("button", { name: "Go to sign in" }));
+    await user.press(screen.getByRole("button", { name: LIST_SIGN_IN }));
     expect(router.getPathname()).toBe("/");
     expect(screen.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
   });
@@ -267,9 +262,9 @@ describe("signed-out calculators (S17)", () => {
       expect(screen.getByRole("button", { name: "Sign in" })).toBeOnTheScreen();
     };
 
-    // "Go to sign in" on the list.
+    // The row that ends the list.
     await open();
-    await user.press(screen.getByRole("button", { name: "Go to sign in" }));
+    await user.press(screen.getByRole("button", { name: LIST_SIGN_IN }));
     backAtLink();
 
     // "Go to sign in" on a tool.

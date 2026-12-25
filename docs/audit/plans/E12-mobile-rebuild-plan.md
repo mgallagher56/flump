@@ -1670,7 +1670,7 @@ Specified 6 December 2026 under the owner's ruling of 6 December 2026: no sandbo
 **Screens**
 
 - **`SignIn`** (`apps/mobile/src/screens/SignIn`): below "Sign in" and "Create account" inside the card, a ghost button "Use calculators" (`testID="sign-in-calculators"`, disabled while signing in) and the centred note "No account needed. Nothing you type is saved or sent." (`testID="sign-in-calculators-note"`).
-- **Signed-out Calculators** (`app/(signed-out)/tools/index.tsx`): header title `CALCULATORS.title` with Back returning to `/` (`SignIn`); `Calculators` with `signedOut` showing web's full `TOOLS_INDEX_DESCRIPTION` ("Calculators for UK debt, mortgages, student loans and tax. No account needed.") and `SignedOutAccountPrompt` as footer.
+- **Signed-out Calculators** (`app/(signed-out)/tools/index.tsx`): header title `CALCULATORS.title` with Back returning to `/` (`SignIn`); `Calculators` with `signedOut` showing "Free during the beta. No account needed." and `SignedOutAccountPrompt` as a row at the end (redesigned 23 Dec 2026, [decision](./decisions/2026-12-23-phone-calculators-page.md)).
 - **Signed-out Calculator** (`app/(signed-out)/tools/[slug].tsx`): header title `tool.title` with Back returning to `/tools`; `Calculator` without `fromPay`, with `guide` from `loadSiteConfig()` + `webLink()` (not `shell`), or `null` when the build has no site address (the prop is required, `WebLink | null`, so a signed-in caller cannot drop it), and `SignedOutAccountPrompt` as footer. An unknown slug shows `PageNotFound` (`way="calculators"`, body "The link may be old. Go to calculators to find what you need.", button "Go to calculators" replacing to `/tools`).
 - **States:** no loading, empty or error state, since nothing is read; works offline. 48 by 48 targets, AA in both themes, 200% text, 320 points.
 
@@ -1678,7 +1678,7 @@ Specified 6 December 2026 under the owner's ruling of 6 December 2026: no sandbo
 
 **Components.** New colocated component (with `.tsx`, `.styles.ts`, `.test.tsx`, `.states.ts`, `index.ts` and `galleryEntries.ts` entry): `SignedOutAccountPrompt` ("Sign in or create an account to save your own figures." + secondary button "Go to sign in"). Reused without forking: `SignIn`, `Calculators`, `Calculator`, `PageNotFound`, `AppHeader`, `Card`, `Button`, `Text`.
 
-**Copy.** In `src/copy/auth.ts`: `USE_CALCULATORS`, `SIGN_IN_CALCULATORS_NOTE`. In `src/copy/calculators.ts`: `CALCULATORS.signedOutDescription` (pinned to web's `TOOLS_INDEX_DESCRIPTION` by `calculatorsCopyParity.test.tsx`), `CALCULATORS.signedOutAccountNote`, `CALCULATORS.goToSignIn`. In `src/copy/navigation.ts`: `CALCULATOR_NOT_FOUND_BODY`, `ALL_CALCULATORS`.
+**Copy.** In `src/copy/auth.ts`: `USE_CALCULATORS`, `SIGN_IN_CALCULATORS_NOTE`. In `src/copy/calculators.ts`: `CALCULATORS.signedOutDescription` (the phone's own line since 23 Dec 2026, no longer web's `TOOLS_INDEX_DESCRIPTION`), `CALCULATORS.signedOutAccountNote`, `CALCULATORS.goToSignIn`. In `src/copy/navigation.ts`: `CALCULATOR_NOT_FOUND_BODY`, `ALL_CALCULATORS`.
 
 **Tests**
 

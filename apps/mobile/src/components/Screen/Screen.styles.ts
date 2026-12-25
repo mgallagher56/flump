@@ -4,6 +4,10 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
 export const stickySlotStyle = { zIndex: zIndex.sticky } as const;
 
+/** What a title keeps under itself past the page's gap, so its first line stands clear of it. */
+const underTitle = (theme: Theme) =>
+  theme.spacing["page.top.sm"] + theme.spacing["1"] - theme.spacing["density.gap"];
+
 /**
  * `side` is the room either side of the content: the phone gutter, or more on a tablet so one
  * column sits in the middle (`pageSide`, theme/pageColumn.ts).
@@ -32,12 +36,13 @@ export const createStyles = (theme: Theme, side: number = theme.spacing["page.gu
     // below itself, so the title and buttons read as one band.
     titleUnderButtons: {
       marginTop: -theme.spacing["page.top.sm"],
-      marginBottom:
-        theme.spacing["page.top.sm"] + theme.spacing["1"] - theme.spacing["density.gap"],
+      marginBottom: underTitle(theme),
     },
     // The row of the area's pages runs edge to edge over the page's gutters. The row keeps its own
     // room before the title, as it may draw nothing.
     areaPages: { marginHorizontal: -side },
+    // A larger title with no buttons over it keeps the page's top space, and the same room below.
+    largeTitleAlone: { marginBottom: underTitle(theme) },
     // A wide page of panes: the panes keep the top and bottom space, each in its own scroll.
     fill: { flexGrow: 1, flexShrink: 1, paddingVertical: 0 },
     underHeader: { paddingTop: theme.spacing["density.gap"] },

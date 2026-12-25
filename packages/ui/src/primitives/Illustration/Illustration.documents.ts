@@ -564,7 +564,9 @@ export type DocumentScene =
   | "feature-savings-pension"
   | "feature-debt"
   | "feature-ai-connection"
-  | "security";
+  | "security"
+  | "nursery-bill"
+  | "mortgage-overpayment";
 
 const CHECK_ROWS = [
   { label: "Cash and savings", value: "£5,000" },
@@ -637,17 +639,23 @@ const budgetSlip = piece(
   { torn: true },
 );
 
+/** An example amount. Both drawers write its symbol in the person's own currency. */
+const amount = (figure: string) => `£${figure}`;
+
 const PAYSLIP_ROWS: ReadonlyArray<Row> = [
-  { label: "Salary a year", value: "£35,000" },
-  { label: "Gross this month", value: "£2,917" },
-  { label: "Net pay", value: "£2,277", total: true },
+  { label: "Salary a year", value: amount("35,000") },
+  { label: "Gross this month", value: amount("2,917") },
+  { label: "Net pay", value: amount("2,277"), total: true },
 ];
-const payslip = piece(26, 16, 248, 166, -1, "paper", [
-  { kind: "path", d: "M20 14H228", stroke: "slot", strokeWidth: 1, dashed: true },
-  title(P, 46, "Payslip", 16),
-  tag(248 - S.tagInset, 30),
-  ...rows(P, 228, 78, PAYSLIP_ROWS),
-]);
+/** A slip with a tear line along its top, a title and three rows. */
+const slip = (name: string, list: ReadonlyArray<Row>): DocumentPiece =>
+  piece(26, 16, 248, 166, -1, "paper", [
+    { kind: "path", d: "M20 14H228", stroke: "slot", strokeWidth: 1, dashed: true },
+    title(P, 46, name, 16),
+    tag(248 - S.tagInset, 30),
+    ...rows(P, 228, 78, list),
+  ]);
+const payslip = slip("Payslip", PAYSLIP_ROWS);
 
 const SAVINGS_ROWS: ReadonlyArray<Row> = [
   { label: "Cash and savings", value: "£5,000" },
@@ -937,6 +945,31 @@ export const documentDefinitions: Record<DocumentScene, DocumentPicture> = {
     ],
   },
 
+  "nursery-bill": {
+    height: 200,
+    subject: "A nursery bill less Tax-Free Childcare",
+    pieces: [
+      slip("Nursery bill", [
+        { label: "Cost a month", value: amount("600") },
+        // Tax-Free Childcare adds £2 for every £8 paid: £480 paid in brings £120.
+        { label: "Tax-Free Childcare", value: `−${amount("120")}` },
+        { label: "You pay", value: amount("480"), total: true },
+      ]),
+    ],
+  },
+
+  "mortgage-overpayment": {
+    height: 200,
+    subject: "A mortgage with an extra payment each month",
+    pieces: [
+      slip("Mortgage", [
+        { label: "Balance left", value: amount("180,000") },
+        { label: "Interest rate", value: "4.5%" },
+        { label: "Extra a month", value: amount("100"), total: true },
+      ]),
+    ],
+  },
+
   /* -------------------------------------------------------------------------------------------
    * Feature tiles: one small piece per area, as drawn.
    * ----------------------------------------------------------------------------------------- */
@@ -1089,8 +1122,12 @@ export const documentExtraIds = [
   "security",
 ] as const satisfies ReadonlyArray<DocumentScene>;
 
-/** App-only variants of the shared scenes. */
-export const documentAppIds = ["not-found-app"] as const satisfies ReadonlyArray<DocumentScene>;
+/** App-only pictures: a variant of a shared scene, and the phone's calculators page's two slips. */
+export const documentAppIds = [
+  "not-found-app",
+  "nursery-bill",
+  "mortgage-overpayment",
+] as const satisfies ReadonlyArray<DocumentScene>;
 
 export const documentScenes: ReadonlyArray<DocumentScene> = [
   ...documentSceneIds,

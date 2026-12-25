@@ -46,6 +46,8 @@ export interface AppHeaderProps {
    * check: on Mortgage estimates the pinned two-line title took about 22% of the screen).
    */
   titleAlwaysScrolls?: boolean;
+  /** A larger title under a band of still orbs (`PageTitle`). It always scrolls with the page. */
+  largeTitle?: boolean;
   /**
    * The page's "How this page works" (web's `PageHelp` in its page header's actions): a button in
    * the bar's actions that opens the page's help. Only on a page with help copy.
@@ -106,8 +108,8 @@ function ShownWhenFolded({
  * the line under the bar (STYLE-GUIDE 11.1). At large text there is no room for the name beside the
  * buttons, so it only scrolls away. With no button there would be no bar left to say where you are,
  * so the header keeps its title, as it does where the page asks (`useKeepTitleInHeader`: a list, panes
- * side by side, the offline notice), unless the text is large or it would take more than a quarter of the
- * screen. A screen reader meets the bar's buttons, then the title as a header, then the page; the
+ * side by side, the offline notice), unless the text is large, it would take more than a quarter of the
+ * screen, or it is a `largeTitle`, which the page always draws. A screen reader meets the bar's buttons, then the title as a header, then the page; the
  * name in the bar is the same words again, so it is not read.
  */
 export function AppHeader({
@@ -117,6 +119,7 @@ export function AppHeader({
   orbArea,
   routeKey,
   titleAlwaysScrolls = false,
+  largeTitle = false,
   help,
   areaPages,
 }: AppHeaderProps) {
@@ -139,7 +142,8 @@ export function AppHeader({
     orbsFit(theme, titleWidth, textScale)
       ? orbArea
       : undefined;
-  const showPause = orbs !== undefined && !motion.system && !plainSurfaces;
+  // The large title's orbs are still, so there is nothing to pause.
+  const showPause = !largeTitle && orbs !== undefined && !motion.system && !plainSurfaces;
   // The row is drawn only for a button: an empty row was the strip above the title on More and
   // beside the tablet sidebar, once the theme button that filled it moved to the menu.
   const hasButtons =
@@ -153,17 +157,18 @@ export function AppHeader({
   const titleScrolls =
     routeKey !== undefined &&
     title !== "" &&
-    (mayFold || titleAlwaysScrolls || largeText || tooTallFor === fitKey);
+    (mayFold || titleAlwaysScrolls || largeTitle || largeText || tooTallFor === fitKey);
   // Before the first paint, so the page is never drawn once without its title.
   useLayoutEffect(() => {
     if (routeKey !== undefined) {
       setScrollingTitle(routeKey, titleScrolls ? title : null, {
         orbArea: orbs,
+        large: largeTitle,
         underButtons: mayFold,
         areaPages,
       });
     }
-  }, [routeKey, title, titleScrolls, orbs, mayFold, areaPages]);
+  }, [routeKey, title, titleScrolls, orbs, largeTitle, mayFold, areaPages]);
   useLayoutEffect(
     () => () => {
       if (routeKey !== undefined) {
@@ -173,7 +178,9 @@ export function AppHeader({
     [routeKey],
   );
   const folds = titleScrolls && mayFold;
-  const folded = useTitleFolded(routeKey) && folds;
+  // The line under the header waits for the title to pass it, as does a larger title's with no button.
+  const lineWaits = folds || (titleScrolls && largeTitle);
+  const folded = useTitleFolded(routeKey) && lineWaits;
   const onLayout = (event: LayoutChangeEvent) => {
     if (titleScrolls || routeKey === undefined) {
       return;
@@ -190,7 +197,7 @@ export function AppHeader({
       edges={["top", "right", "left"]}
       style={[
         styles.bar,
-        folds ? styles.barOverTitle : null,
+        lineWaits ? styles.barOverTitle : null,
         hasButtons ? null : { paddingTop: windowControls.top },
       ]}
       onLayout={onLayout}
@@ -258,7 +265,9 @@ export function AppHeader({
           style={[styles.titleBlock, hasButtons ? styles.titleBlockUnderButtons : null]}
         />
       ) : null}
-      {folds ? <ShownWhenFolded folded={folded} style={styles.line} testID="header-line" /> : null}
+      {lineWaits ? (
+        <ShownWhenFolded folded={folded} style={styles.line} testID="header-line" />
+      ) : null}
     </SafeArea>
   );
 }

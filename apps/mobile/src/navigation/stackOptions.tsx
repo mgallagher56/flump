@@ -50,6 +50,7 @@ export function useSignedOutStackOptions(onExit: () => void) {
           title={typeof options.title === "string" ? options.title : ""}
           onBack={back ? () => navigation.goBack() : onExit}
           orbArea="other"
+          largeTitle={route.name === "tools/index"}
           routeKey={route.key}
         />
       ),
