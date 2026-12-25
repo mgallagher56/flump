@@ -1,13 +1,8 @@
 import { FEATURE_KEYS } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { CATEGORIES, CHILD_COSTS } from "@flump/copy/budget";
-import {
-  EXAMPLE_AI_APP,
-  EXAMPLE_LEAVE,
-  EXAMPLE_NOTICE,
-  EXAMPLE_PICK,
-  EXAMPLE_WORDS,
-} from "@flump/copy/example";
+import { EXAMPLE_AI_APP, EXAMPLE_NOTICE, EXAMPLE_PICK, EXAMPLE_WORDS } from "@flump/copy/example";
+import { EXAMPLE_LEAVE } from "@flump/copy/menuWords";
 import { fireEvent, userEvent, within } from "@testing-library/react-native";
 import { router, Stack } from "expo-router";
 import type { Href } from "expo-router";

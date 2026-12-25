@@ -1,11 +1,5 @@
-import {
-  McpConnectionListResponse,
-  McpConnectionResponse,
-  RevokeMcpConnectionResponse,
-} from "@flump/api-contract";
 import type { McpConnectionDto } from "@flump/api-contract";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { BackendError } from "~/services/backend-error";
 import type { McpConnectedApp } from "./mcpConnectedApp";
 
@@ -34,6 +28,8 @@ const toApp = (c: McpConnectionDto): McpConnectedApp => ({
   lastUsedAt: c.lastUsedAt,
 });
 
+const calls = () => import("./mcpConnectionCalls");
+
 const isCode = (error: unknown, status: number, code?: string) =>
   error instanceof BackendError &&
   error.status === status &&
@@ -61,7 +57,8 @@ export function useMcpConnections({
 
   /** Reads the list; a failed read keeps the one held. */
   const load = useCallback((signal: AbortSignal) => {
-    apiFetchAll("/mcp-connections", { signal, schema: McpConnectionListResponse })
+    calls()
+      .then((api) => api.listConnections(signal))
       .then((list) => {
         if (!signal.aborted) {
           setApps(list.map(toApp));
@@ -104,11 +101,7 @@ export function useMcpConnections({
   const approve = useCallback<McpConnectionsApi["approve"]>(
     async (id) => {
       try {
-        const updated = await apiFetch(`/mcp-connections/${encodeURIComponent(id)}/approve`, {
-          method: "POST",
-          schema: McpConnectionResponse,
-          body: {},
-        });
+        const updated = await (await calls()).approveConnection(id);
         setApps((prev) => prev?.map((a) => (a.id === id ? toApp(updated) : a)) ?? prev);
       } catch (error) {
         if (isCode(error, 409, "ai_data_access_required")) {
@@ -125,11 +118,7 @@ export function useMcpConnections({
   const disconnect = useCallback<McpConnectionsApi["disconnect"]>(
     async (id) => {
       try {
-        await apiFetch(`/mcp-connections/${encodeURIComponent(id)}`, {
-          method: "DELETE",
-          schema: RevokeMcpConnectionResponse,
-          allowEmpty: true,
-        });
+        await (await calls()).disconnectConnection(id);
       } catch (error) {
         throw new Error(messages.disconnectFailed, { cause: error });
       }

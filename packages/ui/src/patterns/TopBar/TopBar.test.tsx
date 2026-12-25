@@ -579,4 +579,10 @@ describe("TopBar flyout hover", () => {
     wait();
     expect(expanded(other)).toBe("true");
   });
+
+  it("draws a banner over the bar, inside the header that stays at the top", () => {
+    render(<TopBar banner={<p>Example figures</p>} items={sampleNavItems} />);
+    const header = screen.getByRole("banner");
+    expect(header.firstElementChild?.textContent).toBe("Example figures");
+  });
 });

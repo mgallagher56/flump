@@ -1,5 +1,8 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { EXAMPLE_SWITCH } from "@flump/copy/example";
+import { Dialog } from "@repo/ui";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import mockUser from "__mocks__/user";
+import { useState } from "react";
 import { createRoutesStub, data, Link, Outlet, RouterContextProvider } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -9,6 +12,7 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 vi.mock("./utils/auth.server", () => ({ getAuthSession: vi.fn() }));
 
 import { jsonResponse, profileFixture } from "~/test/fixtures/contractResponses";
+import type { ExampleShown } from "./hooks/useExample";
 import { resetRememberedRootUser, useRootUser } from "./hooks/useRootUser";
 import { DEFAULT_PROFILE } from "./hooks/useUserProfile";
 import App, { ErrorBoundary, loader } from "./root";
@@ -515,5 +519,85 @@ describe("root loader", () => {
     globalThis.fetch = answerWith(["budget", "imports"]);
     await loader(args);
     expect(reads.some((url) => url.endsWith("/imports"))).toBe(true);
+  });
+});
+
+function FormPage() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Add account
+      </button>
+      <Dialog id="add" open={open} title="Add an account" onOpenChange={setOpen}>
+        <input aria-label="Name" />
+      </Dialog>
+    </>
+  );
+}
+const showApp = (example: ExampleShown | null) => {
+  const Stub = createRoutesStub([
+    {
+      id: "root",
+      path: "/",
+      loader: () => ({ ...rootData(mockUser)(), example }),
+      Component: App,
+      HydrateFallback: NullFallback,
+      children: [{ index: true, Component: FormPage }],
+    },
+  ]);
+  render(<Stub initialEntries={["/"]} />, { container: document });
+};
+
+/** Says nothing about a size until the test runs what it holds. */
+class HeldResizeObserver {
+  static measured: Array<() => void> = [];
+  private readonly onResize: () => void;
+  constructor(onResize: () => void) {
+    this.onResize = onResize;
+  }
+  observe = () => HeldResizeObserver.measured.push(this.onResize);
+  unobserve = vi.fn<() => void>();
+  disconnect = vi.fn<() => void>();
+}
+
+describe("root App in an example", () => {
+  it("puts the bar over the page, and the notice in place of a form", async () => {
+    showApp({ id: "renting", offered: ["renting", "mortgage"], details: [] });
+    expect(await screen.findByRole("region", { name: "Example figures" })).toBeDefined();
+    expect(await screen.findByRole("group", { name: EXAMPLE_SWITCH.label })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Add account" }));
+    expect(await screen.findByRole("dialog", { name: "This is an example" })).toBeDefined();
+    expect(screen.queryByLabelText("Name")).toBeNull();
+  });
+
+  it("leaves room for the bar and the switch, from before either can be measured", async () => {
+    vi.stubGlobal("ResizeObserver", HeldResizeObserver);
+    showApp({ id: "renting", offered: ["renting", "mortgage"], details: [] });
+    const page = await screen.findByRole("main");
+    const shell = page.closest<HTMLElement>("[data-app-shell]");
+    expect(shell?.className).toContain("115px");
+    await screen.findByRole("region", { name: "Example figures" });
+    await screen.findByRole("group", { name: EXAMPLE_SWITCH.label });
+    // Nothing has a height in these tests, so each writes only its own gap.
+    act(() => {
+      for (const run of HeldResizeObserver.measured) {
+        run();
+      }
+    });
+    expect(shell?.style.getPropertyValue("--app-header-offset")).toBe("0px");
+    expect(shell?.style.paddingBottom).toBe("12px");
+    vi.unstubAllGlobals();
+  });
+
+  it("has neither for anybody signed in, whose form opens", async () => {
+    showApp(null);
+    const shell = (await screen.findByRole("main")).closest("[data-app-shell]");
+    expect(shell?.getAttribute("style")).toBeNull();
+    expect(shell?.className).toContain("67px");
+    fireEvent.click(await screen.findByRole("button", { name: "Add account" }));
+    expect(screen.getByLabelText("Name")).toBeDefined();
+    expect(screen.queryByRole("region", { name: "Example figures" })).toBeNull();
+    expect(screen.queryByRole("group", { name: EXAMPLE_SWITCH.label })).toBeNull();
   });
 });

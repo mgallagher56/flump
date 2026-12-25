@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { WaitingImportsContext } from "~/hooks/useWaitingImports";
+import { InExample } from "~/testUtils/inExample";
 import type { RolloutFeatures } from "~/utils/rollout";
 import enCommon from "../../../../public/locales/en/common.json";
 import { AllFeatures } from "./AllFeatures";
@@ -85,5 +86,24 @@ describe("AllFeatures", () => {
     const everyday = screen.getByRole("list", { name: "Everyday" });
     expect(within(everyday).getByRole("link", { name: /^Accounts\s*Coming soon$/ })).toBeTruthy();
     expect(within(everyday).getByRole("link", { name: "Home" })).toBeTruthy();
+  });
+
+  it("in an example has the way out for a footer, and Connect AI as the only page of an account", () => {
+    const router = createMemoryRouter([
+      { path: "*", element: <AllFeatures open onOpenChange={vi.fn()} /> },
+    ]);
+    render(
+      <RolloutFeaturesContext.Provider value={["connectAi", "plus"]}>
+        <RouterProvider router={router} />
+      </RolloutFeaturesContext.Provider>,
+      { wrapper: InExample },
+    );
+    const footer = within(screen.getByRole("navigation", { name: "More links" }));
+    expect(footer.getByRole("button", { name: "Leave the example" })).toBeDefined();
+    expect(footer.queryAllByRole("link")).toEqual([]);
+    const account = within(screen.getByRole("list", { name: "Your account" }));
+    const pages = account.getAllByRole("link");
+    expect(pages.map((link) => link.getAttribute("href"))).toEqual(["/app/connect-ai"]);
+    expect(pages[0].textContent).toContain("Flump Plus");
   });
 });

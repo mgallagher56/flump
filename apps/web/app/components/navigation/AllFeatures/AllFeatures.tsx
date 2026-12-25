@@ -1,5 +1,6 @@
 import { shortCompanyLine } from "@flump/business-details";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
+import { EXAMPLE_LEAVE } from "@flump/copy/menuWords";
 import { getUkCalendarDateNumbers } from "@flump/format";
 import { Inbox } from "@flump/icons/web";
 import { Card, Dialog, FlumpLogo, IconTile, OrbImage, SiteFooter, StatusBadge } from "@repo/ui";
@@ -9,6 +10,10 @@ import { useState } from "react";
 import type { FC, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
+import { LeaveExample } from "~/features/example/components/LeaveExample/LeaveExample";
+import { PlusTag } from "~/features/example/components/PlusTag/PlusTag";
+import { EXAMPLE_PATH } from "~/features/example/examplePaths";
+import { useExample } from "~/hooks/useExample";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useSavedProfile } from "~/hooks/useUserProfile";
 import { useWaitingImports } from "~/hooks/useWaitingImports";
@@ -22,6 +27,7 @@ import {
   featureBubbles,
   featureFooter,
   featureFooterBrand,
+  featureFooterButton,
   featureGroupCard,
   featureGroupHeading,
   featureGroupList,
@@ -34,6 +40,10 @@ import { ALL_FEATURES_ID } from "./allFeaturesId";
 import { tileTone } from "./areaLook";
 import { featureGroups } from "./featureGroups";
 
+/** In an example, whose settings and feedback are closed: the way out of it. */
+const EXAMPLE_FOOTER_LINKS: Array<SiteFooterLink> = [
+  { key: "leave", label: EXAMPLE_LEAVE, href: EXAMPLE_PATH },
+];
 /** The foot of the grid: what no tile opens. Phones have room for the first two. */
 const FOOTER_LINKS: Array<SiteFooterLink> = [
   { key: "security", label: "Security", href: "/app/settings?tab=security" },
@@ -63,10 +73,15 @@ export const AllFeatures: FC<AllFeaturesProps> = ({ open, onOpenChange, returnFo
   const { t } = useTranslation();
   const profile = useSavedProfile();
   const features = useRolloutFeatures();
+  const isExample = useExample() !== null;
   const { pathname } = useLocation();
   const waitingImports = useWaitingImports();
   const [companyLine] = useState(() => shortCompanyLine(getUkCalendarDateNumbers(new Date())[0]));
-  const groups = featureGroups(profile.enabledPages ?? [], { features, country: profile.country });
+  const groups = featureGroups(profile.enabledPages ?? [], {
+    features,
+    country: profile.country,
+    isExample,
+  });
   const tile = (page: NavRouteItem, name: string, tag: ReactNode) => {
     const current = isCurrentMenuItem(page, pathname);
     return (
@@ -84,13 +99,21 @@ export const AllFeatures: FC<AllFeaturesProps> = ({ open, onOpenChange, returnFo
       </li>
     );
   };
-  const footerLink: SiteFooterRenderLink = (link, className, children) => (
-    <Link className={className} to={link.href} onClick={() => onOpenChange(false)}>
-      {children}
-    </Link>
-  );
+  const footerLink: SiteFooterRenderLink = (link, className, children) =>
+    isExample ? (
+      <LeaveExample>
+        <button className={cx(className, featureFooterButton())} type="submit">
+          {children}
+        </button>
+      </LeaveExample>
+    ) : (
+      <Link className={className} to={link.href} onClick={() => onOpenChange(false)}>
+        {children}
+      </Link>
+    );
   return (
     <Dialog
+      readOnly
       id={ALL_FEATURES_ID}
       initialFocus={() => document.querySelector<HTMLElement>("#all-features [aria-current]")}
       open={open}
@@ -126,7 +149,7 @@ export const AllFeatures: FC<AllFeaturesProps> = ({ open, onOpenChange, returnFo
                     tile(
                       page,
                       navLabel(t, page.label ?? page.key),
-                      page.comingSoon && <ComingSoonTag />,
+                      page.comingSoon ? <ComingSoonTag /> : page.plusTag ? <PlusTag /> : null,
                     ),
                   )}
                   {withImports
@@ -147,7 +170,7 @@ export const AllFeatures: FC<AllFeaturesProps> = ({ open, onOpenChange, returnFo
           bottom={companyLine}
           bottomFrom="xl"
           className={featureFooter()}
-          links={FOOTER_LINKS}
+          links={isExample ? EXAMPLE_FOOTER_LINKS : FOOTER_LINKS}
           linksLabel="More links"
           logo={
             <span className={featureFooterBrand()}>

@@ -200,8 +200,10 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "client-ip.server.ts",
       "conflict.ts",
       "display-currency.server.ts",
+      "exampleRefusal.ts",
       "root-features.server.ts",
       "route-error.server.ts",
+      "standInSession.server.ts",
       "umami.server.ts",
     ]),
     ...under(`${WEB}/utils`, [
@@ -435,6 +437,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "business",
       "dashboard",
       "debt",
+      "example",
       "household",
       "housing",
       "imports",

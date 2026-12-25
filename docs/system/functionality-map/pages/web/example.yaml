@@ -1,0 +1,22 @@
+id: example
+app: web
+route: /example
+title: Pick an example
+auth: public
+purpose: |-
+  Where somebody with no account chooses an example to look around with (`exampleView`, off; a missing page while it is closed or no example is on offer). Somebody signed in goes to their own Home.
+  Each example is described on its card, and a last card leads to Create account.
+  Choosing one keeps its name in a cookie that ends with the browser session, then opens the app's own pages filled in with made-up figures. The backend is never asked for them.
+  A dark bar over every page says so, cannot be closed and leads to Create account. A floating switch changes example on the same page, and pressing the chosen one shows its figures.
+  A form, a delete or anything else that would save opens "This is an example" instead. Leave the example, in the menus, ends it and goes to the website.
+route_file: apps/web/app/routes/example._index.tsx
+
+sections:
+  - id: pick
+    component: apps/web/app/features/example/components/ExamplePick/ExamplePick.tsx
+  - id: bar
+    component: apps/web/app/features/example/components/ExampleBar/ExampleBar.tsx
+  - id: switch
+    component: apps/web/app/features/example/components/ExampleSwitch/ExampleSwitch.tsx
+  - id: notice
+    component: apps/web/app/features/example/components/ExampleNotice/ExampleNotice.tsx

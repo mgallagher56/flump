@@ -1205,11 +1205,14 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   While `plus` is on for a caller, bank connect/refresh and Connect AI require active Plus (`403 plus_required`), and free accounts can issue up to 3 invoices per London calendar month and attach up to 20 tax receipts per UK tax year (`403 plan_limit_reached`); while `plus` is off, existing behaviour applies.
   On the web, a refusal shows a short note with a link to `/app/plus` (`PlusPrompt`), never an error: on issuing an invoice, on attaching a receipt (the record saves without it), on Connect AI, and in the accounts action for bank connect and refresh (which has no web screen today).
   Every Plus surface renders nothing while `plus` is off.
-- **Look around with an example (`exampleView` rollout flag, Off by default; phone only so far)**: `FEATURE_KEYS` includes `exampleView` (default `off`).
+- **Look around with an example (`exampleView` rollout flag, Off by default; phone and web)**: `FEATURE_KEYS` includes `exampleView` (default `off`).
   With nobody signed in, the phone reads `GET /features/public`. While it lists `exampleView` and every area an example needs, the sign-in screen offers "Look around with an example", then "Pick an example" (Renting and Mortgage).
   The app's own pages then open filled in from `packages/example`, through an API client that answers from built-in figures and never reaches the network.
   A dark bar that cannot be closed says "Example figures" and leads to Create account. A floating switch, in place of the plus, changes example on the same page and shows that example's figures.
   A form, a setting or anything else that would save opens "This is an example" instead. Connect AI has a menu row and carries a "Flump Plus" tag while `plus` is open.
+  On the web, `/example` is "Pick an example" (404 while none is on offer) and the choice is a session cookie, `flump_example`, that holds the example's name. A real session always wins and clears it.
+  The web server gives such a visitor a stand-in session only on the pages in `examplePaths.ts`, and every backend call it makes is answered from `packages/example` (`fetchForSession`), so none reaches the backend. A page that is not listed answers as it does for anybody signed out, and a signed-in page that is only a form or a setting shows `/example/not-saved`.
+  Connect AI opens at `/app/connect-ai` in an example. Leave the example goes to the marketing site.
 - **Receipts from Google Drive (`driveReceipts` rollout flag, Off by default; web only)**: `FEATURE_KEYS` includes `driveReceipts` (default `off`).
   While it is on and the web service has `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_PICKER_API_KEY` and `GOOGLE_CLOUD_PROJECT_NUMBER` (passed by the Self Assessment loaders, never `window.ENV`), the record dialog offers "Choose from Google Drive".
   The browser loads Google Identity Services and the Picker on that press only, asks for the `drive.file` scope only, keeps the token in memory for that one pick, and copies the chosen PNG, JPEG, WebP or PDF in through the same checks and shrinking as a device file.

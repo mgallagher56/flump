@@ -19,6 +19,7 @@ import {
 } from "@repo/ui";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { FC, FormEvent } from "react";
+import { useSaidNotSaved } from "~/hooks/useExample";
 import {
   targetActions,
   targetField,
@@ -55,6 +56,7 @@ export const BreathingRoomTarget: FC<BreathingRoomTargetProps> = ({ months, basi
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const saidNotSaved = useSaidNotSaved();
 
   const root = useRef<HTMLElement>(null);
   const focus = (on: FocusOn) =>
@@ -76,6 +78,9 @@ export const BreathingRoomTarget: FC<BreathingRoomTargetProps> = ({ months, basi
   }
 
   const open = () => {
+    if (saidNotSaved()) {
+      return;
+    }
     setTyped(months);
     setFieldError(false);
     setFailed(false);

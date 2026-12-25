@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { expectNotSaved, InExample } from "~/testUtils/inExample";
 import { BreathingRoomTarget } from "./BreathingRoomTarget";
 
 const basis = {
@@ -41,6 +42,14 @@ describe("BreathingRoomTarget", () => {
     await waitFor(() => expect(screen.getByText("Target saved.")).toBeDefined());
     expect(onSave.mock.calls).toEqual([[4]]);
     expect(document.activeElement?.textContent).toBe("Target saved.");
+  });
+
+  it("in an example says nothing is saved, and opens no form", () => {
+    render(<BreathingRoomTarget basis={basis} months={null} onSave={saves()} />, {
+      wrapper: InExample,
+    });
+    expectNotSaved(screen.getByRole("button", { name: "Set a target" }));
+    expect(screen.queryByRole("textbox", { name: "Months of essentials" })).toBeNull();
   });
 
   it("asks for a whole number from 1 to 120 and saves nothing for an empty field or 0", () => {

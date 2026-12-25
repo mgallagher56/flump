@@ -1,7 +1,7 @@
 import type { QuickActionKey } from "@flump/api-contract";
 import { APP_NAME } from "@flump/copy/brand";
-import { EXAMPLE_LEAVE } from "@flump/copy/example";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
+import { EXAMPLE_LEAVE } from "@flump/copy/menuWords";
 import { PLAN } from "@flump/copy/plan";
 import { SETTINGS } from "@flump/copy/settings";
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";

@@ -113,6 +113,7 @@ import { SIGNED_EXAMPLE } from "~/features/household/components/HouseholdBudgetV
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { BackendError, kindFromStatus } from "~/services/backend-error";
+import { expectNotSaved, InExample } from "~/testUtils/inExample";
 import { OutsideUk } from "~/testUtils/outsideUk";
 import type { BudgetEntry } from "~/types/budget";
 import type { RolloutFeatures } from "~/utils/rollout";
@@ -519,6 +520,15 @@ describe("BudgetContainer", () => {
     expect(screen.queryByRole("button", { name: "Add category" })).toBeNull();
     fireEvent.click(screen.getByTestId("budget-category-housing"));
     expect(screen.queryByRole("list", { name: "Housing entries" })).toBeNull();
+  });
+
+  it("in an example says nothing is saved, and opens no form", () => {
+    mockLoaderData = { ...baseLoaderData, budgetEntries: withBudget };
+    render(<BudgetContainer />, { wrapper: InExample });
+    expectNotSaved(screen.getByRole("button", { name: "Edit budget" }));
+    expectNotSaved(screen.getByTestId("add-common-items-btn"));
+    expect(screen.queryByRole("button", { name: "Finish editing" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Add common budget items" })).toBeNull();
   });
 
   it("Edit budget edits the page in place, with no wizard, and Finish editing returns", async () => {

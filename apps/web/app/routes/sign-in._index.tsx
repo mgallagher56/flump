@@ -1,4 +1,5 @@
 import { SIGN_IN_PROVIDER_NAMES } from "@flump/api-contract";
+import { EXAMPLE_ENTRY } from "@flump/copy/example";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import {
   data,
@@ -8,6 +9,8 @@ import {
   useLoaderData,
   useNavigation,
 } from "react-router";
+import { EXAMPLE_PATH } from "~/features/example/examplePaths";
+import { hasExamplesNow } from "~/features/example/exampleSession.server";
 import { FOCUSED_SHELL_HANDLE } from "~/features/onboarding/focusedShell";
 import { HUMAN_CHECK_FIELD } from "~/features/sign-in/components/HumanCheck/HumanCheck";
 import { SignInCard } from "~/features/sign-in/components/SignInCard/SignInCard";
@@ -49,6 +52,7 @@ export const loader = async ({ request, url, context }: LoaderFunctionArgs) => {
       sentAt: step?.expires ?? null,
       isSentAgain: step?.isSentAgain ?? false,
       returnTo,
+      hasExamples: await hasExamplesNow(),
       siteKey: process.env.TURNSTILE_SITE_KEY ?? "",
     },
     { headers: NO_STORE },
@@ -95,5 +99,14 @@ export default function SignInRoute() {
   const { formData } = useNavigation();
   const busy = INTENTS.find((intent) => intent === formData?.get("intent")) ?? null;
   const marketingOrigin = useMarketingOrigin();
-  return <SignInCard {...page} busy={busy} marketingOrigin={marketingOrigin} reply={reply} />;
+  const { hasExamples, ...card } = page;
+  return (
+    <SignInCard
+      {...card}
+      aside={hasExamples ? { label: EXAMPLE_ENTRY.button, href: EXAMPLE_PATH } : undefined}
+      busy={busy}
+      marketingOrigin={marketingOrigin}
+      reply={reply}
+    />
+  );
 }

@@ -3,8 +3,9 @@ import type { AskStatusResponse } from "@flump/api-contract";
 import { LiveRegion, Switch } from "@repo/ui";
 import { useEffect, useState } from "react";
 import type { FC } from "react";
-import { askClient, askFlagOn, isAiDataAccessRequired } from "~/features/ask/askClient";
+import { askClient, isAiDataAccessRequired } from "~/features/ask/askClient";
 import type { AskClient } from "~/features/ask/askClient";
+import { askFlagOn } from "~/features/ask/askPages";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { aiAnswersRecipe } from "./AiAnswersSetting.styles";
 

@@ -1,6 +1,8 @@
 import { callBackend, callBackendAll } from "@flump/api-client";
 import type { ContractSchema, HttpMethod, RawUpload, TransportConfig } from "@flump/api-client";
 
+import { reportExampleRefusal } from "./exampleRefusal";
+
 interface ApiFetchBase {
   method?: HttpMethod;
   body?: unknown;
@@ -51,6 +53,16 @@ const PROXY: TransportConfig = {
   headers: () => ({ "X-Flump-Request": "1" }),
 };
 
+/** Somebody looking around with an example is told why a save did nothing. */
+async function sent<T>(call: Promise<T>): Promise<T> {
+  try {
+    return await call;
+  } catch (error) {
+    reportExampleRefusal(error);
+    throw error;
+  }
+}
+
 /**
  * Browser-side API client on the shared `callBackend` core. Calls the same-origin `/api` proxy
  * with no token, validates the body with the route's contract schema, and throws `BackendError`
@@ -66,7 +78,7 @@ export async function apiFetch<T>(
   endpoint: string,
   opts: ApiFetchOptions<T>,
 ): Promise<T | undefined> {
-  const { data } = await callBackend<T>(PROXY, endpoint, opts);
+  const { data } = await sent(callBackend<T>(PROXY, endpoint, opts));
   return data;
 }
 
@@ -75,7 +87,7 @@ export async function apiFetchVersioned<T>(
   endpoint: string,
   opts: ApiFetchSchemaOptions<T>,
 ): Promise<{ data: T; etag: string | null }> {
-  const { data, etag } = await callBackend<T>(PROXY, endpoint, opts);
+  const { data, etag } = await sent(callBackend<T>(PROXY, endpoint, opts));
   return { data, etag };
 }
 

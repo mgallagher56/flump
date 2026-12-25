@@ -150,3 +150,15 @@ export const FlyoutComingSoonDark: Story = {
   ...FlyoutComingSoon,
   globals: { ...FlyoutComingSoon.globals, theme: "dark" },
 };
+
+/** A line over the bar, held at the top with it. */
+export const WithBanner: Story = {
+  args: { banner: <p>Example figures</p> },
+  play: async ({ canvasElement }) => {
+    const banner = within(canvasElement).getByText("Example figures").getBoundingClientRect();
+    const logo = within(canvasElement).getByText("Flump").getBoundingClientRect();
+    await expect(banner.bottom).toBeLessThanOrEqual(logo.top);
+  },
+};
+
+export const WithBannerDark: Story = { ...WithBanner, globals: { theme: "dark" } };

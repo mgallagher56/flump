@@ -21,6 +21,7 @@ export const Open: Story = {
     // The dialog fades in (slideUp from opacity 0), so wait for it to be seen.
     const dialog = await screen.findByRole("dialog", { name: "How Budget works" });
     await waitFor(() => expect(dialog).toBeVisible());
+    await waitFor(() => expect(dialog.querySelector("svg[data-scene]")).not.toBeNull());
   },
 };
 

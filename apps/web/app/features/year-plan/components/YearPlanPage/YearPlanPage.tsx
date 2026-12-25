@@ -15,7 +15,6 @@ import { CalendarDays } from "@flump/icons/web";
 import {
   Button,
   Card,
-  EmptyState,
   HeroFigure,
   InlineAlert,
   PageBody,
@@ -27,6 +26,7 @@ import {
 import { useMemo, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
+import { LateEmptyState } from "~/components/structure/LateEmptyState/LateEmptyState";
 import type { GoalOrderSaves } from "../../useGoalOrder";
 import type { YearStart } from "../../useYearStart";
 import { GoalsInOrderSection } from "../GoalsInOrderSection/GoalsInOrderSection";
@@ -114,7 +114,7 @@ export const YearPlanPage: FC<YearPlanPageProps> = ({
     return (
       <PageBody id="year-plan">
         {header}
-        <EmptyState
+        <LateEmptyState
           action={
             <Button asChild>
               <Link to={BUDGET_PATH}>{YEAR_PLAN.toBudget}</Link>
@@ -122,6 +122,7 @@ export const YearPlanPage: FC<YearPlanPageProps> = ({
           }
           description={YEAR_PLAN.empty}
           id="year-plan-empty"
+          scene="feature-budget"
           title={YEAR_PLAN.emptyTitle}
         />
       </PageBody>

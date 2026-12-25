@@ -10,6 +10,7 @@ import {
 } from "./backend-error";
 import type { BackendErrorKind, RouteErrorPayload } from "./backend-error";
 import { CONFLICT_MESSAGE, CONFLICT_STATUS, isConflict } from "./conflict";
+import { standInRefusal } from "./standInSession.server";
 
 const STATUS_BY_KIND: Record<BackendErrorKind, number> = {
   unavailable: 503,
@@ -70,6 +71,10 @@ export function actionErrorResponse(err: unknown) {
       { success: false as const, error: CONFLICT_MESSAGE, conflict: true as const },
       { status: CONFLICT_STATUS },
     );
+  }
+  const refusal = standInRefusal(err);
+  if (refusal) {
+    return data({ success: false as const, error: refusal }, { status: 403 });
   }
   const error = isAreaClosed(err) ? SAVE_FAILED["area-closed"] : ACTION_MESSAGE_BY_KIND[err.kind];
   return data(

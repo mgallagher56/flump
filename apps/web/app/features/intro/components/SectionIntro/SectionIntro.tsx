@@ -5,8 +5,8 @@ import { Button, Dialog } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { SECTION_SWITCH_TILE } from "../../introVisuals";
-import { IntroPicture } from "../IntroPicture/IntroPicture";
 import { IntroPoints } from "../IntroPoints/IntroPoints";
+import { IntroStamps } from "../IntroStamps/IntroStamps";
 import { sectionIntroRecipe } from "./SectionIntro.styles";
 
 export interface SectionIntroProps {
@@ -65,6 +65,7 @@ export const SectionIntro: FC<SectionIntroProps> = ({
 
   return (
     <Dialog
+      readOnly
       footer={
         <>
           <Button
@@ -102,7 +103,7 @@ export const SectionIntro: FC<SectionIntroProps> = ({
       title={copy.title}
     >
       <div className={classes.body}>
-        <IntroPicture tiles={[SECTION_SWITCH_TILE[due]]} />
+        <IntroStamps tiles={[SECTION_SWITCH_TILE[due]]} />
         <IntroPoints as="h3" heading={copy.heading} points={copy.points} size="dialog" />
       </div>
     </Dialog>

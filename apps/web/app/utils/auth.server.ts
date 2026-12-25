@@ -7,6 +7,7 @@ import {
   readSetCookies,
   recordRefreshedCookies,
 } from "~/security/session-cookies.server";
+import { standInEndingCookie, standInSession } from "~/services/standInSession.server";
 import { hasDevSessionCookie, isDevSessionEnabled } from "~/utils/devSession.server";
 import { safeErrorSummary } from "~/utils/safeErrorSummary";
 import { applySessionPolicy } from "~/utils/sessionPolicy.server";
@@ -124,6 +125,10 @@ export async function getAuthSession(
     if (hasDevSessionCookie(args.request)) {
       return { user: DEV_SESSION_USER, accessToken: DEV_ACCESS_TOKEN, headers: undefined };
     }
+    const standIn = await standInSession(args.request, args.url.pathname);
+    if (standIn) {
+      return standIn;
+    }
     if (options.ensureSignedIn) {
       throw redirect("/login");
     }
@@ -131,6 +136,15 @@ export async function getAuthSession(
   }
   try {
     const session = await loadSessionOnce(args);
+    const ending = session.user ? standInEndingCookie(args.request) : null;
+    if (ending) {
+      // Signed in now: the stand-in must not come back in place of the sign-in page later.
+      recordRefreshedCookies(args.context, { "Set-Cookie": ending });
+    }
+    const standIn = session.user ? null : await standInSession(args.request, args.url.pathname);
+    if (standIn) {
+      return standIn;
+    }
     if (session.user || !options.ensureSignedIn) {
       return { ...session };
     }

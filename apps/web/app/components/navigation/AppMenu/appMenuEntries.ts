@@ -4,6 +4,7 @@ import { isUnder } from "../buildNavManifest";
 import {
   ACCOUNTS_ROUTE,
   AUTH_NAV_ROUTES,
+  exampleAccountRows,
   filterNavRoutes,
   HOME_NAV_ROUTE,
   isMenuRowInCountry,
@@ -18,6 +19,8 @@ export interface AppMenuFacts {
   enabledPages: Array<string>;
   features?: RolloutFeatures;
   country?: string | null;
+  /** Looking around with an example, which has no settings of its own. */
+  isExample?: boolean;
 }
 
 /**
@@ -65,6 +68,7 @@ export function appMenuEntries({
   enabledPages,
   features = null,
   country,
+  isExample = false,
 }: AppMenuFacts): Array<NavRouteItem> {
   const rows = MENU_FOOTER_ROUTES.filter((row) => isMenuRowInCountry(row, country)).map(
     (row): NavRouteItem => ({
@@ -78,6 +82,6 @@ export function appMenuEntries({
     ...filterNavRoutes(AUTH_NAV_ROUTES, enabledPages, { features, country }),
     ...rows.filter((row) => row.key === "accounts"),
     ...(tools.length > 0 ? [{ key: "toolsAndGuides", icon: tools[0].icon, children: tools }] : []),
-    ...rows.filter((row) => row.key === "settings"),
+    ...(isExample ? exampleAccountRows(features) : rows.filter((row) => row.key === "settings")),
   ];
 }

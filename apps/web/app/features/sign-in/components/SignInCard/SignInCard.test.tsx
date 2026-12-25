@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
@@ -192,5 +192,17 @@ describe("SignInCard", () => {
         expect(sent).toHaveBeenCalledWith(expect.objectContaining({ humanCheck: "" })),
       );
     });
+  });
+
+  it("shows the link to look around before a code is asked for, and only when given one", () => {
+    const aside = { label: "Look around with an example", href: "/example" };
+    show();
+    expect(screen.queryByRole("link", { name: "Look around with an example" })).toBeNull();
+    cleanup();
+    show({ aside });
+    expect(hrefOf("Look around with an example")).toBe("/example");
+    cleanup();
+    show({ aside, email: "me@example.com" });
+    expect(screen.queryByRole("link", { name: "Look around with an example" })).toBeNull();
   });
 });

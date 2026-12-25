@@ -10,6 +10,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FC, FormEvent, KeyboardEvent } from "react";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
+import { useSaidNotSaved } from "~/hooks/useExample";
 import { quickActions, quickForm, quickRoot } from "./QuickBalanceUpdate.styles";
 
 export interface QuickBalanceUpdateProps {
@@ -47,6 +48,7 @@ export const QuickBalanceUpdate: FC<QuickBalanceUpdateProps> = ({
   error,
   onOpen,
 }) => {
+  const saidNotSaved = useSaidNotSaved();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState<number | null>(current);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -97,6 +99,9 @@ export const QuickBalanceUpdate: FC<QuickBalanceUpdateProps> = ({
           data-testid="quick-balance-open"
           id="quick-balance-open"
           onClick={() => {
+            if (saidNotSaved()) {
+              return;
+            }
             setValue(current);
             setFieldError(null);
             resetSaved();

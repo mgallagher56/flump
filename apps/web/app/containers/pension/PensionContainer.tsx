@@ -25,6 +25,7 @@ import type { PensionDetailsSaveValues } from "~/features/pension/components/Pen
 import { PensionRules } from "~/features/pension/components/PensionRules/PensionRules";
 import { PensionSummary } from "~/features/pension/components/PensionSummary/PensionSummary";
 import { useAddParam } from "~/hooks/useAddParam";
+import { useSaidNotSaved } from "~/hooks/useExample";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useScenarioState } from "~/hooks/useScenarioState";
 import { normalizeProfile, useUserProfile } from "~/hooks/useUserProfile";
@@ -59,6 +60,7 @@ const PensionContainer: FC = () => {
   );
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const saidNotSaved = useSaidNotSaved();
   const [isEditingDetails, setIsEditingDetails] = useState(false);
   // Bumped by "Model this contribution" so the page scrolls to the scenario zone.
   const [scrollToZone, setScrollToZone] = useState(0);
@@ -223,7 +225,11 @@ const PensionContainer: FC = () => {
         isSalarySacrifice={isSalarySacrifice}
         isSalarySacrificeEmployerNi={isSalarySacrificeEmployerNi}
         methodSet={methodSet}
-        onEditingChange={setIsEditingDetails}
+        onEditingChange={(editing) => {
+          if (!editing || !saidNotSaved()) {
+            setIsEditingDetails(editing);
+          }
+        }}
         onSave={handleSaveDetails}
         pageActions={pageActions}
       >

@@ -23,6 +23,7 @@ import type { RequestMemoEntry } from "~/security/request-id.server";
 import { getAuthSession } from "~/utils/auth.server";
 import { withClientIpHeaders } from "./client-ip.server";
 import { throwRouteError } from "./route-error.server";
+import { fetchForSession } from "./standInSession.server";
 
 type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
@@ -87,7 +88,8 @@ const sleep = (ms: number, signal?: AbortSignal) =>
 const transport = (accessToken: string): TransportConfig => ({
   baseUrl: apiConfig.apiBaseUrl,
   // Read through a wrapper so tests that replace globalThis.fetch are honoured.
-  fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
+  fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+    fetchForSession(accessToken)(input, init),
   headers: () =>
     withClientIpHeaders(withRequestIdHeader({ Authorization: `Bearer ${accessToken}` })),
 });
@@ -395,13 +397,16 @@ export async function backendFetchBytes(
     opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
   );
   try {
-    const res = await fetch(`${apiConfig.apiBaseUrl}${versionedPath(endpoint)}`, {
-      method: "GET",
-      headers: withClientIpHeaders(
-        withRequestIdHeader({ Authorization: `Bearer ${opts.accessToken}` }),
-      ),
-      signal: controller.signal,
-    });
+    const res = await fetchForSession(opts.accessToken)(
+      `${apiConfig.apiBaseUrl}${versionedPath(endpoint)}`,
+      {
+        method: "GET",
+        headers: withClientIpHeaders(
+          withRequestIdHeader({ Authorization: `Bearer ${opts.accessToken}` }),
+        ),
+        signal: controller.signal,
+      },
+    );
     if (!res.ok) {
       throw new BackendError(kindFromStatus(res.status), endpoint, res.status);
     }

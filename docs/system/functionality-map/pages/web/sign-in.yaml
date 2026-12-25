@@ -8,6 +8,7 @@ purpose: |-
   A person asks for a six-digit code by email and types it in, or goes straight to Google, Microsoft or Apple, or opens WorkOS's page for a passkey or password.
   Cloudflare's human check runs unseen unless it needs the person.
   The page looks the same whether or not the address has an account.
+  While an example is on offer (`exampleView`, off), a link under the other ways in opens Pick an example.
 route_file: apps/web/app/routes/sign-in._index.tsx
 
 sections:

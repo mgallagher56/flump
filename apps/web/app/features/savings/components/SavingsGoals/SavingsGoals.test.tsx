@@ -4,6 +4,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
+import { expectNotSaved, InExample } from "~/testUtils/inExample";
 import { SavingsGoals } from "./SavingsGoals";
 import type { SavingsGoalsProps } from "./SavingsGoals";
 
@@ -53,6 +54,31 @@ describe("SavingsGoals", () => {
     renderGoals([]);
     expect(screen.getByText("Add a goal to see how long it could take.")).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Goals" })).toBeNull();
+  });
+
+  it("in an example says nothing is saved, and opens no form", () => {
+    customRender(
+      <InExample>
+        <SavingsGoals
+          accounts={[{ id: "a1", name: "Holiday pot" }]}
+          figures={selectSavingsGoals({
+            accounts,
+            details: [],
+            goals: [],
+            today: { month: 12, year: 2026 },
+          })}
+          pounds={pounds}
+          records={[]}
+          showAccount
+          status="idle"
+          onCreate={vi.fn()}
+          onRemove={vi.fn()}
+          onUpdate={vi.fn()}
+        />
+      </InExample>,
+    );
+    expectNotSaved(screen.getByRole("button", { name: "Add a goal" }));
+    expect(screen.queryByLabelText("Amount")).toBeNull();
   });
 
   it("adds a goal on the chosen account", async () => {

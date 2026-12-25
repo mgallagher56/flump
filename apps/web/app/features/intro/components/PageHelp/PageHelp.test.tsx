@@ -1,5 +1,5 @@
 import { PAGE_HELP_KEYS } from "@flump/api-contract";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
@@ -25,7 +25,7 @@ const withAsk = (children: ReactNode) => (
 );
 
 describe("<PageHelp />", () => {
-  it("opens the page's help from the button, and the close icon closes it", () => {
+  it("opens the page's help from the button, and the close icon closes it", async () => {
     render(<PageHelp page="budget" />);
     expect(screen.queryByRole("dialog")).toBeNull();
     // A small icon button: its name is for assistive tech.
@@ -49,7 +49,9 @@ describe("<PageHelp />", () => {
     const close = screen.getByRole("button", { name: "Close" });
     expect(chip.parentElement?.parentElement).toBe(close.parentElement);
     // The area's example with its note.
-    expect(dialog.querySelector('svg[data-scene="feature-budget"]')).not.toBeNull();
+    await waitFor(() =>
+      expect(dialog.querySelector('svg[data-scene="feature-budget"]')).not.toBeNull(),
+    );
     fireEvent.click(close);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -110,5 +112,28 @@ describe("<PageHelp /> outside the UK", () => {
     expect(dialog.textContent).toContain("Enter your monthly take-home pay in Profile");
     // The payslip example beside it names a salary, as a payslip anywhere does.
     expect(dialog.querySelector("ul, ol")?.textContent).not.toMatch(/salary|student loan|\btax\b/i);
+  });
+});
+
+// Last: it loads a second copy of the modules, which the tests above must not see.
+describe("<PageHelp /> offline", () => {
+  it("opens with its words when the example cannot be fetched, and asks again on the next press", async () => {
+    vi.resetModules();
+    const fetchIntroPicture = vi.fn(async () => {
+      throw new TypeError("Failed to fetch dynamically imported module");
+    });
+    vi.doMock("../IntroPicture/introPictureFile", () => ({
+      fetchedIntroPicture: () => null,
+      fetchIntroPicture,
+    }));
+    const { PageHelp: Offline } = await import("./PageHelp");
+    render(<Offline page="budget" />);
+    expect(fetchIntroPicture).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("page-help-button"));
+    const dialog = screen.getByRole("dialog", { name: "How Budget works" });
+    expect(dialog.textContent).toContain("Open a category to see where your money goes");
+    await waitFor(() => expect(fetchIntroPicture).toHaveBeenCalledTimes(2));
+    expect(dialog.querySelector("svg[data-scene]")).toBeNull();
+    vi.doUnmock("../IntroPicture/introPictureFile");
   });
 });

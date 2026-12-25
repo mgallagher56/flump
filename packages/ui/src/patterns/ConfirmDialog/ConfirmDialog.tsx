@@ -2,6 +2,7 @@ import * as RadixDialog from "@radix-ui/react-dialog";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { Button } from "../../primitives/Button/Button";
+import { withDialogStandIn } from "../../primitives/Dialog/DialogStandIn";
 import { useDialogFocusReturn } from "../../primitives/Dialog/useDialogFocusReturn";
 import {
   confirmActions,
@@ -76,7 +77,7 @@ export const CONFIRM_ARMING_DELAY_MS = 400;
  * Enter on a focused Cancel cancels, and any other control in the dialog keeps its own Enter.
  * Focus returns to whatever opened it. Outside clicks never dismiss it.
  */
-export const ConfirmDialog: FC<ConfirmDialogProps> = ({
+const ConfirmWindow: FC<ConfirmDialogProps> = ({
   open,
   onOpenChange,
   title,
@@ -330,5 +331,7 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
     </RadixDialog.Root>
   );
 };
+
+export const ConfirmDialog = withDialogStandIn(ConfirmWindow);
 
 export default ConfirmDialog;

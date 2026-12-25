@@ -1,11 +1,13 @@
 import { PLAN_A_CHANGE } from "@flump/copy/planAChange";
 import { Wallet } from "@flump/icons/web";
-import { Button, EmptyState, Icon } from "@repo/ui";
+import { Button, Icon } from "@repo/ui";
+import { EmptyStateFrame } from "@repo/ui/patterns/EmptyState/EmptyState.frame";
 import type { FC } from "react";
 import { Link } from "react-router";
 
+/** The frame alone: it shows an icon, so the page never loads the empty state's pictures. */
 export const PlanNoBudget: FC = () => (
-  <EmptyState
+  <EmptyStateFrame
     action={
       <Button asChild>
         <Link to="/app/budget">{PLAN_A_CHANGE.goToBudget}</Link>

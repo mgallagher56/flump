@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import { isRouteErrorResponse, useRouteLoaderData } from "react-router";
 import type { RolloutFeatures } from "~/utils/rollout";
+import type { ExampleShown } from "./useExample";
 import type { UserProfile } from "./useUserProfile";
 
 /**
@@ -17,6 +18,8 @@ export interface ChromeRootData {
   marketingUrl: string;
   /** How many imports wait for this person to review them. */
   waitingImports?: number;
+  /** The example somebody with no account is looking around with. */
+  example?: ExampleShown | null;
 }
 
 /** The root data a refusal carried, provided by the root error boundary; null on every other page. */

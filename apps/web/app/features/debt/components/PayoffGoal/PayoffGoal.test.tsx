@@ -4,6 +4,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 import customRender from "~/testUtils/customRender";
+import { expectNotSaved, InExample } from "~/testUtils/inExample";
 import { PayoffGoal } from "./PayoffGoal";
 import type { PayoffGoalProps } from "./PayoffGoal";
 
@@ -51,6 +52,25 @@ describe("PayoffGoal", () => {
       screen.getByText("Pick a month to see the monthly payment it takes to clear this."),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Change month" })).toBeNull();
+  });
+
+  it("in an example says nothing is saved, and opens no form", () => {
+    customRender(
+      <InExample>
+        <PayoffGoal
+          goal={null}
+          outcome={null}
+          pounds={pounds}
+          status="idle"
+          today={TODAY}
+          onChange={vi.fn()}
+          onRemove={vi.fn()}
+          onSet={vi.fn()}
+        />
+      </InExample>,
+    );
+    expectNotSaved(screen.getByRole("button", { name: "Set a month" }));
+    expect(screen.queryByLabelText("Month")).toBeNull();
   });
 
   it("saves the first day of the chosen month", async () => {

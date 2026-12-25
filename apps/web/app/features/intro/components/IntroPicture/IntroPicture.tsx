@@ -4,43 +4,22 @@ import { DOCUMENT_GRID_WIDTH, DocumentIllustration, documentDefinitions, IconTil
 import type { FC } from "react";
 import { useUkRules } from "~/hooks/useUkRules";
 import { TOUR_AREA_VISUAL } from "../../introVisuals";
-import type { IntroTile } from "../../introVisuals";
 import { introPictureRecipe } from "./IntroPicture.styles";
 
-export type IntroPictureProps =
-  | {
-      /** A tour area's example: its document scene with the note on it. */
-      area: TourAreaKey;
-      tiles?: never;
-      id?: string;
-    }
-  | {
-      area?: never;
-      /** Stamps instead of a scene: the switches screen, a section's intro, Home's help. */
-      tiles: ReadonlyArray<IntroTile>;
-      id?: string;
-    };
+export interface IntroPictureProps {
+  /** A tour area's example: its document scene with the note on it. */
+  area: TourAreaKey;
+  id?: string;
+}
 
 /**
  * The intro's example picture: an area's document scene with its note (under a drawn arrow, or a
- * toast over its foot), or a cluster of stamps. Decorative: the words beside it say the same. The
- * note is real text, so it is not hidden from assistive technology.
+ * toast over its foot). Decorative: the words beside it say the same. The note is real text, so it
+ * is not hidden from assistive technology.
  */
-export const IntroPicture: FC<IntroPictureProps> = ({ area, tiles, id }) => {
+export const IntroPicture: FC<IntroPictureProps> = ({ area, id }) => {
   const classes = introPictureRecipe();
   const ukRules = useUkRules();
-  if (tiles) {
-    return (
-      <div className={classes.root} data-testid={id} id={id}>
-        <div className={classes.tiles} data-intro-tiles="">
-          {tiles.map((tile, index) => (
-            // A list of stamps never reorders, and two can be the same stamp, so the place is the key.
-            <IconTile domain={tile.domain} icon={tile.icon} key={`tile-${String(index)}`} />
-          ))}
-        </div>
-      </div>
-    );
-  }
   const copy = tourAreaCopy(area, ukRules);
   const visual = TOUR_AREA_VISUAL[area];
   const picture = documentDefinitions[visual.scene];

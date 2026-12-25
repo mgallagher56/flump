@@ -22,6 +22,7 @@ import { useMcpConnections } from "~/features/ai-connections/useMcpConnections";
 import { useMcpTokens } from "~/features/ai-connections/useMcpTokens";
 import { RouteErrorState } from "~/features/feedback/components/RouteErrorState/RouteErrorState";
 import { sectionCard, tabStack } from "~/features/settings/settings.styles";
+import { useExample } from "~/hooks/useExample";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useWaitingImports } from "~/hooks/useWaitingImports";
 import { isFeatureOn } from "~/utils/rollout";
@@ -77,6 +78,7 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
   const connected = useMcpConnections({ messages: CONNECTED_APPS });
   const dataAccess = useAiDataAccess();
   const features = useRolloutFeatures();
+  const isExample = useExample() !== null;
   // A set whose area is not open to this person is not offered, as a closed area's pages are hidden.
   const offeredSets = offeredAiDataSets((area) => isFeatureOn(features, area));
   const access = dataAccess.access;
@@ -173,17 +175,20 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
         titleAddon={<Step n={3} />}
       />
 
-      <McpConnectionCard
-        initialTokens={mcp.tokens ?? []}
-        // Remount once the saved tokens arrive, so the card starts from them.
-        key={mcp.tokens ? "tokens-loaded" : "tokens-loading"}
-        onFetchContextPack={mcp.contextPack}
-        onReloadTokens={mcp.reload}
-        onRevokeToken={mcp.revoke}
-        tokensFailed={mcp.loadFailed}
-        sharesData={sharesData}
-        showPersonalDetails={access?.showPersonalDetails ?? false}
-      />
+      {/* Saved tokens and the summary to copy: an example has neither. */}
+      {isExample ? null : (
+        <McpConnectionCard
+          initialTokens={mcp.tokens ?? []}
+          // Remount once the saved tokens arrive, so the card starts from them.
+          key={mcp.tokens ? "tokens-loaded" : "tokens-loading"}
+          onFetchContextPack={mcp.contextPack}
+          onReloadTokens={mcp.reload}
+          onRevokeToken={mcp.revoke}
+          tokensFailed={mcp.loadFailed}
+          sharesData={sharesData}
+          showPersonalDetails={access?.showPersonalDetails ?? false}
+        />
+      )}
     </div>
   );
 };

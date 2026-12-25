@@ -21,6 +21,7 @@ import { readSetCookies } from "~/security/session-cookies.server";
 import { getAuthSession } from "~/utils/auth.server";
 import { BackendError, kindFromStatus } from "./backend-error";
 import { signedClientIpHeaders } from "./client-ip.server";
+import { fetchForSession } from "./standInSession.server";
 
 /**
  * Same-origin `/api/*` proxy (E20-N4). The browser never holds the access token: it calls
@@ -419,13 +420,16 @@ export async function handleApiProxy(
   try {
     let res: Response;
     try {
-      res = await doFetch(`${deps.baseUrl ?? apiConfig.apiBaseUrl}/v1${endpoint}${query}`, {
-        method,
-        headers,
-        body: sent.kind === "send" ? sent.body : undefined,
-        signal: controller.signal,
-        redirect: "manual",
-      });
+      res = await fetchForSession(session.accessToken, doFetch)(
+        `${deps.baseUrl ?? apiConfig.apiBaseUrl}/v1${endpoint}${query}`,
+        {
+          method,
+          headers,
+          body: sent.kind === "send" ? sent.body : undefined,
+          signal: controller.signal,
+          redirect: "manual",
+        },
+      );
     } catch (error) {
       const failure = new BackendError("unavailable", endpoint, undefined, { cause: error });
       return json(503, { kind: failure.kind }, cookieHeaders);

@@ -2,23 +2,12 @@ import { sva } from "@repo/ui/styled-system/css";
 
 /**
  * The intro's example picture (design canvas "Flump intro for new users", 16 Dec 2026): a document
- * scene with its note under a drawn arrow, or a toast laid over its foot, or a cluster of stamps.
+ * scene with its note under a drawn arrow, or a toast laid over its foot.
  * The arrow draws itself and the note pops in once, from the motion tokens; with reduced motion
  * the final frame shows, since the animation only runs under `_motionSafe`.
  */
 export const introPictureRecipe = sva({
-  slots: [
-    "root",
-    "scene",
-    "frame",
-    "tipRow",
-    "arrow",
-    "arrowPath",
-    "note",
-    "toast",
-    "toastText",
-    "tiles",
-  ],
+  slots: ["root", "scene", "frame", "tipRow", "arrow", "arrowPath", "note", "toast", "toastText"],
   base: {
     root: {
       position: "relative",
@@ -110,13 +99,5 @@ export const introPictureRecipe = sva({
       },
     },
     toastText: { textStyle: "label.md", color: "text.primary" },
-    tiles: {
-      display: "grid",
-      gridTemplateColumns: "repeat(2, auto)",
-      gap: "4",
-      justifyContent: "center",
-      paddingBlock: "8",
-      "& [data-size]": { transform: "scale(2)", margin: "5" },
-    },
   },
 });

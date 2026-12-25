@@ -13,7 +13,6 @@ import type { FigureWorking, TaxAllowances as TaxAllowancesFigures } from "@flum
 import { Plus } from "@flump/icons/web";
 import {
   Button,
-  EmptyState,
   Icon,
   PageBody,
   PageHeader,
@@ -28,6 +27,7 @@ import type { FC } from "react";
 import { Link, useFetcher, useLoaderData, useNavigate } from "react-router";
 import { AccountLineChart } from "~/components/charts/AccountLineChart/AccountLineChart";
 import type { AccountLineChartRanges } from "~/components/charts/AccountLineChart/AccountLineChart";
+import { LateEmptyState } from "~/components/structure/LateEmptyState/LateEmptyState";
 import type { Account } from "~/containers/accounts/types";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
@@ -360,7 +360,7 @@ const SavingsContainer: FC = () => {
         </>
       ) : (
         <div className={emptyWrap()}>
-          <EmptyState
+          <LateEmptyState
             action={
               <Button onClick={() => setIsAddModalOpen(true)}>
                 <Icon icon={Plus} size="sm" />
@@ -370,6 +370,7 @@ const SavingsContainer: FC = () => {
             description={SAVINGS_EMPTY.description}
             headingLevel="h2"
             id="savings-empty"
+            scene="empty-savings"
             title={SAVINGS_EMPTY.title}
           />
         </div>

@@ -9,6 +9,7 @@ import { isFeatureOn } from "~/utils/rollout";
 import type { RouteErrorPayload } from "./backend-error";
 import { loadRootFeatures } from "./root-features.server";
 import { loadRootProfile } from "./root-profile.server";
+import { standInRootData } from "./standInSession.server";
 
 /**
  * The page paths each rollout flag closes, most specific first. Only page loads (GET, documents
@@ -26,6 +27,7 @@ const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   [/^\/app\/accounts(\/|$)/, "accountsList"],
   [/^\/app\/budget(\/|$)/, "budget"],
   [/^\/app\/split-costs(\/|$)/, "splitCosts"],
+  [/^\/app\/connect-ai(\/|$)/, "connectAi"],
   [/^\/app\/year-plan(\/|$)/, "yearPlan"],
   [/^\/app\/plan-a-change(\/|$)/, "plans"],
   [/^\/app\/business(?!\/receipts\/)(\/|$)/, "business"],
@@ -92,6 +94,7 @@ export const areaGateMiddleware: MiddlewareFunction<Response> = async (args, nex
         features: profile === null ? null : features,
         isMobileClient: isMobileRequest(request),
         marketingUrl: getMarketingUrl(request.url),
+        ...(await standInRootData(session.accessToken)),
       },
     };
     throw data(payload, { status: 404 });

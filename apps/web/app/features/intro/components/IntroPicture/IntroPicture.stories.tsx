@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, waitFor, within } from "storybook/test";
-import { SECTION_SWITCH_TILE } from "../../introVisuals";
 import { IntroPicture } from "./IntroPicture";
 
 const meta: Meta<typeof IntroPicture> = {
@@ -22,16 +21,5 @@ export const ArrowNote: Story = {
 };
 
 export const Toast: Story = { args: { area: "accounts" } };
-
-export const Stamps: Story = {
-  args: {
-    tiles: [
-      SECTION_SWITCH_TILE.tax,
-      SECTION_SWITCH_TILE.mortgage,
-      SECTION_SWITCH_TILE.landlord,
-      SECTION_SWITCH_TILE.invoicing,
-    ],
-  },
-};
 
 export const Dark: Story = { args: { area: "budget" }, globals: { theme: "dark" } };

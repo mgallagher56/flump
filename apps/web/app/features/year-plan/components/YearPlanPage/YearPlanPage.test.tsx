@@ -1,5 +1,6 @@
 import type { YearPlanFacts } from "@flump/finance-engine";
-import { render, screen, within } from "@testing-library/react";
+import { OrbAreaProvider } from "@repo/ui";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vite-plus/test";
@@ -111,6 +112,28 @@ it("asks for a budget first when there is none", () => {
   show({ lines: [] });
   expect(screen.getByRole("link", { name: "Go to Budget" }).getAttribute("href")).toBe(
     "/app/budget",
+  );
+});
+
+const showEmptyInApp = () =>
+  render(
+    <MemoryRouter>
+      <OrbAreaProvider value="budget">
+        <YearPlanPage
+          facts={{ ...HOUSEHOLD_FACTS, lines: [] }}
+          showsMoneyInOut
+          ukRules
+          yearStart={{ month: 1, onChange: onStartChange, error: null }}
+        />
+      </OrbAreaProvider>
+    </MemoryRouter>,
+  );
+
+it("draws the budget picture on the empty page in the app, once its file is here", async () => {
+  const { container } = showEmptyInApp();
+  expect(screen.getByRole("link", { name: "Go to Budget" })).toBeDefined();
+  await waitFor(() =>
+    expect(container.querySelector('svg[data-scene="feature-budget"]')).not.toBeNull(),
   );
 });
 
