@@ -2,6 +2,7 @@ import type { AdminPlusResponse, SetAdminPlusRequest } from "@flump/api-contract
 import { Body, Controller, Get, HttpCode, Inject, Post, Req, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
+import { RecentLoginGuard } from "../../auth/recent-login";
 import { BetaAdminGuard } from "../../beta/beta-admin.guard";
 import { RateLimit } from "../../security/rate-limit.decorator";
 import { BillingAdminService } from "./billing-admin.service";
@@ -27,6 +28,7 @@ export class BillingAdminController {
 
   @Post()
   @HttpCode(200)
+  @UseGuards(RecentLoginGuard)
   setAdminPlus(
     @Req() req: Pick<AuthenticatedRequest, "user">,
     @Body() body: SetAdminPlusRequest,

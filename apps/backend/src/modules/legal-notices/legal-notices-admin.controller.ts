@@ -1,6 +1,7 @@
 import type { SendLegalNoticesResponse } from "@flump/api-contract";
 import { Body, Controller, HttpCode, Inject, Post, UseGuards } from "@nestjs/common";
 import { AuthGuard } from "../../auth/auth.guard";
+import { RecentLoginGuard } from "../../auth/recent-login";
 import { BetaAdminGuard } from "../../beta/beta-admin.guard";
 import { RateLimit } from "../../security/rate-limit.decorator";
 import { LegalNoticesService } from "./legal-notices.service";
@@ -20,6 +21,7 @@ export class LegalNoticesAdminController {
 
   @Post()
   @HttpCode(200)
+  @UseGuards(RecentLoginGuard)
   send(@Body() body: unknown): Promise<SendLegalNoticesResponse> {
     return this.notices.run(body);
   }

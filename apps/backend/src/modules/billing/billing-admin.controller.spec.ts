@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { GUARDS_METADATA, HTTP_CODE_METADATA } from "@nestjs/common/constants";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { AuthGuard } from "../../auth/auth.guard";
+import { RecentLoginGuard } from "../../auth/recent-login";
 import { BetaAdminGuard } from "../../beta/beta-admin.guard";
 import { RATE_LIMIT_CLASS } from "../../security/rate-limit.decorator";
 import { BillingAdminController } from "./billing-admin.controller";
@@ -19,6 +20,12 @@ describe("BillingAdminController", () => {
     expect(
       Reflect.getMetadata(HTTP_CODE_METADATA, BillingAdminController.prototype.getAdminPlus),
     ).toBe(200);
+  });
+
+  it("needs a recent sign-in to change the switch, and not to read it", () => {
+    const { getAdminPlus, setAdminPlus } = BillingAdminController.prototype;
+    expect(Reflect.getMetadata(GUARDS_METADATA, setAdminPlus)).toEqual([RecentLoginGuard]);
+    expect(Reflect.getMetadata(GUARDS_METADATA, getAdminPlus)).toBeUndefined();
   });
 
   it("passes only the authenticated caller id and body.enabled to BillingAdminService", async () => {
