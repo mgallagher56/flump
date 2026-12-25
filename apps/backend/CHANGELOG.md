@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.5.0](https://github.com/mgallagher56/flump/compare/flump/backend-v3.4.0...flump/backend-v3.5.0) (2026-12-25)
+
+
+### Features ✨
+
+* **household:** record the owner's go to open households ([#1763](https://github.com/mgallagher56/flump/issues/1763)) ([bb512b5](https://github.com/mgallagher56/flump/commit/bb512b5c353dbae48d6d77a4443e3ef642f14281))
+
 ## [3.4.0](https://github.com/mgallagher56/flump/compare/flump/backend-v3.3.0...flump/backend-v3.4.0) (2026-12-25)
 
 

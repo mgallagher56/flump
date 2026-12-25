@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.0](https://github.com/mgallagher56/flump/compare/flump/web-v2.4.0...flump/web-v2.5.0) (2026-12-25)
+
+
+### Features ✨
+
+* **web:** open the profile menu on hover and give Profile and Settings tabs ([#1761](https://github.com/mgallagher56/flump/issues/1761)) ([0cdf1b6](https://github.com/mgallagher56/flump/commit/0cdf1b6c7ebd8b8e9edb834fad52f35913fd7e4f))
+
 ## [2.4.0](https://github.com/mgallagher56/flump/compare/flump/web-v2.3.0...flump/web-v2.4.0) (2026-12-25)
 
 
