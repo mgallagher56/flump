@@ -2855,6 +2855,31 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(await screen.findByTestId("space-switch")).toBeOnTheScreen();
   });
 
+  it("still waits for the business when another read redraws the menu as the profile comes", async () => {
+    data.profile.enabledPages = ["budget", "business"];
+    const profile = held({ ...data.profile });
+    const imports = held([]);
+    const business = held({ ...ACME });
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /user-profile": profile.route,
+      "GET /imports": imports.route,
+      "GET /business": business.route,
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(50);
+    });
+    await act(async () => {
+      imports.release();
+      profile.release();
+      await jest.advanceTimersByTimeAsync(50);
+    });
+    expect(current.queryClient.getQueryState(queryKeys.business())?.fetchStatus).toBe("fetching");
+    expect(menuParts()).toEqual([]);
+    await act(async () => business.release());
+    expect(await screen.findByTestId("space-switch")).toBeOnTheScreen();
+  });
+
   it("draws the pages after the first failed try at the business, not after its retries", async () => {
     data.profile.enabledPages = ["budget", "business"];
     let reads = 0;

@@ -13,8 +13,12 @@ interface BusinessSpace {
   businessName: string | null;
   /** The first read is still on its way, so a null name is not known to be none. */
   waiting: boolean;
-  /** Business is on and being read with no answer yet. False once a try fails, during its retries. */
-  reading: boolean;
+  /**
+   * The pages, or for someone with Business on the business, are being read with no answer yet.
+   * False once a try fails, during its retries. One value from one render: a reader that asked for
+   * the pages itself could see them known before this says the business is being read.
+   */
+  menuWaiting: boolean;
 }
 
 /**
@@ -25,13 +29,13 @@ interface BusinessSpace {
 const BusinessSpaceContext = createContext<BusinessSpace>({
   businessName: null,
   waiting: false,
-  reading: false,
+  menuWaiting: false,
 });
 
 /** Inside the session gate. Asks for the business only for a person who has it on. */
 export function SpacesProvider({ children }: { children: ReactNode }) {
   const { offline } = useShell();
-  const { profile, features } = usePhoneTabs();
+  const { profile, features, waiting: tabsWaiting } = usePhoneTabs();
   const on = isMoreRowListed("business", profile.data?.enabledPages, {
     features,
     country: profile.data?.country,
@@ -42,11 +46,11 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
   });
   const businessName = on ? (data?.business?.name ?? null) : null;
   // Not its retries: they can take most of a minute.
-  const reading = !offline && on && isLoading && failureCount === 0;
+  const menuWaiting = tabsWaiting || (!offline && on && isLoading && failureCount === 0);
   const waiting = !offline && (flags.waiting || profile.isLoading || (on && isLoading));
   const space = useMemo(
-    () => ({ businessName, waiting, reading }),
-    [businessName, waiting, reading],
+    () => ({ businessName, waiting, menuWaiting }),
+    [businessName, waiting, menuWaiting],
   );
   return <BusinessSpaceContext.Provider value={space}>{children}</BusinessSpaceContext.Provider>;
 }

@@ -84,16 +84,16 @@ function SidebarNav({
 }) {
   const shell = useShell();
   const example = useExample();
-  const { profile, features, waiting: tabsWaiting } = usePhoneTabs();
+  const { profile, features } = usePhoneTabs();
   const imports = useWaitingImports({ features, online: shown && !shell.offline });
   const openFromSidebar = useOpenFromSidebar();
   const openQuickAction = useOpenQuickAction();
-  const { hasBusiness, reading } = useSpaces();
+  const { hasBusiness, menuWaiting } = useSpaces();
   // The rows wait once, as the app opens: a business brings the switch, and on its own pages other
   // rows. Once drawn they stay, as a later first read (Business switched on in Settings, or the app
   // back online) would otherwise empty a menu in use.
   const [drawn, setDrawn] = useState(false);
-  const waiting = !drawn && (tabsWaiting || reading);
+  const waiting = !drawn && menuWaiting;
   if (!drawn && !waiting) {
     setDrawn(true);
   }
