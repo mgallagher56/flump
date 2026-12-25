@@ -273,6 +273,9 @@ async function includeChildBenefit() {
   await u.press(screen.getByTestId("pay-rise-child-benefit"));
 }
 
+/** The business's name as the switch draws it, or null. */
+const drawnName = () => within(screen.getByTestId("space-switch")).queryByText(ACME.business.name);
+
 const areaLink = (key: string) => screen.findByTestId(`area-tab-${key}`);
 
 const tab = (name: string) => screen.getByRole("tab", { name });
@@ -2740,6 +2743,11 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(screen.getByTestId("sidebar-row-home")).toBeSelected();
     await user.press(screen.getByTestId("sidebar-row-costs"));
     expect(router.getPathname()).toBe("/business/costs");
+    // Collapsed, the switch keeps its icon alone.
+    expect(drawnName()).not.toBeNull();
+    await user.press(screen.getByRole("button", { name: "Collapse menu" }));
+    expect(drawnName()).toBeNull();
+    await user.press(screen.getByRole("button", { name: "Expand menu" }));
     expect(screen.getByTestId("sidebar-row-costs")).toBeSelected();
     expect(backButton()).toBeNull();
     // Settings is the person's, and Back returns to the business.
