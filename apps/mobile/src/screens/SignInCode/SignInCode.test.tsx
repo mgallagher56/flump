@@ -1,8 +1,10 @@
+import { legalPage } from "@flump/business-details";
 import { SIGN_IN_CODE } from "@flump/copy/signIn";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions } from "react-native";
 import type { SignInCodes } from "../../data/signInCodes";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { hostAbove } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SignInCode } from "./SignInCode";
@@ -69,17 +71,25 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-it("on an iPad every button fills the card and the link among them is centred", async () => {
-  const window = { width: 1080, height: 810, scale: 2, fontScale: 1 };
-  const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);
-  await show();
-  for (const name of ["Continue", "Continue with Apple", "Back"]) {
-    expect(viewStyle(button(name).props.style).maxWidth).toBeUndefined();
-  }
-  const link = screen.getByRole("link", { name: SIGN_IN_CODE.otherPage });
-  expect(viewStyle(link.props.style).alignSelf).toBe("center");
-  dimensions.mockRestore();
-});
+it.each([
+  ["an iPad", 1080, "center", "row"],
+  ["a phone", 390, "flex-start", undefined],
+] as const)(
+  "on %s every button fills the card and the links line up",
+  async (_on, width, side, row) => {
+    const window = { width, height: 810, scale: 2, fontScale: 1 };
+    const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);
+    await show();
+    for (const name of ["Continue", "Continue with Apple", "Back"]) {
+      expect(viewStyle(button(name).props.style).maxWidth).toBeUndefined();
+    }
+    const link = screen.getByRole("link", { name: SIGN_IN_CODE.otherPage });
+    expect(viewStyle(link.props.style).alignSelf).toBe(side);
+    const legal = hostAbove(screen.getByRole("link", { name: legalPage("privacy").title }));
+    expect(viewStyle(legal.props.style).flexDirection).toBe(row);
+    dimensions.mockRestore();
+  },
+);
 
 it("asks for a code, then signs in with its ticket", async () => {
   const { codes, onSignedIn, user } = await show();

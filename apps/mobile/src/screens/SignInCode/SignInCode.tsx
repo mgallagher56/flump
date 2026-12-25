@@ -3,7 +3,7 @@ import type { SignInProvider } from "@flump/api-contract";
 import { SIGN_IN_CODE, SIGN_IN_PROBLEMS, signInSentBody } from "@flump/copy/signIn";
 import type { SignInProblem } from "@flump/copy/signIn";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, BackHandler, View } from "react-native";
+import { AccessibilityInfo, BackHandler, useWindowDimensions, View } from "react-native";
 import type { SignInNotice } from "../../auth/sessionMachine";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
@@ -20,7 +20,7 @@ import { SIGN_IN_NOTICES } from "../../copy/auth";
 import type { OwnSignInMode, SignInCodes } from "../../data/signInCodes";
 import type { TokenResult } from "../../data/workos";
 import { focusScreenReader } from "../../device/focusScreenReader";
-import { ButtonsFillContext } from "../../theme/pageColumn";
+import { ButtonsFillContext, MOBILE_WIDTH_STEPS } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { HumanCheck } from "../HumanCheck/HumanCheck";
 import { createStyles } from "./SignInCode.styles";
@@ -54,7 +54,8 @@ export function SignInCode({
   onSignedIn,
 }: SignInCodeProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const tablet = useWindowDimensions().width >= MOBILE_WIDTH_STEPS.tablet;
+  const styles = useMemo(() => createStyles(theme, tablet), [theme, tablet]);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState<{ email: string; ticket: string; isAgain: boolean } | null>(
@@ -197,7 +198,7 @@ export function SignInCode({
       accessibilityRole="link"
       disabled={busy}
       label={SIGN_IN_CODE.otherPage}
-      style={styles.centredLink}
+      style={styles.otherPage}
       variant="link"
       onPress={insteadOfWaiting(onOtherPage)}
     />
