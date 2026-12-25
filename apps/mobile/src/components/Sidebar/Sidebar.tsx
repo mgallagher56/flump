@@ -619,6 +619,7 @@ export function Sidebar({
                     {spaceSwitch ?? (rail ? null : <Text textStyle="heading.sm">{APP_NAME}</Text>)}
                     <Pressable
                       accessibilityLabel={rail ? SIDEBAR.expand : SIDEBAR.collapse}
+                      accessibilityState={{ expanded: !rail }}
                       style={({ pressed }) => [
                         styles.toggle,
                         rail ? null : styles.toggleAtEnd,

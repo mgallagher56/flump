@@ -767,10 +767,12 @@ describe("Sidebar", () => {
 
   it("one button collapses the menu and opens it again", async () => {
     const open = await sidebar(sidebarStates.defaultPages);
+    expect(screen.getByTestId("sidebar-toggle")).toBeExpanded();
     await userEvent.setup().press(screen.getByRole("button", { name: "Collapse menu" }));
     expect(open.onRailChange.mock.calls).toEqual([[true]]);
     await open.view.unmount();
     const { onRailChange } = await sidebar(sidebarStates.rail);
+    expect(screen.getByTestId("sidebar-toggle")).not.toBeExpanded();
     await userEvent.setup().press(screen.getByRole("button", { name: "Expand menu" }));
     expect(onRailChange.mock.calls).toEqual([[false]]);
   });
