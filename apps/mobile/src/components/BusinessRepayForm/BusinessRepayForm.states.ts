@@ -14,6 +14,6 @@ export const businessRepayFormStates = {
   refused: {
     ...base,
     error:
-      "What you are owed had already changed, so this did not mark anything. The page now shows the latest, so check it first.",
+      "What is owed back had already changed, so this did not mark anything. The page now shows the latest, so check it first.",
   },
 } satisfies Record<string, BusinessRepayFormProps>;

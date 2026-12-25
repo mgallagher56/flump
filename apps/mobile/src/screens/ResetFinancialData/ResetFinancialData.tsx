@@ -12,6 +12,7 @@ export interface ResetFinancialDataProps {
   offline?: boolean;
   /** Every financial row is gone: setup starts again (web's `/app/onboarding`). */
   onReset: () => void;
+  onOpenBusiness?: () => void;
 }
 
 /**
@@ -20,8 +21,12 @@ export interface ResetFinancialDataProps {
  * `ConfirmDialog` before anything is sent. The sign-in and the terms agreement stay. What each
  * answer leads to is `useResetFinancialDataFlow`'s.
  */
-export function ResetFinancialData({ offline = false, onReset }: ResetFinancialDataProps) {
-  const flow = useResetFinancialDataFlow(onReset);
+export function ResetFinancialData({
+  offline = false,
+  onReset,
+  onOpenBusiness,
+}: ResetFinancialDataProps) {
+  const flow = useResetFinancialDataFlow(onReset, onOpenBusiness);
   const ukRules = useUkRules();
   const [asking, setAsking] = useState(false);
   return (

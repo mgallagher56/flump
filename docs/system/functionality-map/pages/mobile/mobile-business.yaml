@@ -4,9 +4,9 @@ route: /business
 title: Business
 auth: required
 purpose: |-
-  The business's Home: name your company, and see what its regular costs come to in a year and a month, what it owes you, which costs and dates are next, what is in its bank today and how many months of regular costs that covers.
+  The business's Home: name your company, and see what its regular costs come to in a year and a month, what it owes each person who paid for something, which costs and dates are next, what is in its bank today and how many months of regular costs that covers.
   Share a year of payments, money in and receipts as one file for your accountant.
-  Until the company has a name this is one of the Income pages in More, with Back, and offers to name it.
+  Until the company has a name this is one of the Income pages in More, with Back, and offers to name it, or to join somebody else's with the link they sent.
   After that a switch at the start of the header of each tab, and of the tablet's side menu, goes between Personal and the company, which has its own bar of Home, Costs, Payments and More. Its add button adds a cost, a payment, money in or a date.
   None of it counts in your budget, net worth or Self Assessment, and it says nothing about what can be claimed.
   Listed once the business rollout flag is on and the person switches Business on in Settings; its link opens it either way. Needs a connection.
@@ -52,3 +52,13 @@ sections:
 
   - id: repay-form
     component: apps/mobile/src/components/BusinessRepayForm/BusinessRepayForm.tsx
+
+  - id: owed-back
+    component: apps/mobile/src/screens/Business/OwedBack.tsx
+    facts_read:
+      - business-payments
+
+  - id: join
+    component: apps/mobile/src/components/BusinessJoin/BusinessJoin.tsx
+    facts_read:
+      - business-people

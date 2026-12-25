@@ -4,6 +4,7 @@ import type {
   BusinessMoneyInDto,
   BusinessOverviewResponse,
   BusinessPaymentDto,
+  BusinessPersonDto,
 } from "@flump/api-contract";
 
 /** A business for the tests and the gallery, with sums worked by hand. */
@@ -36,6 +37,7 @@ const payment = (
   amount: 10,
   original: null,
   paidBy: "business" as const,
+  paidByMemberId: null,
   sharePercent: null,
   repaidOn: null,
   notes: null,
@@ -90,6 +92,7 @@ export const ACME = {
   business: {
     id: id(100),
     name: "Acme Ltd",
+    ownerName: null,
     balance: { amount: 1000, date: "2026-12-01" },
     createdAt: VERSION,
     updatedAt: VERSION,
@@ -125,6 +128,9 @@ export const ACME = {
       kind: "owner",
     }),
   ],
+  people: [],
+  access: { role: "owner", memberId: null },
+  currency: "GBP",
   payments: [
     payment({
       id: DOMAIN_PAID,
@@ -156,3 +162,43 @@ export const ACME = {
     }),
   ],
 } satisfies BusinessOverviewResponse;
+
+export const NO_BUSINESS = {
+  business: null,
+  costs: [],
+  payments: [],
+  dates: [],
+  moneyIn: [],
+  people: [],
+  access: null,
+  currency: null,
+} satisfies BusinessOverviewResponse;
+
+const person = (change: Partial<BusinessPersonDto> & { id: string; name: string }) => ({
+  role: "director" as const,
+  joinedAt: null,
+  left: false,
+  invitedUntil: null,
+  createdAt: "2026-12-20T10:00:00.000Z",
+  updatedAt: VERSION,
+  ...change,
+});
+export const PRIYA = id(61);
+export const SAM = id(62);
+
+export const JOINING = person({ id: SAM, name: "Sam", role: "bookkeeper" });
+const PEOPLE = [
+  person({ id: PRIYA, name: "Priya", joinedAt: "2026-12-03T09:00:00.000Z" }),
+  JOINING,
+];
+
+export const ACME_SHARED = {
+  ...ACME,
+  business: { ...ACME.business, ownerName: "Alex" },
+  people: PEOPLE,
+  payments: ACME.payments.map((p) =>
+    p.name === "Yearly cover" ? { ...p, paidByMemberId: PRIYA } : p,
+  ),
+} satisfies BusinessOverviewResponse;
+
+export const ALONE = { ownerName: null, people: [], memberId: null };

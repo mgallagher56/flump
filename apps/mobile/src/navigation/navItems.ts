@@ -467,6 +467,12 @@ export const BUSINESS_PAGES = [
     icon: "calendar-days",
     webRoute: "/app/business/dates",
   },
+  {
+    key: "people",
+    label: "People",
+    icon: "users",
+    webRoute: "/app/business/people",
+  },
 ] as const satisfies ReadonlyArray<MorePage>;
 
 /** Every page the More grid and Settings open. */

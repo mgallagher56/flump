@@ -3,7 +3,7 @@
  * the providers a signed-in screen reads (E12 S9). Nothing in the app imports it.
  */
 import { render } from "@testing-library/react-native";
-import type { ReactElement } from "react";
+import type { PropsWithChildren, ReactElement } from "react";
 import type { AppLock } from "../auth/deviceLock";
 import type { HideAmounts } from "../auth/hideAmounts";
 import type { ScreenCaptureGuard } from "../auth/screenCaptureGuard";
@@ -124,11 +124,13 @@ export function fakeApp(
   };
 }
 
-/** Renders a screen inside the theme and the session. */
+/** Renders a screen inside the theme and the session, which stay round it when it is drawn again. */
 export async function renderWithSession(ui: ReactElement, app: FakeApp) {
-  return render(
-    <ThemeProvider scheme="light">
-      <SessionProvider app={app.app}>{ui}</SessionProvider>
-    </ThemeProvider>,
-  );
+  return render(ui, {
+    wrapper: ({ children }: PropsWithChildren) => (
+      <ThemeProvider scheme="light">
+        <SessionProvider app={app.app}>{children}</SessionProvider>
+      </ThemeProvider>
+    ),
+  });
 }

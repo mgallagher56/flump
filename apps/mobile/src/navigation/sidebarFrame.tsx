@@ -63,6 +63,9 @@ function openFromBusiness(key: string, onBar: boolean): void {
     case "dates":
       openOverBar("/business/dates");
       return;
+    case "people":
+      openOverBar("/business/people");
+      return;
     case "profile":
       router.push("/profile");
       return;

@@ -16,6 +16,9 @@ function openPage(key: string): void {
     case "dates":
       router.navigate("/business/dates");
       return;
+    case "people":
+      router.navigate("/business/people");
+      return;
     default:
       router.push(key === "profile" ? "/profile" : "/settings");
   }

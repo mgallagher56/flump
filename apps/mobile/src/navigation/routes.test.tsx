@@ -41,6 +41,7 @@ import BusinessLayout, {
 } from "../../app/(app)/business/_layout";
 import BusinessDatesRoute from "../../app/(app)/business/dates";
 import BusinessMoneyInRoute from "../../app/(app)/business/money-in";
+import BusinessPeopleRoute from "../../app/(app)/business/people";
 import CalculatorRoute from "../../app/(app)/calculators/[slug]";
 import CheckInRoute from "../../app/(app)/check-in";
 import SendFeedbackRoute from "../../app/(app)/feedback";
@@ -248,6 +249,7 @@ async function openApp(
       "(app)/business/(bar)/payments": BusinessPaymentsRoute,
       "(app)/business/money-in": BusinessMoneyInRoute,
       "(app)/business/dates": BusinessDatesRoute,
+      "(app)/business/people": BusinessPeopleRoute,
       "(app)/business/(bar)/more": BusinessMoreRoute,
       "(app)/imports/[id]": ImportReviewRoute,
       "(app)/learn/[slug]": LearnGuideRoute,
@@ -1819,6 +1821,10 @@ describe("the signed-in routes", () => {
       await user.press(await screen.findByTestId("more-row-dates"));
       expect(await screen.findByRole("header", { name: "Dates" })).toBeOnTheScreen();
       expect(router.getPathname()).toBe("/business/dates");
+      await act(async () => appRouter.back());
+      expect(router.getPathname()).toBe("/business/more");
+      await user.press(await screen.findByTestId("more-row-people"));
+      expect(router.getPathname()).toBe("/business/people");
       await act(async () => appRouter.back());
       expect(router.getPathname()).toBe("/business/more");
       expect(appStack(router)).toEqual(["(tabs)", "business"]);

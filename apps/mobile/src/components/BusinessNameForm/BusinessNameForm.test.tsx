@@ -35,6 +35,14 @@ describe("BusinessNameForm", () => {
     expect(screen.getByTestId(f("name")).props.value).toBe("Acme Ltd");
   });
 
+  it("asks the owner for their own name", async () => {
+    const { props, user } = await show({ of: "owner" });
+    expect(screen.getByRole("header", { name: "Your name in the business" })).toBeOnTheScreen();
+    await user.type(screen.getByTestId("owner-name-form-name"), "Alex");
+    await user.press(screen.getByTestId("owner-name-form-submit"));
+    expect(props.onSave).toHaveBeenCalledWith("Alex");
+  });
+
   it("keeps the form with no connection, and does not send it", async () => {
     const { props, user } = await show({ name: "Acme", offline: true });
     expect(screen.getByTestId(f("offline"))).toBeOnTheScreen();

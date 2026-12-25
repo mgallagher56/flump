@@ -21,21 +21,16 @@ export const DELETE_TIMEOUT_MS = 30_000;
 const DeleteAnswer = DeleteUserResponse.loose();
 
 const RECENT_LOGIN_REQUIRED_CODE = "recent_login_required";
+export const BUSINESS_HAS_PEOPLE_CODE = "business_has_people";
 const DELETION_UNAVAILABLE_CODE = "account_deletion_unavailable";
 
-/**
- * `deleted`: data and login gone. `identityPending`: data gone, login not yet (repeat to finish).
- * `accountDeleted`: 410, an erased account whose login remains (repeat to finish).
- * `recentLoginRequired`: 403, sign in again first. `unavailable`: 503, nothing changed.
- * `rateLimited`: 429. `noAnswer`: no answer in time or the connection dropped, so whether it
- * landed is unknown. `failed`: anything else, an unknown status from a newer backend included.
- */
 export type DeleteOutcome =
   | "deleted"
   | "identityPending"
   | "accountDeleted"
   | "recentLoginRequired"
   | "unavailable"
+  | "businessHasPeople"
   | "rateLimited"
   | "noAnswer"
   | "failed";
@@ -61,6 +56,9 @@ export function createDeleteAccount(client: ApiClient): () => Promise<DeleteOutc
       }
       if (error.status === 503 && error.code === DELETION_UNAVAILABLE_CODE) {
         return "unavailable";
+      }
+      if (error.status === 409 && error.code === BUSINESS_HAS_PEOPLE_CODE) {
+        return "businessHasPeople";
       }
       if (error.status === 429) {
         return "rateLimited";

@@ -18,7 +18,7 @@ describe("BusinessRepayForm", () => {
     expect(f("owed")).toHaveTextContent("£108.20 for 2 payments");
     await user.clear(f("date-day"));
     await user.press(f("submit"));
-    expect(screen.getByText("Enter the full date it paid you back.")).toBeOnTheScreen();
+    expect(screen.getByText("Enter the full date it was paid back.")).toBeOnTheScreen();
     expect(onSave).not.toHaveBeenCalled();
     await user.type(f("date-day"), "21");
     await user.press(f("submit"));

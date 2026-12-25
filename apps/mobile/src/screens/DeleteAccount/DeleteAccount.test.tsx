@@ -5,6 +5,11 @@ import {
   typePhraseLabel,
   WEB_DELETE,
 } from "@flump/copy/accountData";
+import {
+  BUSINESS_HAS_PEOPLE_LINK,
+  DELETE_HAS_PEOPLE,
+  DELETE_HAS_PEOPLE_TERMS,
+} from "@flump/copy/businessPeople";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { Linking, Platform } from "react-native";
 import type { ReauthResult } from "../../auth/session";
@@ -73,6 +78,29 @@ describe("DeleteAccount", () => {
     );
     expect(screen.getByText("Your budget, savings and other records")).toBeOnTheScreen();
     expect(screen.queryByText(/tax/i)).toBeNull();
+  });
+
+  it("others use the business: refused, with the way to hand it over", async () => {
+    const app = fakeApp();
+    app.accountData.deleteAccount.mockResolvedValueOnce("businessHasPeople");
+    const onOpenBusiness = jest.fn();
+    await renderWithSession(<DeleteAccount onOpenBusiness={onOpenBusiness} />, app);
+    await fireEvent.changeText(field(), "DELETE");
+    await fireEvent.press(confirmButton());
+    expect(screen.getByText(DELETE_HAS_PEOPLE)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: BUSINESS_HAS_PEOPLE_LINK }));
+    expect(onOpenBusiness).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(DELETE_HAS_PEOPLE)).toBeNull();
+  });
+
+  it("others use the business, before the terms are agreed to: says how to go on", async () => {
+    const app = fakeApp();
+    app.accountData.deleteAccount.mockResolvedValueOnce("businessHasPeople");
+    await renderWithSession(<DeleteAccount />, app);
+    await fireEvent.changeText(field(), "DELETE");
+    await fireEvent.press(confirmButton());
+    expect(screen.getByText(DELETE_HAS_PEOPLE_TERMS)).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: BUSINESS_HAS_PEOPLE_LINK })).toBeNull();
   });
 
   it("deleted: the session wipes the device and shows the confirmation", async () => {

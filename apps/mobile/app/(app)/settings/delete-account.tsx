@@ -1,5 +1,5 @@
 import { WEB_DELETE } from "@flump/copy/accountData";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import { isFeatureOn, useFeatures } from "../../../src/data/features";
 import { useShell } from "../../../src/navigation/shell";
 import { DeleteAccount } from "../../../src/screens/DeleteAccount/DeleteAccount";
@@ -14,7 +14,11 @@ export default function DeleteAccountRoute() {
   return (
     <>
       <Stack.Screen options={{ title: WEB_DELETE.heading }} />
-      <DeleteAccount offline={shell.offline} plusOpen={isFeatureOn(features, "plus")} />
+      <DeleteAccount
+        offline={shell.offline}
+        plusOpen={isFeatureOn(features, "plus")}
+        onOpenBusiness={() => router.push("/business/people")}
+      />
     </>
   );
 }

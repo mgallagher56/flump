@@ -88,6 +88,8 @@ import { BudgetSetupWizard } from "../../components/BudgetSetupWizard/BudgetSetu
 import { budgetSetupWizardStates } from "../../components/BudgetSetupWizard/BudgetSetupWizard.states";
 import { BusinessBalanceForm } from "../../components/BusinessBalanceForm/BusinessBalanceForm";
 import { businessBalanceFormStates } from "../../components/BusinessBalanceForm/BusinessBalanceForm.states";
+import { BusinessConfirm } from "../../components/BusinessConfirm/BusinessConfirm";
+import { businessConfirmStates } from "../../components/BusinessConfirm/BusinessConfirm.states";
 import { BusinessCostForm } from "../../components/BusinessCostForm/BusinessCostForm";
 import { businessCostFormStates } from "../../components/BusinessCostForm/BusinessCostForm.states";
 import { BusinessDateForm } from "../../components/BusinessDateForm/BusinessDateForm";
@@ -97,12 +99,18 @@ import type { BusinessDetailsSheetProps } from "../../components/BusinessDetails
 import { businessDetailsSheetStates } from "../../components/BusinessDetailsSheet/BusinessDetailsSheet.states";
 import { BusinessDoneForm } from "../../components/BusinessDoneForm/BusinessDoneForm";
 import { businessDoneFormStates } from "../../components/BusinessDoneForm/BusinessDoneForm.states";
+import { BusinessInvite } from "../../components/BusinessInvite/BusinessInvite";
+import { businessInviteStates } from "../../components/BusinessInvite/BusinessInvite.states";
+import { BusinessJoin } from "../../components/BusinessJoin/BusinessJoin";
+import { businessJoinStates } from "../../components/BusinessJoin/BusinessJoin.states";
 import { BusinessMoneyInForm } from "../../components/BusinessMoneyInForm/BusinessMoneyInForm";
 import { businessMoneyInFormStates } from "../../components/BusinessMoneyInForm/BusinessMoneyInForm.states";
 import { BusinessNameForm } from "../../components/BusinessNameForm/BusinessNameForm";
 import { businessNameFormStates } from "../../components/BusinessNameForm/BusinessNameForm.states";
 import { BusinessPaymentForm } from "../../components/BusinessPaymentForm/BusinessPaymentForm";
 import { businessPaymentFormStates } from "../../components/BusinessPaymentForm/BusinessPaymentForm.states";
+import { BusinessPersonForm } from "../../components/BusinessPersonForm/BusinessPersonForm";
+import { businessPersonFormStates } from "../../components/BusinessPersonForm/BusinessPersonForm.states";
 import { BusinessRepayForm } from "../../components/BusinessRepayForm/BusinessRepayForm";
 import { businessRepayFormStates } from "../../components/BusinessRepayForm/BusinessRepayForm.states";
 import { BusinessYearForm } from "../../components/BusinessYearForm/BusinessYearForm";
@@ -1470,6 +1478,10 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("BusinessYearForm", BusinessYearForm, businessYearFormStates),
   entry("EarlierMonthForm", EarlierMonthForm, earlierMonthFormStates),
   entry("BusinessPaymentForm", BusinessPaymentForm, businessPaymentFormStates),
+  entry("BusinessPersonForm", BusinessPersonForm, businessPersonFormStates),
+  entry("BusinessInvite", BusinessInvite, businessInviteStates),
+  entry("BusinessJoin", BusinessJoin, businessJoinStates),
+  entry("BusinessConfirm", BusinessConfirm, businessConfirmStates),
   entry("BusinessRepayForm", BusinessRepayForm, businessRepayFormStates),
   entry("SplitRow", SplitRow, splitRowStates),
   entry("SharedGroupDetails", SharedGroupDetails, sharedGroupDetailsStates),

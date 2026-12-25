@@ -1,5 +1,5 @@
 import { cleanup, render, screen, userEvent } from "@testing-library/react-native";
-import { ACME, HOSTING } from "../../data/businessTestData";
+import { ACME, HOSTING, PRIYA } from "../../data/businessTestData";
 import { chooseReceiptSource } from "../../testing/receiptSource";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -36,6 +36,34 @@ async function show(over: Partial<BusinessPaymentFormProps> = {}) {
 }
 
 describe("BusinessPaymentForm", () => {
+  it("asks which of several people paid, the reader being Me", async () => {
+    const { props, user } = await show({ ...businessPaymentFormStates.shared, onSave: jest.fn() });
+    expect(field("who-paid")).toHaveTextContent(/Me/);
+    await user.press(field("who-paid"));
+    await user.press(field(`who-paid-option-${PRIYA}`));
+    await user.press(field("submit"));
+    expect(props.onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ paidBy: "owner", paidByMemberId: PRIYA }),
+      KEEP,
+    );
+  });
+
+  it("leaves a new payment of the reader's own to the server, which knows who owns it by then", async () => {
+    const { props, user } = await show({
+      ...businessPaymentFormStates.shared,
+      payment: null,
+      onSave: jest.fn(),
+    });
+    await user.type(field("name"), "Train");
+    await user.type(field("amount"), "5");
+    await user.press(field("who-paid"));
+    await user.press(field("who-paid-option-owner"));
+    await user.press(field("submit"));
+    const [sent] = jest.mocked(props.onSave).mock.lastCall ?? [];
+    expect(sent).toMatchObject({ paidBy: "owner" });
+    expect(sent).not.toHaveProperty("paidByMemberId");
+  });
+
   it("needs what it was for, an amount and a full date", async () => {
     const { props, user } = await show();
     await user.clear(field("date-year"));
@@ -126,6 +154,7 @@ describe("BusinessPaymentForm", () => {
         updatedAt: _version,
         receiptFilename: _file,
         receiptMimeType: _type,
+        paidByMemberId: _payer,
         ...fields
       } = payment;
       const { props, user } = await show({ payment });

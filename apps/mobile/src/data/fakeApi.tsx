@@ -6,6 +6,8 @@
 import { BackendError } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import {
+  BusinessInvitationTokenRequest,
+  CloseBusinessRequest,
   AcceptTermsRequest,
   AccountGoalRequest,
   AddSplitCostRequest,
@@ -27,6 +29,7 @@ import {
   SaveBusinessCostRequest,
   SaveBusinessDateRequest,
   SaveBusinessMoneyInRequest,
+  SaveBusinessPersonRequest,
   SaveBusinessRequest,
   SplitPersonRequest,
   ApproveMcpConnectionRequest,
@@ -167,6 +170,11 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "PATCH /business/dates/:id": SaveBusinessDateRequest,
   "POST /business/money-in": SaveBusinessMoneyInRequest,
   "PATCH /business/money-in/:id": SaveBusinessMoneyInRequest,
+  "POST /business/people": SaveBusinessPersonRequest,
+  "PATCH /business/people/:id": SaveBusinessPersonRequest,
+  "POST /business/invitations/preview": BusinessInvitationTokenRequest,
+  "POST /business/invitations/accept": BusinessInvitationTokenRequest,
+  "POST /business/close": CloseBusinessRequest,
   "POST /split-groups": CreateSplitGroupRequest,
   "POST /split-groups/:id/costs": AddSplitCostRequest,
   "POST /split-groups/:id/payments": AddSplitPaymentRequest,

@@ -68,6 +68,7 @@ async function show(routes: Parameters<typeof fakeApi>[0] = {}) {
       onRetry={noop}
       onSignOut={noop}
       onOpenPage={noop}
+      webAppOrigin={null}
       now={() => new Date(`${TODAY}T12:00:00.000Z`)}
     />,
     api.client,
@@ -368,7 +369,7 @@ describe("Business payments", () => {
       });
       await user.press(await screen.findByTestId("business-repay"));
       await user.press(repay("submit"));
-      expect(await screen.findByText(/^What you are owed had already changed/)).toBeOnTheScreen();
+      expect(await screen.findByText(/^What is owed back had already changed/)).toBeOnTheScreen();
       if (closes) {
         expect(screen.queryByTestId("business-repay-form")).toBeNull();
       } else {

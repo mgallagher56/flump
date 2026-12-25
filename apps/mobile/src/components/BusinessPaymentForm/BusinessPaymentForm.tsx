@@ -8,7 +8,10 @@ import {
   BUSINESS_COST_FORM as COST_COPY,
   BUSINESS_PAID_BY,
   BUSINESS_PAYMENT_FORM as COPY,
+  businessPayers,
+  OWNER_PAID,
 } from "@flump/copy/business";
+import type { BusinessFaces } from "@flump/copy/businessPeople";
 import { SPLIT_COST_FORM as PRICE } from "@flump/copy/splitCosts";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
@@ -37,7 +40,7 @@ export interface BusinessPaymentFormProps extends Omit<ReceiptDraftOptions, "sav
   payment: BusinessPaymentDto | null;
   /** The costs a payment can be for. */
   costs: ReadonlyArray<BusinessCostDto>;
-  /** The person's own currency. */
+  faces: BusinessFaces;
   currency: string;
   /** "YYYY-MM-DD": a new payment starts on it. */
   today: string;
@@ -57,6 +60,7 @@ export interface BusinessPaymentFormProps extends Omit<ReceiptDraftOptions, "sav
 }
 
 const NO_COST = "none";
+const BUSINESS = "business";
 const PAID_BY = (["business", "owner"] as const).map((value) => ({
   value,
   label: BUSINESS_PAID_BY[value],
@@ -68,6 +72,7 @@ const dateFrom = (date: string | null | undefined) => ({ iso: date || null, blan
 export function BusinessPaymentForm({
   payment,
   costs,
+  faces,
   currency,
   today,
   offline = false,
@@ -93,6 +98,9 @@ export function BusinessPaymentForm({
   // `iso` is null while the boxes do not make a real date.
   const [paidOn, setPaidOn] = useState(dateFrom(firstPaidOn));
   const [paidBy, setPaidBy] = useState(payment?.paidBy ?? "business");
+  const [payer, setPayer] = useState(
+    (payment?.paidBy === "owner" ? payment.paidByMemberId : faces.memberId) ?? OWNER_PAID,
+  );
   const [repaidOn, setRepaidOn] = useState(dateFrom(payment?.repaidOn));
   const [share, setShare] = useState<number | null>(payment?.sharePercent ?? null);
   const [notes, setNotes] = useState(payment?.notes ?? "");
@@ -109,6 +117,15 @@ export function BusinessPaymentForm({
   // Gone when it was deleted somewhere else: the payment is then for none of them.
   const cost = costs.find((c) => c.id === costId);
   const owners = paidBy === "owner";
+  const shared = faces.people.length > 0;
+  const payers = businessPayers(faces, payment?.paidByMemberId);
+  const reader = faces.memberId ?? OWNER_PAID;
+  const payerId = payers.some(({ value }) => value === payer) ? payer : reader;
+  const pickPaidBy = (next: "business" | "owner") => {
+    setPaidBy(next);
+    // The boxes come back empty after half a date, so nothing is then wrong with it.
+    setRepaidOn((date) => dateFrom(date.iso));
+  };
   const nameLine = name.trim() ? undefined : COPY.nameMissing;
   const paidOnLine = paidOn.iso ? undefined : COPY.paidOnMissing;
   const repaidLine = !owners || repaidOn.blank || repaidOn.iso ? undefined : COST_COPY.dateWrong;
@@ -163,6 +180,11 @@ export function BusinessPaymentForm({
         original: price.original,
         paidOn: paidOn.iso,
         paidBy,
+        ...(owners &&
+          shared &&
+          (payment || payerId !== reader) && {
+            paidByMemberId: payerId === OWNER_PAID ? null : payerId,
+          }),
         sharePercent: share,
         repaidOn: owners ? repaidOn.iso : null,
         notes: notes.trim() || null,
@@ -238,18 +260,31 @@ export function BusinessPaymentForm({
           testID={`${testID}-paid-to`}
         />
       </FormField>
-      <OptionList
-        label={COPY.paidBy}
-        options={PAID_BY}
-        value={paidBy}
-        onChange={(next) => {
-          setPaidBy(next);
-          // The boxes come back empty after half a date, so nothing is then wrong with it.
-          setRepaidOn((date) => dateFrom(date.iso));
-        }}
-        variant="segmented"
-        testID={`${testID}-paid-by`}
-      />
+      {shared ? (
+        <FormField label={COPY.paidBy}>
+          <SelectField
+            label={COPY.paidBy}
+            options={[{ value: BUSINESS, label: BUSINESS_PAID_BY.business }, ...payers]}
+            value={owners ? payerId : BUSINESS}
+            onChange={(next) => {
+              if (next !== BUSINESS) {
+                setPayer(next);
+              }
+              pickPaidBy(next === BUSINESS ? "business" : "owner");
+            }}
+            testID={`${testID}-who-paid`}
+          />
+        </FormField>
+      ) : (
+        <OptionList
+          label={COPY.paidBy}
+          options={PAID_BY}
+          value={paidBy}
+          onChange={pickPaidBy}
+          variant="segmented"
+          testID={`${testID}-paid-by`}
+        />
+      )}
       {owners ? (
         <FormField label={COPY.repaidOn} hint={COPY.repaidHint} error={shown(repaidLine)}>
           <DateField

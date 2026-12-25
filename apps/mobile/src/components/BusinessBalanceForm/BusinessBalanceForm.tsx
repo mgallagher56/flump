@@ -19,9 +19,11 @@ export interface BusinessBalanceFormProps {
   currency: string;
   today: string;
   onSave: (balance: BusinessBalance | null) => void;
+  /** The connection dropped with the form open: it stays, and saves once Flump answers. */
   offline?: boolean;
   saving?: boolean;
   error?: string | null;
+  /** Something is missing: the parent brings the line that says so into view. */
   onInvalid?: () => void;
   onCancel: () => void;
   testID?: string;
