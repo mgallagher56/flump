@@ -130,6 +130,7 @@ Before adding, moving or removing a stored value, a browser storage or cookie ke
 - Every stored fact has one home and one entry in `docs/system/value-map.yaml`. A figure shown in more than one place is computed by one function in `packages/finance-engine/src`; pages, services and AI tools read it from there.
 - A PR that adds, moves or removes a column, profile field, storage or cookie key, or shared figure updates the map in the same PR (a new column also goes in its table's `valueMap`, in its feature's `user-data.ts`).
 - A PR that adds or removes a route, or changes which facts or figures a section reads, updates the functionality map (route and section level only).
+- A PR that changes how a page is used updates its help articles in `packages/copy/src/help/`. `check:laws` names the ones to read ([how](./docs/system/functionality-map/README.md#the-help-articles)).
 - The readable views of both maps are made on demand (`bun run value-map`, `bun run functionality-map`) and never committed.
 - `check:laws` checks both maps. Raising a baseline falls under section 15.
 

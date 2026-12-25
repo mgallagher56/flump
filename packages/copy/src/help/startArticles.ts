@@ -1,0 +1,90 @@
+import type { HelpArticle } from "./article.js";
+
+export const START_ARTICLES = [
+  {
+    id: "set-up-flump",
+    topic: "start",
+    title: "Set up Flump",
+    answer:
+      "Set-up asks about your pay, your month and your balances. Skip anything you do not have to hand, and add it later.",
+    words:
+      "getting started begin new sign up register first time join onboarding wizard start again",
+    phone: {
+      open: { label: "Open Flump", path: "/onboarding" },
+      steps: [
+        "Sign in, then pick what you would like Flump to help with. Select **Skip** to leave it for now.",
+        "Under **Your pay**, add **Yearly salary before tax** and choose where you pay tax. Then select **Next**.",
+        "Add your housing costs and select **Next**, then do the same for your savings and debts. Select **Skip this step** to leave either one out.",
+        "Check your figures, then select **Finish and open Home**.",
+      ],
+    },
+    web: {
+      open: { label: "Open Flump", path: "/app/onboarding" },
+      steps: [
+        "Sign in, then pick what you would like Flump to help with. Select **Skip** to leave it for now.",
+        "Under **Income**, add **Yearly salary before tax** and choose where you pay tax. Then select **Next**.",
+        "Add your housing costs and select **Next**, then do the same for your savings and debts. Select **Skip this step** to leave either one out.",
+        "Check your figures, then select **Finish and open Home**.",
+      ],
+    },
+    questions: [
+      {
+        question: "Can I stop part of the way through?",
+        answer: "Yes. Select **Save and exit** and carry on from Home when you are ready.",
+      },
+      {
+        question: "Do the figures have to be exact?",
+        answer: "No. Ballpark figures are fine, and you can change any of them later.",
+      },
+    ],
+    related: ["add-an-account", "choose-what-you-see", "see-your-take-home-pay"],
+    parts: [
+      "web/onboarding.step-income",
+      "web/onboarding.step-housing",
+      "web/onboarding.step-savings-debt",
+      "web/onboarding.step-review",
+      "mobile/mobile-onboarding.question",
+      "mobile/mobile-onboarding.step-income",
+      "mobile/mobile-onboarding.step-housing",
+      "mobile/mobile-onboarding.step-savings-debt",
+      "mobile/mobile-onboarding.step-review",
+    ],
+  },
+  {
+    id: "choose-what-you-see",
+    topic: "start",
+    title: "Choose what you see",
+    answer:
+      "Turn features on or off to choose what shows in your menu and on Home. Turning one off hides it and deletes nothing.",
+    words: "hide remove page menu customise simplify turn off disable enable missing cannot find",
+    phone: {
+      open: { label: "Open What you use", path: "/page/whatYouUse" },
+      steps: [
+        "Open **More**, then **Settings**.",
+        "Select **What you use**.",
+        "Turn each feature on or off. Your choice is saved straight away.",
+      ],
+    },
+    web: {
+      open: { label: "Open What you use", path: "/app/settings?tab=what-you-use" },
+      steps: [
+        "Open **Settings**.",
+        "Select **What you use**.",
+        "Turn each feature on or off. Your choice is saved straight away.",
+      ],
+    },
+    questions: [
+      {
+        question: "What happens to the figures I added?",
+        answer: "They are kept. Turn the feature on again and they are still there.",
+      },
+      {
+        question: "Which pages stay on?",
+        answer:
+          "Everyone keeps four pages. They are the ones for income, budget, savings and accounts.",
+      },
+    ],
+    related: ["set-up-flump", "add-an-account"],
+    parts: ["web/settings.what-you-use", "mobile/mobile-more-page.what-you-use"],
+  },
+] as const satisfies ReadonlyArray<HelpArticle>;

@@ -1,0 +1,142 @@
+import type { HelpArticle } from "./article.js";
+
+export const ACCOUNTS_ARTICLES = [
+  {
+    id: "add-an-account",
+    topic: "accounts",
+    title: "Add an account",
+    answer:
+      "Add your bank accounts, savings, pensions, property and debts on the Accounts page. Each one counts towards your net worth.",
+    words: "new bank create isa credit card loan mortgage house car asset balance link connect",
+    phone: {
+      open: { label: "Open Accounts", path: "/accounts" },
+      steps: [
+        "Open **More**, then **Accounts**, and select **Add account**.",
+        "Type a **Name** and choose the **Account type**.",
+        "Enter the **Balance** as it is today. For a debt, enter the **Amount owed**.",
+        "Leave **I already had this money** on if you had it before you added it here. Turn it off for new money, such as a bonus.",
+        "Select **Add account**.",
+      ],
+    },
+    web: {
+      open: { label: "Open Accounts", path: "/app/accounts" },
+      steps: [
+        "Open **Accounts** and select **Add account**.",
+        "Type a **Name** and choose the **Account type**.",
+        "Enter the **Balance** as it is today. For a debt, enter the **Amount owed**.",
+        "Leave **I already had this money** on if you had it before you added it here. Turn it off for new money, such as a bonus.",
+        "Select **Add account**.",
+      ],
+    },
+    questions: [
+      {
+        question: 'What does "I already had this money" change?',
+        answer:
+          "It counts the balance in your earlier months too, so your net worth does not jump this month.",
+      },
+    ],
+    related: ["do-your-monthly-check-in", "close-an-account"],
+    parts: [
+      "web/accounts.add-account-dialog",
+      "web/accounts.empty-state",
+      "mobile/mobile-account-add.add-account-form",
+      "mobile/mobile-accounts.empty-state",
+    ],
+    feature: "accountsList",
+  },
+  {
+    id: "do-your-monthly-check-in",
+    topic: "accounts",
+    title: "Do your monthly check-in",
+    answer:
+      "Once a month, go through your accounts and update each balance or keep it as it is. Flump then shows what changed.",
+    words: "refresh update balances figures monthly routine reminder record month snapshot",
+    phone: {
+      open: { label: "Open the check-in", path: "/check-in" },
+      steps: [
+        "On **Home**, select **Start monthly check-in**.",
+        "Type the new balance and select **Update**, or select **No change** to keep it.",
+        "Carry on through your accounts. Each one saves as you go.",
+        "When every account is done, read **What changed**, then select **Done**.",
+      ],
+    },
+    web: {
+      open: { label: "Open Home", path: "/" },
+      steps: [
+        "On **Home**, select **Start monthly check-in**.",
+        "Type the new balance and select **Update**, or select **No change** to keep it.",
+        "Carry on through your accounts. Each one saves as you go.",
+        "When every account is done, read **What changed**, then select **Done**.",
+      ],
+    },
+    questions: [
+      {
+        question: "Can I stop and finish later?",
+        answer: "Yes. The balances you updated are saved, and Home shows **Continue check-in**.",
+      },
+      {
+        question: "Can I choose the day?",
+        answer:
+          "Yes. Choose your **Check-in day** in Settings. On your phone it is under Preferences, and on the website it is under General.",
+      },
+    ],
+    related: ["add-an-account", "close-an-account"],
+    parts: [
+      "web/dashboard.check-in-row",
+      "web/accounts.check-in-sheet",
+      "web/history.check-in-sheet",
+      "web/settings.check-in-day",
+      "mobile/check-in.cards",
+      "mobile/check-in.summary",
+    ],
+    feature: "checkIn",
+  },
+  {
+    id: "close-an-account",
+    topic: "accounts",
+    title: "Close an account",
+    answer:
+      "Closing sets the account's balance to zero today and keeps its past months in your net worth history.",
+    words: "delete remove archive old bank switched reopen finished paid off sold",
+    phone: {
+      open: { label: "Open Accounts", path: "/accounts" },
+      steps: [
+        "Open **More**, then **Accounts**, and select the account.",
+        "Select **Close account**.",
+        "Read what changes, then select **Close account** again.",
+      ],
+    },
+    web: {
+      open: { label: "Open Accounts", path: "/app/accounts" },
+      steps: [
+        "Open **Accounts** and select the account.",
+        "Select **Close account**.",
+        "Read what changes, then select **Close account** again.",
+      ],
+    },
+    questions: [
+      {
+        question: "Can I open it again?",
+        answer:
+          "Yes. Open **Closed accounts** under your list of accounts and select **Reopen**. It starts again from zero.",
+      },
+      {
+        question: "What happens to a budget line linked to it?",
+        answer: "The line goes to zero and is no longer linked to the account.",
+      },
+      {
+        question: "How is this different from deleting it?",
+        answer:
+          "Deleting an account takes its past months out of your net worth history too. It cannot be undone.",
+      },
+    ],
+    related: ["add-an-account", "do-your-monthly-check-in"],
+    parts: [
+      "web/account-detail.close-account",
+      "web/accounts.closed-accounts",
+      "mobile/mobile-account-detail.close-account",
+      "mobile/mobile-accounts.closed-accounts",
+    ],
+    feature: "accountsList",
+  },
+] as const satisfies ReadonlyArray<HelpArticle>;

@@ -15,6 +15,7 @@ Run `bun run functionality-map` first: Git ignores the views in `generated/`, so
 | Which pages and sections exist?               | `generated/overview.md`    |
 | Which sections read a fact or show a figure?  | `generated/by-fact.md`     |
 | Which routes are excluded (non-UI endpoints)? | [index.yaml](./index.yaml) |
+| Which help article explains a section?        | `generated/help.md`        |
 
 ## The format
 
@@ -37,3 +38,11 @@ Any other key is rejected, including the retired `entry_points`, `name`, `kind`,
 Update the page file (or `excluded_routes` in `index.yaml`) when a route is added or removed, or when a section changes which facts or figures it reads. There is nothing to regenerate: the page file is the only thing to commit.
 
 `bun run check:laws` runs `scripts/check-functionality-map.ts`, which fails on invalid schema, duplicate IDs, dead file paths, unknown `value-map.yaml` fact or figure IDs or unmapped routes.
+
+## The help articles
+
+Each help article in `packages/copy/src/help/` lists the sections it explains in `parts`, such as `web/accounts.closed-accounts`. `scripts/check-help-articles.ts`, in `check:laws`, uses that link:
+
+- **You changed a section or its page's `purpose`, `route` or facts:** read the articles it names and correct them. If one is still right, add `Help-checked: <article id>` to a commit message.
+- **You added a section to a signed-in page:** add it to an article's `parts`, or to `docs/help/no-article.yaml` with the reason it needs none.
+- **You renamed a button or heading:** the check fails when no screen of that app holds the words an article shows in bold.

@@ -1,0 +1,5 @@
+# Parts of the apps that need no help article, each with the reason. `scripts/check-help-articles.ts`
+# reads it when a branch adds a section to the features map (docs/system/functionality-map/). Most new
+# sections belong in an article: add the part to that article's `parts` in packages/copy/src/help/.
+#
+#   web/accounts.header: The page's title and no more.
