@@ -1,4 +1,3 @@
-import { isFeatureOn } from "~/utils/rollout";
 import type { RolloutFeatures } from "~/utils/rollout";
 import { isUnder } from "../buildNavManifest";
 import {
@@ -8,11 +7,11 @@ import {
   exampleAccountRows,
   filterNavRoutes,
   HOME_NAV_ROUTE,
-  isMenuRowInCountry,
+  isToolOrGuide,
   MENU_FOOTER_ROUTES,
+  menuFooterRows,
   PROFILE_ROUTE,
   SETTINGS_ROUTE,
-  TOOLS_AND_GUIDES,
 } from "../navConfig";
 import type { MenuFooterKey, NavRouteItem } from "../navConfig";
 
@@ -63,8 +62,6 @@ export function isCurrentMenuItem(item: NavRouteItem, pathname: string): boolean
   return isUnder(pathname, item.route);
 }
 
-const inTools = (row: NavRouteItem) => (TOOLS_AND_GUIDES as ReadonlySet<string>).has(row.key);
-
 /**
  * The signed-in menu's rows and groups, in order: Home, the person's areas, Accounts, "Tools and
  * guides" and Settings. A page whose area is not open yet stays, marked "Coming soon".
@@ -77,17 +74,12 @@ export function appMenuEntries({
   hasBusiness = false,
   isExample = false,
 }: AppMenuFacts): Array<NavRouteItem> {
-  const rows = MENU_FOOTER_ROUTES.filter((row) => isMenuRowInCountry(row, country)).map(
-    (row): NavRouteItem => ({
-      ...row,
-      comingSoon: "feature" in row && !isFeatureOn(features, row.feature),
-    }),
-  );
+  const rows = menuFooterRows(features, country);
   const settings = rows.filter((row) => row.key === "settings");
   if (business) {
     return [...BUSINESS_NAV_ROUTES, ...settings];
   }
-  const tools = rows.filter(inTools);
+  const tools = rows.filter(isToolOrGuide);
   return [
     HOME_NAV_ROUTE,
     ...filterNavRoutes(AUTH_NAV_ROUTES, enabledPages, { features, country, hasBusiness }),

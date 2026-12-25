@@ -51,7 +51,7 @@ export const OpenDark: Story = {
   globals: { theme: "dark", viewport: { value: "tablet" } },
 };
 
-/** Every page's icon alone, nothing folded, with its name for screen readers and on focus. */
+/** One icon an area, with its name for screen readers and on focus. */
 export const IconsOnly: Story = {
   decorators: [
     (Story) => (
@@ -62,11 +62,12 @@ export const IconsOnly: Story = {
   ],
   play: async ({ canvasElement }) => {
     const menu = within(canvasElement).getByRole("navigation", { name: "Main menu" });
-    await expect(await within(menu).findByRole("link", { name: "Pension" })).toBeVisible();
-    await expect(within(menu).getByRole("link", { name: "Mortgage" })).toBeVisible();
+    const savings = await within(menu).findByRole("link", { name: "Savings and retirement" });
+    await expect(savings).toHaveAttribute("href", "/app/savings");
+    await expect(within(menu).queryByRole("link", { name: "Pension" })).toBeNull();
     await expect(menu.scrollWidth).toBeLessThanOrEqual(menu.clientWidth);
-    within(menu).getByRole("link", { name: "Pension" }).focus();
-    await expect(await screen.findByRole("tooltip")).toHaveTextContent("Pension");
+    savings.focus();
+    await expect(await screen.findByRole("tooltip")).toHaveTextContent("Savings and retirement");
     for (const link of within(menu).getAllByRole("link")) {
       await expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth);
       await expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
@@ -92,9 +93,13 @@ export const IconsOnlyComingSoon: Story = {
   ],
   play: async ({ canvasElement }) => {
     const menu = within(canvasElement).getByRole("navigation", { name: "Main menu" });
-    const pension = await within(menu).findByRole("link", { name: "Pension Coming soon" });
-    pension.focus();
-    await expect(await screen.findByRole("tooltip")).toHaveTextContent("Pension: Coming soon");
+    const savings = await within(menu).findByRole("link", {
+      name: "Savings and retirement Coming soon",
+    });
+    savings.focus();
+    await expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Savings and retirement: Coming soon",
+    );
     await expect(menu.scrollWidth).toBeLessThanOrEqual(menu.clientWidth);
   },
 };

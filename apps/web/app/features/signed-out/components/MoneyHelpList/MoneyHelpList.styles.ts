@@ -1,8 +1,7 @@
 import { cva } from "@repo/ui/styled-system/css";
 
-/** One reading column, as the money guides. */
 export const helpRoot = cva({
-  base: { display: "flex", flexDirection: "column", gap: "8", width: "100%", maxWidth: "46rem" },
+  base: { display: "flex", flexDirection: "column", gap: "8", width: "100%" },
 });
 
 export const helpGroup = cva({ base: { display: "flex", flexDirection: "column", gap: "3" } });

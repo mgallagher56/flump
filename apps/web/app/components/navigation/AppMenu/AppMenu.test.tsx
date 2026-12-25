@@ -42,6 +42,8 @@ const groupButton = (name: string) => screen.getByRole("button", { name });
 const openGroups = () =>
   screen.getAllByRole("button", { expanded: true }).map((button) => button.textContent);
 
+const areaIcon = (name: string) => screen.getByRole("link", { name });
+
 describe("AppMenu", () => {
   it("opens the area that holds the current page, and no other", () => {
     renderAt("/app/pension");
@@ -86,6 +88,25 @@ describe("AppMenu", () => {
   it("opens none on a page outside the areas", () => {
     renderAt("/");
     expect(screen.queryAllByRole("button", { expanded: true })).toEqual([]);
+  });
+
+  it("collapsed, gives each area one icon that opens its first page", () => {
+    renderAt("/app/debt");
+    expect(areaIcon("Savings and retirement").getAttribute("href")).toBe("/app/savings");
+    expect(areaIcon("Tools and guides").getAttribute("href")).toBe("/tools");
+    expect(areaIcon("Savings and retirement").getAttribute("aria-current")).toBeNull();
+    expect(areaIcon("Debt and borrowing").getAttribute("aria-current")).toBe("page");
+  });
+
+  it("marks an area's icon on its other pages too, as holding the page in view", () => {
+    renderAt("/app/pension");
+    expect(areaIcon("Savings and retirement").getAttribute("aria-current")).toBe("true");
+  });
+
+  it("an area's icon passes over a page not open yet, and says so when none is", () => {
+    renderAt("/", { features: ["pension"] });
+    expect(areaIcon("Savings and retirement").getAttribute("href")).toBe("/app/pension");
+    expect(areaIcon("Debt and borrowing Coming soon").getAttribute("href")).toBe("/app/debt");
   });
 
   it("ends with Profile and Sign out as plain rows", () => {

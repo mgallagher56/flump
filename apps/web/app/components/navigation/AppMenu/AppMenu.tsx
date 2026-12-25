@@ -4,7 +4,7 @@ import { Inbox, LogOut, UserRound } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
 import { Icon, IconTile, StatusBadge } from "@repo/ui";
 import { ChevronDown } from "lucide-react";
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { Form, Link, useLocation } from "react-router";
@@ -37,19 +37,21 @@ export interface AppMenuProps {
 
 const MenuLink: FC<{
   item: NavRouteItem & { route: string; icon?: IconComponent };
-  current: boolean;
+  /** "within": the row stands for an area, and the page in view is another of its pages. */
+  current: boolean | "within";
   inGroup?: boolean;
+  whileCollapsed?: boolean;
   /** For Imports: how many wait there, said in the row, and in the tooltip when the menu shows icons alone. */
   waiting?: string;
-}> = ({ item, current, inGroup = false, waiting }) => {
+}> = ({ item, current, inGroup = false, whileCollapsed = false, waiting }) => {
   const { t } = useTranslation();
   const name = waiting ? WAITING_IMPORTS.menu : navLabel(t, item.label ?? item.key);
   const tag = item.comingSoon ? navLabel(t, "comingSoon") : item.plusTag ? PLUS_NAME : waiting;
   return (
     <RailTooltip label={tag ? `${name}: ${tag}` : name}>
       <Link
-        aria-current={current ? "page" : undefined}
-        className={menuRow({ current, inGroup })}
+        aria-current={current === "within" ? "true" : current ? "page" : undefined}
+        className={menuRow({ current: Boolean(current), inGroup, whileCollapsed })}
         to={item.route}
       >
         {item.icon && <IconTile icon={item.icon} size={24} tone="teal" />}
@@ -84,8 +86,8 @@ const hasRoute = (item: NavRouteItem): item is NavRouteItem & { route: string } 
 /**
  * The rows of the side menu tablets keep open (`SideMenu`), ending with Profile and Sign out.
  * Areas with more than one page fold, one open at a time, starting with the one that holds the
- * current page (owner, 23 December 2026). Collapsed to icons, the side menu shows every page's icon
- * at once and no names, in CSS alone (`_menuRail` in the styles).
+ * current page (owner, 23 December 2026). Collapsed, the side menu shows one icon an area, which
+ * opens its first page (owner, 25 December 2026), in CSS alone (`_menuRail` in the styles).
  */
 export const AppMenu: FC<AppMenuProps> = ({ entries, isExample = false }) => {
   const { t } = useTranslation();
@@ -113,39 +115,51 @@ export const AppMenu: FC<AppMenuProps> = ({ entries, isExample = false }) => {
         }
         const open = openGroup === entry.key;
         const nameId = `${id}-${entry.key}`;
+        const pages = entry.children.filter(hasRoute);
+        const firstOpen = pages.find((page) => !page.comingSoon) ?? pages[0];
         return (
-          <div
-            aria-labelledby={nameId}
-            className={menuGroup()}
-            key={entry.key}
-            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled group of links, not a fieldset or a landmark.
-            role="group"
-          >
-            <button
-              aria-controls={`${nameId}-pages`}
-              aria-current={!open && holdsCurrent(entry) ? "true" : undefined}
-              aria-expanded={open}
-              className={menuGroupButton({ current: !open && holdsCurrent(entry) })}
-              type="button"
-              onClick={() => setOpenGroup(open ? null : entry.key)}
+          <Fragment key={entry.key}>
+            {firstOpen ? (
+              <MenuLink
+                current={
+                  isCurrentMenuItem(firstOpen, pathname) || (holdsCurrent(entry) ? "within" : false)
+                }
+                whileCollapsed
+                item={{ ...entry, route: firstOpen.route, comingSoon: firstOpen.comingSoon }}
+              />
+            ) : null}
+            <div
+              aria-labelledby={nameId}
+              className={menuGroup()}
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a labelled group of links, not a fieldset or a landmark.
+              role="group"
             >
-              {entry.icon && <IconTile icon={entry.icon} size={24} tone="teal" />}
-              <span className={menuText()} id={nameId}>
-                {navLabel(t, entry.label ?? entry.key)}
-              </span>
-              <Icon className={menuChevron({ open })} icon={ChevronDown} size="sm" />
-            </button>
-            <div className={menuGroupPages({ open })} id={`${nameId}-pages`}>
-              {entry.children.filter(hasRoute).map((page) => (
-                <MenuLink
-                  current={isCurrentMenuItem(page, pathname)}
-                  inGroup
-                  item={page}
-                  key={page.key}
-                />
-              ))}
+              <button
+                aria-controls={`${nameId}-pages`}
+                aria-current={!open && holdsCurrent(entry) ? "true" : undefined}
+                aria-expanded={open}
+                className={menuGroupButton({ current: !open && holdsCurrent(entry) })}
+                type="button"
+                onClick={() => setOpenGroup(open ? null : entry.key)}
+              >
+                {entry.icon && <IconTile icon={entry.icon} size={24} tone="teal" />}
+                <span className={menuText()} id={nameId}>
+                  {navLabel(t, entry.label ?? entry.key)}
+                </span>
+                <Icon className={menuChevron({ open })} icon={ChevronDown} size="sm" />
+              </button>
+              <div className={menuGroupPages({ open })} id={`${nameId}-pages`}>
+                {pages.map((page) => (
+                  <MenuLink
+                    current={isCurrentMenuItem(page, pathname)}
+                    inGroup
+                    item={page}
+                    key={page.key}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
+          </Fragment>
         );
       })}
       {isExample ? null : (

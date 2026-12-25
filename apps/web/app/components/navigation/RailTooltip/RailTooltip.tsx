@@ -2,6 +2,7 @@ import { Tooltip } from "@repo/ui";
 import { useState } from "react";
 import type { FC, ReactElement } from "react";
 import { isSideMenuRail } from "../SideMenu/sideMenuRail";
+import { railTooltip } from "./RailTooltip.styles";
 
 export interface RailTooltipProps {
   /** The row's name, as its hidden text says it. */
@@ -11,8 +12,8 @@ export interface RailTooltipProps {
 }
 
 /**
- * Names a side menu row on hover and keyboard focus while the menu is collapsed to icons. Open, the
- * row shows its name, so nothing appears.
+ * Names a side menu row on hover and keyboard focus, at once and with no fade, while the menu is
+ * collapsed to icons. Open, the row shows its name, so nothing appears.
  */
 export const RailTooltip: FC<RailTooltipProps> = ({ label, children }) => {
   const [open, setOpen] = useState(false);
@@ -21,6 +22,8 @@ export const RailTooltip: FC<RailTooltipProps> = ({ label, children }) => {
       label={label}
       open={open}
       side="right"
+      delayDuration={0}
+      className={railTooltip()}
       onOpenChange={(next) => setOpen(next && isSideMenuRail())}
     >
       {children}

@@ -1,8 +1,8 @@
 import { cva } from "../../../styled-system/css";
 
-/** The guide: a single reading column, sections stacked with room between them. */
+/** The guide: sections stacked with room between them, as wide as the page's column. */
 export const learnRoot = cva({
-  base: { display: "flex", flexDirection: "column", gap: "8", width: "100%", maxWidth: "46rem" },
+  base: { display: "flex", flexDirection: "column", gap: "8", width: "100%" },
 });
 
 export const learnSection = cva({

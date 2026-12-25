@@ -119,11 +119,7 @@ export const MENU_FOOTER_ROUTES = [
 export type MenuFooterKey = (typeof MENU_FOOTER_ROUTES)[number]["key"];
 
 /** The footer rows that make up the menu's "Tools and guides" group. */
-export const TOOLS_AND_GUIDES: ReadonlySet<MenuFooterKey> = new Set([
-  "tools",
-  "learn",
-  "moneyHelp",
-]);
+const TOOLS_AND_GUIDES: ReadonlySet<MenuFooterKey> = new Set(["tools", "learn", "moneyHelp"]);
 
 /**
  * Whether a row under the pages (the drawer's rows) is for this person's country.
@@ -139,6 +135,19 @@ export function isMenuRowInCountry(
   }
   return row.feature === undefined || featureAllowedInCountry(row.feature, country);
 }
+
+export const menuFooterRows = (
+  features: RolloutFeatures,
+  country: string | null | undefined,
+): Array<NavRouteItem> =>
+  MENU_FOOTER_ROUTES.flatMap((row) =>
+    isMenuRowInCountry(row, country)
+      ? [{ ...row, comingSoon: "feature" in row && !isFeatureOn(features, row.feature) }]
+      : [],
+  );
+
+export const isToolOrGuide = (row: NavRouteItem): boolean =>
+  (TOOLS_AND_GUIDES as ReadonlySet<string>).has(row.key);
 
 export const HOME_NAV_ROUTE: NavRouteItem = { key: "home", route: "/", icon: House };
 

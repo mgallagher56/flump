@@ -1,5 +1,7 @@
 # A side menu that stays open on tablets, and a shorter menu (23 December 2026)
 
+Superseded in part by [one icon for each area](2026-12-25-one-icon-for-each-area.md), 25 December 2026: what the collapsed menu shows.
+
 The owner wrote that "on tablet, the user needs to open the sidebar nav menu every time they want to change page", that the menu was "looking very busy", and that "the buttons at the bottom don't look great". Shown mock-ups, the owner answered "Build all 4, and make sure to allow the side menu on tablet to be collapsible so it would then show the icons for each page with text".
 
 - **On the website from 768px to 1023px** the menu is always beside the page, so a page is one press away. This replaces the menu button and drawer the owner chose for these widths on 18 December 2026. The rows of page tabs step aside there, as the side menu lists every page.

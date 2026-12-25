@@ -46,34 +46,25 @@ export const menuRow = cva({
   },
   variants: {
     current: { true: navPillCurrent, false: {} },
-    inGroup: { true: { paddingInlineStart: "6", _menuRail: { paddingInlineStart: "0" } } },
+    inGroup: { true: { paddingInlineStart: "6" } },
+    whileCollapsed: { true: { display: "none", _menuRail: { display: "flex" } } },
   },
 });
 
-/** An area's name, which opens and folds its pages; collapsed, every page shows and it goes. */
+/** An area's name, which opens and folds its pages. */
 export const menuGroupButton = cva({
-  base: { ...row, _menuRail: { display: "none" } },
+  base: row,
   /** Folded with the current page inside: marked in its place, as the iPad app does. */
   variants: { current: { true: navPillCurrent, false: {} } },
 });
 
+/** An area's name and pages; collapsed, one icon stands for them all (`whileCollapsed`). */
 export const menuGroup = cva({
-  base: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "1",
-    // Collapsed, a hairline parts each area from the last in place of its name.
-    _menuRail: {
-      borderTopWidth: "1px",
-      borderTopStyle: "solid",
-      borderTopColor: "border.subtle",
-      paddingTop: "1",
-    },
-  },
+  base: { display: "flex", flexDirection: "column", gap: "1", _menuRail: { display: "none" } },
 });
 
 export const menuGroupPages = cva({
-  base: { flexDirection: "column", gap: "1", _menuRail: { display: "flex" } },
+  base: { flexDirection: "column", gap: "1" },
   variants: { open: { true: { display: "flex" }, false: { display: "none" } } },
 });
 

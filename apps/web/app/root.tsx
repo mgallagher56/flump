@@ -29,6 +29,7 @@ import {
   useRouteError,
 } from "react-router";
 import { AppBottomBar } from "./components/navigation/AppBottomBar/AppBottomBar";
+import { AreaPages } from "./components/navigation/AreaPages/AreaPages";
 import { NavigationProgress } from "./components/navigation/NavigationProgress/NavigationProgress";
 import { SIDE_MENU_INIT_SCRIPT } from "./components/navigation/SideMenu/sideMenuRail";
 import { SideMenuSlot } from "./components/navigation/SideMenu/SideMenuSlot";
@@ -394,10 +395,11 @@ function AppShell({ user, focused = false, plain = false, children }: AppShellPr
                 <div className={besideSideMenu()}>
                   {hasAppNav && <SideMenuSlot />}
 
-                  <div
-                    className={cx(
-                      besideSideMenuPage(),
-                      css({
+                  <div className={besideSideMenuPage()}>
+                    {!focused && <AreaPages />}
+                    <div
+                      className={css({
+                        flex: "1",
                         display: "flex",
                         flexDirection: "column",
                         // Its full column: auto side margins would otherwise shrink a flex item to fit.
@@ -405,43 +407,43 @@ function AppShell({ user, focused = false, plain = false, children }: AppShellPr
                         maxWidth: "1536px",
                         margin: "0 auto",
                         paddingX: { base: "12px", md: "24px" },
-                      }),
-                    )}
-                  >
-                    <main
-                      data-page-shell="web"
-                      id="main-content"
-                      ref={mainRef}
-                      tabIndex={-1}
-                      className={css({
-                        flex: "1",
-                        // One gap between the sticky header and every page's first block, so no
-                        // page title or banner sits flush against the header.
-                        paddingTop: { base: "4", md: "6" },
-                        // One gap, the section gap, between every page's last block and the footer,
-                        // whether or not the page uses PageBody (which adds none inside this main).
-                        paddingBottom: "page.section",
-                        // A signed-out tool or guide page carries its own footer inside <main>: the
-                        // page fills <main>, with no gap under that footer.
-                        "&:has(> [data-own-footer])": {
-                          display: "flex",
-                          flexDirection: "column",
-                          paddingBottom: "0",
-                        },
                       })}
                     >
-                      <Fragment key={example?.id}>{children}</Fragment>
-                    </main>
-                    {!focused && <AppBottomBar profile={profile} user={user} />}
-                    {!focused && hydrated && Boolean(user) ? (
-                      <Suspense fallback={null}>
-                        {example ? (
-                          <LazyExampleLayer example={example} />
-                        ) : (
-                          <QuickActionsButton profile={profile} user={user} />
-                        )}
-                      </Suspense>
-                    ) : null}
+                      <main
+                        data-page-shell="web"
+                        id="main-content"
+                        ref={mainRef}
+                        tabIndex={-1}
+                        className={css({
+                          flex: "1",
+                          // One gap between the sticky header and every page's first block, so no
+                          // page title or banner sits flush against the header.
+                          paddingTop: { base: "4", md: "6" },
+                          // One gap, the section gap, between every page's last block and the footer,
+                          // whether or not the page uses PageBody (which adds none inside this main).
+                          paddingBottom: "page.section",
+                          // A signed-out tool or guide page carries its own footer inside <main>: the
+                          // page fills <main>, with no gap under that footer.
+                          "&:has(> [data-own-footer])": {
+                            display: "flex",
+                            flexDirection: "column",
+                            paddingBottom: "0",
+                          },
+                        })}
+                      >
+                        <Fragment key={example?.id}>{children}</Fragment>
+                      </main>
+                      {!focused && <AppBottomBar profile={profile} user={user} />}
+                      {!focused && hydrated && Boolean(user) ? (
+                        <Suspense fallback={null}>
+                          {example ? (
+                            <LazyExampleLayer example={example} />
+                          ) : (
+                            <QuickActionsButton profile={profile} user={user} />
+                          )}
+                        </Suspense>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
 

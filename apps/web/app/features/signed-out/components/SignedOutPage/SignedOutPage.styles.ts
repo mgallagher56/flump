@@ -6,7 +6,9 @@ import { cva } from "@repo/ui/styled-system/css";
  * same width on both sites. The footer uses the same widths.
  */
 const PAGE_COLUMN = {
-  /** A single tool or guide. */
+  /** A guide, which is only words. */
+  reading: { maxWidth: "46rem" },
+  /** A single tool. */
   default: { maxWidth: "calc({sizes.5xl} - 2 * {spacing.page.gutter.md})" },
   /** The tools and guides index grids. */
   wide: { maxWidth: "calc({sizes.6xl} - 2 * {spacing.page.gutter.md})" },
@@ -62,7 +64,11 @@ export const pageContent = cva({
 export const pageFooter = cva({
   base: { "&&": { paddingInline: PAGE_SIDE } },
   variants: {
-    width: { default: { "& > div": PAGE_COLUMN.default }, wide: { "& > div": PAGE_COLUMN.wide } },
+    width: {
+      reading: { "& > div": PAGE_COLUMN.reading },
+      default: { "& > div": PAGE_COLUMN.default },
+      wide: { "& > div": PAGE_COLUMN.wide },
+    },
   },
   defaultVariants: { width: "default" },
 });

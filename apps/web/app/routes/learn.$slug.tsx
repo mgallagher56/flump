@@ -55,7 +55,7 @@ export const LearnGuidePage: FC = () => {
   // A calculator link would land on "Coming soon" while that area is not open to this person.
   const showCalculators = isFeatureOn(useRolloutFeatures(), "calculators");
   return (
-    <SignedOutPage>
+    <SignedOutPage width="reading">
       <ToolBreadcrumbs
         backLabel="All guides"
         href="/learn"
