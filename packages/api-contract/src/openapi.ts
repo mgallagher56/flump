@@ -171,6 +171,28 @@ const errorResponsesFor = (route: RouteDefinition) => {
     );
     out["410"] = errorResponse("`invite_unusable`: this link cannot be used.");
   }
+  if (route.id === "viewAccess.give") {
+    out["409"] = errorResponse(
+      "`too_many_open`: the caller already has as many people waiting or looking as they can.",
+    );
+  }
+  if (route.id === "viewAccess.give" || route.id === "viewAccess.update") {
+    out["400"] = errorResponse(
+      "`validation_failed`: the request does not match the contract. `tax_year_without_records`: the caller has no records in a tax year they ticked.",
+    );
+    out["403"] = errorResponse(
+      "`recent_login_required`: giving access, showing more or choosing a new end needs a sign-in from the last 15 minutes. `terms_not_accepted`: the caller has not agreed to the terms of use in force.",
+    );
+  }
+  if (route.id === "viewedAccess.open") {
+    out["403"] = errorResponse(
+      "`wrong_email`: the caller's confirmed address is not the one the link is for. `terms_not_accepted`: the caller has not agreed to the terms of use in force.",
+    );
+    out["410"] = errorResponse("`invite_unusable`: this link cannot be used.");
+    out["503"] = errorResponse(
+      "`service_unavailable`: the caller's address could not be checked just now. The link still works.",
+    );
+  }
   if (route.id === "billing.portal") {
     out["404"] = errorResponse("`no_billing_customer`: the caller has no Stripe customer yet.");
   }

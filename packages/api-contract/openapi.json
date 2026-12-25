@@ -14681,6 +14681,7 @@
                           "retirementSpendingByAge",
                           "splitCosts",
                           "taxPot",
+                          "viewAccess",
                           "yearPlan",
                           "yearlyBills",
                           "yourYear"
@@ -14825,6 +14826,7 @@
                               "retirementSpendingByAge",
                               "splitCosts",
                               "taxPot",
+                              "viewAccess",
                               "yearPlan",
                               "yearlyBills",
                               "yourYear"
@@ -15446,6 +15448,7 @@
                         "retirementSpendingByAge",
                         "splitCosts",
                         "taxPot",
+                        "viewAccess",
                         "yearPlan",
                         "yearlyBills",
                         "yourYear"
@@ -15699,6 +15702,7 @@
                           "retirementSpendingByAge",
                           "splitCosts",
                           "taxPot",
+                          "viewAccess",
                           "yearPlan",
                           "yearlyBills",
                           "yourYear"
@@ -49494,6 +49498,2548 @@
           }
         ],
         "tags": ["profile"]
+      }
+    },
+    "/v1/view-access": {
+      "get": {
+        "operationId": "viewAccess.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "email": {
+                            "type": ["string", "null"]
+                          },
+                          "endedOn": {
+                            "type": ["string", "null"]
+                          },
+                          "endsOn": {
+                            "type": "string"
+                          },
+                          "firstLookedOn": {
+                            "type": ["string", "null"]
+                          },
+                          "givenAt": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": ["accountant", "adviser", "other"],
+                            "type": "string"
+                          },
+                          "lastLookedOn": {
+                            "type": ["string", "null"]
+                          },
+                          "linkExpiresAt": {
+                            "type": ["string", "null"]
+                          },
+                          "parts": {
+                            "items": {
+                              "enum": ["pay", "accounts", "budget"],
+                              "type": "string"
+                            },
+                            "maxItems": 3,
+                            "type": "array"
+                          },
+                          "status": {
+                            "enum": ["waiting", "open", "ended"],
+                            "type": "string"
+                          },
+                          "taxYears": {
+                            "items": {
+                              "pattern": "^\\d{4}\\/\\d{2}$",
+                              "type": "string"
+                            },
+                            "maxItems": 20,
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "email",
+                          "kind",
+                          "parts",
+                          "taxYears",
+                          "status",
+                          "givenAt",
+                          "endsOn",
+                          "linkExpiresAt",
+                          "firstLookedOn",
+                          "lastLookedOn",
+                          "endedOn"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "taxYears": {
+                      "items": {
+                        "pattern": "^\\d{4}\\/\\d{2}$",
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": ["items", "taxYears"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["view-access"]
+      },
+      "post": {
+        "operationId": "viewAccess.give",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "email": {
+                    "maxLength": 254,
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": ["accountant", "adviser", "other"],
+                    "type": "string"
+                  },
+                  "months": {
+                    "enum": [1, 3, 12],
+                    "type": "number"
+                  },
+                  "parts": {
+                    "items": {
+                      "enum": ["pay", "accounts", "budget"],
+                      "type": "string"
+                    },
+                    "maxItems": 3,
+                    "type": "array"
+                  },
+                  "taxYears": {
+                    "items": {
+                      "pattern": "^\\d{4}\\/\\d{2}$",
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  }
+                },
+                "required": ["email", "kind", "parts", "taxYears", "months"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "access": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "email": {
+                          "type": ["string", "null"]
+                        },
+                        "endedOn": {
+                          "type": ["string", "null"]
+                        },
+                        "endsOn": {
+                          "type": "string"
+                        },
+                        "firstLookedOn": {
+                          "type": ["string", "null"]
+                        },
+                        "givenAt": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "enum": ["accountant", "adviser", "other"],
+                          "type": "string"
+                        },
+                        "lastLookedOn": {
+                          "type": ["string", "null"]
+                        },
+                        "linkExpiresAt": {
+                          "type": ["string", "null"]
+                        },
+                        "parts": {
+                          "items": {
+                            "enum": ["pay", "accounts", "budget"],
+                            "type": "string"
+                          },
+                          "maxItems": 3,
+                          "type": "array"
+                        },
+                        "status": {
+                          "enum": ["waiting", "open", "ended"],
+                          "type": "string"
+                        },
+                        "taxYears": {
+                          "items": {
+                            "pattern": "^\\d{4}\\/\\d{2}$",
+                            "type": "string"
+                          },
+                          "maxItems": 20,
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "email",
+                        "kind",
+                        "parts",
+                        "taxYears",
+                        "status",
+                        "givenAt",
+                        "endsOn",
+                        "linkExpiresAt",
+                        "firstLookedOn",
+                        "lastLookedOn",
+                        "endedOn"
+                      ],
+                      "type": "object"
+                    },
+                    "token": {
+                      "pattern": "^[A-Za-z0-9_-]{43}$",
+                      "type": "string"
+                    }
+                  },
+                  "required": ["access", "token"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_failed`: the request does not match the contract. `tax_year_without_records`: the caller has no records in a tax year they ticked."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`recent_login_required`: giving access, showing more or choosing a new end needs a sign-in from the last 15 minutes. `terms_not_accepted`: the caller has not agreed to the terms of use in force."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`too_many_open`: the caller already has as many people waiting or looking as they can."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`payload_too_large`: the request body is over the size limit."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`constraint_violation`: the data breaks a stored rule and was not saved."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["view-access"]
+      }
+    },
+    "/v1/view-access/preview": {
+      "post": {
+        "operationId": "viewAccess.preview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "parts": {
+                    "items": {
+                      "enum": ["pay", "accounts", "budget"],
+                      "type": "string"
+                    },
+                    "maxItems": 3,
+                    "type": "array"
+                  },
+                  "taxYears": {
+                    "items": {
+                      "pattern": "^\\d{4}\\/\\d{2}$",
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  }
+                },
+                "required": ["parts", "taxYears"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "accounts": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "countsPensions": {
+                              "type": "boolean"
+                            },
+                            "homeValueMissing": {
+                              "type": "boolean"
+                            },
+                            "netWorth": {
+                              "anyOf": [
+                                {
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "owe": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "notCounted": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "amount": {
+                                        "anyOf": [
+                                          {
+                                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "belowZero": {
+                                        "type": "boolean"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "sharePercent": {
+                                        "type": ["number", "null"]
+                                      }
+                                    },
+                                    "required": ["name", "amount", "sharePercent", "belowZero"],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "rows": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "amount": {
+                                        "anyOf": [
+                                          {
+                                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "belowZero": {
+                                        "type": "boolean"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "sharePercent": {
+                                        "type": ["number", "null"]
+                                      }
+                                    },
+                                    "required": ["name", "amount", "sharePercent", "belowZero"],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "total": {
+                                  "anyOf": [
+                                    {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": ["rows", "total", "notCounted"],
+                              "type": "object"
+                            },
+                            "own": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "notCounted": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "amount": {
+                                        "anyOf": [
+                                          {
+                                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "belowZero": {
+                                        "type": "boolean"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "sharePercent": {
+                                        "type": ["number", "null"]
+                                      }
+                                    },
+                                    "required": ["name", "amount", "sharePercent", "belowZero"],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "rows": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "amount": {
+                                        "anyOf": [
+                                          {
+                                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "belowZero": {
+                                        "type": "boolean"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "sharePercent": {
+                                        "type": ["number", "null"]
+                                      }
+                                    },
+                                    "required": ["name", "amount", "sharePercent", "belowZero"],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "total": {
+                                  "anyOf": [
+                                    {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": ["rows", "total", "notCounted"],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "netWorth",
+                            "countsPensions",
+                            "homeValueMissing",
+                            "own",
+                            "owe"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "budget": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "breathingRoomMonths": {
+                              "type": ["number", "null"]
+                            },
+                            "moneyIn": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "rows": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "amount": {
+                                        "anyOf": [
+                                          {
+                                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "belowZero": {
+                                        "type": "boolean"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "sharePercent": {
+                                        "type": ["number", "null"]
+                                      }
+                                    },
+                                    "required": ["name", "amount", "sharePercent", "belowZero"],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "total": {
+                                  "anyOf": [
+                                    {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": ["rows", "total"],
+                              "type": "object"
+                            },
+                            "moneyOut": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "rows": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "amount": {
+                                        "anyOf": [
+                                          {
+                                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "belowZero": {
+                                        "type": "boolean"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "sharePercent": {
+                                        "type": ["number", "null"]
+                                      }
+                                    },
+                                    "required": ["name", "amount", "sharePercent", "belowZero"],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "total": {
+                                  "anyOf": [
+                                    {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": ["rows", "total"],
+                              "type": "object"
+                            },
+                            "moneyOutHasSavings": {
+                              "type": "boolean"
+                            },
+                            "month": {
+                              "oneOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "figure": {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    "kind": {
+                                      "enum": ["leftOver", "short", "incomeOnly"],
+                                      "type": "string"
+                                    },
+                                    "leavesOut": {
+                                      "type": ["string", "null"]
+                                    }
+                                  },
+                                  "required": ["kind", "figure", "leavesOut"],
+                                  "type": "object"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "kind": {
+                                      "const": "unset",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["kind"],
+                                  "type": "object"
+                                },
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "kind": {
+                                      "const": "refused",
+                                      "type": "string"
+                                    },
+                                    "notice": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["kind", "notice"],
+                                  "type": "object"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "month",
+                            "breathingRoomMonths",
+                            "moneyIn",
+                            "moneyOut",
+                            "moneyOutHasSavings"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "pay": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "deductions": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "incomeTax": {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    "nationalInsurance": {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    "pension": {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    "studentLoan": {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    }
+                                  },
+                                  "required": [
+                                    "incomeTax",
+                                    "nationalInsurance",
+                                    "pension",
+                                    "studentLoan"
+                                  ],
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "pensionMonthly": {
+                              "anyOf": [
+                                {
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "salary": {
+                              "anyOf": [
+                                {
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "takeHomeMonthly": {
+                              "anyOf": [
+                                {
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["salary", "takeHomeMonthly", "deductions", "pensionMonthly"],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ratesNotice": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "calendarYear": {
+                              "pattern": "^\\d{4}\\/\\d{2}$",
+                              "type": "string"
+                            },
+                            "isFallback": {
+                              "type": "boolean"
+                            },
+                            "kind": {
+                              "const": "provisional",
+                              "type": "string"
+                            },
+                            "ratesYear": {
+                              "pattern": "^\\d{4}\\/\\d{2}$",
+                              "type": "string"
+                            },
+                            "reason": {
+                              "const": "after-latest-supported",
+                              "type": "string"
+                            }
+                          },
+                          "required": ["calendarYear", "ratesYear", "isFallback"],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "taxYears": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "estimate": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "bill": {
+                                    "anyOf": [
+                                      {
+                                        "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "billDue": {
+                                    "type": "string"
+                                  },
+                                  "missing": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "readOnly": true,
+                                    "type": "array"
+                                  },
+                                  "notice": {
+                                    "type": ["string", "null"]
+                                  }
+                                },
+                                "required": ["bill", "billDue", "missing", "notice"],
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "records": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "amount": {
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "type": "number"
+                                },
+                                "category": {
+                                  "type": "string"
+                                },
+                                "group": {
+                                  "enum": ["self-employed", "rental", "savings", "paye", "pension"],
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "enum": ["income", "expense"],
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["group", "type", "category", "name", "amount"],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "taxYear": {
+                            "pattern": "^\\d{4}\\/\\d{2}$",
+                            "type": "string"
+                          }
+                        },
+                        "required": ["taxYear", "records", "estimate"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": ["accounts", "budget", "pay", "taxYears", "ratesNotice"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_failed`: the request does not match the contract."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`payload_too_large`: the request body is over the size limit."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`constraint_violation`: the data breaks a stored rule and was not saved."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["view-access"]
+      }
+    },
+    "/v1/view-access/{id}": {
+      "patch": {
+        "operationId": "viewAccess.update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "months": {
+                    "enum": [1, 3, 12],
+                    "type": "number"
+                  },
+                  "parts": {
+                    "items": {
+                      "enum": ["pay", "accounts", "budget"],
+                      "type": "string"
+                    },
+                    "maxItems": 3,
+                    "type": "array"
+                  },
+                  "taxYears": {
+                    "items": {
+                      "pattern": "^\\d{4}\\/\\d{2}$",
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  }
+                },
+                "required": ["parts", "taxYears"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "email": {
+                      "type": ["string", "null"]
+                    },
+                    "endedOn": {
+                      "type": ["string", "null"]
+                    },
+                    "endsOn": {
+                      "type": "string"
+                    },
+                    "firstLookedOn": {
+                      "type": ["string", "null"]
+                    },
+                    "givenAt": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": ["accountant", "adviser", "other"],
+                      "type": "string"
+                    },
+                    "lastLookedOn": {
+                      "type": ["string", "null"]
+                    },
+                    "linkExpiresAt": {
+                      "type": ["string", "null"]
+                    },
+                    "parts": {
+                      "items": {
+                        "enum": ["pay", "accounts", "budget"],
+                        "type": "string"
+                      },
+                      "maxItems": 3,
+                      "type": "array"
+                    },
+                    "status": {
+                      "enum": ["waiting", "open", "ended"],
+                      "type": "string"
+                    },
+                    "taxYears": {
+                      "items": {
+                        "pattern": "^\\d{4}\\/\\d{2}$",
+                        "type": "string"
+                      },
+                      "maxItems": 20,
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "email",
+                    "kind",
+                    "parts",
+                    "taxYears",
+                    "status",
+                    "givenAt",
+                    "endsOn",
+                    "linkExpiresAt",
+                    "firstLookedOn",
+                    "lastLookedOn",
+                    "endedOn"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_failed`: the request does not match the contract. `tax_year_without_records`: the caller has no records in a tax year they ticked."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`recent_login_required`: giving access, showing more or choosing a new end needs a sign-in from the last 15 minutes. `terms_not_accepted`: the caller has not agreed to the terms of use in force."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`not_found`: no such resource for this user."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`payload_too_large`: the request body is over the size limit."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`constraint_violation`: the data breaks a stored rule and was not saved."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["view-access"]
+      }
+    },
+    "/v1/view-access/{id}/stop": {
+      "post": {
+        "operationId": "viewAccess.stop",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["success"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_failed`: the request does not match the contract."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`not_found`: no such resource for this user."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`payload_too_large`: the request body is over the size limit."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`constraint_violation`: the data breaks a stored rule and was not saved."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["view-access"]
+      }
+    },
+    "/v1/viewed-access": {
+      "get": {
+        "operationId": "viewedAccess.list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "endsOn": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": ["string", "null"]
+                          }
+                        },
+                        "required": ["id", "name", "endsOn"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": ["items"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["view-access"]
+      }
+    },
+    "/v1/viewed-access/open": {
+      "post": {
+        "operationId": "viewedAccess.open",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "token": {
+                    "pattern": "^[A-Za-z0-9_-]{43}$",
+                    "type": "string"
+                  }
+                },
+                "required": ["token"],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_failed`: the request does not match the contract."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`wrong_email`: the caller's confirmed address is not the one the link is for. `terms_not_accepted`: the caller has not agreed to the terms of use in force."
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`invite_unusable`: this link cannot be used."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`payload_too_large`: the request body is over the size limit."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`constraint_violation`: the data breaks a stored rule and was not saved."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["view-access"]
+      }
+    },
+    "/v1/viewed-access/{id}": {
+      "get": {
+        "operationId": "viewedAccess.look",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "access": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "endsOn": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": ["string", "null"]
+                        }
+                      },
+                      "required": ["id", "name", "endsOn"],
+                      "type": "object"
+                    },
+                    "currency": {
+                      "pattern": "^[A-Z]{3}$",
+                      "type": "string"
+                    },
+                    "figures": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "accounts": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "countsPensions": {
+                                  "type": "boolean"
+                                },
+                                "homeValueMissing": {
+                                  "type": "boolean"
+                                },
+                                "netWorth": {
+                                  "anyOf": [
+                                    {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "owe": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "notCounted": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "amount": {
+                                            "anyOf": [
+                                              {
+                                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "belowZero": {
+                                            "type": "boolean"
+                                          },
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "sharePercent": {
+                                            "type": ["number", "null"]
+                                          }
+                                        },
+                                        "required": ["name", "amount", "sharePercent", "belowZero"],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "rows": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "amount": {
+                                            "anyOf": [
+                                              {
+                                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "belowZero": {
+                                            "type": "boolean"
+                                          },
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "sharePercent": {
+                                            "type": ["number", "null"]
+                                          }
+                                        },
+                                        "required": ["name", "amount", "sharePercent", "belowZero"],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "total": {
+                                      "anyOf": [
+                                        {
+                                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["rows", "total", "notCounted"],
+                                  "type": "object"
+                                },
+                                "own": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "notCounted": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "amount": {
+                                            "anyOf": [
+                                              {
+                                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "belowZero": {
+                                            "type": "boolean"
+                                          },
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "sharePercent": {
+                                            "type": ["number", "null"]
+                                          }
+                                        },
+                                        "required": ["name", "amount", "sharePercent", "belowZero"],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "rows": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "amount": {
+                                            "anyOf": [
+                                              {
+                                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "belowZero": {
+                                            "type": "boolean"
+                                          },
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "sharePercent": {
+                                            "type": ["number", "null"]
+                                          }
+                                        },
+                                        "required": ["name", "amount", "sharePercent", "belowZero"],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "total": {
+                                      "anyOf": [
+                                        {
+                                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["rows", "total", "notCounted"],
+                                  "type": "object"
+                                }
+                              },
+                              "required": [
+                                "netWorth",
+                                "countsPensions",
+                                "homeValueMissing",
+                                "own",
+                                "owe"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "budget": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "breathingRoomMonths": {
+                                  "type": ["number", "null"]
+                                },
+                                "moneyIn": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "rows": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "amount": {
+                                            "anyOf": [
+                                              {
+                                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "belowZero": {
+                                            "type": "boolean"
+                                          },
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "sharePercent": {
+                                            "type": ["number", "null"]
+                                          }
+                                        },
+                                        "required": ["name", "amount", "sharePercent", "belowZero"],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "total": {
+                                      "anyOf": [
+                                        {
+                                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["rows", "total"],
+                                  "type": "object"
+                                },
+                                "moneyOut": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "rows": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "amount": {
+                                            "anyOf": [
+                                              {
+                                                "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                                "type": "number"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "belowZero": {
+                                            "type": "boolean"
+                                          },
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "sharePercent": {
+                                            "type": ["number", "null"]
+                                          }
+                                        },
+                                        "required": ["name", "amount", "sharePercent", "belowZero"],
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "total": {
+                                      "anyOf": [
+                                        {
+                                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["rows", "total"],
+                                  "type": "object"
+                                },
+                                "moneyOutHasSavings": {
+                                  "type": "boolean"
+                                },
+                                "month": {
+                                  "oneOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "figure": {
+                                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                          "type": "number"
+                                        },
+                                        "kind": {
+                                          "enum": ["leftOver", "short", "incomeOnly"],
+                                          "type": "string"
+                                        },
+                                        "leavesOut": {
+                                          "type": ["string", "null"]
+                                        }
+                                      },
+                                      "required": ["kind", "figure", "leavesOut"],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "kind": {
+                                          "const": "unset",
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["kind"],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "kind": {
+                                          "const": "refused",
+                                          "type": "string"
+                                        },
+                                        "notice": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": ["kind", "notice"],
+                                      "type": "object"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "month",
+                                "breathingRoomMonths",
+                                "moneyIn",
+                                "moneyOut",
+                                "moneyOutHasSavings"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "pay": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "deductions": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "incomeTax": {
+                                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                          "type": "number"
+                                        },
+                                        "nationalInsurance": {
+                                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                          "type": "number"
+                                        },
+                                        "pension": {
+                                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                          "type": "number"
+                                        },
+                                        "studentLoan": {
+                                          "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "incomeTax",
+                                        "nationalInsurance",
+                                        "pension",
+                                        "studentLoan"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "pensionMonthly": {
+                                  "anyOf": [
+                                    {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "salary": {
+                                  "anyOf": [
+                                    {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "takeHomeMonthly": {
+                                  "anyOf": [
+                                    {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "salary",
+                                "takeHomeMonthly",
+                                "deductions",
+                                "pensionMonthly"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "ratesNotice": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "calendarYear": {
+                                  "pattern": "^\\d{4}\\/\\d{2}$",
+                                  "type": "string"
+                                },
+                                "isFallback": {
+                                  "type": "boolean"
+                                },
+                                "kind": {
+                                  "const": "provisional",
+                                  "type": "string"
+                                },
+                                "ratesYear": {
+                                  "pattern": "^\\d{4}\\/\\d{2}$",
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "const": "after-latest-supported",
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["calendarYear", "ratesYear", "isFallback"],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "taxYears": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "estimate": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "bill": {
+                                        "anyOf": [
+                                          {
+                                            "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "billDue": {
+                                        "type": "string"
+                                      },
+                                      "missing": {
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "readOnly": true,
+                                        "type": "array"
+                                      },
+                                      "notice": {
+                                        "type": ["string", "null"]
+                                      }
+                                    },
+                                    "required": ["bill", "billDue", "missing", "notice"],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "records": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "amount": {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    },
+                                    "category": {
+                                      "type": "string"
+                                    },
+                                    "group": {
+                                      "enum": [
+                                        "self-employed",
+                                        "rental",
+                                        "savings",
+                                        "paye",
+                                        "pension"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "type": {
+                                      "enum": ["income", "expense"],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["group", "type", "category", "name", "amount"],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "taxYear": {
+                                "pattern": "^\\d{4}\\/\\d{2}$",
+                                "type": "string"
+                              }
+                            },
+                            "required": ["taxYear", "records", "estimate"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": ["accounts", "budget", "pay", "taxYears", "ratesNotice"],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["access", "currency", "figures"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_failed`: the request does not match the contract."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`not_found`: no such resource for this user."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["view-access"]
+      }
+    },
+    "/v1/viewed-access/{id}/leave": {
+      "post": {
+        "operationId": "viewedAccess.leave",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["success"],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_failed`: the request does not match the contract."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`unauthorized`: missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`forbidden`: the account may not use this route. `terms_not_accepted`: the caller has not agreed to the terms of use in force; read GET /user-profile/terms-acceptance and record an agreement first."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`not_found`: no such resource for this user."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`payload_too_large`: the request body is over the size limit."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`constraint_violation`: the data breaks a stored rule and was not saved."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited`: too many requests. See the Retry-After header."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`internal_error`: an unexpected failure. Quote the requestId."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`service_unavailable`: busy or temporarily unavailable. See the Retry-After header."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": ["view-access"]
       }
     },
     "/v1/webhooks/resend": {

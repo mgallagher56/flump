@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { IsoDate, IsoDateTime, ResponseMoney, Uuid } from "../primitives.js";
+import { Currency, IsoDate, IsoDateTime, ResponseMoney, Uuid } from "../primitives.js";
 import { TAX_RECORD_TYPES } from "./tax.js";
 
 /**
@@ -86,7 +86,8 @@ export type ViewAccessListResponse = z.infer<typeof ViewAccessListResponse>;
 /** POST /view-access */
 export const GiveViewAccessRequest = z
   .strictObject({
-    email: z.email().max(254),
+    /** Sent as typed; kept trimmed and in lower case, as the address is compared. */
+    email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
     kind: ViewAccessKind,
     ...choiceFields,
     months: ViewAccessMonths,
@@ -189,14 +190,22 @@ export const ViewAccessFiguresDto = z.strictObject({
         .strictObject({
           bill: ResponseMoney.nullable(),
           billDue: IsoDate,
-          missing: z.array(z.string()),
+          missing: z.array(z.string()).readonly(),
           notice: z.string().nullable(),
         })
         .nullable(),
     }),
   ),
   /** The rates to name beside worked-out figures; null when they are this year's confirmed ones. */
-  ratesNotice: z.record(z.string(), z.unknown()).nullable(),
+  ratesNotice: z
+    .strictObject({
+      calendarYear: ViewAccessTaxYearKey,
+      ratesYear: ViewAccessTaxYearKey,
+      isFallback: z.boolean(),
+      reason: z.literal("after-latest-supported").optional(),
+      kind: z.literal("provisional").optional(),
+    })
+    .nullable(),
 });
 export type ViewAccessFiguresDto = z.infer<typeof ViewAccessFiguresDto>;
 
@@ -223,6 +232,8 @@ export type ViewedAccessListResponse = z.infer<typeof ViewedAccessListResponse>;
 /** GET /viewed-access/:id */
 export const ViewedAccessResponse = z.strictObject({
   access: ViewedAccessDto,
+  /** The currency of every figure: the giver's own, which may not be the viewer's. */
+  currency: Currency,
   figures: ViewAccessFiguresDto,
 });
 export type ViewedAccessResponse = z.infer<typeof ViewedAccessResponse>;
