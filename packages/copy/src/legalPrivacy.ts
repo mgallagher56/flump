@@ -106,6 +106,22 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         p(
           "The other person can look at what you share, but cannot change it. An AI connection never reads what the other person shares. You can stop sharing or leave at any time. We do not tell the other person, but they can notice that something is no longer there. Lawful basis: our contract with each of you.",
         ),
+        heading("View-only access"),
+        p(
+          "You can let someone, such as your accountant or financial adviser, look at parts of your finances. Each access is for one named person. You type their email address, choose what they can see and choose when it ends: after 1, 3 or 12 months. You give them the link yourself. We do not send it. For each access we hold:",
+        ),
+        list(
+          "the email address you typed, and whether they are an accountant, an adviser or someone else",
+          "the parts and tax years you chose",
+          "when you gave access, the day they first looked and the day they last looked, and when it ended",
+          "a one-way code of the link",
+        ),
+        p(
+          "They sign in to their own Flump account with that email address. They can look at what you chose, as it stands on the day they look. You can choose from your tax records for the tax years you tick, your pay and pension payments, what you own and owe, and your budget. They cannot change anything, and an AI connection of theirs never reads it. They never see notes you write in Flump, your receipt files, your past pay, your household, your group expenses, your Business records, your AI connections, your saved plans, or your sign-in and payment details. What you choose can include other people's names, such as a client's name on a tax record.",
+        ),
+        p(
+          "You can stop it at any time in Settings. Lawful basis: our contract with you, and with the other person once they have an account. For their email address before then, and for the record we keep after access ends, our legitimate interest in checking that the right person opens the link and in letting you see who could look at your figures.",
+        ),
         heading("Group expenses (preview)"),
         p(
           "You can keep a list of what a group of people spends, such as on a trip. For each group we hold:",
@@ -241,6 +257,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "The AI connection can read your invoices and work logs, but never your clients' email or postal addresses. It reads a client's name only if you include names.",
           "The AI connection can propose client details on a draft invoice. Nothing is saved until you save it in Flump.",
           "If you add a paid invoice to your tax records, that record's name includes the client's name. The AI connection can read it only if you include names.",
+          "If you give someone view-only access to your tax records, they can see a client's name where a record has one. They never see your clients' email or postal addresses.",
           "They are in the copy of your data that you can download.",
           "In the app on your phone, your clients' details are shown but not kept on the phone. If you share an invoice as a PDF or export a CSV file, the app makes the file, passes it to your phone's share menu and deletes its own copy when the menu closes. Where the file goes after that is up to you.",
           "They are deleted when you delete a draft invoice or a work log entry, delete your financial data or delete your account. Issued and paid invoices cannot be deleted one at a time.",
@@ -268,6 +285,23 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       ],
     },
     {
+      id: "given-view-only-access",
+      title: "If someone gave you view-only access",
+      blocks: [
+        p(
+          "Someone who uses Flump can let you look at parts of their finances. This section is for you.",
+        ),
+        list(
+          "**What we hold:** the email address they typed for you, whether they said you are an accountant, an adviser or someone else, what they let you see, and the first and last day you looked. If you open a Flump account, the rest of this notice covers that too.",
+          "**Why:** to check that the right person opens the link, and so that they can see who can look at their figures. We use it for nothing else, and we do not email you about it. It came from the person who gave you access. Lawful basis: our legitimate interest, and theirs, in checking who opens the link and keeping a record of who could look. Once you have an account, our contract with you as well.",
+          "**Who can see it:** the person who gave you access. They can see the first and last day you looked, but not the time or which pages.",
+          "**How long we keep it:** 13 months after the access ends. If the link was never used, we delete your email address in our daily clean-up once the link stops working, 7 days after it was made. If you delete your Flump account, we remove your email address from the record then.",
+          "**What you do with their figures:** if you copy or use them for your work, you are responsible for that under data protection law.",
+          `**Your rights:** you have the rights listed under "Your rights", including the right to object. If you do not want us to hold your email address, email us and we will remove it, which also ends the access. If you have opened the link, you can end the access yourself in Flump. You can also [complain](/privacy#complaints).`,
+        ),
+      ],
+    },
+    {
       id: "sharing",
       title: "Who we share data with",
       blocks: [
@@ -277,6 +311,9 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         ),
         p(
           "**People in your expense groups.** If you use Group expenses, the other people in a group see what is in it, as set out above. So does anyone who has its link while the link is on.",
+        ),
+        p(
+          "**People you give view-only access.** They see the parts you chose, until the end date or until you stop it. We cannot take back what they have already seen or copied. We do not check who they are or whether they are qualified.",
         ),
         p("These companies process data for us under a contract we have with each one:"),
         list(
@@ -324,6 +361,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         list(
           "**Your account and figures:** until you delete them. You can delete single items, all your financial data, or your whole account.",
           "**Your household:** until either of you leaves or deletes their account. Then we delete the household, its retirement target, the copy of each retirement estimate, the last Child Benefit comparison and what each of you chose to share. Your own accounts and figures stay as they are. Deleting your financial data stops sharing your accounts and budget lines, but does not end the household. If you stop sharing your retirement estimate, the other person no longer sees it, but we keep the copy until the household ends. Deleting your financial data deletes the copy too, but we keep the date we worked it out. Sharing your retirement estimate and the Child Benefit comparison stay switched on if you had them on. We make a new copy of your retirement estimate only once 30 days have passed since that date, and the other person does not see your estimate until then. A link to join works once, for 48 hours. We delete it when it is used or cancelled, or in our daily clean-up after it stops working.",
+          "**View-only access:** a link that is not used stops working after 7 days. Our daily clean-up then deletes it, with the email address you typed. When access ends, we keep the record of who could see what, and when, for 13 months, or until you delete your account if that is sooner. If the other person deletes their account or asks us to remove their email address, the record stays without it. Deleting your financial data ends any access you have given.",
           `**Expense groups:** until the last person in the group who has a Flump account leaves it or deletes their account. Then the whole group is deleted. Until then, a cost that someone deletes is kept and marked as deleted, so that it can be put back. A deleted payment goes, and the list of who changed what notes it. If you leave a group, your name and your costs stay in it for the others. If you delete your account, your name is removed from the group, which shows "Former member" in its place, and the costs stay. Deleting your financial data does not delete your groups. In our phone app, a copy of your groups is kept on the phone for up to 7 days, or until you sign out if that is sooner, so that you can add a cost with no signal.`,
           "**When you delete your account:** your data is removed from our database straight away and your sign-in is removed from WorkOS. We keep one record that an account was deleted, for 24 months. It holds a one-way code, not your details. If you have a customer record at Stripe, we cancel any subscription at once and ask Stripe to delete the record. We keep trying until that is done. Stripe may keep its own records of your payments, under its own privacy notice. If you have chosen to see the plans or restore purchases in our phone app, RevenueCat may hold a record for us with your account reference and what you bought. We do not record whether it does. So we ask RevenueCat to delete any record under your account reference, and keep trying until that is done. Until then we keep your account reference so that we can ask. The store keeps its own records, under its own privacy notice. Deleting your account does not cancel a store subscription. You cancel it in the store where you bought it.",
           "**Flump Plus records:** until you delete your account. Deleting your financial data does not delete them or end Flump Plus.",
@@ -359,7 +397,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       blocks: [
         p("You have these rights over your personal data. Using them costs nothing."),
         list(
-          `**Get a copy.** In Flump, open Settings, then "Data and export", then "Download your data". You get one file with the data in your account. Your sign-in details are held by WorkOS and are not in the file, so email us for those. The file includes your Flump Plus records. Your card details are held by Stripe, Apple or Google and are not in the file. The file includes the log of receipts read. You can also choose "Download spreadsheet". It has the same data, apart from your receipt files and any entry too long for one cell. It says where each one was left out. For an expense group, both have your own name, the costs you paid or have a part in and your payments, and no one else's name. The list of who changed what is not in it. Ask us. If you share a household, both have when you joined, what you chose to share, the copy of your own retirement estimate, the household's retirement target and the last Child Benefit comparison.`,
+          `**Get a copy.** In Flump, open Settings, then "Data and export", then "Download your data". You get one file with the data in your account. Your sign-in details are held by WorkOS and are not in the file, so email us for those. The file includes your Flump Plus records. Your card details are held by Stripe, Apple or Google and are not in the file. The file includes the log of receipts read. You can also choose "Download spreadsheet". It has the same data, apart from your receipt files and any entry too long for one cell. It says where each one was left out. For an expense group, both have your own name, the costs you paid or have a part in and your payments, and no one else's name. The list of who changed what is not in it. Ask us. If you share a household, both have when you joined, what you chose to share, the copy of your own retirement estimate, the household's retirement target and the last Child Benefit comparison. If you have given view-only access, both have the email address, what you chose and the dates. If someone gave you access, both have the dates, and none of that person's figures.`,
           "**What a copy leaves out about your household.** It does not have what the other person shares with you. That is their data. It also does not say when we last worked out your retirement estimate or the Child Benefit comparison, because that can show when the other person used Flump. If you ask us, we will not tell you whether there is anything they have not shared, or when they changed something, stopped sharing or left, unless the law requires us to.",
           "**Correct it.** Change any figure or detail in Flump, or ask us.",
           `**Delete it.** In Settings, under "Data and export", you can delete your financial data or your whole account.`,
@@ -368,7 +406,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "**Withdraw a permission.** Remove an AI connection in Settings and it stops working at once. Turn off receipt reading in Settings and we stop sending receipts. Turn off news and offers by email in Settings, or use the link in any of those emails, and they stop at once.",
         ),
         p(
-          "**You can object to any use that rests on our legitimate interest. That covers security records, the sign-in checks, logs, error reports, notes you send from the app, counting visits, the details of people without an account in an expense group, the log of receipts read, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up.** Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as keeping other people's accounts secure.",
+          "**You can object to any use that rests on our legitimate interest. That covers security records, the sign-in checks, logs, error reports, notes you send from the app, counting visits, the details of people without an account in an expense group, the log of receipts read, emails about this notice, the record of news emails you have stopped, the one-way code for a website sign-up, the email address of someone given view-only access, and the record of access that has ended.** Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as keeping other people's accounts secure.",
         ),
         p(
           `To use a right that Flump has no button for, email ${contactEmail(SUBJECT)}. We answer within one month. We may ask for something to confirm it is you.`,
@@ -407,6 +445,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "When this notice changes, we put the new version and its date at the top of this page. If a change affects how we use data you have already given us, we will tell you before it takes effect.",
         ),
         history(
+          "Version 0.22, 25 December 2026: adds view-only access: what we hold when you let someone look at your figures, what they can see, how to stop it, how long we keep it, and a section for the person given access.",
           "Version 0.21, 25 December 2026: our phone app can now also give RevenueCat your account reference from the screens for setting up with an AI app, not only from Settings. It still does so only when you choose to see the plans or restore purchases.",
           "Version 0.20, 24 December 2026: adds sharing a household with one other person: what we hold, what each of you can see, how to stop, how long we keep it and what a copy of your data leaves out.",
           "Version 0.19, 24 December 2026: adds past pay. When your pay changes, we keep the amount you had before and the month the new amount began. We do this so that you can see your pay over time. We keep these from the day this version is published. You can add, correct or remove past amounts.",

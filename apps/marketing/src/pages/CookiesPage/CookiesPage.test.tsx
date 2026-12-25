@@ -28,10 +28,6 @@ const NOT_LISTED: Record<string, string> = {
   "wos-session": "the development name of the session cookie, and the old name that is cleared",
   flump_setup_checklist_dismissed: "no longer written or read, only removed on sign-out",
   flump_runway_calculator_settings: "no longer written, only removed",
-  flump_view_access_draft:
-    "set only on pressing 'Sign in again' on the pages that give or change view-only access, which are closed while `viewAccess` is known to be off; the page must list it before that opens",
-  flump_view_invite:
-    "set only while `viewAccess` is known to be open to whoever opens the link; the page must list it before that opens",
 };
 
 /** The browser storage kinds the cookies page covers: the two websites write only these. */
@@ -233,6 +229,11 @@ describe("CookiesPage", () => {
     const stored = NEEDED_ITEMS.find((i) => i.name === "umami.disabled");
     expect(stored?.purpose).toContain('"Don\'t count my visits"');
     expect(stored?.purpose).toContain('"Count my visits" in the Flump app');
+    expect(
+      screen.getByText(
+        "Version 0.12, 25 December 2026: adds the item that holds a link to somebody's finances, and the item that keeps what you ticked for view-only access.",
+      ).tagName,
+    ).toBe("LI");
     expect(
       screen.getByText(
         "Version 0.11, 25 December 2026: adds the item that keeps your place while you set up with an AI app.",

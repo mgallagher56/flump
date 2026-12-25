@@ -68,6 +68,13 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
     lifetime: "1 hour, or until you join or the link cannot be used, if that is sooner.",
   },
   {
+    name: "flump_view_invite",
+    kind: "Cookie set by the Flump app",
+    purpose:
+      "Holds the link to somebody's finances while you sign in, so you can open it. Set only when you open one. Scripts on the page cannot read it.",
+    lifetime: "1 hour, or until you open it or the link cannot be used, if that is sooner.",
+  },
+  {
     name: "flump_split_link",
     kind: "Cookie set by the Flump app",
     purpose:
@@ -95,6 +102,13 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
     purpose:
       "Keeps your place while you set up with an AI app. It holds the app you picked, which steps you have done and your account reference, never your figures. Set only when you pick an app or go on to the next step.",
     lifetime: "Until you finish or leave that set-up, sign out or close the tab.",
+  },
+  {
+    name: "flump_view_access_draft",
+    kind: "Session storage in the Flump app",
+    purpose:
+      "Keeps what you ticked while you sign in again to give or change view-only access. It never holds the other person's email address.",
+    lifetime: "15 minutes, or until the page reads it, you sign out or close the tab.",
   },
   {
     name: THEME_STORAGE_KEY,
@@ -321,6 +335,10 @@ export const CookiesPage: FC = () => (
     <LegalSection id="changes" title="Changes to this page">
       <p>When Flump starts or stops using an item, this page and its version change with it.</p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.12, 25 December 2026: adds the item that holds a link to somebody&apos;s
+          finances, and the item that keeps what you ticked for view-only access.
+        </li>
         <li>
           Version 0.11, 25 December 2026: adds the item that keeps your place while you set up with
           an AI app.

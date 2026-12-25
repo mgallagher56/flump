@@ -428,6 +428,18 @@ A person can set up from their own file with their AI app (`docs/audit/plans/dec
 
 Signed by an independent Fable decider on 25 December 2026, signed with changes to this round only (applied verbatim). The words on the two pages were signed as written. The owner approved the words on 25 December 2026 at 2:39 PM, from a card. Not legal advice; Fable is not a solicitor.
 
+### Round 43: view-only access (privacy notice 0.22, terms 0.12 and cookies page 0.12)
+
+A person can let one named person, such as their accountant, look at parts of their finances for a set time ([decision](../audit/plans/decisions/2026-12-25-view-only-access.md)). It is switched off. The [DPIA](./dpia-view-only-access.md), section 5 item 3, asks for these pages first.
+
+- **Privacy notice 0.22:** the words of DPIA section 6, unchanged: a new part, "View-only access", under "What we hold and why"; a new section, "If someone gave you view-only access"; a line each under "Details about your clients", "Who we share data with" and "How long we keep it"; what a copy has and what a person can object to under "Your rights"; the version line.
+- **Terms 0.12:** a new section, "View-only access", in the words of DPIA section 6, and the version line.
+- **Cookies page 0.12:** `flump_view_invite` and `flump_view_access_draft`, under "Items Flump needs". The first holds a link the person opened (`view-invite-cookie.server.ts`). The second keeps what the person ticked while they sign in again (`viewAccessDraft.ts`). It is in sessionStorage and never holds the other person's email address.
+- **Dates:** terms 0.12 and notice 0.22 apply from 12 January 2027, with terms 0.5 to 0.11 and notice 0.19 to 0.21, so people are asked once. Both must be released by 29 December 2026, or their dates move. The cookies page applies from the day it was written. If the release is later than 25 December 2026, its date moves in all three places.
+- **Before testers:** the three versions are released and the terms are in force, and the other items in DPIA section 5 marked "before testers" are done.
+- **Told on:** nobody to tell. The owner is the only account known, and confirms it again at release.
+- **Not checked:** accounts in production; whether the sign-in service always passes on a confirmed email address; the law's text. The solicitor's questions in DPIA section 5 are open.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

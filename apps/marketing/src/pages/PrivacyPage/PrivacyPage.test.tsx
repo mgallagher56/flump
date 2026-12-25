@@ -32,6 +32,7 @@ describe("PrivacyPage", () => {
       "What we hold and why",
       "Details about your clients",
       "If someone added you to an expense group",
+      "If someone gave you view-only access",
       "Who we share data with",
       "Where your data is kept",
       "How long we keep it",
@@ -64,6 +65,7 @@ describe("PrivacyPage", () => {
       "The figures and details you enter",
       "Accounts and costs you share with someone",
       "Sharing a household",
+      "View-only access",
       "Group expenses (preview)",
       "The AI connection (preview)",
       "Receipt reading (preview)",
@@ -85,8 +87,8 @@ describe("PrivacyPage", () => {
     // news and offers by email, and receipt reading, in 0.13; Group expenses, and receipts as images only, in 0.14; Flump Plus for two in 0.15;
     // a second sentence in "Your sign-in", for changing the sign-in email, in 0.16.
     // The group for invites went when invites did, in 0.16 too, and AI answers (0.10) in 0.17.
-    // Sharing a household came in 0.20.
-    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(18);
+    // Sharing a household came in 0.20 and View-only access in 0.22.
+    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(19);
     // The emails about changes give two bases, one for the terms and one for this notice.
     expect(what.textContent).toContain(
       "Lawful basis for emails about our terms: our contract with you",
@@ -175,7 +177,7 @@ describe("PrivacyPage", () => {
     );
     const rights = sectionText("Your rights");
     expect(rights).toContain(
-      "notes you send from the app, counting visits, the details of people without an account in an expense group, the log of receipts read, emails about this notice, the record of news emails you have stopped and the one-way code for a website sign-up.",
+      "notes you send from the app, counting visits, the details of people without an account in an expense group, the log of receipts read, emails about this notice, the record of news emails you have stopped, the one-way code for a website sign-up, the email address of someone given view-only access, and the record of access that has ended.",
     );
   });
 
@@ -286,12 +288,13 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("lists versions 0.21 to 0.19 (from 12 January 2027), 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, 0.18 to 0.10 from 5 January 2027) above 0.9 (20 December 2026)", () => {
+  it("lists versions 0.22 to 0.19 (from 12 January 2027), 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, 0.18 to 0.10 from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
     const [
+      newest22,
       newest21,
       newest20,
       newest19,
@@ -307,6 +310,9 @@ describe("PrivacyPage", () => {
       previous,
       older,
     ] = within(changes).getAllByRole("listitem");
+    expect(newest22?.textContent).toBe(
+      "Version 0.22, 25 December 2026: adds view-only access: what we hold when you let someone look at your figures, what they can see, how to stop it, how long we keep it, and a section for the person given access.",
+    );
     expect(newest21?.textContent).toBe(
       "Version 0.21, 25 December 2026: our phone app can now also give RevenueCat your account reference from the screens for setting up with an AI app, not only from Settings. It still does so only when you choose to see the plans or restore purchases.",
     );
@@ -350,7 +356,8 @@ describe("PrivacyPage", () => {
     );
     expect(previous?.textContent).not.toContain("applying from");
     expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
-    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 13)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 14)).toEqual([
+      { version: "0.22", updated: "25 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.21", updated: "25 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.20", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.19", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
@@ -365,7 +372,7 @@ describe("PrivacyPage", () => {
       { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.21, 25 December 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.22, 25 December 2026");
   });
 
   it("says what a household shows the other person, how it ends and what a copy leaves out", () => {
@@ -384,6 +391,66 @@ describe("PrivacyPage", () => {
     );
     expect(sectionText("Your rights")).toContain(
       "It does not have what the other person shares with you. That is their data.",
+    );
+  });
+
+  it("covers view-only access as the owner approved it, in every part it touches", () => {
+    renderPage();
+    const what = sectionText("What we hold and why");
+    expect(what).toContain(
+      "You can let someone, such as your accountant or financial adviser, look at parts of your finances. Each access is for one named person. You type their email address, choose what they can see and choose when it ends: after 1, 3 or 12 months. You give them the link yourself. We do not send it. For each access we hold:",
+    );
+    expect(what).toContain(
+      "the email address you typed, and whether they are an accountant, an adviser or someone else",
+    );
+    expect(what).toContain("the parts and tax years you chose");
+    expect(what).toContain(
+      "when you gave access, the day they first looked and the day they last looked, and when it ended",
+    );
+    expect(what).toContain("a one-way code of the link");
+    expect(what).toContain(
+      "They sign in to their own Flump account with that email address. They can look at what you chose, as it stands on the day they look. You can choose from your tax records for the tax years you tick, your pay and pension payments, what you own and owe, and your budget. They cannot change anything, and an AI connection of theirs never reads it. They never see notes you write in Flump, your receipt files, your past pay, your household, your group expenses, your Business records, your AI connections, your saved plans, or your sign-in and payment details. What you choose can include other people's names, such as a client's name on a tax record.",
+    );
+    expect(what).toContain(
+      "You can stop it at any time in Settings. Lawful basis: our contract with you, and with the other person once they have an account. For their email address before then, and for the record we keep after access ends, our legitimate interest in checking that the right person opens the link and in letting you see who could look at your figures.",
+    );
+    const given = sectionText("If someone gave you view-only access");
+    expect(given).toContain(
+      "Someone who uses Flump can let you look at parts of their finances. This section is for you.",
+    );
+    expect(given).toContain(
+      "What we hold: the email address they typed for you, whether they said you are an accountant, an adviser or someone else, what they let you see, and the first and last day you looked. If you open a Flump account, the rest of this notice covers that too.",
+    );
+    expect(given).toContain(
+      "Why: to check that the right person opens the link, and so that they can see who can look at their figures. We use it for nothing else, and we do not email you about it. It came from the person who gave you access. Lawful basis: our legitimate interest, and theirs, in checking who opens the link and keeping a record of who could look. Once you have an account, our contract with you as well.",
+    );
+    expect(given).toContain(
+      "Who can see it: the person who gave you access. They can see the first and last day you looked, but not the time or which pages.",
+    );
+    expect(given).toContain(
+      "How long we keep it: 13 months after the access ends. If the link was never used, we delete your email address in our daily clean-up once the link stops working, 7 days after it was made. If you delete your Flump account, we remove your email address from the record then.",
+    );
+    expect(given).toContain(
+      "What you do with their figures: if you copy or use them for your work, you are responsible for that under data protection law.",
+    );
+    expect(given).toContain(
+      'Your rights: you have the rights listed under "Your rights", including the right to object. If you do not want us to hold your email address, email us and we will remove it, which also ends the access. If you have opened the link, you can end the access yourself in Flump. You can also complain.',
+    );
+    expect(sectionText("Details about your clients")).toContain(
+      "If you give someone view-only access to your tax records, they can see a client's name where a record has one. They never see your clients' email or postal addresses.",
+    );
+    expect(sectionText("Who we share data with")).toContain(
+      "People you give view-only access. They see the parts you chose, until the end date or until you stop it. We cannot take back what they have already seen or copied. We do not check who they are or whether they are qualified.",
+    );
+    expect(sectionText("How long we keep it")).toContain(
+      "View-only access: a link that is not used stops working after 7 days. Our daily clean-up then deletes it, with the email address you typed. When access ends, we keep the record of who could see what, and when, for 13 months, or until you delete your account if that is sooner. If the other person deletes their account or asks us to remove their email address, the record stays without it. Deleting your financial data ends any access you have given.",
+    );
+    const rights = sectionText("Your rights");
+    expect(rights).toContain(
+      "If you have given view-only access, both have the email address, what you chose and the dates. If someone gave you access, both have the dates, and none of that person's figures.",
+    );
+    expect(rights).toContain(
+      "the email address of someone given view-only access, and the record of access that has ended",
     );
   });
 
@@ -433,7 +500,12 @@ describe("PrivacyPage", () => {
       .getAllByRole("link")
       .map((a) => a.getAttribute("href") ?? "")
       .filter((href) => href.startsWith("/privacy#"));
-    expect(targets).toEqual(["/privacy#expense-groups", "/privacy#rights", "/privacy#complaints"]);
+    expect(targets).toEqual([
+      "/privacy#expense-groups",
+      "/privacy#rights",
+      "/privacy#complaints",
+      "/privacy#complaints",
+    ]);
     for (const href of targets) {
       expect(document.getElementById(href.replace("/privacy#", ""))).not.toBeNull();
     }
@@ -491,7 +563,7 @@ describe("PrivacyPage", () => {
     const rights = sectionText("Your rights");
     expect(rights).toContain("Turn off news and offers by email in Settings, or use the link");
     expect(rights).toContain(
-      "the record of news emails you have stopped and the one-way code for a website sign-up",
+      "the record of news emails you have stopped, the one-way code for a website sign-up",
     );
   });
 

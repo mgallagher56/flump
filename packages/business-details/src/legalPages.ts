@@ -75,6 +75,13 @@ const NO_LIFETIME_EFFECTIVE_FROM = "2027-01-12";
 /** Every version of each legal page, newest first. */
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
+    // 0.22 (view-only access, round 43 of docs/legal/legal-pages-review.md) applies with 0.19 to 0.21
+    // and terms 0.12, so people are asked once. The area opens only after that day.
+    {
+      version: "0.22",
+      updated: "25 December 2026",
+      effectiveFrom: NO_LIFETIME_EFFECTIVE_FROM,
+    },
     {
       version: "0.21",
       updated: "25 December 2026",
@@ -186,6 +193,13 @@ const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageV
     { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
   ],
   terms: [
+    // 0.12 (view-only access, round 43) applies with 0.5 to 0.11, on the same condition: released by
+    // 29 December 2026 for 14 days' notice, or its date moves.
+    {
+      version: "0.12",
+      updated: "25 December 2026",
+      effectiveFrom: NO_LIFETIME_EFFECTIVE_FROM,
+    },
     // 0.11 (sharing a household, round 38) applies with 0.5 to 0.10, on the same condition: released
     // by 29 December 2026 for 14 days' notice, or its date moves.
     {
@@ -249,6 +263,7 @@ const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageV
     { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
   ],
   cookies: [
+    { version: "0.12", updated: "25 December 2026", effectiveFrom: "2026-12-25" },
     { version: "0.11", updated: "25 December 2026", effectiveFrom: "2026-12-25" },
     { version: "0.10", updated: "25 December 2026", effectiveFrom: "2026-12-25" },
     { version: "0.9", updated: "24 December 2026", effectiveFrom: "2026-12-24" },
