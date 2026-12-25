@@ -96,6 +96,23 @@ Assign a colour to an entity once (for example by its position in a stable, sort
 - **"No figure", not "Not set".** A tax year can have none because it has no records, so there may be nothing for the person to set.
 - **No selection and no fixed readout (exempt from C8).** On web a pointer shows a bar's amount; on the phone the bars do not respond to touch. Every amount is in the "Show data" table, which stays directly under the chart on both.
 
+### The charts people put on Home
+
+Home's "Charts" section offers twelve kinds: Pie, Line, Bar, What moved it, Own and owe, Blocks, Goal marks, Then and now, In and out, Dates ahead, Days worked and Tax steps (owner, 24 Dec 2026). `selectHomeChart` works out the figures, `homeChartWords` writes the title, sentence and table, and `packages/ui/src/charts/homeCharts` lays each one out once as a list of shapes. An app only draws that list, so a change to a chart is made there. The phone draws them now, and web follows in its own change.
+
+- **Three are free.** Pie (the budget), Blocks (what is owned) and Dates ahead show from the start, because none needs months of records. Each stays hidden until it has figures. Adding a chart or changing one is Flump Plus.
+- **The title is the finding** and the smaller line names the chart, so two pies are told apart. The menu on each card holds every action, and on the phone its button opens them in a sheet.
+- **Colours belong to a kind of account**, never to a rank, so savings is the same colour in every chart. Where a chart draws single accounts, the series order applies.
+- **"Show data"** sits under every drawing, and "Show as" in the editor puts the table in the drawing's place.
+- **On the phone the charts do not respond to touch**: the table holds every amount.
+- **With amounts hidden**, the phone does not draw a chart, because its shape alone tells one month from another. The card keeps its name and says why.
+- **Debts** are "less owed" and "more owed", never plus and minus. A saved goal date that has passed is not pointed out.
+- **Dots still mean a forecast.** Only In and out draws them, for the months ahead.
+- **Three months at least** for a line, bars or Own and owe (E7). What moved it and Then and now compare two dates.
+- **What a chart leaves out is said in its note**: a part the person took out, even one now at £0, and any account they do not count in net worth.
+- **Outside the UK** pay bars show only the take-home pay typed in.
+- **Notice.** Home shows one "Guidance, not advice" note, whichever part of the page needs it.
+
 ### The range on the Savings estimate
 
 "Balance over time" (web `SavingsForecast`, phone `SavingsWhatIf`) leads with a range, "£43,700 to £47,100", from the rate in the field less and plus one point, never under 0% (`selectSavingsForecast`). The dotted line is the rate itself and `chart.band` is the range.

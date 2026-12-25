@@ -158,9 +158,7 @@ import {
   ResetFinancialDataRequest,
   StartEmailChangeRequest,
   StartEmailChangeResponse,
-  UpdateChecklistRequest,
   UpdatePayHistoryRequest,
-  UpdateProfileRequest,
 } from "./domains/profile.js";
 import {
   ReadReceiptQuery,
@@ -216,6 +214,7 @@ import {
   RECEIPT_MIME_TYPES,
   UpdateTaxRecordRequest,
 } from "./domains/tax.js";
+import { UpdateChecklistRequest, UpdateProfileRequest } from "./domains/update-profile.js";
 import { pageQuery } from "./pagination.js";
 import type { PageKind } from "./pagination.js";
 import { Uuid } from "./primitives.js";

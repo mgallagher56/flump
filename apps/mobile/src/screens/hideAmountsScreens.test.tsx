@@ -69,6 +69,7 @@ const homeUi = (
     onOpenHistory={jest.fn()}
     onOpenAccounts={jest.fn()}
     onOpenConnectAi={jest.fn()}
+    onOpenPlan={jest.fn()}
     onAddAccount={jest.fn()}
     onAddEstimate={jest.fn()}
     onAddBudget={jest.fn()}

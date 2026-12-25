@@ -157,6 +157,7 @@ export const AREA_PLACE: Readonly<Record<FeatureKey, AreaPlace>> = {
   moneyInOut: always,
   yearlyBills: always,
   yourYear: always,
+  homeCharts: always,
   homeWidget: ownSetting,
   mailingList: ownSetting,
   overpayBesidePension: within("mortgage"),

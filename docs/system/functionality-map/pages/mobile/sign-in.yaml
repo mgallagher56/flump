@@ -14,6 +14,10 @@ purpose: |-
   A pencil in the hero's corner changes what counts in net worth in place, with the same choices as Settings, and links under it open Your accounts (Accounts is not a default tab, owner 12 Dec 2026) and net worth history.
   A card for each enabled money area follows, one across on most phones and two across on a wide one, and "Choose what shows here" under them shows, hides and reorders them; the choice is saved on the profile, so web and phone share it.
   The Cards and loans, Mortgage, Savings and Pension cards draw a small graph of up to 12 recorded months and a dotted estimate for the next 12, as on web; with Hide amounts on there is no graph.
+  With the homeCharts switch on, a Charts section follows the cards, of charts the person can add, change and order. Adding or changing one is Flump Plus. The choices are saved on the profile; web's Home does not draw them yet.
+  Each chart's options, the list to add from and the editor open in one sheet from the bottom.
+  With Hide amounts on, a chart is not drawn, because its shape alone would tell one month from another.
+  The switch is off.
   For people who work for themselves, a Log work row comes last and opens Work log and invoicing at its add sheet.
   With Hide amounts on, every amount on Home is the mask.
   A person not set up sees the way into setup.
@@ -89,6 +93,23 @@ sections:
       - repayment-type
       - salary
       - pension-rates
+  - id: charts
+    component: apps/mobile/src/screens/Home/HomeCharts.tsx
+    facts_read:
+      - home-charts
+      - account-balance
+      - balance-history
+      - ownership-share
+      - net-worth-choices
+      - account-closed
+      - account-goal
+      - budget-entries
+      - budget-entry-dates
+      - salary
+      - pay-history
+      - work-log-entries
+    figures_shown:
+      - home-chart-figures
   - id: visibility-sheet
     component: apps/mobile/src/components/HomeSectionsSheet/HomeSectionsSheet.tsx
     facts_read:

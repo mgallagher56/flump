@@ -1,4 +1,8 @@
-import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "@flump/api-contract";
+import {
+  MAX_BUDGET_CATEGORY_NAME_LENGTH,
+  MAX_CUSTOM_BUDGET_CATEGORIES,
+  newHomeChart,
+} from "@flump/api-contract";
 import type { QuickActionKey } from "@flump/api-contract";
 import { BadRequestException, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { IsNull } from "typeorm";
@@ -949,6 +953,45 @@ describe("UserProfileService (Deep Module)", () => {
           /yourYearHidden must be different known part keys or null/,
         );
       }
+      expect(mockUserProfileRepo.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Home's charts", () => {
+    const line = newHomeChart("line", "a");
+
+    it("saves each list, leaves it alone when absent, clears it with null and starts as null", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+      expect(await service.getProfile("user-123")).toMatchObject({
+        homeCharts: null,
+        homeDefaultCharts: null,
+      });
+
+      const lists = { homeCharts: [line], homeDefaultCharts: ["datesAhead", "pie"] };
+      const saved = await service.updateProfile("user-123", {
+        homeCharts: [line],
+        homeDefaultCharts: ["datesAhead", "pie"],
+      });
+      expect(saved).toMatchObject(lists);
+      const untouched = await service.updateProfile("user-123", { employmentType: "employed" });
+      expect(untouched).toMatchObject(lists);
+      const cleared = await service.updateProfile("user-123", {
+        homeCharts: null,
+        homeDefaultCharts: null,
+      });
+      expect(cleared).toMatchObject({ homeCharts: null, homeDefaultCharts: null });
+    });
+
+    it("rejects what the contract refuses with a 400, saving nothing", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+      mockUserProfileRepo.save.mockClear();
+      const twice = JSON.stringify({ homeCharts: [line, line] });
+      await expect(service.updateProfile("user-123", JSON.parse(twice))).rejects.toThrow(
+        "homeCharts must be up to 12 charts or null",
+      );
+      await expect(
+        service.updateProfile("user-123", JSON.parse('{"homeDefaultCharts":["line"]}')),
+      ).rejects.toThrow("homeDefaultCharts must be different default chart keys or null");
       expect(mockUserProfileRepo.save).not.toHaveBeenCalled();
     });
   });

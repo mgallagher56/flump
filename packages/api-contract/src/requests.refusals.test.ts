@@ -42,13 +42,7 @@ import {
 } from "./domains/invoicing.js";
 import { CreateMcpTokenRequest } from "./domains/mcp-tokens.js";
 import { UpdateNewsEmailsRequest } from "./domains/news-emails.js";
-import {
-  AgentUpdateProfileFinanceRequest,
-  CreatePayHoursRequest,
-  UpdateChecklistRequest,
-  UpdatePayHoursChangeRequest,
-  UpdateProfileRequest,
-} from "./domains/profile.js";
+import { CreatePayHoursRequest, UpdatePayHoursChangeRequest } from "./domains/profile.js";
 import {
   AgentUpdateRetirementPlanRequest,
   UpsertRetirementPlanRequest,
@@ -62,6 +56,11 @@ import {
   UpdateSplitPersonRequest,
 } from "./domains/split-costs.js";
 import { CreateTaxRecordRequest, LEGACY_PAYE_SALARY_CATEGORY } from "./domains/tax.js";
+import {
+  AgentUpdateProfileFinanceRequest,
+  UpdateChecklistRequest,
+  UpdateProfileRequest,
+} from "./domains/update-profile.js";
 import { IdempotencyKey, ResourceEtag } from "./http-headers.js";
 import { PageCursor } from "./pagination.js";
 import {
@@ -190,6 +189,12 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
     UpdateProfileRequest,
     { yourYearHidden: ["own", "own"] },
     "yourYearHidden",
+  ],
+  [
+    "a default chart twice",
+    UpdateProfileRequest,
+    { homeDefaultCharts: ["pie", "pie"] },
+    "homeDefaultCharts",
   ],
   ["an intro twice", UpdateProfileRequest, { introsSeen: ["tour", "tour"] }, "introsSeen"],
   ["a rate over the most", UpdateProfileRequest, { hourlyRate: 1_000_000.01 }, "hourlyRate"],

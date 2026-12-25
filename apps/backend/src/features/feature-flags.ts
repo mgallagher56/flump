@@ -36,6 +36,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   exampleView: "off",
   goalsInOrder: "off",
   helpSignposts: "off",
+  homeCharts: "off",
   homeWidget: "off",
   mailingList: "off",
   moneyInOut: "off",

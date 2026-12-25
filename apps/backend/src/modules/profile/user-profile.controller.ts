@@ -46,6 +46,7 @@ import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { AllowErasedAccount } from "../../auth/erased-account";
 import { assertRecentLogin } from "../../auth/recent-login";
 import { AllowWithoutTerms } from "../../auth/terms-acceptance";
+import { PlanService } from "../../billing/plan.service";
 import { safeErrorSummary } from "../../common/log-safe";
 import { expectedVersion, setEtag } from "../../contract/etag";
 import { featureDisabledException } from "../../features/feature-gate.interceptor";
@@ -80,11 +81,32 @@ export class UserProfileController {
     private readonly features: Pick<FeatureStatesService, "isEnabled">,
     @Inject(PayHistoryService)
     private readonly payHistory: Pick<PayHistoryService, "hasLine">,
+    @Inject(PlanService)
+    private readonly plan: Pick<PlanService, "requirePlus">,
   ) {}
 
   /** Added here, not in the service, whose profile the AI tools and the household read too. */
   private async withPayLine(userId: string, profile: ProfileView) {
     return { ...profile, hasPayLine: await this.payHistory.hasLine(userId, profile) };
+  }
+
+  /**
+   * Home's charts need their area open, and charts of the person's own need Flump Plus. Clearing
+   * either never does.
+   */
+  private async assertMayChangeHomeCharts(
+    userId: string,
+    { homeCharts, homeDefaultCharts }: UpdateProfileRequest,
+  ): Promise<void> {
+    if (homeCharts == null && homeDefaultCharts == null) {
+      return;
+    }
+    if (!(await this.features.isEnabled("homeCharts", userId))) {
+      throw featureDisabledException();
+    }
+    if (homeCharts != null) {
+      await this.plan.requirePlus(userId);
+    }
   }
 
   @Get("user-profile")
@@ -125,6 +147,7 @@ export class UserProfileController {
     ) {
       throw featureDisabledException();
     }
+    await this.assertMayChangeHomeCharts(req.user.id, updateData);
     // `If-Match` makes the update conditional (412 when stale, BE-09); the answer carries the ETag.
     const profile = await this.userProfileService.updateProfile(
       req.user.id,

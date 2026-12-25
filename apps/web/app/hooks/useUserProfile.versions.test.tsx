@@ -72,6 +72,8 @@ describe("normalizeProfile", () => {
       introsSeen: [],
       yourYearHidden: null,
       yearStartMonth: null,
+      homeDefaultCharts: null,
+      homeCharts: null,
       customBudgetCategories: [],
       partnerMode: false,
       hasResetFinancialData: false,

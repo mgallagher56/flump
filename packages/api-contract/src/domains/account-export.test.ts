@@ -51,6 +51,8 @@ const ROWS = {
     childBenefitChildren: 2,
     phoneTabs: ["budget"],
     quickActions: ["addDebt"],
+    homeDefaultCharts: ["pie"],
+    homeCharts: [{ id: "a", type: "line" }],
     introsSeen: ["tour"],
     yourYearHidden: ["own"],
     yearStartMonth: 4,

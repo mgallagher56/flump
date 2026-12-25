@@ -14,6 +14,7 @@ import type { ProfileUpdate } from "../../data/profile";
 type ProfileGroup =
   | "details"
   | "home"
+  | "homeCharts"
   | "picture"
   | "basics"
   | "netWorth"

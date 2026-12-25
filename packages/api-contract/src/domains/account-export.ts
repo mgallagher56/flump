@@ -83,6 +83,8 @@ export const AccountExportProfile = z.strictObject({
   yourYearHidden: TextList.default(null),
   yearStartMonth: z.number().int().nullable().default(null),
   goalOrder: SavedGoalOrder.nullable().default(null),
+  homeDefaultCharts: TextList.default(null),
+  homeCharts: z.array(z.record(z.string(), z.unknown())).nullable().default(null),
   studentLoanPlans: TextList,
   housingStatus: NullableText,
   monthlyHousingCost: NullableNumber,

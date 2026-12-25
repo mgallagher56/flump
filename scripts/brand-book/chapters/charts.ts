@@ -155,6 +155,7 @@ export function renderChartsChapter(tokens: BrandTokens): string {
               <li>Every chart pairs a plain takeaway title with a visible one-sentence summary (at most two figures) and a "Show data" table. Budget's ring alone has neither, as its list says every slice's name, amount and share.</li>
               <li>Use lines for change over time, sorted horizontal bars for parts of a whole, and progress bars against a limit; cap donut charts at five slices including "Other". Budget's ring uses its category list as its key, with each row's icon in its slice's colour and the same order whatever the amounts, and Income's pay bar does the same. Pay over time is a stepped line, as pay holds until it changes.</li>
               <li>Label up to three series directly at the end of the line so readers never have to bounce between chart and legend.</li>
+              <li>Home's "Charts" lets a person pick from twelve kinds, pies, blocks and a timeline among them. Each kind of account keeps one colour in all of them, and "Show data" sits under every drawing.</li>
               <li>Tap or keyboard focus selects a data point with a fixed readout, and arrow keys step cleanly from point to point.</li>
               <li>Marketing feature pages explain themselves with small example pictures, tagged "Example": each person or part keeps one colour, and its name and amount are written beside the mark.</li>
             </ul>

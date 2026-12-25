@@ -36,6 +36,8 @@ import {
   moneyOrNull,
   oneOfOrNull,
   phoneTabsOrNull,
+  homeChartsOrNull,
+  homeDefaultChartsOrNull,
   introsSeenList,
   quickActionsOrNull,
   studentLoanPlansOrNull,
@@ -196,6 +198,12 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
   }
   if (body.introsSeen !== undefined) {
     profile.introsSeen = introsSeenList(body.introsSeen);
+  }
+  if (body.homeDefaultCharts !== undefined) {
+    profile.homeDefaultCharts = homeDefaultChartsOrNull(body.homeDefaultCharts);
+  }
+  if (body.homeCharts !== undefined) {
+    profile.homeCharts = homeChartsOrNull(body.homeCharts);
   }
   if (body.yourYearHidden !== undefined) {
     profile.yourYearHidden = yourYearHiddenOrNull(body.yourYearHidden);

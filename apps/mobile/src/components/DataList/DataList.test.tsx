@@ -84,6 +84,19 @@ describe("DataList", () => {
     expect(style.fontVariant).toEqual(["tabular-nums"]);
   });
 
+  it("several figures, each named and on its own line, read in order after the first", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <DataList {...dataListStates.manyFigures} testID="l" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId("l-row-2026-11").props.accessibilityLabel).toBe(
+      "November 2026, £2,100, Savings £5,000, Cards and loans £1,765",
+    );
+    expect(screen.getByText("Savings: £5,000")).toBeOnTheScreen();
+    expect(screen.getByText("Cards and loans: £1,765")).toBeOnTheScreen();
+  });
+
   describe('at large text (S13 device check, 200% on 320 points: "Self-em / ployed profit")', () => {
     it("from 150% the figure sits under its label, never on the label's line", async () => {
       await at(1.5);

@@ -23,6 +23,7 @@ const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
   "exampleView",
   "goalsInOrder",
   "helpSignposts",
+  "homeCharts",
   "homeWidget",
   "mailingList",
   "moneyInOut",

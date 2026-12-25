@@ -11,6 +11,7 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/ui/src/analytics/**",
         "$TURBO_ROOT$/packages/ui/src/assets/orbs/**",
+        "$TURBO_ROOT$/packages/ui/src/charts/homeCharts/**",
         "$TURBO_ROOT$/packages/ui/src/learn/**",
         "$TURBO_ROOT$/packages/ui/src/primitives/FlumpLogo/**",
         "$TURBO_ROOT$/packages/ui/src/primitives/Illustration/**",
@@ -23,6 +24,7 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/ui/src/analytics/**",
         "$TURBO_ROOT$/packages/ui/src/assets/orbs/**",
+        "$TURBO_ROOT$/packages/ui/src/charts/homeCharts/**",
         "$TURBO_ROOT$/packages/ui/src/learn/**",
         "$TURBO_ROOT$/packages/ui/src/primitives/Illustration/**",
         "$TURBO_ROOT$/packages/ui/src/tools/toolCatalog.ts"
@@ -34,6 +36,7 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/ui/src/analytics/**",
         "$TURBO_ROOT$/packages/ui/src/assets/orbs/**",
+        "$TURBO_ROOT$/packages/ui/src/charts/homeCharts/**",
         "$TURBO_ROOT$/packages/ui/src/learn/**",
         "$TURBO_ROOT$/packages/ui/src/primitives/Button/**",
         "$TURBO_ROOT$/packages/ui/src/primitives/DatePicker/**",

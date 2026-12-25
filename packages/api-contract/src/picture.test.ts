@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  PICTURE_MAX_DATA_URL_LENGTH,
-  pictureShrunkSize,
-  UpdateProfileRequest,
-} from "./domains/profile.js";
+import { PICTURE_MAX_DATA_URL_LENGTH, pictureShrunkSize } from "./domains/profile.js";
+import { UpdateProfileRequest } from "./domains/update-profile.js";
 
 const picture = (length: number) => "data:image/jpeg;base64,".padEnd(length, "a");
 

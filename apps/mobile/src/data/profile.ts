@@ -61,6 +61,8 @@ export const AppProfile = UserProfileResponse.pick({
     yourYearHidden: UserProfileResponse.shape.yourYearHidden.unwrap().optional(),
     yearStartMonth: UserProfileResponse.shape.yearStartMonth.unwrap().optional(),
     goalOrder: UserProfileResponse.shape.goalOrder.unwrap().optional(),
+    homeDefaultCharts: UserProfileResponse.shape.homeDefaultCharts.unwrap().optional(),
+    homeCharts: UserProfileResponse.shape.homeCharts.unwrap().optional(),
     // The pension choice: absent stays absent, so a profile with none saved reads as the app's
     // default (pensions left out) through netWorthBasisFromProfile, as on web.
     netWorthCountsPension: UserProfileResponse.shape.netWorthCountsPension.unwrap().optional(),
@@ -223,7 +225,10 @@ export function parseProfileSummary(profile: unknown): ProfileSummary | null {
 }
 
 /** What a save may change: the contract's PATCH body. */
-export type ProfileUpdate = UpdateProfileRequest;
+export type ProfileUpdate = Omit<UpdateProfileRequest, "homeCharts"> & {
+  /** Kinds of chart a newer Flump added are sent back as they were read. */
+  homeCharts?: Array<unknown> | null;
+};
 
 function need(api: ApiClient | null): ApiClient {
   if (!api) {
@@ -252,13 +257,21 @@ export function ifMatchFor(updatedAt: string | null | undefined): string | undef
   return etagFor(updatedAt);
 }
 
-/** `PATCH /user-profile`. Throws before sending a body the contract refuses, or a BackendError. */
+/**
+ * `PATCH /user-profile`. Throws before sending a body the contract refuses, or a BackendError. The
+ * charts on Home are left for the backend to check: it may know kinds this app does not, and they
+ * go back with the rest of the list.
+ */
 export async function patchProfile(
   api: ApiClient | null,
   update: ProfileUpdate,
   updatedAt: string | null | undefined,
 ): Promise<AppProfile> {
-  const body = UpdateProfileRequest.parse(update);
+  const { homeCharts, ...known } = update;
+  const body: ProfileUpdate = {
+    ...UpdateProfileRequest.parse(known),
+    ...(homeCharts !== undefined && { homeCharts }),
+  };
   const ifMatch = ifMatchFor(updatedAt);
   const send = (sent: ProfileUpdate) =>
     need(api).request("/user-profile", {

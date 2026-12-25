@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { newHomeChart } from "@flump/api-contract";
 import {
   BadRequestException,
   ConflictException,
@@ -11,9 +12,19 @@ import {
 import type { CanActivate, ExecutionContext, INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { Mock } from "vite-plus/test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
+import type { Mock, MockInstance } from "vite-plus/test";
 import { AuthGuard } from "../../auth/auth.guard";
+import { PlanService } from "../../billing/plan.service";
 import { featureDisabledException } from "../../features/feature-gate.interceptor";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
@@ -44,6 +55,7 @@ const unused = {} as never;
 const freshAuthTime = () => Math.floor(Date.now() / 1000) - 30;
 
 const isEnabled = vi.fn();
+const requirePlus = vi.fn().mockResolvedValue(undefined);
 const hasLine = vi.fn().mockResolvedValue(false);
 
 describe("UserProfileController", () => {
@@ -120,6 +132,7 @@ describe("UserProfileController", () => {
     };
     identityAdapter = new InMemoryIdentityAdapter();
     isEnabled.mockReset().mockResolvedValue(false);
+    requirePlus.mockReset().mockResolvedValue(undefined);
     controller = new UserProfileController(
       new UserProfileService(
         ...([
@@ -139,6 +152,7 @@ describe("UserProfileController", () => {
       unused,
       { isEnabled },
       { hasLine },
+      { requirePlus },
     );
   });
 
@@ -169,6 +183,60 @@ describe("UserProfileController", () => {
     await expect(controller.updateUserProfile(user, { taxPotAccountId })).rejects.toThrow(reached);
     expect(update).toHaveBeenCalledTimes(3);
     update.mockRestore();
+  });
+
+  describe("Home's charts", () => {
+    const user = { user: { id: "user-123" } };
+    const homeCharts = [newHomeChart("line", "a")];
+    const reached = "reached the service";
+    let update: MockInstance<UserProfileService["updateProfile"]>;
+    beforeEach(() => {
+      update = vi
+        .spyOn(UserProfileService.prototype, "updateProfile")
+        .mockRejectedValue(new Error(reached));
+    });
+    afterEach(() => update.mockRestore());
+
+    it("refuses either list while the area is off for the person, and writes nothing", async () => {
+      for (const body of [{ homeCharts }, { homeDefaultCharts: [] }]) {
+        await expect(controller.updateUserProfile(user, body)).rejects.toThrow(
+          featureDisabledException(),
+        );
+      }
+      expect(isEnabled).toHaveBeenCalledWith("homeCharts", "user-123");
+      expect(requirePlus).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it("needs Flump Plus for the person's own charts, an empty list too, and writes nothing", async () => {
+      isEnabled.mockResolvedValue(true);
+      requirePlus.mockRejectedValue(new Error("plus_required"));
+      for (const own of [homeCharts, []]) {
+        await expect(controller.updateUserProfile(user, { homeCharts: own })).rejects.toThrow(
+          "plus_required",
+        );
+      }
+      expect(requirePlus).toHaveBeenCalledWith("user-123");
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it("saves them with Plus, and the default charts without it", async () => {
+      isEnabled.mockResolvedValue(true);
+      await expect(controller.updateUserProfile(user, { homeCharts })).rejects.toThrow(reached);
+      requirePlus.mockClear();
+      await expect(
+        controller.updateUserProfile(user, { homeDefaultCharts: ["pie"] }),
+      ).rejects.toThrow(reached);
+      expect(requirePlus).not.toHaveBeenCalled();
+    });
+
+    it("clears both with the area off and no Plus", async () => {
+      await expect(
+        controller.updateUserProfile(user, { homeCharts: null, homeDefaultCharts: null }),
+      ).rejects.toThrow(reached);
+      expect(isEnabled).not.toHaveBeenCalled();
+      expect(requirePlus).not.toHaveBeenCalled();
+    });
   });
 
   it("should be defined", () => {
@@ -249,6 +317,7 @@ describe("UserProfileController", () => {
         unused,
         { isEnabled },
         { hasLine },
+        { requirePlus },
       );
 
       await expect(localController.getUserEmail({ user: { id: "user-123" } })).resolves.toEqual({
@@ -559,6 +628,7 @@ const make = (deletion?: object, exporter?: object) =>
       isEnabled,
     },
     { hasLine },
+    { requirePlus },
   );
 
 describe("UserProfileController account deletion and export (BE-04)", () => {
@@ -703,6 +773,7 @@ describe("UserProfileController terms acceptance", () => {
         isEnabled,
       },
       { hasLine },
+      { requirePlus },
     );
 
   it("records the pair through the service and answers what it recorded", async () => {
@@ -815,6 +886,7 @@ describe("GET /user-profile/email rate limiting (HTTP, SecurityModule)", () => {
         { provide: EmailChangeService, useValue: {} },
         { provide: FeatureStatesService, useValue: { isEnabled: vi.fn() } },
         { provide: PayHistoryService, useValue: { hasLine } },
+        { provide: PlanService, useValue: { requirePlus } },
       ],
     })
       .overrideGuard(AuthGuard)

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vite-plus/test";
-import { AgentUpdateProfileFinanceRequest, PROFILE_FINANCE_FIELDS } from "./domains/profile.js";
 import {
   AgentUpdateRetirementPlanRequest,
   MAX_RETIREMENT_FINAL_SALARY_PENSIONS,
@@ -7,6 +6,10 @@ import {
   RetirementPlanDto,
   UpsertRetirementPlanRequest,
 } from "./domains/retirement.js";
+import {
+  AgentUpdateProfileFinanceRequest,
+  PROFILE_FINANCE_FIELDS,
+} from "./domains/update-profile.js";
 
 const ok = (body: unknown) => UpsertRetirementPlanRequest.safeParse(body).success;
 

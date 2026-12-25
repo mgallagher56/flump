@@ -117,6 +117,8 @@ export interface UserProfile {
   yourYearHidden?: Array<string> | null;
   yearStartMonth?: number | null;
   goalOrder?: Array<{ kind: string; id: string }> | null;
+  homeDefaultCharts?: Array<string> | null;
+  homeCharts?: ReadonlyArray<unknown> | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -163,6 +165,8 @@ export const DEFAULT_PROFILE: UserProfile = {
   yourYearHidden: null,
   yearStartMonth: null,
   goalOrder: null,
+  homeDefaultCharts: null,
+  homeCharts: null,
   createdAt: "",
   updatedAt: "",
 };
@@ -261,6 +265,8 @@ export const normalizeProfile = (p: Partial<UserProfile>): UserProfile => ({
   yourYearHidden: Array.isArray(p.yourYearHidden) ? p.yourYearHidden : null,
   yearStartMonth: p.yearStartMonth ?? null,
   goalOrder: p.goalOrder ?? null,
+  homeDefaultCharts: Array.isArray(p.homeDefaultCharts) ? p.homeDefaultCharts : null,
+  homeCharts: Array.isArray(p.homeCharts) ? p.homeCharts : null,
 });
 
 function messageFrom(err: unknown, fallback: string): Error {

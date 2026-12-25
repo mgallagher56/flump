@@ -17,10 +17,9 @@ import {
   DeleteUserResponse,
   HousingStatus,
   TermsStatusResponse,
-  UpdateChecklistRequest,
-  UpdateProfileRequest,
   UserProfileResponse,
 } from "./domains/profile.js";
+import { UpdateChecklistRequest, UpdateProfileRequest } from "./domains/update-profile.js";
 import { ERROR_CODES } from "./errors.js";
 
 const parsePhoneTabs = (phoneTabs: unknown) =>
