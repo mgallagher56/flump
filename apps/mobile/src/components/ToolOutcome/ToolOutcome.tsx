@@ -56,22 +56,28 @@ export const SETTLE_MS = 1000;
  */
 export function useSettledAnnouncement(announcement: string | undefined, figures?: string) {
   const first = useRef(announcement);
-  const heard = useRef(figures);
+  const heard = useRef({ announcement, figures });
   useEffect(() => {
+    const now = { announcement, figures };
     if (announcement === undefined) {
-      heard.current = undefined;
+      heard.current = now;
       return;
     }
-    const known = heard.current?.split("\n");
-    if (
-      announcement === first.current ||
-      (known && figures?.split("\n").every((figure) => known.includes(figure)))
-    ) {
+    if (announcement === first.current) {
+      return;
+    }
+    const known = heard.current.figures?.split("\n");
+    const nothingNew =
+      figures !== undefined &&
+      (announcement === heard.current.announcement ||
+        figures.split("\n").every((figure) => known?.includes(figure)));
+    if (nothingNew) {
+      heard.current = now;
       return;
     }
     first.current = undefined;
     const timer = setTimeout(() => {
-      heard.current = figures;
+      heard.current = now;
       AccessibilityInfo.announceForAccessibility(announcement);
     }, SETTLE_MS);
     return () => clearTimeout(timer);

@@ -301,7 +301,9 @@ function Editor({
     planResultSaid({ takeHome, tryWords, withPlan, words }),
     [
       ...(takeHome ? [`pay ${takeHome.now} ${takeHome.next}`] : []),
-      ...(withPlan === undefined ? [] : [`left ${withPlan?.leftOver}`]),
+      ...(withPlan === undefined
+        ? []
+        : [`left ${withPlan?.leftOver}`, `aside ${withPlan?.setAside}`]),
     ].join("\n"),
   );
 

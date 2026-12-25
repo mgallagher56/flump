@@ -1,9 +1,9 @@
 import { light } from "@flump/tokens/native";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, render, renderHook, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
-import { SETTLE_MS, ToolOutcome } from "./ToolOutcome";
+import { SETTLE_MS, ToolOutcome, useSettledAnnouncement } from "./ToolOutcome";
 import type { ToolOutcomeProps } from "./ToolOutcome";
 import { toolOutcomeStates } from "./ToolOutcome.states";
 
@@ -117,5 +117,58 @@ describe("ToolOutcome", () => {
 
   it.each(Object.entries(toolOutcomeStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<ToolOutcome {...props} />);
+  });
+});
+
+describe("useSettledAnnouncement with figures", () => {
+  type Result = { words?: string; figures: string };
+  const PAY = { words: "Pay £3,333. Left £200.", figures: "pay 3333\nleft 200" };
+  const PLAN = { words: "Left £200.", figures: "left 200" };
+
+  const heardFrom = async (arrival: Result) => {
+    jest.useFakeTimers();
+    const announce = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => undefined);
+    announce.mockClear();
+    const { rerender } = await renderHook(
+      ({ words, figures }: Result) => useSettledAnnouncement(words, figures),
+      { initialProps: arrival },
+    );
+    return async (next: Result, wait = SETTLE_MS) => {
+      announce.mockClear();
+      await rerender(next);
+      await act(async () => jest.advanceTimersByTimeAsync(wait));
+      return announce.mock.calls.map(([words]) => words);
+    };
+  };
+
+  afterEach(() => jest.useRealTimers());
+
+  it("reads a figure once, not again when only its wording changes", async () => {
+    const change = await heardFrom({ figures: "" });
+    expect(await change(PAY)).toEqual([PAY.words]);
+    expect(await change(PLAN)).toEqual([]);
+  });
+
+  it("reads a figure that was left before it settled", async () => {
+    const change = await heardFrom({ figures: "" });
+    expect(await change(PAY, SETTLE_MS - 1)).toEqual([]);
+    expect(await change(PLAN)).toEqual([PLAN.words]);
+  });
+
+  it("reads a figure again once it has gone and come back", async () => {
+    const change = await heardFrom(PLAN);
+    expect(await change(PAY)).toEqual([PAY.words]);
+    expect(await change(PLAN)).toEqual([]);
+    expect(await change(PAY)).toEqual([PAY.words]);
+    expect(await change({ figures: "" })).toEqual([]);
+    expect(await change(PLAN)).toEqual([PLAN.words]);
+  });
+
+  it("does not repeat the same words for a figure they do not tell apart", async () => {
+    const change = await heardFrom({ figures: "" });
+    expect(await change({ words: "Left Hidden.", figures: "left 200" })).toEqual(["Left Hidden."]);
+    expect(await change({ words: "Left Hidden.", figures: "left 300" })).toEqual([]);
   });
 });

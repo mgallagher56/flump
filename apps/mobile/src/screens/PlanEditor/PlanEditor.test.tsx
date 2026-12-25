@@ -146,7 +146,7 @@ const heardFrom = () => {
 };
 
 const results = (heard: ReadonlyArray<string>) =>
-  heard.filter((words) => /Left over|left over|Take-home pay/.test(words));
+  heard.filter((words) => /Left over|left over|set aside by|Take-home pay/.test(words));
 
 const flow = () => viewStyle(screen.getByTestId("plan-split").props.style).flexDirection;
 const hidden = (ui: ReactElement) => (
@@ -207,6 +207,24 @@ describe("a new plan opened from things you could try", () => {
     await press("plan-change-form-submit");
     expect(screen.queryByTestId("plan-change-form")).toBeNull();
     expect(results(await heard())).toEqual([]);
+  });
+
+  it("reads each new amount set aside, though no left over is known without pay", async () => {
+    const h = renterHousehold([{ name: "Rainy day", category: "savings", amount: 150 }]);
+    const heard = heardFrom();
+    await openTry("setAside", true, {
+      ...h,
+      profile: { ...h.profile, annualSalary: null, monthlyTakeHome: null },
+    });
+    await pick("line", rowId(h, "Rainy day"));
+    await pick("from-month", "03");
+    await type("plan-change-form-amount", "20");
+    const [first] = results(await heard());
+    expect(first).toMatch(/is set aside by the end of/);
+    await type("plan-change-form-amount", "200");
+    const [second] = results(await heard());
+    expect(second).toMatch(/is set aside by the end of/);
+    expect(second).not.toBe(first);
   });
 
   it("shows the one Flump Plus note without Plus, beside every other change", async () => {
