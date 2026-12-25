@@ -1,5 +1,5 @@
 import { ACCOUNTS } from "@flump/copy/accounts";
-import { PageActionsProvider, useRegisteredPageActions } from "@repo/ui";
+import { PageActionsProvider, ToastProvider, useRegisteredPageActions } from "@repo/ui";
 import { expectPageRules } from "@repo/ui/testing";
 import { act, fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -30,6 +30,9 @@ const loaderData = (rows: LoaderRows) => ({
   ...rows,
   netWorth: buildWorkspacePicture(rows).netWorth,
 });
+
+/** What the last save on the page answered. */
+const saved = vi.hoisted((): { answer: object | null } => ({ answer: null }));
 
 const mocks = vi.hoisted(() => ({
   mockUseLoaderData: vi.fn(),
@@ -71,7 +74,7 @@ vi.mock("react-router", async () => {
     useFetcher: () => ({
       submit: vi.fn(),
       state: "idle",
-      data: null,
+      data: saved.answer,
       Form: "form",
     }),
   };
@@ -120,6 +123,13 @@ const pageWithActions = () => (
   </PageActionsProvider>
 );
 
+/** The page with somewhere for its short messages. */
+const pageWithToasts = () => (
+  <ToastProvider>
+    <AccountsContainer />
+  </ToastProvider>
+);
+
 /** One open and one closed account, with or without a household, as the next load returns them. */
 const reloadedWith = (householdView: HouseholdPageViewData | null) =>
   mocks.mockUseLoaderData.mockReturnValue(
@@ -154,6 +164,28 @@ describe("<AccountsContainer />", () => {
     expect(getByRole("link", { name: "See how it has changed" }).getAttribute("href")).toBe(
       "/app/accounts/history",
     );
+  });
+
+  test("reopening the last closed account is still said once its section has gone", async () => {
+    reloadedWith(null);
+    const { findByRole, findAllByText, queryByTestId, rerender } = customRender(pageWithToasts());
+    await userEvent.click(await findByRole("button", { name: "Closed accounts" }));
+    await userEvent.click(await findByRole("button", { name: "Reopen Old saver" }));
+    saved.answer = { success: true };
+    mocks.mockUseLoaderData.mockReturnValue(
+      loaderData({
+        accounts: [
+          { id: "a1", name: "Current", type: "Current", balance: 5000 },
+          { id: "old", name: "Old saver", type: "Saving", balance: 0 },
+        ],
+        accountDetails: [],
+        closedAccounts: [],
+      }),
+    );
+    rerender(pageWithToasts());
+    saved.answer = null;
+    expect(await findAllByText("Old saver reopened")).not.toHaveLength(0);
+    expect(queryByTestId("accounts-closed")).toBeNull();
   });
 
   test("shows an empty state with one primary add button when no accounts exist", () => {

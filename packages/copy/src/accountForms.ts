@@ -173,7 +173,16 @@ export const CLOSE_ACCOUNT = {
   listTitle: "Closed accounts",
   listDescription: "Their past months stay in your net worth history.",
   listSummary: (count: number) => `${count} ${count === 1 ? "account" : "accounts"}`,
+  listNoun: { one: "closed account", other: "closed accounts" },
   rowDetail: (closedOn: string) => `Closed on ${formatDate(closedOn)}`,
+  /** The one button on a row of that list, and its name for a screen reader. */
+  rowReopen: "Reopen",
+  rowReopenName: (name: string) => `Reopen ${name}`,
+  rowReopened: (name: string) => `${name} reopened`,
+  /** Said with it, as a reopened account does not get its old balance back. */
+  get rowReopenedNext() {
+    return `Its balance is ${zeroAmount()} until you update it.`;
+  },
 } as const;
 
 /** Updating one balance where it is shown. */

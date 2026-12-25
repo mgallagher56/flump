@@ -25,8 +25,8 @@ export interface CloseAccountProps {
   testID?: string;
 }
 
-/** What went wrong, or null when it landed. */
-function failedWords(result: AccountWriteResult): string | null {
+/** What went wrong with closing an account or opening it again, or null when it landed. */
+export function closeFailedWords(result: AccountWriteResult): string | null {
   switch (result.status) {
     case "saved":
     case "kept":
@@ -70,7 +70,7 @@ export function CloseAccount({
     setError(null);
     const result = await onSetClosed(closed);
     setPending(false);
-    setError(failedWords(result));
+    setError(closeFailedWords(result));
   };
 
   if (!closedOn && !offered) {

@@ -171,9 +171,19 @@ const AccountsContainer: FC = () => {
         name: String(account.name ?? ""),
         type: String(account.type ?? ""),
         closedOn: String(account.closedOn),
+        updatedAt:
+          "updatedAt" in account && typeof account.updatedAt === "string"
+            ? account.updatedAt
+            : undefined,
       })),
     [closedAccounts],
   );
+
+  // Kept once shown: opening the last one again empties the list before it can say it is done.
+  const [showsClosed, setShowsClosed] = useState(false);
+  if (closedRows.length > 0 && !showsClosed) {
+    setShowsClosed(true);
+  }
 
   const checkInAccounts = useMemo(
     () => withClosedAccounts({ accounts, closedAccounts }),
@@ -260,7 +270,7 @@ const AccountsContainer: FC = () => {
           </Link>
         </Button>
       ) : null}
-      {viewMode === "me" && closedRows.length > 0 ? (
+      {viewMode === "me" && showsClosed ? (
         <Suspense fallback={null}>
           <ClosedAccounts accounts={closedRows} />
         </Suspense>

@@ -28,6 +28,7 @@ Preconditions:
 - **Persistence.** Reload. The same listitem shows.
 - **Read-back.** `api("/accounts")` returns the account with `balance` 2500.
 - **Dependent page.** Open `/`. `[data-figure="netWorth"]` shows the earlier figure plus £2,500.
+- **Close and reopen.** Run `V drive accounts-close` on a fresh `homeowner`. It closes two accounts from their pages, checks the shut `Closed accounts` section and its count, opens one from there, then reopens both with the rows' `Reopen` buttons. A reopened account is at £0: `V seed homeowner` puts the balances back.
 
 ## Gotchas
 
