@@ -815,6 +815,9 @@ describe("outside the UK", () => {
 });
 
 describe("Savings after an ISA closed this tax year", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
   const isa = { type: "Saving", monthlyContribution: 100 } as const;
   const oneClosed = () =>
     household([
