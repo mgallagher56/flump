@@ -3641,6 +3641,27 @@ facts:
     verdict: holds
     note: Marc, 25 Dec 2026. Off until chosen. Saved through PATCH /user-profile, never by an AI connection. It moves no figure. The clearView rollout switch is off.
 
+  - id: app-colour
+    name: The colour of the app, for a person on Flump Plus
+    area: preferences
+    source_of_truth:
+      { ref: user_profiles.app_colour, path: apps/backend/src/entities/user-profile.entity.ts }
+    writers:
+      - {
+          surface: settings,
+          path: apps/web/app/features/settings/components/AppColourSetting/AppColourSetting.tsx,
+          note: "General, Colour",
+        }
+    readers:
+      - {
+          surface: settings,
+          path: apps/web/app/features/app-colours/appColour.ts,
+          note: "shownAppColour: the colour every web page shows, or mint without Flump Plus",
+        }
+      - { surface: export, path: apps/backend/src/modules/profile/user-data.ts }
+    verdict: holds
+    note: Marc, 25 Dec 2026. Null is mint, a key is a named colour, and "#rrggbb" is one of the person's own. Saving a colour needs Flump Plus; going back to mint does not. It is kept but not shown when Plus ends. It moves no figure and no chart colour, and an AI connection can never change it. The appColours rollout switch is off.
+
   - id: year-plan-start
     name: The month the person's year starts, for Year plan
     area: preferences

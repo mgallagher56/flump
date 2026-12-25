@@ -166,6 +166,7 @@ export const AREA_PLACE: Readonly<Record<FeatureKey, AreaPlace>> = {
   clearView: always,
   viewAccess: always,
   allowances: always,
+  appColours: always,
   aiSetUp: always,
 };
 

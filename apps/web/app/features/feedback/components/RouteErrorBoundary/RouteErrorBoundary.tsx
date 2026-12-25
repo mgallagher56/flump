@@ -17,6 +17,8 @@ const ID_ROUTES: ReadonlyArray<RegExp> = [
   /^(\/app\/(?:tax|business)\/receipts\/)[^/]+/,
   /^(\/app\/split-costs\/)[^/]+/,
   /^(\/app\/plan-a-change\/)(?!new$)[^/]+/,
+  // The stylesheet of the colour one person picked: their digits say nothing about the page.
+  /^(\/app-colour\/)[^/]+/,
   // A household invitation token (E34 C3) or one for a plan for two or view-only access: secrets, never in a feedback
   // subject whatever they look like.
   /^(\/(?:household|plus|view)\/join\/)[^/]+/,

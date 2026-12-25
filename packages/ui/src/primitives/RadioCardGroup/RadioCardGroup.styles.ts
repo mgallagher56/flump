@@ -10,6 +10,7 @@ export const radioCardGroupRecipe = sva({
     "input",
     "indicator",
     "check",
+    "sample",
     "body",
     "titleRow",
     "title",
@@ -44,7 +45,6 @@ export const radioCardGroupRecipe = sva({
       display: "grid",
       gridTemplateColumns: "1fr",
       gap: "3",
-      sm: { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
       // Three choices: all in one row where each has 11rem or more, otherwise one under the other,
       // never two and a hole (design review, 22 Dec 2026). The basis is either huge or negative.
       "&[data-three]": { display: "flex", flexWrap: "wrap" },
@@ -121,6 +121,7 @@ export const radioCardGroupRecipe = sva({
       display: "none",
       "input:checked ~ * > &": { display: "inline-flex" },
     },
+    sample: { display: "inline-flex", flexShrink: 0 },
     body: {
       display: "flex",
       flexDirection: "column",
@@ -177,10 +178,24 @@ export const radioCardGroupRecipe = sva({
     errorText: { minWidth: 0 },
   },
   variants: {
+    sampled: {
+      // Short titles beside a sample: as many to a row as fit, up to three, in rem so that large
+      // text takes fewer. The mark goes last.
+      true: {
+        grid: {
+          gridTemplateColumns: "repeat(auto-fit, minmax(max(9.5rem, 30%), 1fr))",
+          // One left over on the last row, by twos and by threes, fills it.
+          "& > :last-child:nth-child(6n + 1)": { gridColumn: "1 / -1" },
+        },
+        card: { alignItems: "center", p: "3" },
+        indicator: { order: "1", ml: "auto", mt: "0" },
+      },
+      false: { grid: { sm: { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" } } },
+    },
     invalid: {
       true: { card: { borderColor: "status.danger.solid" } },
       false: {},
     },
   },
-  defaultVariants: { invalid: false },
+  defaultVariants: { invalid: false, sampled: false },
 });

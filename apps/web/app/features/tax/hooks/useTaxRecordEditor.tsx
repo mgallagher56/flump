@@ -29,7 +29,8 @@ import type { TaxRecordDraft } from "../components/TaxRecordDialog/TaxRecordDial
 import { driveReceiptsFor, isDriveFileId } from "../driveReceipts";
 import type { DriveReceiptsConfig } from "../driveReceipts";
 import { isReceiptReadingOn, receiptReadingClient } from "../receiptReading";
-import { recordAmount, selectableCategories } from "../tax-labels";
+import { selectableCategories } from "../selectableCategories";
+import { recordAmount } from "../tax-labels";
 import { pensionPaymentDialogFile, taxRecordDialogFile } from "../taxFormFiles";
 
 const emptyTaxRecordDraft = (

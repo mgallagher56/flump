@@ -80,6 +80,10 @@ export const sharedConditions = {
   wideSetUp: "@media (min-width: 70rem)",
   wideTerms: "@media (min-width: 62rem)",
   largeTextTopBar: "@container top-bar (max-width: 40rem)",
+  /** Where the Plus tag by the logo has no room: the narrowest phones, and a bar its menu fills. */
+  plusTagNarrow: "@container top-bar (max-width: 20.99rem)",
+  plusTagFull:
+    "@media screen and (min-width: 72rem) and (max-width: 74.998rem), screen and (min-width: 84rem) and (max-width: 95.998rem)",
   largeTextBottomBar: "@container bottom-bar (max-width: 19.49rem)",
   /** Where a card can answer the pointer: a mouse, with neither forced colours nor reduced motion. */
   mouseWithMotion:

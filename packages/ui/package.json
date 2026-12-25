@@ -12,6 +12,7 @@
     "./fonts.css": "./src/fonts/fonts.css",
     "./grain.css": "./src/assets/grain/grain.css",
     "./orbs.css": "./src/assets/orbs/orbs.css",
+    "./app-colours.css": "./src/assets/app-colours/app-colours.css",
     "./app-look.css": "./src/assets/app-look/app-look.css",
     "./styled-system/css": "./styled-system/css/index.js",
     "./styled-system/jsx": "./styled-system/jsx/index.js",

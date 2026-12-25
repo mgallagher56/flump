@@ -61,6 +61,7 @@ vi.mock("app/components/navigation/NavMenu/NavMenu", () => ({
 
 vi.mock("app/components/navigation/renderHomeLogoLink", () => ({
   renderHomeLogoLink: vi.fn(() => <div>HomeLogo</div>),
+  renderHomeLogoPlusLink: vi.fn(() => <div>HomeLogoPlus</div>),
 }));
 
 const renderPhoneChrome = () =>
@@ -92,6 +93,16 @@ describe("<Header />", () => {
     mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
     const { baseElement } = customRender(<Header />);
     expect(baseElement).toMatchSnapshot();
+  });
+
+  test("somebody on Flump Plus has the tag by the logo, and nobody else", () => {
+    mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, userProfile: { plusLook: true } });
+    const { unmount } = customRender(<Header />);
+    expect(screen.getByTestId("plus-tag").textContent).toBe("Plus");
+    unmount();
+    mocks.mockUseLoaderData.mockReturnValue({ user: mockUser, userProfile: { plusLook: false } });
+    customRender(<Header />);
+    expect(screen.queryByTestId("plus-tag")).toBeNull();
   });
 
   test("primary nav is labelled", () => {

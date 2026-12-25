@@ -40,6 +40,9 @@ import {
 import { AppFooter } from "./components/structure/footer/AppFooter/AppFooter";
 import Header from "./components/structure/header/Header";
 import { ResponsiveProvider } from "./context/ResponsiveContext";
+import { shownAppColour } from "./features/app-colours/appColour";
+import { appColoursHref } from "./features/app-colours/appColours.server";
+import { AppColourSheet } from "./features/app-colours/components/AppColourSheet/AppColourSheet";
 import { exampleGateMiddleware } from "./features/example/exampleGate.server";
 import { exampleShown } from "./features/example/exampleSession.server";
 import {
@@ -129,6 +132,7 @@ export const middleware = [
   termsGateMiddleware,
   areaGate(async (accessToken, person) => ({
     businessName: await loadFrameBusinessName(accessToken, person),
+    appColoursHref: appColoursHref(person.features),
   })),
 ];
 
@@ -232,6 +236,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     features,
     waitingImports,
     businessName,
+    appColoursHref: appColoursHref(features),
     termsUpcoming,
     // The example somebody with no account is looking around with, or null.
     example: await exampleShown(accessToken),
@@ -478,6 +483,7 @@ export default function App() {
     setDisplayCurrency(userProfile?.currency);
   }
   const currency = displayCurrency();
+  const colour = shownAppColour(userProfile);
   const location = useLocation();
   const nonce = useNonce();
   const { theme, preference, setPreference, toggleTheme } = useThemePreference();
@@ -497,6 +503,7 @@ export default function App() {
   return (
     <html
       className={cx(theme === "dark" ? "dark" : undefined, preHydrationChrome)}
+      data-colour={colour ?? undefined}
       data-look={APP_LOOK}
       data-theme={theme}
       lang={DOCUMENT_LANG}
@@ -507,6 +514,7 @@ export default function App() {
         <meta name="color-scheme" content="light dark" />
         <Meta />
         <Links />
+        {colour ? <AppColourSheet colour={colour} /> : null}
         {shareMetaTags(shareImage).map((tag) => (
           <meta key={"property" in tag ? tag.property : tag.name} {...tag} />
         ))}
@@ -585,6 +593,7 @@ function ErrorDocument() {
   const rootData = useRootData();
   forgetRootUserOnAuthError(error);
   const rootUser = useRootUser();
+  const colour = shownAppColour(rootData?.userProfile);
   const title =
     isRouteErrorResponse(error) && error.status === 404
       ? "We cannot find that page"
@@ -595,6 +604,7 @@ function ErrorDocument() {
   return (
     <html
       className={cx(theme === "dark" ? "dark" : undefined, preHydrationChrome)}
+      data-colour={colour ?? undefined}
       data-look={APP_LOOK}
       data-theme={theme}
       lang={DOCUMENT_LANG}
@@ -606,6 +616,7 @@ function ErrorDocument() {
         <title>{`${title} | Flump`}</title>
         <Meta />
         <Links />
+        {colour ? <AppColourSheet colour={colour} /> : null}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* The Pause motion choice, applied before paint so no orb starts moving (G6, R5). */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />

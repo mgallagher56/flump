@@ -86,6 +86,7 @@ export const AccountExportProfile = z.strictObject({
   homeCharts: z.array(z.record(z.string(), z.unknown())).nullable().default(null),
   homeLayout: z.array(z.record(z.string(), z.unknown())).nullable().default(null),
   clearView: z.boolean().default(false),
+  appColour: NullableText.default(null),
   studentLoanPlans: TextList,
   housingStatus: NullableText,
   monthlyHousingCost: NullableNumber,

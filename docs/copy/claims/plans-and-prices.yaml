@@ -98,6 +98,15 @@
     - "Connect AI is part of Flump Plus."
     - "Connect AI: ask Claude, ChatGPT or another AI assistant about the figures you have saved"
     - "Part of Flump Plus."
+- id: plus-app-colour
+  fact: "A person on Flump Plus can change the app's colour. Everyone else keeps mint."
+  proof:
+    - test: apps/backend/src/modules/profile/user-profile.controller.spec.ts
+      has: "needs Flump Plus, and writes nothing without it"
+    - test: apps/web/app/features/settings/components/AppColourSetting/AppColourSetting.test.tsx
+      has: "offers mint, five other colours and your own, and saves a named one as soon as it is picked"
+  lines:
+    - "Changing the colour is part of Flump Plus."
 - id: plus-prices
   fact: "The prices shown are the ones Stripe charges, read from one place."
   proof:

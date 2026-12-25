@@ -120,9 +120,7 @@ export const introTourRecipe = sva({
       height: "2",
       borderRadius: "full",
       backgroundColor: "border.subtle",
-      // A graphic-only fill with no text on it: `chart.primary` is the same mint as `primary` and is
-      // the sanctioned token for such fills, as in CarouselDots (AGENTS.md section 2).
-      "&[data-current]": { width: "6", backgroundColor: "chart.primary" },
+      "&[data-current]": { width: "6", backgroundColor: "primary" },
       _motionSafe: {
         transitionProperty: "width, background-color",
         transitionDuration: "base",

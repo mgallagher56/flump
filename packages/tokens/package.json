@@ -13,6 +13,30 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./app-colours": {
+      "types": "./dist/appColours.d.ts",
+      "module": "./src/appColours.ts",
+      "import": "./dist/appColours.js",
+      "default": "./dist/appColours.js"
+    },
+    "./own-colour": {
+      "types": "./dist/ownColour.d.ts",
+      "module": "./src/ownColour.ts",
+      "import": "./dist/ownColour.js",
+      "default": "./dist/ownColour.js"
+    },
+    "./colour-sheet": {
+      "types": "./dist/colourSheet.d.ts",
+      "module": "./src/colourSheet.ts",
+      "import": "./dist/colourSheet.js",
+      "default": "./dist/colourSheet.js"
+    },
+    "./colour-sheet-version": {
+      "types": "./dist/colourSheetVersion.d.ts",
+      "module": "./src/colourSheetVersion.ts",
+      "import": "./dist/colourSheetVersion.js",
+      "default": "./dist/colourSheetVersion.js"
+    },
     "./contrast": {
       "types": "./dist/contrast.d.ts",
       "module": "./src/contrast.ts",
@@ -34,7 +58,7 @@
   },
   "scripts": {
     "build": "tsrs -p tsconfig.build.json",
-    "generate:tokens": "bun scripts/build-native-tokens.ts",
+    "generate:tokens": "bun scripts/build-native-tokens.ts && bun scripts/build-app-colours.ts",
     "lint": "bun ../../scripts/lint.ts .",
     "check-types": "tsrs --noEmit",
     "test": "vp test run",

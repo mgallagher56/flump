@@ -29,7 +29,7 @@ export const plusBenefit = sva({
         root: {
           p: { base: "4", md: "8" },
           borderRadius: "tray",
-          backgroundColor: "surface.tint.teal",
+          backgroundColor: "primary.subtle",
         },
         text: { color: "text.primary" },
         price: { color: "text.primary" },

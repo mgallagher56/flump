@@ -15,6 +15,8 @@ export interface RadioCardOption {
   /** Short tag, e.g. "Saves most interest". */
   badge?: string;
   disabled?: boolean;
+  /** A sample of the choice, such as its colour, before the title. Decorative: the title names it. */
+  sample?: ReactNode;
 }
 
 export interface RadioCardGroupProps {
@@ -63,7 +65,10 @@ export const RadioCardGroup: FC<RadioCardGroupProps> = ({
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
   const [internal, setInternal] = useState(defaultValue);
   const selected = value !== undefined ? value : internal;
-  const classes = radioCardGroupRecipe({ invalid: Boolean(error) });
+  const classes = radioCardGroupRecipe({
+    invalid: Boolean(error),
+    sampled: options.some((option) => option.sample !== undefined),
+  });
 
   const select = (next: string) => {
     if (value === undefined) {
@@ -113,6 +118,11 @@ export const RadioCardGroup: FC<RadioCardGroupProps> = ({
                   <Icon icon={Check} size="sm" strokeWidth={3} />
                 </span>
               </span>
+              {option.sample ? (
+                <span aria-hidden="true" className={classes.sample}>
+                  {option.sample}
+                </span>
+              ) : null}
               <span className={classes.body}>
                 <span className={classes.titleRow}>
                   <span className={classes.title}>{option.label}</span>

@@ -23,6 +23,7 @@ const saved = (entries: Array<[FeatureKey, FeatureState]>) => new Map(entries);
 const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
   "aiSetUp",
   "allowances",
+  "appColours",
   "ask",
   "breathingRoomTarget",
   "budgetDates",

@@ -53,7 +53,17 @@ const unused = {} as never;
 const freshAuthTime = () => Math.floor(Date.now() / 1000) - 30;
 
 const isEnabled = vi.fn();
+const openAreas = (...keys: Array<string>) =>
+  isEnabled.mockImplementation(async (key: string) => keys.includes(key));
 const requirePlus = vi.fn().mockResolvedValue(undefined);
+const getEntitlement = vi.fn();
+const entitlement = (plus: boolean) => ({
+  plus,
+  plan: null,
+  source: null,
+  until: null,
+  shared: false,
+});
 const hasLine = vi.fn().mockResolvedValue(false);
 
 describe("UserProfileController", () => {
@@ -131,6 +141,7 @@ describe("UserProfileController", () => {
     identityAdapter = new InMemoryIdentityAdapter();
     isEnabled.mockReset().mockResolvedValue(false);
     requirePlus.mockReset().mockResolvedValue(undefined);
+    getEntitlement.mockReset().mockResolvedValue(entitlement(false));
     controller = new UserProfileController(
       new UserProfileService(
         ...([
@@ -150,7 +161,7 @@ describe("UserProfileController", () => {
       unused,
       { isEnabled },
       { hasLine },
-      { requirePlus },
+      { requirePlus, getEntitlement },
     );
   });
 
@@ -243,6 +254,86 @@ describe("UserProfileController", () => {
     });
   });
 
+  describe("the app's colour", () => {
+    const user = { user: { id: "user-123" } };
+    const reached = "reached the service";
+    let update: MockInstance<UserProfileService["updateProfile"]>;
+    beforeEach(() => {
+      update = vi
+        .spyOn(UserProfileService.prototype, "updateProfile")
+        .mockRejectedValue(new Error(reached));
+    });
+    afterEach(() => update.mockRestore());
+
+    it("refuses a colour until both app colours and Flump Plus are open to the person", async () => {
+      for (const area of ["appColours", "plus"]) {
+        openAreas(area);
+        await expect(controller.updateUserProfile(user, { appColour: "sky" })).rejects.toThrow(
+          featureDisabledException(),
+        );
+      }
+      expect(requirePlus).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it("needs Flump Plus, and writes nothing without it", async () => {
+      openAreas("appColours", "plus");
+      requirePlus.mockRejectedValueOnce(new Error("plus_required"));
+      await expect(controller.updateUserProfile(user, { appColour: "sky" })).rejects.toThrow(
+        "plus_required",
+      );
+      expect(update).not.toHaveBeenCalled();
+      await expect(controller.updateUserProfile(user, { appColour: "sky" })).rejects.toThrow(
+        reached,
+      );
+      expect(requirePlus).toHaveBeenLastCalledWith("user-123");
+    });
+
+    it("goes back to mint with the area off and no Plus", async () => {
+      await expect(controller.updateUserProfile(user, { appColour: null })).rejects.toThrow(
+        reached,
+      );
+      expect(isEnabled).not.toHaveBeenCalled();
+      expect(requirePlus).not.toHaveBeenCalled();
+    });
+
+    it("tells the person to show it only with both areas open and Plus of their own", async () => {
+      mockUserProfileRepo.findOne.mockResolvedValue({ userId: "user-123", appColour: "sky" });
+      const look = async () => (await controller.getUserProfile(user)).plusLook;
+      getEntitlement.mockResolvedValue(entitlement(true));
+      openAreas("appColours");
+      expect(await look()).toBe(false);
+      openAreas("plus");
+      expect(await look()).toBe(false);
+      expect(getEntitlement).not.toHaveBeenCalled();
+      openAreas("appColours", "plus");
+      expect(await look()).toBe(true);
+      // Plus ended: the colour is kept and no longer shown.
+      getEntitlement.mockResolvedValue(entitlement(false));
+      expect(await controller.getUserProfile(user)).toMatchObject({
+        appColour: "sky",
+        plusLook: false,
+      });
+    });
+
+    it("says it after a save too, and answers without it when Plus cannot be read", async () => {
+      update.mockRestore();
+      openAreas("appColours", "plus");
+      mockUserProfileRepo.findOne.mockResolvedValue({ userId: "user-123" });
+      getEntitlement.mockResolvedValueOnce(entitlement(true));
+      expect(await controller.updateUserProfile(user, { appColour: "rose" })).toMatchObject({
+        appColour: "rose",
+        plusLook: true,
+      });
+      getEntitlement.mockRejectedValue(new Error("down"));
+      expect(await controller.getUserProfile(user)).toMatchObject({ plusLook: false });
+      expect(await controller.updateUserProfile(user, { firstName: "Ada" })).toMatchObject({
+        firstName: "Ada",
+        plusLook: false,
+      });
+    });
+  });
+
   it("should be defined", () => {
     expect(controller).toBeDefined();
   });
@@ -319,7 +410,7 @@ describe("UserProfileController", () => {
         unused,
         { isEnabled },
         { hasLine },
-        { requirePlus },
+        { requirePlus, getEntitlement },
       );
 
       await expect(localController.getUserEmail({ user: { id: "user-123" } })).resolves.toEqual({
@@ -419,6 +510,17 @@ describe("UserProfileController", () => {
       expect(res.profile.pensionEmployerPercent).toBeNull();
       expect(res.profile.isSalarySacrifice).toBeNull();
       expect(res.profile.customBudgetCategories).toEqual([]);
+    });
+
+    it("says whether Plus shows, so the apps keep its look after it", async () => {
+      openAreas("appColours", "plus");
+      getEntitlement.mockResolvedValueOnce(entitlement(true));
+      mockUserProfileRepo.findOne.mockResolvedValueOnce({ userId: "user-123" });
+      const res = await controller.resetFinancialData(
+        { user: { id: "user-123", email: "jane@example.com", authTime: freshAuthTime() } },
+        { confirmation: "RESET" },
+      );
+      expect(res.profile).toMatchObject({ plusLook: true });
     });
   });
 
@@ -593,7 +695,7 @@ it("resetFinancialData needs a recent sign-in (L1)", async () => {
     unused,
     { isEnabled },
     { hasLine },
-    { requirePlus },
+    { requirePlus, getEntitlement },
   );
   const stale = { id: "user-123", authTime: Math.floor(Date.now() / 1000) - 3600 };
   await expect(
@@ -615,7 +717,7 @@ describe("UserProfileController terms acceptance", () => {
         isEnabled,
       },
       { hasLine },
-      { requirePlus },
+      { requirePlus, getEntitlement },
     );
 
   it("records the pair through the service and answers what it recorded", async () => {
@@ -728,7 +830,7 @@ describe("GET /user-profile/email rate limiting (HTTP, SecurityModule)", () => {
         { provide: EmailChangeService, useValue: {} },
         { provide: FeatureStatesService, useValue: { isEnabled: vi.fn() } },
         { provide: PayHistoryService, useValue: { hasLine } },
-        { provide: PlanService, useValue: { requirePlus } },
+        { provide: PlanService, useValue: { requirePlus, getEntitlement } },
       ],
     })
       .overrideGuard(AuthGuard)

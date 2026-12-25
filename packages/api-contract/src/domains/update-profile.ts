@@ -8,6 +8,7 @@ import {
   Percent,
   Uuid,
 } from "../primitives.js";
+import { APP_COLOUR_KEYS } from "./app-colours.js";
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "./budget.js";
 import { GoalOrder } from "./goal-order.js";
 import { DefaultHomeChartList, HomeChartList } from "./home-charts.js";
@@ -229,6 +230,11 @@ export const UpdateProfileRequest = z.strictObject({
   homeLayout: HomeLayout.nullish(),
   /** Show Clear view, plain lists on one page, in place of Home. False is Full view. */
   clearView: z.boolean().optional(),
+  /** The app's colour (Flump Plus). Null goes back to mint, with or without Plus. */
+  appColour: z
+    // The second is the person's own, "#rrggbb": the rule of `isOwnColour`.
+    .union([z.enum(APP_COLOUR_KEYS), z.string().regex(/^#[0-9a-f]{6}$/)])
+    .nullish(),
   /** The intro for new users: the tour and the section intros the person has seen. */
   introsSeen: IntrosSeen.optional(),
   /** "Your year": the parts the person hid (null or [] = none). */
@@ -334,6 +340,7 @@ const REFUSED_PROFILE_FIELDS = {
   homeCharts: refused,
   homeLayout: refused,
   clearView: refused,
+  appColour: refused,
   introsSeen: refused,
   yourYearHidden: refused,
   // The pay history is not shown to AI, so an agent cannot date a change of pay in it either.

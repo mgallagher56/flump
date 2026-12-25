@@ -4,7 +4,7 @@ export const compareCard = cva({ base: { overflow: "hidden" } });
 
 /** The Plus column. */
 export const plusColumn = cva({
-  base: { backgroundColor: "surface.tint.teal", color: "text.primary", fontWeight: "semibold" },
+  base: { backgroundColor: "primary.subtle", color: "text.primary", fontWeight: "semibold" },
 });
 
 /** A row's name wraps, so all three columns fit a phone. */

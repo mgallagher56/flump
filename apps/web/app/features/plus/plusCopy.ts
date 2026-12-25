@@ -1,4 +1,5 @@
 import {
+  APP_COLOUR_PLUS_NOTE,
   GOAL_ORDER_PLUS_NOTE,
   HOME_CHARTS_PLUS_NOTE,
   receiptPlusNote,
@@ -8,6 +9,7 @@ import { FREE_INVOICES_PER_MONTH, FREE_RECEIPTS_PER_TAX_YEAR } from "./plusPlans
 
 /** Where Plus can be hit while using Flump: a Plus feature or a free-plan limit. */
 export const PLUS_PROMPT_KINDS = [
+  "appColour",
   "bankSync",
   "connectAi",
   "goalOrder",
@@ -20,6 +22,7 @@ export type PlusPromptKind = (typeof PLUS_PROMPT_KINDS)[number];
 
 /** The short, factual note shown where Plus is needed. Never an error, never pressure. */
 export const PLUS_PROMPT_MESSAGE: Readonly<Record<PlusPromptKind, string>> = {
+  appColour: APP_COLOUR_PLUS_NOTE,
   bankSync: "Connecting a bank is part of Flump Plus.",
   connectAi: "Connecting an AI assistant is part of Flump Plus.",
   goalOrder: GOAL_ORDER_PLUS_NOTE,

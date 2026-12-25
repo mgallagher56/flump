@@ -651,6 +651,20 @@ export const moveHorizontal: NativeGlyph = {
   ],
 };
 
+export const palette: NativeGlyph = {
+  lucide: "Palette",
+  parts: [
+    {
+      role: "body",
+      d: "M12 21a9 9 0 0 1 0-18c5 0 9 3.6 9 8.1a4.5 4.5 0 0 1-4.5 4.5h-2a1.6 1.6 0 0 0-1.3 2.5l.3.4A1.6 1.6 0 0 1 12 21Z",
+    },
+    { role: "hole", d: "M6.6 12.6a.9 .9 0 1 0 1.8 0a.9 .9 0 1 0 -1.8 0Z" },
+    { role: "hole", d: "M8.6 8a.9 .9 0 1 0 1.8 0a.9 .9 0 1 0 -1.8 0Z" },
+    { role: "hole", d: "M13.6 7.6a.9 .9 0 1 0 1.8 0a.9 .9 0 1 0 -1.8 0Z" },
+    { role: "hole", d: "M16.6 11.4a.9 .9 0 1 0 1.8 0a.9 .9 0 1 0 -1.8 0Z" },
+  ],
+};
+
 export const pause: NativeGlyph = {
   lucide: "Pause",
   parts: [
@@ -1011,6 +1025,7 @@ export const nativeGlyphs = {
   monitor,
   moon,
   "move-horizontal": moveHorizontal,
+  palette,
   pause,
   pencil,
   percent,

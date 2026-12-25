@@ -140,3 +140,6 @@ export const PLUS_PROMPT_LINK = "See Flump Plus";
 /** The Plus note in the Home chart picker, for someone on the free plan. */
 export const HOME_CHARTS_PLUS_NOTE =
   "Adding a chart or changing what one shows is part of Flump Plus.";
+
+/** The Plus note under the choice of the app's colour, for someone on the free plan. */
+export const APP_COLOUR_PLUS_NOTE = "Changing the colour is part of Flump Plus.";

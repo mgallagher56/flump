@@ -53,6 +53,7 @@ const ROWS = {
     homeCharts: [{ id: "a", type: "line" }],
     homeLayout: [{ key: "chart:a" }],
     clearView: true,
+    appColour: "sky",
     introsSeen: ["tour"],
     yourYearHidden: ["own"],
     yearStartMonth: 4,

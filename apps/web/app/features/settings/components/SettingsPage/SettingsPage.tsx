@@ -165,6 +165,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
                 netWorthChoices={netWorthChoices}
                 checkInReminders={checkInReminders}
                 newsEmails={newsEmails}
+                plusShown={plan !== undefined}
                 profile={effectiveProfile}
               />
             </Tabs.Panel>

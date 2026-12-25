@@ -28,6 +28,7 @@ import { TAX_POT_FOREIGN_KEY } from "../../migrations/AddTaxPotAccount1798474000
 import { recordPayChangeIn } from "./pay-history-writes";
 import type { PayHistoryUndo } from "./pay-history-writes";
 import {
+  appColourOrNull,
   birthYearOrNull,
   breathingRoomIdsOrNull,
   breathingRoomTargetOrNull,
@@ -214,6 +215,9 @@ export function applyProfileUpdate(profile: UserProfile, body: UpdateProfileRequ
   }
   if (body.clearView !== undefined) {
     profile.clearView = body.clearView;
+  }
+  if (body.appColour !== undefined) {
+    profile.appColour = appColourOrNull(body.appColour);
   }
   if (body.yourYearHidden !== undefined) {
     profile.yourYearHidden = yourYearHiddenOrNull(body.yourYearHidden);

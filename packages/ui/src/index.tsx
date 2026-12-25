@@ -62,6 +62,7 @@ export * from "./patterns/CoachCard/CoachCard.styles";
 export * from "./patterns/CollapsibleSection/CollapsibleSection";
 export * from "./patterns/CollapsibleSection/CollapsibleSection.styles";
 export * from "./patterns/ConfirmDialog/ConfirmDialog";
+export * from "./patterns/ColourPicker/ColourPicker";
 export * from "./patterns/DashboardPreview/DashboardPreview";
 export * from "./patterns/DebtBorrowingPreview/DebtBorrowingPreview";
 export * from "./patterns/DebtHelpLink/DebtHelpLink";

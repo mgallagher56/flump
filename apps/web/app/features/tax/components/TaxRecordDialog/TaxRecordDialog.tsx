@@ -33,11 +33,11 @@ import {
   LATEST_RECORD_DATE,
   RECORD_DATE_RANGE_ERROR,
 } from "../../recordDates";
+import { selectableCategories } from "../../selectableCategories";
 import {
   categoryShortLabel,
   FREQUENCY_OPTIONS,
   SOURCE_OPTIONS,
-  selectableCategories,
   TYPE_OPTIONS,
 } from "../../tax-labels";
 import { ReceiptReader } from "../ReceiptReader/ReceiptReader";

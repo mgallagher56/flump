@@ -26,6 +26,9 @@ export const homeLogoName = cva({
         display: { base: "none", [FROM_368_BELOW_NAV_WIDE]: "inline", _navRoomy: "inline" },
         [NARROW_BAR]: { display: "none" },
       },
+      headerPlus: {
+        display: { base: "none", _navInline: "inline", _navWide: "none", _navRoomy: "inline" },
+      },
       footer: { display: { base: "none", [FROM_400]: "inline" } },
     },
   },

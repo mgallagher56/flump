@@ -4,8 +4,10 @@ import { netWorthBasisFromProfile } from "@flump/finance-engine";
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
+import { appColoursOpen, shownAppColour } from "~/features/app-colours/appColour";
 import { CHECK_IN_REMINDERS_INTENT } from "~/features/settings/checkInReminders";
 import type { CheckInRemindersActionData } from "~/features/settings/checkInReminders";
+import { AppColourSetting } from "~/features/settings/components/AppColourSetting/AppColourSetting";
 import { CheckInDaySetting } from "~/features/settings/components/CheckInDaySetting/CheckInDaySetting";
 import { CheckInReminderSetting } from "~/features/settings/components/CheckInReminderSetting/CheckInReminderSetting";
 import { MotionSetting } from "~/features/settings/components/MotionSetting/MotionSetting";
@@ -40,6 +42,8 @@ export interface GeneralTabProps {
    * gets them; null or undefined (unread, or an older backend) shows none.
    */
   newsEmails?: NewsEmailsResponse | null;
+  /** Whether Settings may speak of Flump Plus: not when the phone app opens it. */
+  plusShown?: boolean;
 }
 
 /**
@@ -52,6 +56,7 @@ export const GeneralTab: FC<GeneralTabProps> = ({
   netWorthChoices,
   checkInReminders,
   newsEmails,
+  plusShown = false,
 }) => {
   const { updateProfile } = useUserProfile();
   const features = useRolloutFeatures();
@@ -86,6 +91,13 @@ export const GeneralTab: FC<GeneralTabProps> = ({
       {features?.includes("clearView") ? (
         <ViewSetting
           clearView={profile.clearView === true}
+          onSave={(update) => updateProfile(update)}
+        />
+      ) : null}
+      {plusShown && appColoursOpen(features) ? (
+        <AppColourSetting
+          colour={shownAppColour(profile)}
+          hasPlus={profile.plusLook === true}
           onSave={(update) => updateProfile(update)}
         />
       ) : null}

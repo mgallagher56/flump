@@ -39,6 +39,7 @@ import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { assertRecentLogin } from "../../auth/recent-login";
 import { AllowWithoutTerms } from "../../auth/terms-acceptance";
 import { PlanService } from "../../billing/plan.service";
+import { safeErrorSummary } from "../../common/log-safe";
 import { expectedVersion, setEtag } from "../../contract/etag";
 import { featureDisabledException } from "../../features/feature-gate.interceptor";
 import { FeatureStatesService } from "../../features/feature-states.service";
@@ -49,6 +50,9 @@ import { PayHistoryService } from "./pay-history.service";
 import { TermsAcceptanceService, TermsVersionMismatchError } from "./terms-acceptance.service";
 import { UserProfileService } from "./user-profile.service";
 import type { ProfileView, ResetFinancialDataResult } from "./user-profile.service";
+
+/** The person's own profile, with what only they are told about it. */
+type OwnProfileView = ProfileView & { hasPayLine: boolean; plusLook: boolean };
 
 @Controller()
 @UseGuards(AuthGuard)
@@ -64,12 +68,48 @@ export class UserProfileController {
     @Inject(PayHistoryService)
     private readonly payHistory: Pick<PayHistoryService, "hasLine">,
     @Inject(PlanService)
-    private readonly plan: Pick<PlanService, "requirePlus">,
+    private readonly plan: Pick<PlanService, "requirePlus" | "getEntitlement">,
   ) {}
 
   /** Added here, not in the service, whose profile the AI tools and the household read too. */
-  private async withPayLine(userId: string, profile: ProfileView) {
-    return { ...profile, hasPayLine: await this.payHistory.hasLine(userId, profile) };
+  private async withExtras(userId: string, profile: ProfileView): Promise<OwnProfileView> {
+    const [hasPayLine, plusLook] = await Promise.all([
+      this.payHistory.hasLine(userId, profile),
+      this.hasPlusLook(userId),
+    ]);
+    return { ...profile, hasPayLine, plusLook };
+  }
+
+  /** App colours open only once Flump Plus is on sale to the person: before that nobody has it. */
+  private async appColoursOpen(userId: string): Promise<boolean> {
+    return (
+      (await this.features.isEnabled("appColours", userId)) &&
+      (await this.features.isEnabled("plus", userId))
+    );
+  }
+
+  /** Mint when it cannot be told: a look must never fail a read of the profile, or a saved change. */
+  private async hasPlusLook(userId: string): Promise<boolean> {
+    try {
+      return (await this.appColoursOpen(userId)) && (await this.plan.getEntitlement(userId)).plus;
+    } catch (error) {
+      this.logger.warn(`Plus look not read: ${safeErrorSummary(error)}`);
+      return false;
+    }
+  }
+
+  /** A colour needs the area open and Flump Plus. Going back to mint never does. */
+  private async assertMayChangeAppColour(
+    userId: string,
+    { appColour }: UpdateProfileRequest,
+  ): Promise<void> {
+    if (appColour == null) {
+      return;
+    }
+    if (!(await this.appColoursOpen(userId))) {
+      throw featureDisabledException();
+    }
+    await this.plan.requirePlus(userId);
   }
 
   /**
@@ -96,10 +136,10 @@ export class UserProfileController {
   async getUserProfile(
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res?: Response,
-  ): Promise<ProfileView & { hasPayLine: boolean }> {
+  ): Promise<OwnProfileView> {
     const profile = await this.userProfileService.getProfile(req.user.id, req.user?.email);
     setEtag(res, profile.updatedAt);
-    return this.withPayLine(req.user.id, profile);
+    return this.withExtras(req.user.id, profile);
   }
 
   /**
@@ -121,7 +161,7 @@ export class UserProfileController {
     @Body() updateData: UpdateProfileRequest,
     @Headers("if-match") ifMatch?: string,
     @Res({ passthrough: true }) res?: Response,
-  ): Promise<ProfileView & { hasPayLine: boolean }> {
+  ): Promise<OwnProfileView> {
     // Choosing a tax pot, or what it covers, needs its area open; clearing either never does.
     if (
       (updateData.taxPotAccountId != null || updateData.taxPotPaymentsOnAccount === true) &&
@@ -130,6 +170,7 @@ export class UserProfileController {
       throw featureDisabledException();
     }
     await this.assertMayChangeHomeCharts(req.user.id, updateData);
+    await this.assertMayChangeAppColour(req.user.id, updateData);
     // `If-Match` makes the update conditional (412 when stale, BE-09); the answer carries the ETag.
     const profile = await this.userProfileService.updateProfile(
       req.user.id,
@@ -138,7 +179,7 @@ export class UserProfileController {
       expectedVersion(ifMatch),
     );
     setEtag(res, profile.updatedAt);
-    return this.withPayLine(req.user.id, profile);
+    return this.withExtras(req.user.id, profile);
   }
 
   /** Takes no body: the reset goes to the caller's own email. */
@@ -198,13 +239,16 @@ export class UserProfileController {
   async resetFinancialData(
     @Req() req: AuthenticatedRequest,
     @Body() body: ResetFinancialDataRequest,
-  ): Promise<ResetFinancialDataResult> {
+  ): Promise<ResetFinancialDataResult & { profile: { plusLook: boolean } }> {
     const confirmation = (body as { confirmation?: unknown } | null)?.confirmation;
     if (!ResetFinancialDataRequest.shape.confirmation.safeParse(confirmation).success) {
       throw new BadRequestException("Type RESET to confirm.");
     }
     assertRecentLogin(req.user);
-    return this.userProfileService.resetFinancialData(req.user.id, req.user?.email);
+    const result = await this.userProfileService.resetFinancialData(req.user.id, req.user?.email);
+    // The data is gone by now, so only what cannot fail is added (`hasPlusLook` never throws).
+    const plusLook = await this.hasPlusLook(req.user.id);
+    return { ...result, profile: { ...result.profile, plusLook } };
   }
 
   /**

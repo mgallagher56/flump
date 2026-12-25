@@ -8,7 +8,10 @@ import { ALL_FEATURES_ID } from "~/components/navigation/AllFeatures/allFeatures
 import { AllFeaturesButton } from "~/components/navigation/AllFeaturesButton/AllFeaturesButton";
 import AvatarMenu from "~/components/navigation/AvatarMenu/AvatarMenu";
 import { findActiveAreaKey, topBarItems } from "~/components/navigation/buildNavManifest";
-import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
+import {
+  renderHomeLogoLink,
+  renderHomeLogoPlusLink,
+} from "~/components/navigation/renderHomeLogoLink";
 import { createRenderNavLink } from "~/components/navigation/renderNavLink";
 import { SpaceSwitchSlot } from "~/components/navigation/SpaceSwitch/SpaceSwitchSlot";
 import { useNavItems } from "~/components/navigation/useNavItems";
@@ -20,11 +23,13 @@ import { useExample } from "~/hooks/useExample";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useRootUser } from "~/hooks/useRootUser";
 import { useSpaces } from "~/hooks/useSpaces";
+import { useUserProfile } from "~/hooks/useUserProfile";
 import { useThemeContext } from "~/ThemeContext";
 import { areaFor, hasOrbs } from "~/utils/areaFor";
 import { isFeatureOn } from "~/utils/rollout";
 
 import { compactOnly, wideOnly, exampleBarComing } from "./Header.styles";
+import { HeaderPlusTag } from "./HeaderPlusTag/HeaderPlusTag";
 import PauseMotionButton from "./PauseMotionButton/PauseMotionButton";
 
 // Closed until a menu button opens them, so their code stays out of every page's first load
@@ -46,6 +51,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   // The root loader's user from any route, including the root error boundary; in the browser it
   // keeps the last known user when a failed data request dropped the root data (P17).
   const user = useRootUser();
+  const { profile } = useUserProfile();
   const features = useRolloutFeatures();
   const example = useExample();
   const { canSwitch, inBusiness } = useSpaces();
@@ -137,7 +143,18 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         items={areas}
         // The logo never marks the current page: the inline "Home" or the phone's bottom bar
         // already does, and a second mark under the logo read as an underline (P46).
-        logo={canSwitch ? <SpaceSwitchSlot /> : <HomeLogo renderLink={renderHomeLogoLink} />}
+        logo={
+          <>
+            {canSwitch ? (
+              <SpaceSwitchSlot />
+            ) : (
+              <HomeLogo
+                renderLink={profile.plusLook ? renderHomeLogoPlusLink : renderHomeLogoLink}
+              />
+            )}
+            {profile.plusLook ? <HeaderPlusTag besideSwitch={canSwitch} /> : null}
+          </>
+        }
         menuControls={user ? ALL_FEATURES_ID : "mobile-nav-drawer"}
         menuExpanded={drawerOpen}
         // One menu at each width, never two (owner, 18 Dec 2026): the inline links wait for

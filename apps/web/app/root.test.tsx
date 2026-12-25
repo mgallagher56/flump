@@ -322,6 +322,25 @@ describe("root App landmarks", () => {
     expect(main?.className).toContain("pb_page.section");
   });
 
+  it.each([
+    ["the saved colour with Flump Plus", true, "sky"],
+    ["mint once Plus has ended", false, null],
+  ])("shows %s", async (_what, plusLook, shown) => {
+    const userProfile = { ...DEFAULT_PROFILE, appColour: "sky", plusLook };
+    const Stub = createRoutesStub([
+      {
+        id: "root",
+        path: "/",
+        loader: () => ({ ...rootData(mockUser)(), userProfile, appColoursHref: null }),
+        Component: App,
+        HydrateFallback: NullFallback,
+      },
+    ]);
+    render(<Stub initialEntries={["/"]} />, { container: document });
+    await screen.findByRole("link", { name: "Skip to content" });
+    expect(document.documentElement.getAttribute("data-colour")).toBe(shown);
+  });
+
   it("puts the Umami tag in the head only when the loader gives one", async () => {
     const attrs = [
       ["src", "https://stats.flump.example/script.js"],
@@ -427,8 +446,8 @@ const read = (
 };
 
 /** Runs the last gate for that person on a page that is not open yet, which it refuses by throwing. */
-const askForClosedPage = async (business: unknown): Promise<void> => {
-  answerAs(["business"], ["business"], business);
+const askForClosedPage = async (business: unknown, features = ["business"]): Promise<void> => {
+  answerAs(features, ["business"], business);
   const args = loaderArgs(new Request("http://localhost/app/pension"));
   await middleware.at(-1)?.(args, async () => new Response("page"));
 };
@@ -507,6 +526,15 @@ describe("root loader", () => {
     });
     await expect(askForClosedPage(ACME.business)).rejects.toMatchObject({
       data: { comingSoon: "pension", rootData: { businessName: "Acme Ltd" } },
+    });
+  });
+
+  it("gives a page refused as coming soon the colours too, where they are open", async () => {
+    await expect(askForClosedPage(null)).rejects.toMatchObject({
+      data: { rootData: { appColoursHref: null } },
+    });
+    await expect(askForClosedPage(null, ["business", "appColours", "plus"])).rejects.toMatchObject({
+      data: { rootData: { appColoursHref: expect.any(String) } },
     });
   });
 

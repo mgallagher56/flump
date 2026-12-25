@@ -11,6 +11,9 @@ describe("shared conditions", () => {
       wideSetUp: "@media (min-width: 70rem)",
       wideTerms: "@media (min-width: 62rem)",
       largeTextTopBar: "@container top-bar (max-width: 40rem)",
+      plusTagNarrow: "@container top-bar (max-width: 20.99rem)",
+      plusTagFull:
+        "@media screen and (min-width: 72rem) and (max-width: 74.998rem), screen and (min-width: 84rem) and (max-width: 95.998rem)",
       largeTextBottomBar: "@container bottom-bar (max-width: 19.49rem)",
       canHover: "@media (hover: hover)",
       mouseWithMotion:

@@ -15,6 +15,7 @@ describe("response shapes", () => {
     expect(keys(UserProfileResponse)).toMatchInlineSnapshot(`
       [
         "annualSalary",
+        "appColour",
         "avatarUrl",
         "birthYear",
         "breathingRoomExcludedAccountIds",
@@ -65,6 +66,7 @@ describe("response shapes", () => {
         "pensionEmployerPercent",
         "pensionPercent",
         "phoneTabs",
+        "plusLook",
         "propertyOwnershipShare",
         "quickActions",
         "rentalIncomeMonthly",
