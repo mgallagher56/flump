@@ -124,6 +124,10 @@ describe("Clear view's words", () => {
     expect(isRounded(view({ own: { ...own, rows: [row()] } }))).toBe(false);
     expect(hasNothingSaved(view())).toBe(true);
     expect(hasNothingSaved(view({ own }))).toBe(false);
+    // Tax records alone still have an estimate to show.
+    const estimatedTax = { amount: 800, notes: [], notice: null, missing: [] };
+    const others = { savings: null, pensions: null, estimatedTax };
+    expect(hasNothingSaved(view({ others }))).toBe(false);
     expect(hasNothingSaved(view({ own: { rows: [], notCounted: [row()], total: 0 } }))).toBe(false);
   });
 });

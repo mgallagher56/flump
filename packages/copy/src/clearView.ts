@@ -197,7 +197,8 @@ export const isRounded = (view: ClearView): boolean =>
     ...view.moneyOut.rows,
   ].some(({ amount }) => amount !== null && !Number.isInteger(amount));
 
-/** True with no account and no budget line saved: the page asks for the first one instead. */
+/** True with no account, budget line or tax record saved: the page asks for the first one instead. */
 export const hasNothingSaved = (view: ClearView): boolean =>
   CLEAR_VIEW_LIST_KEYS.every((key) => view[key].rows.length === 0) &&
-  view.own.notCounted.length + view.owe.notCounted.length === 0;
+  view.own.notCounted.length + view.owe.notCounted.length === 0 &&
+  view.others.estimatedTax === null;

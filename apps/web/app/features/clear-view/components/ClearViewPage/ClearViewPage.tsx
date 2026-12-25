@@ -13,16 +13,9 @@ import {
   UPDATE,
 } from "@flump/copy/clearView";
 import type { ClearViewListKey } from "@flump/copy/clearView";
+import { ratesNoticeSentence } from "@flump/copy/home";
 import type { ClearView, ClearViewRow } from "@flump/finance-engine/clear-view";
-import {
-  Button,
-  Heading,
-  HomeLogo,
-  InlineAlert,
-  PageBody,
-  TaxRatesStatusBanner,
-  Text,
-} from "@repo/ui";
+import { Button, Heading, HomeLogo, InlineAlert, PageBody, Text } from "@repo/ui";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
@@ -180,7 +173,10 @@ export const ClearViewPage: FC<ClearViewPageProps> = ({
               </Button>
             ) : null}
           </div>
-          {view.ratesNotice ? <TaxRatesStatusBanner {...view.ratesNotice} /> : null}
+          {/* Not the banner other pages close: the printed page must name the rates too. */}
+          {view.ratesNotice ? (
+            <InlineAlert tone="info">{ratesNoticeSentence(view.ratesNotice)}</InlineAlert>
+          ) : null}
           {hasNothingSaved(view) ? (
             <div className={nothingSaved()}>
               <Text>{CLEAR_VIEW.nothingSaved}</Text>
