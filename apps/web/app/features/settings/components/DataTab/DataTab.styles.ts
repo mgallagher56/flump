@@ -7,3 +7,6 @@ export const wipeList = cva({
 export const dialogBody = cva({
   base: { display: "flex", flexDirection: "column", gap: "2" },
 });
+
+/** Holds the view-only access section's place while its code loads. */
+export const viewAccessPlaceholder = cva({ base: { minHeight: "32" } });

@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { VIEW_ACCESS_DRAFT_KEY } from "~/utils/userStorage";
 import { ALL_FIGURES, ENDS, TAX_YEARS, WAITING_ACCESS } from "../../fixtures";
-import { takeViewAccessDraft } from "../../viewAccessDraft";
+import { readViewAccessDraft } from "../../viewAccessDraft";
 import { GiveViewAccessPage } from "./GiveViewAccessPage";
 import type { GiveViewAccessPageProps } from "./GiveViewAccessPage";
 
@@ -146,7 +146,7 @@ describe("<GiveViewAccessPage />", () => {
       { method: "post", action: "/logout" },
     );
     expect(window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY)).not.toContain("sam@example.com");
-    expect(takeViewAccessDraft()).toEqual({
+    expect(readViewAccessDraft()).toEqual({
       accessId: null,
       kind: "accountant",
       parts: ["budget"],

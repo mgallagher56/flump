@@ -6332,7 +6332,7 @@ browser_storage:
       storage: cookie,
       user_data: false,
       path: apps/web/app/features/view-access/view-invite-cookie.server.ts,
-      note: "the raw token of a view-only link, from /view/join/<token> (behind the viewAccess rollout flag), held until the person presses the button on /view/join; Path=/view/join, HttpOnly, SameSite=Lax, Max-Age 3600; cleared once it opens or cannot be used, and kept after a wrong address so that another can be tried; only its SHA-256 hash is stored, in view_access.token_hash",
+      note: "the raw token of a view-only link, from /view/join/<token> (behind the viewAccess rollout flag), held until the person presses the button on /view/join; Path=/view, HttpOnly, SameSite=Lax, Max-Age 3600; cleared once it opens or cannot be used, and kept after a wrong address so that another can be tried; only its SHA-256 hash is stored, in view_access.token_hash",
     }
   - {
       key: flump_dev_session,

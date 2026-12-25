@@ -127,7 +127,11 @@ export const ChangeViewAccessPage: FC<ChangeViewAccessPageProps> = ({
   return (
     <PageBody>
       <div className={page()} data-testid="view-access-change" id="view-access-change">
-        <PageHeader description={accessName(access)} title={VIEW_ACCESS_FORM.changeTitle} />
+        <PageHeader
+          description={accessName(access)}
+          orbs="settings"
+          title={VIEW_ACCESS_FORM.changeTitle}
+        />
         {stop.stopped ? (
           <Done words={stoppedMessage(access)} />
         ) : save.saved ? (

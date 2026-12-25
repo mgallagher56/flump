@@ -132,6 +132,7 @@ describe("<ViewAccessSection />", () => {
     expect(screen.queryByText("Ended on 30 November 2026")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Access that has ended/ }));
     const row = screen.getByText("Ended on 30 November 2026").closest("li");
+    expect(row?.textContent).toContain("They could see:");
     expect(row?.textContent).toContain("Email address removed");
     expect(row && within(row).queryByRole("button")).toBeNull();
   });

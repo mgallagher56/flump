@@ -46,13 +46,21 @@ function draftFrom(saved: unknown, now: number): ViewAccessDraft | null {
   };
 }
 
-/** The kept ticks, removed as they are read. Null on the server, which has none. */
-export function takeViewAccessDraft(now = Date.now()): ViewAccessDraft | null {
+/** The kept ticks, left where they are: a drawing that React throws away must not lose them. */
+export function readViewAccessDraft(now = Date.now()): ViewAccessDraft | null {
   try {
     const saved = window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY);
-    window.sessionStorage.removeItem(VIEW_ACCESS_DRAFT_KEY);
     return saved === null ? null : draftFrom(JSON.parse(saved), now);
   } catch {
     return null;
+  }
+}
+
+/** Removes the kept ticks, once the form holds them. */
+export function dropViewAccessDraft(): void {
+  try {
+    window.sessionStorage.removeItem(VIEW_ACCESS_DRAFT_KEY);
+  } catch {
+    // Storage blocked: nothing was kept.
   }
 }

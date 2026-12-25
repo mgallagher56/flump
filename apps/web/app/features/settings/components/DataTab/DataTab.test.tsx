@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { receiptReadingClient } from "~/features/tax/receiptReading";
+import { WAITING_ACCESS } from "~/features/view-access/fixtures";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { CountryContext } from "~/hooks/useUkRules";
 import { USER_STORAGE_KEYS } from "~/utils/userStorage";
 import { DeleteAccountSection } from "../DeleteAccountSection/DeleteAccountSection";
@@ -43,6 +46,32 @@ describe("<DataTab />", () => {
     render(<DataTab />);
     expect(screen.getByRole("heading", { name: "Download your data" })).toBeDefined();
     expect(screen.getByRole("heading", { name: "Delete your account" })).toBeDefined();
+  });
+
+  it("says who can look at the person's finances when view-only access is on", async () => {
+    render(
+      <MemoryRouter>
+        <RolloutFeaturesContext.Provider value={["viewAccess"]}>
+          <DataTab viewAccess={{ items: [], taxYears: [] }} />
+        </RolloutFeaturesContext.Provider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("heading", { name: "View-only access" })).toBeDefined();
+  });
+
+  it("still says so while it is off, to somebody who has given access, after the last one goes", async () => {
+    const given = { items: [WAITING_ACCESS], taxYears: [] };
+    const { rerender } = render(<DataTab viewAccess={given} />);
+    expect(await screen.findByRole("heading", { name: "View-only access" })).toBeDefined();
+    fetcher.data = { ok: true, done: "stopped" };
+    rerender(<DataTab viewAccess={{ items: [], taxYears: [] }} />);
+    expect(screen.getByRole("heading", { name: "View-only access" })).toBeDefined();
+  });
+
+  it("holds no place for it while it is off and nobody was given access", () => {
+    render(<DataTab viewAccess={{ items: [], taxYears: [] }} />);
+    expect(screen.queryByTestId("settings-view-access-loading")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "View-only access" })).toBeNull();
   });
 
   it.each([

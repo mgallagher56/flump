@@ -80,7 +80,7 @@ export const lastDay = (endsOn: string): string => `The last day is ${longDate(e
 
 export const VIEW_ACCESS_FORM = {
   giveTitle: "Give view-only access",
-  giveLead: "Let someone look at the parts of your finances that you tick.",
+  giveLead: "Let someone look at the parts you tick.",
   changeTitle: "Change view-only access",
   who: "Who is it for?",
   kindMissing: "Choose who it is for.",
@@ -152,6 +152,7 @@ export const VIEW_ACCESS_SETTINGS = {
   unavailable: "We could not load who can look at your finances. Reload the page to try again.",
   give: "Give view-only access",
   sees: "They can see:",
+  couldSee: "They could see:",
   change: "Change",
   stop: "Stop access",
   lostLink: "We cannot show the link again. If it is lost, stop this access and make a new link.",

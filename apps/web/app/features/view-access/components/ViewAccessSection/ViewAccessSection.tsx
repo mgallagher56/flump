@@ -47,7 +47,9 @@ const Access: FC<{ access: ViewAccessDto; children?: ReactNode }> = ({ access, c
         <Text tabular>{accessState(access)}</Text>
         {access.status === "waiting" ? null : <Text tabular>{lookedLine(access)}</Text>}
         <div>
-          <Text>{VIEW_ACCESS_SETTINGS.sees}</Text>
+          <Text>
+            {access.status === "ended" ? VIEW_ACCESS_SETTINGS.couldSee : VIEW_ACCESS_SETTINGS.sees}
+          </Text>
           <ul className={sees()}>
             {seesList(access).map((item) => (
               <li key={item}>{item}</li>
@@ -162,7 +164,7 @@ export const ViewAccessSection: FC<ViewAccessSectionProps> = ({ viewAccess }) =>
         {ended.length > 0 ? (
           <CollapsibleDrawer
             itemCount={ended.length}
-            itemNoun={{ one: "person", other: "people" }}
+            itemNoun={{ one: "time", other: "times" }}
             title={VIEW_ACCESS_SETTINGS.ended}
             variant="quiet"
           >

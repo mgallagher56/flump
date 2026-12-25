@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { VIEW_ACCESS_DRAFT_KEY } from "~/utils/userStorage";
-import { keepViewAccessDraft, takeViewAccessDraft } from "./viewAccessDraft";
+import { dropViewAccessDraft, keepViewAccessDraft, readViewAccessDraft } from "./viewAccessDraft";
 import type { ViewAccessDraft } from "./viewAccessDraft";
 
 const DRAFT: ViewAccessDraft = {
@@ -16,10 +16,12 @@ const save = (saved: string) => window.sessionStorage.setItem(VIEW_ACCESS_DRAFT_
 describe("the ticks kept over signing in again", () => {
   beforeEach(() => window.sessionStorage.clear());
 
-  it("comes back once", () => {
+  it("comes back until it is dropped", () => {
     keepViewAccessDraft(DRAFT, NOW);
-    expect(takeViewAccessDraft(NOW + 60_000)).toEqual(DRAFT);
-    expect(takeViewAccessDraft(NOW + 60_000)).toBeNull();
+    expect(readViewAccessDraft(NOW + 60_000)).toEqual(DRAFT);
+    expect(readViewAccessDraft(NOW + 60_000)).toEqual(DRAFT);
+    dropViewAccessDraft();
+    expect(readViewAccessDraft(NOW + 60_000)).toBeNull();
   });
 
   it("keeps the choices and nothing else that is passed", () => {
@@ -30,7 +32,7 @@ describe("the ticks kept over signing in again", () => {
 
   it("is dropped after 15 minutes", () => {
     keepViewAccessDraft(DRAFT, NOW);
-    expect(takeViewAccessDraft(NOW + 15 * 60_000 + 1)).toBeNull();
+    expect(readViewAccessDraft(NOW + 15 * 60_000 + 1)).toBeNull();
   });
 
   it("reads only choices the form has", () => {
@@ -44,7 +46,7 @@ describe("the ticks kept over signing in again", () => {
         months: 2,
       }),
     );
-    expect(takeViewAccessDraft(NOW)).toEqual({
+    expect(readViewAccessDraft(NOW)).toEqual({
       accessId: null,
       kind: null,
       parts: [],
@@ -52,8 +54,8 @@ describe("the ticks kept over signing in again", () => {
       months: null,
     });
     save("not json");
-    expect(takeViewAccessDraft(NOW)).toBeNull();
+    expect(readViewAccessDraft(NOW)).toBeNull();
     save("null");
-    expect(takeViewAccessDraft(NOW)).toBeNull();
+    expect(readViewAccessDraft(NOW)).toBeNull();
   });
 });

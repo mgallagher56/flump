@@ -136,7 +136,11 @@ export const GiveViewAccessPage: FC<GiveViewAccessPageProps> = ({
         </ViewAccessPreview>
       ) : (
         <div className={page()} data-testid="view-access-give" id="view-access-give">
-          <PageHeader description={VIEW_ACCESS_FORM.giveLead} title={VIEW_ACCESS_FORM.giveTitle} />
+          <PageHeader
+            description={VIEW_ACCESS_FORM.giveLead}
+            orbs="settings"
+            title={VIEW_ACCESS_FORM.giveTitle}
+          />
           {draft ? <InlineAlert tone="info">{VIEW_ACCESS_FORM.kept}</InlineAlert> : null}
           <ViewAccessForm
             choices={choices}

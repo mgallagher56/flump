@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ALL_FIGURES, ENDED_ACCESS, ENDS, OPEN_ACCESS } from "../../fixtures";
-import { takeViewAccessDraft } from "../../viewAccessDraft";
+import { readViewAccessDraft } from "../../viewAccessDraft";
 import { ChangeViewAccessPage } from "./ChangeViewAccessPage";
 import type { ChangeViewAccessPageProps } from "./ChangeViewAccessPage";
 
@@ -89,7 +89,7 @@ describe("<ChangeViewAccessPage />", () => {
       { next: "/app/view-access/give" },
       { method: "post", action: "/logout" },
     );
-    expect(takeViewAccessDraft()).toMatchObject({
+    expect(readViewAccessDraft()).toMatchObject({
       accessId: OPEN_ACCESS.id,
       parts: ["pay", "budget", "accounts"],
     });

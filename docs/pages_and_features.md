@@ -352,7 +352,7 @@ A link that cannot be used (used, cancelled, expired, the person's own) gets one
 
 Component: `view.join._index.tsx` (`ViewJoin`), `view.join.$token.tsx`. Status: Behind a switch (`viewAccess`).
 
-`/view/join/:token` keeps the link's token in the `flump_view_invite` cookie (HttpOnly, one hour, that page only) and redirects to `/view/join`. The page says who may open the link, what the giver can see, what the figures are and what Flump holds about whoever the link was made for, signed in or not. Pressing **Look at their finances** opens it and goes to `/view/:id`.
+`/view/join/:token` keeps the link's token in the `flump_view_invite` cookie (HttpOnly, one hour, sent under `/view` only) and redirects to `/view/join`. The page says who may open the link, what the giver can see, what the figures are and what Flump holds about whoever the link was made for, signed in or not. Pressing **Look at their finances** opens it and goes to `/view/:id`.
 A wrong address offers signing out to use another, and never names the right one. A link that cannot be used gets one message that does not say why.
 
 #### `/view`, `/view/:id`

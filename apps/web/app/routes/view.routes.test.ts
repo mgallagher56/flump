@@ -78,13 +78,13 @@ beforeEach(() => {
 });
 
 describe("/view/join/<token>", () => {
-  it("moves the token out of the address into a cookie for that page alone", async () => {
+  it("moves the token out of the address into a cookie the page is sent, its data request too", async () => {
     backendFetch.mockResolvedValue({ features: ["viewAccess"] });
     const { headers } = await tokenLoader(args({ params: { token: TOKEN } }));
     expect(headers.get("Location")).toBe("/view/join");
     expect(headers.get("Cache-Control")).toBe("no-store");
     expect(headers.get("Set-Cookie")).toBe(
-      `flump_view_invite=${TOKEN}; Path=/view/join; HttpOnly; SameSite=Lax; Max-Age=3600; Secure`,
+      `flump_view_invite=${TOKEN}; Path=/view; HttpOnly; SameSite=Lax; Max-Age=3600; Secure`,
     );
     const misshapen = await tokenLoader(args({ params: { token: "short" } }));
     expect(misshapen.headers.get("Set-Cookie")).toContain("Max-Age=0");
