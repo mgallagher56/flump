@@ -375,10 +375,14 @@ import { PlanChangeForm } from "../../components/PlanChangeForm/PlanChangeForm";
 import { planChangeFormStates } from "../../components/PlanChangeForm/PlanChangeForm.states";
 import { PlanChangeRow } from "../../components/PlanChangeRow/PlanChangeRow";
 import { planChangeRowStates } from "../../components/PlanChangeRow/PlanChangeRow.states";
+import { PlanChildPay } from "../../components/PlanChildPay/PlanChildPay";
+import { planChildPayStates } from "../../components/PlanChildPay/PlanChildPay.states";
 import { PlanChoice } from "../../components/PlanChoice/PlanChoice";
 import { planChoiceStates } from "../../components/PlanChoice/PlanChoice.states";
 import { PlanComparison } from "../../components/PlanComparison/PlanComparison";
 import { planComparisonStates } from "../../components/PlanComparison/PlanComparison.states";
+import { PlanHaveChild } from "../../components/PlanHaveChild/PlanHaveChild";
+import { planHaveChildStates } from "../../components/PlanHaveChild/PlanHaveChild.states";
 import { PlanLine } from "../../components/PlanLine/PlanLine";
 import { planLineStates } from "../../components/PlanLine/PlanLine.states";
 import { PlanLineChoices } from "../../components/PlanLineChoices/PlanLineChoices";
@@ -1138,7 +1142,9 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PlanChangeForm", PlanChangeForm, planChangeFormStates),
   entry("PlanChangeRow", PlanChangeRow, planChangeRowStates),
   entry("PlanComparison", PlanComparison, planComparisonStates),
+  entry("PlanChildPay", PlanChildPay, planChildPayStates),
   entry("PlanChoice", PlanChoice, planChoiceStates),
+  entry("PlanHaveChild", PlanHaveChild, planHaveChildStates),
   entry("PlanLineChoices", PlanLineChoices, planLineChoicesStates),
   entry("PlanMoneyField", PlanMoneyField, planMoneyFieldStates),
   entry("PlanMoveHome", PlanMoveHome, planMoveHomeStates),

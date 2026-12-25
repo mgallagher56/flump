@@ -20,6 +20,14 @@ export type PlanMoneyName = Extract<
   | "sale"
   | "councilTax"
   | "energy"
+  | "secondSalary"
+  | "mineAllowance"
+  | "secondAllowance"
+  | "mineAmount"
+  | "secondAmount"
+  | "support"
+  | "childcare"
+  | "childCosts"
 >;
 
 export interface PlanFieldForm {

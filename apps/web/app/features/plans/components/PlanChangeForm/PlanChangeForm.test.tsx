@@ -2,6 +2,7 @@ import { STAMP_DUTY } from "@flump/copy/mortgageEstimates";
 import {
   PLAN_FORM,
   PLAN_FORM_PROBLEM,
+  PLAN_HAVE_CHILD,
   PLAN_LINE_WORDS,
   PLAN_MOVE_HOME,
   PLAN_NEW_PAY,
@@ -372,6 +373,25 @@ describe("<PlanChangeForm />", () => {
       expect(document.activeElement).toBe(screen.getByRole("radio", { name: first }));
       await user.click(screen.getByRole("radio", { name: answer }));
     }
+  });
+
+  it("moves through a child's questions and says when the changes do not fit", async () => {
+    const { user, onSubmit } = open("haveChild", { hasRoom: false });
+    await user.click(press("Add to plan"));
+    expect(document.activeElement).toBe(
+      screen.getByRole("radio", { name: PLAN_HAVE_CHILD.whoseMine }),
+    );
+    await user.click(screen.getByRole("radio", { name: PLAN_HAVE_CHILD.whoseNeither }));
+    await user.click(press("Add to plan"));
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: PLAN_HAVE_CHILD.yes }));
+    await user.click(screen.getByRole("radio", { name: PLAN_HAVE_CHILD.no }));
+    await user.click(press("Add to plan"));
+    expect(screen.getByText(PLAN_FORM_PROBLEM.childNothing)).toBeDefined();
+    await user.type(type(new RegExp(`^${PLAN_HAVE_CHILD.costs}`)), "500");
+    await user.selectOptions(pick(PLAN_HAVE_CHILD.costsMonth), "2027-04");
+    await user.click(press("Add to plan"));
+    expect(screen.getByText(PLAN_HAVE_CHILD.full)).toBeDefined();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("asks for take-home pay when no salary is saved to work from", async () => {

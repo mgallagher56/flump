@@ -9,6 +9,7 @@ import {
   PLAN_A_CHANGE,
   PLAN_FORM,
   PLAN_FORM_PROBLEM,
+  PLAN_HAVE_CHILD,
   PLAN_LINE_WORDS,
   PLAN_MOVE_HOME,
   PLAN_RESULT,
@@ -185,9 +186,40 @@ describe("the advice policy's words", () => {
     expect(
       all.filter((words) =>
         /\b(run out|overdraft|borrow|loan|credit|finance|interest-free|APR|cheaper|better|costs you|runway|should|apply|redundan|sick|benefits?|insurance|maternity)\b/i.test(
-          words,
+          words.replaceAll("Child Benefit", ""),
         ),
       ),
     ).toEqual([]);
+  });
+
+  it("names leave and Child Benefit on the child form without judging or pushing", () => {
+    const child = strings([
+      PLAN_HAVE_CHILD,
+      PLAN_HAVE_CHILD.weeksHint(52),
+      PLAN_HAVE_CHILD.benefitLine(119.47, "2027-03"),
+      PLAN_HAVE_CHILD.announced("2027/28"),
+      PLAN_HAVE_CHILD.latestRates("2027/28"),
+    ]);
+    expect(child).toContain("Estimated Child Benefit: £119.47 a month from March 2027");
+    expect(
+      child.filter((words) =>
+        /\b(baby|run out|overdraft|borrow|loan|credit|cheaper|better|should|apply|claim|entitled|qualify|only £)\b/i.test(
+          words.replace("no pension or student loan", ""),
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps the kind of leave and the birth out of every line a plan saves", () => {
+    expect(
+      strings(PLAN_LINE_WORDS).filter((words) =>
+        /matern|patern|adopt|baby|birth|leave/i.test(words),
+      ),
+    ).toEqual([]);
+    expect(PLAN_LINE_WORDS).toMatchObject({
+      childBenefit: "Child Benefit",
+      childcare: "Childcare",
+      childCosts: "One-off costs",
+    });
   });
 });

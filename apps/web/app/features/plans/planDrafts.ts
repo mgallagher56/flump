@@ -20,7 +20,7 @@ import type {
 
 const LONGEST_LINE_NAME = 120;
 
-type LineStarter = Exclude<PlanStarter, "bigCost" | "addLine">;
+type LineStarter = Exclude<PlanStarter, "bigCost" | "addLine" | "haveChild">;
 
 export function linesForStarter(
   { lines, thisMonth }: YearPlanFacts,
@@ -84,6 +84,8 @@ const FIRST_CHOICE: Partial<Record<PlanDraftField, string>> = {
   place: "ENGLAND_NI",
   firstTime: "yes",
   payBy: "payment",
+  whose: "mine",
+  benefit: "yes",
 };
 
 export const planFieldId = (field: PlanDraftField): string => `plan-change-${field}`;

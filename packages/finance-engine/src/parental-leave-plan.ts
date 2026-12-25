@@ -62,6 +62,8 @@ export interface ParentalLeaveInput {
   statutoryOnTop?: boolean;
   /** The weekly Maternity Allowance typed, for an allowance type. No plan while it is blank. */
   allowanceWeekly?: number | null;
+  /** The most weeks paid, when another parent has taken some of them. */
+  paidWeeks?: number | undefined;
 }
 
 export interface ParentalLeaveMonth {
@@ -357,6 +359,7 @@ export function selectParentalLeavePlan(
     return null;
   }
 
+  const maxWeeksPaid = Math.min(type.maxWeeksPaid, input.paidWeeks ?? type.maxWeeksPaid);
   const selfEmployed = employmentType === "self-employed";
   const monthlySalary = page.savedSalary / MONTHS_IN_YEAR;
   const pensionShare = held(pensionPercent, 100) / 100;
@@ -408,7 +411,7 @@ export function selectParentalLeavePlan(
   const earningsRelated = roundUpPence(weeklyEarnings * STATUTORY_LEAVE_EARNINGS_SHARE);
 
   const statutoryWeekly = (week: number, day: string): number => {
-    if (type.pay.kind !== "statutory" || week >= type.maxWeeksPaid) {
+    if (type.pay.kind !== "statutory" || week >= maxWeeksPaid) {
       return 0;
     }
     if (week < type.pay.earningsRelatedWeeks) {
@@ -431,7 +434,7 @@ export function selectParentalLeavePlan(
   const payOnDay = (leaveDay: number, day: string, usualDay: number): DayPay => {
     const week = Math.floor(leaveDay / DAYS_IN_WEEK);
     if (type.pay.kind === "allowance") {
-      return week < type.maxWeeksPaid
+      return week < maxWeeksPaid
         ? { ...NO_PAY, allowance: allowanceWeekly / DAYS_IN_WEEK }
         : NO_PAY;
     }

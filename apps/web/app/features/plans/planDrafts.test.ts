@@ -23,6 +23,16 @@ const THIS_MONTH = "2027-01";
 const { facts, pay } = planBasisFrom(PLAN_ROWS);
 
 describe("emptyPlanDraft", () => {
+  it("suggests nothing for either parent", () => {
+    const draft = emptyPlanDraft("haveChild", pay);
+    for (const parent of draft.starter === "haveChild" ? [draft.mine, draft.second] : []) {
+      const { worksOut, joint, leave, ...typed } = parent;
+      expect(new Set(Object.values(typed))).toEqual(new Set([null]));
+      expect([leave.type, leave.weeksOff, leave.allowanceWeekly]).toEqual([null, null, null]);
+    }
+    expect.assertions(4);
+  });
+
   it.each(PLAN_STARTERS)("%s suggests no amount, month, line or way to pay", (starter) => {
     const draft = emptyPlanDraft(starter, pay);
     expect(draft.starter).toBe(starter);
@@ -37,6 +47,9 @@ describe("emptyPlanDraft", () => {
           "joint",
           "worksOut",
           "ukTax",
+          "ukRules",
+          "mine",
+          "second",
         ].includes(key) &&
         value !== null &&
         value !== "" &&

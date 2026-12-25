@@ -4,6 +4,7 @@ import {
   PLAN_A_CHANGE,
   PLAN_FORM,
   PLAN_FORM_PROBLEM,
+  PLAN_HAVE_CHILD,
   PLAN_MOVE_HOME,
   PLAN_STARTER_NAME,
 } from "@flump/copy/planAChange";
@@ -30,6 +31,7 @@ import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { PercentInput } from "../PercentInput/PercentInput";
 import { PlanChoice } from "../PlanChoice/PlanChoice";
+import { PlanHaveChild } from "../PlanHaveChild/PlanHaveChild";
 import { PlanLineChoices as PlanLines } from "../PlanLineChoices/PlanLineChoices";
 import { PlanMoneyField } from "../PlanMoneyField/PlanMoneyField";
 import type { PlanFieldForm, PlanMoneyName } from "../PlanMoneyField/PlanMoneyField";
@@ -51,6 +53,7 @@ export interface PlanChangeFormProps {
   pay: PayPage;
   hasNotice?: boolean;
   onOpenRetirement?: () => void;
+  onOpenChildcare?: () => void;
   editing?: PlanChange | null;
   noRoom?: boolean;
   onSubmit: () => void;
@@ -69,12 +72,18 @@ interface Form
     PlanFieldForm,
     Pick<
       PlanChangeFormProps,
-      "onChange" | "lines" | "categories" | "thisMonth" | "pay" | "onOpenRetirement"
+      | "onChange"
+      | "lines"
+      | "categories"
+      | "thisMonth"
+      | "pay"
+      | "onOpenRetirement"
+      | "onOpenChildcare"
     > {
   hasNotice: boolean;
 }
 
-type DatedDraft = Exclude<PlanStarterDraft, { starter: "bigCost" | "moveHome" }>;
+type DatedDraft = Exclude<PlanStarterDraft, { starter: "bigCost" | "moveHome" | "haveChild" }>;
 
 const INCOME = "income";
 
@@ -87,6 +96,7 @@ export function PlanChangeForm({
   pay,
   hasNotice = false,
   onOpenRetirement,
+  onOpenChildcare,
   editing = null,
   noRoom = false,
   onSubmit,
@@ -113,6 +123,7 @@ export function PlanChangeForm({
     pay,
     hasNotice,
     onOpenRetirement,
+    onOpenChildcare,
     errorOf: (field) =>
       tried
         ? (unread[field] ?? (problems.includes(field) ? PLAN_FORM_PROBLEM[field] : null))
@@ -138,7 +149,11 @@ export function PlanChangeForm({
       ) : null}
       <Questions draft={draft} form={form} />
       {noRoom ? (
-        <InlineAlert tone="info" message={PLAN_A_CHANGE.full} testID={`${testID}-full`} />
+        <InlineAlert
+          tone="info"
+          message={draft.starter === "haveChild" ? PLAN_HAVE_CHILD.full : PLAN_A_CHANGE.full}
+          testID={`${testID}-full`}
+        />
       ) : null}
       <View style={styles.actions}>
         <Button
@@ -167,6 +182,8 @@ function Questions({ draft, form }: { draft: PlanStarterDraft; form: Form }) {
       return <NewPay draft={draft} form={form} />;
     case "moveHome":
       return <MoveHome draft={draft} form={form} />;
+    case "haveChild":
+      return <HaveChild draft={draft} form={form} />;
     case "incomeStopped":
       return <IncomeStopped draft={draft} form={form} />;
     case "costUp":
@@ -311,6 +328,22 @@ function MoveHome({ draft, form }: PartProps<"moveHome">) {
         onDraft={onChange}
       />
     </>
+  );
+}
+
+function HaveChild({ draft, form }: PartProps<"haveChild">) {
+  const { lines, pay, thisMonth, hasNotice, onChange, onOpenChildcare } = form;
+  return (
+    <PlanHaveChild
+      draft={draft}
+      offered={lines.income.filter(({ oneOff }) => !oneOff)}
+      pay={pay}
+      thisMonth={thisMonth}
+      form={form}
+      hasNotice={hasNotice}
+      onDraft={onChange}
+      onOpenChildcare={onOpenChildcare}
+    />
   );
 }
 

@@ -1,13 +1,13 @@
 # Advice boundary policy (E29-T1)
 
 > **APPROVED by the owner on 2026-11-13. Not legal advice.**
-> Version 1.0, 2026-11-13 (drafted by an agent as v0.1 on 2026-11-12). v1.2, 2026-12-21 ("Countries outside the UK"): agent-drafted, approved by the owner on 2026-12-21. v1.3, 2026-12-22 (Child Benefit, childcare help and statutory leave pay): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22. v1.5, 2026-12-22 (Help with living costs on Budget): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22. v1.6, 2026-12-22 (Where to get help with money): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22; v1.4 is set aside for the year plan's "Things you could try". v1.7, 2026-12-24 (Plan a change): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-24. A later solicitor view (E29b) may supersede this document.
+> Version 1.0, 2026-11-13 (drafted by an agent as v0.1 on 2026-11-12). v1.2, 2026-12-21 ("Countries outside the UK"): agent-drafted, approved by the owner on 2026-12-21. v1.3, 2026-12-22 (Child Benefit, childcare help and statutory leave pay): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22. v1.5, 2026-12-22 (Help with living costs on Budget): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22. v1.6, 2026-12-22 (Where to get help with money): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22; v1.4 is set aside for the year plan's "Things you could try". v1.7, 2026-12-24 (Plan a change), v1.8, 2026-12-24 (New hours or a new job, and Moving home) and v1.9, 2026-12-24 (Having a child): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-24. A later solicitor view (E29b) may supersede this document.
 
 This is the single numbered rule set for how Flump words and presents anything that could be read as a personal recommendation. The advice-language guard (E29-T3), the MCP output policy (E29-T6), the E25 tax copy, the E26 tools and every copy review cite these rules by id (R1 to R8) instead of inventing ad-hoc wording.
 
 The rules are deliberately stricter than the likely legal line. Loosening a rule later is cheap. Walking back a shipped nudge is not.
 
-**Status of the rules.** The owner approved this policy on 2026-11-13 (v1.0) and the v1.1 amendment (budget ideas) on 2026-12-20 and the v1.2 amendment (countries outside the UK) on 2026-12-21 and the v1.3 amendment (Child Benefit, childcare help and statutory leave pay) and the v1.5 (Help with living costs on Budget) and v1.6 (Where to get help with money) amendments on 2026-12-22 and the v1.7 amendment (Plan a change) on 2026-12-24; sign-off is recorded in the table at the end. The rules are the working standard for agents. A solicitor view (E29b) may supersede them later.
+**Status of the rules.** The owner approved this policy on 2026-11-13 (v1.0) and the v1.1 amendment (budget ideas) on 2026-12-20 and the v1.2 amendment (countries outside the UK) on 2026-12-21 and the v1.3 amendment (Child Benefit, childcare help and statutory leave pay) and the v1.5 (Help with living costs on Budget) and v1.6 (Where to get help with money) amendments on 2026-12-22 and the v1.7 (Plan a change), v1.8 (New hours or a new job, and Moving home) and v1.9 (Having a child) amendments on 2026-12-24; sign-off is recorded in the table at the end. The rules are the working standard for agents. A solicitor view (E29b) may supersede them later.
 
 **Scope.** Every surface that shows a computed result or explanatory text to a user: `apps/web`, `apps/marketing`, `packages/ui`, `packages/finance-engine` (strings that flow into the UI, the context pack and MCP), `packages/mcp` (tool descriptions, prompts, results), the AI context pack, emails and any future agent. Tax-rule explanations are in scope for R2 and R6 treated here as in scope for wording, pending E29b, because the wording reaches the same reader.
 
@@ -166,7 +166,33 @@ This is decision E29 OD1, option A.
 - "Illustration" is the first label of every "With this plan" part, on reopened plans too. A list that shows a figure carries the guidance line as well.
 - The free limit line shows only when Save is pressed at the limit, by the Save button and outside the result.
 
-Linking a plan to the leave pay estimate, and naming benefits, sick pay or insurance in one, each need a new owner decision. "Things you could try" is not part of this amendment.
+Outside "Having a child", linking a plan to the leave pay estimate and naming a benefit each need a new owner decision. So does naming sick pay or insurance in any plan. "Things you could try" is not part of this amendment.
+
+**New hours or a new job, and Moving home (owner decision, 2026-12-24).** A plan may work out take-home pay from new hours or new pay, and property tax and a mortgage payment from what the person types. The conditions were drafted by an agent and ruled by `fable-decider` on 24 December 2026. The owner approved them the same day (v1.8):
+
+- Both forms start empty with nothing picked, the lines that stop included.
+- "Now" and "New pay" show the same lines in the same order, whatever the figures. No threshold, band or charge is pointed out. Nothing says what to do about pension, hours or loans.
+- "New hours or a new job" asks for no reason and uses none of "part-time", "leave", "sickness", "redundancy" or "retire". It reads no saved number of children.
+- "A spell of lower pay" is unchanged and does not link to it.
+- Hours, salary, price, rate, years and the first-time buyer answer are not kept.
+- Outside the UK no UK rule or figure shows.
+- The line to the Retirement page is the same words in the same place for everyone. It carries no figure and shows only while `retirementLowerPay` is open.
+- "Moving home" suggests no rate, term or deposit, and names no lender or product. It never ranks rent and buy.
+- Mortgage words are allowed in "Moving home" only.
+- The unverified sentence sits beside every take-home and property tax figure. The mortgage notice sits beside a payment worked out from a rate.
+
+**Having a child (owner decision, 2026-12-24).** A plan may use the leave pay and Child Benefit estimates. It keeps the monthly amounts and never the type of leave or a due date. The conditions were drafted by an agent and ruled by `fable-decider` on 24 December 2026. The owner approved them the same day (v1.9):
+
+- The form starts empty with nothing picked. Every sum is worked out on the device.
+- It reads no saved number of children and no household figure.
+- Only the monthly amounts are kept. The type of leave, the weeks, the salary, the number of children and any date other than a line's months are not. The form says so at the top.
+- No line name says "maternity", "paternity", "adoption", "baby" or "leave".
+- The number of children never changes leave pay. No type of leave is blocked, and nothing says who can get it.
+- The High Income Child Benefit Charge is not taken off, and the form says so beside the figure.
+- "Who can get it is not checked" and the unverified sentence sit beside every leave pay and Child Benefit figure. The assumptions and the working open from there.
+- Announced rates that are not yet law, and rates carried on past the last known year, are named as such.
+- "A spell of lower pay" and "New hours or a new job" do not link to it.
+- Outside the UK no UK rule, benefit or type of leave shows. Pay and money for children are typed.
 
 ## R6. Required notices
 
@@ -266,6 +292,8 @@ Cases the rules do not settle on their own. Each was ruled on by a fable decider
 | 2026-12-22 | R3 (benefits), R4 | A fixed GOV.UK signpost may sit on the Budget page beside the person's own figures, under the conditions in "Help with living costs on Budget". Ruled by `fable-decider`.                                                                                                                                                                                                                                                                                                                  | Approved by the owner, 22 December 2026 (v1.5) |
 | 2026-12-22 | R3, R4            | One public page may name public bodies and registered charities, under the conditions in "Where to get help with money". This replaces "No charity, guidance service or firm is named" in the 2026-12-21 public bodies ruling for that page only. Ruled by `fable-decider`.                                                                                                                                                                                                                | Approved by the owner, 22 December 2026 (v1.6) |
 | 2026-12-24 | R1, R2, R5        | A plan may show the person's own figures beside the same figures with the changes they typed, under the conditions in "Plan a change". Ruled by `fable-decider`.                                                                                                                                                                                                                                                                                                                           | Approved by the owner, 24 December 2026 (v1.7) |
+| 2026-12-24 | R1, R2, R4        | A plan may work out take-home pay, property tax and a mortgage payment from what the person types, under the conditions in "New hours or a new job, and Moving home". Ruled by `fable-decider`.                                                                                                                                                                                                                                                                                            | Approved by the owner, 24 December 2026 (v1.8) |
+| 2026-12-24 | R1, R2, R4        | A plan may use the leave pay and Child Benefit estimates, under the conditions in "Having a child". Ruled by `fable-decider`.                                                                                                                                                                                                                                                                                                                                                              | Approved by the owner, 24 December 2026 (v1.9) |
 
 ### In-app AI ideas questions (Fable ruling, 2026-12-20)
 
@@ -298,4 +326,6 @@ The owner chose "ideas questions only" for in-app AI questions on 2026-12-20. A 
 | Owner                    | Owner | 2026-12-22 | Approved v1.5 |
 | Owner                    | Owner | 2026-12-22 | Approved v1.6 |
 | Owner                    | Owner | 2026-12-24 | Approved v1.7 |
+| Owner                    | Owner | 2026-12-24 | Approved v1.8 |
+| Owner                    | Owner | 2026-12-24 | Approved v1.9 |
 | Solicitor (E29b, launch) |       |            |               |

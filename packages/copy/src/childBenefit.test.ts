@@ -11,6 +11,7 @@ import {
   childBenefitToolAnnouncement,
   childBenefitWorking,
   CHILDREN_OPTIONS,
+  planBenefitWorking,
 } from "./childBenefit.js";
 
 /** 2026/27, typed from GOV.UK's rates. */
@@ -149,5 +150,17 @@ describe("the Child Benefit section's words", () => {
       ...childBenefitWorking({ taxYear: "2026/27", weeks: 53 }, RULES),
     ].join(" ");
     expect(words).not.toMatch(/you should|you qualify|you are eligible|entitled|avoid the charge/i);
+  });
+
+  it("gives a plan each tax year's rate and weeks, and the shared rules once", () => {
+    const years = [
+      { taxYear: "2026/27", weeks: 53 },
+      { taxYear: "2027/28", weeks: 52 },
+    ] as const;
+    const one = childBenefitWorking(years[0], RULES);
+    const lines = planBenefitWorking(years, () => RULES);
+    expect(lines).toHaveLength(one.length + 2);
+    expect(lines.filter((line) => /weeks?.*counts|counts: 5[23]/.test(line))).toHaveLength(2);
+    expect(new Set(lines).size).toBe(lines.length);
   });
 });

@@ -5520,6 +5520,15 @@ figures:
           path: apps/web/app/features/take-home/components/ChildBenefit/ChildBenefit.tsx,
         }
       - { surface: mobile-pay, path: apps/mobile/src/components/ChildBenefit/ChildBenefit.tsx }
+      - {
+          surface: plan-a-change,
+          path: apps/web/app/features/plans/components/PlanHaveChild/PlanHaveChild.tsx,
+          note: "Having a child: the added children's share a month, for each tax year; the typed number of children is never saved",
+        }
+      - {
+          surface: mobile-plan-a-change,
+          path: apps/mobile/src/components/PlanHaveChild/PlanHaveChild.tsx,
+        }
     verdict: holds
     note: "The sums are calculateChildBenefitAnnual and calculateHicbc (uk-hicbc.ts), the ones the pay rise calculator and the household rule use; child-benefit.test.ts holds the three equal. The income starts from savedAdjustedNetIncome and can be typed over, never saved. The charge is not in take-home pay or the Self Assessment estimate."
 
@@ -5631,6 +5640,15 @@ figures:
       - {
           surface: mobile-pay,
           path: apps/mobile/src/components/ParentalLeavePlanner/ParentalLeavePlanner.tsx,
+        }
+      - {
+          surface: plan-a-change,
+          path: apps/web/app/features/plans/components/PlanChildPay/PlanChildPay.tsx,
+          note: "Having a child: typed leave and second parent's pay, never saved; only monthly amounts are kept",
+        }
+      - {
+          surface: mobile-plan-a-change,
+          path: apps/mobile/src/components/PlanChildPay/PlanChildPay.tsx,
         }
     links: [L24]
     verdict: not-checked

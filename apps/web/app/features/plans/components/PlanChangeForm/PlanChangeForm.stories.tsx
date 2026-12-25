@@ -1,4 +1,4 @@
-import { emptyPlanDraft } from "@flump/finance-engine/plans";
+import { emptyPlanDraft, planDraftOnSaved, withChildLeaveType } from "@flump/finance-engine/plans";
 import type { PlanStarterDraft } from "@flump/finance-engine/plans";
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
@@ -23,7 +23,13 @@ const { facts, pay } = planBasisFrom({
 
 const Typed = (props: ComponentProps<typeof PlanChangeForm>) => {
   const [draft, setDraft] = useState<PlanStarterDraft>(props.draft);
-  return <PlanChangeForm {...props} draft={draft} onDraft={setDraft} />;
+  return (
+    <PlanChangeForm
+      {...props}
+      draft={planDraftOnSaved(draft, props.pay, props.facts.lines)}
+      onDraft={setDraft}
+    />
+  );
 };
 
 const meta: Meta<typeof PlanChangeForm> = {
@@ -108,6 +114,35 @@ export const MoveHome: Story = {
       councilTax: 180,
       energy: null,
     },
+  },
+};
+
+const child = emptyPlanDraft("haveChild", pay);
+
+export const HaveChild: Story = {
+  tags: ["visual"],
+  args: {
+    draft:
+      child.starter === "haveChild"
+        ? {
+            ...child,
+            whose: "mine",
+            mine: {
+              ...child.mine,
+              line: { ref: { entryId: PAY }, name: "Pay" },
+              from: "2027-05",
+              leave: { ...withChildLeaveType("maternity"), weeksOff: 39 },
+            },
+            benefit: "yes",
+            children: 1,
+            counted: 0,
+            benefitFrom: "2027-05",
+            childcare: 800,
+            childcareFrom: "2028-02",
+            costs: 1200,
+            costsMonth: "2027-04",
+          }
+        : child,
   },
 };
 

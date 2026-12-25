@@ -46,6 +46,8 @@ const PAY_BY = [
 
 const OPTIONAL = { optional: true };
 
+type MoveMoney = Extract<PlanMoneyName, keyof MoveHomeDraft>;
+
 export interface PlanMoveHomeProps {
   draft: MoveHomeDraft;
   offered: ReadonlyArray<PickedLine>;
@@ -58,7 +60,7 @@ export function PlanMoveHome({ draft, offered, form, hasNotice, onDraft }: PlanM
   const { testID, errorOf } = form;
   const change = (over: Partial<MoveHomeDraft>) => onDraft({ ...draft, ...over });
   const money = (
-    field: Exclude<PlanMoneyName, "amount" | "monthly" | "value" | "salary">,
+    field: MoveMoney,
     label: string,
     more: { hint?: string; optional?: boolean } = {},
   ) => (

@@ -3,6 +3,7 @@ import type { PayPage } from "./pay-page.js";
 import type { PlanChange, PlanLineRef } from "./plan-change.js";
 import { planLineFor } from "./plan-changes.js";
 import type { PlanBudgetLine } from "./plan-changes.js";
+import { emptyHaveChildDraft, withHaveChild } from "./plan-have-child.js";
 import type { MoveHomeDraft } from "./plan-move-home.js";
 import { canWorkOutNewPay, withNewPay } from "./plan-new-pay.js";
 import { lastPlanMonth, planDraftChanges, planDraftProblems } from "./plan-starters.js";
@@ -78,6 +79,8 @@ export function emptyPlanDraft(starter: PlanStarter, pay: PayPage | null): PlanS
         councilTax: null,
         energy: null,
       };
+    case "haveChild":
+      return emptyHaveChildDraft(pay);
     case "incomeStopped":
       return { starter, lines: [], stillIn: null, ...NO_MONTHS };
     case "costUp":
@@ -118,10 +121,18 @@ export const planDraftOnSaved = (
   draft: PlanStarterDraft,
   pay: PayPage,
   lines: ReadonlyArray<OwnedLine>,
-): PlanStarterDraft =>
-  draft.starter === "newPay"
-    ? withNewPay(pay, { ...draft, joint: isJointPlanLine(lines, draft.line?.ref) })
+): PlanStarterDraft => {
+  if (draft.starter === "newPay") {
+    return withNewPay(pay, { ...draft, joint: isJointPlanLine(lines, draft.line?.ref) });
+  }
+  if (draft.starter === "moveHome" && draft.ukTax !== pay.worksOutPay) {
+    const { tax, place, firstTime } = NO_HOME;
+    return { ...draft, tax, place, firstTime, councilTax: null, ukTax: pay.worksOutPay };
+  }
+  return draft.starter === "haveChild"
+    ? withHaveChild(pay, draft, ({ ref }) => isJointPlanLine(lines, ref))
     : draft;
+};
 
 /** The form that edits a saved change. */
 export function planDraftOf(change: PlanChange): PlanStarterDraft {
@@ -177,10 +188,11 @@ function keepingSavedMonths(
     return draft;
   }
   const { from, to } = draft;
-  const keptFrom = from !== null && from === was.from && from < thisMonth;
+  const last = lastPlanMonth(thisMonth);
   const inOrder = from !== null && to !== null && to >= from;
-  const keptTo =
-    to === was.to && inOrder && (to > lastPlanMonth(thisMonth) || (keptFrom && to < thisMonth));
+  const sameFrom = from !== null && from === was.from;
+  const keptFrom = sameFrom && (from < thisMonth || (from > last && (to === null || inOrder)));
+  const keptTo = to === was.to && inOrder && (to > last || (keptFrom && to < thisMonth));
   return {
     ...draft,
     from: keptFrom ? thisMonth : from,
