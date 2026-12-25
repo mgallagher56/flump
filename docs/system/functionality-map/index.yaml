@@ -41,6 +41,8 @@ excluded_routes:
     reason: OAuth callback handler completing WorkOS sign-in and setting session cookies.
   - route_file: apps/web/app/routes/csp-report.ts
     reason: Resource route receiving CSP violation reports; no UI.
+  - route_file: apps/web/app/routes/app-colour.$colour.ts
+    reason: Resource route answering with the stylesheet of one colour a person picked for themselves; no UI, and it reads nothing about anybody.
   - route_file: apps/web/app/routes/healthz.ts
     reason: Deployment health check resource route returning JSON status; no UI.
   - route_file: apps/web/app/routes/plus.join.$token.tsx

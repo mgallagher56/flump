@@ -22,6 +22,13 @@ describe("<AppColourSheet />", () => {
     expect(page.match(/href="\/assets\/app-colours\.css"/g)).toHaveLength(1);
   });
 
+  it("links a sheet of its own for a colour of the person's own", () => {
+    root.data = { appColoursHref: "/assets/app-colours.css" };
+    const page = renderToString(<AppColourSheet colour="#d5a0d8" />);
+    expect(page).toContain('href="/app-colour/d5a0d8"');
+    expect(page).not.toContain("app-colours.css");
+  });
+
   it("links nothing where the colours are not open", () => {
     expect(renderToString(<AppColourSheet />)).toBe("");
   });

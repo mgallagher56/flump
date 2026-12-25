@@ -1,5 +1,5 @@
 import {
-  APP_COLOUR_KEYS,
+  resolveAppColour,
   GOAL_ORDER_LIMIT,
   GoalOrder,
   DASHBOARD_SECTION_KEYS,
@@ -17,7 +17,7 @@ import {
   QUICK_ACTION_MAX,
 } from "@flump/api-contract";
 import type {
-  AppColourKey,
+  AppColour,
   GoalOrderEntry,
   HomeChart,
   HomeLayoutItem,
@@ -211,9 +211,9 @@ export function yourYearHiddenOrNull(value: unknown): Array<string> | null {
   throw new BadRequestException("yourYearHidden must be different known part keys or null");
 }
 
-/** The app's colour: a known key, or null for mint. Anything else is a 400. */
-export function appColourOrNull(value: unknown): AppColourKey | null {
-  const colour = APP_COLOUR_KEYS.find((key) => key === value) ?? null;
+/** The app's colour: a known key, "#rrggbb", or null for mint. Anything else is a 400. */
+export function appColourOrNull(value: unknown): AppColour | null {
+  const colour = typeof value === "string" ? resolveAppColour(value) : null;
   if (colour === null && value !== null) {
     throw new BadRequestException("appColour must be a known colour or null");
   }

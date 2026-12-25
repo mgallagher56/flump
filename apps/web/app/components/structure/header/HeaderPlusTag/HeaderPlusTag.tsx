@@ -1,4 +1,4 @@
-import { APP_COLOUR } from "@flump/copy/appColours";
+import { PLUS_TAG } from "@flump/copy/plusTag";
 import type { FC } from "react";
 import { plusTag } from "./HeaderPlusTag.styles";
 
@@ -10,6 +10,6 @@ interface HeaderPlusTagProps {
 /** Beside the logo of somebody on Flump Plus. */
 export const HeaderPlusTag: FC<HeaderPlusTagProps> = ({ besideSwitch = false }) => (
   <span className={plusTag({ besideSwitch })} data-testid="plus-tag" id="plus-tag">
-    {APP_COLOUR.plusTag}
+    {PLUS_TAG}
   </span>
 );

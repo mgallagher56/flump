@@ -21,6 +21,12 @@ describe("app colours", () => {
   it("read mint, and a colour this app does not know, as mint", () => {
     expect(shownAppColour({ appColour: null, plusLook: true })).toBeNull();
     expect(shownAppColour({ appColour: "teal", plusLook: true })).toBeNull();
+    expect(shownAppColour({ appColour: "#D5A0D8", plusLook: true })).toBeNull();
+  });
+
+  it("show a colour of the person's own", () => {
+    expect(shownAppColour({ appColour: "#d5a0d8", plusLook: true })).toBe("#d5a0d8");
+    expect(shownAppColour({ appColour: "#d5a0d8", plusLook: false })).toBeNull();
   });
 
   it("name their stylesheet only to somebody they are open to", () => {

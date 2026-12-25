@@ -436,7 +436,7 @@ export class UserProfile {
   clearView: boolean;
 
   /**
-   * The app's colour, an `AppColourKey` (@flump/api-contract). Null = mint. Kept, and not shown, when
+   * The app's colour, an `AppColour` (@flump/api-contract): a key or "#rrggbb". Null = mint. Kept, and not shown, when
    * Flump Plus ends.
    */
   @Column({ name: "app_colour", type: "text", nullable: true })

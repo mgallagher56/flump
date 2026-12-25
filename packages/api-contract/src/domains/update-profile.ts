@@ -231,7 +231,10 @@ export const UpdateProfileRequest = z.strictObject({
   /** Show Clear view, plain lists on one page, in place of Home. False is Full view. */
   clearView: z.boolean().optional(),
   /** The app's colour (Flump Plus). Null goes back to mint, with or without Plus. */
-  appColour: z.enum(APP_COLOUR_KEYS).nullish(),
+  appColour: z
+    // The second is the person's own, "#rrggbb": the rule of `isOwnColour`.
+    .union([z.enum(APP_COLOUR_KEYS), z.string().regex(/^#[0-9a-f]{6}$/)])
+    .nullish(),
   /** The intro for new users: the tour and the section intros the person has seen. */
   introsSeen: IntrosSeen.optional(),
   /** "Your year": the parts the person hid (null or [] = none). */

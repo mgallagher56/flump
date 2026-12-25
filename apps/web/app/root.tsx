@@ -514,7 +514,7 @@ export default function App() {
         <meta name="color-scheme" content="light dark" />
         <Meta />
         <Links />
-        {colour ? <AppColourSheet /> : null}
+        {colour ? <AppColourSheet colour={colour} /> : null}
         {shareMetaTags(shareImage).map((tag) => (
           <meta key={"property" in tag ? tag.property : tag.name} {...tag} />
         ))}
@@ -616,7 +616,7 @@ function ErrorDocument() {
         <title>{`${title} | Flump`}</title>
         <Meta />
         <Links />
-        {colour ? <AppColourSheet /> : null}
+        {colour ? <AppColourSheet colour={colour} /> : null}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* The Pause motion choice, applied before paint so no orb starts moving (G6, R5). */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />

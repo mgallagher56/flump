@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
-import { cssVariable, renderAppColours } from "../scripts/app-colours-css.js";
+import { renderAppColours } from "../scripts/app-colours-css.js";
 import { appColourNames, appColours, appColourTokens } from "./appColours.js";
 import type { AppColourName } from "./appColours.js";
+import { COLOUR_VARIABLES } from "./colourSheet.js";
 import { pairContrast, pairLabel, PASSING_PAIRS } from "./contrast.js";
 import type { Theme } from "./contrast.js";
 import { dark, light } from "./native.generated.js";
@@ -26,9 +27,9 @@ const colourIn = (name: AppColourName) => {
 };
 
 describe("the colours people can pick", () => {
-  it("are Sky, Violet, Rose, Honey and Stone beside mint", () => {
+  it("are Sky, Cobalt, Violet, Orchid and Rose beside mint", () => {
     expect(Object.keys(appColours)).toEqual(names);
-    expect(names).toEqual(["sky", "violet", "rose", "honey", "stone"]);
+    expect(names).toEqual(["sky", "cobalt", "violet", "orchid", "rose"]);
   });
 
   it.each(names)("%s passes every contrast pair that mint does, in both themes", (name) => {
@@ -70,8 +71,14 @@ describe("the colours people can pick", () => {
     expect(outside).not.toContain("data-colour=");
   });
 
-  it("names a variable as Panda does", () => {
-    expect(cssVariable("primary.subtleHover")).toBe("--colors-primary-subtle-hover");
-    expect(cssVariable("border")).toBe("--colors-border");
+  it("name each variable as Panda does", () => {
+    const { light: byDay, dark: byNight } = appColourTokens("sky");
+    expect(new Set(Object.keys(COLOUR_VARIABLES))).toEqual(
+      new Set([...Object.keys(byDay), ...Object.keys(byNight)]),
+    );
+    for (const [path, name] of Object.entries(COLOUR_VARIABLES)) {
+      const words = path.replaceAll(".", "-").replaceAll(/[A-Z]/g, (l) => `-${l.toLowerCase()}`);
+      expect(name).toBe(`--colors-${words}`);
+    }
   });
 });

@@ -45,7 +45,13 @@ interface DarkColour {
   heroEdge: string;
 }
 
-interface ColourValues {
+/** What a colour replaces, by semantic path (`surface.canvas`), in each theme. */
+export interface ColourTokens {
+  light: Readonly<Record<string, string>>;
+  dark: Readonly<Record<string, string>>;
+}
+
+export interface ColourValues {
   /** The two ends of the round sample in Settings. */
   swatch: readonly [string, string];
   light: LightColour;
@@ -55,7 +61,7 @@ interface ColourValues {
 /** Mint's own sample, beside the others in Settings. */
 export const MINT_SWATCH = ["#8fdcc8", "#66c7b1"] as const;
 
-export const appColourNames = ["sky", "violet", "rose", "honey", "stone"] as const;
+export const appColourNames = ["sky", "cobalt", "violet", "orchid", "rose"] as const;
 export type AppColourName = (typeof appColourNames)[number];
 
 export const appColours = {
@@ -89,6 +95,36 @@ export const appColours = {
       heroEdge: "#2d789a",
     },
   },
+  cobalt: {
+    swatch: ["#b2cdfb", "#8fb2f0"],
+    light: {
+      primary: "#33589e",
+      emphasis: "#274172",
+      soft: "#d5e2fa",
+      softHover: "#c4d4f1",
+      edge: "#6682b2",
+      canvas: "#eff3fb",
+      card: "#f9fbfd",
+      sunken: "#e2eafa",
+      subtle: "#e5ecf8",
+      hero: "#9dbdf4",
+      onHero: "#0c1f42",
+      border: "#cbd6e9",
+      borderSubtle: "#d8e1f0",
+      borderStrong: "#70819f",
+      borderInput: "#677999",
+    },
+    dark: {
+      primary: "#94b8f8",
+      emphasis: "#b9d2ff",
+      soft: "#27303f",
+      softHover: "#313c4f",
+      edge: "#677b9e",
+      onPrimary: "#0b1d41",
+      hero: "#243d6a",
+      heroEdge: "#4a70b4",
+    },
+  },
   violet: {
     swatch: ["#cdbdec", "#b09bdb"],
     light: {
@@ -117,6 +153,36 @@ export const appColours = {
       onPrimary: "#221640",
       hero: "#453564",
       heroEdge: "#7c64ab",
+    },
+  },
+  orchid: {
+    swatch: ["#e7bfe9", "#d5a0d8"],
+    light: {
+      primary: "#7f4384",
+      emphasis: "#5c325f",
+      soft: "#f0dbf1",
+      softHover: "#e5cce6",
+      edge: "#9c739f",
+      canvas: "#f7f1f8",
+      card: "#fcfafc",
+      sunken: "#f3e6f3",
+      subtle: "#f3e8f3",
+      hero: "#dbacde",
+      onHero: "#331435",
+      border: "#e1d0e1",
+      borderSubtle: "#eaddea",
+      borderStrong: "#927893",
+      borderInput: "#8b708c",
+    },
+    dark: {
+      primary: "#dca5df",
+      emphasis: "#eec3f1",
+      soft: "#382b39",
+      softHover: "#463647",
+      edge: "#8f7090",
+      onPrimary: "#311333",
+      hero: "#562f59",
+      heroEdge: "#965b9a",
     },
   },
   rose: {
@@ -149,66 +215,6 @@ export const appColours = {
       heroEdge: "#a65870",
     },
   },
-  honey: {
-    swatch: ["#f2d899", "#e3bf6d"],
-    light: {
-      primary: "#7a5510",
-      emphasis: "#5a3e0a",
-      soft: "#ece1c8",
-      softHover: "#e1d3b6",
-      edge: "#9a7e55",
-      canvas: "#f8f4ea",
-      card: "#fdfbf6",
-      sunken: "#f0eada",
-      subtle: "#f2ebda",
-      hero: "#e5c271",
-      onHero: "#33250a",
-      border: "#e2d7bd",
-      borderSubtle: "#e7e0d0",
-      borderStrong: "#8e805e",
-      borderInput: "#887954",
-    },
-    dark: {
-      primary: "#e8c574",
-      emphasis: "#eacf93",
-      soft: "#372f1e",
-      softHover: "#463c26",
-      edge: "#8c794e",
-      onPrimary: "#2d2006",
-      hero: "#4b3c18",
-      heroEdge: "#846e39",
-    },
-  },
-  stone: {
-    swatch: ["#ccd3da", "#adb7c1"],
-    light: {
-      primary: "#46525f",
-      emphasis: "#3b454f",
-      soft: "#dee3e8",
-      softHover: "#ced4da",
-      edge: "#7b848e",
-      canvas: "#f2f3f4",
-      card: "#fbfbfc",
-      sunken: "#e7eaed",
-      subtle: "#e9ebee",
-      hero: "#bbc4cc",
-      onHero: "#1b242d",
-      border: "#d3d7db",
-      borderSubtle: "#dee1e4",
-      borderStrong: "#7c8289",
-      borderInput: "#747b82",
-    },
-    dark: {
-      primary: "#c0c9d2",
-      emphasis: "#ccd3da",
-      soft: "#2e3032",
-      softHover: "#3b3d40",
-      edge: "#777c81",
-      onPrimary: "#1b2128",
-      hero: "#363f48",
-      heroEdge: "#68727b",
-    },
-  },
 } as const satisfies Record<AppColourName, ColourValues>;
 
 const alpha = (hex: string, a: number): string => {
@@ -217,11 +223,12 @@ const alpha = (hex: string, a: number): string => {
 };
 
 /** The semantic colours a pick replaces in each theme, by path (`surface.canvas`). */
-export function appColourTokens(name: AppColourName): {
-  light: Readonly<Record<string, string>>;
-  dark: Readonly<Record<string, string>>;
-} {
-  const { light, dark }: ColourValues = appColours[name];
+export function appColourTokens(name: AppColourName): ColourTokens {
+  return colourTokens(appColours[name]);
+}
+
+/** The same for any set of values: a person's own colour (`ownColour.ts`) is one. */
+export function colourTokens({ light, dark }: ColourValues): ColourTokens {
   return {
     light: {
       primary: light.primary,
@@ -273,7 +280,7 @@ export function appColourTokens(name: AppColourName): {
       "surface.hero": dark.hero,
       "border.hero": dark.heroEdge,
       "border.focusRing": dark.primary,
-      // Mint has 0.07. There, honey and stone take muted text under 4.5:1.
+      // Mint has 0.07. There, some colours take muted text under 4.5:1.
       "material.pointerLight": alpha(dark.primary, 0.06),
     },
   };

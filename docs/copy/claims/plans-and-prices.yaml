@@ -104,7 +104,7 @@
     - test: apps/backend/src/modules/profile/user-profile.controller.spec.ts
       has: "needs Flump Plus, and writes nothing without it"
     - test: apps/web/app/features/settings/components/AppColourSetting/AppColourSetting.test.tsx
-      has: "offers mint and the five other colours, and saves one as soon as it is picked"
+      has: "offers mint, five other colours and your own, and saves a named one as soon as it is picked"
   lines:
     - "Changing the colour is part of Flump Plus."
 - id: plus-prices

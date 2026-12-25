@@ -19,6 +19,18 @@
       "import": "./dist/appColours.js",
       "default": "./dist/appColours.js"
     },
+    "./own-colour": {
+      "types": "./dist/ownColour.d.ts",
+      "module": "./src/ownColour.ts",
+      "import": "./dist/ownColour.js",
+      "default": "./dist/ownColour.js"
+    },
+    "./colour-sheet": {
+      "types": "./dist/colourSheet.d.ts",
+      "module": "./src/colourSheet.ts",
+      "import": "./dist/colourSheet.js",
+      "default": "./dist/colourSheet.js"
+    },
     "./contrast": {
       "types": "./dist/contrast.d.ts",
       "module": "./src/contrast.ts",

@@ -44645,8 +44645,16 @@
                   "appColour": {
                     "anyOf": [
                       {
-                        "enum": ["sky", "violet", "rose", "honey", "stone"],
-                        "type": "string"
+                        "anyOf": [
+                          {
+                            "enum": ["sky", "cobalt", "violet", "orchid", "rose"],
+                            "type": "string"
+                          },
+                          {
+                            "pattern": "^#[0-9a-f]{6}$",
+                            "type": "string"
+                          }
+                        ]
                       },
                       {
                         "type": "null"

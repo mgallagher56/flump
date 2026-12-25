@@ -1,5 +1,5 @@
 import { resolveAppColour } from "@flump/api-contract";
-import type { AppColourKey } from "@flump/api-contract";
+import type { AppColour } from "@flump/api-contract";
 import type { UserProfile } from "~/hooks/useUserProfile";
 import type { RolloutFeatures } from "~/utils/rollout";
 
@@ -13,4 +13,4 @@ export const appColoursOpen = (features: RolloutFeatures | undefined): boolean =
 /** The colour the app shows, or null for mint. A saved one waits, unshown, while there is no Plus. */
 export const shownAppColour = (
   profile: Pick<UserProfile, "appColour" | "plusLook"> | null | undefined,
-): AppColourKey | null => (profile?.plusLook ? resolveAppColour(profile.appColour) : null);
+): AppColour | null => (profile?.plusLook ? resolveAppColour(profile.appColour) : null);

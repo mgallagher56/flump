@@ -1,36 +1,18 @@
 import { appColourNames, appColours, appColourTokens, MINT_SWATCH } from "../src/appColours.js";
-import type { AppColourName } from "../src/appColours.js";
-
-/** Panda's name for a semantic colour's CSS variable. */
-export const cssVariable = (path: string): string =>
-  `--colors-${path
-    .replaceAll(".", "-")
-    .replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
-
-const declarations = (tokens: Readonly<Record<string, string>>, indent: string): string =>
-  Object.entries(tokens)
-    .map(([path, value]) => `${indent}${cssVariable(path)}: ${value};`)
-    .join("\n");
-
-// A contrast theme brings the person's own colours, and these selectors would beat the app's reset.
-const colourRules = (name: AppColourName): string => {
-  const root = `:root[data-colour="${name}"]`;
-  const { light, dark } = appColourTokens(name);
-  return `@media not (forced-colors: active) {
-  ${root}[data-theme="light"] {
-${declarations(light, "    ")}
-  }
-
-  ${root}:is(.dark, [data-theme="dark"]) {
-${declarations(dark, "    ")}
-  }
-}
-`;
-};
+import { colourRules } from "../src/colourSheet.js";
+import { wheelColour } from "../src/ownColour.js";
 
 const swatchRule = (name: string, [from, to]: readonly [string, string]): string =>
   `[data-colour-swatch="${name}"] {
   background-image: linear-gradient(135deg, ${from}, ${to});
+}
+`;
+
+/** Every colour, for "Your own". */
+const wheelSwatch = `[data-colour-swatch="own"] {
+  background-image: conic-gradient(
+    ${Array.from({ length: 9 }, (_, at) => wheelColour({ hue: at * 45, strength: 1 })).join(",\n    ")}
+  );
 }
 `;
 
@@ -43,8 +25,9 @@ export function renderAppColours(): string {
  * that nobody on mint downloads it.
  */
 `,
-    ...appColourNames.map(colourRules),
+    ...appColourNames.map((name) => colourRules(name, appColourTokens(name))),
     swatchRule("mint", MINT_SWATCH),
     ...appColourNames.map((name) => swatchRule(name, appColours[name].swatch)),
+    wheelSwatch,
   ].join("\n");
 }

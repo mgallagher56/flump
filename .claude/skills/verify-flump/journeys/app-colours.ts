@@ -17,8 +17,13 @@ await journey("app-colours", async (j) => {
   const pick = (name: string) => page.getByRole("radio", { name, exact: true });
   const canvas = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const setPlus = async (name: string) => {
-    await open(page, "/app/settings?tab=plan");
-    await page.getByRole("switch", { name: /^Give this account Plus/ }).click();
+    const give = page.getByRole("switch", { name: /^Give this account Plus/ });
+    // So many pages in a row can meet the backend's rate limit, which clears within a minute.
+    await expect(async () => {
+      await open(page, "/app/settings?tab=plan");
+      await expect(give).toBeVisible({ timeout: 1000 });
+    }).toPass({ intervals: [10_000], timeout: 75_000 });
+    await give.click();
     await expect(page.getByTestId("plan-name")).toHaveText(name);
   };
 
@@ -44,7 +49,7 @@ await journey("app-colours", async (j) => {
     await expect(tag).toHaveText("Plus");
   });
 
-  for (const name of ["Violet", "Rose", "Honey", "Stone", "Sky"]) {
+  for (const name of ["Cobalt", "Violet", "Orchid", "Rose", "Sky"]) {
     await step(`pick ${name}`, async () => {
       await open(page, GENERAL);
       await pick(name).check({ force: true });
@@ -64,6 +69,61 @@ await journey("app-colours", async (j) => {
     }
     await page.evaluate(() => localStorage.setItem("flump-theme", "light"));
   }
+
+  await step("your own colour opens a wheel, and saves from its button", async () => {
+    await open(page, GENERAL);
+    await pick("Your own").check({ force: true });
+    await expect(root).toHaveAttribute("data-colour", "sky");
+    const wheel = page.getByTestId("colour-wheel");
+    await wheel.scrollIntoViewIfNeeded();
+    const box = await wheel.boundingBox();
+    if (!box) {
+      throw new Error("no wheel");
+    }
+    // Drag to the lower right: green.
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.72, box.y + box.height * 0.8, { steps: 4 });
+    await page.mouse.up();
+    await expect(page.getByRole("slider", { name: "Colour", exact: true })).toHaveAttribute(
+      "aria-valuetext",
+      /^Green/,
+    );
+    await page.getByRole("button", { name: "Use this colour" }).click();
+    await expect(root).toHaveAttribute("data-colour", /^#[0-9a-f]{6}$/);
+  });
+  for (const theme of ["light", "dark"] as const) {
+    await step(`your own colour on Home, ${theme}`, async () => {
+      await page.evaluate((next) => localStorage.setItem("flump-theme", next), theme);
+      await open(page, "/");
+      await expect(root).toHaveAttribute("data-colour", /^#[0-9a-f]{6}$/);
+      await expect(page.locator('link[rel="stylesheet"][href^="/app-colour/"]')).toHaveCount(1);
+      if (theme === "light") {
+        expect(await canvas()).not.toBe(mint);
+      }
+    });
+  }
+  await page.evaluate(() => localStorage.setItem("flump-theme", "light"));
+  await step("your own colour in Settings, dark", async () => {
+    await page.evaluate(() => localStorage.setItem("flump-theme", "dark"));
+    await open(page, GENERAL);
+    await page.getByTestId("colour-wheel").scrollIntoViewIfNeeded();
+  });
+  await step("your own colour in Settings on a phone", async () => {
+    await page.evaluate(() => localStorage.setItem("flump-theme", "light"));
+    await page.setViewportSize({ width: 360, height: 800 });
+    await open(page, GENERAL);
+    await page.getByTestId("colour-wheel").scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+  });
+  await step("go back to Sky", async () => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await open(page, GENERAL);
+    await pick("Sky").check({ force: true });
+    await expect(root).toHaveAttribute("data-colour", "sky");
+  });
 
   /** The controls in the top bar that touch or cover each other, by name. */
   const crowded = () =>
