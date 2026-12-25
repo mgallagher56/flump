@@ -20,4 +20,4 @@
 - Each picture shows the whole width of the page with one part marked, in light and dark. `check-help-articles` refuses a missing picture, and one that no step shows.
 - The site shows the pages only while the `helpCentre` switch is on for everyone, and an article only while its own area is. Turning the switch on needs a new build of the site, like the other switched pages.
 - The mock-up's "Did this help?" with Yes and No is left out. Counting the answers would add to what the cookies page says is counted, which is the owner's to decide. The page asks "Still stuck?" with a link to Contact in its place.
-- The claims check leaves the articles' lines to `check-help-articles`, because a step is an instruction and the check looks for its words in the app. A line in an article that makes a promise still needs proof.
+- The claims check leaves the articles' steps to `check-help-articles`, because a step is an instruction and the check looks for its words in the app. The answers need proof like any other line. Recording it found two that were wrong: pensions do not count towards net worth until switched on, and set-up does not let a person skip their pay.

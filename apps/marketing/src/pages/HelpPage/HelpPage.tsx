@@ -92,7 +92,7 @@ export const HelpPage: FC = () => {
               placeholder="Search help, such as “add a bill”"
               size="lg"
             >
-              <ul aria-label="Often opened" className={popular}>
+              <ul aria-label="Suggested articles" className={popular}>
                 {popularArticles.map((article) => (
                   <li key={article.id}>
                     <Button asChild size="sm" variant="outline">

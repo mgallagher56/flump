@@ -20,6 +20,10 @@ describe("pageKey", () => {
     expect(pageKey("/Pricing/")).toBe("/pricing");
     expect(pageKey("/")).toBe("/");
     expect(pageKey("/no-such-page")).toBe("other");
+    expect(pageKey("/help/add-a-bill")).toBe("other");
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["helpCentre"]);
+    expect(pageKey("/help/add-a-bill")).toBe("/help");
+    vi.unstubAllGlobals();
   });
 });
 

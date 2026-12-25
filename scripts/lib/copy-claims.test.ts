@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
-  isHelpArticleFile,
   appLineIsPromise,
+  isHelpStep,
   parseClaims,
   proofText,
   siteLineNeedsSorting,
@@ -203,14 +203,25 @@ test("puts each fact and its proof beside its lines in the copy map", () => {
   );
 });
 
-test("leaves only the articles to the help check, not the help centre's other words", () => {
-  const files = ["budgetArticles.ts", "articles.ts", "article.ts", "budgetArticles.test.ts"];
-  expect(files.filter((file) => isHelpArticleFile(`packages/copy/src/help/${file}`))).toEqual([
-    "budgetArticles.ts",
-  ]);
-  expect(isHelpArticleFile("packages/copy/src/budgetArticles.ts")).toBe(false);
-});
+describe("isHelpStep", () => {
+  const FILE = "packages/copy/src/help/budgetArticles.ts";
+  const steps = ["Open **Budget**."];
+  const pictures = { 1: "Budget is marked." };
+  const articles = [
+    { words: "rent", web: { open: { label: "Open", path: "/" }, steps, pictures } },
+  ];
+  const isStep = (text: string, file = FILE) => isHelpStep(articles, { file, text });
 
-test("still asks for proof when a help article makes a promise", () => {
-  expect(appLineIsPromise("Flump is encrypted and nobody else can read it.")).toBe(true);
+  test("leaves the steps, their pictures and the search words to the help check", () => {
+    expect(["Open **Budget**.", "Budget is marked.", "rent"].map((text) => isStep(text))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  test("asks for proof of an answer, and of the same words in another file", () => {
+    expect(isStep("Flump is regulated by the FCA.")).toBe(false);
+    expect(isStep("Open **Budget**.", "packages/copy/src/budget.ts")).toBe(false);
+  });
 });

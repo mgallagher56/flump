@@ -9,6 +9,7 @@
     - test: apps/web/app/containers/budget/BudgetContainer.test.tsx
       has: "with take-home pay unknown, left over starts from the typed income line"
   lines:
+    - "Open Edit budget, choose the category and add the cost with how often you pay it. What is left over each month updates."
     - "Enter a few ballpark figures: your salary, rent or mortgage, bills, savings, pension and any debts. Flump shows your net worth, what is left over each month and your breathing room straight away. You can add detail whenever you want."
     - "Estimated take-home pay of {…} less what goes out."
     - "Take-home pay less what goes out."
@@ -73,6 +74,7 @@
     - test: apps/web/app/containers/budget/BudgetContainer.test.tsx
       has: "the take-home line saved before an income entry is named, filed and counted as essential"
   lines:
+    - "They are essential spending, so they are counted for everyone."
     - "In Flump you can mark which bills are essential, so breathing room counts only those. Add that detail whenever you like."
     - "Split spending into essential and flexible"
     - "Mark which costs are essential"
@@ -148,3 +150,13 @@
     - "See a whole year of your budget added up by group"
     - "Flump adds up the twelve months in your year plan."
     - "It shows what comes in and how much goes on each group, such as housing and bills."
+- id: breathing-room-choices
+  fact: "A person chooses which current, savings and investment accounts breathing room draws on."
+  proof:
+    - test: packages/finance-engine/src/breathing-room-choices.test.ts
+      has: "leaves the figure as it always was by default"
+    - test: packages/finance-engine/src/breathing-room-choices.test.ts
+      has: "does not draw on the accounts left out"
+  lines:
+    - "Breathing room is an estimate of how long your savings would cover the essentials. You choose the spending and accounts it counts."
+    - "Your current, savings and investment accounts. Pensions are not counted."

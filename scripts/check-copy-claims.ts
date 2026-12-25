@@ -1,9 +1,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { HELP_ARTICLES } from "../packages/copy/src/help/articles";
 import {
   appLineIsPromise,
   copyLines,
-  isHelpArticleFile,
+  isHelpStep,
   parseClaims,
   siteLineNeedsSorting,
   unsortedLines,
@@ -50,12 +51,13 @@ function sharedLinesOnSite(): Array<CopyLine> {
     [...modules.keys()].filter(isOnSite).flatMap((file) => [...reach(graph, modules, file).keys()]),
   );
   return [...modules.keys()]
-    .filter((file) => !isOnSite(file) && !isHelpArticleFile(file))
+    .filter((file) => !isOnSite(file))
     .flatMap((file) =>
       copyLines(file, extractCopyStrings(readSource(repoRoot, file), file)).filter(({ line }) =>
         shown.has(nodeOfString(file, modules.get(file), line)),
       ),
-    );
+    )
+    .filter((line) => !isHelpStep(HELP_ARTICLES, line));
 }
 
 function linesIn(dirs: Array<string>): Array<CopyLine> {

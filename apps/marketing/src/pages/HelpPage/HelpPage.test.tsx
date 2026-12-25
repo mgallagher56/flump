@@ -57,7 +57,7 @@ describe("HelpPage", () => {
       "Accounts and check-in",
       "Your account and privacy",
     ]);
-    const often = within(screen.getByRole("list", { name: "Often opened" }));
+    const often = within(screen.getByRole("list", { name: "Suggested articles" }));
     expect(often.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/help/download-your-data",
       "/help/close-an-account",

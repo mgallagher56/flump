@@ -11,6 +11,13 @@ export const field = cva({
 
 export const status = css({ margin: 0, mt: "3", textStyle: "body.sm", color: "text.secondary" });
 
+export const topicsLink = css({
+  color: "primary",
+  fontWeight: "semibold",
+  borderRadius: "sm",
+  _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
+});
+
 export const resultList = css({
   listStyle: "none",
   margin: 0,

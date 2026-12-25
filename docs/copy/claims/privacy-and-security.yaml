@@ -101,6 +101,8 @@
     - test: apps/mobile/src/screens/hideAmountsScreens.test.tsx
       has: "hide amounts on Home and the Accounts list (E12 S18)"
   lines:
+    - "No. It is on for everyone, because the app shows your money."
+    - "Yes. In Settings, open the page for this phone and turn on **Hide amounts**. It hides the figures on Home and Accounts."
     - "On your phone, saved figures are encrypted, and you can lock the app and hide amounts."
     - "When someone can see your screen, Hide amounts covers every figure on Home and the Accounts list."
     - "App lock is always on: Flump asks for your PIN, fingerprint or face when you open it."
@@ -202,6 +204,8 @@
     - test: apps/web/app/features/settings/components/DataTab/DataTab.test.tsx
       has: "offers a data download and account deletion alongside the data deletion"
   lines:
+    - "You can download a copy of your Flump data at any time. Choose a spreadsheet or one full file."
+    - "The spreadsheet leaves out your receipt files. The full file holds all your data in a format other software can read."
     - "You can download a copy of your saved figures from Settings at any time."
     - "Download your data as one file, or as a spreadsheet"
     - "Download everything you have saved in Flump as one file, or as a spreadsheet without your receipt files."
@@ -215,6 +219,7 @@
     - test: apps/web/app/features/settings/components/DataTab/DataTab.test.tsx
       has: "does nothing until the reset is confirmed"
   lines:
+    - "Yes. Choose **Delete financial data** on the same page. Your sign-in stays, and you set up Flump again."
     - "Delete your figures and keep your login"
     - "Delete all your saved figures and start again with an empty account."
     - "Your login stays. This cannot be undone."
@@ -344,6 +349,7 @@
     - legal: packages/copy/src/legalPrivacy.ts
       has: "When you delete your account:"
   lines:
+    - "Deleting your account removes your sign-in and all your data. It cannot be undone, and you are signed out straight away."
     - "This deletes your Flump account and all your data. To keep a copy, download your data first."
     - "This deletes the following for good:"
     - "Your profile and settings"
@@ -354,3 +360,27 @@
     - "Your AI connections and their activity log"
     - "We keep a short record that an account was deleted, with no personal details, for 24 months."
     - "This cannot be undone. You are signed out straight away."
+- id: app-lock-timing
+  fact: "The phone app asks for the phone's own unlock on opening and after 60 seconds away. It stays closed on a phone with no screen lock."
+  proof:
+    - test: apps/mobile/src/auth/deviceLock.test.ts
+      has: "back after exactly 60 seconds, or more: locked"
+    - test: apps/mobile/src/auth/deviceLock.test.ts
+      has: "stays closed on a phone with no screen lock"
+  lines:
+    - "The phone app locks itself. It asks for your face, fingerprint or passcode when you open it, and after a minute away."
+    - "App lock uses your phone's own screen lock. Set one in your phone's settings, then open Flump again."
+- id: change-email-code
+  fact: "Changing the sign-in email sends a code to the new address first."
+  proof:
+    - test: apps/backend/src/modules/profile/email-change.service.spec.ts
+      has: "sends the code to the new address and changes nothing yet"
+  lines:
+    - "Change the email you sign in with from Profile. We send a code to the new address to check that it is yours."
+- id: downloads-are-readable
+  fact: "A download is a plain file with the person's figures in it, with no password."
+  proof:
+    - test: apps/backend/src/modules/privacy/account-export.service.spec.ts
+      has: "starts the whole spreadsheet with a byte order mark and the JSON document's notes"
+  lines:
+    - "No. Anyone you share it with can read your figures."

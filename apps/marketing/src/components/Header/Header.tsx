@@ -185,6 +185,9 @@ export const Header: FC = () => {
 
   const closeMenu = useCallback(() => setMobileMenuOpen(false), []);
 
+  const currentFor = (href: string) =>
+    href === HELP_LINK.path && location.pathname !== href ? "true" : "page";
+
   const renderLink: AppNavRenderLink = (item, className, children, ariaCurrent) =>
     (item as MarketingNavItem).external ? (
       <a className={className} href={item.href} rel="noreferrer" target="_blank">
@@ -192,7 +195,11 @@ export const Header: FC = () => {
         <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
       </a>
     ) : (
-      <Link aria-current={ariaCurrent} className={className} to={item.href}>
+      <Link
+        aria-current={ariaCurrent && currentFor(item.href)}
+        className={className}
+        to={item.href}
+      >
         {children}
       </Link>
     );
@@ -338,7 +345,7 @@ export const Header: FC = () => {
               </a>
             ) : (
               <Link
-                aria-current={item.key === activeKey ? "page" : undefined}
+                aria-current={item.key === activeKey ? currentFor(item.href) : undefined}
                 className={className}
                 key={item.key}
                 to={item.href}

@@ -61,6 +61,18 @@ describe("the help centre's switch", () => {
     expect(canonicalLinkTag(SITE, "/help/Add-A-Bill?x=1")).toContain(`${SITE}/help/add-a-bill`);
   });
 
+  it("marks Help as the page on the help home and as the section on an article", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["helpCentre", ...AREAS]);
+    const current = ["/help", "/help/add-a-bill"].map((path) => {
+      const { unmount } = renderAt(path);
+      const primary = screen.getByRole("navigation", { name: "Primary" });
+      const value = primary.querySelector('a[href="/help"]')?.getAttribute("aria-current");
+      unmount();
+      return value;
+    });
+    expect(current).toEqual(["page", "true"]);
+  });
+
   it("keeps the articles out of the list every page loads", () => {
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["helpCentre", ...AREAS]);
     expect(realPaths().filter((path) => path.startsWith("/help"))).toEqual(["/help"]);

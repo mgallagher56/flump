@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
-import { helpArticlePath } from "../../utils/helpLink";
+import { helpArticlePath, helpTopicPath } from "../../utils/helpLink";
 import {
   field,
   resultAnswer,
@@ -12,6 +12,7 @@ import {
   resultList,
   resultTitle,
   status,
+  topicsLink,
 } from "./HelpSearch.styles";
 
 const MOST_RESULTS = 6;
@@ -57,7 +58,7 @@ export const HelpSearch: FC<HelpSearchProps> = ({
 
   const words = typed.trim();
   const results = words && find ? find(words).slice(0, MOST_RESULTS) : null;
-  const failure = words && hasFailed ? "Search did not load. Choose a topic instead." : "";
+  const failure = words && hasFailed ? "Search did not load." : "";
   const line = results ? resultsLine(results.length) : failure;
 
   return (
@@ -82,6 +83,13 @@ export const HelpSearch: FC<HelpSearchProps> = ({
           {line}
         </p>
       ) : null}
+      {failure && !results ? (
+        <p className={status}>
+          <Link className={topicsLink} to={helpTopicPath("topics")}>
+            See all topics
+          </Link>
+        </p>
+      ) : null}
       {results && results.length > 0 ? (
         <ul aria-label="Search results" className={resultList}>
           {results.map((article) => (
@@ -94,7 +102,7 @@ export const HelpSearch: FC<HelpSearchProps> = ({
           ))}
         </ul>
       ) : null}
-      {line ? null : children}
+      {results ? null : children}
     </search>
   );
 };

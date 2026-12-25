@@ -1,3 +1,4 @@
+import type { HelpArticle } from "../../packages/copy/src/help/article";
 import type { CopyMap } from "./copy-map";
 import type { CopyString } from "./copy-strings";
 
@@ -74,8 +75,18 @@ export function appLineIsPromise(text: string): boolean {
   return words(text).length > MIN_WORDS && APP_PROMISE.test(text);
 }
 
-export function isHelpArticleFile(file: string): boolean {
-  return /^packages\/copy\/src\/help\/[a-z]+Articles\.ts$/.test(file);
+type HelpWords = Pick<HelpArticle, "phone" | "web" | "words">;
+
+export function isHelpStep(
+  articles: ReadonlyArray<HelpWords>,
+  { file, text }: Pick<CopyLine, "file" | "text">,
+): boolean {
+  const isIn = ({ phone, web, words: searchWords }: HelpWords) =>
+    text === searchWords ||
+    [phone, web].some(
+      (way) => way?.steps.includes(text) || Object.values(way?.pictures ?? {}).includes(text),
+    );
+  return /^packages\/copy\/src\/help\/[a-z]+Articles\.ts$/.test(file) && articles.some(isIn);
 }
 
 type Fields = ReadonlyMap<string, unknown>;
