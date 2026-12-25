@@ -22,7 +22,11 @@ import {
 } from "./tax-calculator.js";
 import type { TaxRecordFields } from "./tax-calculator.js";
 import type { TaxEstimateMissingFact } from "./tax-estimate-inputs.js";
-import { getUkCalendarDate, getUkTaxYearForDate } from "./uk-tax-year-calendar.js";
+import {
+  getUkCalendarDate,
+  getUkTaxYearForDate,
+  ratesContextForYear,
+} from "./uk-tax-year-calendar.js";
 import type { UkTaxYearContext } from "./uk-tax-year-calendar.js";
 import { roundPence } from "./uk-tax-year.js";
 
@@ -36,6 +40,7 @@ import { roundPence } from "./uk-tax-year.js";
  * - The budget is the budget the person sees, with the lines Flump fills in from their pay, their
  *   housing cost and an account's monthly payment. Without them its totals would be wrong. Where
  *   the budget is ticked, the words beside it must say so.
+ * - Pay includes what goes into pensions, also where that is saved on a pension account.
  * - Any other figure worked out from a part that is not ticked is left out: breathing room needs the
  *   savings as well as the budget. A tax estimate needs the pay, and with rent in the year it needs
  *   the accounts, which hold the person's share of the property.
@@ -126,6 +131,8 @@ export interface ViewAccessTaxEstimate {
   billDue: string;
   missing: ReadonlyArray<TaxEstimateMissingFact>;
   notice: string | null;
+  /** The rates to name beside this year's bill, when they are not its confirmed ones. */
+  ratesNotice: UkTaxYearContext | null;
 }
 
 export interface ViewAccessTaxYear {
@@ -147,7 +154,7 @@ export interface ViewAccessFigures {
   pay: ViewAccessPay | null;
   /** The ticked tax years that have records, newest first. */
   taxYears: Array<ViewAccessTaxYear>;
-  /** The rates to name beside worked-out figures, when they are not this year's confirmed ones. */
+  /** The rates to name beside worked-out pay, here or in the budget, when they are not confirmed. */
   ratesNotice: UkTaxYearContext | null;
 }
 
@@ -221,10 +228,14 @@ const totalsOf = (records: ReadonlyArray<ViewAccessTaxRecord>): Array<ViewAccess
     }),
   );
 
+const noticeOf = (rates: UkTaxYearContext): UkTaxYearContext | null =>
+  ratesNeedNotice(rates) ? rates : null;
+
 function taxYearsOf(
   rows: ViewAccessRows,
   tickedYears: ReadonlyArray<string>,
   ticked: (part: ViewAccessPart) => boolean,
+  todaysRates: UkTaxYearContext | null,
 ): Array<ViewAccessTaxYear> {
   const records = rows.taxRecords ?? [];
   const years = [...new Set(tickedYears)].sort().reverse();
@@ -248,6 +259,7 @@ function taxYearsOf(
     const withEstimate =
       paysUkTax && (ticked("accounts") || !active.some((record) => record.source === "rental"));
     const headline = selfAssessmentHeadline(estimates.results[taxYear], taxYear);
+    const bill = headline.hasIncome ? headline.bill : null;
     const sent = active
       .map((record) => ({
         group: recordGroup(record),
@@ -265,10 +277,15 @@ function taxYearsOf(
         totals: totalsOf(sent),
         estimate: withEstimate
           ? {
-              bill: headline.hasIncome ? headline.bill : null,
+              bill,
               billDue: headline.billDue,
               missing: estimates.missing[taxYear] ?? [],
               notice: estimates.refused[taxYear] ?? null,
+              // Each year is worked out at its own rates, so it names its own.
+              ratesNotice:
+                bill === null || todaysRates === null
+                  ? null
+                  : noticeOf(ratesContextForYear(taxYear, todaysRates)),
             }
           : null,
       },
@@ -294,10 +311,7 @@ export function selectViewAccessFigures(
   const view = selectClearViewFromRows({ ...rows, taxRecords: [] });
   const rates = ratesContextOn(rows.today);
   const pay = ticked("pay") && rates !== null ? payOf(rows, rates.ratesYear) : null;
-  const taxYears = taxYearsOf(rows, choice.taxYears, ticked);
-  // Worked-out pay or tax. A budget that counts worked-out pay brings its own notice.
-  const usesRates =
-    Boolean(pay?.deductions) || taxYears.some(({ estimate }) => typeof estimate?.bill === "number");
+  // A budget that counts worked-out pay brings its own notice.
   const budgetNotice = ticked("budget") ? view.ratesNotice : null;
   return {
     accounts: ticked("accounts")
@@ -319,7 +333,7 @@ export function selectViewAccessFigures(
         }
       : null,
     pay,
-    taxYears,
-    ratesNotice: usesRates && rates !== null && ratesNeedNotice(rates) ? rates : budgetNotice,
+    taxYears: taxYearsOf(rows, choice.taxYears, ticked, rates),
+    ratesNotice: (pay?.deductions && rates !== null ? noticeOf(rates) : null) ?? budgetNotice,
   };
 }

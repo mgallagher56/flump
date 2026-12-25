@@ -125,6 +125,18 @@ const one = (
     date: "2026-06-01",
   });
 
+const client = (date: string) =>
+  taxRecord({
+    id: date,
+    type: "income",
+    source: "self-employed",
+    category: "self_employed_income",
+    name: "Client",
+    amount: 30_000,
+    frequency: "one-off",
+    date,
+  });
+
 describe("selectViewAccessFigures", () => {
   it("sends nothing when nothing is ticked", () => {
     expect(figures({})).toEqual({
@@ -319,6 +331,25 @@ describe("selectViewAccessFigures", () => {
     expect(
       figures({ parts: ["budget"] }, { ...later, taxRecords: records }).ratesNotice,
     ).toBeNull();
+  });
+
+  it("names the rates of each tax year's bill, not today's", () => {
+    const rows = (today: string): ViewAccessRows => ({
+      ...ROWS,
+      today: new Date(today),
+      taxRecords: [client("2026-06-01"), client("2027-05-01")],
+    });
+    const notices = (today: string) => {
+      const { taxYears, ratesNotice } = figures(
+        { parts: ["pay"], taxYears: ["2026/27", "2027/28"] },
+        rows(today),
+      );
+      return [...taxYears.map((y) => y.estimate?.ratesNotice?.kind ?? null), ratesNotice?.kind];
+    };
+    // The rates for 2027/28 are provisional and those for 2026/27 confirmed, whichever day it is.
+    expect(notices("2026-12-25T12:00:00Z")).toEqual(["provisional", null, undefined]);
+    // By May 2027 the pay is worked out at the provisional rates as well.
+    expect(notices("2027-05-02T12:00:00Z")).toEqual(["provisional", null, "provisional"]);
   });
 
   it("never works out UK tax for somebody whose country has its own rules", () => {

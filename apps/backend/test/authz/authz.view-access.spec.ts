@@ -32,6 +32,7 @@ import { lockUserData } from "../../src/modules/privacy/user-data-lock";
 import { ViewAccessFigures } from "../../src/modules/view-access/view-access-figures";
 import { ViewAccessService } from "../../src/modules/view-access/view-access.service";
 import { ViewedAccessService } from "../../src/modules/view-access/viewed-access.service";
+import { NameCipherError } from "../../src/security/name-cipher";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { must } from "../../src/testing/must";
 import { seedTermsAcceptance } from "../../src/testing/seedTermsAcceptance";
@@ -960,6 +961,20 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
       expect(left[0]?.endedOn).not.toBeNull();
       expect(left[1]?.email).toBe(EMAIL_C);
       expect(await remove()).toEqual({ linksDeleted: 0, accessCleared: 0 });
+    });
+
+    it("removing an address stops, instead of finding none, when stored ones cannot be read", async () => {
+      await shared();
+      const mode = process.env.NAME_ENCRYPTION_MODE;
+      vi.stubEnv("NAME_ENCRYPTION_MODE", "");
+      try {
+        await expect(
+          h.dataSource.transaction((m) => removeViewerAddress(m, EMAIL_B)),
+        ).rejects.toThrow(NameCipherError);
+      } finally {
+        vi.stubEnv("NAME_ENCRYPTION_MODE", mode);
+      }
+      expect((await rows()).map((r) => r.email)).toEqual([EMAIL_B]);
     });
 
     it("a reset of the giver's money ends open access and removes waiting links", async () => {

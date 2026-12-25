@@ -3,7 +3,9 @@ import { In, IsNull, Not } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { parseFirstRow } from "../common/parse-rows";
+import { sameAddress } from "../common/same-address";
 import { ViewAccess } from "../entities/view-access.entity";
+import { NameCipherError, nameCiphertextVersion } from "../security/name-cipher";
 
 const CLEARED = z.object({ count: z.number() });
 
@@ -18,12 +20,16 @@ export async function removeViewerAddress(
   address: string,
   now: Date = new Date(),
 ): Promise<{ linksDeleted: number; accessCleared: number }> {
-  const wanted = address.trim().toLowerCase();
   const held = await manager.getRepository(ViewAccess).find({
     where: { email: Not(IsNull()) },
     select: { id: true, email: true },
   });
-  const ids = held.flatMap(({ id, email }) => (email?.toLowerCase() === wanted ? [id] : []));
+  // Without the encryption settings the addresses come back as they are stored. Nothing would match,
+  // and "none found" would be told to somebody whose address is still here.
+  if (held.some(({ email }) => email !== null && nameCiphertextVersion(email) !== null)) {
+    throw new NameCipherError("unknown_key_version", "Stored addresses could not be read.");
+  }
+  const ids = held.flatMap(({ id, email }) => (sameAddress(email, address) ? [id] : []));
   if (ids.length === 0) {
     return { linksDeleted: 0, accessCleared: 0 };
   }

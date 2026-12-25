@@ -50437,9 +50437,42 @@
                                   },
                                   "notice": {
                                     "type": ["string", "null"]
+                                  },
+                                  "ratesNotice": {
+                                    "anyOf": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "calendarYear": {
+                                            "pattern": "^\\d{4}\\/\\d{2}$",
+                                            "type": "string"
+                                          },
+                                          "isFallback": {
+                                            "type": "boolean"
+                                          },
+                                          "kind": {
+                                            "const": "provisional",
+                                            "type": "string"
+                                          },
+                                          "ratesYear": {
+                                            "pattern": "^\\d{4}\\/\\d{2}$",
+                                            "type": "string"
+                                          },
+                                          "reason": {
+                                            "const": "after-latest-supported",
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["calendarYear", "ratesYear", "isFallback"],
+                                        "type": "object"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 },
-                                "required": ["bill", "billDue", "missing", "notice"],
+                                "required": ["bill", "billDue", "missing", "notice", "ratesNotice"],
                                 "type": "object"
                               },
                               {
@@ -51807,9 +51840,48 @@
                                       },
                                       "notice": {
                                         "type": ["string", "null"]
+                                      },
+                                      "ratesNotice": {
+                                        "anyOf": [
+                                          {
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "calendarYear": {
+                                                "pattern": "^\\d{4}\\/\\d{2}$",
+                                                "type": "string"
+                                              },
+                                              "isFallback": {
+                                                "type": "boolean"
+                                              },
+                                              "kind": {
+                                                "const": "provisional",
+                                                "type": "string"
+                                              },
+                                              "ratesYear": {
+                                                "pattern": "^\\d{4}\\/\\d{2}$",
+                                                "type": "string"
+                                              },
+                                              "reason": {
+                                                "const": "after-latest-supported",
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": ["calendarYear", "ratesYear", "isFallback"],
+                                            "type": "object"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
                                       }
                                     },
-                                    "required": ["bill", "billDue", "missing", "notice"],
+                                    "required": [
+                                      "bill",
+                                      "billDue",
+                                      "missing",
+                                      "notice",
+                                      "ratesNotice"
+                                    ],
                                     "type": "object"
                                   },
                                   {

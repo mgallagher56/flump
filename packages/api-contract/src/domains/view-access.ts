@@ -149,6 +149,17 @@ const listFields = { rows: z.array(RowDto), total: ResponseMoney.nullable() };
 const ListDto = z.strictObject(listFields);
 const AccountListDto = z.strictObject({ ...listFields, notCounted: z.array(RowDto) });
 
+/** The rates to name beside a worked-out figure; null when they are its year's confirmed ones. */
+const RatesNoticeDto = z
+  .strictObject({
+    calendarYear: ViewAccessTaxYearKey,
+    ratesYear: ViewAccessTaxYearKey,
+    isFallback: z.boolean(),
+    reason: z.literal("after-latest-supported").optional(),
+    kind: z.literal("provisional").optional(),
+  })
+  .nullable();
+
 /** The engine's `ViewAccessFigures`, field for field: strict, so nothing extra can be sent. */
 export const ViewAccessFiguresDto = z.strictObject({
   accounts: z
@@ -215,20 +226,13 @@ export const ViewAccessFiguresDto = z.strictObject({
           billDue: IsoDate,
           missing: z.array(z.string()).readonly(),
           notice: z.string().nullable(),
+          ratesNotice: RatesNoticeDto,
         })
         .nullable(),
     }),
   ),
-  /** The rates to name beside worked-out figures; null when they are this year's confirmed ones. */
-  ratesNotice: z
-    .strictObject({
-      calendarYear: ViewAccessTaxYearKey,
-      ratesYear: ViewAccessTaxYearKey,
-      isFallback: z.boolean(),
-      reason: z.literal("after-latest-supported").optional(),
-      kind: z.literal("provisional").optional(),
-    })
-    .nullable(),
+  /** For worked-out pay, here or in the budget. Each tax estimate has its own. */
+  ratesNotice: RatesNoticeDto,
 });
 export type ViewAccessFiguresDto = z.infer<typeof ViewAccessFiguresDto>;
 

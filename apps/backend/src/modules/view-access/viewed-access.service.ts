@@ -12,6 +12,7 @@ import type { EntityManager } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { hashInviteToken } from "../../common/invite-token";
 import { safeErrorSummary } from "../../common/log-safe";
+import { sameAddress } from "../../common/same-address";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { ViewAccess } from "../../entities/view-access.entity";
 import { USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
@@ -28,16 +29,6 @@ import {
   viewAccessNotFound,
   wrongEmail,
 } from "./view-access-rules";
-
-/**
- * A to Z only. Lower-casing everything would turn some other letters into plain ones (the Kelvin sign
- * into "k"), and so one address into somebody else's.
- */
-const plainLowerCase = (address: string): string =>
-  address.trim().replaceAll(/[A-Z]/g, (letter) => letter.toLowerCase());
-
-const sameAddress = (a: string | null, b: string | null): boolean =>
-  a !== null && b !== null && plainLowerCase(a) === plainLowerCase(b);
 
 /**
  * View-only access, the viewer's side. Everything starts from the access row whose viewer is the
