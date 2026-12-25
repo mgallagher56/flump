@@ -49,7 +49,7 @@ const TAX_DOWN = () => fail("unavailable", 503, "service_unavailable");
 /** Someone who has the Self Assessment page on. */
 const WITH_TAX = { "GET /user-profile": () => ({ ...SAVED.profile, enabledPages: ["tax"] }) };
 
-const settle = () => act(async () => jest.advanceTimersByTimeAsync(1000));
+const settle = (ms = 1000) => act(async () => jest.advanceTimersByTimeAsync(ms));
 
 async function clearView({
   saved = SAVED,
@@ -57,12 +57,14 @@ async function clearView({
   hidden = false,
   offline = false,
   savedAt,
+  settleFor,
 }: {
   saved?: typeof SAVED;
   overrides?: Record<string, FakeRoute>;
   hidden?: boolean;
   offline?: boolean;
   savedAt?: number;
+  settleFor?: number;
 } = {}) {
   const opens = {
     onOpenCheckIn: jest.fn(),
@@ -97,7 +99,7 @@ async function clearView({
       queryClient,
     ).ui;
   const { rerender } = await render(page(false));
-  await settle();
+  await settle(settleFor);
   if (offline) {
     // The connection drops with these figures read.
     await act(async () => rerender(page(true)));
@@ -236,6 +238,25 @@ describe("ClearView", () => {
     });
     const others = within(screen.getByTestId("clear-view-others"));
     expect(others.getByLabelText(/^Estimated tax bill, £.*Unverified estimate/)).toBeOnTheScreen();
+  });
+
+  it("takes the loading block away as soon as a slow tax estimate arrives", async () => {
+    let answer: (records: typeof TRADING) => void = () => {};
+    const slow = new Promise<typeof TRADING>((resolve) => {
+      answer = resolve;
+    });
+    await clearView({
+      overrides: {
+        "GET /tax-records": () => slow,
+        "GET /user-profile": () => ({ ...SAVED.profile, ...SELF_EMPLOYED, enabledPages: ["tax"] }),
+      },
+      settleFor: 300,
+    });
+    expect(screen.getByTestId("clear-view-tax-loading")).toBeOnTheScreen();
+    answer(TRADING);
+    await settle(20);
+    expect(screen.getByLabelText(/^Estimated tax bill, £/)).toBeOnTheScreen();
+    expect(screen.queryByTestId("clear-view-tax-loading")).toBeNull();
   });
 
   it("keeps the other figures when the tax records cannot be read, and says so", async () => {
