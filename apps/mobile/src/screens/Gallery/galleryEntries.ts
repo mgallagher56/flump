@@ -187,6 +187,9 @@ import { FigureWorking } from "../../components/FigureWorking/FigureWorking";
 import { figureWorkingStates } from "../../components/FigureWorking/FigureWorking.states";
 import { FillBar } from "../../components/FillBar/FillBar";
 import { fillBarStates } from "../../components/FillBar/FillBar.states";
+import { FittedSheet } from "../../components/FittedSheet/FittedSheet";
+import type { FittedSheetProps } from "../../components/FittedSheet/FittedSheet";
+import { fittedSheetStates } from "../../components/FittedSheet/FittedSheet.states";
 import { FlumpLogo } from "../../components/FlumpLogo/FlumpLogo";
 import { flumpLogoStates } from "../../components/FlumpLogo/FlumpLogo.states";
 import { ForecastChart } from "../../components/ForecastChart/ForecastChart";
@@ -894,6 +897,20 @@ function BottomSheetPreview(props: BottomSheetProps) {
   );
 }
 
+function FittedSheetPreview(props: FittedSheetProps) {
+  const [open, setOpen] = useState(false);
+  return createElement(
+    Fragment,
+    null,
+    createElement(Button, {
+      label: "Open the sheet",
+      variant: "secondary",
+      onPress: () => setOpen(true),
+    }),
+    createElement(FittedSheet, { ...props, visible: open, onRequestClose: () => setOpen(false) }),
+  );
+}
+
 function HomeSectionsSheetPreview(props: HomeSectionsSheetProps) {
   const [open, setOpen] = useState(false);
   return createElement(
@@ -1135,6 +1152,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("HomeChartFigure", HomeChartFigure, homeChartFigureStates),
   entry("HomeSectionsSheet", HomeSectionsSheetPreview, homeSectionsSheetStates),
   entry("BottomSheet", BottomSheetPreview, bottomSheetStates),
+  entry("FittedSheet", FittedSheetPreview, fittedSheetStates),
   entry("NetWorthSwitches", NetWorthSwitches, netWorthSwitchesStates),
   entry("NetWorthChange", NetWorthChange, netWorthChangeStates),
   entry("NetWorthTrendBars", NetWorthTrendBars, netWorthTrendBarsStates),

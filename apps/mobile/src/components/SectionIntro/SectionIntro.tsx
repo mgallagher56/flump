@@ -4,13 +4,11 @@ import { SECTION_INTRO_CLOSE, SECTION_INTRO_COPY } from "@flump/copy/intro";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, View } from "react-native";
 import { SECTION_SWITCH_TILE } from "../../illustrations/introVisuals";
-import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
+import { FittedSheet } from "../FittedSheet/FittedSheet";
 import { IntroPicture } from "../IntroPicture/IntroPicture";
 import { IntroPoints } from "../IntroPoints/IntroPoints";
-import { Screen } from "../Screen/Screen";
-import { SheetModal } from "../SheetModal/SheetModal";
 import { Text } from "../Text/Text";
 import { createStyles } from "./SectionIntro.styles";
 
@@ -47,8 +45,6 @@ export function SectionIntro({
 }: SectionIntroProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const motion = useMotionPreference();
-  const reduceMotion = motion.system !== false || motion.chosen;
   // Closed here: the saved list catches up when the profile is read again.
   const [closed, setClosed] = useState<ReadonlyArray<SectionSwitchKey>>([]);
   // Closed by a link to another page, not by the person: not saved, so it shows on a later visit.
@@ -107,44 +103,40 @@ export function SectionIntro({
   };
 
   return (
-    <SheetModal
-      looking
+    <FittedSheet
       visible={due !== undefined}
-      animationType={reduceMotion ? "none" : "slide"}
-      presentationStyle="pageSheet"
       onRequestClose={() => close()}
       onLinkClose={() => setLeft(true)}
       onDismiss={runAction}
       testID="section-intro-sheet"
+      pageTestID={`section-intro-${shown}`}
     >
-      <Screen testID={`section-intro-${shown}`} sheet>
-        <View style={styles.body}>
-          <Text accessibilityRole="header" textStyle="heading.md">
-            {copy.title}
-          </Text>
-          <IntroPicture tiles={[SECTION_SWITCH_TILE[shown]]} />
-          <IntroPoints heading={copy.heading} points={copy.points} />
-          <View style={styles.actions}>
-            <Button
-              label={SECTION_INTRO_CLOSE}
-              variant="secondary"
-              testID="section-intro-close"
-              onPress={() => close()}
-            />
-            <Button
-              label={copy.action}
-              style={styles.action}
-              testID="section-intro-action"
-              onPress={() =>
-                close(() => {
-                  pending.current = due ?? shown;
-                  setActed(due ?? shown);
-                })
-              }
-            />
-          </View>
+      <View style={styles.body}>
+        <Text accessibilityRole="header" textStyle="heading.md">
+          {copy.title}
+        </Text>
+        <IntroPicture tiles={[SECTION_SWITCH_TILE[shown]]} />
+        <IntroPoints heading={copy.heading} points={copy.points} />
+        <View style={styles.actions}>
+          <Button
+            label={SECTION_INTRO_CLOSE}
+            variant="secondary"
+            testID="section-intro-close"
+            onPress={() => close()}
+          />
+          <Button
+            label={copy.action}
+            style={styles.action}
+            testID="section-intro-action"
+            onPress={() =>
+              close(() => {
+                pending.current = due ?? shown;
+                setActed(due ?? shown);
+              })
+            }
+          />
         </View>
-      </Screen>
-    </SheetModal>
+      </View>
+    </FittedSheet>
   );
 }

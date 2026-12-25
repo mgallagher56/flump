@@ -665,6 +665,7 @@ One rule for every modal surface. Enforced by: `Dialog.styles.ts` and `Sheet.sty
 - **From md, use a `Dialog`** (centred) for a short form or a confirmation: one task, a few fields, done in one go. Add account, Edit account and every `ConfirmDialog` are dialogs.
 - **Every form dialog ends the same way** (Marc, 22 December 2026): `FormActions`, with a ghost Cancel beside the main button, in a bar that stays in view while the fields scroll and lets go while the on-screen keyboard is up or the window is short. The main button is always on; pressed too early, it says what is missing. Enforced by: `Dialog.styles.ts` (the bar); the rest is review only.
 - **From md, use a `Sheet`** (a panel at the side) for a long list or a task done step by step that keeps the page visible behind it. The monthly check-in and adding earlier months are sheets.
+- **On a tablet, the phone app shows a few words to read** (a page's help, a section's first-visit intro) in a card in the middle of the window, as tall as its words (`FittedSheet`, 25 December 2026). The platform's page sheet takes nearly the whole screen however little it holds, so it stays for forms and long lists. Enforced by: `FittedSheet.test.tsx` and `PageHelp.test.tsx`; the rest is review only.
 - A confirmation opened from inside a dialog replaces the dialog's actions with the question, or closes the dialog first; never stack a second modal on top of the first.
 
 ### 12.4 Setup progress (E17)
