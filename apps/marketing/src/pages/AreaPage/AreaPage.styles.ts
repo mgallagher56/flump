@@ -61,7 +61,7 @@ export const setPiece = css({
  * Retirement plan (Savings and retirement only): four short lines under the facts, where a band of
  * its own was mostly blank (design review, 22 Dec 2026).
  */
-export const retirement = css({ display: "grid", gap: "3", mt: "6", px: "1.25rem" });
+export const retirement = css({ display: "grid", gap: "3", mt: "6" });
 
 export const retirementText = css({ margin: 0, color: "text.secondary" });
 

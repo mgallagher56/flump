@@ -190,7 +190,13 @@ const DetailsForm: FC<FormProps> = ({
         </div>
       </div>
       <div className={buttonRow()}>
-        <Button size="sm" type="button" variant="ghost" onClick={() => onEditingChange(false)}>
+        <Button
+          flush="start"
+          size="sm"
+          type="button"
+          variant="ghost"
+          onClick={() => onEditingChange(false)}
+        >
           <Icon icon={X} size="sm" />
           {DETAILS_FORM.cancel}
         </Button>
@@ -275,6 +281,7 @@ export const PensionDetails: FC<PensionDetailsProps> = ({
               </h3>
               <Button
                 aria-label={DETAILS.editFacts}
+                flush="end"
                 size="sm"
                 type="button"
                 variant="ghost"

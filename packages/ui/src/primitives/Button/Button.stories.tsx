@@ -270,6 +270,34 @@ export const Links: Story = {
   },
 };
 
+/** Small ghost buttons on the edges of their column: their words line up with the text around them. */
+export const Flush: Story = {
+  render: () => (
+    <div className={flex({ direction: "column", width: "260px" })}>
+      <p>Your goals in order</p>
+      <div className={flex({ justify: "space-between" })}>
+        <Button flush="start" size="sm" variant="ghost">
+          Cancel
+        </Button>
+        <Button flush="end" size="sm" variant="ghost">
+          Edit
+        </Button>
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const words = (name: string) => {
+      const range = document.createRange();
+      range.selectNodeContents(canvas.getByRole("button", { name }));
+      return range.getBoundingClientRect();
+    };
+    const column = canvas.getByText("Your goals in order").getBoundingClientRect();
+    await expect(Math.abs(words("Cancel").left - column.left)).toBeLessThan(1.5);
+    await expect(Math.abs(words("Edit").right - column.right)).toBeLessThan(1.5);
+  },
+};
+
 export const LongLabel: Story = {
   render: () => (
     <div className={flex({ maxWidth: "260px" })}>

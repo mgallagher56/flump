@@ -66,6 +66,7 @@ export const AccountLinkNotice: FC<AccountLinkNoticeProps> = ({ offer, onLink, o
           className={slots.keepButton}
           data-testid={`account-link-${key}-keep-btn`}
           disabled={linking}
+          flush="both"
           id={`account-link-${key}-keep-btn`}
           size="sm"
           variant="ghost"

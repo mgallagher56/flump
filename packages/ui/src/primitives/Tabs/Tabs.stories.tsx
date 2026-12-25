@@ -161,6 +161,11 @@ const itemCountsPlay: Story["play"] = async ({ canvasElement }) => {
     await expect(Math.round(defined(first).getBoundingClientRect().top)).toBe(
       Math.round(defined(second).getBoundingClientRect().top),
     );
+    // Three share one row too, so none is left alone under the other two.
+    const tops = within(canvas.getByRole("tablist", { name: "Three tools" }))
+      .getAllByRole("tab")
+      .map((tab) => Math.round(tab.getBoundingClientRect().top));
+    await expect(new Set(tops).size).toBe(1);
     for (const name of ["Three tools", "Four sections"]) {
       await expect(scrollerOf(name)).not.toHaveAttribute("data-overflow-start");
       await expect(scrollerOf(name)).not.toHaveAttribute("data-overflow-end");
@@ -208,6 +213,29 @@ export const ItemCounts: Story = {
 export const ItemCountsDark: Story = {
   ...ItemCounts,
   globals: { ...ItemCounts.globals, theme: "dark" },
+};
+
+/** Three tabs at 200% text on a phone scroll in their row, on a track that runs under all of them. */
+export const ThreeLargeText: Story = {
+  globals: { viewport: { value: "mobile1" } },
+  render: () => <ControlledTabs items={SETS[1]?.items ?? []} label="Three tools" size="md" />,
+  tags: ["!visual"],
+  beforeEach: () => {
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    root.style.fontSize = "200%";
+    return () => {
+      root.style.fontSize = before;
+    };
+  },
+  play: async ({ canvasElement }) => {
+    const list = within(canvasElement).getByRole("tablist");
+    const last = defined(within(list).getAllByRole("tab").at(-1));
+    await expect(last.getBoundingClientRect().right).toBeLessThanOrEqual(
+      list.getBoundingClientRect().right,
+    );
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  },
 };
 
 const flexRow = css({ display: "flex", alignItems: "center", width: "100%" });

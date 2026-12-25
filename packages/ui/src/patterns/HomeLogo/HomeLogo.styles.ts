@@ -20,7 +20,7 @@ export const homeLogoLink = cva({
     '&[aria-current="page"]::after': {
       content: '""',
       position: "absolute",
-      insetInline: "25%",
+      insetInline: "0",
       bottom: "-6px",
       height: "3px",
       borderRadius: "full",

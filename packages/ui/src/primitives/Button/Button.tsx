@@ -51,6 +51,7 @@ const ButtonBase = ({
   className,
   variant,
   size,
+  flush,
   square = false,
   pending = false,
   saved,
@@ -63,8 +64,11 @@ const ButtonBase = ({
   const isSaved = saved === true;
   const classes = cx(
     square && size !== "icon"
-      ? css(buttonRecipe.raw({ variant, size }), iconButtonRecipe.raw({ size }))
-      : buttonRecipe({ variant, size }),
+      ? css(
+          buttonRecipe.raw({ variant, size }),
+          iconButtonRecipe.raw({ size, flush: flush === "end" ? flush : undefined }),
+        )
+      : buttonRecipe({ variant, size, flush }),
     className,
   );
   const busy = pending ? ({ "aria-busy": true, "aria-disabled": true } as const) : {};
@@ -154,7 +158,9 @@ const ButtonBase = ({
  */
 export const Button = (props: ButtonProps) => <ButtonBase {...props} />;
 
-export type IconButtonProps = Omit<ButtonProps, "asChild" | "size" | "aria-label"> & {
+export type IconButtonProps = Omit<ButtonProps, "asChild" | "size" | "aria-label" | "flush"> & {
+  /** At the end of a row: its glyph, not its unseen edge, lines up with the row's end. */
+  flush?: "end";
   /** Required accessible name, used as `aria-label`. */
   label: string;
   size?: "sm" | "md" | "lg";
@@ -182,7 +188,7 @@ export const IconButton = ({
 );
 
 export type ButtonLinkProps = ComponentProps<"a"> &
-  Omit<ButtonVariants, "size"> & {
+  Omit<ButtonVariants, "size" | "flush"> & {
     size?: "sm" | "md" | "lg";
     /** Style the single child (e.g. a router `<Link to>`) instead of rendering an `<a>`. */
     asChild?: boolean;

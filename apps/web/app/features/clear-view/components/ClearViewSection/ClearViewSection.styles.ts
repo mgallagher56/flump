@@ -39,7 +39,10 @@ export const line = cva({
   variants: { total: { true: { borderBottomWidth: "0", fontWeight: "semibold" } } },
 });
 
-export const lineName = cva({ base: { minWidth: 0, overflowWrap: "anywhere" } });
+export const lineName = cva({
+  // A long note wraps beside the amount; only a very wide amount goes under the name.
+  base: { flex: "1 1 9rem", minWidth: 0, overflowWrap: "anywhere" },
+});
 
 export const lineAmount = cva({
   base: { marginInlineStart: "auto", fontVariantNumeric: "tabular-nums", textAlign: "end" },

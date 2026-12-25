@@ -21,7 +21,13 @@ export const projectionNotice = cva({
 });
 
 export const projectionNoticeIcon = cva({
-  base: { flexShrink: 0, display: "inline-flex", marginTop: "0.5", color: "text.muted" },
+  base: {
+    flexShrink: 0,
+    display: "inline-flex",
+    // The middle of a first line that holds the 24px pill, and 1.5px under that of words alone.
+    marginTop: "1",
+    color: "text.muted",
+  },
 });
 
 export const projectionNoticeText = cva({
@@ -40,7 +46,6 @@ export const projectionNoticeToggle = cva({
     gap: "1",
     verticalAlign: "middle",
     minHeight: "6",
-    marginBlock: "0.5",
     paddingBlock: "0",
     paddingInlineStart: "2.5",
     paddingInlineEnd: "1.5",

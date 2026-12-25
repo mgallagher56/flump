@@ -9,9 +9,7 @@ export const listInCard = cva({
     "& > ul > li": {
       alignItems: "center",
       minHeight: "72px",
-      paddingInline: "16px",
     },
-    "& > div": { paddingInline: "16px", paddingBlockEnd: "12px" },
   },
 });
 

@@ -325,6 +325,7 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
           {person.canEndAccess ? (
             <Button
               aria-label={endAccessLabel(nameOf(person))}
+              flush="end"
               size="sm"
               variant="ghost"
               onClick={() => setOpen({ kind: "end-access", id: person.id, form: person.updatedAt })}
@@ -334,6 +335,7 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
           ) : null}
           {canEdit ? (
             <IconButton
+              flush="end"
               label={editPersonLabel(nameOf(person))}
               size="sm"
               variant="ghost"
@@ -495,7 +497,7 @@ export const SplitGroupView: FC<SplitGroupViewProps> = ({
         title={COPY.costsTitle}
       >
         {group.costs.length > 0 ? (
-          <Card grain="standard">
+          <Card grain="standard" padding="none">
             <DataList
               interactive
               items={group.costs.map(costRow)}

@@ -52,6 +52,8 @@ export const areaTabsScroller = cva({
     "&[data-overflow-start]": { "--area-tabs-fade-start": "token(spacing.8, 2rem)" },
     "&[data-overflow-end]": { "--area-tabs-fade-end": "token(spacing.8, 2rem)" },
   },
+  // Over a page that keeps to one narrower column (Settings).
+  variants: { narrow: { true: { maxWidth: "5xl", marginInline: "auto" } } },
 });
 
 export const areaTabsList = cva({

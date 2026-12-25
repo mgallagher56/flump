@@ -1,5 +1,8 @@
 import { cva } from "../../../styled-system/css";
 
+/** The padding of a card, kept by rows that run to its edges; 16px on a phone. */
+const CARD_INSET = { base: "4", md: "density.cardPad" };
+
 export const dataListRecipe = cva({
   base: {
     listStyle: "none",
@@ -29,6 +32,8 @@ export const dataListRow = cva({
     },
   },
   variants: {
+    /** A row in a list that runs to its card's edges, whether or not it opens anything. */
+    inset: { true: { paddingInline: CARD_INSET } },
     /** Rows that end in a button: the label and the figure share one centre line. */
     centred: { true: { alignItems: "center" } },
     /**
@@ -45,17 +50,18 @@ export const dataListRow = cva({
       },
     },
     /**
-     * A row that opens something, in a list that runs to its card's edges. The words sit 16px in
-     * from the edge, and hover, press and keyboard focus draw one rounded layer inset 4px from the
-     * row's edges, so it never meets the card's corners and needs no
-     * clipping from the card (which would cut off focus rings and popovers). The layer is
-     * `surface.hover`, translucent, so the card's grain and sheen show through it.
+     * A row that opens something, in a list that runs to its card's edges (`padding="none"`). Its
+     * own padding is the card's (16px on a phone, where names need the room), so the words line
+     * up with those in other cards. Hover, press and keyboard focus draw one rounded layer inset
+     * 4px from the row's edges, so it never meets the card's corners and needs no clipping from
+     * the card (which would cut off focus rings and popovers). The layer is `surface.hover`,
+     * translucent, so the card's grain and sheen show through it.
      */
     interactive: {
       true: {
         position: "relative",
         isolation: "isolate",
-        paddingInline: "16px",
+        paddingInline: CARD_INSET,
         cursor: "pointer",
         _before: {
           content: '""',
@@ -159,6 +165,10 @@ export const dataListChevron = cva({
 
 export const dataListFooter = cva({
   base: { display: "flex", paddingBlockStart: "12px" },
+  variants: {
+    /** The list runs to its card's edges, so the button keeps the rows' side padding. */
+    inset: { true: { paddingInline: CARD_INSET, paddingBlockEnd: "12px" } },
+  },
 });
 
 export const dataListCount = cva({

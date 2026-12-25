@@ -220,7 +220,9 @@ describe("Tabs Primitive", () => {
   });
 
   it("gives triggers a 44px touch height and wraps the row into a grid below 400px", () => {
-    render(<Tabs items={items} size="sm" value="avalanche" onValueChange={vi.fn()} />);
+    // Two tabs: three share one row (the ItemCounts story measures them).
+    const two = items.slice(0, 2);
+    render(<Tabs items={two} size="sm" value="avalanche" onValueChange={vi.fn()} />);
     const trigger = screen.getByRole("tab", { name: "Avalanche" }).className;
     // P05: 44px (the `touch` size) on coarse pointers, for both sizes.
     expect(trigger).toContain("[@media_(pointer:_coarse)]:min-h_touch");

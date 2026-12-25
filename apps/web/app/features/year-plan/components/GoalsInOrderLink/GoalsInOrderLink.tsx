@@ -14,7 +14,7 @@ const BudgetPageLink: FC = () => {
   }
   return (
     <div className={linkRow()}>
-      <Button asChild size="sm" variant="ghost">
+      <Button asChild flush="start" size="sm" variant="ghost">
         <Link to="/app/year-plan#goals-in-order">{GOALS_IN_ORDER_SECTION.link}</Link>
       </Button>
     </div>

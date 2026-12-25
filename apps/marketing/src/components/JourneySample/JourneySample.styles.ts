@@ -373,6 +373,8 @@ export const payViews = css({
   display: "grid",
   gap: "4",
   minWidth: "0",
+  // The switch over the middle of the example, which is narrower than its column on a tablet.
+  "& > fieldset": { justifySelf: "center" },
 });
 
 export const seSlip = css({

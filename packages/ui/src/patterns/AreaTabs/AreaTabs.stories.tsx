@@ -53,6 +53,19 @@ export const Phone: Story = {
   },
 };
 
+/** Over a page that is one narrower column (Settings), the row starts in from the full width. */
+export const Narrow: Story = {
+  args: { narrow: true },
+  tags: ["!visual"],
+  play: async (context) => {
+    await play(context);
+    const row = within(context.canvasElement).getByRole("navigation", { name: "Income pages" });
+    const column = domAs(row.querySelector("ul")?.parentElement, HTMLElement);
+    // The page column (`sizes.5xl`).
+    await expect(column.getBoundingClientRect().width).toBeLessThanOrEqual(1024);
+  },
+};
+
 /** At 200% text the row scrolls inside itself and brings the current page into view. */
 export const LargeText: Story = {
   globals: { theme: "light", viewport: { value: "mobile1" } },

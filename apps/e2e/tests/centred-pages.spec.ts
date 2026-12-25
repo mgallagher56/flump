@@ -30,3 +30,25 @@ test.describe("a narrower page sits in the middle, title included (owner, 25 Dec
     }
   }
 });
+
+test.describe("an area's page links start where the page under them does", () => {
+  test.use({ storageState: AUTH_STATE });
+
+  for (const [path, links] of [
+    ["/app/settings", "Profile pages"],
+    ["/app/profile", "Profile pages"],
+    ["/app/savings", /^Savings.* pages$/],
+  ] as const) {
+    for (const width of [390, 1120, 1440, 1830]) {
+      test(`${path} at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        await waitForHydration(page);
+        const first = page.getByRole("navigation", { name: links }).getByRole("link").first();
+        const link = await first.boundingBox();
+        const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+        expect(Math.abs((link?.x ?? 0) - (title?.x ?? -99))).toBeLessThanOrEqual(1);
+      });
+    }
+  }
+});

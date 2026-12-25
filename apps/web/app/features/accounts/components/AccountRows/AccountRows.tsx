@@ -165,6 +165,7 @@ export const AccountRows: FC<AccountRowsProps> = ({
     <Card grain="standard" material="glass" padding="none">
       <DataList
         className={listInCard()}
+        inset
         interactive={opens}
         items={items}
         label={label}

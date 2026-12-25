@@ -596,7 +596,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
                 emptyAction={
                   // No way in while Accounts is not open yet (rollout flags).
                   accountsListOn ? (
-                    <Button asChild size="sm" variant="ghost">
+                    <Button asChild flush="start" size="sm" variant="ghost">
                       <Link to="/app/accounts">{HOME.addAccount}</Link>
                     </Button>
                   ) : undefined
@@ -672,6 +672,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
               <Button
                 aria-haspopup="dialog"
                 className={showHideButton()}
+                flush="end"
                 id="dashboard-show-hide"
                 size="sm"
                 variant="ghost"

@@ -1096,7 +1096,7 @@ const MortgageContainer: FC = () => {
         ) : (
           <HeroFigure
             emptyAction={
-              <Button size="sm" variant="ghost" onClick={startEditing}>
+              <Button flush="start" size="sm" variant="ghost" onClick={startEditing}>
                 {FIGURES.addBalance}
               </Button>
             }
@@ -1118,7 +1118,7 @@ const MortgageContainer: FC = () => {
           ) : (
             <KpiCard
               emptyAction={
-                <Button size="sm" variant="ghost" onClick={startEditing}>
+                <Button flush="start" size="sm" variant="ghost" onClick={startEditing}>
                   {FIGURES.editDetails}
                 </Button>
               }
@@ -1147,19 +1147,19 @@ const MortgageContainer: FC = () => {
                 <>
                   {isBtl ? FIGURES.ambiguousRental : FIGURES.ambiguousHome}
                   {propertyOptions.length > 0 ? (
-                    <Button size="sm" variant="ghost" onClick={startEditing}>
+                    <Button flush="start" size="sm" variant="ghost" onClick={startEditing}>
                       {isBtl ? FIGURES.chooseRental : FIGURES.chooseHome}
                     </Button>
                   ) : null}
                 </>
               ) : isBtl ? (
                 // The edit form holds the property value, saved on the rental's account.
-                <Button size="sm" variant="ghost" onClick={startEditing}>
+                <Button flush="start" size="sm" variant="ghost" onClick={startEditing}>
                   {FIGURES.addPropertyValue}
                 </Button>
               ) : (
                 // The edit form holds the home's value too, as it does a rental's.
-                <Button size="sm" variant="ghost" onClick={startEditing}>
+                <Button flush="start" size="sm" variant="ghost" onClick={startEditing}>
                   {FIGURES.addHomeValue}
                 </Button>
               )

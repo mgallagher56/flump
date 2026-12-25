@@ -32,6 +32,8 @@ export interface AreaTabsProps {
   label: string;
   /** Link slot, so the ui package needs no router. Defaults to a plain anchor. */
   renderLink?: AppNavRenderLink;
+  /** The page in view is one narrower column (Settings), so the row starts where it does. */
+  narrow?: boolean;
   className?: string;
 }
 
@@ -47,6 +49,7 @@ export const AreaTabs: FC<AreaTabsProps> = ({
   activeKey,
   label,
   renderLink = defaultRenderLink,
+  narrow,
   className,
 }) => {
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -70,7 +73,7 @@ export const AreaTabs: FC<AreaTabsProps> = ({
   return (
     <nav aria-label={label} className={cx(areaTabsRoot(), className)} data-area-tabs="">
       <div className={areaTabsInner()}>
-        <div className={areaTabsScroller()} ref={scrollerRef}>
+        <div className={areaTabsScroller({ narrow })} ref={scrollerRef}>
           <ul className={areaTabsList()} ref={listRef}>
             {items.map((item) => (
               <li className={areaTabsItem()} key={item.key}>

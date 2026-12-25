@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { css } from "../../../styled-system/css";
+import { domAs } from "../../testing";
 import { Card } from "../Card/Card";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { DataList } from "./DataList";
@@ -108,6 +109,27 @@ export const Interactive: Story = {
     await expect(getComputedStyle(link, "::after").outlineOffset).toBe("-4px");
   },
 };
+
+/** A long list that opens: its button keeps the card's padding, in line with the rows' words. */
+export const InteractiveShowAll: Story = {
+  ...Interactive,
+  args: { interactive: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const button = canvas.getByRole("button", { name: "Show all 12 accounts" });
+    const footer = domAs(button.parentElement, HTMLElement);
+    const row = domAs(canvas.getAllByRole("listitem")[0], HTMLElement);
+    const inset = button.getBoundingClientRect().left - footer.getBoundingClientRect().left;
+    await expect(inset).toBe(Number.parseFloat(getComputedStyle(row).paddingLeft));
+    await expect(inset).toBeGreaterThan(0);
+    await expect(
+      footer.getBoundingClientRect().bottom - button.getBoundingClientRect().bottom,
+    ).toBeGreaterThan(0);
+  },
+};
+
+/** The same insets for a list in a card's full width whose rows open nothing. */
+export const InsetShowAll: Story = { ...InteractiveShowAll, args: { inset: true } };
 
 export const ShowAllWithPointer: Story = {
   play: async ({ canvasElement }) => {
