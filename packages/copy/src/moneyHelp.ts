@@ -46,7 +46,7 @@ const GROUPS: ReadonlyArray<MoneyHelpGroup> = [
       {
         name: "Benefits calculator on nidirect",
         url: "https://www.nidirect.gov.uk/articles/benefits-calculator",
-        line: "The Northern Ireland government's website, with a free benefits calculator. Another organisation runs the calculator.",
+        line: "The Northern Ireland government's website. It has a free benefits calculator, which another organisation runs.",
         nations: "Northern Ireland",
       },
       {
@@ -196,7 +196,7 @@ const GROUPS: ReadonlyArray<MoneyHelpGroup> = [
 export const MONEY_HELP = {
   title: MONEY_HELP_TITLE,
   metaDescription:
-    "UK public bodies and charities that give free help with money, listed by topic. Each entry says who runs it and which nations it covers.",
+    "UK public bodies and charities that give free help with money are listed here by topic. Each entry says who runs it and which nations it covers.",
   intro:
     "These public bodies and charities give free help with money in the UK. Each entry says who runs it and which nations it covers.",
   opens: "Each link opens the organisation's own website.",
