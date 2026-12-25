@@ -1,19 +1,13 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { ComponentRef, Ref } from "react";
 // The one place raw React Native text is allowed (no-restricted-imports in .oxlintrc.json).
-import { Text as NativeText, StyleSheet, useWindowDimensions } from "react-native";
+import { Text as NativeText, StyleSheet, useWindowDimensions, View } from "react-native";
 import type { TextProps as NativeTextProps, TextStyle } from "react-native";
 import type { TextStyleKey } from "../../theme/textStyle";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
-import {
-  breaksInsideWord,
-  createStyles,
-  namesSomething,
-  scaledTextStyle,
-  WHOLE_WORDS_STEP,
-  wholeWordsFloor,
-} from "./Text.styles";
+import { createStyles, namesSomething, scaledTextStyle, wholeWordsFloor } from "./Text.styles";
 import type { TextColor } from "./Text.styles";
+import { useWholeWords } from "./useWholeWords";
 
 export interface TextProps extends Omit<
   NativeTextProps,
@@ -31,8 +25,8 @@ export interface TextProps extends Omit<
   lineClamp?: 1 | 2 | 3 | 4;
   /**
    * Never breaks inside a word (a title, a name, a button's words): it wraps between words, and
-   * when a laid-out line breaks inside a word ("Persona / l current account" at the largest text
-   * size) the text steps smaller until it does not, never below `wholeWordsFloor`. No line limit,
+   * when a word is wider than the text's box ("Persona / l current account" at the largest text
+   * size) the text is drawn smaller, from its first frame, never below `wholeWordsFloor`. No line limit,
    * so nothing is cut off. The person's text size still applies. On by default for a heading or the
    * page title (`namesSomething`), off for everything else.
    */
@@ -64,6 +58,7 @@ export function Text({
   wholeWords = namesSomething(textStyle),
   maxTextScale,
   style,
+  ref,
   ...props
 }: TextProps) {
   const current = useTheme();
@@ -89,10 +84,15 @@ export function Text({
   const textScale = preview ? theme.textScale : fontScale;
   const floor = fits ? wholeWordsFloor(textStyle, theme, textScale, drawnSize) : 1;
   const { children, onTextLayout } = props;
-  // The step reached for these words at this size: new words or a new text size start at full size.
-  const key = `${String(children)}@${String(base.fontSize)}@${String(fontScale)}`;
-  const [step, setStep] = useState({ key, shrink: 1 });
-  const shrink = step.key === key ? step.shrink : 1;
+  const { shrink, probe, box, words, onLines } = useWholeWords({
+    on: fits,
+    floor,
+    textScale,
+    children,
+    base,
+    fontScale,
+    ref,
+  });
   const shrunk =
     fits && shrink < 1 && typeof base.fontSize === "number"
       ? {
@@ -101,35 +101,59 @@ export function Text({
         }
       : null;
 
+  const sizing: { allowFontScaling?: boolean; maxFontSizeMultiplier?: number } = {};
+  if (preview) {
+    sizing.allowFontScaling = false;
+  } else if (maxTextScale !== undefined) {
+    sizing.maxFontSizeMultiplier = Math.max(1, maxTextScale);
+  }
+  const { fontFamily, fontSize, fontStyle, fontWeight, letterSpacing, textTransform } = {
+    ...base,
+    ...shrunk,
+  };
+
   return (
-    <NativeText
-      // With fontScale in Android's configChanges an open page kept its old text size until revisited
-      // (S18 device check). A new native text, as a revisit makes, is built and measured at the
-      // phone's new size. Remounting this leaf loses nothing: it holds no state.
-      key={fontScale}
-      {...props}
-      {...(lines ? { numberOfLines: lines, ellipsizeMode: "tail" as const } : {})}
-      onTextLayout={(event) => {
-        onTextLayout?.(event);
-        if (!fits || shrink <= floor) {
-          return;
-        }
-        if (breaksInsideWord(event.nativeEvent.lines.map((line) => line.text))) {
-          setStep({ key, shrink: Math.max(floor, shrink * WHOLE_WORDS_STEP) });
-        }
-      }}
-      {...(preview ? { allowFontScaling: false } : {})}
-      {...(maxTextScale === undefined || preview
-        ? {}
-        : { maxFontSizeMultiplier: Math.max(1, maxTextScale) })}
-      style={[
-        scaledTextStyle(textStyle, theme),
-        styles[color],
-        tabular ? styles.tabular : null,
-        lines ? null : styles.unclipped,
-        style,
-        shrunk,
-      ]}
-    />
+    <>
+      <NativeText
+        // With fontScale in Android's configChanges an open page kept its old text size until revisited
+        // (S18 device check). A new native text, as a revisit makes, is built and measured at the
+        // phone's new size. Remounting this leaf loses nothing: it holds no state.
+        key={fontScale}
+        ref={box}
+        {...props}
+        {...(lines ? { numberOfLines: lines, ellipsizeMode: "tail" as const } : {})}
+        onTextLayout={(event) => {
+          onTextLayout?.(event);
+          onLines(event.nativeEvent.lines);
+        }}
+        {...sizing}
+        style={[
+          scaledTextStyle(textStyle, theme),
+          styles[color],
+          tabular ? styles.tabular : null,
+          lines ? null : styles.unclipped,
+          style,
+          shrunk,
+        ]}
+      />
+      {probe === null ? null : (
+        <View
+          style={styles.probe}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <NativeText
+            ref={words}
+            {...sizing}
+            style={[
+              { fontFamily, fontSize, fontStyle, fontWeight, letterSpacing, textTransform },
+              tabular ? styles.tabular : null,
+            ]}
+          >
+            {probe}
+          </NativeText>
+        </View>
+      )}
+    </>
   );
 }
