@@ -3280,6 +3280,27 @@ describe("the shared budget: the Me / Household switch (E34 C5)", () => {
     expect(screen.getByLabelText("Groceries, £390.00, Added by Sam")).toBeOnTheScreen();
   });
 
+  it("when the other person has left, the page goes back to the person's own budget", async () => {
+    let ended = false;
+    const api = fakeApi(
+      routes(renterHousehold(), {
+        "GET /household": () => (ended ? { household: null, invitation: null } : householdOf()),
+        "GET /household/budget": () =>
+          ended ? fail("not-found", 404, "household_not_found") : SIGNED_EXAMPLE,
+        "POST /household/shared-budget-lines": () => fail("not-found", 404, "household_not_found"),
+      }),
+    );
+    await budget(api);
+    await showHousehold();
+    ended = true;
+    await fireEvent.press(gym());
+    await act(async () => jest.advanceTimersByTimeAsync(10_000));
+    expect(screen.queryByTestId("budget-household-error")).toBeNull();
+    expect(screen.queryByTestId("budget-view-switch")).toBeNull();
+    expect(screen.queryByText(/Added by Sam/)).toBeNull();
+    expect(screen.getByLabelText(HERO)).toBeOnTheScreen();
+  });
+
   it("when the household has ended, Try again closes the view", async () => {
     let ended = false;
     const api = fakeApi(

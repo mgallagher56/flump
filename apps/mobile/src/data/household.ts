@@ -49,6 +49,7 @@ import {
 } from "@flump/api-contract";
 import type { HouseholdMembershipDto } from "@flump/api-contract";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useApi } from "./ApiProvider";
 import { isFeatureOn, useFeaturesRead } from "./features";
@@ -318,6 +319,31 @@ function useHouseholdIncomeComparisonSharing(current: boolean) {
   });
 }
 
+/** The person is in no household: that is their membership, and what was read about it is dropped. */
+async function forgetHousehold(queryClient: QueryClient, type: "all" | "inactive" = "all") {
+  await writeAnswer<HouseholdMembershipDto | null>(queryClient, queryKeys.household(), null);
+  queryClient.removeQueries({ queryKey: queryKeys.householdRetirement(), type });
+  queryClient.removeQueries({ queryKey: queryKeys.householdHigherIncome(), type });
+  queryClient.removeQueries({ queryKey: queryKeys.householdBudget(), type });
+}
+
+/**
+ * A read of the household's figures. Told that the person is in no household (the other person left,
+ * or they left on another phone), it writes that down as the membership, so the page goes back to
+ * their own view. Nothing says why: Flump does not tell one person that the other has left.
+ */
+async function inHousehold<T>(queryClient: QueryClient, read: Promise<T>): Promise<T> {
+  try {
+    return await read;
+  } catch (error) {
+    if (error instanceof BackendError && error.code === "household_not_found") {
+      // Not this read, which is still running: its failure already hides what it held.
+      await forgetHousehold(queryClient, "inactive");
+    }
+    throw error;
+  }
+}
+
 /** `GET /household/retirement`. */
 async function fetchHouseholdRetirement(
   api: ApiClient | null,
@@ -332,9 +358,10 @@ async function fetchHouseholdRetirement(
 /** The household retirement view. `enabled: false` (offline, the Me view) sends nothing. */
 export function useHouseholdRetirement({ enabled }: { enabled: boolean }) {
   const api = useApi();
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: queryKeys.householdRetirement(),
-    queryFn: ({ signal }) => fetchHouseholdRetirement(api, signal),
+    queryFn: ({ signal }) => inHousehold(queryClient, fetchHouseholdRetirement(api, signal)),
     enabled,
   });
 }
@@ -403,10 +430,7 @@ export function useLeaveHousehold() {
           throw error;
         }
       }
-      await writeAnswer<HouseholdMembershipDto | null>(queryClient, queryKeys.household(), null);
-      queryClient.removeQueries({ queryKey: queryKeys.householdRetirement() });
-      queryClient.removeQueries({ queryKey: queryKeys.householdHigherIncome() });
-      queryClient.removeQueries({ queryKey: queryKeys.householdBudget() });
+      await forgetHousehold(queryClient);
     },
   });
   const failure = mutation.isError ? stopFailure(mutation.error) : null;
@@ -493,7 +517,10 @@ export function useHouseholdBudget({ enabled }: { enabled: boolean }) {
   const query = useQuery({
     queryKey: queryKeys.householdBudget(),
     queryFn: ({ signal }) =>
-      need(api).request("/household/budget", { schema: HouseholdBudgetResponse, signal }),
+      inHousehold(
+        queryClient,
+        need(api).request("/household/budget", { schema: HouseholdBudgetResponse, signal }),
+      ),
     enabled,
     // Built from both people's budgets and accounts, which change on other screens and other
     // phones, so it is read again each time the person comes to it.

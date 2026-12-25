@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import type { ReauthResult } from "../../auth/session";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { ShowInPage } from "../../navigation/showInPage";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { SharingFailureNote } from "./SharingFailureNote";
 import { sharingFailureNoteStates as states } from "./SharingFailureNote.states";
@@ -30,6 +31,22 @@ describe("SharingFailureNote", () => {
     await renderWithSession(<SharingFailureNote {...states[state]} />, fakeApp());
     expect(words()).toHaveTextContent(message);
     expect(button()).toBeNull();
+  });
+
+  it("is brought into view with its button, then again once the person has signed in", async () => {
+    const showInPage = jest.fn();
+    const app = fakeApp();
+    app.session.reauthenticate.mockResolvedValueOnce("confirmed");
+    await renderWithSession(
+      <ShowInPage.Provider value={showInPage}>
+        <SharingFailureNote {...states.signInAgain} />
+      </ShowInPage.Provider>,
+      app,
+    );
+    expect(showInPage).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: "Sign in again" }));
+    await waitFor(() => expect(button()).toBeNull());
+    expect(showInPage).toHaveBeenCalledTimes(2);
   });
 
   it("signed in again: the screen reader moves to the note, which is not read out twice", async () => {
