@@ -17,11 +17,10 @@ export const colourWheel = cva({
   base: {
     position: "relative",
     flexShrink: 0,
-    width: "176px",
-    height: "176px",
+    width: "160px",
+    height: "160px",
     borderRadius: "full",
     cursor: "pointer",
-    touchAction: "none",
     forcedColorAdjust: "none",
   },
 });
@@ -38,7 +37,6 @@ export const colourWheelMark = cva({
     borderColor: "surface.card",
     outline: "2px solid",
     outlineColor: "text.primary",
-    transform: "translate(-50%, -50%)",
     pointerEvents: "none",
   },
 });
@@ -48,7 +46,14 @@ export const colourPickerSliders = cva({
 });
 
 export const colourPickerSamples = cva({
-  base: { display: "flex", flexWrap: "wrap", gap: "3", margin: 0, width: "100%" },
+  base: {
+    display: "grid",
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    gap: "3",
+    margin: 0,
+    width: "100%",
+    maxWidth: "24rem",
+  },
 });
 
 /** A small page in the colour. Its tokens are set on it, so it never waits for a stylesheet. */
@@ -59,8 +64,6 @@ export const colourPickerSample = sva({
       display: "grid",
       gap: "2",
       justifyItems: "start",
-      flex: "1 1 8rem",
-      maxWidth: "160px",
       forcedColorAdjust: "none",
       p: "3",
       borderRadius: "card",

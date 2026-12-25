@@ -47,8 +47,9 @@ const NO_STRENGTH = wheelColour({ hue: 0, strength: 0 });
 const roundAt = (strength: number): string =>
   Array.from({ length: 25 }, (_, at) => wheelColour({ hue: at * 15, strength })).join(", ");
 
-/** The wheel as CSS: every colour round it at full strength, fading to none in the middle. */
+/** The wheel as CSS, which a finger never scrolls the page from: every colour round it at full strength, fading to none in the middle. */
 const wheelBackground = (): CSSProperties => ({
+  touchAction: "none",
   backgroundImage: `radial-gradient(closest-side, ${NO_STRENGTH}, transparent), conic-gradient(${roundAt(1)})`,
 });
 
@@ -66,8 +67,8 @@ function pointAt({ currentTarget, clientX, clientY }: PointerEvent<HTMLElement>)
 const markStyle = ({ hue, strength }: WheelPoint, colour: string): CSSProperties => {
   const angle = (hue * Math.PI) / 180;
   return {
-    left: `${50 + 50 * strength * Math.sin(angle)}%`,
-    top: `${50 - 50 * strength * Math.cos(angle)}%`,
+    left: `calc(${50 + 50 * strength * Math.sin(angle)}% - 14px)`,
+    top: `calc(${50 - 50 * strength * Math.cos(angle)}% - 14px)`,
     backgroundColor: colour,
   };
 };
