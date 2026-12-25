@@ -61,12 +61,14 @@ const TIMES_A_YEAR: Record<PlanFrequency, number> = { monthly: 12, annual: 1, we
 const timesAYear = (frequency: string): number =>
   frequency === "weekly" || frequency === "annual" ? TIMES_A_YEAR[frequency] : TIMES_A_YEAR.monthly;
 
+export const pence = (n: number): number => Math.round(n * 100) / 100;
+
 function newAmount(change: PlanAmountChange | PlanStop, line: PlanBudgetLine, own: number): number {
   if (change.kind === "stop") {
     return 0;
   }
   if ("percent" in change.to) {
-    return own * (1 + change.to.percent / 100);
+    return pence(own * (1 + change.to.percent / 100));
   }
   return (change.to.amount * timesAYear(change.to.frequency)) / timesAYear(line.frequency);
 }
@@ -92,7 +94,7 @@ function countsEveryMonth(
     : change.to.frequency !== "annual" && (line.dueMonths ?? []).length > 0;
 }
 
-/** The dates and amount of a line with one change made to it. Amounts are not rounded to pence. */
+/** The dates and amount of a line with one change made to it. An amount moved to another frequency is not rounded to pence. */
 export function changedPlanLine<T extends PlanBudgetLine>(
   line: T,
   change: PlanAmountChange | PlanStop,

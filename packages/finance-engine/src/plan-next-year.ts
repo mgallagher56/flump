@@ -15,7 +15,7 @@ import {
 } from "./picture/selectors/budget-totals.js";
 import { MAX_PLAN_PERCENT } from "./plan-change.js";
 import type { PlanChange, PlanFrequency, PlanLineRef } from "./plan-change.js";
-import { planLineRef, withPlanChanges } from "./plan-changes.js";
+import { pence, planLineRef, withPlanChanges } from "./plan-changes.js";
 import type { PlanSides } from "./plan-comparison.js";
 import { isPositive, isZeroOrMore, spendingLine } from "./plan-draft-parts.js";
 import type { PickedLine } from "./plan-draft-parts.js";
@@ -77,8 +77,6 @@ export interface NextYearRows {
   planned: ReadonlyArray<{ key: string; name: string; category: string }>;
 }
 
-const pence = (n: number): number => Math.round(n * 100) / 100;
-
 const keyOf = (ref: PlanLineRef): string => ref.link ?? ref.entryId;
 
 const frequencyOf = ({ frequency }: BudgetEntryItem): PlanFrequency =>
@@ -88,6 +86,64 @@ const later = (a: BudgetMonth, b: BudgetMonth | null | undefined): BudgetMonth =
   b && b > a ? b : a;
 const earlier = (a: BudgetMonth, b: BudgetMonth | null | undefined): BudgetMonth =>
   b && b < a ? b : a;
+
+type PaidOnce = Pick<NextYearOneOff, "name" | "category" | "amount" | "next">;
+type Repeat = PaidOnce & { isInPlan: boolean };
+
+const hasSameName = (cost: PaidOnce, other: PaidOnce): boolean =>
+  fitBudgetName(cost.name) === fitBudgetName(other.name);
+const hasSameAmount = (cost: PaidOnce, other: PaidOnce): boolean => cost.amount === other.amount;
+const isUnnamed = ({ name }: PaidOnce): boolean => name.trim() === "";
+
+function withoutRepeat(
+  costs: ReadonlyArray<NextYearOneOff>,
+  repeats: ReadonlyArray<Repeat>,
+): Array<NextYearOneOff> {
+  const left = [...repeats];
+  let open = [...costs];
+  const closestFirst: Array<(cost: PaidOnce, other: Repeat) => boolean> = [
+    (cost, other) => hasSameName(cost, other) && hasSameAmount(cost, other),
+    hasSameName,
+    (cost, other) => isUnnamed(cost) && other.isInPlan && hasSameAmount(cost, other),
+  ];
+  for (const isRepeat of closestFirst) {
+    open = open.filter((cost) => {
+      const at = left.findIndex(
+        (other) =>
+          other.next === cost.next && other.category === cost.category && isRepeat(cost, other),
+      );
+      if (at >= 0) {
+        left.splice(at, 1);
+      }
+      return at < 0;
+    });
+  }
+  return open;
+}
+
+const repeatsIn = (
+  lines: ReadonlyArray<BudgetEntryItem>,
+  plan: ReadonlyArray<PlanChange>,
+): Array<Repeat> => [
+  ...lines.flatMap((line) =>
+    line.oneOff && !line.isIncome && line.endMonth
+      ? [
+          {
+            name: line.name,
+            category: line.category,
+            amount: pence(budgetRowWhole(line)),
+            next: line.endMonth,
+            isInPlan: false,
+          },
+        ]
+      : [],
+  ),
+  ...plan.flatMap((change) =>
+    change.kind === "add" && !change.isIncome && change.startMonth === change.endMonth
+      ? [{ ...change, next: change.startMonth, isInPlan: true }]
+      : [],
+  ),
+];
 
 /** What the form asks and shows about the year, read from the budget. */
 export function nextYearRows(
@@ -104,17 +160,6 @@ export function nextYearRows(
   const ending: Array<NextYearRows["ending"][number]> = [];
   const planned: Array<NextYearRows["planned"][number]> = [];
   const inPlan = new Set(plan.map((change) => (change.kind === "add" ? "" : keyOf(change.line))));
-  const isThere = (name: string, category: string, amount: number, next: BudgetMonth) =>
-    lines.some((line) => line.oneOff && line.name === name && line.endMonth === next) ||
-    plan.some(
-      (change) =>
-        change.kind === "add" &&
-        change.startMonth === next &&
-        (name.trim() === ""
-          ? change.category === category && change.amount === amount
-          : change.name === fitBudgetName(name)),
-    );
-
   for (const line of lines) {
     const ref = planLineRef(line);
     if (ref === null) {
@@ -136,9 +181,6 @@ export function nextYearRows(
       ) {
         const { isEssential } = line;
         const amount = pence(budgetRowWhole(line));
-        if (isThere(name, category, amount, next)) {
-          continue;
-        }
         oneOffs.push({ key, name, category, isEssential, amount, was: line.endMonth, next });
       }
       continue;
@@ -196,7 +238,9 @@ export function nextYearRows(
       .map(([category, rows]) => ({ category, lines: rows }))
       .sort((a, b) => budgetListPosition(a.category) - budgetListPosition(b.category)),
     renewals: renewals.sort((a, b) => (a.due[0] ?? "").localeCompare(b.due[0] ?? "")),
-    oneOffs: oneOffs.sort((a, b) => a.next.localeCompare(b.next)),
+    oneOffs: withoutRepeat(oneOffs, repeatsIn(lines, plan)).sort((a, b) =>
+      a.next.localeCompare(b.next),
+    ),
     ending: ending.sort((a, b) => a.month.localeCompare(b.month)),
     planned,
   };

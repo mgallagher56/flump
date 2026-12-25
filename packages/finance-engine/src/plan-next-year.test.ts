@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
 import { fitBudgetName } from "./budget-dates.js";
+import type { PlanChange } from "./plan-change.js";
 import { spendingLine } from "./plan-draft-parts.js";
 import { planDraftOnSaved, planFormChanges, planFormProblems } from "./plan-drafts.js";
 import { planPay } from "./plan-new-pay.js";
@@ -139,6 +140,9 @@ describe("nextYearRows", () => {
     expect(nextYearRows([tooOld], YEAR, thisMonth).oneOffs).toEqual([]);
   });
 });
+
+const offered = (budget: Array<BudgetEntryItem>, plan: Array<PlanChange> = []) =>
+  nextYearRows(budget, YEAR, thisMonth, plan).oneOffs.map(({ key }) => key);
 
 describe("Plan next year", () => {
   const answered = open(undefined, {
@@ -336,6 +340,53 @@ describe("Plan next year", () => {
     const plan = nextYearChanges(open([gift, trip], { again: ["gift"] }), ids(), words);
     const { oneOffs } = emptyNextYearDraft(facts([gift, trip]), null, plan).rows;
     expect(oneOffs.map(({ key }) => key)).toEqual(["trip"]);
+    const haircut = line({
+      id: "cut",
+      ...once,
+      name: "Cut",
+      startMonth: "2027-12",
+      endMonth: "2027-12",
+    });
+    expect(offered([gift, haircut])).toEqual(["gift"]);
+  });
+
+  it("lets each repeat answer for one cost only, the closest", () => {
+    const once = { name: "Birthday", oneOff: true, startMonth: "2026-06", endMonth: "2026-06" };
+    const lines = [
+      line({ id: "small", amount: 50, ...once }),
+      line({ id: "large", amount: 80, ...once }),
+      line({ id: "child", amount: 50, category: "children", ...once }),
+    ];
+    const added = nextYearChanges(open(lines, { again: ["large"] }), ids(), words);
+    expect(offered(lines, added)).toEqual(["small", "child"]);
+    const booked = line({
+      id: "next",
+      amount: 95,
+      ...once,
+      startMonth: "2027-06",
+      endMonth: "2027-06",
+    });
+    expect(offered([...lines, booked])).toEqual(["large", "child"]);
+    const monthly = added.flatMap((change) =>
+      change.kind === "add" ? [{ ...change, endMonth: null }] : [],
+    );
+    expect(monthly).toHaveLength(1);
+    expect(offered(lines, monthly)).toEqual(["small", "large", "child"]);
+  });
+
+  it("counts the same pennies in the year as it shows on the line", () => {
+    const weekly = line({
+      id: "food",
+      amount: 10.1,
+      frequency: "weekly",
+      amountChanges: [{ month: "2027-12", amount: 10.1 }],
+    });
+    const rises = { expenses: { percent: 5, from: "2027-01", picked: ["food"] } };
+    const changes = nextYearChanges(open([PAY, weekly], { rises }), ids(), words);
+    expect(changes).toMatchObject([{ to: { percent: 5 } }]);
+    // 10.10 x 1.05 = 10.605, shown as 10.61. 10.61 x 52 = 551.72.
+    const totals = nextYearTotals(facts([PAY, weekly]), changes, YEAR);
+    expect(totals?.withPlan.goingOut).toBeCloseTo(551.72, 2);
   });
 
   it("does not offer income, savings, debts or unset lines as one-offs", () => {
