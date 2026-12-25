@@ -1428,7 +1428,7 @@ describe("Google Play release (docs/runbooks/google-play.md)", () => {
     expect(eas).toHaveProperty("submit", {
       production: {
         android: { track: "internal", releaseStatus: "completed" },
-        ios: { language: "en-GB" },
+        ios: { ascAppId: "6852071567" },
       },
     });
   });
