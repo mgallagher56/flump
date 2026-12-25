@@ -15,7 +15,7 @@ export const BUDGET_ARTICLES = [
         "Open **Budget** and select **Edit budget**.",
         "Find the category and select its add button, such as **Add to bills**.",
         "Type a **Name** and an **Amount**, then choose **How often** you pay it.",
-        "Leave **Essential spending** on if you would keep paying it whatever happens. Turn it off for anything else.",
+        "Turn **Essential spending** on if you would keep paying it whatever happens, or off if not.",
         "Select **Save**, then **Finish editing**.",
       ],
     },
@@ -25,7 +25,7 @@ export const BUDGET_ARTICLES = [
         "Open **Budget** and select **Edit budget**.",
         "Find the category and select its add button, such as **Add to bills**.",
         "Type a name and an amount, then choose how often you pay it.",
-        "Leave **Essential** on if you would keep paying it whatever happens. Turn it off for anything else.",
+        "Turn **Essential** on if you would keep paying it whatever happens, or off if not.",
         "Select **Add**, then **Finish editing**.",
       ],
     },
@@ -84,7 +84,7 @@ export const BUDGET_ARTICLES = [
       {
         question: "Why is there no pencil?",
         answer:
-          "There is nothing to work out yet. Add your essential spending in Budget and an account with savings in Accounts.",
+          "There is nothing to work out yet. Add your essential spending in Budget. If a line says **Not set**, fill it in too.",
       },
       {
         question: "Which accounts can it draw on?",

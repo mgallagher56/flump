@@ -14,7 +14,10 @@ export interface AppWords {
 const COPY_SRC = "packages/copy/src";
 const NEVER_ON_SCREEN = /^(?:aria-.*|data-.*|accessibility.*|testID|id|key|className|name)$/;
 
-type AstNode = { type: string; name?: unknown; value?: unknown; quasis?: unknown };
+const NEVER_IN_AN_OBJECT = /^(?:aria-.*|accessibility.*|testID)$/;
+const HOLDS_A_VALUE = new Set(["TSAsExpression", "TSSatisfiesExpression", "TSNonNullExpression"]);
+
+type AstNode = { type: string; name?: unknown; key?: unknown; value?: unknown; quasis?: unknown };
 
 const isNode = (value: unknown): value is AstNode =>
   typeof value === "object" && value !== null && "type" in value && typeof value.type === "string";
@@ -22,8 +25,8 @@ const isNode = (value: unknown): value is AstNode =>
 const wordsOf = (value: unknown): string =>
   typeof value === "string" ? value.replaceAll(/\s+/g, " ").trim() : "";
 
-const attributeName = (node: AstNode): string =>
-  isNode(node.name) && typeof node.name.name === "string" ? node.name.name : "";
+const nameOf = (node: unknown): string =>
+  isNode(node) ? wordsOf(node.type === "StringLiteral" ? node.value : node.name) : "";
 
 const escaped = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
@@ -51,7 +54,16 @@ export function wordsInFiles(files: Iterable<SourceFile>): AppWords {
     if (!isNode(value) || value.type === "ImportDeclaration") {
       return;
     }
-    if (value.type === "JSXAttribute" && NEVER_ON_SCREEN.test(attributeName(value))) {
+    if (value.type.startsWith("TS") && !HOLDS_A_VALUE.has(value.type)) {
+      return;
+    }
+    if (value.type === "ObjectProperty") {
+      if (!NEVER_IN_AN_OBJECT.test(nameOf(value.key))) {
+        visit(value.value);
+      }
+      return;
+    }
+    if (value.type === "JSXAttribute" && NEVER_ON_SCREEN.test(nameOf(value.name))) {
       return;
     }
     if (value.type === "StringLiteral" || value.type === "JSXText") {

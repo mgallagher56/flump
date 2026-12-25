@@ -12,7 +12,7 @@ export const ACCOUNTS_ARTICLES = [
       open: { label: "Open Accounts", path: "/accounts" },
       steps: [
         "Open **More**, then **Accounts**.",
-        "Select the round plus button, then **Add account**.",
+        "Select **Add account**. Once you have an account, it is behind the round plus button.",
         "Type a **Name** and choose the **Account type**.",
         "Enter the **Balance** as it is today. For a debt, enter the **Amount owed**.",
         "Leave **I already had this money before this month** on, unless the money is new. For a debt or a home, the switch asks if you already owed or owned it.",
@@ -78,7 +78,7 @@ export const ACCOUNTS_ARTICLES = [
       {
         question: "I cannot see it on Home. Where is it?",
         answer:
-          "Home shows it until your first check-in is done. After that, it comes back on your check-in day each month.",
+          "Add an account first. Home then shows it until your first check-in is done. After that, it comes back on your check-in day each month.",
       },
       {
         question: "Can I choose the day?",

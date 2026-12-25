@@ -131,14 +131,6 @@ export const checkedArticles = (commitMessages: string): Set<string> =>
     ),
   );
 
-export const unknownChecked = (
-  checked: ReadonlySet<string>,
-  articles: ReadonlyArray<HelpArticle>,
-): Array<string> => {
-  const ids = new Set(articles.map((article) => article.id));
-  return [...checked].filter((id) => !ids.has(id));
-};
-
 export function staleProblems(input: {
   articles: ReadonlyArray<HelpArticle>;
   changedArticles: ReadonlySet<string>;

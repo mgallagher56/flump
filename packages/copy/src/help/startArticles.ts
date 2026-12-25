@@ -73,7 +73,7 @@ export const START_ARTICLES = [
     web: {
       open: { label: "Open What you use", path: "/app/settings?tab=what-you-use" },
       steps: [
-        "Open **Settings**.",
+        "Select your picture or initials at the top, then **Settings**.",
         "Select **What you use**.",
         "Turn each feature on or off. Your choice is saved straight away.",
       ],

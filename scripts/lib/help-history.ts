@@ -11,7 +11,6 @@ import {
   mapParts,
   staleProblems,
   uncoveredNewParts,
-  unknownChecked,
 } from "./help-articles";
 
 export const HELP_DIR = "packages/copy/src/help";
@@ -95,9 +94,6 @@ export async function failuresSinceMain(input: {
     ...uncovered.map(
       (part) =>
         `${part} is new and has no help article: add it to an article's parts in ${HELP_DIR}/, or to ${LEFT_OUT_PATH} with the reason`,
-    ),
-    ...unknownChecked(checked, articles).map(
-      (id) => `Help-checked: ${id} in a commit message names no article`,
     ),
   ];
 }

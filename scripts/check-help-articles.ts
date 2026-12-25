@@ -17,9 +17,14 @@ import { collectFiles, MOBILE_SCAN_DIRS, readSource, repoRoot } from "./lib/scan
 const pages = loadFunctionalityMap(repoRoot).pages.map((entry) => entry.page);
 const leftOut = parseLeftOut(readFileSync(join(repoRoot, LEFT_OUT_PATH), "utf8"));
 
+const SAMPLE_FILE =
+  /(?:\.states|\.?fixtures|TestData|\/sample[A-Z]\w*|Sample|\/testing)\.tsx?$|\/test\//;
+
 const filesIn = (dirs: Array<string>): Array<SourceFile> =>
   collectFiles(repoRoot, dirs).flatMap((path) =>
-    path.startsWith(`${HELP_DIR}/`) ? [] : [{ path, source: readSource(repoRoot, path) }],
+    path.startsWith(`${HELP_DIR}/`) || SAMPLE_FILE.test(path)
+      ? []
+      : [{ path, source: readSource(repoRoot, path) }],
   );
 const copy = filesIn(["packages/copy/src"]);
 const phone = filesIn(MOBILE_SCAN_DIRS);

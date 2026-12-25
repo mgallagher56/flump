@@ -22,7 +22,7 @@ export const INCOME_ARTICLES = [
     web: {
       open: { label: "Open Profile", path: "/app/profile" },
       steps: [
-        "Open **Profile** and find **Your age and pay**.",
+        "Select your picture or initials at the top, then **Profile**. Find **Your age and pay**.",
         "Choose **How often you are paid** and enter your pay before tax.",
         "Under **How we work out your tax**, choose where you pay tax and your **Student loan plan**.",
         "Open **Income** to see the monthly figure, and each deduction under **Where your pay goes**.",
@@ -76,7 +76,7 @@ export const INCOME_ARTICLES = [
     web: {
       open: { label: "Open Self Assessment", path: "/app/self-assessment" },
       steps: [
-        "Open **Settings**, then **What you use**. Turn on **Self Assessment** if it is off.",
+        "Select your picture or initials at the top, then **Settings**. Open **What you use** and turn on **Self Assessment** if it is off.",
         "Open **Self Assessment** from the menu.",
         "Select **Add income or expense** and choose the kind, such as **Self-employed income**.",
         "Type a **Name** and an **Amount**, then choose **How often** and the date.",

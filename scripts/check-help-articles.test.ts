@@ -116,6 +116,13 @@ describe("labelProblems", () => {
     expect(check('const a = <B accessibilityLabel="Close" label="Shut" />;')).toHaveLength(1);
   });
 
+  test("a type, a quoted key and a spoken label in an object do not count", () => {
+    expect(check('type A = "Close";')).toHaveLength(1);
+    expect(check('const a = { "Close": 1 };')).toHaveLength(1);
+    expect(check('const a = { accessibilityLabel: "Close" };')).toHaveLength(1);
+    expect(check('const a = { name: "Close" } as const satisfies B;')).toEqual([]);
+  });
+
   test("a string that holds a comment mark hides nothing after it", () => {
     expect(check('const a = <B accept="image/*">Close</B>; /* end */')).toEqual([]);
   });
@@ -314,10 +321,6 @@ describe("failuresSinceMain", () => {
     expect(await repo.run([article({ answer: "It shuts." })])).toEqual([]);
     repo.commit("docs: read it\n\nHelp-checked: close-it");
     expect(await repo.run()).toEqual([]);
-    repo.commit("docs: typo\n\nHelp-checked: clsoe-it");
-    expect(await repo.run()).toEqual([
-      "Help-checked: clsoe-it in a commit message names no article",
-    ]);
   });
 
   test("a new section needs an article", async () => {

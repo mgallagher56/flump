@@ -19,7 +19,7 @@ export const YOU_ARTICLES = [
     web: {
       open: { label: "Open Data", path: "/app/settings?tab=data" },
       steps: [
-        "Open **Settings**, then **Data**.",
+        "Select your picture or initials at the top, then **Settings**. Open **Data**.",
         "Select **Download spreadsheet** for a spreadsheet, or **Download your data** for one full file.",
       ],
     },
@@ -55,7 +55,8 @@ export const YOU_ARTICLES = [
     web: {
       open: { label: "Open Profile", path: "/app/profile" },
       steps: [
-        "Open **Profile** and select **Change email**.",
+        "Select your picture or initials at the top, then **Profile**.",
+        "Select **Change email**.",
         "Type your **New email address** and select **Send code**.",
         "Enter the **Code from the email** and select **Change email**.",
       ],
@@ -127,7 +128,7 @@ export const YOU_ARTICLES = [
       open: { label: "Open Data", path: "/app/settings?tab=data" },
       steps: [
         "To keep a copy, download your data first.",
-        "Open **Settings**, then **Data**.",
+        "Select your picture or initials at the top, then **Settings**. Open **Data**.",
         "Select **Delete account** and read what is deleted.",
         "Type **DELETE**, then select **Delete my account**.",
       ],
