@@ -592,16 +592,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
 
   it("leaves a synchronize-built database unchanged and records the baseline as applied", async () => {
     await ds.synchronize();
-    await ds.query(
-      "INSERT INTO user_profiles (user_id, display_name) VALUES ('user-1', 'Keep me')",
-    );
+    await ds.query("INSERT INTO user_profiles (user_id, first_name) VALUES ('user-1', 'Keep me')");
     const before = await columns();
 
     await ds.runMigrations();
 
     expect(await columns()).toEqual(before);
-    expect(await ds.query("SELECT display_name FROM user_profiles")).toEqual([
-      { display_name: "Keep me" },
+    expect(await ds.query("SELECT first_name FROM user_profiles")).toEqual([
+      { first_name: "Keep me" },
     ]);
     expect(await applied()).toContain("Baseline1794355200000");
   });
@@ -5070,6 +5068,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       savings_default_interest_rate: "4.25",
       dashboard_widget_sizes: '{"accounts":"wide"}',
       dashboard_widget_config: "{}",
+      display_name: "Grace Hopper",
+      has_second_income: "true",
     };
     const NAMES = DROPPED_PROFILE_COLUMNS.map((c) => c.column);
     const definitions = (): Promise<Array<unknown>> =>
@@ -5105,10 +5105,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('defaults')");
     };
 
-    it("lists each of the twelve retired columns once, each in its own migration", () => {
-      expect(new Set(NAMES).size).toBe(12);
+    // Each retired column, named once in SET above.
+    const COUNT = Object.keys(SET).length;
+
+    it("lists each retired column once, each in its own migration", () => {
+      expect(new Set(NAMES).size).toBe(COUNT);
       expect([...NAMES].sort()).toEqual(Object.keys(SET).sort());
-      expect(new Set(DROPPED_PROFILE_COLUMNS.map((c) => c.migration)).size).toBe(12);
+      expect(new Set(DROPPED_PROFILE_COLUMNS.map((c) => c.migration)).size).toBe(COUNT);
       for (const { migration } of DROPPED_PROFILE_COLUMNS) {
         expect(MIGRATIONS.map((m) => m.name)).toContain(migration);
       }
@@ -5135,20 +5138,20 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       const drops = MIGRATIONS.filter((m) =>
         DROPPED_PROFILE_COLUMNS.some((c) => c.migration === m.name),
       );
-      expect(drops).toHaveLength(12);
+      expect(drops).toHaveLength(COUNT);
       for (const migration of drops) {
         await runUpInTransaction(
           new migration() as { up: (qr: import("typeorm").QueryRunner) => Promise<void> },
         );
       }
       expect(await definitions()).toEqual([]);
-      expect(await imageRows()).toHaveLength(12);
+      expect(await imageRows()).toHaveLength(COUNT);
     });
 
     it("down re-adds each column as it was and puts every value back; the before-image goes with the last down", async () => {
       await seedBeforeDrops();
       const shapeBefore = await definitions();
-      expect(shapeBefore).toHaveLength(12);
+      expect(shapeBefore).toHaveLength(COUNT);
       const defaultsBefore = await values("defaults");
       expect(await values("set")).toEqual(SET);
 
@@ -5166,7 +5169,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       // And up runs again from there.
       await ds.runMigrations();
       expect(await definitions()).toEqual([]);
-      expect(await imageRows()).toHaveLength(12);
+      expect(await imageRows()).toHaveLength(COUNT);
       expect(await sortedTables()).toEqual(entityTables());
     });
 
@@ -5180,7 +5183,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       );
       expect(restored).toEqual([{ v: SET[last.column] }]);
       const left = await imageRows();
-      expect(left).toHaveLength(11);
+      expect(left).toHaveLength(COUNT - 1);
       expect(left.map((r) => r.column_name)).not.toContain(last.column);
     });
 

@@ -202,12 +202,6 @@ const USER_ID_IN_ENVELOPE = "the same for every row; given once as the document'
 const ROW_ID = "the row's own id";
 const OWNER = "the owner of the row";
 const WRITTEN_AT = "when the row was written, kept by the database";
-/**
- * A retired profile column (decision 12): unread, not exported, mapped only until its drop
- * migration, a release after its last reader went.
- */
-const RETIRED_PROFILE_COLUMN =
-  "retired by decision 12: nothing reads it, and its column is dropped in the next release";
 
 /**
  * Every entity that carries a user id, with its delete, export and reset handling. The order is the
@@ -1844,11 +1838,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "createdAt",
         "updatedAt",
       ],
-      excluded: {
-        userId: USER_ID_IN_ENVELOPE,
-        displayName: RETIRED_PROFILE_COLUMN,
-        hasSecondIncome: RETIRED_PROFILE_COLUMN,
-      },
+      excluded: { userId: USER_ID_IN_ENVELOPE },
       orderBy: ["id"],
       batchSize: 1,
     },
@@ -1918,8 +1908,6 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       notFacts: {
         id: ROW_ID,
         userId: OWNER,
-        displayName: RETIRED_PROFILE_COLUMN,
-        hasSecondIncome: RETIRED_PROFILE_COLUMN,
         hasResetFinancialData:
           "app state: the person has used reset; profile-view.ts then shows unset pension rates as 0",
         onboardingCompleted: "app state: onboarding has finished, used to route the first visit",

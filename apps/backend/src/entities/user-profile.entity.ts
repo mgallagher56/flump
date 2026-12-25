@@ -45,14 +45,6 @@ export class UserProfile {
   @Column({ name: "user_id", unique: true })
   userId: string;
 
-  /**
-   * Retired (decision 12): nothing reads or writes it, and it is not exported. Still mapped so the
-   * schema matches the migrations while old instances run; the column and this field go a release
-   * after its last reader, in the drop PR.
-   */
-  @Column({ name: "display_name", type: "varchar", nullable: true })
-  displayName: string | null;
-
   @Column({ name: "first_name", type: "varchar", nullable: true })
   firstName: string | null;
 
@@ -151,13 +143,6 @@ export class UserProfile {
     transformer: numericTransformer,
   })
   monthlyTakeHome: number | null;
-
-  /**
-   * Retired (decision 12): nothing reads it and it is not exported; the reset still sets it back to
-   * false. Mapped until the drop PR, a release after its last reader, like `displayName`.
-   */
-  @Column({ name: "has_second_income", default: false })
-  hasSecondIncome: boolean;
 
   @Column({
     name: "second_income_monthly",
