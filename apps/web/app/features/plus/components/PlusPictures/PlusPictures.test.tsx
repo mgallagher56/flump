@@ -1,11 +1,11 @@
 import { newHomeChart } from "@flump/api-contract";
+import { EXAMPLE_LEFT_OVER } from "@flump/copy/plusExample";
 import { selectHomeChart } from "@flump/finance-engine/home-charts";
 import { exampleHomeCharts } from "@flump/finance-engine/home-charts-example";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import {
   ChatPicture,
-  EXAMPLE_LEFT_OVER,
   InvoicesPicture,
   NextYearsPicture,
   PlansPicture,

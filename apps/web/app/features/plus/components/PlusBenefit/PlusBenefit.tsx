@@ -1,7 +1,7 @@
+import { PLUS_PAGE } from "@flump/copy/plusBenefits";
 import type { IconComponent } from "@flump/icons/web";
 import { Button, Heading, IconTile } from "@repo/ui";
 import type { FC, ReactNode } from "react";
-import { PLUS_PAGE } from "~/features/plus/plusBenefits";
 import { plusPriceLine } from "~/features/plus/plusPlans";
 import { PLUS_ORDER_ID } from "../PlusBuyBar/PlusBuyBar";
 import { plusBenefit } from "./PlusBenefit.styles";

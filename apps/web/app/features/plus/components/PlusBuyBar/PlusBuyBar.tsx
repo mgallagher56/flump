@@ -1,7 +1,7 @@
+import { PLUS_PAGE } from "@flump/copy/plusBenefits";
 import { Button } from "@repo/ui";
 import { useEffect, useState } from "react";
 import type { FC } from "react";
-import { PLUS_PAGE } from "~/features/plus/plusBenefits";
 import { plusPriceLine } from "~/features/plus/plusPlans";
 import { plusBuyBar } from "./PlusBuyBar.styles";
 

@@ -1,3 +1,4 @@
+import { plusBenefitsOn } from "@flump/copy/plusBenefits";
 import type { UsePlusPurchaseResult } from "../../features/plus/usePlusPurchase";
 import type { PlanActionProps, PlanPackage } from "./PlanAction";
 
@@ -38,7 +39,9 @@ const idleStore: UsePlusPurchaseResult<PlanPackage> = {
 
 const ORIGIN = "https://flump.io";
 const FREE = { plus: false, until: null, source: null, shared: false } as const;
-const onFree = { entitlements: FREE, marketingOrigin: ORIGIN };
+const EVERYTHING = plusBenefitsOn(() => true, true);
+const JUST_WORK = plusBenefitsOn((area) => area === "workLog" || area === "selfAssessment", true);
+const onFree = { entitlements: FREE, marketingOrigin: ORIGIN, benefits: JUST_WORK };
 const UNTIL = "2027-12-20T10:00:00.000Z";
 
 /** Named prop sets for the dev gallery and the tests (in place of Storybook stories). */
@@ -46,10 +49,11 @@ export const planActionStates = {
   notAsked: { ...onFree, store: { ...idleStore, asked: false, packages: null } },
   free: { ...onFree, store: idleStore },
   /** The areas Plus adds to are open too, so the list above the plans has every line. */
-  everythingOpen: { ...onFree, store: idleStore, connectAiOpen: true, askOpen: true },
+  everythingOpen: { ...onFree, store: idleStore, benefits: EVERYTHING, askOpen: true },
   forTwoOnSale: { ...onFree, store: { ...idleStore, packagesForTwo } },
   paidForByOther: {
     marketingOrigin: ORIGIN,
+    benefits: JUST_WORK,
     entitlements: { plus: true, until: UNTIL, source: null, shared: true },
     store: { ...idleStore, asked: false, packages: null },
   },
@@ -61,29 +65,34 @@ export const planActionStates = {
   purchaseFailed: { ...onFree, store: { ...idleStore, problem: "purchaseFailed" } },
   appStore: {
     marketingOrigin: ORIGIN,
+    benefits: JUST_WORK,
     entitlements: { plus: true, until: UNTIL, source: "app_store", shared: false },
     store: idleStore,
     os: "ios",
   },
   googlePlay: {
     marketingOrigin: ORIGIN,
+    benefits: JUST_WORK,
     entitlements: { plus: true, until: UNTIL, source: "play", shared: false },
     store: idleStore,
     os: "android",
   },
   appStoreOnAndroid: {
     marketingOrigin: ORIGIN,
+    benefits: JUST_WORK,
     entitlements: { plus: true, until: UNTIL, source: "app_store", shared: false },
     store: idleStore,
     os: "android",
   },
   stripe: {
     marketingOrigin: ORIGIN,
+    benefits: JUST_WORK,
     entitlements: { plus: true, until: UNTIL, source: "stripe", shared: false },
     store: idleStore,
   },
   manual: {
     marketingOrigin: ORIGIN,
+    benefits: JUST_WORK,
     entitlements: { plus: true, until: null, source: "manual", shared: false },
     store: idleStore,
   },

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { PLUS_PAGE } from "@flump/copy/plusBenefits";
 import { describe, expect, it } from "vite-plus/test";
 import {
   PLUS_FOR_TWO_KEY_TERMS,
@@ -39,5 +40,10 @@ describe("signed wording for the plan for two (an independent decider, 22 Decemb
     expect(PLUS_MOVE_TO_TWO_TICK_LABEL).toBe(
       "I have read the key terms. I want Flump Plus for two to start today and to pay now.",
     );
+  });
+
+  it("state the refund in the words the Plus page opens with", () => {
+    expect(PLUS_KEY_TERMS.monthly).toContain(PLUS_PAGE.refund);
+    expect(PLUS_KEY_TERMS.annual).toContain(PLUS_PAGE.refund);
   });
 });

@@ -102,6 +102,8 @@ const STORE_NAME: Readonly<Record<PlanStore, string>> = {
 /** Phone. What Plus adds, above the buy buttons: both stores want it said before anyone pays. */
 export const PLUS_ADDS = {
   heading: "What Plus adds",
+  charts: "Your own charts on Home. You choose what each one counts.",
+  plans: (plus: number) => `Up to ${plus} saved plans. The free plan saves one.`,
   invoices: (free: number) =>
     `No monthly limit on issuing invoices. On the free plan you can issue ${free} a month.`,
   receipts: (free: number) =>

@@ -1,10 +1,10 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
 import { planStatusLine } from "@flump/copy/plan";
+import { PLUS_PAGE, plusLead } from "@flump/copy/plusBenefits";
+import type { PlusBenefitsOn } from "@flump/copy/plusBenefits";
 import { Button, OrbImage } from "@repo/ui";
 import type { OrbTone } from "@repo/ui";
 import type { FC } from "react";
-import { PLUS_PAGE, plusLead } from "~/features/plus/plusBenefits";
-import type { PlusBenefitsOn } from "~/features/plus/plusBenefits";
 import { PLAN_SETTINGS_PATH } from "~/features/plus/plusCopy";
 import { formatPlusPrice } from "~/features/plus/plusPlans";
 import { PLUS_ORDER_ID } from "../PlusBuyBar/PlusBuyBar";

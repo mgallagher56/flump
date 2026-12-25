@@ -1,3 +1,5 @@
+import { PLUS_PAGE, plusCompareRows } from "@flump/copy/plusBenefits";
+import type { PlusBenefitsOn, PlusCompareRow } from "@flump/copy/plusBenefits";
 import { CircleCheck } from "@flump/icons/web";
 import {
   Button,
@@ -13,8 +15,6 @@ import {
   VisuallyHidden,
 } from "@repo/ui";
 import type { FC } from "react";
-import { PLUS_PAGE, plusCompareRows } from "~/features/plus/plusBenefits";
-import type { PlusBenefitsOn, PlusCompareRow } from "~/features/plus/plusBenefits";
 import { plusPriceLine } from "~/features/plus/plusPlans";
 import { PLUS_ORDER_ID } from "../PlusBuyBar/PlusBuyBar";
 import {
@@ -33,12 +33,12 @@ const Has: FC<{ value: string | boolean }> = ({ value }) =>
   ) : value ? (
     <>
       <Icon className={compareTick()} icon={CircleCheck} size="md" />
-      <VisuallyHidden>Included</VisuallyHidden>
+      <VisuallyHidden>{PLUS_PAGE.included}</VisuallyHidden>
     </>
   ) : (
     <>
       <span aria-hidden="true">–</span>
-      <VisuallyHidden>Not included</VisuallyHidden>
+      <VisuallyHidden>{PLUS_PAGE.notIncluded}</VisuallyHidden>
     </>
   );
 
@@ -77,7 +77,7 @@ export const PlusCompare: FC<{ on: PlusBenefitsOn; canBuy: boolean }> = ({ on, c
                 <VisuallyHidden>What you get</VisuallyHidden>
               </Th>
               <Th align="center">
-                Flump <span className={comparePrice()}>Free</span>
+                Flump <span className={comparePrice()}>{PLUS_PAGE.free}</span>
               </Th>
               <Th align="center">
                 Flump Plus <span className={comparePrice()}>{plusPriceLine("monthly")}</span>

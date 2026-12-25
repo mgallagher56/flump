@@ -4,7 +4,10 @@ import type { ReactNode } from "react";
 import type { PlanActionProps } from "../components/PlanAction/PlanAction";
 import type { ReceiptReadingSettingProps } from "../components/ReceiptReadingSetting/ReceiptReadingSetting";
 import { loadUmamiConfig } from "../config";
+import { CountryContext } from "../country/ukRules";
+import type { RolloutFeatures } from "../data/features";
 import { VISIT_COUNTING_OFF_KEY } from "../device/storageKeys";
+import { plusPurchases } from "../features/plus/plusPurchases";
 import { usePlusPurchase } from "../features/plus/usePlusPurchase";
 import type { SettingsPlanProps } from "../screens/SettingsPlan/SettingsPlan";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
@@ -19,18 +22,24 @@ jest.mock("./shell", () => ({
 
 /** The plan SettingsPlan has read: null while "Your plan" is hidden or not read yet. */
 let mockPlanShown: EntitlementsResponse | null = null;
+let mockFeatures: RolloutFeatures = null;
+const mockPlanPage = jest.fn((_props: SettingsPlanProps) => null);
+const mockPlanAction = jest.fn((_props: PlanActionProps) => null);
 
 jest.mock("../screens/SettingsPlan/SettingsPlan", () => ({
   // Draws the plan slot only once a plan is read, as PlanSection does inside the plus area.
-  SettingsPlan: ({ planAction }: SettingsPlanProps) =>
-    mockPlanShown && planAction ? planAction(mockPlanShown) : null,
+  SettingsPlan: (props: SettingsPlanProps) => {
+    mockPlanPage(props);
+    return mockPlanShown && props.planAction ? props.planAction(mockPlanShown, () => {}) : null;
+  },
 }));
 jest.mock("../components/PlanAction/PlanAction", () => {
   const { View: MockView } = jest.requireActual<typeof import("react-native")>("react-native");
   return {
-    PlanAction: ({ store }: PlanActionProps) => (
-      <MockView testID="plan-action" accessibilityLabel={String(store.available)} />
-    ),
+    PlanAction: (props: PlanActionProps) => {
+      mockPlanAction(props);
+      return <MockView testID="plan-action" accessibilityLabel={String(props.store.available)} />;
+    },
   };
 });
 
@@ -40,7 +49,7 @@ jest.mock("../config", () => ({
 }));
 jest.mock("../data/features", () => ({
   ...jest.requireActual<typeof import("../data/features")>("../data/features"),
-  useFeatures: () => null,
+  useFeatures: () => mockFeatures,
 }));
 jest.mock("../data/ask", () => ({
   askFlagOn: () => false,
@@ -100,6 +109,38 @@ describe("PlanSettingsPage", () => {
   beforeEach(() => {
     jest.mocked(usePlusPurchase).mockReset().mockReturnValue(store);
     mockPlanShown = null;
+    mockFeatures = null;
+    mockPlanAction.mockClear();
+  });
+
+  it.each([true, false])("offers Plus only in a build with a store key (%s)", async (hasKey) => {
+    const isAvailable = jest.spyOn(plusPurchases, "isAvailable").mockReturnValue(hasKey);
+    await render(<PlanSettingsPage />);
+    expect(mockPlanPage).toHaveBeenLastCalledWith(expect.objectContaining({ canBuy: hasKey }));
+    isAvailable.mockRestore();
+  });
+
+  it.each([
+    ["the invoices alone while the switches are unread", null, "GB", { invoices: true }],
+    ["receipts in the UK", ["selfAssessment"], "GB", { receipts: true }],
+    ["no Self Assessment receipts elsewhere", ["selfAssessment"], "IE", {}],
+  ] as const)("names %s", async (_what, features, country, on) => {
+    mockPlanShown = { plus: false, until: null, source: null, shared: false };
+    mockFeatures = features;
+    await render(
+      <CountryContext.Provider value={country}>
+        <PlanSettingsPage />
+      </CountryContext.Provider>,
+    );
+    expect(mockPlanAction.mock.lastCall?.[0].benefits).toEqual({
+      charts: [],
+      plans: false,
+      goalOrder: false,
+      connectAi: false,
+      invoices: false,
+      receipts: false,
+      ...on,
+    });
   });
 
   it("does not set up the store while Your plan is hidden or not read", async () => {

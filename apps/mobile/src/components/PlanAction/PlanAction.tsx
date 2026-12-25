@@ -1,12 +1,13 @@
+import { SAVED_PLANS_MAX } from "@flump/api-contract";
 import type { EntitlementsResponse } from "@flump/api-contract";
 import { AI_QUESTIONS_PER_MONTH, FREE_PLAN_LIMITS } from "@flump/business-details";
 import { PLAN_ACTION, PLUS_ADDS, storePriceLine, storeRenewalLine } from "@flump/copy/plan";
 import type { StorePlan } from "@flump/copy/plan";
+import type { PlusBenefitsOn } from "@flump/copy/plusBenefits";
 import { PLUS_FOR_TWO_BUY, PLUS_FOR_TWO_CHOICE } from "@flump/copy/plusForTwo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Ref } from "react";
 import { Linking, Platform, View } from "react-native";
-import { useUkRules } from "../../country/ukRules";
 import { useAnnounceOnIos } from "../../device/announceOnIos";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import type { UsePlusPurchaseResult } from "../../features/plus/usePlusPurchase";
@@ -49,10 +50,12 @@ export interface PlanActionProps<Pkg extends PlanPackage = PlanPackage> {
   store: UsePlusPurchaseResult<Pkg>;
   /** The website, which holds the terms and the privacy notice linked beside the buy buttons. */
   marketingOrigin: string;
-  /** Areas open to the person, so what Plus adds names only what they can use. */
-  connectAiOpen?: boolean;
+  /** What Plus adds for this person, so the list above the prices names only what they can use. */
+  benefits: PlusBenefitsOn;
   /** AI answers ("Ask about this page"). */
   askOpen?: boolean;
+  /** The store has a payment in hand, so nothing else on the page may offer Plus either. */
+  onPaying?: () => void;
   /** The phone's platform; defaults to `Platform.OS`. */
   os?: string;
   testID?: string;
@@ -70,8 +73,9 @@ export function PlanAction<Pkg extends PlanPackage>({
   entitlements,
   store,
   marketingOrigin,
-  connectAiOpen = false,
+  benefits,
   askOpen = false,
+  onPaying,
   os = Platform.OS,
   testID = "plan-action",
 }: PlanActionProps<Pkg>) {
@@ -114,6 +118,15 @@ export function PlanAction<Pkg extends PlanPackage>({
     return null;
   }
 
+  const adds = [
+    ...(benefits.charts.length > 0 ? [PLUS_ADDS.charts] : []),
+    ...(benefits.plans ? [PLUS_ADDS.plans(SAVED_PLANS_MAX)] : []),
+    ...(benefits.connectAi ? [PLUS_ADDS.connectAi] : []),
+    ...(benefits.invoices ? [PLUS_ADDS.invoices(FREE_PLAN_LIMITS.invoicesPerMonth)] : []),
+    ...(benefits.receipts ? [PLUS_ADDS.receipts(FREE_PLAN_LIMITS.receiptsPerTaxYear)] : []),
+    ...(askOpen ? [PLUS_ADDS.ask(AI_QUESTIONS_PER_MONTH.plus, AI_QUESTIONS_PER_MONTH.free)] : []),
+  ];
+
   const plansOf = (offered: ReadonlyArray<Pkg> | null) =>
     PLAN_BY_PACKAGE_TYPE.flatMap(([type, plan]) => {
       const pkg = offered?.find((p) => p.packageType === type);
@@ -133,6 +146,7 @@ export function PlanAction<Pkg extends PlanPackage>({
       if (outcome.kind === "pending" || outcome.kind === "purchased") {
         setNotice(outcome.kind);
         setPaying(true);
+        onPaying?.();
       } else if (outcome.kind === "unavailable") {
         setLocalProblem("storeNotReady");
       }
@@ -167,7 +181,8 @@ export function PlanAction<Pkg extends PlanPackage>({
           {PLUS_FOR_TWO_CHOICE.ownHint}
         </Text>
       ) : null}
-      {paying ? null : !store.asked ? (
+      {/* Both stores refuse a buy button without a line on what it buys. */}
+      {paying || adds.length === 0 ? null : !store.asked ? (
         <Button label={PLAN_ACTION.seePlans} variant="outline" onPress={() => store.seePlans()} />
       ) : store.loading ? (
         <Text color="secondary" accessibilityLiveRegion="polite" testID={`${testID}-loading`}>
@@ -184,13 +199,7 @@ export function PlanAction<Pkg extends PlanPackage>({
         </>
       ) : (
         <View style={styles.plans}>
-          <PlusTerms
-            os={os}
-            connectAiOpen={connectAiOpen}
-            askOpen={askOpen}
-            headingRef={plansTop}
-            testID={testID}
-          />
+          <PlusTerms os={os} adds={adds} headingRef={plansTop} testID={testID} />
           {forTwoOnSale ? (
             <OptionList
               label={PLUS_FOR_TWO_CHOICE.legend}
@@ -251,27 +260,17 @@ export function PlanAction<Pkg extends PlanPackage>({
  */
 function PlusTerms({
   os,
-  connectAiOpen,
-  askOpen,
+  adds,
   headingRef,
   testID,
 }: {
   os: string;
-  connectAiOpen: boolean;
-  askOpen: boolean;
+  adds: ReadonlyArray<string>;
   headingRef: Ref<TextRef>;
   testID: string;
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const ukRules = useUkRules();
-  const adds = [
-    PLUS_ADDS.invoices(FREE_PLAN_LIMITS.invoicesPerMonth),
-    // Receipts belong to Self Assessment, which is only for the UK.
-    ...(ukRules ? [PLUS_ADDS.receipts(FREE_PLAN_LIMITS.receiptsPerTaxYear)] : []),
-    ...(connectAiOpen ? [PLUS_ADDS.connectAi] : []),
-    ...(askOpen ? [PLUS_ADDS.ask(AI_QUESTIONS_PER_MONTH.plus, AI_QUESTIONS_PER_MONTH.free)] : []),
-  ];
   return (
     <View style={styles.plan} testID={`${testID}-adds`}>
       <Text accessibilityRole="header" textStyle="label.md" ref={headingRef}>

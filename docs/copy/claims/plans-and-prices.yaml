@@ -48,7 +48,7 @@
     - "On the free plan you can issue {…} invoices a month. Plus has no limit."
     - "On the free plan you can attach {…} receipts each tax year. Plus has no limit."
     - "{…} a month on the free plan"
-    - "The free plan holds"
+    - "The free plan holds {…}."
     - "Plus has no limit."
     - "You have issued {…} invoices this month, the most on the free plan. Flump Plus has no limit."
     - "Nothing was saved. The drafts you ticked to issue would pass the free plan's limit for this month. Untick some of them. Flump Plus has no limit."
@@ -62,10 +62,20 @@
       has: "savedPlans: 1"
     - test: apps/backend/src/modules/plans/plans.integration.spec.ts
       has: "is 100 for everyone, counting only the person's own"
-    - test: apps/web/app/features/plus/plusBenefits.test.ts
+    - test: packages/copy/src/plusBenefits.test.ts
       has: "says the limits the free plan and Plus really have"
   lines:
     - "Set a change beside your own figures and see the next two years. The free plan saves one plan and Plus saves up to {…}."
+    - "Up to {…} saved plans. The free plan saves one."
+- id: plus-own-charts
+  fact: "Everyone has the same three charts on Home. Adding or changing one needs Flump Plus."
+  proof:
+    - test: apps/backend/src/modules/profile/user-profile.controller.spec.ts
+      has: "needs Flump Plus for the person's own charts, an empty list too, and writes nothing"
+    - test: packages/copy/src/plusBenefits.test.ts
+      has: "offers the nine kinds of chart that are not free, and every other part"
+  lines:
+    - "Your own charts on Home. You choose what each one counts."
 - id: plus-includes-connect-ai
   fact: "Connect AI is part of Flump Plus once both are open."
   proof:

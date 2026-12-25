@@ -1,6 +1,7 @@
 import { BILLING_PLANS } from "@flump/api-contract";
 import type { BillingPlan, EntitlementsResponse } from "@flump/api-contract";
 import { BACK_TO_FILE } from "@flump/copy/aiSetUpPlus";
+import { PLUS_PAGE, plusBenefitsOn } from "@flump/copy/plusBenefits";
 import { PLUS_FOR_TWO_CHOICE } from "@flump/copy/plusForTwo";
 import { Card, Heading, PageBody, RadioCardGroup } from "@repo/ui";
 import { useState } from "react";
@@ -8,7 +9,6 @@ import type { FC } from "react";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { AI_SET_UP_ROUTE } from "~/features/intro/introRoutes";
 import type { BillingOutcome } from "~/features/plus/billing";
-import { PLUS_PAGE, plusBenefitsOn } from "~/features/plus/plusBenefits";
 import { PLAN_SETTINGS_PATH } from "~/features/plus/plusCopy";
 import {
   PLUS_FOR_TWO_KEY_TERMS,
@@ -21,6 +21,7 @@ import type { PlanPeople } from "~/features/plus/plusPlans";
 import { usePlusForTwoOn, usePlusOn } from "~/features/plus/usePlusOn";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
+import { isFeatureOn } from "~/utils/rollout";
 import { PlusBenefits } from "../PlusBenefits/PlusBenefits";
 import { PLUS_ORDER_ID, PlusBuyBar } from "../PlusBuyBar/PlusBuyBar";
 import { PlusCompare } from "../PlusCompare/PlusCompare";
@@ -116,7 +117,7 @@ export const PlusPage: FC<PlusPageProps> = ({
   const canMove = forTwoOn && onMoveToTwo !== undefined && canMoveTo.length > 0;
   // No second way to pay while a payment waits to be confirmed.
   const canBuy = !entitlements.plus && outcome !== "plus_confirming";
-  const on = plusBenefitsOn(features, ukRules);
+  const on = plusBenefitsOn((area) => isFeatureOn(features, area), ukRules);
   const newPlan = (
     <NewPlan forTwoOn={forTwoOn} outcome={outcome} pending={pending} onCheckout={onCheckout} />
   );

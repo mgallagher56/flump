@@ -1,11 +1,13 @@
-// @vitest-environment node
 import { SAVED_PLANS_MAX } from "@flump/api-contract";
 import { FREE_PLAN_LIMITS } from "@flump/business-details";
 import { describe, expect, it } from "vite-plus/test";
-import { PLUS_PAGE, plusBenefitsOn, plusCompareRows, plusLead } from "./plusBenefits";
-import { PLUS_KEY_TERMS } from "./plusKeyTerms";
+import { PLUS_PAGE, plusBenefitsOn, plusCompareRows, plusLead } from "./plusBenefits.js";
 
-const ALL = plusBenefitsOn(null, true);
+/** Null is every switch on, as both apps read it. */
+const benefits = (areas: ReadonlyArray<string> | null, ukRules: boolean) =>
+  plusBenefitsOn((area) => areas === null || areas.includes(area), ukRules);
+
+const ALL = benefits(null, true);
 
 describe("what the Plus page offers", () => {
   it("offers the nine kinds of chart that are not free, and every other part", () => {
@@ -27,7 +29,7 @@ describe("what the Plus page offers", () => {
   });
 
   it("leaves out each part whose switch is off, and the charts drawn from it", () => {
-    const on = plusBenefitsOn(["plus", "homeCharts", "connectAi"], true);
+    const on = benefits(["plus", "homeCharts", "connectAi"], true);
     expect(on.charts).toHaveLength(7);
     expect(on.charts).not.toContain("daysWorked");
     expect(on.charts).not.toContain("taxSteps");
@@ -45,27 +47,27 @@ describe("what the Plus page offers", () => {
 
   it("offers receipts for Self Assessment only in the UK", () => {
     expect(ALL.receipts).toBe(true);
-    const abroad = plusBenefitsOn(["selfAssessment", "workLog"], false);
+    const abroad = benefits(["selfAssessment", "workLog"], false);
     expect(abroad.receipts).toBe(false);
     expect(PLUS_PAGE.work.words(abroad)).not.toContain("receipt");
   });
 
   it("offers Tax steps only in the UK, where it can be drawn", () => {
-    const abroad = plusBenefitsOn(null, false);
+    const abroad = benefits(null, false);
     expect(abroad.charts).toHaveLength(8);
     expect(abroad.charts).not.toContain("taxSteps");
   });
 
   it("offers the order of goals only with Year plan, the page that keeps it", () => {
-    expect(plusBenefitsOn(["goalsInOrder"], true).goalOrder).toBe(false);
-    expect(plusBenefitsOn(["yearPlan"], true).goalOrder).toBe(false);
-    expect(plusBenefitsOn(["goalsInOrder", "yearPlan"], true).goalOrder).toBe(true);
+    expect(benefits(["goalsInOrder"], true).goalOrder).toBe(false);
+    expect(benefits(["yearPlan"], true).goalOrder).toBe(false);
+    expect(benefits(["goalsInOrder", "yearPlan"], true).goalOrder).toBe(true);
   });
 
   it("offers receipts to a business too, which has the same yearly limit", () => {
-    expect(plusBenefitsOn(["business"], true).receipts).toBe(true);
-    expect(plusBenefitsOn(["business"], false).receipts).toBe(true);
-    expect(plusBenefitsOn(["workLog"], true).receipts).toBe(false);
+    expect(benefits(["business"], true).receipts).toBe(true);
+    expect(benefits(["business"], false).receipts).toBe(true);
+    expect(benefits(["workLog"], true).receipts).toBe(false);
   });
 
   it.each([
@@ -80,7 +82,7 @@ describe("what the Plus page offers", () => {
     [["selfAssessment"], "Attach receipts with no yearly limit."],
     [[], ""],
   ] as const)("opens with the parts that are on (%#)", (features, line) => {
-    expect(plusLead(plusBenefitsOn(features, true))).toBe(line);
+    expect(plusLead(benefits(features, true))).toBe(line);
   });
 
   it("says the limits the free plan and Plus really have", () => {
@@ -101,10 +103,5 @@ describe("what the Plus page offers", () => {
         { name: "Receipts you can attach", free: "20 a tax year", plus: "No limit" },
       ]),
     );
-  });
-
-  it("states the refund in the words of the signed key terms", () => {
-    expect(PLUS_KEY_TERMS.monthly).toContain(PLUS_PAGE.refund);
-    expect(PLUS_KEY_TERMS.annual).toContain(PLUS_PAGE.refund);
   });
 });
