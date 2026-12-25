@@ -117,6 +117,8 @@ export function ConnectAi({
   }
 
   const [appsOpen, setAppsOpen] = useState(true);
+  // The hook keeps one message for every action, so the request shows only its own.
+  const [errorAtTop, setErrorAtTop] = useState(false);
 
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastCount = useRef(0);
@@ -207,6 +209,7 @@ export function ConnectAi({
     scroll.current?.scrollTo({ y: connectedAppsY.current, animated: glide });
   };
   const approveFromRequest = async (id: string) => {
+    setErrorAtTop(true);
     const ok = await connectedApps.approve(id);
     if (!ok) {
       setAppsOpen(true);
@@ -279,7 +282,7 @@ export function ConnectAi({
         sharedNames={sharedNames}
         sharesDetails={showPersonalDetails}
         onApprove={approveFromRequest}
-        error={connectedApps.error}
+        error={errorAtTop ? connectedApps.error : null}
         onGoToDataAccess={scrollToDataAccess}
         onGoToApps={goToConnectedApps}
         onNotify={notify}
@@ -342,8 +345,14 @@ export function ConnectAi({
         loadFailed={connectedApps.loadFailed}
         onReload={() => void connectedApps.refresh()}
         sharesDetails={showPersonalDetails}
-        onApprove={connectedApps.approve}
-        onDisconnect={connectedApps.disconnect}
+        onApprove={(id) => {
+          setErrorAtTop(false);
+          return connectedApps.approve(id);
+        }}
+        onDisconnect={(id) => {
+          setErrorAtTop(false);
+          return connectedApps.disconnect(id);
+        }}
         error={connectedApps.error}
         needsData={needsData}
         sharedNames={sharedNames}
