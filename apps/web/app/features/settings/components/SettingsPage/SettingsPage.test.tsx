@@ -5,6 +5,7 @@ import { createMemoryRouter, MemoryRouter, RouterProvider, useNavigate } from "r
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { parseSettingsTab, settingsRedirectForProfileUrl } from "~/features/settings/settings-tabs";
 import { receiptReadingClient } from "~/features/tax/receiptReading";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
 import { SettingsPage } from "./SettingsPage";
 
@@ -83,6 +84,18 @@ describe("<SettingsPage />", () => {
     expectPageRules(container);
     expect(container.querySelectorAll('button[data-variant="primary"]')).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+  });
+
+  it.each([
+    ["offers the colours where Plus can be shown", null, 1],
+    ["leaves them out when the phone app opens Settings", undefined, 0],
+  ])("%s", (_what, plan, shown) => {
+    render(
+      <RolloutFeaturesContext.Provider value={["appColours", "plus"]}>
+        <SettingsPage initialProfile={profile} plan={plan} user={{ email: "j@example.com" }} />
+      </RolloutFeaturesContext.Provider>,
+    );
+    expect(screen.queryAllByRole("radio", { name: "Violet" })).toHaveLength(shown);
   });
 
   it("shows the email once, on the Security tab", async () => {

@@ -446,8 +446,8 @@ const read = (
 };
 
 /** Runs the last gate for that person on a page that is not open yet, which it refuses by throwing. */
-const askForClosedPage = async (business: unknown): Promise<void> => {
-  answerAs(["business"], ["business"], business);
+const askForClosedPage = async (business: unknown, features = ["business"]): Promise<void> => {
+  answerAs(features, ["business"], business);
   const args = loaderArgs(new Request("http://localhost/app/pension"));
   await middleware.at(-1)?.(args, async () => new Response("page"));
 };
@@ -526,6 +526,15 @@ describe("root loader", () => {
     });
     await expect(askForClosedPage(ACME.business)).rejects.toMatchObject({
       data: { comingSoon: "pension", rootData: { businessName: "Acme Ltd" } },
+    });
+  });
+
+  it("gives a page refused as coming soon the colours too, where they are open", async () => {
+    await expect(askForClosedPage(null)).rejects.toMatchObject({
+      data: { rootData: { appColoursHref: null } },
+    });
+    await expect(askForClosedPage(null, ["business", "appColours", "plus"])).rejects.toMatchObject({
+      data: { rootData: { appColoursHref: expect.any(String) } },
     });
   });
 
