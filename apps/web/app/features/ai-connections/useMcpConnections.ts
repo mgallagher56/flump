@@ -7,7 +7,7 @@ import type { McpConnectionDto } from "@flump/api-contract";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch, apiFetchAll } from "~/services/api-client";
 import { BackendError } from "~/services/backend-error";
-import type { McpConnectedApp } from "./components/McpConnectedAppsCard/McpConnectedAppsCard";
+import type { McpConnectedApp } from "./mcpConnectedApp";
 
 export interface McpConnectionsApi {
   /** Null while the first load is in flight. An empty list when none, or when loading failed. */

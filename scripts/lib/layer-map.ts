@@ -415,8 +415,14 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
     ...under(MOBILE, ["illustrations", "navigation", "screens", "testing", "widgets"]),
     "apps/web",
     ...under(WEB, ["components", "containers", "contract", "features"]),
-    // How to add Flump to each AI app, and Home's notice about one: Flump's own words and pages.
-    ...under(`${WEB}/features/ai-connections/components`, ["AiAppSetupCard", "WaitingAppRow"]),
+    // Adding Flump to an AI app, approving one, and Home's notice about one: Flump's own words.
+    ...under(`${WEB}/features/ai-connections/components`, [
+      "AiAppSetupCard",
+      "ApproveAppDialog",
+      "McpConnectedAppsCard",
+      "WaitingAppRequest",
+      "WaitingAppRow",
+    ]),
     ...under(`${WEB}/features`, [
       "accounts",
       "ask",

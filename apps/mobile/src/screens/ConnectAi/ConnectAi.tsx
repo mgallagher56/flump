@@ -70,8 +70,8 @@ interface ToastState {
 }
 
 /**
- * Connect AI screen (E12 S16, plan 9.10j), as web's tab: any approval request, then Imports, once a connection may propose
- * changes or an import waits, then connecting an AI app as three steps in page order (owner, 24
+ * Connect AI screen (E12 S16, plan 9.10j), as web's tab: any approval request, then Imports, once a
+ * connection may propose changes or an import waits, then connecting an AI app as three steps in page order (owner, 24
  * December 2026): what AI can use, adding Flump in the AI app, and approving the app here. Then any
  * tokens made earlier and copying a summary for any AI assistant. Never wrapped in
  * `OfflineReading` and never cached offline.
@@ -115,6 +115,8 @@ export function ConnectAi({
   if (setupOpen === null && connectedApps.apps) {
     setSetupOpen(!connectedApps.apps.some((app) => app.status === "approved"));
   }
+
+  const [appsOpen, setAppsOpen] = useState(true);
 
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastCount = useRef(0);
@@ -200,8 +202,17 @@ export function ConnectAi({
   const sharedNames = access?.dataSets.map((set) => AI_DATA_SET_NAME[set]);
   const scrollToDataAccess = () =>
     scroll.current?.scrollTo({ y: dataAccessY.current, animated: glide });
-  const scrollToConnectedApps = () =>
+  const goToConnectedApps = () => {
+    setAppsOpen(true);
     scroll.current?.scrollTo({ y: connectedAppsY.current, animated: glide });
+  };
+  const approveFromRequest = async (id: string) => {
+    const ok = await connectedApps.approve(id);
+    if (!ok) {
+      setAppsOpen(true);
+    }
+    return ok;
+  };
   // An approved app stages imports as a token with staging does. The section waits while Imports is
   // not open to this person, as on web.
   const canStage =
@@ -267,9 +278,10 @@ export function ConnectAi({
         needsData={needsData}
         sharedNames={sharedNames}
         sharesDetails={showPersonalDetails}
-        onApprove={connectedApps.approve}
+        onApprove={approveFromRequest}
+        error={connectedApps.error}
         onGoToDataAccess={scrollToDataAccess}
-        onGoToApps={scrollToConnectedApps}
+        onGoToApps={goToConnectedApps}
         onNotify={notify}
       />
       {canStage || imports.waiting > 0 ? (
@@ -336,6 +348,8 @@ export function ConnectAi({
         needsData={needsData}
         sharedNames={sharedNames}
         step={AI_APP_SETUP.stepLabel(3)}
+        open={appsOpen}
+        onOpenChange={setAppsOpen}
         onGoToDataAccess={scrollToDataAccess}
         onLayout={(event) => {
           connectedAppsY.current = event.nativeEvent.layout.y;

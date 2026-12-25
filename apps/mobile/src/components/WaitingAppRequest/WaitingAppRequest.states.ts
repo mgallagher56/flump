@@ -17,6 +17,7 @@ const base = {
   needsData: false,
   sharedNames: ["Budget", "Accounts and net worth"],
   onApprove: async () => true,
+  error: null,
   onGoToDataAccess: noop,
   onGoToApps: noop,
   onNotify: noop,

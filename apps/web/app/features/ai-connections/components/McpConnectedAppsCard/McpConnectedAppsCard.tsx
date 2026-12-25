@@ -9,27 +9,13 @@ import { Button, Card, CollapsibleSection, ConfirmDialog, StatusBadge } from "@r
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
+import type { McpConnectedApp, McpConnectedAppStatus } from "../../mcpConnectedApp";
 import { useNotify } from "../../useNotify";
 import { AI_DATA_ACCESS_ANCHOR } from "../AiDataAccessCard/AiDataAccessCard";
 import { ApproveAppDialog } from "../ApproveAppDialog/ApproveAppDialog";
 import { LoadFailed } from "../LoadFailed/LoadFailed";
 import { setupLink } from "../McpConnectionCard/McpConnectionCard.styles";
 import { appCell, appDetails, appLabel, appList, appRow } from "./McpConnectedAppsCard.styles";
-
-/** Where an AI app connected through Flump sign-in stands. */
-type McpConnectedAppStatus = "pending" | "approved" | "revoked";
-
-/** One AI app connected through Flump sign-in, as the card shows it. */
-export interface McpConnectedApp {
-  id: string;
-  clientId: string;
-  /** The app's name from its metadata, or the host it connects from; null when unknown. */
-  clientName: string | null;
-  status: McpConnectedAppStatus;
-  /** When it first connected. */
-  createdAt: string;
-  lastUsedAt: string | null;
-}
 
 /** The card's words, shared with the phone's Connect AI screen. */
 export const CONNECTED_APPS_COPY = CONNECTED_APPS;

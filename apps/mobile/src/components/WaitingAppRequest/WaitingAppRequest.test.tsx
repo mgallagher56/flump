@@ -37,13 +37,26 @@ describe("WaitingAppRequest", () => {
     await waitFor(() => expect(onNotify).toHaveBeenCalledWith("App approved"));
   });
 
-  it("says so in the request when approving fails", async () => {
+  it("says why in the request when approving fails, for that app only", async () => {
     confirmAlerts();
     const onNotify = jest.fn();
-    await draw({ ...waitingAppRequestStates.one, onApprove: async () => false, onNotify });
+    const props = {
+      ...waitingAppRequestStates.one,
+      onApprove: async () => false,
+      error: "Turn on at least one item.",
+      onNotify,
+    };
+    const { rerender } = await draw(props);
+    expect(screen.queryByTestId("waiting-app-request-error")).toBeNull();
     await userEvent.setup().press(screen.getByTestId("waiting-app-approve"));
-    await waitFor(() => expect(screen.getByTestId("waiting-app-request-error")).toBeOnTheScreen());
+    await waitFor(() => expect(screen.getByText("Turn on at least one item.")).toBeOnTheScreen());
     expect(onNotify).not.toHaveBeenCalled();
+    await rerender(
+      <ThemeProvider scheme="light">
+        <WaitingAppRequest {...props} apps={[{ ...WAITING, id: "another" }]} />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId("waiting-app-request-error")).toBeNull();
   });
 
   it("points at What AI can use, with no Approve, while nothing is shared", async () => {

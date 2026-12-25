@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { McpConnectedApp } from "../McpConnectedAppsCard/McpConnectedAppsCard";
+import type { McpConnectedApp } from "../../mcpConnectedApp";
 import { WaitingAppRequest } from "./WaitingAppRequest";
 import type { WaitingAppRequestProps } from "./WaitingAppRequest";
 

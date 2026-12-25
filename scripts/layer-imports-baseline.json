@@ -69,7 +69,6 @@
   "apps/mobile/src/theme/ThemeProvider/ThemeProvider.tsx": 1,
   "apps/mobile/src/theme/entrance.ts": 1,
   "apps/web/app/features/ai-connections/components/AiDataAccessCard/AiDataAccessCard.tsx": 3,
-  "apps/web/app/features/ai-connections/components/McpConnectedAppsCard/McpConnectedAppsCard.tsx": 2,
   "apps/web/app/features/ai-connections/components/McpConnectionCard/McpConnectionCard.tsx": 2,
   "apps/web/app/features/ai-connections/useAiDataAccess.ts": 1,
   "apps/web/app/features/ai-connections/useMcpTokens.ts": 1,

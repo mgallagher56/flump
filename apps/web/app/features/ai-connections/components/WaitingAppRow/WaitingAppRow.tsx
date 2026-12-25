@@ -2,7 +2,7 @@ import { WAITING_APP, CONNECTED_APPS } from "@flump/copy/connectAi";
 import { Button, InlineAlert } from "@repo/ui";
 import type { FC } from "react";
 import { Link } from "react-router";
-import type { McpConnectedApp } from "../McpConnectedAppsCard/McpConnectedAppsCard";
+import type { McpConnectedApp } from "../../mcpConnectedApp";
 import { waitingText } from "./WaitingAppRow.styles";
 
 const CONNECT_AI_ROUTE = "/app/settings?tab=connect-ai";

@@ -7,9 +7,9 @@ import {
 import { Button, InlineAlert } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
+import type { McpConnectedApp } from "../../mcpConnectedApp";
 import { AI_DATA_ACCESS_ANCHOR } from "../AiDataAccessCard/AiDataAccessCard";
 import { ApproveAppDialog } from "../ApproveAppDialog/ApproveAppDialog";
-import type { McpConnectedApp } from "../McpConnectedAppsCard/McpConnectedAppsCard";
 import { waitingText } from "../WaitingAppRow/WaitingAppRow.styles";
 
 export interface WaitingAppRequestProps {

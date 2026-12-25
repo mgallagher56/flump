@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import type { McpConnectedApp } from "../McpConnectedAppsCard/McpConnectedAppsCard";
+import type { McpConnectedApp } from "../../mcpConnectedApp";
 import { WaitingAppRequest } from "./WaitingAppRequest";
 
 const waiting: McpConnectedApp = {

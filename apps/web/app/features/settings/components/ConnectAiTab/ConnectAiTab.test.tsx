@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { McpConnectedApp } from "~/features/ai-connections/components/McpConnectedAppsCard/McpConnectedAppsCard";
+import type { McpConnectedApp } from "~/features/ai-connections/mcpConnectedApp";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { WaitingImportsContext } from "~/hooks/useWaitingImports";
 import { ConnectAiTab } from "./ConnectAiTab";

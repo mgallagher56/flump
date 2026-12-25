@@ -49,6 +49,9 @@ export interface McpConnectedAppsProps {
   onGoToDataAccess: () => void;
   /** Called with a toast line after an action succeeds. */
   onNotify: (message: string) => void;
+  /** Open or closed, held by the screen, so the request above can open it. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   /** Where the section sits, so the request above can scroll to it. */
   onLayout?: (event: LayoutChangeEvent) => void;
   testID?: string;
@@ -79,6 +82,8 @@ export function McpConnectedApps({
   step,
   onGoToDataAccess,
   onNotify,
+  open,
+  onOpenChange,
   onLayout,
   testID = "connected-apps-card",
 }: McpConnectedAppsProps) {
@@ -98,6 +103,8 @@ export function McpConnectedApps({
     <View style={styles.section} testID={testID} onLayout={onLayout}>
       <CollapsibleSection
         defaultOpen
+        open={open}
+        onOpenChange={onOpenChange}
         title={step ? `${step}: ${CONNECTED_APPS.title}` : CONNECTED_APPS.title}
         description={CONNECTED_APPS.description}
         summary={CONNECTED_APPS.description}

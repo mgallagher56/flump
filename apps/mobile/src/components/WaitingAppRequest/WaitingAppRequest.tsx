@@ -23,6 +23,8 @@ export interface WaitingAppRequestProps {
   sharesDetails?: boolean;
   /** Resolves true when done, false when it failed. */
   onApprove: (id: string) => Promise<boolean>;
+  /** Why the last action failed, or null: shown here only after approving here failed. */
+  error: string | null;
   onGoToDataAccess: () => void;
   onGoToApps: () => void;
   /** Called with a toast line once the app is approved. */
@@ -40,26 +42,29 @@ export function WaitingAppRequest({
   sharedNames,
   sharesDetails = false,
   onApprove,
+  error,
   onGoToDataAccess,
   onGoToApps,
   onNotify,
 }: WaitingAppRequestProps) {
-  const [target, setTarget] = useState<McpConnectedApp | null>(null);
-  const [failed, setFailed] = useState(false);
+  // Ids, so neither outlives the app it is about once that app no longer waits.
+  const [targetId, setTargetId] = useState<string | null>(null);
+  const [failedId, setFailedId] = useState<string | null>(null);
   const waiting = (apps ?? []).filter((app) => app.status === "pending");
   const [first] = waiting;
   if (!first) {
     return null;
   }
+  const target = waiting.find((app) => app.id === targetId);
   const name = connectedAppName(first.clientName);
   const several = waiting.length > 1;
 
   const approve = async (id: string) => {
-    setFailed(false);
+    setFailedId(null);
     if (await onApprove(id)) {
       onNotify(CONNECTED_APPS.approvedToast);
     } else {
-      setFailed(true);
+      setFailedId(id);
     }
   };
 
@@ -74,12 +79,12 @@ export function WaitingAppRequest({
       {needsData || !several ? (
         <Text color="secondary">{needsData ? CONNECTED_APPS.needsData : WAITING_APP.check}</Text>
       ) : null}
-      {failed ? (
-        // The section below reads the same failure out and gives the tap.
+      {error && failedId === first.id ? (
+        // The section below, opened by the screen, reads the same failure out and gives the tap.
         <InlineAlert
           announce={false}
           haptic={false}
-          message={CONNECTED_APPS.approveFailed}
+          message={error}
           testID="waiting-app-request-error"
         />
       ) : null}
@@ -102,22 +107,22 @@ export function WaitingAppRequest({
           label={CONNECTED_APPS.approve}
           accessibilityLabel={`${CONNECTED_APPS.approve} ${name}`}
           testID="waiting-app-approve"
-          onPress={() => setTarget(first)}
+          onPress={() => setTargetId(first.id)}
         />
       )}
       <ConfirmDialog
-        visible={target !== null}
+        visible={target !== undefined}
         title={connectedAppApproveTitle(connectedAppName(target?.clientName ?? null))}
         message={approveAppMessage(sharedNames, sharesDetails)}
         confirmLabel={CONNECTED_APPS.approveConfirm}
         tone="default"
         onConfirm={() => {
-          setTarget(null);
+          setTargetId(null);
           if (target) {
             void approve(target.id);
           }
         }}
-        onCancel={() => setTarget(null)}
+        onCancel={() => setTargetId(null)}
       />
     </Card>
   );
