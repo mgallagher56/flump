@@ -107,7 +107,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
           "Pick the sections for your Home page and put them in the order you want.",
           "Turn areas you do not use off in Settings, and back on at any time.",
         ],
-        app: { page: "dashboard", section: "visibility-sheet" },
+        app: { page: "dashboard", section: "change-page" },
       },
     ],
   },
