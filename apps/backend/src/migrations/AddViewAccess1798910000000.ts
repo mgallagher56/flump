@@ -61,8 +61,8 @@ async function replaceCheck(queryRunner: QueryRunner, actions: Array<string>): P
   await queryRunner.query(`ALTER TABLE "audit_events" VALIDATE CONSTRAINT "${CONSTRAINT}"`);
 }
 
-export class AddViewAccess1798810000000 implements MigrationInterface {
-  name = "AddViewAccess1798810000000";
+export class AddViewAccess1798910000000 implements MigrationInterface {
+  name = "AddViewAccess1798910000000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);

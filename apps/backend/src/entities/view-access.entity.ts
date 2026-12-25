@@ -5,7 +5,7 @@ import { Check, Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn 
 const sqlList = (values: ReadonlyArray<string>) => values.map((value) => `'${value}'`).join(", ");
 
 /**
- * View-only access (AddViewAccess1798810000000; docs/legal/dpia-view-only-access.md): what one person
+ * View-only access (AddViewAccess1798910000000; docs/legal/dpia-view-only-access.md): what one person
  * lets one other person look at, and until when. Three states, held by the checks below:
  * - waiting: `link_expires_at` is set and nobody has opened the link.
  * - open: `viewer_user_id` is the account that opened it.

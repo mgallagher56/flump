@@ -95,7 +95,7 @@ import {
 import { AddTaxPotAccount1798474000000 } from "./AddTaxPotAccount1798474000000";
 import { AddTaxPotPaymentsOnAccount1798780000000 } from "./AddTaxPotPaymentsOnAccount1798780000000";
 import { AddUserIdIndexes1794358100000, USER_ID_INDEXES } from "./AddUserIdIndexes1794358100000";
-import { AddViewAccess1798810000000, VIEW_ACCESS_DOWN_REFUSAL } from "./AddViewAccess1798810000000";
+import { AddViewAccess1798910000000, VIEW_ACCESS_DOWN_REFUSAL } from "./AddViewAccess1798910000000";
 import { AddWellbeingAnswers1795740000000 } from "./AddWellbeingAnswers1795740000000";
 import { AllowPayTwiceAMonth1798420000000 } from "./AllowPayTwiceAMonth1798420000000";
 import { ApprovedMcpAppsPropose1798563200000 } from "./ApprovedMcpAppsPropose1798563200000";
@@ -6796,8 +6796,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
   };
   const emptyAccesses = () => ds.query(`DELETE FROM "view_accesses"`);
 
-  describe("AddViewAccess1798810000000 (view-only access, 25 Dec 2026)", () => {
-    const NAME = "AddViewAccess1798810000000";
+  describe("AddViewAccess1798910000000 (view-only access, 25 Dec 2026)", () => {
+    const NAME = "AddViewAccess1798910000000";
     const WAITING: ViewAccessColumns = {
       giver_user_id: "user_giver",
       email: "priya@example.co.uk",
@@ -6871,7 +6871,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         { t: null },
       ]);
       await ds.runMigrations();
-      await expect(runUpInTransaction(new AddViewAccess1798810000000())).resolves.toBe(undefined);
+      await expect(runUpInTransaction(new AddViewAccess1798910000000())).resolves.toBe(undefined);
     });
   });
 
