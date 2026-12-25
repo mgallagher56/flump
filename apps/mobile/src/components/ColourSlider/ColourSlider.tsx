@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import type { AccessibilityActionEvent } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -41,8 +41,8 @@ export function ColourSlider({
   const set = (next: number) => onChange(Math.min(max, Math.max(0, Math.round(next))));
   const touch = useTouchPoint(
     ({ x }) => {
-      if (width > 0) {
-        set((x / width) * max);
+      if (width > THUMB) {
+        set(((x - THUMB / 2) / (width - THUMB)) * max);
       }
     },
     { sideways: true },
@@ -56,36 +56,39 @@ export function ColourSlider({
       >
         {label}
       </Text>
-      <View
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={label}
-        accessibilityValue={{ min: 0, max, now: value, text: valueText }}
-        accessibilityActions={ACTIONS}
-        onAccessibilityAction={({ nativeEvent }: AccessibilityActionEvent) =>
-          set(value + (nativeEvent.actionName === "increment" ? step : -step))
-        }
-        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        // The thumb hangs over each end.
-        hitSlop={{ left: THUMB / 2, right: THUMB / 2 }}
-        style={styles.control}
-        testID={testID}
-        {...touch}
-      >
-        {/* Each part lets touches through. "box-only" above would do it, but on Android it also hides the slider from a finger exploring with TalkBack. */}
-        <View pointerEvents="none" style={styles.track}>
-          <Svg width="100%" height="100%">
-            <Defs>
-              <LinearGradient id={track} x1="0" y1="0" x2="1" y2="0">
-                {colours.map((colour, at) => (
-                  <Stop key={at} offset={at / (colours.length - 1)} stopColor={colour} />
-                ))}
-              </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill={`url(#${track})`} />
-          </Svg>
+      <View style={styles.control}>
+        <View pointerEvents="none">
+          <View style={styles.track}>
+            <Svg width="100%" height="100%">
+              <Defs>
+                <LinearGradient id={track} x1="0" y1="0" x2="1" y2="0">
+                  {colours.map((colour, at) => (
+                    <Stop key={at} offset={at / (colours.length - 1)} stopColor={colour} />
+                  ))}
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill={`url(#${track})`} />
+            </Svg>
+          </View>
+          <View style={styles.rail}>
+            <View style={[styles.thumb, { left: `${(value / max) * 100}%` }]} />
+          </View>
         </View>
-        <View pointerEvents="none" style={[styles.thumb, { left: `${(value / max) * 100}%` }]} />
+        {/* Empty, and over the drawing: on Android a part inside it that takes no touches would stop TalkBack from finding the slider under a finger. */}
+        <View
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel={label}
+          accessibilityValue={{ min: 0, max, now: value, text: valueText }}
+          accessibilityActions={ACTIONS}
+          onAccessibilityAction={({ nativeEvent }: AccessibilityActionEvent) =>
+            set(value + (nativeEvent.actionName === "increment" ? step : -step))
+          }
+          onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+          style={StyleSheet.absoluteFill}
+          testID={testID}
+          {...touch}
+        />
       </View>
     </View>
   );

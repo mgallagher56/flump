@@ -3,6 +3,7 @@ import { HoldScrollContext } from "../../theme/holdScroll";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ColourSlider } from "./ColourSlider";
 import { colourSliderStates } from "./ColourSlider.states";
+import { THUMB } from "./ColourSlider.styles";
 
 const show = async (value = 70) => {
   const onChange = jest.fn();
@@ -15,11 +16,12 @@ const show = async (value = 70) => {
     </ThemeProvider>,
   );
   const slider = screen.getByRole("adjustable", { name: "Strength" });
-  await fireEvent(slider, "layout", { nativeEvent: { layout: { width: 300 } } });
+  await fireEvent(slider, "layout", { nativeEvent: { layout: { width: 300 + THUMB } } });
   return { hold, onChange, slider };
 };
-const at = (locationX: number, locationY = 20) => ({
-  nativeEvent: { locationX, locationY, pageX: locationX, pageY: locationY },
+/** A finger along the slider, from where the thumb's middle sits at 0. */
+const at = (along: number, y = 20) => ({
+  nativeEvent: { locationX: along + THUMB / 2, locationY: y, pageX: along, pageY: y },
 });
 
 describe("ColourSlider", () => {
@@ -61,13 +63,12 @@ describe("ColourSlider", () => {
     expect(onChange.mock.calls).toEqual([[100], [93]]);
   });
 
-  it("can be found by a finger exploring with TalkBack, and its parts take no touches", async () => {
+  it("is an empty box over its drawing, so TalkBack finds it under a finger", async () => {
     const { slider } = await show();
-    // Android drops the finger's hover for a view whose touches stop at its box.
+    expect(slider).toBeEmptyElement();
     expect(slider.props.pointerEvents ?? "auto").toBe("auto");
-    expect(slider.children).toHaveLength(2);
-    for (const part of slider.children) {
-      expect(part).toHaveProperty("props.pointerEvents", "none");
-    }
+    const [drawing, over] = slider.parent?.children ?? [];
+    expect(drawing).toHaveProperty("props.pointerEvents", "none");
+    expect(over).toBe(slider);
   });
 });
