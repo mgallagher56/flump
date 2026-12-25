@@ -10,8 +10,7 @@ import {
   SOURCE_OPTIONS,
   TYPE_OPTIONS,
 } from "@flump/copy/selfAssessment";
-import { getCategoriesForSource, PERSONAL_PENSION_CATEGORY } from "@flump/finance-engine";
-import type { TaxRecord, TaxRecordGroup, TaxSource } from "@flump/finance-engine";
+import type { TaxRecord, TaxRecordGroup } from "@flump/finance-engine";
 import { Briefcase, Home, Landmark, Laptop, PiggyBank } from "@flump/icons/web";
 import type { IconComponent } from "@flump/icons/web";
 
@@ -49,23 +48,3 @@ export const FREQUENCY_LABEL: Record<TaxRecord["frequency"], string> = {
 /** Amounts arrive as strings from TypeORM decimals; always hand the UI a number. */
 export const recordAmount = (record: Pick<TaxRecord, "amount">): number =>
   typeof record.amount === "string" ? Number.parseFloat(record.amount) : record.amount;
-
-/** The PAYE salary category. New records cannot choose it: see `selectableCategories`. */
-const PAYE_SALARY_CATEGORY = "paye_salary";
-
-/**
- * The categories a record can choose. The saved profile salary is the one salary figure, so a new
- * PAYE record cannot be salary; it is a bonus, benefit or pension contribution on top. A record
- * already saved as salary keeps its category (`currentCategory`), so it can still be changed or
- * deleted and no saved data is dropped. A payment into the person's own pension has its own form.
- */
-export const selectableCategories = (
-  source: TaxSource,
-  type: "income" | "expense",
-  currentCategory?: string,
-) =>
-  getCategoriesForSource(source, type).filter(
-    (c) =>
-      (c.id !== PAYE_SALARY_CATEGORY && c.id !== PERSONAL_PENSION_CATEGORY) ||
-      c.id === currentCategory,
-  );
