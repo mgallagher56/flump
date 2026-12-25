@@ -15,4 +15,4 @@
 - `scripts/check-help-articles.ts` compares the branch with the commit it left main at. A stored fingerprint for each article would clash between every two open PRs.
 - A changed page `purpose` counts as a change to all its sections, because the purpose is where the map says how the page is used.
 - Sections that had no article on 25 December 2026 are listed in the generated `help.md` and do not fail. New ones do.
-- Bold words in a step are looked for in the strings of that app, with comments left out. This proves the words are in the app, and not that they are on the page the step names. A person or a reviewer reads that.
+- Bold words in a step are looked for in the strings of that app, with comments, screen reader names and test ids left out. This proves the words are in the app, and not that they are on the page the step names. A person or a reviewer reads that.

@@ -15,7 +15,7 @@ export const BUDGET_ARTICLES = [
         "Open **Budget** and select **Edit budget**.",
         "Find the category and select its add button, such as **Add to bills**.",
         "Type a **Name** and an **Amount**, then choose **How often** you pay it.",
-        "Turn on **Essential spending** if you would keep paying it whatever happens.",
+        "Leave **Essential spending** on if you would keep paying it whatever happens. Turn it off for anything else.",
         "Select **Save**, then **Finish editing**.",
       ],
     },
@@ -25,15 +25,20 @@ export const BUDGET_ARTICLES = [
         "Open **Budget** and select **Edit budget**.",
         "Find the category and select its add button, such as **Add to bills**.",
         "Type a name and an amount, then choose how often you pay it.",
-        "Turn on **Essential** if you would keep paying it whatever happens.",
-        "Select **Add to Bills**, then **Finish editing**.",
+        "Leave **Essential** on if you would keep paying it whatever happens. Turn it off for anything else.",
+        "Select **Add**, then **Finish editing**.",
       ],
     },
     questions: [
       {
+        question: "My budget is empty. Where do I start?",
+        answer:
+          "Open Budget and select **Add common budget items**. Once you have saved some, Edit budget appears.",
+      },
+      {
         question: "Can I add my own category?",
         answer:
-          "Yes. Select **Add budget category** in Edit budget, then type a name or choose a suggested one.",
+          "Yes. Select **Add category** in Edit budget, then type a name or choose a suggested one.",
       },
       {
         question: "Does Flump take the payment?",
@@ -76,6 +81,11 @@ export const BUDGET_ARTICLES = [
       ],
     },
     questions: [
+      {
+        question: "Why is there no pencil?",
+        answer:
+          "There is nothing to work out yet. Add your essential spending in Budget and an account with savings in Accounts.",
+      },
       {
         question: "Which accounts can it draw on?",
         answer: "Your current, savings and investment accounts. Pensions are not counted.",

@@ -1,4 +1,6 @@
 import type { HelpArticle, HelpWay } from "../../packages/copy/src/help/article";
+import { shows } from "./app-words";
+import type { AppWords } from "./app-words";
 import type { FmPage } from "./functionality-map";
 
 type HelpApp = "phone" | "web";
@@ -94,41 +96,6 @@ export function linkProblems(
 const labelsIn = (text: string): Array<string> =>
   [...text.matchAll(/\*\*(.+?)\*\*/g)].flatMap((match) => match[1] ?? []);
 
-type AppWords = {
-  exact: ReadonlySet<string>;
-  patterns: ReadonlyArray<RegExp>;
-};
-
-const escaped = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-
-const withoutComments = (source: string): string =>
-  source.replaceAll(/\/\*[\s\S]*?\*\//g, "").replaceAll(/^\s*\/\/.*$/gm, "");
-
-export function wordsInSources(sources: Iterable<string>): AppWords {
-  const exact = new Set<string>();
-  const patterns = new Map<string, RegExp>();
-  for (const file of sources) {
-    const source = withoutComments(file);
-    for (const match of source.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)) {
-      exact.add((match[1] ?? "").replaceAll(String.raw`\"`, '"'));
-    }
-    for (const match of source.matchAll(/>([^<>{}]+)</g)) {
-      exact.add((match[1] ?? "").replaceAll(/\s+/g, " ").trim());
-    }
-    for (const match of source.matchAll(/`((?:[^`\\]|\\.)*)`/g)) {
-      const pieces = (match[1] ?? "").split(/\$\{[^}]*\}/);
-      if (pieces.length > 1 && /^[A-Za-z]+ [A-Za-z]+/.test(pieces[0] ?? "")) {
-        const pattern = `^${pieces.map(escaped).join(".+")}$`;
-        patterns.set(pattern, new RegExp(pattern));
-      }
-    }
-  }
-  return { exact, patterns: [...patterns.values()] };
-}
-
-const shows = (words: AppWords, label: string): boolean =>
-  words.exact.has(label) || words.patterns.some((pattern) => pattern.test(label));
-
 export function labelProblems(
   articles: ReadonlyArray<HelpArticle>,
   words: Readonly<Record<HelpApp, AppWords>>,
@@ -163,6 +130,14 @@ export const checkedArticles = (commitMessages: string): Set<string> =>
       (match[1] ?? "").split(/[\s,]+/).filter((id) => id !== ""),
     ),
   );
+
+export const unknownChecked = (
+  checked: ReadonlySet<string>,
+  articles: ReadonlyArray<HelpArticle>,
+): Array<string> => {
+  const ids = new Set(articles.map((article) => article.id));
+  return [...checked].filter((id) => !ids.has(id));
+};
 
 export function staleProblems(input: {
   articles: ReadonlyArray<HelpArticle>;

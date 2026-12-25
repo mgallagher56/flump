@@ -30,7 +30,12 @@ export const START_ARTICLES = [
     questions: [
       {
         question: "Can I stop part of the way through?",
-        answer: "Yes. Select **Save and exit** and carry on from Home when you are ready.",
+        answer:
+          "Yes. Select **Save and exit**. When you are ready, open Home and select **Finish setting up**.",
+      },
+      {
+        question: "What if I do not pay tax in the UK?",
+        answer: "Set-up asks for your **Monthly take-home pay** in place of your salary.",
       },
       {
         question: "Do the figures have to be exact?",

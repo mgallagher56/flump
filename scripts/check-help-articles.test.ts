@@ -1,6 +1,12 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import type { HelpArticle } from "../packages/copy/src/help/article";
+import { copyFilesUsedBy, wordsInFiles } from "./lib/app-words";
 import type { FmPage } from "./lib/functionality-map";
+import { loadFunctionalityMap } from "./lib/functionality-map-fs";
 import {
   checkedArticles,
   helpedParts,
@@ -12,8 +18,9 @@ import {
   staleLeftOut,
   staleProblems,
   uncoveredNewParts,
-  wordsInSources,
 } from "./lib/help-articles";
+import { failuresSinceMain, HELP_DIR } from "./lib/help-history";
+import { repoRoot } from "./lib/scan";
 
 const page = (over: Partial<FmPage>): FmPage => ({
   id: "accounts",
@@ -86,36 +93,66 @@ describe("linkProblems", () => {
   });
 });
 
-describe("labelProblems", () => {
-  const none = wordsInSources([]);
-  const check = (source: string, over: Partial<HelpArticle> = {}) =>
-    messages(labelProblems([article(over)], { phone: none, web: wordsInSources([source]) }));
+const inApp = (source: string) => wordsInFiles([{ path: "a.tsx", source }]);
 
-  test("finds a label in a string, in JSX text and in a template", () => {
+describe("labelProblems", () => {
+  const none = wordsInFiles([]);
+  const check = (source: string, over: Partial<HelpArticle> = {}) =>
+    messages(labelProblems([article(over)], { phone: none, web: inApp(source) }));
+
+  test("finds a label in a string and in JSX text", () => {
     expect(check('export const A = { close: "Close" };')).toEqual([]);
-    expect(check("<Button>\n  Close\n</Button>")).toEqual([]);
-    const steps = webSteps("Select **Add to bills**.");
-    expect(check("const a = `Add to ${category}`;", steps)).toEqual([]);
+    expect(check("const a = <Button>\n  Close\n</Button>;")).toEqual([]);
   });
 
-  test("fails when the label was renamed, though a comment still has the old words", () => {
-    const renamed = '/** The "Close" button. */\n// "Close"\nconst A = "Shut";';
+  test("fails when the label was renamed, though comments still have the old words", () => {
+    const renamed = '/** The "Close" button. */\n// "Close"\nconst A = "Shut"; // was "Close"';
     expect(check(renamed)[0]).toContain('"Close" is not on any screen of the website');
   });
 
-  test("a template that is nearly all value matches nothing", () => {
-    const steps = webSteps("Select **Add anything**.");
-    expect(check("const a = `Add ${name}`;", steps)).toHaveLength(1);
+  test("a name only a screen reader or a test sees does not count", () => {
+    const hidden = '<B aria-label="Close" data-testid="Close" testID="Close" id="Close" />';
+    expect(check(`const a = ${hidden};`)).toHaveLength(1);
+    expect(check('const a = <B accessibilityLabel="Close" label="Shut" />;')).toHaveLength(1);
+  });
+
+  test("a string that holds a comment mark hides nothing after it", () => {
+    expect(check('const a = <B accept="image/*">Close</B>; /* end */')).toEqual([]);
+  });
+
+  test("a template counts when its values are words of the app too", () => {
+    const template = 'const a = `Add to ${category}`; const b = "bills";';
+    expect(check(template, webSteps("Select **Add to bills**."))).toEqual([]);
+    expect(check(template, webSteps("Select **Add to bananas**."))).toHaveLength(1);
+  });
+
+  test("part of a label is not the label", () => {
+    const parts = 'const had = "I had this"; const a = `${had} before ${editing ? "it" : "May"}`;';
+    expect(check(parts, webSteps("Leave **I had this before May** on."))).toEqual([]);
+    expect(check(parts, webSteps("Leave **I had this before** on."))).toHaveLength(1);
   });
 
   test("words in the phone's sources do not prove a website step", () => {
-    const words = { phone: wordsInSources(['"Close"']), web: none };
-    expect(labelProblems([article()], words)).toHaveLength(1);
+    expect(labelProblems([article()], { phone: inApp('f("Close")'), web: none })).toHaveLength(1);
   });
 
   test("checks the labels in an answer too", () => {
     const questions = [{ question: "Again?", answer: "Select **Reopen**." }];
-    expect(check('"Close"', { questions })[0]).toContain('"Reopen"');
+    expect(check('f("Close")', { questions })[0]).toContain('"Reopen"');
+  });
+});
+
+describe("copyFilesUsedBy", () => {
+  test("follows the app's imports, and theirs, and leaves the other app's words out", () => {
+    const copy = ["home", "shared", "phoneOnly"].map((name) => ({
+      path: `packages/copy/src/${name}.ts`,
+      source: name === "home" ? 'import { A } from "./shared.js";' : "",
+    }));
+    const app = [{ path: "a.tsx", source: 'import { H } from "@flump/copy/home";' }];
+    expect(copyFilesUsedBy(app, copy).map((file) => file.path)).toEqual([
+      "packages/copy/src/home.ts",
+      "packages/copy/src/shared.ts",
+    ]);
   });
 });
 
@@ -206,4 +243,106 @@ describe("parts with no article", () => {
     expect(view).toContain("- web/new.one\n");
     expect(view).toContain("- mobile/detail.close: Why.");
   });
+});
+
+const pageText = (purpose: string, extra = "") =>
+  `id: accounts\napp: web\nroute: /app/accounts\ntitle: A\nauth: required\npurpose: ${purpose}\nroute_file: a.tsx\nsections:\n  - id: list\n    component: a.tsx\n${extra}`;
+
+describe("failuresSinceMain", () => {
+  const roots: Array<string> = [];
+  afterAll(() => {
+    for (const root of roots) {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  const repoWith = (main: { articles: boolean }) => {
+    const root = mkdtempSync(join(tmpdir(), "help-history-"));
+    roots.push(root);
+    const git = (...args: Array<string>) =>
+      execFileSync(
+        "git",
+        [
+          "-c",
+          "user.name=t",
+          "-c",
+          "user.email=t@example.com",
+          "-c",
+          "commit.gpgsign=false",
+          ...args,
+        ],
+        { cwd: root, stdio: "ignore" },
+      );
+    const write = (path: string, text: string) => {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    };
+    const commit = (message: string) => {
+      git("add", "-A");
+      git("commit", "-q", "--allow-empty", "-m", message);
+    };
+    const accounts = "docs/system/functionality-map/pages/web/accounts.yaml";
+    git("init", "-q");
+    write("docs/system/functionality-map/index.yaml", "version: 1\nexcluded_routes: []\n");
+    write("docs/system/value-map.yaml", "facts: []\nfigures: []\n");
+    write(accounts, pageText("See them."));
+    if (main.articles) {
+      write(
+        `${HELP_DIR}/articles.ts`,
+        `export const HELP_ARTICLES = ${JSON.stringify([article()])};\n`,
+      );
+    }
+    commit("main");
+    const run = (articles = [article()]) =>
+      failuresSinceMain({
+        root,
+        pages: loadFunctionalityMap(root).pages.map((entry) => entry.page),
+        articles,
+        leftOut: new Map(),
+      });
+    const markMain = () => git("update-ref", "refs/remotes/origin/main", "HEAD");
+    return { run, commit, markMain, page: (text: string) => write(accounts, text) };
+  };
+
+  test("a page that changed fails until its article changes or a commit says it was checked", async () => {
+    const repo = repoWith({ articles: true });
+    repo.markMain();
+    expect(await repo.run()).toEqual([]);
+    repo.page(pageText("See and close them."));
+    repo.commit("feat: close");
+    expect((await repo.run())[0]).toContain("close-it: web/accounts.list changed");
+    expect(await repo.run([article({ answer: "It shuts." })])).toEqual([]);
+    repo.commit("docs: read it\n\nHelp-checked: close-it");
+    expect(await repo.run()).toEqual([]);
+    repo.commit("docs: typo\n\nHelp-checked: clsoe-it");
+    expect(await repo.run()).toEqual([
+      "Help-checked: clsoe-it in a commit message names no article",
+    ]);
+  });
+
+  test("a new section needs an article", async () => {
+    const repo = repoWith({ articles: true });
+    repo.markMain();
+    repo.page(pageText("See them.", "  - id: extra\n    component: b.tsx\n"));
+    expect((await repo.run())[0]).toContain("web/accounts.extra is new");
+  });
+
+  test("runs on the branch that adds the first articles, and says when main is not there", async () => {
+    const repo = repoWith({ articles: false });
+    expect(await repo.run()).toBe("no merge base");
+    repo.markMain();
+    expect(await repo.run()).toEqual([]);
+  });
+});
+
+test("the article files load on their own, so the check can read main's copy of them", () => {
+  const dir = join(repoRoot, HELP_DIR);
+  const outside = readdirSync(dir)
+    .filter((name) => !name.includes(".test.") && name !== "search.ts")
+    .flatMap((name) => [
+      ...readFileSync(join(dir, name), "utf8").matchAll(
+        /^import (?!type )[^;]*from "(?!\.\/).*$/gm,
+      ),
+    ]);
+  expect(outside).toEqual([]);
 });

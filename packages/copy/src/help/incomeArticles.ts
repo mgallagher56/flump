@@ -65,7 +65,8 @@ export const INCOME_ARTICLES = [
     phone: {
       open: { label: "Open Self Assessment", path: "/page/tax" },
       steps: [
-        "Open **More**, then **Self Assessment**.",
+        "Open **More**, then **Settings**, then **What you use**. Turn on **Self Assessment** if it is off.",
+        "Go back to **More** and open **Self Assessment**.",
         "Select **Add income or expense** and choose the kind, such as **Self-employed income**.",
         "Type a **Name** and an **Amount**, then choose **How often** and the date.",
         "Add a **Receipt (optional)** if you have one.",
@@ -75,7 +76,8 @@ export const INCOME_ARTICLES = [
     web: {
       open: { label: "Open Self Assessment", path: "/app/self-assessment" },
       steps: [
-        "Open **Self Assessment**.",
+        "Open **Settings**, then **What you use**. Turn on **Self Assessment** if it is off.",
+        "Open **Self Assessment** from the menu.",
         "Select **Add income or expense** and choose the kind, such as **Self-employed income**.",
         "Type a **Name** and an **Amount**, then choose **How often** and the date.",
         "Add a **Receipt (optional)** if you have one.",
@@ -86,10 +88,6 @@ export const INCOME_ARTICLES = [
       {
         question: "Does Flump send my tax return?",
         answer: "No. It keeps your records and an estimate. You file your return with HMRC.",
-      },
-      {
-        question: "I cannot see Self Assessment. Where is it?",
-        answer: "It may be turned off. Open Settings, select **What you use** and turn it on.",
       },
     ],
     related: ["see-your-take-home-pay", "choose-what-you-see"],

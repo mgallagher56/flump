@@ -11,28 +11,29 @@ export const ACCOUNTS_ARTICLES = [
     phone: {
       open: { label: "Open Accounts", path: "/accounts" },
       steps: [
-        "Open **More**, then **Accounts**, and select **Add account**.",
+        "Open **More**, then **Accounts**.",
+        "Select the round plus button, then **Add account**.",
         "Type a **Name** and choose the **Account type**.",
         "Enter the **Balance** as it is today. For a debt, enter the **Amount owed**.",
-        "Leave **I already had this money** on if you had it before you added it here. Turn it off for new money, such as a bonus.",
+        "Leave **I already had this money before this month** on, unless the money is new. For a debt or a home, the switch asks if you already owed or owned it.",
         "Select **Add account**.",
       ],
     },
     web: {
       open: { label: "Open Accounts", path: "/app/accounts" },
       steps: [
-        "Open **Accounts** and select **Add account**.",
+        "Open **Accounts** and select **Add account**. On a small screen, it is behind the round plus button.",
         "Type a **Name** and choose the **Account type**.",
         "Enter the **Balance** as it is today. For a debt, enter the **Amount owed**.",
-        "Leave **I already had this money** on if you had it before you added it here. Turn it off for new money, such as a bonus.",
+        "Leave **I already had this money before this month** on, unless the money is new. For a debt or a home, the switch asks if you already owed or owned it.",
         "Select **Add account**.",
       ],
     },
     questions: [
       {
-        question: 'What does "I already had this money" change?',
+        question: "What does the switch about earlier months change?",
         answer:
-          "It counts the balance in your earlier months too, so your net worth does not jump this month.",
+          "When it is on, the balance counts in your earlier months too, so your net worth does not jump. Turn it off for new money, such as a bonus.",
       },
     ],
     related: ["do-your-monthly-check-in", "close-an-account"],
@@ -54,7 +55,7 @@ export const ACCOUNTS_ARTICLES = [
     phone: {
       open: { label: "Open the check-in", path: "/check-in" },
       steps: [
-        "On **Home**, select **Start monthly check-in**.",
+        "When your check-in is due, select **Start monthly check-in** on Home.",
         "Type the new balance and select **Update**, or select **No change** to keep it.",
         "Carry on through your accounts. Each one saves as you go.",
         "When every account is done, read **What changed**, then select **Done**.",
@@ -63,7 +64,7 @@ export const ACCOUNTS_ARTICLES = [
     web: {
       open: { label: "Open Home", path: "/" },
       steps: [
-        "On **Home**, select **Start monthly check-in**.",
+        "When your check-in is due, select **Start monthly check-in** on Home.",
         "Type the new balance and select **Update**, or select **No change** to keep it.",
         "Carry on through your accounts. Each one saves as you go.",
         "When every account is done, read **What changed**, then select **Done**.",
@@ -73,6 +74,11 @@ export const ACCOUNTS_ARTICLES = [
       {
         question: "Can I stop and finish later?",
         answer: "Yes. The balances you updated are saved, and Home shows **Continue check-in**.",
+      },
+      {
+        question: "I cannot see it on Home. Where is it?",
+        answer:
+          "Home shows it until your first check-in is done. After that, it comes back on your check-in day each month.",
       },
       {
         question: "Can I choose the day?",

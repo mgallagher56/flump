@@ -47,7 +47,7 @@ export const YOU_ARTICLES = [
     phone: {
       open: { label: "Open Change email", path: "/settings/change-email" },
       steps: [
-        "Open **Profile** and select **Change email**.",
+        "Open **More**, then **Profile**, and select **Change email**.",
         "Type your **New email address** and select **Send code**.",
         "Enter the **Code from the email** and select **Change email**.",
       ],
@@ -85,7 +85,7 @@ export const YOU_ARTICLES = [
       open: { label: "Open Settings", path: "/settings/phone" },
       steps: [
         "Open Flump and use your face, fingerprint or passcode when your phone asks.",
-        "If it does not ask, select the button under **Flump is locked**.",
+        "If it does not ask, select the large button under **Flump is locked**.",
       ],
     },
     questions: [
