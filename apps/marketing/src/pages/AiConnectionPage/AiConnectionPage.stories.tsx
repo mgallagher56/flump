@@ -3,6 +3,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
+import { loadLateParts } from "../../utils/pageChunk";
 import { AiConnectionPage } from "./AiConnectionPage";
 
 const meta: Meta<typeof AiConnectionPage> = {
@@ -24,6 +25,7 @@ const meta: Meta<typeof AiConnectionPage> = {
       </HelmetProvider>
     ),
   ],
+  loaders: [async () => ({ late: await loadLateParts() })],
   parameters: { layout: "fullscreen" },
 };
 
