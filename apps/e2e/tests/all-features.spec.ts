@@ -76,6 +76,10 @@ test.describe("the All features grid", () => {
       await page.getByRole("button", { name: "More pages" }).click();
       const grid = page.getByRole("dialog", { name: "All features" });
       await expect.poll(async () => (await grid.boundingBox())?.width).toBe(width);
+      // It slides in from the left: measured on the way, everything is further left than it ends up.
+      await grid.evaluate((el) =>
+        Promise.all(el.getAnimations().map((animation) => animation.finished)),
+      );
       const tiles = await grid.getByRole("link").evaluateAll((links) =>
         links.map((el) => {
           const box = el.getBoundingClientRect();
@@ -91,7 +95,8 @@ test.describe("the All features grid", () => {
       expect(tiles.filter((tile) => !tile.big || tile.cut || tile.right > width)).toEqual([]);
       const firstRow = tiles.filter((tile) => tile.top === tiles[0]?.top);
       expect(firstRow).toHaveLength(perRow);
-      const last = grid.getByRole("link").last();
+      // The footer keeps to one line, which scrolls sideways where the text is too large for it.
+      const last = grid.getByRole("button", { name: "Send feedback" });
       await last.scrollIntoViewIfNeeded();
       await expect(last).toBeInViewport({ ratio: 1 });
     });

@@ -20,7 +20,8 @@ const CLOSE_DELAY_MS = 150;
 /**
  * The avatar in the top bar: a link to Profile, with a menu of Profile, Settings and Sign out
  * (owner, 25 December 2026). The menu opens on hover, and from the arrow beside the avatar, which
- * is a button of its own for a keyboard or a screen reader. A finger cannot hover, so the first tap
+ * is a button of its own for a keyboard or a screen reader. Only the arrow is a Tab stop, as Profile
+ * is the first thing in its menu and the header's stops are met on every page. A finger cannot hover, so the first tap
  * on the avatar opens the menu too and a second one goes to Profile.
  */
 const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
@@ -138,6 +139,7 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
     >
       <Link
         className={avatarLink()}
+        tabIndex={-1}
         to={PROFILE_ROUTE}
         onClick={onAvatarClick}
         onPointerDown={(event) => {

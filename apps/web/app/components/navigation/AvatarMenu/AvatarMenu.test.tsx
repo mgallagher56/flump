@@ -55,6 +55,12 @@ describe("<AvatarMenu />", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("is one Tab stop, the menu button, as Profile is first in the menu", () => {
+    setup();
+    expect(avatar().tabIndex).toBe(-1);
+    expect(trigger().tabIndex).toBe(0);
+  });
+
   it("opens on hover with only Profile, Settings and Sign out, leaving the focus alone", () => {
     setup();
     hover();
