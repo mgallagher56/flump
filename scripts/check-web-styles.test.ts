@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   missingTokens,
+  propStyledModules,
   renderedModules,
   tokenLayer,
   tokenVariables,
@@ -86,6 +87,20 @@ describe("modules whose styles are left out", () => {
     ]);
     expect(unstyledModules(renderedModules(stats(0)), ["patterns/Card/**"])).toEqual([]);
     expect(unstyledModules(renderedModules(stats(12)), ["patterns/Other/**"])).toEqual([]);
+  });
+
+  // The visualizer takes the project's folder off, so the web app's own copy starts at a slash.
+  it("finds Panda's own elements in both copies, once each, and no other module", () => {
+    expect(
+      propStyledModules([
+        "/repo/packages/ui/styled-system/jsx/box.js",
+        "/repo/packages/ui/styled-system/jsx/box.js?v=1",
+        "/styled-system/jsx/box.js",
+        "/repo/packages/ui/styled-system/css/cva.js",
+        "/styled-system/css/cva.js",
+        "/repo/packages/ui/src/patterns/Card/Card.tsx",
+      ]),
+    ).toEqual(["ui/styled-system/jsx/box.js", "styled-system/jsx/box.js"]);
   });
 
   it("says so when the module list cannot be read", () => {

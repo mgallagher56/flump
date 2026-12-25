@@ -95,6 +95,12 @@ export default defineConfig({
   // Use a JSX framework
   jsxFramework: "react",
 
+  // Only a `css` prop is read as styles. By default Panda also reads any component's prop that
+  // shares a name with a CSS property, so `<Card padding="lg">` and a page's `page="budget"` each put a
+  // rule nothing uses in the stylesheet every page loads. Panda's own elements (`Box`, `styled.div`)
+  // are styled by such props, so scripts/check-web-styles.ts fails the build if a page renders one.
+  jsxStyleProps: "minimal",
+
   // The output directory for your css system
   outdir: "styled-system",
 });

@@ -1,5 +1,5 @@
 /**
- * Nothing the web app needs is missing from its stylesheet. The app's Panda config leaves out two
+ * Nothing the web app needs is missing from its stylesheet. The app's Panda config leaves out three
  * kinds of style to keep the sheet every page loads light, and each can go wrong without an error:
  * a colour falls back to nothing, or a component is drawn unstyled. Runs after the apps/web build
  * and reads what was built:
@@ -9,7 +9,9 @@
  *   apps/web/panda.kept-tokens.ts). A name put together as it runs, `--colors-chart-${role}`,
  *   counts as every token it could be;
  * - no page renders a component whose styles are left out (apps/web/panda.scope.ts), by the list of
- *   modules the visualizer plugin writes beside each build (`stats.html`).
+ *   modules the visualizer plugin writes beside each build (`stats.html`);
+ * - no page renders one of Panda's own elements, by the same list: they are styled by their props,
+ *   which are not read (`jsxStyleProps` in apps/web/panda.config.ts).
  *
  *   bun scripts/check-web-styles.ts apps/web/build
  */
@@ -118,6 +120,15 @@ export function unstyledModules(
   return [...new Set(found)].sort();
 }
 
+/** Panda's own elements (`Box`, `styled.div`) in the build, whose props are not read as styles. */
+export const propStyledModules = (modules: ReadonlyArray<string>): Array<string> => [
+  ...new Set(
+    modules.flatMap(
+      (id) => /(?:^|\/)((?:[^/]+\/)?styled-system\/jsx\/[^?]+)/.exec(id)?.slice(1, 2) ?? [],
+    ),
+  ),
+];
+
 /** Panda's generated tokens module. */
 interface GeneratedTokens {
   token: { var: (path: string) => string | undefined };
@@ -169,7 +180,13 @@ if (import.meta.main) {
       `FAIL ${file} is on a page but its styles are left out: take it off apps/web/panda.scope.ts`,
     );
   }
-  if (missing.length > 0 || unstyled.length > 0) {
+  const propStyled = propStyledModules(modules);
+  for (const file of propStyled) {
+    console.error(
+      `FAIL ${file} is on a page but its props are not read as styles: use cva or css (jsxStyleProps in apps/web/panda.config.ts)`,
+    );
+  }
+  if (missing.length > 0 || unstyled.length > 0 || propStyled.length > 0) {
     process.exit(1);
   }
   console.log(`Web styles: ${tokens.size} tokens and ${modules.length} modules checked.`);
