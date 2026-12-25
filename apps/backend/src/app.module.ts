@@ -17,6 +17,7 @@ import { DeprecationInterceptor } from "./contract/deprecation.interceptor";
 import { IdempotencyInterceptor } from "./contract/idempotency.interceptor";
 import { FeatureGateInterceptor } from "./features/feature-gate.interceptor";
 import { FeaturesModule } from "./features/features.module";
+import { SwitchesModule } from "./features/switches";
 import { FeedbackModule } from "./feedback/feedback.module";
 import { HealthController } from "./health/health.controller";
 import { RetentionModule } from "./jobs/retention.module";
@@ -63,6 +64,7 @@ import { ViewAccessModule } from "./modules/view-access/view-access.module";
 import { WorkspaceModule } from "./modules/workspace/workspace.module";
 import { ObservabilityModule } from "./observability/observability.module";
 import { slowQueryOptions } from "./observability/slow-query.logger";
+import { FLUMP_SWITCHES } from "./product/feature-flags";
 import { FLUMP_USER_DATA } from "./product/flump-user-data";
 import { FLUMP_RETENTION_POLICIES } from "./product/retention-policies";
 import { NoStoreInterceptor } from "./security/no-store.interceptor";
@@ -98,6 +100,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     ChangeHandlersModule.forRoot(changeHandlers),
+    SwitchesModule.forRoot(FLUMP_SWITCHES),
     UserDataModule.forRoot({
       userData: FLUMP_USER_DATA,
       beforeErasure: BankConsentBeforeErasure,

@@ -6,6 +6,7 @@ import type { RevenueCatDrainReport } from "../billing/revenuecat-cleanup";
 import { StripeCleanup } from "../billing/stripe-cleanup";
 import type { StripeDrainReport } from "../billing/stripe-cleanup";
 import { FeatureStatesService } from "../features/feature-states.service";
+import { FLUMP_SWITCHES } from "../product/feature-flags";
 
 const NO_DATABASE = {
   query: () => Promise.reject(new Error("A counting clean-up runs no SQL")),
@@ -68,7 +69,7 @@ export function allowAllPlanService(
   > = {},
 ): PlanService {
   const ds = new DataSource({ type: "postgres" });
-  const features = new FeatureStatesService(ds);
+  const features = new FeatureStatesService(ds, FLUMP_SWITCHES);
   const service = new PlanService(ds, features);
   service.getEntitlement = async () => ({
     plus: true,

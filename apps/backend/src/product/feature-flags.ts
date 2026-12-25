@@ -1,5 +1,8 @@
 import { FEATURE_KEYS } from "@flump/api-contract";
 import type { FeatureKey, FeatureState } from "@flump/api-contract";
+import type { Switches } from "../features/switches";
+import { MORTGAGE_AREA } from "../modules/finance/mortgage-area";
+import { envAllows, envAllowsEveryone } from "./env-ceilings";
 
 /**
  * The state of each area when the owner has set none (no `feature_states` row). Every area that
@@ -17,7 +20,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   accountsList: "on",
   netWorthHistory: "on",
   debt: "on",
-  mortgage: "on",
+  mortgage: MORTGAGE_AREA.defaults.mortgage,
   mortgageEstimates: "on",
   pension: "on",
   retirement: "on",
@@ -62,14 +65,6 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   yourYear: "off",
 };
 
-/** The state the owner set, else the default. */
-export function stateOf(
-  key: FeatureKey,
-  saved: ReadonlyMap<FeatureKey, FeatureState>,
-): FeatureState {
-  return saved.get(key) ?? FEATURE_DEFAULTS[key];
-}
-
 /** An area that is part of another one: never open to more people than the area it belongs to. */
 const PART_OF: Partial<Record<FeatureKey, FeatureKey>> = {
   nextYearPlan: "plans",
@@ -77,34 +72,11 @@ const PART_OF: Partial<Record<FeatureKey, FeatureKey>> = {
   plusForTwo: "plus",
 };
 
-const OPENNESS: Readonly<Record<FeatureState, number>> = { off: 0, testers: 1, on: 2 };
-
-/** The state that applies: the area's own, held to that of the area it is part of. */
-export function effectiveStateOf(
-  key: FeatureKey,
-  saved: ReadonlyMap<FeatureKey, FeatureState>,
-): FeatureState {
-  const own = stateOf(key, saved);
-  const whole = PART_OF[key];
-  if (!whole) {
-    return own;
-  }
-  const outer = effectiveStateOf(whole, saved);
-  return OPENNESS[outer] < OPENNESS[own] ? outer : own;
-}
-
-/** Whether an area in `state` is on for a caller: `testers` only for a tester, `on` for all. */
-export function isOnFor(state: FeatureState, tester: boolean): boolean {
-  if (state === "on") {
-    return true;
-  }
-  return state === "testers" && tester;
-}
-
-/** The areas on for a caller, in `FEATURE_KEYS` order. */
-export function featuresOnFor(
-  saved: ReadonlyMap<FeatureKey, FeatureState>,
-  tester: boolean,
-): Array<FeatureKey> {
-  return FEATURE_KEYS.filter((key) => isOnFor(effectiveStateOf(key, saved), tester));
-}
+/** Flump's areas, for the shared rollout flags (SwitchesModule.forRoot). */
+export const FLUMP_SWITCHES: Switches = {
+  keys: FEATURE_KEYS,
+  defaults: FEATURE_DEFAULTS,
+  partOf: PART_OF,
+  envAllows,
+  envAllowsEveryone,
+};

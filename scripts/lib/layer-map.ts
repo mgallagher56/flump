@@ -362,10 +362,12 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "config/household-gate.ts",
       "config/typeorm.options.ts",
       "entities",
-      "features/mcp-tool-areas.ts",
       "integrity/view-access-address.ts",
       // The purge as a command: it brings the product's policies and database together.
       "jobs/retention-purge.ts",
+      // Flump's switches and plan, for specs that build a service by hand.
+      "testing/billingDeps.ts",
+      "testing/feature-states.ts",
     ]),
     ...under(`${BACKEND}/entities`, [
       "ask-answer.entity.ts",

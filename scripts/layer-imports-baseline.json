@@ -15,7 +15,6 @@
   "apps/backend/src/contract/deprecation.interceptor.ts": 1,
   "apps/backend/src/contract/idempotency.interceptor.ts": 1,
   "apps/backend/src/features/change-kind-areas.ts": 1,
-  "apps/backend/src/features/env-ceilings.ts": 1,
   "apps/backend/src/features/feature-gate.interceptor.ts": 1,
   "apps/backend/src/features/feature-reads.ts": 1,
   "apps/backend/src/features/feature-states.service.ts": 1,

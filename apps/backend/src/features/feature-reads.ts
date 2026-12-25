@@ -10,8 +10,11 @@ import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { isBetaAdmin } from "../auth/beta-access";
 import { parseRows } from "../common/parse-rows";
-import { envAllows } from "./env-ceilings";
-import { effectiveStateOf, isOnFor } from "./feature-flags";
+import { effectiveStateOf, isOnFor } from "./switches";
+import type { Switches } from "./switches";
+
+/** The rules one area is held to. */
+type AreaRules = Pick<Switches, "defaults" | "partOf" | "envAllows">;
 
 /** Runs SQL: the DataSource, or a transaction's own manager. */
 type Queries = Pick<EntityManager, "query">;
@@ -49,17 +52,18 @@ export async function readCountry(db: Queries, userId: string): Promise<string> 
 
 /**
  * Whether an area is on for a person: the flag allows it, so does the area's older switch, if it
- * has one (env-ceilings.ts), and so does their country, read only for an area built on UK rules.
+ * has one (Switches.envAllows), and so does their country, read only for an area built on UK rules.
  */
 export async function areaIsOn(
+  switches: AreaRules,
   key: FeatureKey,
   userId: string,
   saved: ReadonlyMap<FeatureKey, FeatureState>,
   countryOf: () => Promise<string>,
 ): Promise<boolean> {
   if (
-    !isOnFor(effectiveStateOf(key, saved), isBetaAdmin(process.env, userId)) ||
-    !envAllows(key, process.env, userId)
+    !isOnFor(effectiveStateOf(switches, key, saved), isBetaAdmin(process.env, userId)) ||
+    !switches.envAllows(key, process.env, userId)
   ) {
     return false;
   }
@@ -70,5 +74,10 @@ export async function areaIsOn(
  * The same answer from inside a transaction, on its own connection: asking FeatureStatesService
  * there could wait for a second one from a pool that transactions have used up.
  */
-export const isAreaOnIn = async (em: Queries, key: FeatureKey, userId: string): Promise<boolean> =>
-  areaIsOn(key, userId, await readFeatureStates(em), () => readCountry(em, userId));
+export const isAreaOnIn = async (
+  em: Queries,
+  switches: AreaRules,
+  key: FeatureKey,
+  userId: string,
+): Promise<boolean> =>
+  areaIsOn(switches, key, userId, await readFeatureStates(em), () => readCountry(em, userId));

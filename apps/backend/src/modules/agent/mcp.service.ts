@@ -18,7 +18,6 @@ import {
 } from "../../auth/mcp-access";
 import { mcpOAuthBootWarning, readMcpOAuthConfig } from "../../auth/mcp-oauth.config";
 import { FeatureStatesService } from "../../features/feature-states.service";
-import { mcpToolFilter } from "../../features/mcp-tool-areas";
 import type { SharedRateLimitStore } from "../../security/rate-limit.store";
 import { SHARED_RATE_LIMIT_STORE } from "../../security/shared-rate-limit";
 import {
@@ -40,6 +39,7 @@ import { toMcpInputToken, toMcpInputWire } from "./mcp-input";
 import { McpOAuthConnectionService } from "./mcp-oauth-connection.service";
 import { MCP_OAUTH_KEYS, McpOAuthJwtVerifier } from "./mcp-oauth.verifier";
 import { McpTokenService } from "./mcp-token.service";
+import { mcpToolFilter } from "./mcp-tool-areas";
 
 /** What the MCP service reads of the AI data access settings: the choice, fresh per request. */
 export type McpAiDataAccess = Pick<AiDataAccessService, "forMcp">;

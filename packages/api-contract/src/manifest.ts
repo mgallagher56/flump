@@ -375,7 +375,7 @@ export interface RouteDefinition {
    * workspace, budget and tax record lists, goals, check-ins, the retirement plan) and routes that
    * serve every area carry none, so switching one area off never breaks another. Bank sync,
    * household, Connect AI and imports also keep their older switch as a ceiling: the area is on
-   * only when both allow it (apps/backend/src/features/env-ceilings.ts). Ways out stay open
+   * only when both allow it (apps/backend/src/product/env-ceilings.ts). Ways out stay open
    * while a flag is off, like disconnecting a bank or revoking a token: leaving a household,
    * cancelling an invitation and changing what you share carry no flag (HOUSEHOLD_ENABLED still
    * covers them), nor does leaving a Split costs group,

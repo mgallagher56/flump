@@ -2,7 +2,7 @@ type Env = Record<string, string | undefined>;
 
 /**
  * The server switch for in-app AI questions, a ceiling over the `ask` rollout flag
- * (features/env-ceilings.ts). On only when ASK_ENABLED is exactly `true` (trimmed, any case) and an
+ * (product/env-ceilings.ts). On only when ASK_ENABLED is exactly `true` (trimmed, any case) and an
  * ANTHROPIC_API_KEY is set: without a key there is no model to ask, so the area reports itself off
  * rather than failing on every question. Unset or anything else is off, in every environment.
  *
