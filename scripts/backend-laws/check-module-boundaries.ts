@@ -72,6 +72,10 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   // GET /workspace: each list read by its own module's service inside one read-only transaction;
   // privacy: that transaction runs outside the user-data write fence, as the export's does.
   workspace: ["budget", "finance", "privacy", "profile", "tax"],
+  // View-only access: one person's accounts and profile, read by their own modules' services;
+  // privacy: the user-data lock, the erased-account check, and one read-only transaction that runs
+  // outside the write fence, as the workspace's does.
+  "view-access": ["finance", "privacy", "profile"],
 };
 
 const COMPOSITION_ROOT = new Set(["main.ts", "app.module.ts"]);

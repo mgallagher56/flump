@@ -308,8 +308,8 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
           expect(await count(client, table)).toBe(0);
           continue;
         }
-        if (table === "plus_members" || table === "plus_invitations") {
-          // Who pays for whose Plus, keyed by both people's ids, not user_id.
+        if (["plus_members", "plus_invitations", "view_accesses"].includes(table)) {
+          // Who pays for whose Plus and who may look at whose figures: keyed by both people's ids.
           expect(await count(client, table)).toBe(0);
           continue;
         }

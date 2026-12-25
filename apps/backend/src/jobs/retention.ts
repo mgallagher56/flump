@@ -11,7 +11,7 @@
  * writes the one-row `retention_runs` record (counts only).
  */
 
-import { IDEMPOTENCY_KEY_TTL_HOURS } from "@flump/api-contract";
+import { IDEMPOTENCY_KEY_TTL_HOURS, VIEW_ACCESS_RECORD_MONTHS } from "@flump/api-contract";
 import { z } from "zod";
 import { allowAuditDelete } from "../audit/audit-delete-guard";
 import { parseRows } from "../common/parse-rows";
@@ -177,6 +177,23 @@ export const RETENTION_POLICIES: ReadonlyArray<RetentionPolicy> = [
             )`,
     reason:
       "who pays for whose Flump Plus is kept while it gives the second person Plus, and 30 days after the plan ends so a late payment does not break the pair",
+  },
+  {
+    name: "view_accesses_links_expired",
+    table: "view_accesses",
+    where: `"link_expires_at" < $1::timestamptz`,
+    reason:
+      "a view-only link works for 7 days; one nobody opened goes with the address typed for it (DPIA view-only access, R10)",
+  },
+  {
+    name: "view_accesses_ended",
+    table: "view_accesses",
+    // Both ends are UK dates, so they are compared with the UK date. LEAST passes over a null.
+    where: `"link_expires_at" IS NULL
+            AND LEAST("ended_on", "ends_on")
+                < ($1::timestamptz AT TIME ZONE 'Europe/London')::date - interval '${VIEW_ACCESS_RECORD_MONTHS} months'`,
+    reason:
+      "the giver can see who had view-only access for 13 months after it ends, like audit records (D4)",
   },
   {
     name: "feedback_reports",

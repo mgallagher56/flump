@@ -1,7 +1,7 @@
 import { ACCOUNT_EXPORT_SCHEMA_VERSION, ACCOUNT_EXPORT_SECTIONS } from "@flump/api-contract";
-import type { AccountExportKey } from "@flump/api-contract";
+import type { AccountExportKey, ViewAccessKind, ViewAccessPartKey } from "@flump/api-contract";
 import { decryptReceiptData, isEncryptedToken } from "@flump/banking/server";
-import { moneyFormat } from "@flump/format";
+import { getUkCalendarDate, moneyFormat } from "@flump/format";
 import { withDisplayCurrency } from "@flump/format/server";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
@@ -12,6 +12,7 @@ import { parseRows } from "../../common/parse-rows";
 import { personCurrency } from "../../common/person-currency";
 import { SplitPerson } from "../../entities/split-person.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
+import { ViewAccess } from "../../entities/view-access.entity";
 import { RECEIPT_OBJECT_STORE } from "../../receipts/receipt-object-store";
 import type { ReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { getReceiptObject } from "../../receipts/receipt-objects";
@@ -549,6 +550,7 @@ async function exportNotes(manager: EntityManager, userId: string): Promise<Arra
     )),
     ...(await splitCostsNotes(manager, userId)),
     ...(await plusSharingNotes(manager, userId)),
+    ...(await viewAccessNotes(manager, userId)),
   ];
 }
 
@@ -690,6 +692,47 @@ async function plusSharingNotes(manager: EntityManager, userId: string): Promise
         `Flump Plus for two: your open link for a second person stops working on ${day(l.expires_at)}.`,
     ),
   ];
+}
+
+const PART_NAMES: Record<ViewAccessPartKey, string> = {
+  pay: "pay and pension",
+  accounts: "accounts and debts",
+  budget: "budget",
+};
+const VIEWER_NAMES: Record<ViewAccessKind, string> = {
+  accountant: "accountant",
+  adviser: "adviser",
+  other: "someone else",
+};
+
+/**
+ * View-only access (USER_LINKED_TABLES). For access the person gave, everything they chose and when
+ * it was used. For access they were given, who they are to the other person and the dates: never who
+ * that person is, what they shared or any figure of theirs, which are that person's own data.
+ */
+async function viewAccessNotes(manager: EntityManager, userId: string): Promise<Array<string>> {
+  const rows = await manager.getRepository(ViewAccess).find({
+    where: [{ giverUserId: userId }, { viewerUserId: userId }],
+    order: { createdAt: "ASC", id: "ASC" },
+  });
+  return rows.map((row) => {
+    const looked =
+      row.firstLookedOn && row.lastLookedOn
+        ? ` First looked on ${row.firstLookedOn} and last on ${row.lastLookedOn}.`
+        : "";
+    const ends = row.endedOn ? `It ended on ${row.endedOn}.` : `The last day is ${row.endsOn}.`;
+    if (row.giverUserId !== userId) {
+      return `View-only access: you were given access to look at somebody's finances, as their ${row.kind === "other" ? "chosen viewer" : VIEWER_NAMES[row.kind]}. ${ends}${looked}`;
+    }
+    const shown = [
+      ...row.parts.map((part) => PART_NAMES[part]),
+      ...row.taxYears.map((year) => `Self Assessment records for ${year}`),
+    ].join(", ");
+    const link = row.linkExpiresAt
+      ? ` The link has not been opened and stops working on ${getUkCalendarDate(row.linkExpiresAt)}.`
+      : "";
+    return `View-only access: on ${getUkCalendarDate(row.createdAt)} you gave access to ${row.email ?? "an address since removed"} (${VIEWER_NAMES[row.kind]}), to see: ${shown}. ${ends}${link}${looked}`;
+  });
 }
 
 /**

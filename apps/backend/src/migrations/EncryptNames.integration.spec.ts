@@ -48,6 +48,9 @@ const decrypted = (row: Snapshot[number]): string | null => {
   if (row.table === "user_profiles.first_name") {
     return decryptName("user_profiles", "first_name", row.id, row.value, RING);
   }
+  if (row.table === "view_accesses") {
+    return decryptName("view_accesses", "email", row.id, row.value, RING);
+  }
   if (row.table === "user_profiles.last_name") {
     return decryptName("user_profiles", "last_name", row.id, row.value, RING);
   }
@@ -128,6 +131,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       return rows[0]?.id ?? "";
     };
 
+    const insertAccess = async (email: string | null): Promise<string> => {
+      const rows: Array<{ id: string }> = await ds.query(
+        `INSERT INTO view_accesses (giver_user_id, email, kind, parts, tax_years, ends_on, ended_on)
+         VALUES ('user-a', $1, 'other', '{pay}', '{}', '2027-03-25', '2026-12-26') RETURNING id::text AS id`,
+        [email],
+      );
+      return rows[0]?.id ?? "";
+    };
+
     /** Seeds every literal the design lists and returns the plaintext by row (and column). */
     const seed = async (): Promise<Map<string, string | null>> => {
       const plain = new Map<string, string | null>();
@@ -144,6 +156,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const p2 = await insertProfile("user-b", null, "");
       plain.set(`${p1}.first_name`, "Zoë").set(`${p1}.last_name`, "O'Neill");
       plain.set(`${p2}.first_name`, null).set(`${p2}.last_name`, "");
+      // The address typed for view-only access, and the row of a viewer whose account has gone.
+      plain.set(await insertAccess("priya@example.co.uk"), "priya@example.co.uk");
+      plain.set(await insertAccess(null), null);
       return plain;
     };
 
@@ -154,6 +169,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
        UNION ALL SELECT 'mcp_tokens', id::text, name, NULL FROM mcp_tokens
        UNION ALL SELECT 'user_profiles.first_name', id::text, first_name, updated_at::text FROM user_profiles
        UNION ALL SELECT 'user_profiles.last_name', id::text, last_name, updated_at::text FROM user_profiles
+       UNION ALL SELECT 'view_accesses', id::text, email, updated_at::text FROM view_accesses
        ORDER BY 1, 2`,
       );
       return rows;
@@ -372,6 +388,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           { name: "CHK_split_people_name_encrypted", valid: true },
           { name: "CHK_user_profiles_first_name_encrypted", valid: true },
           { name: "CHK_user_profiles_last_name_encrypted", valid: true },
+          { name: "CHK_view_accesses_email_encrypted", valid: true },
         ]);
         const [{ name }] = await ds.query(`SELECT name FROM accounts WHERE id = $1`, [late]);
         expect(decryptName("accounts", "name", late, name, RING)).toBe("Late plaintext");

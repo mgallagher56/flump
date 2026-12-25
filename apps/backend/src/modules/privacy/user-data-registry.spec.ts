@@ -214,9 +214,15 @@ describe("user-data registry coverage", () => {
         const second = t.secondUserColumn ? [t.secondUserColumn] : [];
         expect(userLike, t.entity.name).toEqual([t.userColumn, ...second]);
         if (t.secondUserColumn) {
-          // Erasing either person deletes the row, and neither is told who the other is.
+          // Erasing either person deletes the row (or takes the second out of the first's own
+          // record, below), and neither is told who the other is.
           expect(t.erasure).toBe("delete-rows");
           expect(Object.keys(t.export.excluded)).toContain(t.secondUserColumn);
+        }
+        // Kept for the first person only by saying which function takes the second one out of it.
+        if (t.keptWithoutSecond !== undefined) {
+          expect(t.secondUserColumn).toBeDefined();
+          expect(t.keptWithoutSecond).toMatch(/^\w+, before the sweep, .{40,}/);
         }
         expect(relationsOf(t.entity), t.entity.name).toEqual([]);
         // A user_id column is only ever deleted with the user, never blanked.

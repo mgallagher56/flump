@@ -70,6 +70,13 @@ export const RATE_LIMIT_POLICIES = {
   plusInviteAccept: [{ limit: 5, windowMs: HOUR }],
   /** Making a link to a Flump Plus plan for two (each replaces the last): ten an hour per user. */
   plusInviteCreate: [{ limit: 10, windowMs: HOUR }],
+  /** Giving somebody view-only access makes a secret link: ten an hour per user. */
+  viewAccessGive: [{ limit: 10, windowMs: HOUR }],
+  /**
+   * Opening a view-only link: as strict as `householdInviteAccept`, per user and per client
+   * address, because a link opened by the wrong person shows them somebody's finances.
+   */
+  viewAccessOpen: [{ limit: 5, windowMs: HOUR }],
   /**
    * The mobile app's own sign-out (E12 S2b), which calls WorkOS: ten an hour per user. Shared so
    * replicas cannot multiply it; fails open, so a database fault never stops a person signing out.
@@ -134,6 +141,8 @@ export const SHARED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new Set<Ra
   "splitLinkJoin",
   "plusInviteAccept",
   "plusInviteCreate",
+  "viewAccessGive",
+  "viewAccessOpen",
   "sessionSignOut",
   "feedbackSubmit",
   "askQuestion",
@@ -157,6 +166,8 @@ export const FAIL_CLOSED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new S
   "splitLinkJoin",
   "plusInviteAccept",
   "plusInviteCreate",
+  "viewAccessGive",
+  "viewAccessOpen",
 ]);
 
 /**
@@ -164,7 +175,12 @@ export const FAIL_CLOSED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new S
  * uses), each against the class's own windows. A request is refused when either is spent.
  */
 export const ADDRESS_KEYED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> =
-  new Set<RateLimitClass>(["householdInviteAccept", "splitLinkJoin", "plusInviteAccept"]);
+  new Set<RateLimitClass>([
+    "householdInviteAccept",
+    "splitLinkJoin",
+    "plusInviteAccept",
+    "viewAccessOpen",
+  ]);
 
 /**
  * Classes whose `@RateLimit(cls)` policy replaces the default `IP_RATE_LIMIT` ceiling in

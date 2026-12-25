@@ -33,6 +33,13 @@ export const AUDIT_ACTIONS = [
   "household.left",
   // The sign-in email changed. No metadata: neither address is kept.
   "user.email_changed",
+  // View-only access. The first three are on the giver's trail with the access as the target; the
+  // last two on the viewer's, with no target, so the two trails never name the pair. No metadata.
+  "view_access.given",
+  "view_access.changed",
+  "view_access.stopped",
+  "view_access.opened",
+  "view_access.left",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

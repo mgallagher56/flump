@@ -368,6 +368,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "household.entity.ts",
       "plus-invitation.entity.ts",
       "plus-member.entity.ts",
+      "view-access.entity.ts",
     ]),
     ...under(BACKEND, ["migrations", "modules"]),
     ...under(`${BACKEND}/modules`, [
@@ -380,6 +381,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       // Lists every table too.
       "privacy/user-data-registry.ts",
       "profile",
+      "view-access",
       "workspace",
     ]),
     ...under(BACKEND, ["scripts", "staged-migrations"]),
@@ -493,6 +495,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "quick-actions.ts",
       "setup.ts",
       "update-profile.ts",
+      "view-access.ts",
       "workspace.ts",
       "your-year.ts",
     ]),

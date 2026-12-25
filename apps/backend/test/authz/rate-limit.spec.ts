@@ -7,6 +7,8 @@ import { FinanceController } from "../../src/modules/finance/finance.controller"
 import { HouseholdController } from "../../src/modules/household/household.controller";
 import { UserProfileController } from "../../src/modules/profile/user-profile.controller";
 import { TaxController } from "../../src/modules/tax/tax.controller";
+import { ViewAccessController } from "../../src/modules/view-access/view-access.controller";
+import { ViewedAccessController } from "../../src/modules/view-access/viewed-access.controller";
 import {
   ADDRESS_KEYED_RATE_LIMIT_CLASSES,
   RATE_LIMIT_CLASS,
@@ -61,6 +63,11 @@ describe("rate limit classes on real controllers", () => {
     expect(classOf(PlusSharingController.prototype, "previewInvitation")).toBe("plusInviteAccept");
     expect(classOf(PlusSharingController.prototype, "acceptInvitation")).toBe("plusInviteAccept");
     expect(classOf(PlusSharingController.prototype, "createInvitation")).toBe("plusInviteCreate");
+  });
+
+  it("puts giving view-only access and opening its link in their own strict classes", () => {
+    expect(classOf(ViewAccessController.prototype, "give")).toBe("viewAccessGive");
+    expect(classOf(ViewedAccessController.prototype, "open")).toBe("viewAccessOpen");
   });
 
   it("puts receipt downloads in the tighter receiptRead class", () => {

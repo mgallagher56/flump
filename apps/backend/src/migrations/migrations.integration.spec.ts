@@ -95,6 +95,7 @@ import {
 import { AddTaxPotAccount1798474000000 } from "./AddTaxPotAccount1798474000000";
 import { AddTaxPotPaymentsOnAccount1798780000000 } from "./AddTaxPotPaymentsOnAccount1798780000000";
 import { AddUserIdIndexes1794358100000, USER_ID_INDEXES } from "./AddUserIdIndexes1794358100000";
+import { AddViewAccess1798810000000, VIEW_ACCESS_DOWN_REFUSAL } from "./AddViewAccess1798810000000";
 import { AddWellbeingAnswers1795740000000 } from "./AddWellbeingAnswers1795740000000";
 import { AllowPayTwiceAMonth1798420000000 } from "./AllowPayTwiceAMonth1798420000000";
 import { ApprovedMcpAppsPropose1798563200000 } from "./ApprovedMcpAppsPropose1798563200000";
@@ -6780,6 +6781,91 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         undefined,
       );
     });
+  });
+
+  describe("AddViewAccess1798810000000 (view-only access, 25 Dec 2026)", () => {
+    const NAME = "AddViewAccess1798810000000";
+    const WAITING = {
+      giver_user_id: "user_giver",
+      email: "priya@example.co.uk",
+      kind: "accountant",
+      parts: ["pay"],
+      tax_years: ["2026/27"],
+      ends_on: "2027-03-25",
+      token_hash: "hash-1",
+      link_expires_at: "2027-01-01T00:00:00Z",
+    };
+    const OPEN = { ...WAITING, link_expires_at: null, viewer_user_id: "user_viewer" };
+    const add = (row: Record<string, unknown>) => {
+      const columns = Object.keys(row);
+      return ds.query(
+        `INSERT INTO "view_accesses" (${columns.map((c) => `"${c}"`).join(", ")})
+         VALUES (${columns.map((_c, i) => `$${i + 1}`).join(", ")})`,
+        Object.values(row),
+      );
+    };
+
+    it.each([
+      ["another kind of viewer", { ...WAITING, kind: "partner" }, "kind"],
+      ["a part that does not exist", { ...WAITING, parts: ["business"] }, "parts"],
+      ["nothing to see", { ...WAITING, parts: [], tax_years: [] }, "choice"],
+      ["looking at your own figures", { ...OPEN, viewer_user_id: "user_giver" }, "two_people"],
+      ["a waiting link with a viewer", { ...WAITING, viewer_user_id: "user_viewer" }, "waiting"],
+      ["a waiting link with no address", { ...WAITING, email: null }, "waiting"],
+      ["a waiting link that has ended", { ...WAITING, ended_on: "2026-12-26" }, "waiting"],
+      ["neither waiting, opened nor ended", { ...WAITING, link_expires_at: null }, "opened"],
+      ["a first look with no last", { ...OPEN, first_looked_on: "2026-12-26" }, "looked"],
+      [
+        "a last look before the first",
+        { ...OPEN, first_looked_on: "2026-12-26", last_looked_on: "2026-12-25" },
+        "looked",
+      ],
+    ])("refuses %s", async (_name, row, check) => {
+      await resetToMigrated(ds);
+      await expect(add(row)).rejects.toThrow(`CHK_view_accesses_${check}`);
+    });
+
+    it("holds a waiting, an open and an ended access, one to a link", async () => {
+      await resetToMigrated(ds);
+      await add(WAITING);
+      await expect(add(OPEN)).rejects.toThrow(/UQ_view_accesses_token_hash/);
+      await add({ ...OPEN, token_hash: "hash-2" });
+      // Any number may have no link: the viewers of these deleted their accounts.
+      const ended = { ...OPEN, viewer_user_id: null, email: null, token_hash: null };
+      await add({ ...ended, ended_on: "2026-12-26" });
+      await add({ ...ended, ended_on: "2026-12-27" });
+      expect(await ds.query(`SELECT count(*)::int AS n FROM "view_accesses"`)).toEqual([{ n: 4 }]);
+      await emptyAccesses();
+    });
+
+    it("records the five actions, and down is refused while an access or a record exists", async () => {
+      await resetToMigrated(ds);
+      for (const action of ["given", "changed", "stopped", "opened", "left"]) {
+        await insertAction(`view_access.${action}`);
+      }
+      await expect(insertAction("view_access.looked")).rejects.toThrow(/CHK_audit_events_action/);
+      await expect(undoThrough(NAME)).rejects.toThrow(VIEW_ACCESS_DOWN_REFUSAL);
+      expect(await applied()).toContain(NAME);
+
+      await resetToMigrated(ds);
+      await add(WAITING);
+      await expect(undoThrough(NAME)).rejects.toThrow(VIEW_ACCESS_DOWN_REFUSAL);
+      await emptyAccesses();
+    });
+
+    it("down with nothing given drops the table and the actions, and up runs twice", async () => {
+      await resetToMigrated(ds);
+      await undoThrough(NAME);
+      expect(await actionCheck()).not.toContain("view_access.given");
+      expect(await actionCheck()).toContain("user.email_changed");
+      expect(await ds.query(`SELECT to_regclass('public.view_accesses') AS t`)).toEqual([
+        { t: null },
+      ]);
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AddViewAccess1798810000000())).resolves.toBe(undefined);
+    });
+
+    const emptyAccesses = () => ds.query(`DELETE FROM "view_accesses"`);
   });
 
   describe("AddHouseholdIncomeComparison1797990000000 (E34 C6, Child Benefit charge for two)", () => {

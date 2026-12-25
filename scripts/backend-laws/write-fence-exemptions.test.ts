@@ -25,6 +25,7 @@ describe("write-fence exemption law (F1)", () => {
       "apps/backend/src/modules/privacy/account-deletion.service.ts",
       "apps/backend/src/modules/privacy/account-export.service.ts",
       "apps/backend/src/modules/profile/user-profile.service.ts",
+      "apps/backend/src/modules/view-access/view-access-figures.ts",
       "apps/backend/src/modules/workspace/workspace.service.ts",
     ]);
     for (const entry of Object.values(ALLOWED_CALLERS)) {

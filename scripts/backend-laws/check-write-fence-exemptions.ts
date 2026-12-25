@@ -46,6 +46,10 @@ export const ALLOWED_CALLERS: Record<string, { calls: number; reason: string }> 
     calls: 1,
     reason: "the household budget's transaction is READ ONLY and cannot write",
   },
+  "apps/backend/src/modules/view-access/view-access-figures.ts": {
+    calls: 1,
+    reason: "the view-only access read's transaction is READ ONLY and cannot write",
+  },
 };
 
 export interface FenceExemptionViolation {

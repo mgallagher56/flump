@@ -62,6 +62,7 @@ import { TaxRecord } from "../entities/tax-record.entity";
 import { TermsAcceptance } from "../entities/terms-acceptance.entity";
 import { Transaction } from "../entities/transaction.entity";
 import { UserProfile } from "../entities/user-profile.entity";
+import { ViewAccess } from "../entities/view-access.entity";
 import { WorkLogEntry } from "../entities/work-log-entry.entity";
 import { WorkTimer } from "../entities/work-timer.entity";
 import { NameEncryptionSubscriber } from "../security/name-encryption.subscriber";
@@ -131,6 +132,7 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   EntitlementGrant,
   PlusInvitation,
   PlusMember,
+  ViewAccess,
   BillingEvent,
   StripeCustomerDeletion,
   RevenueCatCustomerDeletion,

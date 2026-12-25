@@ -96,6 +96,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         "household_invitations",
         "plus_invitations",
         "plus_members",
+        "view_accesses",
         "entitlement_grants",
         "feedback_reports",
         "rate_limit_buckets",
@@ -341,6 +342,23 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           [`second_${name}`, `payer_${name}`],
         );
       }
+      // View-only access. The run is on 14 November 2026 in the UK, so 13 months back is 14 October
+      // 2025: access that ended the day before goes, and one stopped on that day stays. The day it
+      // ended is the earlier of the day it was stopped and its last day.
+      for (const [giver, endsOn, endedOn, expires] of [
+        ["ran_out", "2025-10-13", null, null],
+        ["stopped", "2026-10-01", "2025-10-13", null],
+        ["stopped_on_the_day", "2026-10-01", "2025-10-14", null],
+        ["still_open", "2026-11-14", null, null],
+        ["link_ran_out", "2027-01-01", null, "1 second"],
+        ["still_waiting", "2027-01-01", null, "-1 second"],
+      ] as const) {
+        await ds.query(
+          `INSERT INTO view_accesses (giver_user_id, viewer_user_id, email, kind, parts, tax_years, ends_on, ended_on, token_hash, link_expires_at)
+           VALUES ($1::varchar, $2, 'viewer@example.co.uk', 'other', '{pay}', '{}', $3, $4, $1::varchar, ${expires ? ago(expires) : "NULL"})`,
+          [giver, expires ? null : "viewer", endsOn, endedOn],
+        );
+      }
       // Feedback notes are kept 12 months after created_at. The run is at 2026-11-14T03:15:00Z, so
       // the cutoff is 2025-11-14T03:15:00Z: a note sent one second before it goes; one sent exactly
       // at it (not strictly older) and one sent on 1 Jan 2026 stay.
@@ -417,6 +435,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           household_invitations_expired: 1,
           plus_invitations_expired: 1,
           plus_members_ended: 4,
+          view_accesses_links_expired: 1,
+          view_accesses_ended: 2,
           feedback_reports: 1,
           account_deletion_tombstones: 1,
           liability_sign_backfill: 1,
@@ -445,6 +465,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         { member_user_id: "second_stopped_recent" },
       ]);
       expect(await count("plus_invitations")).toBe(1);
+      expect(
+        await ds.query(`SELECT giver_user_id FROM view_accesses ORDER BY giver_user_id`),
+      ).toEqual([
+        { giver_user_id: "still_open" },
+        { giver_user_id: "still_waiting" },
+        { giver_user_id: "stopped_on_the_day" },
+      ]);
       expect(await count("audit_events")).toBe(1);
       expect(await count("agent_audit_events")).toBe(1);
       // The 12-month row and both questions: the stale one settled, keeping its hold as its cost.
