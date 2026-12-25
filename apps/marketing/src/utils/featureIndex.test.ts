@@ -111,6 +111,8 @@ const leftOut = () => {
   return ALL_FEATURE_LINES.filter((line) => !shown.has(line)).map((line) => line.id);
 };
 
+const YEAR = ["year-plan", "money-in-and-out", "goals-in-order"];
+
 const groupOf = (id: string) => FEATURE_GROUPS.find((g) => g.lines.some((l) => l.id === id));
 
 describe("featureIndex: the page's shape", () => {
@@ -172,15 +174,23 @@ describe("featureIndex: the page's shape", () => {
 
   it("leaves out only the lines with their own switch while it is closed or unread (owner, 24 Dec 2026)", () => {
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", null);
-    expect(leftOut()).toEqual(["shared-costs", "budget-for-two", "work-log", "invoices"]);
+    expect(leftOut()).toEqual([...YEAR, "shared-costs", "budget-for-two", "work-log", "invoices"]);
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "selfAssessment"]);
-    expect(leftOut()).toEqual(["shared-costs", "budget-for-two", "work-log", "invoices"]);
+    expect(leftOut()).toEqual([...YEAR, "shared-costs", "budget-for-two", "work-log", "invoices"]);
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["workLog"]);
-    expect(leftOut()).toEqual(["shared-costs", "budget-for-two"]);
+    expect(leftOut()).toEqual([...YEAR, "shared-costs", "budget-for-two"]);
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["workLog", "splitCosts"]);
-    expect(leftOut()).toEqual(["budget-for-two"]);
+    expect(leftOut()).toEqual([...YEAR, "budget-for-two"]);
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["workLog", "splitCosts", "household"]);
-    expect(leftOut()).toEqual([]);
+    expect(leftOut()).toEqual(YEAR);
+  });
+
+  it("shows Money in and out and Goals in order only with the Year plan they are on", () => {
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["moneyInOut", "goalsInOrder"]);
+    expect(leftOut()).toEqual(expect.arrayContaining(YEAR));
+    vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["yearPlan", "goalsInOrder"]);
+    const closed = leftOut();
+    expect(YEAR.filter((id) => closed.includes(id))).toEqual(["money-in-and-out"]);
   });
 
   it("points Start here only at lines that always show", () => {

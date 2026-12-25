@@ -125,3 +125,26 @@
   lines:
     - "The months ahead"
     - "What you have left over as costs start and end"
+- id: year-plan
+  fact: "Year plan shows the saved budget month by month for twelve months, from a start month the person picks."
+  proof:
+    - test: packages/finance-engine/src/year-plan.test.ts
+      has: "follows each line's dates, amounts and one-offs"
+    - test: packages/finance-engine/src/year-plan.test.ts
+      has: "starts at this month, or at the latest start of the person's own year"
+  lines:
+    - "See your budget across twelve months"
+    - "Each month shows what comes in, what goes out and what is left over."
+    - "You choose the month your year starts."
+- id: money-in-and-out
+  fact: "Money in and out adds the twelve months of the year plan up by budget group."
+  proof:
+    - test: packages/finance-engine/src/year-plan.test.ts
+      has: "adds the months up to the year"
+    - test: packages/finance-engine/src/year-plan.test.ts
+      has: "groups the year as Budget does, with shares of going out"
+  lines:
+    - "Money in and out"
+    - "See a whole year of your budget added up by group"
+    - "Flump adds up the twelve months in your year plan."
+    - "It shows what comes in and how much goes on each group, such as housing and bills."

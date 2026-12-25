@@ -38,6 +38,7 @@ export interface FeatureLine {
   line: string;
   /** Two or three sentences, shown when the line is opened. */
   detail: ReadonlyArray<string>;
+  plusNote?: string;
   app: AppPlace;
   /** The page (and section) on this site that says more. */
   more?: { href: string; page: string };
@@ -68,6 +69,8 @@ const areaLink = (key: MoneyAreaKey, anchor: string) => ({
 });
 
 const AI_PAGE = { page: AI_CONNECTION.name };
+
+const isYearPlanOpen = () => isAreaOpen("yearPlan");
 
 export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
   {
@@ -249,6 +252,42 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         ],
         app: { page: "budget", section: "runway-calculator" },
         more: areaLink("budget", "more-detail"),
+      },
+      {
+        id: "year-plan",
+        name: "Year plan",
+        line: "See your budget across twelve months",
+        detail: [
+          "Each month shows what comes in, what goes out and what is left over.",
+          "You choose the month your year starts.",
+        ],
+        app: { page: "year-plan", section: "months" },
+        key: "yearPlan",
+      },
+      {
+        id: "money-in-and-out",
+        name: "Money in and out",
+        line: "See a whole year of your budget added up by group",
+        detail: [
+          "Flump adds up the twelve months in your year plan.",
+          "It shows what comes in and how much goes on each group, such as housing and bills.",
+        ],
+        app: { page: "year-plan", section: "money-in-and-out" },
+        key: "moneyInOut",
+        isOpen: isYearPlanOpen,
+      },
+      {
+        id: "goals-in-order",
+        name: "Goals in order",
+        line: "Put your goals and debts in the order you choose",
+        detail: [
+          "Flump counts what your budget leaves each month towards the first one, then the next.",
+          "It shows an estimate of the month each could be done, and never suggests an order.",
+        ],
+        plusNote: "Keeping an order of your goals is part of Flump Plus.",
+        app: { page: "year-plan", section: "goals-in-order" },
+        key: "goalsInOrder",
+        isOpen: isYearPlanOpen,
       },
       {
         id: "linked-figures",
@@ -702,7 +741,6 @@ export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
   "business-payments": "Part of 'business': each payment, its receipt and what the company owes.",
   "your-year": "Behind an off switch (23 December 2026): gets its line when it opens to everyone.",
   "clear-view": "Behind an off switch (25 December 2026): gets its line when it opens to everyone.",
-  "year-plan": "Behind an off switch (24 December 2026): gets its line when it opens to everyone.",
   "plan-a-change":
     "Behind an off switch (25 December 2026): gets its line when it opens to everyone.",
   "plan-a-change-plan":

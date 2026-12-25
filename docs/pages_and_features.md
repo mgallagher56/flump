@@ -122,7 +122,7 @@ Component: `FeaturesIndexPage`. Status: Usable.
 Grouped index of every feature (`FeatureIndex`, data `FEATURE_GROUPS` in `utils/featureIndex.ts`): one line each (name and a short line), under `Home and setup`, the five areas in navigation order, `Connect AI` and `Settings and your data`.
 Each line is a native `details` that opens two or three sentences and, where there is one, a link to the matching section of an area page, `/security` or `/accessibility`; `/features#<line>` opens and scrolls to it.
 One quiet label: "Off by default" (Self Assessment).
-A line with its own rollout switch (`key`: Work log and Invoices, `workLog`; Group expenses, `splitCosts`; A budget for two, `household`) is left out until that area is on for everyone.
+A line with its own rollout switch (`key`: Work log and Invoices, `workLog`; Group expenses, `splitCosts`; A budget for two, `household`; Year plan, `yearPlan`; Money in and out, `moneyInOut`, and Goals in order, `goalsInOrder`, both only with `yearPlan`) is left out until that area is on for everyone.
 A `StartHere` strip links four goals to their lines.
 `featureIndex.test.ts` pins the list to the functionality map's signed-in pages and to this document; terms acceptance and import review are left out on purpose (`PAGES_NOT_LISTED`).
 
