@@ -12,7 +12,7 @@ The Flump Plus page shows what Plus adds, with an example household's charts and
 
 ## How to get to it (user POV)
 
-- Open `/app/plus`, or the plan tab in Settings, `/app/settings?tab=plan`.
+- Open `/app/plus`, or sign up from "Get Flump Plus" on the pricing page, or the plan tab in Settings, `/app/settings?tab=plan`.
 - After paying, Stripe sends the person to `/app/plus/return`.
 
 ## Driving it with verify-flump
@@ -22,6 +22,7 @@ Preconditions:
 - Start the run with `V up --admin`, then switch the area on: `openArea(j, "Flump Plus", "/app/plus")` from `scripts/lib.ts` does it from the Rollout page (`/app/features`) and waits for the page to open. Any UK persona works. Shipped journey: `V drive plus <run-id>`.
 
 - **Offer.** Scroll to the table `What is on each plan`: `getByTestId("plus-buy-bar")` shows. Its link moves focus to the heading `Choose your plan` and the bar goes. Charts need `openArea(j, "Home charts", …)` first.
+- **From the pricing page.** `/app/plus?order=1`, where sign-up sends somebody who pressed "Get Flump Plus" there, becomes `/app/plus#plus-order` with the heading `Choose your plan` in view.
 - **Choose.** Before a choice, `getByTestId("plus-checkout")` is disabled and the page says `Choose how you pay to continue.` Choose radio `Monthly`: `getByTestId("plus-key-terms")` starts `Flump Plus monthly.`
 - **Agree.** Tick `getByTestId("plus-tick")`. The button turns on. Choose radio `Annual`: the terms change, the tick is cleared and the button is off again.
 - **No Stripe.** Tick and choose the button. `getByTestId("plus-checkout-error")` says `You have not paid anything.`

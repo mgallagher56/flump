@@ -5,8 +5,8 @@ import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import { unstackMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { isConnectAiOpen, isPlusOpen } from "../../utils/openAreas";
-import { FREE_PLAN_LIMITS_PHRASE, plusPricesSentence } from "../../utils/pricing";
+import { isAreaOpen, isConnectAiOpen, isPlusOpen } from "../../utils/openAreas";
+import { FREE_PLAN_LIMITS_PHRASE, PLUS_SAVED_PLANS, plusPricesSentence } from "../../utils/pricing";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
 import {
   faqAnswer,
@@ -33,9 +33,12 @@ export interface HomeFaqEntry {
 export function homeFaqs({
   plusOpen,
   connectAiOpen,
+  plansOpen = false,
 }: {
   plusOpen: boolean;
   connectAiOpen: boolean;
+  /** Whether people can save plans, the third thing the free plan limits. */
+  plansOpen?: boolean;
 }): Array<HomeFaqEntry> {
   return [
     {
@@ -57,7 +60,7 @@ export function homeFaqs({
       id: "pricing",
       q: "Is Flump free?",
       a: plusOpen
-        ? `Yes. Flump is free to use, with up to ${FREE_PLAN_LIMITS_PHRASE}. Flump Plus costs ${plusPricesSentence()} and has no limit on them.`
+        ? `Yes. Flump is free to use, with up to ${FREE_PLAN_LIMITS_PHRASE}. Flump Plus costs ${plusPricesSentence()} and has no limit on them.${plansOpen ? ` The free plan saves one plan and Flump Plus up to ${PLUS_SAVED_PLANS}.` : ""}`
         : "Yes. Flump is free to use.",
     },
     {
@@ -80,6 +83,7 @@ export function homeFaqs({
 export const HOME_FAQS: Array<HomeFaqEntry> = homeFaqs({
   plusOpen: isPlusOpen(),
   connectAiOpen: isConnectAiOpen(),
+  plansOpen: isAreaOpen("plans"),
 });
 
 /**

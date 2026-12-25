@@ -1,9 +1,11 @@
 // @vitest-environment node
-import { BUSINESS_DETAILS } from "@flump/business-details";
+import { SAVED_PLANS_MAX } from "@flump/api-contract";
+import { BUSINESS_DETAILS, FREE_PLAN_LIMITS } from "@flump/business-details";
 import { describe, expect, it } from "vite-plus/test";
 import {
   FREE_PLAN_LIMITS_PHRASE,
   PLUS_PRICE_OPTIONS,
+  PLUS_SAVED_PLANS,
   plusPriceOptions,
   plusPricesSentence,
 } from "./pricing";
@@ -27,5 +29,11 @@ describe("Flump Plus prices on the marketing site", () => {
 
   it("states the free plan's limits from business details", () => {
     expect(FREE_PLAN_LIMITS_PHRASE).toBe("3 invoices a month and 20 receipts a tax year");
+  });
+
+  it("states the saved plans each plan really has", () => {
+    expect(PLUS_SAVED_PLANS).toBe(SAVED_PLANS_MAX);
+    // The pricing page says "One saved plan" on the free plan.
+    expect(FREE_PLAN_LIMITS.savedPlans).toBe(1);
   });
 });

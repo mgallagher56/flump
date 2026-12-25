@@ -211,6 +211,16 @@ describe("HomeFAQ pricing and AI answers", () => {
     expect(answer(faqs, "ai")).toContain("figures you have saved. It is part of Flump Plus. About");
   });
 
+  it("names the saved plans each plan has, as the pricing page does, once people can save them", () => {
+    const open = homeFaqs({ plusOpen: true, connectAiOpen: false, plansOpen: true });
+    expect(answer(open, "pricing")).toMatch(
+      /has no limit on them\. The free plan saves one plan and Flump Plus up to 100\.$/,
+    );
+    // With Flump Plus closed nothing is limited.
+    const closed = homeFaqs({ plusOpen: false, connectAiOpen: false, plansOpen: true });
+    expect(answer(closed, "pricing")).toBe("Yes. Flump is free to use.");
+  });
+
   it("does not tie Connect AI to Plus while Connect AI itself is not open", () => {
     const faqs = homeFaqs({ plusOpen: true, connectAiOpen: false });
     expect(answer(faqs, "ai")).not.toContain("Flump Plus");

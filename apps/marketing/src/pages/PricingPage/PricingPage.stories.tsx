@@ -68,14 +68,26 @@ export const Dark: Story = {
   play: assertPricing,
 };
 
+/** Every area Flump Plus adds to is on, so its list is at its longest. */
+const withPlusAreas: NonNullable<Story["beforeEach"]> = () => {
+  Object.assign(globalThis, {
+    __FLUMP_OPEN_AREAS__: ["homeCharts", "plans", "goalsInOrder", "yearPlan"],
+  });
+  return () => {
+    Object.assign(globalThis, { __FLUMP_OPEN_AREAS__: null });
+  };
+};
+
 /** Once Flump Plus is open to everyone: the free plan, then Plus with its prices. */
 export const PlusOpenLight: Story = {
+  beforeEach: withPlusAreas,
   args: { plusOpen: true, connectAiOpen: true },
   globals: { theme: "light" },
   play: assertPlusOpen,
 };
 
 export const PlusOpenDark: Story = {
+  beforeEach: withPlusAreas,
   args: { plusOpen: true, connectAiOpen: true },
   globals: { theme: "dark" },
   parameters: { backgrounds: { default: "dark" } },

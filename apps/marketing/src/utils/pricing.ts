@@ -38,6 +38,12 @@ export const PLUS_FOR_TWO_PRICE_OPTIONS = plusPriceOptions(BUSINESS_DETAILS.pric
 /** The free plan's limits in words, as the page and the FAQ say them. */
 export const FREE_PLAN_LIMITS_PHRASE = `${FREE_PLAN_LIMITS.invoicesPerMonth} invoices a month and ${FREE_PLAN_LIMITS.receiptsPerTaxYear} receipts a tax year`;
 
+/**
+ * How many plans Flump Plus saves. Written here because the contract's own figure would bring its
+ * schemas into the page's first load; a test holds the two together.
+ */
+export const PLUS_SAVED_PLANS = 100;
+
 /** The prices as one run of text ("... a month or ... a year"). */
 export function plusPricesSentence(options: ReadonlyArray<PlusPriceOption> = PLUS_PRICE_OPTIONS) {
   const prices = options.map((option) => option.price);

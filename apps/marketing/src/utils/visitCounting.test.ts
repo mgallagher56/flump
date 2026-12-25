@@ -1,6 +1,6 @@
 import { fakeUmamiTracker } from "@repo/ui/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { SIGN_UP_LABEL, signUpHref } from "./site";
+import { plusSignUpHref, SIGN_UP_LABEL, signUpHref } from "./site";
 import {
   marketingBeforeSend,
   pageKey,
@@ -76,6 +76,15 @@ describe("watchSignUpPresses", () => {
     stop = watchSignUpPresses();
     link(signUpHref(), SIGN_UP_LABEL).click();
     expect(track.mock.calls).toEqual([["sign-up", { page: "/features/budget" }]]);
+  });
+
+  it("counts the pricing page's Get Flump Plus, which signs up too", () => {
+    const track = vi.fn();
+    Object.assign(window, { umami: { track } });
+    window.history.replaceState(null, "", "/pricing");
+    stop = watchSignUpPresses();
+    link(plusSignUpHref(), "Get Flump Plus").click();
+    expect(track.mock.calls).toEqual([["sign-up", { page: "/pricing" }]]);
   });
 
   it("does not count the sign-in link, which goes to the same address with other words", () => {
