@@ -6,8 +6,7 @@ import { takeMigrationLock } from "../config/migration-lock";
 
 /**
  * System audit slice 9 (owner decision 12): drops the retired profile columns, one migration
- * each, a release after their last readers went (PR 808, released in PR 804; display_name and
- * has_second_income after slice 9 part three).
+ * each, a release after their last readers went (PR 808, released in PR 804).
  *
  * Before a column goes, every value that differs from the column's default is copied to
  * `profile_column_drop_backfill` (kept 30 days by the retention job; rows go with the profile by
@@ -37,7 +36,7 @@ export interface DroppedProfileColumn {
   defaultSql: string | null;
 }
 
-/** The retired columns, in migration order. Definitions are from Baseline1794355200000. */
+/** The twelve columns, in migration order. Definitions are from Baseline1794355200000. */
 export const DROPPED_PROFILE_COLUMNS: ReadonlyArray<DroppedProfileColumn> = [
   {
     migration: "DropProfileHasBuyToLet1795540000000",
@@ -110,19 +109,6 @@ export const DROPPED_PROFILE_COLUMNS: ReadonlyArray<DroppedProfileColumn> = [
     column: "dashboard_widget_config",
     type: "text",
     defaultSql: null,
-  },
-  // Dropped later (25 December 2026), once the household partner-name fallback stopped reading it.
-  {
-    migration: "DropProfileDisplayName1798790000000",
-    column: "display_name",
-    type: "character varying",
-    defaultSql: null,
-  },
-  {
-    migration: "DropProfileHasSecondIncome1798790100000",
-    column: "has_second_income",
-    type: "boolean",
-    defaultSql: "false",
   },
 ];
 
