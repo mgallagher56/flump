@@ -108,7 +108,7 @@ export const stampShadows = {
   /** Deepened card shadow while pointer-lit or keyboard-focused on Home cards (A14, W2). */
   depthHover: {
     value: {
-      base: "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 2px 4px 0 rgba(15, 42, 42, 0.07), 0 14px 28px -14px rgba(15, 42, 42, 0.24)",
+      base: "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 4px 8px 0 rgba(15, 42, 42, 0.08), 0 28px 44px -16px rgba(15, 42, 42, 0.34)",
       _dark:
         "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 2px 4px 0 rgba(0, 0, 0, 0.35), 0 18px 34px -16px rgba(0, 0, 0, 0.7)",
     },

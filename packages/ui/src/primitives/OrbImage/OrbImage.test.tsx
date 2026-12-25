@@ -17,6 +17,9 @@ const rule = (selector: string): SystemStyleObject => {
 };
 const ORBS_CSS = readFileSync(path.resolve(__dirname, "../../assets/orbs/orbs.css"), "utf8");
 
+/** What orbs.css declares under a selector. */
+const block = (selector: string) => ORBS_CSS.split(`${selector} {`)[1]?.split("}")[0] ?? "";
+
 const orbOf = (container: HTMLElement) => domAs(container.firstElementChild, HTMLElement);
 
 describe("OrbImage", () => {
@@ -42,13 +45,15 @@ describe("OrbImage", () => {
       const { container } = render(<OrbImage tone={tone} />);
       const orb = orbOf(container);
       expect(orb.getAttribute("data-orb-tone")).toBe(tone);
-      // orbs.css sets both by tone; `?no-inline` keeps the bundler from inlining the image.
-      const block =
-        ORBS_CSS.split(`[data-orb-emphasis][data-orb-tone="${tone}"] {`)[1]?.split("}")[0] ?? "";
-      expect(block).toContain(`--orb-light: url("./${light}?no-inline");`);
-      expect(block).toContain(`--orb-dark: url("./${dark}?no-inline");`);
-      expect(rule("[data-orb-emphasis]").backgroundImage).toBe("var(--orb-light)");
-      expect(rule("[data-orb-emphasis]")._dark).toEqual({ backgroundImage: "var(--orb-dark)" });
+      // orbs.css switches the tone's variable by theme; `?no-inline` keeps the bundler from
+      // inlining the image.
+      expect(block(":root")).toContain(`--orb-${tone}: url("./${light}?no-inline");`);
+      expect(block('.dark,\n[data-theme="dark"]')).toContain(
+        `--orb-${tone}: url("./${dark}?no-inline");`,
+      );
+      expect(block(`[data-orb-emphasis][data-orb-tone="${tone}"]`).trim()).toBe(
+        `background-image: var(--orb-${tone});`,
+      );
       expect(orb.getAttribute("style")).toBeNull();
     },
   );
@@ -88,11 +93,10 @@ describe("OrbImage", () => {
     });
   });
 
-  it("is masked to its disc with no rim, and leaves forced colours and print", () => {
+  it("is masked to its disc, and leaves forced colours and print", () => {
     const orb = rule("[data-orb-emphasis]");
     expect(orb.backgroundSize).toBe("140%");
     expect(orb.maskImage).toBe("radial-gradient(closest-side, black 96%, transparent 100%)");
-    expect(orb.boxShadow).toBe("none");
     expect(orb._highContrast).toEqual({ display: "none" });
     expect(orb._print).toEqual({ display: "none" });
   });

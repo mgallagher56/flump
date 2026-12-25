@@ -1,8 +1,8 @@
 {
   "generator": "apps/marketing/scripts/generate-app-orbs.ts",
-  "inputHash": "27daa21707e87444fa8da8b7dfa8d518983c249f8dba6ed5e5a1d81e061d1342",
+  "inputHash": "71129aaf11b149322e98786e24c832ce7ff05621e5119196ea707613e95312e1",
   "inputs": {
-    "sceneVersion": 1,
+    "sceneVersion": 2,
     "canvas": {
       "light": "#eef6f3",
       "dark": "#14171c"
@@ -26,17 +26,17 @@
       }
     }
   },
-  "renderer": "Chromium 159.0.8154.6, SwiftShader WebGL, three 0.187.0",
-  "encoder": "cwebp 1.6.0 -quiet -q 60 -alpha_q 50 -alpha_filter best -m 6 -metadata none",
-  "totalBytes": 23766,
+  "renderer": "Chromium 159.0.8154.112, SwiftShader WebGL, three 0.187.0",
+  "encoder": "cwebp 1.3.2 -q 80 light, 60 dark, -quiet -alpha_q 50 -alpha_filter best -m 6 -metadata none",
+  "totalBytes": 18230,
   "files": {
-    "teal-light.webp": 3220,
-    "sky-light.webp": 3370,
-    "violet-light.webp": 3510,
-    "rose-light.webp": 3312,
-    "teal-dark.webp": 2504,
-    "sky-dark.webp": 2644,
-    "violet-dark.webp": 2628,
-    "rose-dark.webp": 2578
+    "teal-light.webp": 2006,
+    "sky-light.webp": 2054,
+    "violet-light.webp": 1848,
+    "rose-light.webp": 1930,
+    "teal-dark.webp": 2522,
+    "sky-dark.webp": 2648,
+    "violet-dark.webp": 2638,
+    "rose-dark.webp": 2584
   }
 }

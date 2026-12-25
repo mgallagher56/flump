@@ -19,23 +19,23 @@ export type OrbArea =
   | "onboarding"
   | "other";
 
-type FourTones = readonly [OrbTone, OrbTone, OrbTone, OrbTone];
+type Tones = readonly [OrbTone, OrbTone, OrbTone];
 
-const DEFAULT_TONES: FourTones = ["sky", "violet", "teal", "rose"];
+const DEFAULT_TONES: Tones = ["sky", "violet", "teal"];
 
-/** The image in each of the four slots, by area (spec 4). Debt is violet, teal and sky, never rose. */
-export const ORB_TONES_BY_AREA: Readonly<Record<OrbArea, FourTones>> = {
+/** The image in each of the three slots, by area (spec 4). Debt is violet, teal and sky, never rose. */
+export const ORB_TONES_BY_AREA: Readonly<Record<OrbArea, Tones>> = {
   home: DEFAULT_TONES,
   settings: DEFAULT_TONES,
   onboarding: DEFAULT_TONES,
   other: DEFAULT_TONES,
-  accounts: ["teal", "sky", "violet", "sky"],
-  budget: ["rose", "sky", "teal", "violet"],
-  pay: ["rose", "sky", "teal", "violet"],
-  debt: ["violet", "teal", "sky", "teal"],
-  mortgage: ["teal", "sky", "violet", "teal"],
-  savings: ["teal", "sky", "violet", "teal"],
-  pension: ["sky", "violet", "teal", "sky"],
+  accounts: ["teal", "sky", "violet"],
+  budget: ["rose", "sky", "teal"],
+  pay: ["rose", "sky", "teal"],
+  debt: ["violet", "teal", "sky"],
+  mortgage: ["teal", "sky", "violet"],
+  savings: ["teal", "sky", "violet"],
+  pension: ["sky", "violet", "teal"],
 };
 
 /** Whether the drift moves, holds its phase, or is absent with the orbs at rest. */
@@ -60,8 +60,9 @@ export interface OrbGroupProps {
 }
 
 /**
- * The page header's four orbs (A4, G6; spec 4 and 5): top right, beside the title only, each
- * drifting slowly on its own phase. Decorative: `aria-hidden`, nothing focusable, no pointer.
+ * The page header's three orbs (A4, G6; spec 4 and 5): top right, beside the title only, each
+ * drifting slowly on its own phase; from md, over a page that starts with a card, the first two rest
+ * behind that card's edge instead (OrbGroup.styles.ts). Decorative: `aria-hidden`, nothing focusable, no pointer.
  * The drift runs only while `useAmbientMotion` allows it; off screen or in a hidden tab it holds
  * its phase; under reduced motion or the header's Pause motion it is absent and the orbs rest.
  * `data-orb-group` is what the header's Pause motion button looks for.

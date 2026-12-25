@@ -38,7 +38,7 @@ export interface HeroChange {
   spoken: string;
 }
 
-/** The one action shown with the empty prompt. */
+/** The one action shown with the empty prompt, or a link in the hero's foot. */
 interface HeroAction {
   label: string;
   onPress: () => void;
@@ -135,6 +135,8 @@ export interface HeroFigureProps {
    */
   status?: string | null;
   cornerAction?: HeroCornerAction;
+  /** The pages the figure leads to, as links in the hero's foot under a thin rule. */
+  links?: ReadonlyArray<HeroAction>;
   testID?: string;
 }
 
@@ -144,8 +146,8 @@ export interface HeroFigureProps {
  * October"). A negative figure and a fall keep the hero's own ink, never a warning colour.
  *
  * A known figure sits on the hero card (W1 spec 2.3): `surface.hero` with its edge, 24 point
- * corners, the `heroGlow` shadow and the figure grain, the figure in `text.heroFigure` (mint in
- * Midnight, owner ruling A1). With no figure it is the ordinary figure card with "Not set", a
+ * corners, the `heroGlow` shadow and the figure grain, the figure in `text.heroFigure`, the
+ * same ink as its words. With no figure it is the ordinary figure card with "Not set", a
  * prompt and one action, never the hero; while loading, still blocks on that card.
  *
  * Where amounts are hidden (E12 S18) a known figure is the mask, read "Hidden", with no change line
@@ -175,6 +177,7 @@ export function HeroFigure({
   explain,
   status,
   cornerAction,
+  links = [],
   testID,
 }: HeroFigureProps) {
   const theme = useTheme();
@@ -458,15 +461,42 @@ export function HeroFigure({
       {children}
     </>
   );
+  // With no aside the figure has the whole width, in the boxes' under styles.
+  const side = beside && known && Boolean(aside);
+  const foot =
+    links.length > 0 ? (
+      <View>
+        <View style={styles.footRule} testID={testID ? `${testID}-foot-rule` : undefined} />
+        <View
+          style={beside ? styles.links : [styles.links, styles.linksApart]}
+          testID={testID ? `${testID}-links` : undefined}
+        >
+          {links.map((link) => (
+            <Pressable
+              key={link.label}
+              accessibilityRole="link"
+              accessibilityLabel={link.label}
+              android_ripple={{ color: theme.colors["surface.subtle"] }}
+              style={({ pressed }) => [styles.link, pressedStyle(pressed, Platform.OS)]}
+              testID={link.testID}
+              onPress={link.onPress}
+            >
+              <Text textStyle="label.md" color="onHero" wholeWords style={styles.linkWords}>
+                {link.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+    ) : null;
   if (!known) {
     return (
       <Card key="loaded" testID={testID} style={styles.plain}>
         {content}
+        {foot}
       </Card>
     );
   }
-  // With no aside the figure has the whole width, in the boxes' under styles.
-  const side = beside && Boolean(aside);
   return (
     <View key="loaded" style={styles.hero} testID={testID}>
       <View
@@ -500,6 +530,7 @@ export function HeroFigure({
           </View>
         ) : null}
       </View>
+      {foot}
       {action ? (
         <Pressable
           accessibilityRole="button"

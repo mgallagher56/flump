@@ -159,7 +159,7 @@ export const ORB_COLOUR_ALLOW_LIST: ReadonlyArray<{ path: string; reason: string
   {
     path: "packages/ui/src/patterns/OrbGroup/",
     reason:
-      "G6 (W1, 2 Dec 2026): the page header's four orbs and their tones per area (debt never rose); orb-like elements only, nothing else in the header",
+      "G6 (W1, 2 Dec 2026): the page's orbs and their tones per area (debt never rose); orb-like elements only",
   },
   {
     path: "apps/web/app/features/snapshot/holdingsModel.ts",

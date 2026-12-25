@@ -4,7 +4,7 @@ import { renderChapterOpener, renderProvenanceComment, renderScreenPair } from "
 import type { AppOrbTone, BrandTokens } from "../tokens";
 import { renderUiCardsSpecimen } from "../uiSpecimens";
 
-const HEADER_ORB_TONES: ReadonlyArray<AppOrbTone> = ["teal", "sky", "violet", "teal"];
+const HEADER_ORB_TONES: ReadonlyArray<AppOrbTone> = ["teal", "sky", "violet"];
 
 function renderHeaderOrbs(): string {
   const orbs = HEADER_ORB_TONES.map(
@@ -139,16 +139,16 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
         <div class="editorial-copy">
           <h3 class="sub-title">Orbs in the web app</h3>
           <p class="prose">
-            The web app shows the marketing orb as a picture, never as a live 3D scene. There are eight 256 pixel images, one for each of the four orb tones (sky, teal, violet and rose) in each theme, made from the website's orb and masked to a soft-edged disc with no rim. Together they weigh ${orbKb} KB, within a budget of 25 KB, and a page requests at most four. They are never preloaded, and each sits in a reserved box so nothing on the page shifts when it arrives.
+            The web app shows the marketing orb as a picture, never as a live 3D scene. There are eight 256 pixel images, one for each of the four orb tones (sky, teal, violet and rose) in each theme, made from the website's bubbles and masked to a soft-edged disc with no rim. Together they weigh ${orbKb} KB, within a budget of 25 KB, and a page requests at most four. They are never preloaded, and each sits in a reserved box so nothing on the page shifts when it arrives.
           </p>
           <p class="prose">
-            Page headers carry a group of up to four orbs at full strength, top right beside the title and lead only, clear of the header's actions and never near a figure, table, chart or control. Settings has none. Each area keeps its tones, and Debt uses violet, teal and sky, never rose. Quieter orbs at 60% strength, standing still, sit beside empty states, onboarding art and the check-in picture, and one still orb marks the route error card.
+            Page headers carry a group of three orbs at full strength, top right beside the title and lead only. Where a page opens with a card, two larger ones rest partly behind its top edge instead, and wide windows show more behind the outer edges of the cards below. They stand still. None is ever behind a word, a figure, a chart or a control. Settings has none. Each area keeps its tones, and Debt uses violet, teal and sky, never rose. Quieter orbs at 60% strength, standing still, sit beside empty states, onboarding art and the check-in picture, and one still orb marks the route error card.
           </p>
         </div>
         <div class="grid-2" data-ui-specimen="header-orbs">
           <figure class="card-subtle app-header-figure-wide">
             ${renderAppHeaderMock("desktop")}
-            <figcaption class="swatch-note">From 768 pixels: the title and lead keep 240 pixels clear on the right, and the orbs drift within that space over ${driftSeconds} seconds.</figcaption>
+            <figcaption class="swatch-note">From 768 pixels: the title and lead keep 132 pixels clear on the right, and the orbs drift within that space over ${driftSeconds} seconds.</figcaption>
           </figure>
           <figure class="card-subtle">
             ${renderAppHeaderMock("phone")}
@@ -236,7 +236,7 @@ export function renderMaterialChapter(tokens: BrandTokens): string {
         <article class="card">
           <h3 class="card-title">The phone app</h3>
           <p class="prose">
-            The phone app carries the same grain, stamps and pictured orbs as the web app, with its own Pause motion button in the header. Their values come from the shared design tokens, so both apps match without any new colours. Its pages have large bubbles in the background: two beside the title that run off the edge of the screen, and still, fainter ones at the foot of the page and beside the links on Home. They may pass behind a solid card but never behind words, a figure or a button, and Settings has none. Where the header keeps the title in view, its orbs are smaller, in an 80 by 40 point box. In its intro a large group fills the welcome, and quieter ones stand behind an example document on a panel in the area's own faint colour, which takes whatever height the words leave. Its set-up form is a sheet of the same paper: figures are written on dashed lines, each step's orbs stand over its name, and the total sits on a mint stub at the foot, torn along a dashed edge, and follows what is typed. Page titles and headings use Plus Jakarta Sans, and body text and most figures use the phone's own font. A saved change shows in green with a light tap from the phone, and a short question before a delete is a rounded card with a red button on Android, and the system's own alert on iPhone.
+            The phone app carries the same grain, stamps and pictured orbs as the web app, with its own Pause motion button in the header. Their values come from the shared design tokens, so both apps match without any new colours. Its pages have large bubbles in the background: two beside the title that run off the edge of the screen, and still, fainter ones at the foot of the page. A Home card with nothing set has two in its corner, on the website too. They may pass behind a solid card but never behind words, a figure or a button, and Settings has none. Where the header keeps the title in view, its two bubbles end inside the header. In its intro a large group fills the welcome, and quieter ones stand behind an example document on a panel in the area's own faint colour, which takes whatever height the words leave. Its set-up form is a sheet of the same paper: figures are written on dashed lines, each step's orbs stand over its name, and the total sits on a mint stub at the foot, torn along a dashed edge, and follows what is typed. Page titles and headings use Plus Jakarta Sans, and body text and most figures use the phone's own font. A saved change shows in green with a light tap from the phone, and a short question before a delete is a rounded card with a red button on Android, and the system's own alert on iPhone.
           </p>
         </article>
       </div>

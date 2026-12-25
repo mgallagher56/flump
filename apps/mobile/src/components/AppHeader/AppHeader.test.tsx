@@ -371,24 +371,37 @@ describe("AppHeader", () => {
     });
     afterEach(() => jest.restoreAllMocks());
 
-    it("at the normal text size: three orbs, and the title stops 80 points short of them", async () => {
+    it("at the normal text size: two bubbles, and the title stops short of them", async () => {
       phone(1);
       await draw({ title: "Accounts", onOpenMenu: () => {}, orbArea: "accounts" });
-      expect(screen.getByTestId("header-orbs", { includeHiddenElements: true })).toBeTruthy();
+      const orbs = screen.getByTestId("header-orbs", { includeHiddenElements: true });
+      expect(orbs.children).toHaveLength(2);
+      expect(orbs.props.pointerEvents).toBe("none");
       expect(screen.queryByTestId("header-orbs")).toBeNull();
-      expect(titleStyle("Accounts").paddingRight).toBe(80);
+      const reach = Math.max(
+        ...[1, 2].map((slot) => {
+          const { right, width } = viewStyle(
+            screen.getByTestId(`header-orbs-${slot}`, { includeHiddenElements: true }).props.style,
+          );
+          return Number(right) + Number(width);
+        }),
+      );
+      expect(Number(titleStyle("Accounts").paddingRight)).toBeGreaterThanOrEqual(reach);
     });
 
-    it("the orbs stay inside the header: the band is at least their 40 points, clipped, and touches pass", async () => {
-      // Device check (M1 step 5): the group, then 56 points, hung below a 45 point band over the rows
-      // scrolled under the header.
+    it("the bubbles end inside the header, never over the notice or rows under it", async () => {
       phone(1);
       await draw({ title: "Accounts", onOpenMenu: () => {}, orbArea: "accounts" });
-      const band = viewStyle(screen.getByTestId("header-title-block").props.style);
-      expect(band).toMatchObject({ minHeight: 40, overflow: "hidden" });
-      expect(
-        screen.getByTestId("header-orbs", { includeHiddenElements: true }).props.pointerEvents,
-      ).toBe("none");
+      const { marginBottom } = viewStyle(screen.getByTestId("header-title-block").props.style);
+      const { lineHeight, paddingBottom } = titleStyle("Accounts");
+      const room = Number(lineHeight) + Number(paddingBottom) + Number(marginBottom);
+      for (const slot of [1, 2]) {
+        const { top, height } = viewStyle(
+          screen.getByTestId(`header-orbs-${slot}`, { includeHiddenElements: true }).props.style,
+        );
+        // They drift 2 points down and grow by 2.5% about their middle.
+        expect(Number(top) + Number(height) * 1.0125 + 2).toBeLessThanOrEqual(room);
+      }
     });
 
     it("at large text the title takes their room, as web hides them under 16rem", async () => {

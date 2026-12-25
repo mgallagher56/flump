@@ -31,6 +31,9 @@ export function skeletonHeights(theme: Theme, fontScale: number) {
   };
 }
 
+/** The rule over the hero's links is its own ink, faint: decoration, as the links are underlined. */
+const FOOT_RULE_OPACITY = 0.3;
+
 /** The hero card's edge. The grain layer sits inside it, so its corners are this much tighter. */
 const HERO_BORDER_WIDTH = 1;
 
@@ -156,4 +159,19 @@ export const createStyles = (theme: Theme) =>
     bodyUnder: { gap: theme.spacing["3"] },
     contentUnder: { gap: theme.spacing["3"] },
     asideUnder: {},
+    footRule: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: theme.colors["text.onHero"],
+      opacity: FOOT_RULE_OPACITY,
+    },
+    // The links' own height leaves room under their words, so the hero's padding gives some back.
+    links: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      columnGap: theme.spacing["6"],
+      marginBottom: -theme.spacing["3"],
+    },
+    linksApart: { justifyContent: "space-between" },
+    link: { justifyContent: "center" },
+    linkWords: { textDecorationLine: "underline" },
   });

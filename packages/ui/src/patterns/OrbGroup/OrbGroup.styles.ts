@@ -1,7 +1,7 @@
 /**
  * The header's orb group (A4, G6; spec 4): top right of the page header, beside the title only.
- * Under 48rem a 112 by 56 box at the header's top; from 48rem 165 by 96, at its top too, so a
- * header made taller by actions keeps them where every other page has them.
+ * A 112 by 56 box at the header's top at every width, so a header made taller by actions keeps them
+ * where every other page has them.
  * Never takes a pointer, so it can never cover a control.
  *
  * Global CSS keyed on the group's data attributes (`data-orb-group`, each orb's `data-orb`), added
@@ -15,18 +15,14 @@ const orbGroup = {
   width: "112px",
   height: "56px",
   pointerEvents: "none",
-  md: { width: "165px", height: "96px" },
-  // Beside a tablet's open side menu the page has 480px: about the size a phone has.
-  _besideMenu: { transform: "scale(0.6667)", transformOrigin: "top right" },
-  _highContrast: { display: "none" },
-  _print: { display: "none" },
 };
 
-/** The drift's state, set on the group from `useAmbientMotion` and the reduced-motion state. */
-const RUNNING = "[data-motion-state=running] > &";
-const PAUSED = "[data-motion-state=paused] > &";
-/** The Pause motion choice, from the pre-paint script: wins before React has run. */
-const NOT_CHOSEN_STILL = "html:not([data-motion=reduce])";
+/**
+ * The drift's state, set on the group from `useAmbientMotion` and the reduced-motion state. The
+ * Pause motion choice on `<html>`, from the pre-paint script, wins before React has run.
+ */
+const MOVING = "html:not([data-motion=reduce]) :not([data-motion-state=still]) > &";
+const PAUSED = "html:not([data-motion=reduce]) [data-motion-state=paused] > &";
 
 /** One drift cycle. The up-and-down move runs a quarter of it apart from the across move. */
 const CYCLE = "token(durations.drift)";
@@ -39,84 +35,150 @@ const CYCLE = "token(durations.drift)";
  * while the group is `running`, hold their phase while `paused` (off screen, hidden tab, or before
  * hydration), and are absent while `still` (reduced motion or the Pause motion choice), so the orbs
  * snap to rest. The media query and the `<html>` attribute give the same stillness before script
- * runs. Transform and translate only, both on the compositor; `will-change` only while running.
+ * runs. Transform and translate only, both on the compositor. No `will-change`: a browser gives a
+ * running transform animation its own layer without it.
  */
 const drift = {
   _motionSafe: {
-    [`${NOT_CHOSEN_STILL} ${RUNNING}, ${NOT_CHOSEN_STILL} ${PAUSED}`]: {
-      animationName: "drift, driftCross",
-      animationDuration: `${CYCLE}, ${CYCLE}`,
-      animationTimingFunction: "token(easings.drift)",
-      animationIterationCount: "infinite",
-      animationFillMode: "both",
-      animationDelay: `calc(${CYCLE} * var(--orb-phase, 0) * -1), calc(${CYCLE} * (var(--orb-phase, 0) + 0.25) * -1)`,
+    [MOVING]: {
+      animation: `drift ${CYCLE} token(easings.drift) infinite both, driftCross ${CYCLE} token(easings.drift) infinite both`,
+      animationDelay: `calc(${CYCLE} * var(--orb-phase, 0)), calc(${CYCLE} * (var(--orb-phase, 0) - 0.25))`,
     },
-    [`${NOT_CHOSEN_STILL} ${RUNNING}`]: { willChange: "transform, translate" },
-    [`${NOT_CHOSEN_STILL} ${PAUSED}`]: { animationPlayState: "paused" },
+    [PAUSED]: { animationPlayState: "paused" },
   },
 } as const;
 
 /**
  * Each orb's slot: size, place, drift reach (`--orb-dx`, `--orb-dy`, towards the group's middle),
- * size change (`--orb-ds`) and phase (`--orb-phase`, a share of the cycle), per spec 4 and 5.2.
- * Phases 0, 0.075, 0.13125 and 0.0375 (0, 1.2s, 2.1s and 0.6s of 16s), so each orb is on its own.
+ * and phase (`--orb-phase`, a share of the cycle), per spec 4 and 5.2.
+ * Negative, as a delay that has already passed: 0, 0.075 and 0.13125 (0, 1.2s and 2.1s of 16s), so each orb is on its own.
  */
 const orbSlots = {
   1: {
-    "--orb-size": { base: "48px", md: "69px" },
-    right: { base: "22px", md: "33px" },
-    top: { base: "0", md: "6px" },
-    "--orb-dx": { base: "-5px", md: "-8px" },
-    "--orb-dy": { base: "3px", md: "5px" },
-    "--orb-ds": "1.025",
+    "--orb-size": "48px",
+    right: "22px",
+    top: "0",
+    "--orb-dx": "-5px",
+    "--orb-dy": "3px",
   },
   2: {
-    "--orb-size": { base: "24px", md: "30px" },
+    "--orb-size": "24px",
     right: "0",
-    top: { base: "30px", md: "58px" },
-    "--orb-dx": { base: "-6px", md: "-10px" },
-    "--orb-dy": { base: "-5px", md: "-8px" },
-    "--orb-ds": "1.04",
-    "--orb-phase": "0.075",
+    top: "30px",
+    "--orb-dx": "-6px",
+    "--orb-dy": "-5px",
+    "--orb-phase": "-0.075",
   },
   3: {
-    "--orb-size": { base: "16px", md: "20px" },
-    right: { base: "80px", md: "120px" },
-    top: { base: "34px", md: "55px" },
-    "--orb-dx": { base: "7px", md: "12px" },
-    "--orb-dy": { base: "-4px", md: "-7px" },
-    "--orb-ds": "1.05",
-    "--orb-phase": "0.13125",
+    "--orb-size": "16px",
+    right: "80px",
+    top: "34px",
+    "--orb-dx": "7px",
+    "--orb-dy": "-4px",
+    "--orb-phase": "-0.13125",
   },
-  // Hidden on a phone: three orbs fit beside a phone title, so three move there at most.
-  4: {
-    display: { base: "none", md: "block" },
-    "--orb-size": "12px",
-    right: "113px",
-    top: "10px",
-    "--orb-dx": { base: "6px", md: "9px" },
-    "--orb-dy": { base: "5px", md: "8px" },
-    "--orb-ds": "1.04",
-    "--orb-phase": "0.0375",
+};
+
+/**
+ * From md, over a page whose first block is a card, two of the header's orbs rest partly behind that
+ * card's top edge instead of beside the title (owner, 25 Dec 2026). The card is `position: relative`
+ * and later in the page, so it covers them; they are larger, and still, like every bubble in the
+ * background. The group's box ends at the card's top edge, the section gap below the header.
+ */
+const FIRST_CARD = [
+  "+ [data-card]",
+  "+ [data-hero-figure]",
+  "+ * [data-hero-figure]",
+  "+ :empty + * [data-hero-figure]",
+];
+const OVER_A_CARD = `[data-page-header]:has(${FIRST_CARD.join(", ")})`;
+/** The page itself when its header's orbs are behind a card, so from md nothing on it drifts. */
+export const PAGE_WITH_STILL_ORBS = `html:has(${FIRST_CARD.map((card) => `[data-page-header] ${card}`).join(", ")})`;
+const tuckedOrbs = {
+  [`${OVER_A_CARD} > [data-orb-group]`]: {
+    md: { top: "calc(100% + token(spacing.page.section) - 56px)" },
   },
+  [`${OVER_A_CARD} > [data-orb-group] > [data-orb]`]: {
+    md: { animation: "none" },
+    '&[data-orb="1"]': { md: { "--orb-size": "118px", right: "12px", top: "-31px" } },
+    '&[data-orb="2"]': { md: { "--orb-size": "42px", right: "130px", top: "26px" } },
+    '&[data-orb="3"]': { md: { display: "none" } },
+  },
+  "[data-page-header] ~ :where(*)": { position: "relative" },
+};
+
+/** An orb's picture is 1.4 times as wide as its disc. */
+const disc = (px: number) => `${Math.round(px * 1.4)}px`;
+const picture = (tone: string, place: string, px: number) =>
+  `var(--orb-${tone}) ${place} / ${disc(px)} no-repeat`;
+
+/** Not in print and not in forced colours, where a picture would draw over system colours. */
+const ON_SCREEN = "@media screen and (forced-colors: none)";
+/** One layer behind an element's own content that holds all of its bubbles. */
+const behind = {
+  content: '""',
+  position: "absolute",
+  zIndex: "-1",
+  pointerEvents: "none",
+} as const;
+
+/**
+ * Bubbles partly behind the outer edges of the cards under a page's main figure (owner, 25 Dec 2026):
+ * a KPI strip, or Home's section cards (`data-card-row="tall"`), which have a third low on the
+ * right. Backgrounds of one pseudo-element, so they add nothing to a page's script and are never in
+ * the reading order. Only from 80rem, where the page has a margin to show them in; the layer reaches
+ * no further right than the 48px a 1280px window leaves, so the page never scrolls sideways. The
+ * third stays below the second when Home has a single short row.
+ */
+const cardRow = (after = "") =>
+  `[data-hero-figure] ~ [data-card-row]${after}, [data-hero-figure] ~ div > [data-card-row]${after}`;
+const WIDE_SCREEN = `${ON_SCREEN} and (min-width: 80rem)`;
+const TEAL_AT_THE_RIGHT = picture("teal", "right -17px top 29px", 84);
+const cardRowOrbs = {
+  [cardRow()]: { position: "relative", isolation: "isolate" },
+  [cardRow("::before")]: {
+    [WIDE_SCREEN]: {
+      ...behind,
+      inset: "-30px -48px -30px -102px",
+      background: `${picture("violet", "left bottom", 132)}, ${TEAL_AT_THE_RIGHT}`,
+    },
+  },
+  '[data-hero-figure] ~ div[data-card-row="tall"]::before': {
+    [WIDE_SCREEN]: {
+      background: `${picture("violet", "left top 123px", 132)}, ${TEAL_AT_THE_RIGHT}, ${picture("sky", "right -24px top max(100% - 90px, 126px)", 120)}`,
+    },
+  },
+};
+
+/**
+ * A Home card with nothing set yet: two bubbles in its lower right corner, cut by the card's edge
+ * (owner, 25 Dec 2026). Not in a narrow card, where they would be behind its words. The debt card's
+ * is violet, because debt is never rose.
+ */
+const unsetCardOrbs = {
+  "[data-section-card]:has([data-unknown])::after": {
+    [ON_SCREEN]: {
+      "@container sections (min-width: 46rem)": {
+        ...behind,
+        inset: "0",
+        borderRadius: "inherit",
+        opacity: "0.7",
+        background: `${picture("rose", "right -40px bottom -44px", 92)}, ${picture("sky", "right 76px bottom 8px", 30)}`,
+      },
+    },
+  },
+  "[data-section-card=debt]": { "--orb-rose": "var(--orb-violet)" },
 };
 
 /** The group, its orbs' slots and their drift, for the web app's Panda `globalCss`. */
 export const orbGroupGlobalCss = {
   "[data-orb-group]": orbGroup,
-  // Gone in forced colours and print as heavily as a slot is placed, so the fourth slot's display
-  // never outranks it.
-  "[data-orb-group] > [data-orb]": {
-    position: "absolute",
-    _highContrast: { display: "none" },
-    _print: { display: "none" },
-  },
   // The drift's selectors name the group's state as the orb's parent.
-  "[data-orb]": drift,
+  "[data-orb]": { position: "absolute", ...drift },
   ...Object.fromEntries(
-    Object.entries(orbSlots).map(([slot, style]) => [
-      `[data-orb-group] > [data-orb="${slot}"]`,
-      style,
-    ]),
+    Object.entries(orbSlots).map(([slot, style]) => [`[data-orb="${slot}"]`, style]),
   ),
+  ...tuckedOrbs,
+  ...cardRowOrbs,
+  ...unsetCardOrbs,
 };

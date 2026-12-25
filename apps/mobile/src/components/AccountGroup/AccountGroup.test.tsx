@@ -71,7 +71,7 @@ describe("AccountGroup", () => {
     );
     const header = viewStyle(screen.getByTestId("g-header").props.style);
     // border.section in light, copied from native.generated.ts.
-    expect(header).toMatchObject({ borderBottomWidth: 2, borderBottomColor: "#0f2a2a" });
+    expect(header).toMatchObject({ borderBottomWidth: 2, borderBottomColor: "#c8dcd5" });
     expect(screen.getByTestId("g-header-tile", { includeHiddenElements: true })).toBeTruthy();
   });
 

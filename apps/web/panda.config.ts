@@ -7,7 +7,10 @@ import {
   flumpPreset,
 } from "@repo/ui/preset";
 import { chartDrawInGlobalCss } from "../../packages/ui/src/patterns/ChartFigure/ChartFigure.drawIn";
-import { orbGroupGlobalCss } from "../../packages/ui/src/patterns/OrbGroup/OrbGroup.styles";
+import {
+  orbGroupGlobalCss,
+  PAGE_WITH_STILL_ORBS,
+} from "../../packages/ui/src/patterns/OrbGroup/OrbGroup.styles";
 import { areaInkGlobalCss } from "../../packages/ui/src/primitives/IconTile/IconTile.areaInk";
 import { orbImageGlobalCss } from "../../packages/ui/src/primitives/OrbImage/OrbImage.styles";
 import { pauseMotionGlobalCss } from "./app/components/structure/header/PauseMotionButton/PauseMotionButton.styles";
@@ -81,6 +84,8 @@ export default defineConfig({
     ...orbImageGlobalCss,
     ...orbGroupGlobalCss,
     ...pauseMotionGlobalCss,
+    // No orb moves there, so there is nothing to pause (UX-GUIDELINES AT8).
+    [`${PAGE_WITH_STILL_ORBS} [data-pause-motion]`]: { md: { display: "none" } },
     // A heading only code can focus (a new step, so a screen reader reads its name): it is not a
     // control, so the browser's box around it says nothing. A heading with a ring of its own keeps it.
     ":where(h1, h2, h3, h4)[tabindex='-1']:focus-visible": { outline: "none" },

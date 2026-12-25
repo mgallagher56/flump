@@ -1,5 +1,5 @@
 import { ORB_TONES_BY_AREA } from "../OrbGroup/OrbGroup.styles";
-import type { OrbArea, OrbSlot } from "../OrbGroup/OrbGroup.styles";
+import type { OrbArea, OrbSlot, OrbTone } from "../OrbGroup/OrbGroup.styles";
 import type { ClusterOrb } from "./OrbCluster.styles";
 
 /** The phone width the sizes here are drawn for, in points. */
@@ -72,24 +72,30 @@ export function footBubbles(area: OrbArea, height: number): ReadonlyArray<Cluste
   ];
 }
 
-const BESIDE_ROW = 84;
+/** The bubbles in the corner of a card with nothing set: the corner cuts the larger one. */
+const IN_CORNER = 72;
+const IN_CORNER_CUT = 0.25;
+const BESIDE_CORNER = 24;
 
 /**
- * A bubble in the empty end of a row of links under a card: tucked behind that card, cut by the
- * right edge of the screen and resting on whatever is a page `gap` below the row, which may be
- * words. None where it would reach the links.
+ * Two bubbles in the lower right corner of a card with nothing set yet, level with the link at its
+ * foot: only as many as stand clear of the link's words, and none taller than its row.
  */
-export function rowBubble(
-  area: OrbArea,
-  row: { width: number; y: number; height: number },
-  page: { contentWidth: number; side: number; gap: number },
+export function cornerBubbles(
+  tone: OrbTone,
+  card: { width: number; height: number },
+  link: { x: number; y: number; width: number },
 ): ReadonlyArray<ClusterOrb> {
-  const size = grown(BESIDE_ROW, page.contentWidth + 2 * page.side);
-  const x = page.contentWidth + page.side + size * CUT - size / 2;
-  if (row.width + TITLE_GAP > x - size / 2) {
+  const shows = IN_CORNER * (1 - IN_CORNER_CUT);
+  const left = card.width - shows;
+  const clearFrom = link.x + link.width + TITLE_GAP;
+  if (left < clearFrom || card.height - shows < link.y) {
     return [];
   }
-  return [
-    { tone: ORB_TONES_BY_AREA[area][2], size, x, y: row.y + row.height + page.gap - size / 2 },
-  ];
+  const middle = IN_CORNER / 2 - shows;
+  const big = { tone, size: IN_CORNER, x: card.width + middle, y: card.height + middle };
+  const besideX = left - BESIDE_CORNER / 4;
+  return besideX - BESIDE_CORNER / 2 < clearFrom
+    ? [big]
+    : [big, { tone: "sky", size: BESIDE_CORNER, x: besideX, y: card.height - BESIDE_CORNER }];
 }

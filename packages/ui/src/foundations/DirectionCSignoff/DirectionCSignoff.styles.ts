@@ -18,7 +18,7 @@ export const signoffSection = cva({
   base: { display: "flex", flexDirection: "column", gap: "4" },
 });
 
-/** Section titles sit on a dark rule so sections are clearly separated. */
+/** Section titles sit on a quiet rule so sections are clearly separated. */
 export const signoffSectionTitle = cva({
   base: {
     textStyle: "heading.md",
@@ -72,8 +72,8 @@ export const signoffPanelTitle = cva({
 });
 
 /**
- * The one hero block per page, holding the headline figure: solid mint with dark ink in light, an
- * edged card with a mint figure in dark.
+ * The one hero block per page, holding the headline figure: solid mint with dark ink in light, a
+ * deep teal card with an off-white figure in dark.
  */
 export const heroBlock = cva({
   base: {

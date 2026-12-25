@@ -44,8 +44,8 @@ describe("SectionHeader", () => {
 
   // Expected colours copied from native.generated.ts (border.section).
   it.each([
-    ["light", "#0f2a2a"],
-    ["dark", "#737c88"],
+    ["light", "#c8dcd5"],
+    ["dark", "#3a424e"],
   ] as const)("in %s, sits on a 2 point rule in %s", async (scheme, rule) => {
     await render(
       <ThemeProvider scheme={scheme}>

@@ -34,7 +34,7 @@ const CLEAR_OF_ORBS = {
  * actions under it start at the top of the header, so every page's title sits at one height
  * (owner, 22 Dec 2026). The header is as tall as its words: a 128px floor left 130px of nothing
  * under a title with no description (owner, 24 Dec 2026). With orbs it is at least 72px, so the
- * 96px group ends inside the page's section gap, clear of what follows, and 180px is kept clear on
+ * group ends inside the page's section gap, clear of what follows, and 132px is kept clear on
  * the right for them, so they sit beside text only. `position: relative` places the orb group.
  */
 export const pageHeaderContainer = cva({
@@ -60,11 +60,9 @@ export const pageHeaderContainer = cva({
   },
   variants: {
     withOrbs: {
-      // Beside the open side menu the orbs are smaller (OrbGroup), so the title keeps its line.
-      true: {
-        md: { paddingRight: "180px", minHeight: "72px" },
-        _besideMenu: { paddingRight: "120px" },
-      },
+      // From md the orbs may rest behind the first card (OrbGroup), larger: the words stop short of
+      // them, and a header of one line stays tall enough to hold them.
+      true: { md: { paddingRight: "132px", minHeight: "72px" } },
       false: {},
     },
   },

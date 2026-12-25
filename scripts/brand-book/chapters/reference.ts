@@ -83,7 +83,7 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
     ["surface.sunken", "Wells and input tracks"],
     ["surface.overlay", "Dialogs, sheets, menus and popovers"],
     ["surface.contrast", "Charcoal footer and small numbered markers"],
-    ["surface.hero", "Headline block: solid mint in light, edged card in dark"],
+    ["surface.hero", "Headline block: solid mint in light, deep teal card in dark"],
     ["surface.scrim", "Backdrop behind dialogs and sheets"],
   ];
 
@@ -129,7 +129,7 @@ export function renderReferenceAppendix(tokens: BrandTokens): string {
     ["border.input", "Form inputs and dashed what-if area edge"],
     ["border.focusRing", "2px keyboard focus outline with 2px offset"],
     ["border.hero", "Edge of headline panel"],
-    ["border.section", "Dark rule under an app section title"],
+    ["border.section", "Quiet rule under an app section title"],
   ];
 
   const statusEntries: ReadonlyArray<readonly [ColorKey, string]> = [

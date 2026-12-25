@@ -188,10 +188,10 @@ describe("PageHeader Pattern", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Accounts");
   });
 
-  it("makes room for the orbs: the h1 stops 112px short on a phone, the header 180px from md", () => {
+  it("makes room for the orbs: the h1 stops 112px short on a phone, the header 132px from md", () => {
     const { container } = render(<PageHeader orbs="budget" title="Budget" />);
     const header = domAs(container.querySelector("header"), HTMLElement).className;
-    expect(header).toContain("md:pr_180px");
+    expect(header).toContain("md:pr_132px");
     expect(header).toContain("md:min-h_72px");
     const h1 = screen.getByRole("heading", { level: 1 }).className;
     expect(h1).toContain("pr_112px");

@@ -1534,21 +1534,21 @@ code {
   letter-spacing: -0.02em;
   color: ${colorVar("text.primary")};
   margin: 0;
-  padding-right: 180px;
+  padding-right: 132px;
   text-wrap: balance;
 }
 .app-header-mock-lead {
   color: ${colorVar("text.secondary")};
   margin: 0;
   max-width: 44ch;
-  padding-right: 180px;
+  padding-right: 132px;
 }
 .app-header-mock-orbs {
   position: absolute;
   right: var(--space-5);
   top: var(--space-5);
-  width: 165px;
-  height: 96px;
+  width: 112px;
+  height: 56px;
   pointer-events: none;
 }
 .app-header-mock-phone {
@@ -1569,10 +1569,6 @@ code {
   .app-header-mock .app-header-mock-title { font-size: 2rem; padding-right: 112px; }
   .app-header-mock .app-header-mock-lead { padding-right: 112px; }
   .app-header-mock .app-header-mock-orbs { top: var(--space-4); right: var(--space-3); width: 112px; height: 56px; }
-  .app-header-mock .app-orb-1 { --orb-size: 48px; right: 22px; top: 0; --orb-dx: -5px; --orb-dy: 3px; }
-  .app-header-mock .app-orb-2 { --orb-size: 24px; top: 30px; --orb-dx: -6px; --orb-dy: -5px; }
-  .app-header-mock .app-orb-3 { --orb-size: 16px; right: 80px; top: 34px; --orb-dx: 7px; --orb-dy: -4px; }
-  .app-header-mock .app-orb-4 { display: none; }
 }
 .app-header-mock-phone .app-header-mock-orbs {
   top: var(--space-4);
@@ -1591,14 +1587,9 @@ code {
 .app-orb-teal { background-image: var(--app-orb-teal); }
 .app-orb-violet { background-image: var(--app-orb-violet); }
 .app-orb-rose { background-image: var(--app-orb-rose); }
-.app-orb-1 { --orb-size: 69px; right: 33px; top: 6px; --orb-dx: -8px; --orb-dy: 5px; --orb-ds: 1.025; }
-.app-orb-2 { --orb-size: 30px; right: 0; top: 58px; --orb-dx: -10px; --orb-dy: -8px; --orb-ds: 1.04; animation-delay: calc(var(--duration-drift) * -0.075); }
-.app-orb-3 { --orb-size: 20px; right: 120px; top: 55px; --orb-dx: 12px; --orb-dy: -7px; --orb-ds: 1.05; animation-delay: calc(var(--duration-drift) * -0.13125); }
-.app-orb-4 { --orb-size: 12px; right: 113px; top: 10px; --orb-dx: 9px; --orb-dy: 8px; --orb-ds: 1.04; animation-delay: calc(var(--duration-drift) * -0.0375); }
-.app-header-mock-phone .app-orb-1 { --orb-size: 48px; right: 22px; top: 0; --orb-dx: -5px; --orb-dy: 3px; }
-.app-header-mock-phone .app-orb-2 { --orb-size: 24px; top: 30px; --orb-dx: -6px; --orb-dy: -5px; }
-.app-header-mock-phone .app-orb-3 { --orb-size: 16px; right: 80px; top: 34px; --orb-dx: 7px; --orb-dy: -4px; }
-.app-header-mock-phone .app-orb-4 { display: none; }
+.app-orb-1 { --orb-size: 48px; right: 22px; top: 0; --orb-dx: -5px; --orb-dy: 3px; --orb-ds: 1.04; }
+.app-orb-2 { --orb-size: 24px; right: 0; top: 30px; --orb-dx: -6px; --orb-dy: -5px; --orb-ds: 1.04; animation-delay: calc(var(--duration-drift) * -0.075); }
+.app-orb-3 { --orb-size: 16px; right: 80px; top: 34px; --orb-dx: 7px; --orb-dy: -4px; --orb-ds: 1.04; animation-delay: calc(var(--duration-drift) * -0.13125); }
 .app-header-mock-drift .app-orb {
   animation: appOrbDrift var(--duration-drift) var(--easing-drift) infinite both;
 }

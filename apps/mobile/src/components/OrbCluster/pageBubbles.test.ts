@@ -1,4 +1,4 @@
-import { footBubbles, rowBubble, titleBubbles } from "./pageBubbles";
+import { cornerBubbles, footBubbles, titleBubbles } from "./pageBubbles";
 
 const firstSize = (width: number) =>
   titleBubbles({ width, side: 16, opensWithCard: true, toWords: 65 }).slots[0]?.size;
@@ -6,7 +6,6 @@ const second = (width: number) =>
   titleBubbles({ width, side: 16, opensWithCard: true, toWords: 65 }).slots[1];
 const firstBeforeWords = (toWords: number) =>
   titleBubbles({ width: 597, side: 16, opensWithCard: false, toWords }).slots[0]?.size;
-const ROW = { y: 200, height: 44 };
 
 describe("titleBubbles", () => {
   it("on a page that opens with words, ends above them and leaves the title its room", () => {
@@ -56,19 +55,28 @@ describe("footBubbles", () => {
   });
 });
 
-describe("rowBubble", () => {
-  const page = { contentWidth: 328, side: 16, gap: 16 };
+const card = { width: 328, height: 220 };
+const link = { x: 20, y: 164, width: 150 };
+const countBeside = (linkEnd: number) =>
+  cornerBubbles("rose", card, { ...link, width: linkEnd - link.x }).length;
 
-  it("runs past the screen's right edge and rests on what is under the row", () => {
-    // Right edge: 328 + 16 + 84 x 0.2 = 360.8. Bottom: 200 + 44 + 16 = 260.
-    const [bubble] = rowBubble("home", { ...ROW, width: 220 }, page);
-    expect(bubble).toMatchObject({ tone: "teal", size: 84, y: 218 });
-    expect(bubble?.x).toBeCloseTo(318.8);
+describe("cornerBubbles", () => {
+  it("cuts the larger by the card's corner and stands the smaller beside it", () => {
+    // 72 with a quarter cut: 54 in from each edge, so its middle is 18 in. The smaller is 24.
+    expect(cornerBubbles("rose", card, link)).toEqual([
+      { tone: "rose", size: 72, x: 310, y: 202 },
+      { tone: "sky", size: 24, x: 268, y: 196 },
+    ]);
   });
 
-  it("is left out as soon as it would come within 8 points of the links", () => {
-    // Its left edge is at 276.8, so links may run to 268.8.
-    expect(rowBubble("home", { ...ROW, width: 268 }, page)).toHaveLength(1);
-    expect(rowBubble("home", { ...ROW, width: 269 }, page)).toHaveLength(0);
+  it("leaves out each one that would come within 8 points of the link's words", () => {
+    // The smaller starts at 256, so the link may end at 248; the larger at 274, so at 266.
+    expect([248, 249, 266, 267].map(countBeside)).toEqual([2, 1, 1, 0]);
+  });
+
+  it("is left out where it would rise past the link's row, behind the words over it", () => {
+    // Its top is 220 - 54 = 166.
+    expect(cornerBubbles("rose", card, { ...link, y: 166 })).toHaveLength(2);
+    expect(cornerBubbles("rose", card, { ...link, y: 167 })).toHaveLength(0);
   });
 });

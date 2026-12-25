@@ -8,7 +8,8 @@
  * pairContrast over its own native.generated.ts colours and printed each ratio with
  * JSON.stringify, which round-trips a double exactly. Do not edit by hand; a row may only change
  * with a signed-off guard change. The status.info rows changed on 22 Dec 2026, when indigo became a
- * muted blue (owner).
+ * muted blue (owner). The dark hero and border.section rows changed on 25 Dec 2026, when the
+ * dark hero became deep teal and the section rule became quieter (owner).
  */
 
 type Row = readonly [fg: string, bg: string, under: string, theme: "light" | "dark", ratio: number];
@@ -59,13 +60,13 @@ export const W1_PAIR_RATIOS: ReadonlyArray<Row> = [
   ["primary", "material.grain.figure", "surface.overlay", "light", 5.484537882285933],
   ["primary", "material.grain.figure", "surface.overlay", "dark", 6.267344364240689],
   ["text.onHero", "material.grain.standard", "surface.hero", "light", 7.406805959965412],
-  ["text.onHero", "material.grain.standard", "surface.hero", "dark", 11.111949886341648],
+  ["text.onHero", "material.grain.standard", "surface.hero", "dark", 7.449843066242108],
   ["text.heroFigure", "material.grain.standard", "surface.hero", "light", 7.406805959965412],
-  ["text.heroFigure", "material.grain.standard", "surface.hero", "dark", 6.989563518659136],
+  ["text.heroFigure", "material.grain.standard", "surface.hero", "dark", 7.449843066242108],
   ["text.onHero", "material.grain.figure", "surface.hero", "light", 7.5969918368529195],
-  ["text.onHero", "material.grain.figure", "surface.hero", "dark", 12.228100532595178],
+  ["text.onHero", "material.grain.figure", "surface.hero", "dark", 8.13106566562313],
   ["text.heroFigure", "material.grain.figure", "surface.hero", "light", 7.5969918368529195],
-  ["text.heroFigure", "material.grain.figure", "surface.hero", "dark", 7.691637044743938],
+  ["text.heroFigure", "material.grain.figure", "surface.hero", "dark", 8.13106566562313],
   ["chart.series1", "material.stamp.paper", "surface.card", "light", 6.196514418672783],
   ["chart.series1", "material.stamp.paper", "surface.card", "dark", 7.227422609942121],
   ["chart.series1", "material.stamp.highlight", "surface.card", "light", 6.211546947407411],
@@ -133,17 +134,17 @@ export const W1_PAIR_RATIOS: ReadonlyArray<Row> = [
   ["text.onContrast", "surface.contrast", "surface.card", "light", 17.360689013573655],
   ["text.onContrast", "surface.contrast", "surface.card", "dark", 18.14692678219105],
   ["text.onHero", "surface.hero", "surface.card", "light", 8.236718771798307],
-  ["text.onHero", "surface.hero", "surface.card", "dark", 13.945600784934205],
+  ["text.onHero", "surface.hero", "surface.card", "dark", 9.256999999907153],
   ["text.heroFigure", "surface.hero", "surface.card", "light", 8.236718771798307],
-  ["text.heroFigure", "surface.hero", "surface.card", "dark", 8.771967430484091],
+  ["text.heroFigure", "surface.hero", "surface.card", "dark", 9.256999999907153],
   ["border.focusRing", "surface.hero", "surface.card", "light", 3.482746974590564],
-  ["border.focusRing", "surface.hero", "surface.card", "dark", 8.771967430484091],
+  ["border.focusRing", "surface.hero", "surface.card", "dark", 5.8227754942549],
   ["surface.hero", "surface.canvas", "surface.card", "light", 1.6754159547057446],
-  ["border.hero", "surface.canvas", "surface.card", "dark", 1.769957189177378],
+  ["border.hero", "surface.canvas", "surface.card", "dark", 3.652588071291314],
   ["surface.hero", "surface.card", "surface.card", "light", 1.7792031588517145],
-  ["border.hero", "surface.card", "surface.card", "dark", 1.5911764994599378],
-  ["primary", "surface.hero", "surface.card", "dark", 8.771967430484091],
-  ["border.hero", "surface.sunken", "surface.card", "dark", 1.85011571225668],
+  ["border.hero", "surface.card", "surface.card", "dark", 3.2836456931185087],
+  ["primary", "surface.hero", "surface.card", "dark", 5.8227754942549],
+  ["border.hero", "surface.sunken", "surface.card", "dark", 3.818007928337612],
   ["border.strong", "surface.DEFAULT", "surface.card", "light", 3.6671927007435485],
   ["border.strong", "surface.DEFAULT", "surface.card", "dark", 4.211514104404498],
   ["border.strong", "surface.canvas", "surface.card", "light", 3.4532723985109897],
@@ -160,10 +161,10 @@ export const W1_PAIR_RATIOS: ReadonlyArray<Row> = [
   ["primary.border", "surface.card", "surface.card", "dark", 3.94449728048876],
   ["primary.border", "surface.canvas", "surface.card", "light", 3.3580075601521004],
   ["primary.border", "surface.canvas", "surface.card", "dark", 4.387691322528534],
-  ["border.section", "surface.canvas", "surface.card", "light", 13.79993004469519],
-  ["border.section", "surface.canvas", "surface.card", "dark", 4.2491369486126205],
-  ["border.section", "surface.card", "surface.card", "light", 14.654796057356764],
-  ["border.section", "surface.card", "surface.card", "dark", 3.8199380736218127],
+  ["border.section", "surface.canvas", "surface.card", "light", 1.3042163266337403],
+  ["border.section", "surface.canvas", "surface.card", "dark", 1.769957189177378],
+  ["border.section", "surface.card", "surface.card", "light", 1.3850087804495552],
+  ["border.section", "surface.card", "surface.card", "dark", 1.5911764994599378],
   ["primary.emphasis", "surface.canvas", "surface.card", "light", 8.62977542090801],
   ["primary.emphasis", "surface.canvas", "surface.card", "dark", 12.242177520009376],
   ["primary.emphasis", "surface.card", "surface.card", "light", 9.164365210881067],

@@ -2,7 +2,7 @@
 <!-- The tokens the widgets draw with (appConfig.test.ts holds them to the theme). -->
 <resources>
   <color name="flump_widget_card">#1d2128</color>
-  <color name="flump_widget_hero">#1d2128</color>
+  <color name="flump_widget_hero">#0c463d</color>
   <color name="flump_widget_on_hero">#f1eee8</color>
   <color name="flump_widget_ink">#f1eee8</color>
   <color name="flump_widget_muted">#a9afb9</color>
@@ -11,5 +11,5 @@
   <color name="flump_widget_track">#1d3934</color>
   <color name="flump_widget_button">#6fd0ba</color>
   <color name="flump_widget_on_button">#0e1a17</color>
-  <color name="flump_widget_figure">#6fd0ba</color>
+  <color name="flump_widget_figure">#f1eee8</color>
 </resources>

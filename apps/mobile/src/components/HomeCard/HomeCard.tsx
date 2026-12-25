@@ -4,6 +4,7 @@ import type { FigureWorking } from "@flump/finance-engine/accounts";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { AccessibilityInfo, View } from "react-native";
+import type { LayoutRectangle } from "react-native";
 import type { IconName } from "../../navigation/navItems";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -19,6 +20,8 @@ import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { useInfoTip } from "../InfoTip/InfoTip";
 import { cornerRoom } from "../InfoTip/InfoTip.styles";
 import { Money, spokenPounds } from "../Money/Money";
+import { OrbCluster } from "../OrbCluster/OrbCluster";
+import { cornerBubbles } from "../OrbCluster/pageBubbles";
 import { Pressable } from "../Pressable/Pressable";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
@@ -27,6 +30,9 @@ import { createStyles } from "./HomeCard.styles";
 const TILE = 40;
 
 const keepsTouch = () => true;
+
+/** Debt is never rose. */
+const NOT_SET_BUBBLE: Partial<Record<IconTileTone, "violet">> = { apricot: "violet" };
 
 export interface HomeCardProps {
   title: string;
@@ -62,6 +68,9 @@ export function HomeCard({
   const textScale = useTextScale();
   const amountsHidden = useAmountsHidden();
   const [estimateOpen, setEstimateOpen] = useState(false);
+  // Where a card with nothing set has room for its bubbles.
+  const [cardBox, setCardBox] = useState<LayoutRectangle | null>(null);
+  const [linkBox, setLinkBox] = useState<LayoutRectangle | null>(null);
   const masked = amountsHidden && typeof figure === "number";
   const tip = workingTip(figure === null || amountsHidden ? null : working);
   const explained = useInfoTip({
@@ -92,7 +101,23 @@ export function HomeCard({
       testID={`${testID}-press`}
       onPress={link.onPress}
     >
-      <Card edge={TONE_INK[tone]} grain="figure" style={styles.card} testID={testID}>
+      <Card
+        edge={TONE_INK[tone]}
+        grain="figure"
+        style={styles.card}
+        testID={testID}
+        onLayout={(event) => setCardBox(event.nativeEvent.layout)}
+      >
+        {figure === null && cardBox && linkBox ? (
+          <View style={styles.corner} pointerEvents="none">
+            <OrbCluster
+              orbs={cornerBubbles(NOT_SET_BUBBLE[tone] ?? "rose", cardBox, linkBox)}
+              width={cardBox.width}
+              quiet
+              testID={`${testID}-bubbles`}
+            />
+          </View>
+        ) : null}
         <View style={[styles.header, { paddingRight: cornerRoom(theme, textScale, tip ? 1 : 0) }]}>
           <IconTile name={icon} tone={tone} growWithText={false} />
           <Text
@@ -176,6 +201,7 @@ export function HomeCard({
           trailing={<Icon name="arrow-right" size="sm" color="accent" />}
           style={styles.link}
           testID={`${testID}-link`}
+          onLayout={(event) => setLinkBox(event.nativeEvent.layout)}
           onPress={link.onPress}
         />
         {explained.row}

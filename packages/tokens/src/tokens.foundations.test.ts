@@ -261,10 +261,10 @@ describe("W1 medium depth (app redesign 2.1 to 2.11)", () => {
     }
   });
 
-  it("the card depth is the prototype's lit edge, contact shadow and soft lift", () => {
+  it("the card depth is a lit edge, a contact shadow and a clear lift (owner, 25 Dec 2026)", () => {
     // Prototype --p-shadow: edge 0.8 light / 0.1 dark; ink rgb(15 42 42) light, black dark.
     expect(light("depth")).toBe(
-      "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 1px 2px 0 rgba(15, 42, 42, 0.06), 0 6px 16px -8px rgba(15, 42, 42, 0.14)",
+      "inset 0 1px 0 0 rgba(255, 255, 255, 0.8), 0 2px 4px 0 rgba(15, 42, 42, 0.07), 0 20px 36px -14px rgba(15, 42, 42, 0.26)",
     );
     expect(dark("depth")).toBe(
       "inset 0 1px 0 0 rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 8px 20px -10px rgba(0, 0, 0, 0.55)",
@@ -406,7 +406,7 @@ describe("E15 motion", () => {
   it("drift moves an orb across and changes its size, and driftCross moves it up or down (G6, spec 5.2)", () => {
     expect(motionKeyframes.drift).toEqual({
       "0%, 100%": { transform: "translate3d(0, 0, 0) scale(1)" },
-      "50%": { transform: "translate3d(var(--orb-dx), 0, 0) scale(var(--orb-ds))" },
+      "50%": { transform: "translate3d(var(--orb-dx), 0, 0) scale(1.04)" },
     });
     // Its own property, so the two can run a quarter cycle apart on one orb.
     expect(motionKeyframes.driftCross).toEqual({

@@ -626,7 +626,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
                 onChooseWidgets={() => void openPanel()}
               />
             ) : (
-              <div className={widgetGrid({ odd: cards.length % 2 === 1 })}>
+              <div className={widgetGrid({ odd: cards.length % 2 === 1 })} data-card-row="tall">
                 {cards.map((key) => {
                   switch (key) {
                     case "budget":

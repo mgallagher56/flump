@@ -224,8 +224,8 @@ describe("HeroFigure", () => {
   // Expected colours copied from native.generated.ts, so a wrong token shows as a wrong colour.
   it.each([
     ["light", "#0f2a2a", "#0f2a2a"],
-    // Midnight: the figure is mint (owner ruling A1), the words the hero's light ink.
-    ["dark", "#f1eee8", "#6fd0ba"],
+    // One light ink on the teal card (owner, 25 Dec 2026).
+    ["dark", "#f1eee8", "#f1eee8"],
   ] as const)(
     "in %s, the label and caption take the hero ink %s and the figure %s",
     async (scheme, ink, figure) => {
@@ -242,7 +242,7 @@ describe("HeroFigure", () => {
 
   it.each([
     ["light", "#6fd0ba", "#6fd0ba"],
-    ["dark", "#1d2128", "#3a424e"],
+    ["dark", "#0c463d", "#2b7d70"],
   ] as const)(
     "in %s, a known figure sits on the hero card: fill %s, edge %s, 24 point corners, the glow",
     async (scheme, fill, edge) => {
@@ -419,6 +419,39 @@ describe("HeroFigure", () => {
     const group = screen.getByLabelText("Net worth, £52,100");
     expect(screen.getByTestId("slot")).toBeOnTheScreen();
     expect(group).not.toContainElement(screen.getByTestId("slot"));
+  });
+
+  it("its links sit in the foot, each its own link, after the figure's item", async () => {
+    const onPress = jest.fn();
+    await render(
+      <ThemeProvider scheme="light">
+        <HeroFigure
+          label="Net worth"
+          value={48_250}
+          links={[{ label: "Your accounts", onPress }]}
+          testID="h"
+        />
+      </ThemeProvider>,
+    );
+    const foot = within(screen.getByTestId("h")).getByTestId("h-links");
+    await fireEvent.press(within(foot).getByRole("link", { name: "Your accounts" }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Net worth, £48,250").props.accessible).toBe(true);
+    // The hero's own ink, copied from native.generated.ts.
+    expect(textOf("Your accounts")).toMatchObject({
+      color: "#0f2a2a",
+      textDecorationLine: "underline",
+    });
+  });
+
+  it("with no links there is no foot", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <HeroFigure label="Net worth" value={48_250} testID="h" />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId("h-links")).toBeNull();
+    expect(screen.queryByTestId("h-foot-rule")).toBeNull();
   });
 
   it("no figure, with a prompt: Not set, the prompt and the action as its own link", async () => {

@@ -26,7 +26,7 @@ export const moneyRecipe = cva({
       muted: { color: "text.muted" },
       /** For figures on `surface.contrast` (charcoal). */
       onContrast: { color: "text.onContrast" },
-      /** For the headline figure on `surface.hero`: dark ink in light, mint in dark. */
+      /** For the headline figure on `surface.hero`: dark ink in light, off-white in dark. */
       onHero: { color: "text.heroFigure" },
     },
   },

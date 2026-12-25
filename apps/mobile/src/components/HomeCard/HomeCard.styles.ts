@@ -23,6 +23,12 @@ export const createStyles = (theme: Theme) =>
       minHeight: theme.sizes["control.lg"],
       justifyContent: "center",
     },
+    /** Holds a card's bubbles, cut by its corners. */
+    corner: {
+      ...StyleSheet.absoluteFill,
+      overflow: "hidden",
+      borderRadius: theme.radii.panel,
+    },
     link: { marginBottom: -theme.spacing["3"] },
     line: {
       flexDirection: "row",

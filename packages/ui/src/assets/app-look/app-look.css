@@ -234,10 +234,9 @@
     ) {
     background-color: var(--colors-surface-overlay);
   }
-  :is(div, section, article, aside, li)[data-card]:where([data-grain][data-material="plain"]):where(
-      [data-elevation="resting"],
-      [data-elevation="interactive"]
-    ) {
+  :is(div, section, article, aside, li)[data-card]:where(
+      [data-grain]:not([data-material="paper"])
+    ):where([data-elevation="resting"], [data-elevation="interactive"]) {
     box-shadow: var(--shadows-depth);
   }
   :is(div, section, article, aside, li)[data-card]:where(

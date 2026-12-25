@@ -210,7 +210,7 @@ describe("WidgetCard", () => {
     ).toBe("var(--colors-surface-overlay)");
     expect(
       appLookRule(
-        ':is(div, section, article, aside, li)[data-card]:where([data-grain][data-material="plain"]):where([data-elevation="resting"], [data-elevation="interactive"]) {',
+        ':is(div, section, article, aside, li)[data-card]:where([data-grain]:not([data-material="paper"])):where([data-elevation="resting"], [data-elevation="interactive"]) {',
       )["box-shadow"],
     ).toBe("var(--shadows-depth)");
     expect(

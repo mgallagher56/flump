@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo, Dimensions } from "react-native";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { HideAmountsContext } from "../../theme/hideAmounts";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -16,6 +16,19 @@ const draw = (props: HomeCardProps, hidden = false) =>
       </HideAmountsContext.Provider>
     </ThemeProvider>,
   );
+
+const lay = (testID: string, layout: object) =>
+  act(async () => {
+    await fireEvent(screen.getByTestId(testID), "layout", { nativeEvent: { layout } });
+  });
+
+/** Lays a card and its link out as a phone would: 20 points in, the link's row at the foot. */
+async function layOut(id: string, card: { width: number; height: number }) {
+  await lay(id, { x: 0, y: 0, ...card });
+  await lay(`${id}-link`, { x: 20, y: card.height - 56, width: 150, height: 48 });
+}
+const bubbles = (id: string) =>
+  screen.queryByTestId(`${id}-bubbles`, { includeHiddenElements: true })?.children.length ?? 0;
 
 describe("HomeCard", () => {
   it("names its section, reads its label and figure as one, and opens its page from either place", async () => {
@@ -84,5 +97,30 @@ describe("HomeCard", () => {
 
   it.each(Object.entries(homeCardStates))("%s holds at 200%% text", async (_name, props) => {
     await expectHoldsAtDoubleText(<HomeCard {...props} />);
+  });
+
+  describe("bubbles in the corner", () => {
+    beforeEach(() => {
+      jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
+      jest.spyOn(AccessibilityInfo, "isHighTextContrastEnabled").mockResolvedValue(false);
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 360, height: 800, scale: 3, fontScale: 1 });
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it("two in a card with nothing set, none where they would reach the link", async () => {
+      await draw(homeCardStates.notSet);
+      await layOut("home-card-budget", { width: 328, height: 220 });
+      expect(bubbles("home-card-budget")).toBe(2);
+      await layOut("home-card-budget", { width: 230, height: 260 });
+      expect(bubbles("home-card-budget")).toBe(0);
+    });
+
+    it("none in a card with a figure", async () => {
+      await draw(homeCardStates.amount);
+      await layOut("home-card-savings", { width: 328, height: 220 });
+      expect(bubbles("home-card-savings")).toBe(0);
+    });
   });
 });
