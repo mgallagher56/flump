@@ -7,7 +7,6 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  ServiceUnavailableException,
 } from "@nestjs/common";
 import type { CanActivate, ExecutionContext, INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -41,8 +40,6 @@ import { SecurityModule } from "../../security/security.module";
 import { SHARED_RATE_LIMIT_STORE } from "../../security/shared-rate-limit";
 import { at } from "../../testing/must";
 import { withProfileManager } from "../../testing/profile-manager";
-import { AccountDeletionService } from "../privacy/account-deletion.service";
-import { AccountExportService } from "../privacy/account-export.service";
 import { EmailChangeService } from "./email-change.service";
 import { PayHistoryService } from "./pay-history.service";
 import { TermsAcceptanceService, TermsVersionMismatchError } from "./terms-acceptance.service";
@@ -149,8 +146,6 @@ describe("UserProfileController", () => {
           FLUMP_USER_DATA,
         ] as unknown as ConstructorParameters<typeof UserProfileService>),
       ),
-      unused,
-      unused,
       unused,
       unused,
       { isEnabled },
@@ -320,8 +315,6 @@ describe("UserProfileController", () => {
             FLUMP_USER_DATA,
           ] as unknown as ConstructorParameters<typeof UserProfileService>),
         ),
-        unused,
-        unused,
         unused,
         unused,
         { isEnabled },
@@ -593,175 +586,19 @@ describe("UserProfileController", () => {
   });
 });
 
-const fakeRes = () => {
-  const chunks: Array<string> = [];
-  const headers: Record<string, string> = {};
-  const res = {
-    statusCode: 0,
-    headersSent: false,
-    destroyed: false,
-    status(code: number) {
-      res.statusCode = code;
-      return res;
-    },
-    setHeader(k: string, v: string) {
-      headers[k.toLowerCase()] = v;
-    },
-    removeHeader(k: string) {
-      delete headers[k.toLowerCase()];
-    },
-    write(chunk: string) {
-      res.headersSent = true;
-      chunks.push(chunk);
-      return true;
-    },
-    end: vi.fn(),
-    destroy: vi.fn(),
-    json: vi.fn(),
-    once: vi.fn(),
-    off: vi.fn(),
-  };
-  return { res, chunks, headers };
-};
-
-const make = (deletion?: object, exporter?: object) =>
-  new UserProfileController(
-    unused,
-    deletion as never,
-    exporter as never,
+it("resetFinancialData needs a recent sign-in (L1)", async () => {
+  const controller = new UserProfileController(
     unused,
     unused,
-    {
-      isEnabled,
-    },
+    unused,
+    { isEnabled },
     { hasLine },
     { requirePlus },
   );
-
-describe("UserProfileController account deletion and export (BE-04)", () => {
-  const fresh = { id: "user-123", authTime: Math.floor(Date.now() / 1000) - 30 };
   const stale = { id: "user-123", authTime: Math.floor(Date.now() / 1000) - 3600 };
-
-  it.each([
-    ["no body", undefined],
-    ["the wrong phrase", { confirmation: "delete" }],
-    ["the reset phrase", { confirmation: "RESET" }],
-  ])("deleteUser rejects %s with a 400 and deletes nothing", async (_label, body) => {
-    const deleteAccount = vi.fn();
-    await expect(
-      make({ deleteAccount }).deleteUser({ user: fresh }, body as never),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(deleteAccount).not.toHaveBeenCalled();
-  });
-
-  it("deleteUser needs a recent sign-in (403 recent_login_required), checked after the phrase", async () => {
-    const deleteAccount = vi.fn();
-    await expect(
-      make({ deleteAccount }).deleteUser({ user: stale }, { confirmation: "DELETE" }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(deleteAccount).not.toHaveBeenCalled();
-  });
-
-  it("deleteUser passes the caller's own id and returns the service outcome", async () => {
-    const deleteAccount = vi.fn().mockResolvedValue({ status: "identity_pending" });
-    await expect(
-      make({ deleteAccount }).deleteUser({ user: fresh }, {
-        confirmation: "DELETE",
-        userId: "someone-else",
-      } as never),
-    ).resolves.toEqual({ status: "identity_pending" });
-    expect(deleteAccount).toHaveBeenCalledWith("user-123");
-  });
-
-  it("resetFinancialData needs a recent sign-in too (L1)", async () => {
-    await expect(
-      make().resetFinancialData({ user: stale }, { confirmation: "RESET" }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-  });
-
-  it("exportData streams the document as a no-store attachment", async () => {
-    const writeExport = vi.fn(async (_id: string, write: (c: string) => Promise<void>) => {
-      await write('{"schemaVersion":1');
-      await write("}");
-    });
-    const { res, chunks, headers } = fakeRes();
-    await make(undefined, { writeExport }).exportData({ user: fresh }, res as never);
-    expect(writeExport).toHaveBeenCalledWith("user-123", expect.any(Function), expect.any(Date));
-    expect(res.statusCode).toBe(200);
-    expect(headers["content-type"]).toBe("application/json; charset=utf-8");
-    expect(headers["content-disposition"]).toMatch(
-      /^attachment; filename="flump-export-\d{4}-\d{2}-\d{2}\.json"$/,
-    );
-    expect(headers["cache-control"]).toBe("no-store");
-    expect(chunks.join("")).toBe('{"schemaVersion":1}');
-    expect(res.end).toHaveBeenCalled();
-  });
-
-  it("exportData answers 503 if it fails before any byte, and cuts the stream if after", async () => {
-    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
-    const early = fakeRes();
-    // Thrown, so the exception filter writes the 503 in the shared error envelope (BE-09).
-    await expect(
-      make(undefined, {
-        writeExport: vi.fn().mockRejectedValue(new Error("db down")),
-      }).exportData({ user: fresh }, early.res as never),
-    ).rejects.toBeInstanceOf(ServiceUnavailableException);
-    expect(early.headers["content-disposition"]).toBeUndefined();
-
-    const late = fakeRes();
-    await make(undefined, {
-      writeExport: vi.fn(async (_id: string, write: (c: string) => Promise<void>) => {
-        await write("{");
-        throw new Error("db down");
-      }),
-    }).exportData({ user: fresh }, late.res as never);
-    expect(late.res.destroy).toHaveBeenCalled();
-    expect(late.res.end).not.toHaveBeenCalled();
-  });
-
-  it("exportCsv streams full CSV and per-section CSV as uncached attachments", async () => {
-    const writeCsvExport = vi.fn(
-      async (_id: string, write: (c: string) => Promise<void>, opts?: { section?: string }) => {
-        await write(opts?.section ? "id,name\r\n" : "section,profile\r\n");
-      },
-    );
-    const full = fakeRes();
-    await make(undefined, { writeCsvExport }).exportCsv({ user: fresh }, full.res as never);
-    expect(writeCsvExport).toHaveBeenCalledWith("user-123", expect.any(Function), {
-      section: undefined,
-    });
-    expect(full.res.statusCode).toBe(200);
-    expect(full.headers["content-type"]).toBe("text/csv; charset=utf-8");
-    expect(full.headers["content-disposition"]).toMatch(
-      /^attachment; filename="flump-export-\d{4}-\d{2}-\d{2}\.csv"$/,
-    );
-    expect(full.headers["cache-control"]).toBe("no-store");
-    expect(full.headers["x-content-type-options"]).toBe("nosniff");
-    expect(full.chunks.join("")).toBe("section,profile\r\n");
-    expect(full.res.end).toHaveBeenCalled();
-
-    const scoped = fakeRes();
-    await make(undefined, { writeCsvExport }).exportCsv(
-      { user: fresh },
-      scoped.res as never,
-      "accounts",
-    );
-    expect(writeCsvExport).toHaveBeenCalledWith("user-123", expect.any(Function), {
-      section: "accounts",
-    });
-    expect(scoped.headers["content-disposition"]).toMatch(
-      /^attachment; filename="flump-export-accounts-\d{4}-\d{2}-\d{2}\.csv"$/,
-    );
-  });
-
-  it("exportCsv rejects an unknown section with 400 before calling the exporter", async () => {
-    const writeCsvExport = vi.fn();
-    const { res } = fakeRes();
-    await expect(
-      make(undefined, { writeCsvExport }).exportCsv({ user: fresh }, res as never, "bogus"),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(writeCsvExport).not.toHaveBeenCalled();
-  });
+  await expect(
+    controller.resetFinancialData({ user: stale }, { confirmation: "RESET" }),
+  ).rejects.toBeInstanceOf(ForbiddenException);
 });
 
 describe("UserProfileController terms acceptance", () => {
@@ -771,8 +608,6 @@ describe("UserProfileController terms acceptance", () => {
   const pair = { termsVersion: "0.1", privacyNoticeVersion: "0.8" };
   const make = (terms: { accept?: unknown; status?: unknown } = {}) =>
     new UserProfileController(
-      unused,
-      unused,
       unused,
       terms as never,
       unused,
@@ -889,8 +724,6 @@ describe("GET /user-profile/email rate limiting (HTTP, SecurityModule)", () => {
       controllers: [UserProfileController],
       providers: [
         { provide: UserProfileService, useValue: service },
-        { provide: AccountDeletionService, useValue: {} },
-        { provide: AccountExportService, useValue: {} },
         { provide: TermsAcceptanceService, useValue: {} },
         { provide: EmailChangeService, useValue: {} },
         { provide: FeatureStatesService, useValue: { isEnabled: vi.fn() } },

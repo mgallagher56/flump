@@ -5,6 +5,7 @@ import { PlusSharingController } from "../../src/modules/billing/plus-sharing.co
 import { BudgetController } from "../../src/modules/budget/budget.controller";
 import { FinanceController } from "../../src/modules/finance/finance.controller";
 import { HouseholdController } from "../../src/modules/household/household.controller";
+import { AccountDataController } from "../../src/modules/privacy/account-data.controller";
 import { UserProfileController } from "../../src/modules/profile/user-profile.controller";
 import { TaxController } from "../../src/modules/tax/tax.controller";
 import { ViewAccessController } from "../../src/modules/view-access/view-access.controller";
@@ -27,9 +28,9 @@ describe("rate limit classes on real controllers", () => {
       "emailChangeConfirm",
     );
     expect(classOf(UserProfileController.prototype, "resetFinancialData")).toBe("destructive");
-    expect(classOf(UserProfileController.prototype, "deleteUser")).toBe("destructive");
-    expect(classOf(UserProfileController.prototype, "exportData")).toBe("dataExport");
-    expect(classOf(UserProfileController.prototype, "exportSummary")).toBe("dataExportSummary");
+    expect(classOf(AccountDataController.prototype, "deleteUser")).toBe("destructive");
+    expect(classOf(AccountDataController.prototype, "exportData")).toBe("dataExport");
+    expect(classOf(AccountDataController.prototype, "exportSummary")).toBe("dataExportSummary");
     expect(classOf(McpController.prototype, "createToken")).toBe("tokenMint");
     expect(classOf(FinanceController.prototype, "deleteAccount")).toBe("destructive");
     expect(classOf(FinanceController.prototype, "connectBank")).toBe("bank");

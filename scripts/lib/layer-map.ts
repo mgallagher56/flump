@@ -65,6 +65,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "jobs",
       "mail",
       "observability",
+      "platform.module.ts",
       "receipts",
       "security",
       "testing",
@@ -232,6 +233,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
     "packages/api-client",
     "packages/api-contract",
     ...under(`${CONTRACT}/domains`, [
+      "account-data.ts",
       "ai-data-access.ts",
       "app.ts",
       "beta.ts",
@@ -387,6 +389,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "agent",
       "ask",
       "billing/plus-sharing.controller.ts",
+      "billing/plus-sharing.module.ts",
       "billing/plus-sharing.retention-policies.ts",
       "billing/plus-sharing.service.ts",
       "billing/plus-sharing.user-data.ts",

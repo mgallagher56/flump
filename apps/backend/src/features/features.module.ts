@@ -6,7 +6,7 @@ import { FeaturesController, FeaturesPublicController } from "./features.control
 
 /**
  * Rollout flags (owner choice 12 Dec 2026). The gate is registered as an app-wide interceptor in
- * AppModule, so this module exports it with the service it reads.
+ * PlatformModule, so this module exports it with the service it reads.
  */
 @Module({
   controllers: [FeaturesController, FeaturesPublicController, FeaturesAdminController],

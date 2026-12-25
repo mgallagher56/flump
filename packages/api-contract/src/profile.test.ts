@@ -1,6 +1,11 @@
 import { MAX_CHILD_BENEFIT_CHILDREN } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import {
+  DELETE_USER_CONFIRMATION,
+  DeleteUserRequest,
+  DeleteUserResponse,
+} from "./domains/account-data.js";
+import {
   ACCOUNT_EXPORT_SCHEMA_VERSION,
   ACCOUNT_EXPORT_SECTIONS,
   AccountExportAuditEvent,
@@ -12,9 +17,6 @@ import {
 import {
   AcceptTermsRequest,
   AcceptTermsResponse,
-  DELETE_USER_CONFIRMATION,
-  DeleteUserRequest,
-  DeleteUserResponse,
   HousingStatus,
   TermsStatusResponse,
   UserProfileResponse,

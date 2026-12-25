@@ -38,7 +38,7 @@ class ProbeController {
   }
 }
 
-/** As AppModule has it: the check in the root module, the limiter in the imported SecurityModule. */
+/** As PlatformModule has it: the check in its own providers, the limiter in the imported SecurityModule. */
 describe("refused bodies", () => {
   let app: INestApplication;
   const good = { name: "Cash", type: "Current", balance: 1 };

@@ -266,7 +266,7 @@ const shouldReport = (exception: unknown, status: number): boolean =>
  * The one global exception filter (BE-09): every error becomes an ErrorResponse
  * `{ code, message, issues?, requestId }`, and unexpected errors and 5xx are reported to Sentry
  * with the request id. Registered through APP_FILTER in ObservabilityModule, so every app built
- * from AppModule (main.ts and the e2e-style specs) uses it.
+ * from PlatformModule (main.ts and the e2e-style specs) uses it.
  */
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {

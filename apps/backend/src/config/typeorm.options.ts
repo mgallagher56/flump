@@ -1,53 +1,34 @@
 import { join } from "node:path";
 import type { TypeOrmModuleOptions } from "@nestjs/typeorm";
-import { AccountDeletionTombstone } from "../entities/account-deletion-tombstone.entity";
 import { AccountDetail } from "../entities/account-detail.entity";
 import { AccountGoal } from "../entities/account-goal.entity";
 import { Account } from "../entities/account.entity";
-import { AgentAuditEvent } from "../entities/agent-audit-event.entity";
-import { AiDataAccess } from "../entities/ai-data-access.entity";
 import { AskAnswer } from "../entities/ask-answer.entity";
 import { AskUsage } from "../entities/ask-usage.entity";
-import { AuditEvent } from "../entities/audit-event.entity";
 import { BankConnection } from "../entities/bank-connection.entity";
 import { BankOAuthState } from "../entities/bank-oauth-state.entity";
-import { BillingCustomer } from "../entities/billing-customer.entity";
-import { BillingEvent } from "../entities/billing-event.entity";
 import { BudgetEntry } from "../entities/budget-entry.entity";
 import { BusinessCost } from "../entities/business-cost.entity";
 import { BusinessPayment } from "../entities/business-payment.entity";
 import { Business } from "../entities/business.entity";
 import { CheckInReminderConsent } from "../entities/check-in-reminder-consent.entity";
 import { CheckInReminderSend } from "../entities/check-in-reminder-send.entity";
-import { Consent } from "../entities/consent.entity";
-import { EntitlementGrant } from "../entities/entitlement-grant.entity";
 import { ExchangeRateDay } from "../entities/exchange-rate-day.entity";
-import { FeatureReview } from "../entities/feature-review.entity";
-import { FeatureState } from "../entities/feature-state.entity";
-import { FeedbackReport } from "../entities/feedback-report.entity";
 import { HouseholdAccountMatch } from "../entities/household-account-match.entity";
 import { HouseholdInvitation } from "../entities/household-invitation.entity";
 import { HouseholdMember } from "../entities/household-member.entity";
 import { HouseholdSharedAccount } from "../entities/household-shared-account.entity";
 import { HouseholdSharedBudgetEntry } from "../entities/household-shared-budget-entry.entity";
 import { Household } from "../entities/household.entity";
-import { IdempotencyKey } from "../entities/idempotency-key.entity";
 import { ImportBatch } from "../entities/import-batch.entity";
 import { Invoice } from "../entities/invoice.entity";
 import { InvoicingSettings } from "../entities/invoicing-settings.entity";
-import { LegalNotice } from "../entities/legal-notice.entity";
-import { McpOAuthConnection } from "../entities/mcp-oauth-connection.entity";
-import { McpToken } from "../entities/mcp-token.entity";
-import { NewsSubscription } from "../entities/news-subscription.entity";
 import { PayHistoryEntry } from "../entities/pay-history-entry.entity";
 import { PayHoursEntry } from "../entities/pay-hours-entry.entity";
 import { PlusInvitation } from "../entities/plus-invitation.entity";
 import { PlusMember } from "../entities/plus-member.entity";
-import { ReceiptObjectDeletion } from "../entities/receipt-object-deletion.entity";
 import { ReceiptRead } from "../entities/receipt-read.entity";
-import { ResendContactDeletion } from "../entities/resend-contact-deletion.entity";
 import { RetirementPlan } from "../entities/retirement-plan.entity";
-import { RevenueCatCustomerDeletion } from "../entities/revenuecat-customer-deletion.entity";
 import { SavedPlan } from "../entities/saved-plan.entity";
 import { SnapshotCheckin } from "../entities/snapshot-checkin.entity";
 import { SplitActivity } from "../entities/split-activity.entity";
@@ -57,20 +38,21 @@ import { SplitGroup } from "../entities/split-group.entity";
 import { SplitLink } from "../entities/split-link.entity";
 import { SplitPayment } from "../entities/split-payment.entity";
 import { SplitPerson } from "../entities/split-person.entity";
-import { StripeCustomerDeletion } from "../entities/stripe-customer-deletion.entity";
 import { TaxRecord } from "../entities/tax-record.entity";
-import { TermsAcceptance } from "../entities/terms-acceptance.entity";
 import { Transaction } from "../entities/transaction.entity";
 import { UserProfile } from "../entities/user-profile.entity";
 import { ViewAccess } from "../entities/view-access.entity";
 import { WorkLogEntry } from "../entities/work-log-entry.entity";
 import { WorkTimer } from "../entities/work-timer.entity";
 import { NameEncryptionSubscriber } from "../security/name-encryption.subscriber";
+import { BASE_ENTITIES } from "./base-entities";
+import type { EntityClass } from "./base-entities";
 import { resolveDbConfig } from "./db.config";
 import type { DbHostConnection, Env } from "./db.config";
 
 /** Every entity class TypeORM loads. */
-export const ENTITIES: Array<abstract new (...args: never) => object> = [
+export const ENTITIES: Array<EntityClass> = [
+  ...BASE_ENTITIES,
   Account,
   Transaction,
   AccountDetail,
@@ -80,26 +62,14 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   UserProfile,
   BudgetEntry,
   TaxRecord,
-  TermsAcceptance,
-  LegalNotice,
   CheckInReminderConsent,
   CheckInReminderSend,
-  NewsSubscription,
-  ResendContactDeletion,
-  McpToken,
-  McpOAuthConnection,
   AskAnswer,
   AskUsage,
   ReceiptRead,
-  AiDataAccess,
   RetirementPlan,
   SnapshotCheckin,
   ImportBatch,
-  AgentAuditEvent,
-  AccountDeletionTombstone,
-  IdempotencyKey,
-  AuditEvent,
-  Consent,
   InvoicingSettings,
   WorkLogEntry,
   WorkTimer,
@@ -123,19 +93,10 @@ export const ENTITIES: Array<abstract new (...args: never) => object> = [
   HouseholdSharedAccount,
   HouseholdSharedBudgetEntry,
   HouseholdAccountMatch,
-  ReceiptObjectDeletion,
-  FeatureState,
   ExchangeRateDay,
-  FeatureReview,
-  FeedbackReport,
-  BillingCustomer,
-  EntitlementGrant,
   PlusInvitation,
   PlusMember,
   ViewAccess,
-  BillingEvent,
-  StripeCustomerDeletion,
-  RevenueCatCustomerDeletion,
 ];
 
 // Relative to this file so it resolves under both `bun src/...` (ts) and dist/ (js).

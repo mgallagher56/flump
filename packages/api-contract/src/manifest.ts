@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AccountExportSummaryResponse, DeleteUserRequest } from "./domains/account-data.js";
 import {
   AccountListQuery,
   CreateAccountRequest,
@@ -147,12 +148,10 @@ import {
 } from "./domains/plus-sharing.js";
 import {
   AcceptTermsRequest,
-  AccountExportSummaryResponse,
   ConfirmEmailChangeRequest,
   ConfirmEmailChangeResponse,
   CreatePayHistoryRequest,
   CreatePayHoursRequest,
-  DeleteUserRequest,
   LegalDocumentParams,
   ResetFinancialDataRequest,
   StartEmailChangeRequest,
