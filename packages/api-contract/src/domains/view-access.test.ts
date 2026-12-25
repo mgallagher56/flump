@@ -1,6 +1,7 @@
 import {
   selectViewAccessFigures,
   VIEW_ACCESS_PARTS,
+  VIEW_ACCESS_RECORD_KINDS,
   viewAccessTaxYears,
 } from "@flump/finance-engine/view-access";
 import { describe, expect, it } from "vite-plus/test";
@@ -8,6 +9,7 @@ import {
   GiveViewAccessRequest,
   UpdateViewAccessRequest,
   VIEW_ACCESS_PART_KEYS,
+  VIEW_ACCESS_RECORD_KIND_KEYS,
   ViewAccessFiguresDto,
 } from "./view-access.js";
 
@@ -24,6 +26,7 @@ const accepts = (body: object) => UpdateViewAccessRequest.safeParse(body).succes
 describe("view-only access requests", () => {
   it("offers exactly the parts the engine knows how to leave out", () => {
     expect(VIEW_ACCESS_PART_KEYS).toEqual(VIEW_ACCESS_PARTS);
+    expect(VIEW_ACCESS_RECORD_KIND_KEYS).toEqual(VIEW_ACCESS_RECORD_KINDS);
   });
 
   it("keeps the address trimmed and in lower case, as it is compared", () => {

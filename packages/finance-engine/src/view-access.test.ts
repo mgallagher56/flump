@@ -194,6 +194,7 @@ describe("selectViewAccessFigures", () => {
         records: [
           {
             group: "self-employed",
+            kind: "income",
             type: "income",
             category: "self_employed_income",
             name: "Invoice for Harlow Bakery",
@@ -202,11 +203,16 @@ describe("selectViewAccessFigures", () => {
           },
           {
             group: "self-employed",
+            kind: "cost",
             type: "expense",
             category: "office_costs",
             name: "Printer",
             amount: 200,
           },
+        ],
+        totals: [
+          { group: "self-employed", kind: "income", total: 6000 },
+          { group: "self-employed", kind: "cost", total: 200 },
         ],
         estimate: null,
       },
@@ -214,6 +220,50 @@ describe("selectViewAccessFigures", () => {
     expect(
       figures({ taxYears: ["2025/26", "2026/27", "2024/25"] }).taxYears.map((y) => y.taxYear),
     ).toEqual(["2026/27", "2025/26"]);
+  });
+
+  it("adds up each source's income and costs, leaving out what is no cost of the year", () => {
+    const one = (
+      id: string,
+      source: "self-employed" | "rental" | "savings",
+      type: "income" | "expense",
+      category: string,
+      amount: number,
+    ) =>
+      taxRecord({
+        id,
+        type,
+        source,
+        category,
+        name: id,
+        amount,
+        frequency: "one-off",
+        date: "2026-06-01",
+      });
+    const [year] = figures(
+      { taxYears: ["2026/27"] },
+      {
+        ...ROWS,
+        taxRecords: [
+          one("sipp", "savings", "expense", "personal_pension", 80),
+          one("carried", "rental", "expense", "finance_costs_brought_forward", 900),
+          one("agent", "rental", "expense", "legal_management_fees", 150.25),
+          one("boiler", "rental", "expense", "repairs_maintenance", 99.8),
+          one("rent", "rental", "income", "rental_income", 12_000),
+          one("job a", "self-employed", "income", "self_employed_income", 0.1),
+          one("job b", "self-employed", "income", "self_employed_income", 0.2),
+        ],
+      },
+    ).taxYears;
+    expect(year?.totals).toEqual([
+      // 0.10 + 0.20 is 0.30 to the penny.
+      { group: "self-employed", kind: "income", total: 0.3 },
+      { group: "rental", kind: "income", total: 12_000 },
+      // 150.25 + 99.80. The 900 from earlier years is not a cost of this one.
+      { group: "rental", kind: "cost", total: 250.05 },
+      { group: "rental", kind: "broughtForward", total: 900 },
+      { group: "pension", kind: "pension", total: 80 },
+    ]);
   });
 
   it("sends a tax estimate only when pay is ticked, because it would say something about it", () => {

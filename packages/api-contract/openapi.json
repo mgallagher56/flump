@@ -50462,6 +50462,10 @@
                                   "enum": ["self-employed", "rental", "savings", "paye", "pension"],
                                   "type": "string"
                                 },
+                                "kind": {
+                                  "enum": ["income", "cost", "broughtForward", "pension"],
+                                  "type": "string"
+                                },
                                 "name": {
                                   "type": "string"
                                 },
@@ -50470,7 +50474,7 @@
                                   "type": "string"
                                 }
                               },
-                              "required": ["group", "type", "category", "name", "amount"],
+                              "required": ["group", "kind", "type", "category", "name", "amount"],
                               "type": "object"
                             },
                             "type": "array"
@@ -50478,9 +50482,31 @@
                           "taxYear": {
                             "pattern": "^\\d{4}\\/\\d{2}$",
                             "type": "string"
+                          },
+                          "totals": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "group": {
+                                  "enum": ["self-employed", "rental", "savings", "paye", "pension"],
+                                  "type": "string"
+                                },
+                                "kind": {
+                                  "enum": ["income", "cost", "broughtForward", "pension"],
+                                  "type": "string"
+                                },
+                                "total": {
+                                  "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["group", "kind", "total"],
+                              "type": "object"
+                            },
+                            "type": "array"
                           }
                         },
-                        "required": ["taxYear", "records", "estimate"],
+                        "required": ["taxYear", "records", "totals", "estimate"],
                         "type": "object"
                       },
                       "type": "array"
@@ -51812,6 +51838,10 @@
                                       ],
                                       "type": "string"
                                     },
+                                    "kind": {
+                                      "enum": ["income", "cost", "broughtForward", "pension"],
+                                      "type": "string"
+                                    },
                                     "name": {
                                       "type": "string"
                                     },
@@ -51820,7 +51850,14 @@
                                       "type": "string"
                                     }
                                   },
-                                  "required": ["group", "type", "category", "name", "amount"],
+                                  "required": [
+                                    "group",
+                                    "kind",
+                                    "type",
+                                    "category",
+                                    "name",
+                                    "amount"
+                                  ],
                                   "type": "object"
                                 },
                                 "type": "array"
@@ -51828,9 +51865,37 @@
                               "taxYear": {
                                 "pattern": "^\\d{4}\\/\\d{2}$",
                                 "type": "string"
+                              },
+                              "totals": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "group": {
+                                      "enum": [
+                                        "self-employed",
+                                        "rental",
+                                        "savings",
+                                        "paye",
+                                        "pension"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "kind": {
+                                      "enum": ["income", "cost", "broughtForward", "pension"],
+                                      "type": "string"
+                                    },
+                                    "total": {
+                                      "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
+                                      "type": "number"
+                                    }
+                                  },
+                                  "required": ["group", "kind", "total"],
+                                  "type": "object"
+                                },
+                                "type": "array"
                               }
                             },
-                            "required": ["taxYear", "records", "estimate"],
+                            "required": ["taxYear", "records", "totals", "estimate"],
                             "type": "object"
                           },
                           "type": "array"

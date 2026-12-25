@@ -129,6 +129,16 @@ export type ViewAccessEmptyRequest = z.infer<typeof ViewAccessEmptyRequest>;
 export const PreviewViewAccessRequest = z.strictObject(choiceFields);
 export type PreviewViewAccessRequest = z.infer<typeof PreviewViewAccessRequest>;
 
+/** The same kinds as the engine's `VIEW_ACCESS_RECORD_KINDS`; a contract test keeps the two alike. */
+export const VIEW_ACCESS_RECORD_KIND_KEYS = [
+  "income",
+  "cost",
+  "broughtForward",
+  "pension",
+] as const;
+const RecordGroupDto = z.enum(["self-employed", "rental", "savings", "paye", "pension"]);
+const RecordKindDto = z.enum(VIEW_ACCESS_RECORD_KIND_KEYS);
+
 const RowDto = z.strictObject({
   name: z.string(),
   amount: ResponseMoney.nullable(),
@@ -187,12 +197,17 @@ export const ViewAccessFiguresDto = z.strictObject({
       taxYear: ViewAccessTaxYearKey,
       records: z.array(
         z.strictObject({
-          group: z.enum(["self-employed", "rental", "savings", "paye", "pension"]),
+          group: RecordGroupDto,
+          kind: RecordKindDto,
           type: z.enum(TAX_RECORD_TYPES),
           category: z.string(),
           name: z.string(),
           amount: ResponseMoney,
         }),
+      ),
+      /** What the records of each group and kind add up to, in the order to show them. */
+      totals: z.array(
+        z.strictObject({ group: RecordGroupDto, kind: RecordKindDto, total: ResponseMoney }),
       ),
       estimate: z
         .strictObject({

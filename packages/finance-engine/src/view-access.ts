@@ -15,11 +15,16 @@ import {
   selfAssessmentHeadline,
 } from "./self-assessment-page.js";
 import type { TaxRecordGroup } from "./self-assessment-page.js";
-import { getRecordAnnualTotalForTaxYear, isRecordActiveInTaxYear } from "./tax-calculator.js";
+import {
+  getRecordAnnualTotalForTaxYear,
+  isFinanceCostsBroughtForwardRecord,
+  isRecordActiveInTaxYear,
+} from "./tax-calculator.js";
 import type { TaxRecordFields } from "./tax-calculator.js";
 import type { TaxEstimateMissingFact } from "./tax-estimate-inputs.js";
 import { getUkCalendarDate, getUkTaxYearForDate } from "./uk-tax-year-calendar.js";
 import type { UkTaxYearContext } from "./uk-tax-year-calendar.js";
+import { roundPence } from "./uk-tax-year.js";
 
 /**
  * View-only access (Marc, 25 Dec 2026): what an accountant, an adviser or someone else is shown of a
@@ -91,13 +96,28 @@ export interface ViewAccessPay {
   pensionMonthly: number | null;
 }
 
+/**
+ * What a record adds to in its group. Pension payments and finance costs brought forward are no cost
+ * of the year (`isNotACostRecord`), so each has a total of its own.
+ */
+export const VIEW_ACCESS_RECORD_KINDS = ["income", "cost", "broughtForward", "pension"] as const;
+export type ViewAccessRecordKind = (typeof VIEW_ACCESS_RECORD_KINDS)[number];
+
 export interface ViewAccessTaxRecord {
   group: TaxRecordGroup;
+  kind: ViewAccessRecordKind;
   type: TaxRecordFields["type"];
   category: string;
   name: string;
   /** What the record comes to in this tax year, as entered. */
   amount: number;
+}
+
+/** What the records of one group and kind add up to, as entered. */
+export interface ViewAccessTaxTotal {
+  group: TaxRecordGroup;
+  kind: ViewAccessRecordKind;
+  total: number;
 }
 
 export interface ViewAccessTaxEstimate {
@@ -111,6 +131,8 @@ export interface ViewAccessTaxEstimate {
 export interface ViewAccessTaxYear {
   taxYear: string;
   records: Array<ViewAccessTaxRecord>;
+  /** One for each group and kind that has a record, in the order to show them. */
+  totals: Array<ViewAccessTaxTotal>;
   /**
    * Null when a part it is worked out from is not ticked, as it would say something about that part,
    * and for a person whose country does not use UK rules.
@@ -179,6 +201,26 @@ function payOf(rows: ViewAccessRows, taxYear: Parameters<typeof selectPayPage>[0
 
 const GROUP_ORDER: ReadonlyArray<TaxRecordGroup> = [...SELF_ASSESSMENT_SOURCE_ORDER, "pension"];
 
+function recordKind(record: TaxRecordFields): ViewAccessRecordKind {
+  if (recordGroup(record) === "pension") {
+    return "pension";
+  }
+  if (isFinanceCostsBroughtForwardRecord(record)) {
+    return "broughtForward";
+  }
+  return record.type === "income" ? "income" : "cost";
+}
+
+const totalsOf = (records: ReadonlyArray<ViewAccessTaxRecord>): Array<ViewAccessTaxTotal> =>
+  GROUP_ORDER.flatMap((group) =>
+    VIEW_ACCESS_RECORD_KINDS.flatMap((kind) => {
+      const added = records.filter((record) => record.group === group && record.kind === kind);
+      return added.length === 0
+        ? []
+        : [{ group, kind, total: roundPence(added.reduce((sum, r) => sum + r.amount, 0)) }];
+    }),
+  );
+
 function taxYearsOf(
   rows: ViewAccessRows,
   tickedYears: ReadonlyArray<string>,
@@ -206,18 +248,21 @@ function taxYearsOf(
     const withEstimate =
       paysUkTax && (ticked("accounts") || !active.some((record) => record.source === "rental"));
     const headline = selfAssessmentHeadline(estimates.results[taxYear], taxYear);
+    const sent = active
+      .map((record) => ({
+        group: recordGroup(record),
+        kind: recordKind(record),
+        type: record.type,
+        category: record.category,
+        name: record.name,
+        amount: getRecordAnnualTotalForTaxYear(record, taxYear),
+      }))
+      .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
     return [
       {
         taxYear,
-        records: active
-          .map((record) => ({
-            group: recordGroup(record),
-            type: record.type,
-            category: record.category,
-            name: record.name,
-            amount: getRecordAnnualTotalForTaxYear(record, taxYear),
-          }))
-          .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group)),
+        records: sent,
+        totals: totalsOf(sent),
         estimate: withEstimate
           ? {
               bill: headline.hasIncome ? headline.bill : null,
