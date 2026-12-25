@@ -8,14 +8,16 @@
  * Exit: 0 ok, 1 a malformed map (or a failed check).
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { HELP_ARTICLES } from "../packages/copy/src/help/articles";
 import {
   FM_RULES,
   renderFunctionalityViews,
   validateFunctionalityMap,
 } from "./lib/functionality-map";
 import { createRepoView, FM_VIEWS_DIR, loadFunctionalityMap } from "./lib/functionality-map-fs";
+import { parseLeftOut, renderHelpView } from "./lib/help-articles";
 
 const root = resolve(import.meta.dir, "..");
 const outDir = join(root, FM_VIEWS_DIR);
@@ -47,7 +49,11 @@ if (malformed.length > 0) {
 }
 
 const pageModels = pages.map((p) => p.page);
-const views = renderFunctionalityViews(pageModels);
+const leftOut = parseLeftOut(readFileSync(join(root, "docs/help/no-article.yaml"), "utf8"));
+const views = {
+  ...renderFunctionalityViews(pageModels),
+  "help.md": renderHelpView(pageModels, HELP_ARTICLES, leftOut),
+};
 mkdirSync(outDir, { recursive: true });
 for (const [name, text] of Object.entries(views)) {
   writeFileSync(join(outDir, name), text);

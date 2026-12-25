@@ -37,6 +37,7 @@ The full table from section 19 of [`AGENTS.md`](../../AGENTS.md), moved here wor
 | Guard changes signed off before the change (15) | Listing: `check-pr-body`, which also fails when the diff adds a suppression the line does not name (required check); the sign-off: None |
 | Ratchet baselines never rise unsigned (5, 15) | `check:laws`: `check-baseline-raises` compares every baseline with main (London date, typed currency, em dash and the two layer baselines: their own checks do, and refuse any raise). A raise elsewhere needs a signed `Baseline-raise:` line in the commit; whether the named person did sign: None |
 | One home per value; maps updated (16) | `check:laws`: `check-value-map`, `check-functionality-map`; `user-data-registry.spec.ts` |
+| Help articles match the apps and the features map (16) | `check:laws`: `check-help-articles` (links, bold labels, parts changed or added on the branch); that a bold label is on the screen the step names, and that a `Help-checked:` line is true: None |
 | One tax engine; signed tax vectors | `check:laws`: `check-one-tax-engine`, `check-tax-signoff` |
 | Tests fail when the code is wrong; no `.only` (17) | Oxlint `no-only-tests` and `jest/no-focused-tests` (every test file), `flump/no-bare-skip`, and `flump/no-weak-test` (a test whose only assertions pass for almost any value; ratchet); Stryker locally (`check-mutation-score`); the rest None |
 | UK dates on the London clock, one London formatter | `check:laws`: `check-london-dates` (ratchet) |

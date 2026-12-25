@@ -1,0 +1,162 @@
+import type { HelpArticle } from "./article.js";
+
+export const YOU_ARTICLES = [
+  {
+    id: "download-your-data",
+    topic: "you",
+    title: "Download your data",
+    answer:
+      "You can download a copy of your Flump data at any time. Choose a spreadsheet or one full file.",
+    words: "export backup back up csv excel xlsx json gdpr copy save print",
+    phone: {
+      open: { label: "Open Data", path: "/settings/data" },
+      steps: [
+        "Open **More**, then **Settings**, then **Data**.",
+        "Under **Download your data**, choose **Spreadsheet** or **All your data**.",
+        "Choose where to save or send the file.",
+      ],
+    },
+    web: {
+      open: { label: "Open Data", path: "/app/settings?tab=data" },
+      steps: [
+        "Select your picture or initials at the top, then **Settings**. Open **Data**.",
+        "Select **Download spreadsheet** for a spreadsheet, or **Download your data** for one full file.",
+      ],
+    },
+    questions: [
+      {
+        question: "What is in each one?",
+        answer:
+          "The spreadsheet leaves out your receipt files. The full file holds all your data in a format other software can read.",
+      },
+      {
+        question: "Is the file protected?",
+        answer: "No. Anyone you share it with can read your figures.",
+      },
+    ],
+    related: ["delete-your-account"],
+    parts: ["web/settings.data-export", "mobile/mobile-settings-data.export"],
+  },
+  {
+    id: "change-your-email",
+    topic: "you",
+    title: "Change your email address",
+    answer:
+      "Change the email you sign in with from Profile. We send a code to the new address to check that it is yours.",
+    words: "login sign in username address moved work email old new contact",
+    phone: {
+      open: { label: "Open Change email", path: "/settings/change-email" },
+      steps: [
+        "Open **More**, then **Profile**, and select **Change email**.",
+        "Type your **New email address** and select **Send code**.",
+        "Enter the **Code from the email** and select **Change email**.",
+      ],
+    },
+    web: {
+      open: { label: "Open Profile", path: "/app/profile" },
+      steps: [
+        "Select your picture or initials at the top, then **Profile**.",
+        "Select **Change email**.",
+        "Type your **New email address** and select **Send code**.",
+        "Enter the **Code from the email** and select **Change email**.",
+      ],
+    },
+    questions: [
+      {
+        question: "The code has not arrived. What can I do?",
+        answer:
+          "It can take a minute, so check your junk folder too. Select **Use another address** if the first one had a typing error.",
+      },
+      {
+        question: "What if I sign in with Google, Apple or Microsoft?",
+        answer: "Your account with them needs to have the new address too.",
+      },
+    ],
+    related: ["use-app-lock", "delete-your-account"],
+    parts: ["web/profile.profile-details", "mobile/mobile-settings-change-email.change-email"],
+  },
+  {
+    id: "use-app-lock",
+    topic: "you",
+    title: "Open the app when it is locked",
+    answer:
+      "The phone app locks itself. It asks for your face, fingerprint or passcode when you open it, and after a minute away.",
+    words: "face id touch id fingerprint pin passcode security locked out screenshot turn off lock",
+    phone: {
+      open: { label: "Open Settings", path: "/settings/phone" },
+      steps: [
+        "Open Flump and use your face, fingerprint or passcode when your phone asks.",
+        "If it does not ask, select the large button under **Flump is locked**.",
+      ],
+    },
+    questions: [
+      {
+        question: "Can I turn it off?",
+        answer: "No. It is on for everyone, because the app shows your money.",
+      },
+      {
+        question: "Flump asks me to set a screen lock. Why?",
+        answer:
+          "App lock uses your phone's own screen lock. Set one in your phone's settings, then open Flump again.",
+      },
+      {
+        question: "Can I hide my figures as well?",
+        answer:
+          "Yes. In Settings, open the page for this phone and turn on **Hide amounts**. It hides the figures on Home and Accounts.",
+      },
+    ],
+    related: ["change-your-email", "download-your-data"],
+    parts: ["mobile/mobile-settings-phone.app-lock", "mobile/mobile-settings-phone.hide-amounts"],
+  },
+  {
+    id: "delete-your-account",
+    topic: "you",
+    title: "Delete your Flump account",
+    answer:
+      "Deleting your account removes your sign-in and all your data. It cannot be undone, and you are signed out straight away.",
+    words: "close cancel leave erase remove quit gdpr forget unsubscribe stop using",
+    phone: {
+      open: { label: "Open Data", path: "/settings/data" },
+      steps: [
+        "To keep a copy, download your data first.",
+        "Open **More**, then **Settings**, then **Data**.",
+        "Select **Delete account** and read what is deleted.",
+        "Type **DELETE**, then select **Delete my account**.",
+      ],
+    },
+    web: {
+      open: { label: "Open Data", path: "/app/settings?tab=data" },
+      steps: [
+        "To keep a copy, download your data first.",
+        "Select your picture or initials at the top, then **Settings**. Open **Data**.",
+        "Select **Delete account** and read what is deleted.",
+        "Type **DELETE**, then select **Delete my account**.",
+      ],
+    },
+    questions: [
+      {
+        feature: "plus",
+        question: "Does this cancel Flump Plus?",
+        answer:
+          "If you bought Flump Plus in the App Store or Google Play, cancel it there too. Deleting your account does not cancel it.",
+      },
+      {
+        question: "Can I clear my figures and keep my account?",
+        answer:
+          "Yes. Choose **Delete financial data** on the same page. Your sign-in stays, and you set up Flump again.",
+      },
+      {
+        question: "Does Flump keep anything?",
+        answer:
+          "We keep a short record that an account was deleted, with no personal details, for 24 months.",
+      },
+    ],
+    related: ["download-your-data", "close-an-account"],
+    parts: [
+      "web/settings.delete-account",
+      "web/settings.reset-financial-data",
+      "mobile/mobile-settings-data.delete",
+      "mobile/mobile-settings-delete-account.confirm",
+    ],
+  },
+] as const satisfies ReadonlyArray<HelpArticle>;
