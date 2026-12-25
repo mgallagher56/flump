@@ -36,6 +36,36 @@ function fakeNetwork(first: { isConnected?: boolean; isInternetReachable?: boole
   };
 }
 
+/**
+ * An app that can leave the screen. Android takes the network away from an app a few seconds after
+ * it does, as when the browser opens for "Sign in again". The phone itself is still online.
+ */
+async function away(first: Parameters<typeof fakeNetwork>[0]) {
+  const fake = fakeNetwork(first);
+  const changes: Array<(state: string) => void> = [];
+  const removeAppState = jest.fn();
+  const appState = {
+    currentState: "active",
+    addEventListener: (_type: "change", heard: (state: string) => void) => {
+      changes.push(heard);
+      return { remove: removeAppState };
+    },
+  };
+  const listener = jest.fn();
+  const stop = createConnectivity(fake.network, appState).subscribe(listener);
+  await Promise.resolve();
+  await Promise.resolve();
+  const move = async (state: string) => {
+    appState.currentState = state;
+    for (const heard of changes) {
+      heard(state);
+    }
+    await Promise.resolve();
+    await Promise.resolve();
+  };
+  return { ...fake, listener, move, stop, removeAppState };
+}
+
 describe("createConnectivity", () => {
   it("tells the listener the state on subscribe, then each change, once per change", async () => {
     const fake = fakeNetwork({ isConnected: true, isInternetReachable: true });
@@ -80,5 +110,37 @@ describe("createConnectivity", () => {
     await Promise.resolve();
     fake.push({ isConnected: false });
     expect(listener.mock.calls).toEqual([[false]]);
+  });
+
+  describe("while the app is in the background", () => {
+    it("a lost network is not passed on, and nothing changes on the way back", async () => {
+      const app = await away({ isConnected: true });
+      await app.move("background");
+      app.push({ isConnected: false });
+      await app.move("active");
+      expect(app.listener.mock.calls).toEqual([[true]]);
+    });
+
+    it("a phone that really is offline on the way back is reported then", async () => {
+      const app = await away({ isConnected: true });
+      await app.move("background");
+      app.push({ isConnected: false });
+      app.network.getNetworkStateAsync.mockResolvedValueOnce({ isConnected: false });
+      await app.move("active");
+      expect(app.listener.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it("a network that comes back is passed on at once", async () => {
+      const app = await away({ isConnected: false });
+      await app.move("background");
+      app.push({ isConnected: true });
+      expect(app.listener.mock.calls).toEqual([[false], [true]]);
+    });
+
+    it("stops watching the app as well", async () => {
+      const app = await away({ isConnected: true });
+      app.stop();
+      expect(app.removeAppState).toHaveBeenCalledTimes(1);
+    });
   });
 });

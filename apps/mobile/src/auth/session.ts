@@ -587,11 +587,18 @@ export function createSession(deps: SessionDeps): Session {
    * The new tokens are adopted only when they name the same person as the current ones (`sub`):
    * otherwise someone else signed in, and their tokens are dropped unsaved. On a match the new
    * refresh token is saved first, then the access token is swapped, then the old WorkOS session is
-   * revoked (best effort) when its `sid` differs from the new one. The state never changes, and
-   * nothing is deleted.
+   * revoked (best effort) when its `sid` differs from the new one. Nothing is deleted, and the
+   * state stays as it was. If the connection dropped meanwhile, the quiet reconnect brings it back.
+   *
+   * Who is signed in is read before the browser opens: a drop while it is open takes the access
+   * token out of memory, but not the session.
    */
   async function runReauthentication(): Promise<ReauthResult> {
     const startedAt = epoch;
+    const heldAccess = accessToken;
+    if (!heldAccess) {
+      return "failed";
+    }
     try {
       const { verifier, challenge } = await createPkce(deps.crypto);
       const expectedState = createState(deps.crypto);
@@ -609,11 +616,10 @@ export function createSession(deps: SessionDeps): Session {
         return exchanged.reason === "unavailable" ? "unavailable" : "failed";
       }
       // Signed out while the browser was open: the new tokens belong to nothing.
-      if (epoch !== startedAt || !accessToken) {
+      if (epoch !== startedAt) {
         return "failed";
       }
 
-      const heldAccess = accessToken;
       const currentSub = subjectOf(heldAccess);
       if (!currentSub || subjectOf(exchanged.tokens.accessToken) !== currentSub) {
         // Someone else's fresh session is ended too, so it does not linger; the current one stays.
@@ -666,6 +672,16 @@ export function createSession(deps: SessionDeps): Session {
       const newSid = sessionIdOf(exchanged.tokens.accessToken);
       if (oldSid && newSid && oldSid !== newSid) {
         await endServerSession(oldAccess, heldRefresh);
+      }
+      // A reconnect already checking the account keeps its token: taking it away would leave the
+      // session signed in with none.
+      while (reconnecting) {
+        await reconnecting;
+      }
+      if (state.status === "restoredOffline") {
+        // As in `connectionLost`: no read goes to Flump until a reconnect's account check passes.
+        accessToken = null;
+        await reconnect();
       }
       return "confirmed";
     } catch {
