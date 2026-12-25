@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from "vite-plus/test";
-import { VIEW_ACCESS_DRAFT_KEY } from "~/utils/userStorage";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { VIEW_ACCESS_DRAFT_KEY, watchViewAccessDraft } from "~/utils/userStorage";
 import { dropViewAccessDraft, keepViewAccessDraft, readViewAccessDraft } from "./viewAccessDraft";
 import type { ViewAccessDraft } from "./viewAccessDraft";
 
@@ -44,6 +44,21 @@ describe("the ticks kept over signing in again", () => {
     keepViewAccessDraft(DRAFT, "mark-a", NOW);
     expect(readViewAccessDraft("mark-a", NOW + 15 * 60_000)).toEqual(DRAFT);
     expect(readViewAccessDraft("mark-a", NOW + 15 * 60_000 + 1)).toBeNull();
+  });
+
+  it("go after 15 minutes on the page that kept them, when signing out fails", () => {
+    vi.useFakeTimers({ now: NOW });
+    try {
+      const stop = watchViewAccessDraft();
+      keepViewAccessDraft(DRAFT, "mark-a");
+      vi.advanceTimersByTime(15 * 60_000);
+      expect(window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY)).not.toBeNull();
+      vi.advanceTimersByTime(1);
+      expect(window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY)).toBeNull();
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("are read only as choices the form has", () => {

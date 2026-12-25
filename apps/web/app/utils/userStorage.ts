@@ -18,6 +18,9 @@ export const AI_SET_UP_VISIT_KEY = "flump_ai_set_up";
 /** The ticks of view-only access being given, kept over "Sign in again" (`viewAccessDraft.ts`). */
 export const VIEW_ACCESS_DRAFT_KEY = "flump_view_access_draft";
 
+/** As long as a sign-in counts as recent: after that the ticks are from another time. */
+export const VIEW_ACCESS_DRAFT_MS = 15 * 60_000;
+
 /** Removes everything the app keeps in this browser about the signed-in user (E19 A6). */
 export function clearUserStorage(): void {
   if (typeof window === "undefined") {
@@ -35,6 +38,64 @@ export function clearUserStorage(): void {
     }
   }
   clearOnboardingSeed();
+}
+
+/** The longest wait between looks: a computer that slept with the page in front holds a timer back. */
+const DRAFT_LOOK_MS = 30_000;
+
+/** When a draft was kept, or 0 for anything that does not say. */
+const keptAt = (saved: string): number => {
+  try {
+    const draft: unknown = JSON.parse(saved);
+    return typeof draft === "object" &&
+      draft !== null &&
+      "at" in draft &&
+      typeof draft.at === "number"
+      ? draft.at
+      : 0;
+  } catch {
+    return 0;
+  }
+};
+
+/** Sent on the window when ticks are kept, so that the page they are kept on starts the clock. */
+export const VIEW_ACCESS_DRAFT_KEPT_EVENT = "flump:view-access-draft-kept";
+
+/**
+ * Removes the kept ticks once they are 15 minutes old, on any page: the cookies page promises it.
+ * It looks as the app loads and when ticks are kept, because signing out can fail and leave the
+ * person on the same page. It looks again when the tab comes back, because a sleeping tab runs no
+ * timers. Returns the cleanup function.
+ */
+export function watchViewAccessDraft(): () => void {
+  let timer: number | undefined;
+  const check = () => {
+    window.clearTimeout(timer);
+    try {
+      const saved = window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY);
+      if (saved === null) {
+        return;
+      }
+      const left = keptAt(saved) + VIEW_ACCESS_DRAFT_MS - Date.now();
+      if (left < 0) {
+        window.sessionStorage.removeItem(VIEW_ACCESS_DRAFT_KEY);
+      } else {
+        timer = window.setTimeout(check, Math.min(left + 1, DRAFT_LOOK_MS));
+      }
+    } catch {
+      // Storage blocked: nothing was kept.
+    }
+  };
+  check();
+  window.addEventListener(VIEW_ACCESS_DRAFT_KEPT_EVENT, check);
+  window.addEventListener("pageshow", check);
+  document.addEventListener("visibilitychange", check);
+  return () => {
+    window.clearTimeout(timer);
+    window.removeEventListener(VIEW_ACCESS_DRAFT_KEPT_EVENT, check);
+    window.removeEventListener("pageshow", check);
+    document.removeEventListener("visibilitychange", check);
+  };
 }
 
 /**

@@ -44,7 +44,7 @@ const user = (name: string) => ["user", "notice", name, run].join("_");
 const A = user("a");
 const B = user("b");
 const C = user("c");
-/** Before terms 0.11 and privacy 0.21 (both 12 January 2027), the newest, apply. */
+/** Before terms 0.12 and privacy 0.22 (both 12 January 2027), the newest, apply. */
 const NOW = new Date("2026-12-20T10:00:00Z");
 const TERMS = legalPage("terms").history[0];
 const PRIVACY = legalPage("privacy").history[0];
@@ -87,7 +87,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
   /** A claim left open, as a crash between the send and the mark would leave it. */
   const openClaim = (userId: string) =>
     ds.query(
-      `INSERT INTO "legal_notices" ("user_id", "document", "version") VALUES ($1, 'terms', '0.11')`,
+      `INSERT INTO "legal_notices" ("user_id", "document", "version") VALUES ($1, 'terms', '0.12')`,
       [userId],
     );
   const tombstone = (userId: string) =>
@@ -130,7 +130,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
 
   it("counts on a dry run: agreed people, minus those emailed or already on this version", async () => {
     // A agreed to terms 0.1 and was shown privacy 0.7; B the same, twice; C already agreed to
-    // terms 0.11 and was shown privacy 0.21 (the newest of each).
+    // terms 0.12 and was shown privacy 0.22 (the newest of each).
     await agree(A, "0.1", "0.7");
     await agree(B, "0.1", "0.7");
     await agree(B, "0.1", "0.6");
@@ -140,25 +140,25 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
     const terms = await service.run({ document: "terms", dryRun: true });
     expect(terms).toEqual({
       document: "terms",
-      version: "0.11",
+      version: "0.12",
       effectiveFrom: "2027-01-12",
       summary:
-        "Names the company that runs Flump, Flump Tech Ltd, and its address. Removes the lifetime option from Flump Plus, which is now monthly or annual only. Adds Group expenses, a record of what a group spends, which is free to use on every plan. Flump never holds or moves the money. Adds Flump Plus for two, one plan that covers you and one other person, each with your own account. The two accounts share the payment and nothing else. Removes the line that said you need an invite to create an account. Removes AI answers, which Flump does not offer. Version 0.4 had added them. Adds that any AI app you approve can propose changes. There is no separate switch for it any more. Nothing is saved until you save it in Flump. Adds sharing a household with one other person, where each of you chooses what the other can see and either of you can leave at any time.",
+        "Names the company that runs Flump, Flump Tech Ltd, and its address. Removes the lifetime option from Flump Plus, which is now monthly or annual only. Adds Group expenses, a record of what a group spends, which is free to use on every plan. Flump never holds or moves the money. Adds Flump Plus for two, one plan that covers you and one other person, each with your own account. The two accounts share the payment and nothing else. Removes the line that said you need an invite to create an account. Removes AI answers, which Flump does not offer. Version 0.4 had added them. Adds that any AI app you approve can propose changes. There is no separate switch for it any more. Nothing is saved until you save it in Flump. Adds sharing a household with one other person, where each of you chooses what the other can see and either of you can leave at any time. Adds view-only access, where you can let someone such as your accountant look at parts of your finances for a set time, and stop it whenever you like.",
       mailConfigured: true,
       dryRun: true,
-      // A and B (once each); C already agreed to 0.11.
+      // A and B (once each); C already agreed to 0.12.
       pending: 2,
       sent: 0,
       skipped: 0,
       failed: 0,
       remaining: 2,
     });
-    // A and B were shown 0.7 or older; C was shown 0.21.
+    // A and B were shown 0.7 or older; C was shown 0.22.
     expect(await service.run({ document: "privacy", dryRun: true })).toMatchObject({
-      version: "0.21",
-      // 0.19 to 0.21 all apply from 12 January 2027, so the email says each change.
+      version: "0.22",
+      // 0.19 to 0.22 all apply from 12 January 2027, so the email says each change.
       summary: expect.stringMatching(
-        /^Adds past pay\. .* Adds sharing a household with one other person: what we hold, what each of you can see, how to stop, how long we keep it and what a copy of your data leaves out\. Our phone app can now also give RevenueCat your account reference from the screens for setting up with an AI app, not only from Settings\. It still does so only when you choose to see the plans or restore purchases\.$/,
+        /^Adds past pay\. .* Adds sharing a household with one other person: what we hold, what each of you can see, how to stop, how long we keep it and what a copy of your data leaves out\. Our phone app can now also give RevenueCat your account reference from the screens for setting up with an AI app, not only from Settings\. It still does so only when you choose to see the plans or restore purchases\. Adds view-only access: what we hold when you let someone look at your figures, what they can see, how to stop it, how long we keep it, and a section for the person given access\.$/,
       ),
       pending: 2,
     });
@@ -175,16 +175,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
     // A sent; B has no address at WorkOS, so is recorded as skipped and leaves the count.
     expect(first).toMatchObject({ pending: 2, sent: 1, skipped: 1, failed: 0, remaining: 0 });
     expect(await noticeRows()).toEqual([
-      [A, "terms", "0.11", "sent"],
-      [B, "terms", "0.11", "no_address"],
+      [A, "terms", "0.12", "sent"],
+      [B, "terms", "0.12", "no_address"],
     ]);
     expect(mailer.sent).toHaveLength(1);
     const [message] = mailer.sent;
     expect(message?.to).toBe("a@example.invalid");
     expect(message?.subject).toBe("Changes to Flump's terms");
-    expect(message?.text).toContain("Version 0.11 applies from 12 January 2027.");
+    expect(message?.text).toContain("Version 0.12 applies from 12 January 2027.");
     expect(message?.text).not.toContain("a@example.invalid");
-    expect(message?.idempotencyKey).toBe(legalNoticeIdempotencyKey("terms", "0.11", A));
+    expect(message?.idempotencyKey).toBe(legalNoticeIdempotencyKey("terms", "0.12", A));
     expect(message?.idempotencyKey).not.toContain(A);
 
     const lookup = vi.spyOn(identity, "getUserContact");
@@ -234,7 +234,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
 
     expect(result).toMatchObject({ sent: 0, skipped: 0, failed: 1, remaining: 2 });
     expect(send).toHaveBeenCalledTimes(1);
-    expect(await noticeRows()).toEqual([[A, "terms", "0.11", "open"]]);
+    expect(await noticeRows()).toEqual([[A, "terms", "0.12", "open"]]);
   });
 
   it("records a refused address as failed, leaves it out of the count, and carries on", async () => {
@@ -252,8 +252,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
     // Pending people are read in user id order: A first (refused), then B.
     expect(result).toMatchObject({ sent: 1, failed: 1, remaining: 0 });
     expect(await noticeRows()).toEqual([
-      [A, "terms", "0.11", "address_rejected"],
-      [B, "terms", "0.11", "sent"],
+      [A, "terms", "0.12", "address_rejected"],
+      [B, "terms", "0.12", "sent"],
     ]);
   });
 
@@ -276,7 +276,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
     });
     // One call to Resend, not one per person; A's claim stays open for the next send.
     expect(send).toHaveBeenCalledTimes(1);
-    expect(await noticeRows()).toEqual([[A, "terms", "0.11", "open"]]);
+    expect(await noticeRows()).toEqual([[A, "terms", "0.12", "open"]]);
 
     mailer.failWith = null;
     expect(await service.run({ document: "terms", dryRun: false })).toMatchObject({
@@ -304,20 +304,20 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
         await eraser.rollbackTransaction();
         await eraser.release();
       }
-      expect(await noticeRows()).toEqual([[A, "terms", "0.11", "open"]]);
+      expect(await noticeRows()).toEqual([[A, "terms", "0.12", "open"]]);
       return realSend(message);
     });
 
     await service.run({ document: "terms", dryRun: false });
 
     expect(erasureCouldLock).toBe(true);
-    expect(await noticeRows()).toEqual([[A, "terms", "0.11", "sent"]]);
+    expect(await noticeRows()).toEqual([[A, "terms", "0.12", "sent"]]);
   });
 
   it("retries an open claim left by a crash with the same Idempotency-Key, sending nothing new", async () => {
     await agree(A, "0.1", "0.7");
     identity.emails.set(A, "a@example.invalid");
-    const key = legalNoticeIdempotencyKey("terms", "0.11", A);
+    const key = legalNoticeIdempotencyKey("terms", "0.12", A);
     // The crash: Resend took the email, then the process died before marking the row sent.
     await openClaim(A);
     await mailer.send({
@@ -337,7 +337,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
     expect(send.mock.calls[0]?.[0].idempotencyKey).toBe(key);
     // The provider saw the key again and sent nothing new.
     expect(mailer.sent).toHaveLength(1);
-    expect(await noticeRows()).toEqual([[A, "terms", "0.11", "sent"]]);
+    expect(await noticeRows()).toEqual([[A, "terms", "0.12", "sent"]]);
   });
 
   it("retries a send that failed after the claim, keeping the claim open until it goes", async () => {
@@ -350,7 +350,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
       failed: 1,
       remaining: 1,
     });
-    expect(await noticeRows()).toEqual([[A, "terms", "0.11", "open"]]);
+    expect(await noticeRows()).toEqual([[A, "terms", "0.12", "open"]]);
 
     mailer.failWith = null;
     expect(await service.run({ document: "terms", dryRun: false })).toMatchObject({
@@ -358,7 +358,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
       remaining: 0,
     });
     expect(mailer.sent.map((m) => m.idempotencyKey)).toEqual([
-      legalNoticeIdempotencyKey("terms", "0.11", A),
+      legalNoticeIdempotencyKey("terms", "0.12", A),
     ]);
   });
 
@@ -460,11 +460,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
     );
     service = new LegalNoticesService(ds, identity, mailer, { now: () => NOW, sleep }, lookup);
     expect(await service.run({ document: "terms", dryRun: true })).toMatchObject({
-      version: "0.11",
+      version: "0.12",
       summary: null,
       pending: 1,
     });
-    expect(lookup).toHaveBeenCalledWith("terms", "0.11");
+    expect(lookup).toHaveBeenCalledWith("terms", "0.12");
     const error = await service.run({ document: "terms", dryRun: false }).then(
       () => null,
       (error_: unknown) => error_,

@@ -24,6 +24,12 @@
       "import": "./dist/legalPages.js",
       "default": "./src/legalPages.ts"
     },
+    "./legal-versions": {
+      "types": "./dist/legalVersions.d.ts",
+      "bun": "./src/legalVersions.ts",
+      "import": "./dist/legalVersions.js",
+      "default": "./src/legalVersions.ts"
+    },
     "./legal-change-summaries": {
       "types": "./dist/legalChangeSummaries.d.ts",
       "bun": "./src/legalChangeSummaries.ts",

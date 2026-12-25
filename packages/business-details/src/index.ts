@@ -120,8 +120,9 @@ export interface LegalPageLink {
  * The legal pages (E19): their places and names, which both apps' footers and the pages themselves
  * read from here. Their versions are in `legalPages.ts`, a separate entry point, so a page that only
  * links to the legal pages never loads their history. Change a page's wording and add a version at
- * the top of its `history` there in the same commit, and its change summary for the legal change
- * notice email in `legalChangeSummaries.ts`.
+ * the top of its `history` there in the same commit, change the newest version in
+ * `legalVersions.ts`, and add its change summary for the legal change notice email in
+ * `legalChangeSummaries.ts`.
  */
 export const LEGAL_PAGE_LINKS: ReadonlyArray<LegalPageLink> = [
   { key: "privacy", path: "/privacy", label: "Privacy", title: "Privacy notice" },

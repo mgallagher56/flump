@@ -127,6 +127,23 @@ export const TERMS_DOCUMENT: LegalDocument = {
       ],
     },
     {
+      id: "view-only-access",
+      title: "View-only access",
+      blocks: [
+        list(
+          "You can let someone look at parts of your finances in Flump, such as your accountant or financial adviser. Each access is for one named person. You choose what they can see and when it ends. The [privacy notice](/privacy) says what we hold.",
+          "You choose who to give it to. We do not check who they are or whether they are qualified, and we do not recommend anyone. No one pays us to be recommended or chosen.",
+          "Give it only to someone you know and trust. No one from Flump will ever ask you for access.",
+          "They need their own Flump account, with the email address you typed. They can look and cannot change anything.",
+          "You can stop it at any time in Settings. They then see nothing more in Flump, but we cannot take back what they have already seen or copied.",
+          "Giving someone access does not make them your agent with HMRC or let them act for you. That is a separate step, outside Flump.",
+          "What they tell you is their own advice, under your agreement with them. We are not part of it.",
+          "If someone gives you access, use what you see only to help that person, and keep it private, unless the law requires otherwise. The figures are what they entered and Flump's estimates, so check any figure you rely on.",
+          "You must not let anyone else use your account to look at another person's figures. If you both agree that a colleague needs to look, that person can give your colleague access of their own.",
+        ),
+      ],
+    },
+    {
       id: "group-expenses",
       title: "Group expenses (preview)",
       blocks: [
@@ -261,6 +278,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
           "We will put the new version on this page, with its date, at least 14 days before it applies. We will also email you about any change that is more than a wording fix. A change needed urgently for legal or security reasons may apply sooner. If you do not agree with a change, you can delete your account before it applies.",
         ),
         history(
+          "Version 0.12, 25 December 2026, applying from 12 January 2027: adds view-only access, where you can let someone such as your accountant look at parts of your finances for a set time, and stop it whenever you like.",
           "Version 0.11, 24 December 2026, applying from 12 January 2027: adds sharing a household with one other person, where each of you chooses what the other can see and either of you can leave at any time.",
           "Version 0.10, 24 December 2026, applying from 12 January 2027: adds that any AI app you approve can propose changes. There is no separate switch for it any more. Nothing is saved until you save it in Flump.",
           "Version 0.9, 24 December 2026, applying from 12 January 2027: removes AI answers, which Flump does not offer. Version 0.4 had added them.",

@@ -19,7 +19,7 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 The words of the privacy notice and the terms live once, in `packages/copy`: the website draws them, and the phone app reads them from the backend (`GET /user-profile/legal-documents/:document`), so an installed app always shows the newest text.
 
-Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGE_LINKS`) and `legalPages.ts` (`LEGAL_PAGES`). Change a page's wording and its version together, and add a row to "Review rounds".
+Names, paths and version lines live in `packages/business-details/src/index.ts` (`LEGAL_PAGE_LINKS`) `legalPages.ts` (`LEGAL_PAGES`) and `legalVersions.ts` (the newest version of each). Change a page's wording and its version together, and add a row to "Review rounds".
 
 **Approval is of the wording, on two conditions the reviewer set before real people are pointed at the pages:** owner step 1 (the provider contracts) and owner step 2 (a monitored mailbox and the real controller name). Until then the transfer safeguard and the contact route the notice describes are not in place.
 
@@ -427,6 +427,23 @@ A person can set up from their own file with their AI app (`docs/audit/plans/dec
 - **Not checked:** accounts in production; who is on the list of testers; what else RevenueCat's SDK sends.
 
 Signed by an independent Fable decider on 25 December 2026, signed with changes to this round only (applied verbatim). The words on the two pages were signed as written. The owner approved the words on 25 December 2026 at 2:39 PM, from a card. Not legal advice; Fable is not a solicitor.
+
+### Round 43: view-only access (privacy notice 0.22, terms 0.12 and cookies page 0.12)
+
+A person can let one named person, such as their accountant, look at parts of their finances for a set time ([decision](../audit/plans/decisions/2026-12-25-view-only-access.md)). It is switched off. The [DPIA](./dpia-view-only-access.md), section 5 item 3, asks for these pages first.
+
+- **Privacy notice 0.22:** the words of DPIA section 6, unchanged: a new part, "View-only access", under "What we hold and why"; a new section, "If someone gave you view-only access"; a line each under "Details about your clients", "Who we share data with" and "How long we keep it"; what a copy has and what a person can object to under "Your rights"; the version line.
+- **Terms 0.12:** a new section, "View-only access", in the words of DPIA section 6, and the version line.
+- **Cookies page 0.12:** `flump_view_invite` and `flump_view_access_draft`, under "Items Flump needs". The first holds a link the person opened (`view-invite-cookie.server.ts`). The second keeps what the person ticked while they sign in again (`viewAccessDraft.ts`). It is in sessionStorage and never holds the other person's email address.
+- **Dates:** terms 0.12 and notice 0.22 apply from 12 January 2027, with terms 0.5 to 0.11 and notice 0.19 to 0.21, so people are asked once. Both must be released by 29 December 2026, or their dates move. The cookies page applies from the day it was written. If the release is later than 25 December 2026, its date moves in all three places.
+- **Before testers:** the three versions are released and the terms are in force, and the other items in DPIA section 5 marked "before testers" are done.
+- **While it is switched off:** the three pages describe an area that nobody can open yet, as they did for households (round 38) and the example (round 41). They say more than Flump does, never less, and nothing is held until the area opens. A reader who looks in Settings before then finds nothing to stop. That is accepted.
+- **PECR:** both items are strictly necessary, so neither needs consent. `flump_view_invite` carries the link the person opened through sign-in, as `flump_split_link` does. `flump_view_access_draft` keeps what the person entered through a sign-in Flump asked for.
+- **The draft after 15 minutes:** it was no longer read, but it stayed in the tab until one of the other three events. The app now removes it at 15 minutes on any of its pages (`watchViewAccessDraft`), so the words are true as approved. On another site's page in the same tab, or in a tab the browser has put to sleep, it goes when the person comes back or closes the tab.
+- **Told on:** nobody to tell. The owner is the only account known, and confirms it again at release. If anybody else has agreed to the terms by then, one email for the terms and one for the notice go out at release. Each gives the changes of every version that applies on 12 January 2027, and ends with view-only access, which is not open yet.
+- **Not checked:** accounts in production; whether an email about terms 0.11 or notice 0.21 has already been sent; whether the sign-in service always passes on a confirmed email address; the law's text; the tests, which the decider did not run; the owner's cards, which the decider did not see. The solicitor's questions in DPIA section 5 are open.
+
+Signed by an independent Fable decider on 25 December 2026, signed with changes to this round, the decision record and `data-map.md`, on the condition that the versions are released by 29 December 2026. After signing, the app was changed to remove the draft at 15 minutes; a second independent Fable decider checked the bullet on the draft and the `flump_view_access_draft` row of `data-map.md` against that code, by reading it. The words on the three pages were signed as written. The owner approved the notice and terms words on 25 December 2026 at 10:37 AM, and the two cookies items and the release of all three at 10:51 PM, from cards. The owner has not seen the cookies page's version line, which says only what the two items say. Not legal advice; Fable is not a solicitor.
 
 ## Judgement calls the reviewer made
 

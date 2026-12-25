@@ -1,9 +1,10 @@
 import { ViewAccessDto, ViewAccessKind, ViewAccessMonths } from "@flump/api-contract";
-import { VIEW_ACCESS_DRAFT_KEY } from "~/utils/userStorage";
+import {
+  VIEW_ACCESS_DRAFT_KEPT_EVENT,
+  VIEW_ACCESS_DRAFT_KEY,
+  VIEW_ACCESS_DRAFT_MS,
+} from "~/utils/userStorage";
 import type { ViewAccessChoices, ViewAccessTickChange } from "./viewAccess";
-
-/** As long as a sign-in counts as recent: after that the ticks are from another time. */
-const DRAFT_MINUTES = 15;
 
 /**
  * What was ticked and unticked before "Sign in again". Never the email address, and never the whole
@@ -36,6 +37,7 @@ export function keepViewAccessDraft(
       VIEW_ACCESS_DRAFT_KEY,
       JSON.stringify(markedDraft(draft, personMark, now)),
     );
+    window.dispatchEvent(new Event(VIEW_ACCESS_DRAFT_KEPT_EVENT));
   } catch {
     // Storage blocked: the person ticks again.
   }
@@ -65,7 +67,7 @@ export function viewAccessDraftFrom(
     !("add" in saved && "remove" in saved && "months" in saved) ||
     saved.personMark !== personMark ||
     typeof saved.at !== "number" ||
-    now - saved.at > DRAFT_MINUTES * 60_000
+    now - saved.at > VIEW_ACCESS_DRAFT_MS
   ) {
     return null;
   }

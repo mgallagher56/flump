@@ -37,6 +37,7 @@ describe("TermsPage", () => {
       "Your figures stay yours",
       "The AI connection (preview)",
       "Sharing a household",
+      "View-only access",
       "Group expenses (preview)",
       "Flump Plus",
       "Flump Plus for two",
@@ -139,11 +140,24 @@ describe("TermsPage", () => {
     );
   });
 
-  it("dates versions 0.11, 0.10, 0.9, 0.8, 0.7, 0.6 and 0.5 from 12 January 2027 and 0.4 from 5 January, each at least 14 days after it was written", () => {
+  it("dates versions 0.12, 0.11, 0.10, 0.9, 0.8, 0.7, 0.6 and 0.5 from 12 January 2027 and 0.4 from 5 January, each at least 14 days after it was written", () => {
     renderPage();
     const changes = screen.getByRole("region", { name: "Changes to these terms" });
-    const [household, approvedApps, noAnswers, noInvite, forTwo, groups, latest, newest, previous] =
-      within(changes).getAllByRole("listitem").slice(-11);
+    const [
+      viewOnly,
+      household,
+      approvedApps,
+      noAnswers,
+      noInvite,
+      forTwo,
+      groups,
+      latest,
+      newest,
+      previous,
+    ] = within(changes).getAllByRole("listitem").slice(-12);
+    expect(viewOnly?.textContent).toBe(
+      "Version 0.12, 25 December 2026, applying from 12 January 2027: adds view-only access, where you can let someone such as your accountant look at parts of your finances for a set time, and stop it whenever you like.",
+    );
     expect(household?.textContent).toBe(
       "Version 0.11, 24 December 2026, applying from 12 January 2027: adds sharing a household with one other person, where each of you chooses what the other can see and either of you can leave at any time.",
     );
@@ -171,12 +185,14 @@ describe("TermsPage", () => {
     expect(previous?.textContent).toMatch(
       /^Version 0\.3, 20 December 2026, applying from 3 January 2027: adds Flump Plus/,
     );
+    // 25 December 2026 + 14 days = 8 January 2027, the earliest for 0.12; it applies with 0.5.
     // 24 December 2026 + 14 days = 7 January 2027, the earliest for 0.9 to 0.11; they apply with 0.5.
     // 23 December 2026 + 14 days = 6 January 2027, the earliest for 0.6 to 0.8; they apply with 0.5.
     // 22 December 2026 + 14 days = 5 January 2027, the earliest for 0.5; 12 January leaves a week to release it.
     // 21 December 2026 + 14 days = 4 January 2027, the earliest; the owner chose 5 January.
     // 20 December 2026 + 14 days = 3 January 2027 for 0.3.
-    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 9)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 10)).toEqual([
+      { version: "0.12", updated: "25 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.11", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.10", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.9", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
@@ -186,6 +202,26 @@ describe("TermsPage", () => {
       { version: "0.5", updated: "22 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.4", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.3", updated: "20 December 2026", effectiveFrom: "2027-01-03" },
+    ]);
+  });
+
+  it("sets out view-only access as the owner approved it", () => {
+    renderPage();
+    const access = screen.getByRole("region", { name: "View-only access" });
+    expect(
+      within(access)
+        .getAllByRole("listitem")
+        .map((line) => line.textContent),
+    ).toEqual([
+      "You can let someone look at parts of your finances in Flump, such as your accountant or financial adviser. Each access is for one named person. You choose what they can see and when it ends. The privacy notice says what we hold.",
+      "You choose who to give it to. We do not check who they are or whether they are qualified, and we do not recommend anyone. No one pays us to be recommended or chosen.",
+      "Give it only to someone you know and trust. No one from Flump will ever ask you for access.",
+      "They need their own Flump account, with the email address you typed. They can look and cannot change anything.",
+      "You can stop it at any time in Settings. They then see nothing more in Flump, but we cannot take back what they have already seen or copied.",
+      "Giving someone access does not make them your agent with HMRC or let them act for you. That is a separate step, outside Flump.",
+      "What they tell you is their own advice, under your agreement with them. We are not part of it.",
+      "If someone gives you access, use what you see only to help that person, and keep it private, unless the law requires otherwise. The figures are what they entered and Flump's estimates, so check any figure you rely on.",
+      "You must not let anyone else use your account to look at another person's figures. If you both agree that a colleague needs to look, that person can give your colleague access of their own.",
     ]);
   });
 

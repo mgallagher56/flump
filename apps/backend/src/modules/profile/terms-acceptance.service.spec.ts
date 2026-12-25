@@ -72,6 +72,12 @@ const HOUSEHOLD_VERSIONS = new Map([
 
 const AI_SET_UP_VERSIONS = new Map([["privacy", "0.21"]]);
 
+/** Added on 25 December 2026 with view-only access: terms 0.12 and privacy notice 0.22. */
+const VIEW_ONLY_ACCESS_VERSIONS = new Map([
+  ["terms", "0.12"],
+  ["privacy", "0.22"],
+]);
+
 /** Added on 23 December 2026 when invites ended: terms 0.8. */
 const NO_INVITES_VERSIONS = new Map([["terms", "0.8"]]);
 
@@ -114,6 +120,7 @@ const PAGES_WITH_AI_ANSWERS = pagesWithout(
   PAST_PAY_VERSIONS,
   HOUSEHOLD_VERSIONS,
   AI_SET_UP_VERSIONS,
+  VIEW_ONLY_ACCESS_VERSIONS,
   GROUP_EXPENSES_VERSIONS,
   NO_LIFETIME_VERSIONS,
 );
@@ -128,6 +135,7 @@ const PAGES_BEFORE_AI_ANSWERS = pagesWithout(
   PAST_PAY_VERSIONS,
   HOUSEHOLD_VERSIONS,
   AI_SET_UP_VERSIONS,
+  VIEW_ONLY_ACCESS_VERSIONS,
   GROUP_EXPENSES_VERSIONS,
   NUMBER_OF_CHILDREN_VERSIONS,
   SEE_PLANS_VERSIONS,
@@ -146,6 +154,7 @@ const PAGES_BEFORE_PLUS = pagesWithout(
   PAST_PAY_VERSIONS,
   HOUSEHOLD_VERSIONS,
   AI_SET_UP_VERSIONS,
+  VIEW_ONLY_ACCESS_VERSIONS,
   GROUP_EXPENSES_VERSIONS,
   NUMBER_OF_CHILDREN_VERSIONS,
   SEE_PLANS_VERSIONS,
@@ -998,25 +1007,25 @@ describe("TermsAcceptanceService with LEGAL_PAGES, for people who agreed before"
   );
 });
 
-describe("TermsAcceptanceService with LEGAL_PAGES: terms 0.11 and privacy 0.21", () => {
-  // Terms 0.11 apply with 0.5 to 0.10 from 12 January 2027, a week after privacy 0.18 applies with 0.10 to 0.17: the
-  // terms promise 14 days' notice. Privacy 0.21 (set-up with an AI app) applies, with 0.19 and 0.20, with terms 0.11.
+describe("TermsAcceptanceService with LEGAL_PAGES: terms 0.12 and privacy 0.22", () => {
+  // Terms 0.12 apply with 0.5 to 0.11 from 12 January 2027, a week after privacy 0.18 applies with 0.10 to 0.17: the
+  // terms promise 14 days' notice. Privacy 0.22 (view-only access) applies, with 0.19 to 0.21, with terms 0.12.
   const on5Jan = new Date("2027-01-05T12:00:00Z");
   const on11JanLate = new Date("2027-01-11T23:59:50Z");
   const on12Jan = new Date("2027-01-12T00:00:05Z");
 
-  it("has the newest pair 0.11 and 0.21, both from 12 January", () => {
-    expect(newestPair()).toEqual({ termsVersion: "0.11", privacyNoticeVersion: "0.21" });
+  it("has the newest pair 0.12 and 0.22, both from 12 January", () => {
+    expect(newestPair()).toEqual({ termsVersion: "0.12", privacyNoticeVersion: "0.22" });
     expect(inForcePair(on11JanLate)).toEqual({ termsVersion: "0.4", privacyNoticeVersion: "0.18" });
-    expect(inForcePair(on12Jan)).toEqual({ termsVersion: "0.11", privacyNoticeVersion: "0.21" });
+    expect(inForcePair(on12Jan)).toEqual({ termsVersion: "0.12", privacyNoticeVersion: "0.22" });
   });
 
-  it("gives the screens 12 January as the start of terms 0.11 when it asks before then", async () => {
+  it("gives the screens 12 January as the start of terms 0.12 when it asks before then", async () => {
     // The screens say "They apply from 12 January 2027." from this date.
     const rows = [row("u1", "0.1", "0.9", "2026-12-20T09:00:00Z")];
     const { service } = onLegalPages(rows, [...LEGAL_PAGES]);
     const { terms } = await service.status("u1", new Date("2026-12-29T12:00:00Z"));
-    expect(terms).toMatchObject({ version: "0.11", changed: true, effectiveFrom: "2027-01-12" });
+    expect(terms).toMatchObject({ version: "0.12", changed: true, effectiveFrom: "2027-01-12" });
   });
 
   it("asks someone on 0.4 and 0.18 again from 12 January, not before", async () => {
@@ -1027,29 +1036,29 @@ describe("TermsAcceptanceService with LEGAL_PAGES: terms 0.11 and privacy 0.21",
   });
 
   it("asks nothing more, on 5 or 12 January, of someone who agreed to the new pair early", async () => {
-    const rows = [row("u1", "0.11", "0.21", "2026-12-24T09:00:00Z")];
+    const rows = [row("u1", "0.12", "0.22", "2026-12-26T09:00:00Z")];
     const { service } = onLegalPages(rows, [...LEGAL_PAGES]);
     for (const now of [on5Jan, on12Jan]) {
       expect(await service.hasAgreedToTermsInForce("u1", now)).toBe(true);
     }
   });
 
-  it("asks someone on 0.11 and 0.18 only about the notice, from 12 January", async () => {
+  it("asks someone on 0.12 and 0.18 only about the notice, from 12 January", async () => {
     const made = onLegalPages(
-      [row("u1", "0.11", "0.18", "2026-12-30T09:00:00Z")],
+      [row("u1", "0.12", "0.18", "2026-12-30T09:00:00Z")],
       [...LEGAL_PAGES],
     );
     expect(await made.service.hasAgreedToTermsInForce("u1", on5Jan)).toBe(true);
     expect(await made.service.hasAgreedToTermsInForce("u1", on11JanLate)).toBe(true);
     expect(await made.service.hasAgreedToTermsInForce("u1", on12Jan)).toBe(false);
     const status = await made.service.status("u1", on12Jan);
-    expect(status.terms).toMatchObject({ version: "0.11", changed: false });
-    expect(status.privacyNotice).toMatchObject({ version: "0.21", changed: true });
-    await made.service.accept("u1", pairOf("0.11", "0.21"), on12Jan);
+    expect(status.terms).toMatchObject({ version: "0.12", changed: false });
+    expect(status.privacyNotice).toMatchObject({ version: "0.22", changed: true });
+    await made.service.accept("u1", pairOf("0.12", "0.22"), on12Jan);
     expect(made.builder.values).toHaveBeenCalledWith({
       userId: "u1",
-      termsVersionAgreed: "0.11",
-      privacyNoticeVersionShown: "0.21",
+      termsVersionAgreed: "0.12",
+      privacyNoticeVersionShown: "0.22",
     });
   });
 
@@ -1062,19 +1071,19 @@ describe("TermsAcceptanceService with LEGAL_PAGES: terms 0.11 and privacy 0.21",
     expect(await service.hasAgreedToTermsInForce("u1", on5Jan)).toBe(false);
   });
 
-  it("keeps them on terms 0.6, agreed early, not 0.4 in force nor 0.11 newest", async () => {
+  it("keeps them on terms 0.6, agreed early, not 0.4 in force nor 0.12 newest", async () => {
     const made = onLegalPages([row("u1", "0.6", "0.14", "2026-12-23T09:00:00Z")], [...LEGAL_PAGES]);
     const status = await made.service.status("u1", on5Jan);
     expect(status.terms).toMatchObject({ version: "0.6", changed: false });
-    expect(status.privacyNotice).toMatchObject({ version: "0.21", changed: true });
-    await expect(made.service.accept("u1", pairOf("0.11", "0.21"), on5Jan)).rejects.toThrow(
+    expect(status.privacyNotice).toMatchObject({ version: "0.22", changed: true });
+    await expect(made.service.accept("u1", pairOf("0.12", "0.22"), on5Jan)).rejects.toThrow(
       TermsVersionMismatchError,
     );
-    await made.service.accept("u1", pairOf("0.6", "0.21"), on5Jan);
+    await made.service.accept("u1", pairOf("0.6", "0.22"), on5Jan);
     expect(made.builder.values).toHaveBeenCalledWith({
       userId: "u1",
       termsVersionAgreed: "0.6",
-      privacyNoticeVersionShown: "0.21",
+      privacyNoticeVersionShown: "0.22",
     });
   });
 });
