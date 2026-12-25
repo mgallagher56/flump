@@ -1,6 +1,11 @@
-import { BUSINESS_DETAILS, LEGAL_REVIEW_NOTE } from "@flump/business-details";
+import {
+  BUSINESS_DETAILS,
+  LEGAL_PAGE_LINKS,
+  LEGAL_REVIEW_NOTE,
+  legalPageLink,
+} from "@flump/business-details";
 import type { LegalPageKey } from "@flump/business-details";
-import { LEGAL_PAGES, legalPage } from "@flump/business-details/legal-pages";
+import { LEGAL_VERSIONS } from "@flump/business-details/legal-versions";
 import { legalRuns } from "@flump/copy/legalDocument";
 import type { LegalBlock, LegalDocument } from "@flump/copy/legalDocument";
 import type { FC, ReactNode } from "react";
@@ -81,10 +86,11 @@ export interface LegalPageProps {
  * legal pages. Names, paths and versions come from `@flump/business-details`.
  */
 export const LegalPage: FC<LegalPageProps> = ({ page, description, intro, children }) => {
-  const current = legalPage(page);
+  const { title } = legalPageLink(page);
+  const { version, updated } = LEGAL_VERSIONS[page];
   return (
     <div className={pageShell()}>
-      <PageMeta description={description} title={`${current.title} | Flump`} />
+      <PageMeta description={description} title={`${title} | Flump`} />
 
       <Header />
 
@@ -92,10 +98,10 @@ export const LegalPage: FC<LegalPageProps> = ({ page, description, intro, childr
         <div className={container()}>
           <div className={headerBlock()}>
             <HeaderOrbs page={page} />
-            <h1 className={heading()}>{current.title}</h1>
+            <h1 className={heading()}>{title}</h1>
             <p className={introStyle()}>{intro}</p>
             <p className={versionLine()} data-testid="legal-version">
-              Version {current.version}, {current.updated}
+              Version {version}, {updated}
             </p>
             <p className={note()} data-testid="legal-review-note">
               {LEGAL_REVIEW_NOTE}
@@ -114,7 +120,7 @@ export const LegalPage: FC<LegalPageProps> = ({ page, description, intro, childr
               Related pages
             </h2>
             <ul className={otherPagesList()}>
-              {LEGAL_PAGES.filter((other) => other.key !== page).map((other) => (
+              {LEGAL_PAGE_LINKS.filter((other) => other.key !== page).map((other) => (
                 <li key={other.key}>
                   <Link className={link()} to={other.path}>
                     {other.title}
