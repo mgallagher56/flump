@@ -14,7 +14,8 @@ const isCI = Boolean(process.env.CI);
 process.env.E2E_RATE_LIMIT_RETRY = "1";
 mkdirSync(dirname(BACKEND_LOG), { recursive: true });
 // The new-user project's specs: the journey (it clears the one user and sets it up again), then
-// new-user-then-adds-accounts.spec.ts on the state the journey left. One worker, files in name
+// new-user-then-adds-accounts.spec.ts on the state the journey left, then
+// new-user-then-loads-with-ai.spec.ts, which clears the user again. One worker, files in name
 // order ("new-user-journey" sorts before "new-user-then-…"), so the journey always runs first.
 const NEW_USER_SPEC = /new-user-[^/]*\.spec\.ts$/;
 // Cross-page link tests (docs/system/generated/links.md). They change the one user's saved data
@@ -134,7 +135,8 @@ export default defineConfig({
             dependencies: ["chromium"],
           },
           // The suite has one user. The journey clears it, so the project runs alone, after the persona
-          // and link specs, one file at a time in name order: the journey, then the spec that builds on it.
+          // and link specs, one file at a time in name order: the journey, the spec that
+          // builds on it, then the load through an AI app, which clears the user again.
           {
             name: "new-user",
             use: {
