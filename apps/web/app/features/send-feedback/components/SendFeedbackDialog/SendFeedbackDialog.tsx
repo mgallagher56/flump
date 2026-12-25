@@ -15,6 +15,7 @@ export const SEND_FEEDBACK_ACTION = "/app/send-feedback";
 export interface SendFeedbackDialogProps {
   open: boolean;
   onClose: () => void;
+  initialMessage?: string;
   /** Where focus goes on close when the opener has gone (the All features grid closes). */
   returnFocusTo?: () => HTMLElement | null;
 }
@@ -32,6 +33,7 @@ interface Draft {
 export const SendFeedbackDialog: FC<SendFeedbackDialogProps> = ({
   open,
   onClose,
+  initialMessage,
   returnFocusTo,
 }) => {
   const fetcher = useFetcher<SendFeedbackActionData>();
@@ -87,7 +89,13 @@ export const SendFeedbackDialog: FC<SendFeedbackDialogProps> = ({
     >
       {open ? (
         <div className={sendFeedbackDialogBody()}>
-          <SendFeedbackForm error={error} status={status} onClose={onClose} onSubmit={send} />
+          <SendFeedbackForm
+            error={error}
+            initialMessage={initialMessage}
+            status={status}
+            onClose={onClose}
+            onSubmit={send}
+          />
         </div>
       ) : null}
     </Dialog>

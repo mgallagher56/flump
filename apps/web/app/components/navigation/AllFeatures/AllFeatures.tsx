@@ -2,7 +2,18 @@ import { shortCompanyLine } from "@flump/business-details";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { EXAMPLE_LEAVE } from "@flump/copy/menuWords";
 import { getUkCalendarDateNumbers } from "@flump/format";
-import { Card, Dialog, FlumpLogo, IconTile, OrbImage, SiteFooter, StatusBadge } from "@repo/ui";
+import { Search } from "@flump/icons/web";
+import {
+  Button,
+  Card,
+  Dialog,
+  FlumpLogo,
+  Icon,
+  IconTile,
+  OrbImage,
+  SiteFooter,
+  StatusBadge,
+} from "@repo/ui";
 import type { OrbTone, SiteFooterLink, SiteFooterRenderLink } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { Suspense, useState } from "react";
@@ -60,6 +71,7 @@ export interface AllFeaturesProps {
   onOpenChange: (open: boolean) => void;
   /** Where focus goes on close when the grid opened before it could note its opener. */
   returnFocusTo?: () => HTMLElement | null;
+  onSearch?: () => void;
 }
 
 /**
@@ -71,7 +83,12 @@ export interface AllFeaturesProps {
  * links, with the current page marked. Focus starts on the current page's tile, as a menu's does on
  * the chosen item, so the pages beside it are the nearest with the keyboard.
  */
-export const AllFeatures: FC<AllFeaturesProps> = ({ open, onOpenChange, returnFocusTo }) => {
+export const AllFeatures: FC<AllFeaturesProps> = ({
+  open,
+  onOpenChange,
+  returnFocusTo,
+  onSearch,
+}) => {
   const { t } = useTranslation();
   const profile = useSavedProfile();
   const features = useRolloutFeatures();
@@ -159,6 +176,12 @@ export const AllFeatures: FC<AllFeaturesProps> = ({ open, onOpenChange, returnFo
             ))}
           </div>
           <p className={featureLead()}>{navLabel(t, "allFeaturesLead")}</p>
+          {onSearch ? (
+            <Button variant="outline" onClick={onSearch}>
+              <Icon icon={Search} size="sm" />
+              {navLabel(t, "search")}
+            </Button>
+          ) : null}
           <div className={featureGroupList()}>
             {groups.map((group) => {
               const wide = group.pages.length > 3;

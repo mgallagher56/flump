@@ -17,6 +17,7 @@ describe("the pages an example opens", () => {
     "/learn/a-guide",
     "/example/not-saved",
     "/api/accounts",
+    "/app/public-areas",
   ])("opens %s", (path) => {
     expect(opensInExample(path)).toBe(true);
     expect(isClosedInExample(path)).toBe(false);
@@ -66,6 +67,7 @@ describe("exampleReturnPath", () => {
     "javascript:alert(1)",
     "/app/settings",
     "/api/accounts",
+    "/app/public-areas",
     "/signup",
   ])("goes Home from %s", (value) => {
     expect(exampleReturnPath(value)).toBe("/");

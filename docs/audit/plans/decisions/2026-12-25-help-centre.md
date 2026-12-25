@@ -29,3 +29,15 @@
 - The build now keeps what every page loads round its own words, the header, the footer and their parts, in one file (`SITE_FRAME` in `apps/marketing/vite.config.ts`). It had been cut into several by what other pages happened to share, so an unrelated change could add 0.4 KB to every page. Name in it only what the header, the footer and their parts use, because anything named there loads on every page.
 - The header reads the signed-in cookie from the browser's own cookie string (`isSessionInCookies`), so the site no longer loads the calculators' storage code. The pages with a fixed address are listed once, in `pageSet.ts`, and the routes are made from that list.
 - Loading the privacy notice's list of past versions after the page was tried and dropped: it saved 0.9 KB of words and cost 0.7 KB of loading code.
+
+**Search in the web app (chosen by Claude):**
+
+- It is a round button in the top bar from the tablets' width, a Search button at the top of the All features grid on a phone, and Ctrl and K, or Command and K on a Mac. There is no single-key shortcut, because one would clash with typing and with speech control (WCAG 2.1.4). It shows only while `helpCentre` is on for the person.
+- From 1024px to 1119px the bar's links leave no room for one more button beside Pause motion, so Search is hidden there (`navTight`). The All features grid has it at every width.
+- The button is one more Tab stop in the header. `header-tab-stops.spec.ts` holds 17 with the switch off, so that number needs a decision when the tests turn the switch on.
+- The window keeps one height, so the field does not move as the results change. The results and the answer each scroll.
+- Help comes first, unless the words begin a page's name. Then the page does.
+- Enter on a page opens it. Enter on a help answer moves into the answer, which on a phone takes the place of the results.
+- The answer's last picture and the link to the full article come from the website, so they show only once `helpCentre` and the article's own area are on for everyone. The app asks `/app/public-areas` for that when the window opens. No word a person types is in any request. It is a plain request, because a router one that fails puts the error page in place of the page behind.
+- In an example the search lists only the pages an example opens, and does not offer to send us the words. It is not shown there yet: `helpCentre` is not in `EXAMPLE_AREAS`.
+- The pages last visited are not listed, unlike the phone. The web app would have to keep them between page loads.

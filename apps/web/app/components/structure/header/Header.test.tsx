@@ -7,9 +7,11 @@ import { AppBottomBar } from "~/components/navigation/AppBottomBar/AppBottomBar"
 import { AreaPages } from "~/components/navigation/AreaPages/AreaPages";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { ResponsiveProvider } from "~/context/ResponsiveContext";
+import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { resetRememberedRootUser } from "~/hooks/useRootUser";
 import { BusinessSpaceContext } from "~/hooks/useSpaces";
 import customRender from "~/testUtils/customRender";
+import type { RolloutFeatures } from "~/utils/rollout";
 
 import Header from "./Header";
 // The header loads its menus after first paint; here they are ready before the first test.
@@ -70,6 +72,15 @@ const renderPhoneChrome = () =>
       <Header />
       <AppBottomBar user={mockUser} />
     </ResponsiveProvider>,
+  );
+
+const renderWith = (features: RolloutFeatures) =>
+  customRender(
+    <RolloutFeaturesContext.Provider value={features}>
+      <ResponsiveProvider initialIsMobile>
+        <Header />
+      </ResponsiveProvider>
+    </RolloutFeaturesContext.Provider>,
   );
 
 describe("<Header />", () => {
@@ -332,6 +343,27 @@ describe("<Header />", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Close" }));
       expect(screen.queryByTestId("all-features")).toBeNull();
+    });
+  });
+
+  describe("search", () => {
+    test.each([
+      ["on", ["helpCentre"], 1],
+      ["off", ["budget"], 0],
+      ["not known", null, 0],
+    ] as const)("with its switch %s", async (_state, features, count) => {
+      mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
+      renderWith(features);
+      expect(screen.queryAllByRole("button", { name: "search" })).toHaveLength(count);
+      fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
+      const grid = within(await screen.findByTestId("all-features"));
+      expect(grid.queryAllByRole("button", { name: "search" })).toHaveLength(count);
+    });
+
+    test("is not there for anyone signed out", () => {
+      mocks.mockUseLoaderData.mockReturnValue({ user: undefined });
+      renderWith(["helpCentre"]);
+      expect(screen.queryByRole("button", { name: "search" })).toBeNull();
     });
   });
 
