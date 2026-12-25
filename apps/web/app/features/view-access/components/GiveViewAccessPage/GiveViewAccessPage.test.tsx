@@ -110,7 +110,9 @@ describe("<GiveViewAccessPage />", () => {
       screen.getByRole<HTMLInputElement>("textbox", { name: "Their email address" }).value,
     ).toBe("sam@example.com");
     await waitFor(() =>
-      expect(document.activeElement?.textContent).toContain("Give view-only access"),
+      expect(document.activeElement?.textContent).toBe(
+        "Give view-only accessLet someone look at the parts you tick.",
+      ),
     );
   });
 
