@@ -1,6 +1,6 @@
 import { dark, light, spacing, textStyles } from "@flump/tokens/native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Dimensions } from "react-native";
+import { Dimensions, View } from "react-native";
 import { phoneReducesMotion, renderInMotion, styleNow } from "../../testing/motion";
 import { viewStyle } from "../../testing/styles";
 import { resetPlayed } from "../../theme/entrance";
@@ -301,14 +301,43 @@ describe("NetWorthTrendBars", () => {
       expect(trendFillHeight({ ...theme, textScale: 1.3 }, 902, 2)).toBe(137.84);
     });
 
-    it("left off, the phone's 76 point drawing as today", async () => {
+    it("left off, 76 points high with the bars spread over the box's whole width", async () => {
       await draw("sevenMonths");
       expect(viewStyle(props("net-worth-trend-drawing").style)).toMatchObject({
-        width: 213,
+        width: "100%",
         height: 76,
-        maxWidth: "100%",
       });
+      await fireEvent(screen.getByTestId("net-worth-trend-drawing", hidden), "layout", {
+        nativeEvent: { layout: { width: 304, height: 76 } },
+      });
+      // 304 points at 0.76 a unit is 400 units. April's centre is 12; October's 400 - 24 = 376.
+      expect(props("net-worth-trend-zero").x2).toBe(400);
+      expect(box("net-worth-trend-bar-2026-04")[0]).toBe(3);
+      expect(box("net-worth-trend-bar-2026-10")[0]).toBe(367);
+      expect(box("net-worth-trend-bar-2026-10")[2]).toBe(18);
+      // Slots are (400 - 36) / 6 = 60.67 units apart, so October's share starts at 345.67 units,
+      // 262.7 points.
+      await fireEvent.press(screen.getByTestId("net-worth-trend-touch", hidden), {
+        nativeEvent: { locationX: 262 },
+      });
+      expect(readout()).toHaveTextContent("September 2026: £51,780");
+      await fireEvent.press(screen.getByTestId("net-worth-trend-touch", hidden), {
+        nativeEvent: { locationX: 264 },
+      });
+      expect(readout()).toHaveTextContent("October 2026: £52,100");
       expect(viewStyle(props("net-worth-trend").style)).toEqual({ alignSelf: "stretch" });
+    });
+
+    it("is spread from its first drawing, with no layout reported", async () => {
+      Object.assign(View.prototype, { getBoundingClientRect: () => ({ width: 304 }) });
+      try {
+        await draw("sevenMonths");
+        // 304 points at 0.76 a unit is 400 units; October's bar starts at 400 - 24 - 9 = 367.
+        expect(props("net-worth-trend-zero").x2).toBe(400);
+        expect(box("net-worth-trend-bar-2026-10")[0]).toBe(367);
+      } finally {
+        Reflect.deleteProperty(View.prototype, "getBoundingClientRect");
+      }
     });
 
     it("is one touch the screen reader passes by", async () => {

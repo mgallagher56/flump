@@ -2,7 +2,8 @@ import { barLine, missedLine, readoutLine, todayLine, trendIntro } from "@flump/
 import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { TREND_MAX_GAP_DOTS } from "@flump/finance-engine/net-worth";
 import type { NetWorthTrend, NetWorthTrendBar } from "@flump/finance-engine/net-worth";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ComponentRef } from "react";
 import { useWindowDimensions, View } from "react-native";
 import type { GestureResponderEvent, LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Line, Rect } from "react-native-svg";
@@ -15,6 +16,7 @@ import {
   createStyles,
   MARK_OPACITY,
   readoutFitScale,
+  spreadWidth,
   TREND_VIEW as V,
   trendInk,
   xFor,
@@ -25,8 +27,8 @@ export interface NetWorthTrendBarsProps {
   trend: NetWorthTrend;
   /**
    * Opt-in: the plot takes its box's width, its height in the drawing's proportion up to
-   * `TREND_FILL_MAX_HEIGHT` (beside the hero's figure on a wide page). Off, it is the phone's 76
-   * point drawing.
+   * `TREND_FILL_MAX_HEIGHT` (beside the hero's figure on a wide page). Off, it stays 76 points high
+   * and the bars spread over the box's width.
    */
   fill?: boolean;
   /** The bars' name: they rise the first time they are seen on a visit (STYLE-GUIDE 11.1). */
@@ -49,14 +51,15 @@ const HIDDEN_LEVEL = 60;
  */
 export function hitBounds(
   slots: ReadonlyArray<NetWorthTrendBar | null>,
+  width: number = V.width,
 ): Array<{ month: string; left: number; right: number }> {
-  const half = slots.length === 1 ? 20 : (V.width - 36) / (slots.length - 1) / 2;
+  const half = slots.length === 1 ? 20 : (width - 36) / (slots.length - 1) / 2;
   const centres = slots.flatMap((bar, i) =>
-    bar === null ? [] : [{ month: bar.month, cx: xFor(i, slots.length) }],
+    bar === null ? [] : [{ month: bar.month, cx: xFor(i, slots.length, width) }],
   );
   if (centres.length === 1 && centres[0]) {
     // One bar alone takes the whole width.
-    return [{ month: centres[0].month, left: 0, right: V.width }];
+    return [{ month: centres[0].month, left: 0, right: width }];
   }
   return centres.map(({ month, cx }, i) => {
     const prev = centres[i - 1];
@@ -118,6 +121,11 @@ export function NetWorthTrendBars({
   const hidden = useAmountsHidden();
   const [active, setActive] = useState<string | null>(null);
   const [plotWidth, setPlotWidth] = useState(0);
+  const plot = useRef<ComponentRef<typeof View>>(null);
+  useLayoutEffect(() => {
+    setPlotWidth(plot.current?.getBoundingClientRect?.().width ?? 0);
+  }, []);
+  const viewWidth = fill ? V.width : spreadWidth(plotWidth);
   const slots: Array<NetWorthTrendBar | null> = trend.bars.flatMap((bar) => [
     ...Array.from<null>({
       length: bar.missedBefore ? Math.min(bar.missedBefore.count, TREND_MAX_GAP_DOTS) : 0,
@@ -129,13 +137,13 @@ export function NetWorthTrendBars({
   const fitted = hidden || trend.scale === "fitted";
   const zeroY = fitted ? V.base + 2 : round2(V.top + (trend.zeroLine / 100) * plotHeight);
   const dotY = fitted ? V.base - 2 : zeroY;
-  const bounds = hitBounds(slots);
+  const bounds = hitBounds(slots, viewWidth);
   const activeBar = trend.bars.find((bar) => bar.month === active) ?? null;
   const onPress = (event: GestureResponderEvent) => {
     if (plotWidth <= 0) {
       return;
     }
-    const x = (event.nativeEvent.locationX / plotWidth) * V.width;
+    const x = (event.nativeEvent.locationX / plotWidth) * viewWidth;
     const hit = bounds.find((b) => x >= b.left && x < b.right) ?? null;
     if (hit) {
       setActive((current) => (current === hit.month ? null : hit.month));
@@ -150,6 +158,7 @@ export function NetWorthTrendBars({
       style={fill ? styles.rootFill : styles.root}
     >
       <View
+        ref={plot}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         onLayout={(event: LayoutChangeEvent) => setPlotWidth(event.nativeEvent.layout.width)}
@@ -171,13 +180,13 @@ export function NetWorthTrendBars({
               <Svg
                 width="100%"
                 height="100%"
-                viewBox={`0 0 ${V.width} ${V.height}`}
+                viewBox={`0 0 ${viewWidth} ${V.height}`}
                 testID={`${testID}-plot`}
               >
                 <Line
                   testID={`${testID}-zero`}
                   x1={0}
-                  x2={V.width}
+                  x2={viewWidth}
                   y1={zeroY}
                   y2={zeroY}
                   stroke={ink.earlier}
@@ -185,7 +194,7 @@ export function NetWorthTrendBars({
                   strokeWidth={V.zeroStroke}
                 />
                 {slots.map((bar, i) => {
-                  const cx = xFor(i, slots.length);
+                  const cx = xFor(i, slots.length, viewWidth);
                   if (bar === null) {
                     return (
                       <Circle

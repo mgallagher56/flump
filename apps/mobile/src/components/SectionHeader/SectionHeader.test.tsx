@@ -22,6 +22,7 @@ const brush = (hex: string) => ({
   payload: (0xff_00_00_00 | Number.parseInt(hex.slice(1), 16)) >>> 0,
 });
 const boxOf = (testID: string) => viewStyle(screen.getByTestId(testID, HIDDEN).props.style);
+const wordsStyle = () => viewStyle(screen.getByRole("header").parent?.props.style);
 
 describe("SectionHeader", () => {
   it("its stamp stops growing at large text, so the heading has the room", async () => {
@@ -107,6 +108,28 @@ describe("SectionHeader", () => {
     const words = screen.getByRole("header").parent;
     expect(button.parent?.parent).toBe(words?.parent);
     expect(words?.parent).toHaveStyle({ flexDirection: "row", flexWrap: "wrap" });
+  });
+
+  it("a title alone keeps only its own width, so its button stays beside it on a phone", async () => {
+    const action = <Button label="Add a payment" icon="plus" size="sm" />;
+    const { description, ...alone } = sectionHeaderStates.withTile;
+    const view = await render(
+      <ThemeProvider scheme="light" textScale={1.1}>
+        <SectionHeader {...alone} action={action} />
+      </ThemeProvider>,
+    );
+    expect(wordsStyle()).toMatchObject({ flexGrow: 0, flexShrink: 1, flexBasis: "auto" });
+    expect(wordsStyle().flex).toBeUndefined();
+    expect(wordsStyle().minWidth).toBeUndefined();
+    expect(screen.getByRole("header").parent?.parent).toHaveStyle({
+      justifyContent: "space-between",
+    });
+    await view.rerender(
+      <ThemeProvider scheme="light" textScale={1.1}>
+        <SectionHeader {...alone} description={description} action={action} />
+      </ThemeProvider>,
+    );
+    expect(wordsStyle()).toMatchObject({ flex: 1, minWidth: 144 });
   });
 
   it.each([

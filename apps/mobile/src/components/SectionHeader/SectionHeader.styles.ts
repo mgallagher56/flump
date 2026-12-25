@@ -19,12 +19,14 @@ export const createStyles = (theme: Theme) =>
     },
     // The title and description wrap beside the tile at large text.
     text: { flex: 1, minWidth: TEXT_MIN_WIDTH, gap: theme.spacing["1"] },
+    textBesideAction: { flexGrow: 0, flexShrink: 1, flexBasis: "auto" },
     textLarge: { flex: 0, flexBasis: "auto", minWidth: 0, alignSelf: "stretch" },
     body: {
       flex: 1,
       flexDirection: "row",
       flexWrap: "wrap",
       alignItems: "flex-start",
+      justifyContent: "space-between",
       columnGap: theme.spacing["3"],
       rowGap: theme.spacing["2"],
     },

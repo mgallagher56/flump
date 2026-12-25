@@ -75,7 +75,7 @@ export function SectionHeader({
       >
         <View
           style={[
-            styles.text,
+            action && !description ? styles.textBesideAction : styles.text,
             description ? null : styles.textAlone,
             largeText ? styles.textLarge : null,
           ]}

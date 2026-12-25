@@ -1092,7 +1092,7 @@ const expectPhonePage = () => {
   expect(viewStyle(screen.getByTestId("home-hero-body").props.style)).toEqual({ gap: 12 });
   expect(viewStyle(screen.getByTestId("home-hero-aside").props.style)).toEqual({});
   expect(screen.getByTestId("home-hero-aside")).toContainElement(trend());
-  expect(drawing()).toMatchObject({ width: 213, height: 76 });
+  expect(drawing()).toMatchObject({ width: "100%", height: 76 });
   expect(screen.getByTestId("check-in-row")).toBeOnTheScreen();
   expect(screen.getByTestId("work-log-row")).toBeOnTheScreen();
 };
