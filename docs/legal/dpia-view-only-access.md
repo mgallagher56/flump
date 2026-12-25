@@ -1,6 +1,6 @@
 # DPIA: View-only access
 
-> **v0.1, 25 December 2026. Agent-drafted, not approved by the owner. A separate AI reviewer read it on 25 December 2026 and signed it with changes, which are made here. Not legal advice.** Written from the plan, before any code. The feature must not reach anyone, testers included, until the items marked "before testers" in section 5 are closed.
+> **v0.1, 25 December 2026. Agent-drafted, approved by the owner on 25 December 2026 with items 2 to 6 of section 5 open. A separate AI reviewer read it on 25 December 2026 and signed it with changes, which are made here. Not legal advice.** Written from the plan, before any code. The feature must not reach anyone, testers included, until the items marked "before testers" in section 5 are closed.
 
 This assessment follows the ICO's DPIA guidance. The laws behind it are listed in [`solicitor-questions.md`](./solicitor-questions.md), "The law behind the privacy assessments".
 
@@ -50,7 +50,7 @@ None of these is built yet. Each one is a condition of the build.
 
 ## 5. Owner decisions
 
-1. **Before testers:** approve this assessment and the words in section 6.
+1. Done: the owner approved this assessment and the words in section 6 on 25 December 2026.
 2. **Before testers:** `NAME_ENCRYPTION_MODE` is set on the backend, and it is confirmed that the sign-in service always passes on a confirmed email address.
 3. **Before testers:** the notice is published and the terms are in force, at least 14 days after they are published. Every mitigation in section 3 is built and tested, and a security review has passed.
 4. **Before testers:** this feature has its entries in [`ropa.md`](./ropa.md) and [`data-map.md`](./data-map.md).
@@ -128,6 +128,6 @@ Adds view-only access, where you can let someone such as your accountant look at
 
 ## Sign-off
 
-| Role  | Name    | Date | Decision      |
-| ----- | ------- | ---- | ------------- |
-| Owner | (owner) |      | Not yet asked |
+| Role  | Name    | Date             | Decision                                                                                                   |
+| ----- | ------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| Owner | (owner) | 25 December 2026 | Approved, for accountants, advisers and someone else (card, 10:37 AM). Items 2 to 6 of section 5 stay open |
