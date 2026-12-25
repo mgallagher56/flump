@@ -531,16 +531,20 @@ export function createSession(deps: SessionDeps): Session {
   }
 
   async function signOut() {
-    if (state.status === "signingOut") {
+    const started: SessionEvent = { type: "SIGN_OUT_STARTED" };
+    // Nobody to sign out (loading, signing in, signing out already): nothing is dropped.
+    if (state.status === "signingOut" || sessionReducer(state, started).status !== "signingOut") {
       return;
     }
     // Held in local variables only, for the server call after the device is clear. Out of memory
-    // before anything hears of the sign-out: no request leaves signed in from here on.
+    // before anything hears of the sign-out: no request leaves signed in from here on. A refresh or
+    // a sign-in already under way belongs to the session that is ending: it may save no token now.
     const heldAccess = accessToken;
     accessToken = null;
+    epoch += 1;
     deps.clearSplitLink?.(false);
-    dispatch({ type: "SIGN_OUT_STARTED" });
-    // Re-read: dispatch may have moved it (TypeScript still holds the earlier narrowing).
+    dispatch(started);
+    // Re-read: a listener may have moved it (TypeScript still holds the earlier narrowing).
     if ((state as SessionState).status !== "signingOut") {
       return;
     }
