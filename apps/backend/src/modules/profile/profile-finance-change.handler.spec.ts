@@ -67,6 +67,7 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
     ["homeCharts", []],
     ["homeLayout", []],
     ["clearView", true],
+    ["appColour", "sky"],
     ["checkInDay", 3],
     ["childBenefitChildren", 2],
     ["breathingRoomTargetMonths", 6],
@@ -95,6 +96,7 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
     // By name, not by count: a new profile field lands here until someone decides that an AI
     // connection may change it, and two branches that each add one do not both edit one number.
     expect(refused.sort()).toEqual([
+      "appColour",
       "avatarUrl",
       "breathingRoomExcludedAccountIds",
       "breathingRoomKeptIncomeIds",

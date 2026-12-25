@@ -2,6 +2,7 @@ import { featureAllowedInCountry } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import type { MiddlewareFunction } from "react-router";
 import { data } from "react-router";
+import { appColoursHref } from "~/features/app-colours/appColours.server";
 import { getAuthSession } from "~/utils/auth.server";
 import { isMobileRequest } from "~/utils/isMobileRequest";
 import { getMarketingUrl } from "~/utils/marketingUrl";
@@ -125,6 +126,7 @@ export const areaGate =
           user: session.user,
           userProfile: profile,
           features: shownFeatures,
+          appColoursHref: appColoursHref(shownFeatures),
           ...(await readFrameData(session.accessToken, {
             profile,
             features: shownFeatures,

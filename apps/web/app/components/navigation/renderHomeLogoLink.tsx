@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { BUSINESS_ROUTE } from "./navConfig";
 import { homeLogoName } from "./renderHomeLogoLink.styles";
 
-type NamePlace = "header" | "footer";
+type NamePlace = "header" | "headerPlus" | "footer";
 
 const withName = (place: NamePlace) =>
   function renderLink({ children, ...props }: HomeLogoLinkProps) {
@@ -23,6 +23,9 @@ const withName = (place: NamePlace) =>
  * the link keeps its label. It steps aside where the row has no room (see the styles).
  */
 export const renderHomeLogoLink = withName("header");
+
+/** The same beside the Plus tag, which has the name's room on a phone. */
+export const renderHomeLogoPlusLink = withName("headerPlus");
 
 /** The same for the footer, whose row has room for the name from 400px. */
 export const renderFooterLogoLink = withName("footer");

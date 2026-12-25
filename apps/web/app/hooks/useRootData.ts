@@ -20,6 +20,8 @@ export interface ChromeRootData {
   waitingImports?: number;
   /** The name of the person's business: null when they have none, undefined when it is not known. */
   businessName?: string | null;
+  /** The stylesheet of the colours people can pick; null or absent where they are not open. */
+  appColoursHref?: string | null;
   /** The example somebody with no account is looking around with. */
   example?: ExampleShown | null;
 }

@@ -10,6 +10,7 @@ export default defineConfig({
       exclude: [
         "src/**/*.{test,spec}.ts",
         "scripts/**/*.{test,spec}.ts",
+        "scripts/build-app-colours.ts",
         "scripts/build-native-tokens.ts",
         "src/**/index.ts",
       ],

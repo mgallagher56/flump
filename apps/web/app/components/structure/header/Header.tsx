@@ -8,7 +8,10 @@ import { ALL_FEATURES_ID } from "~/components/navigation/AllFeatures/allFeatures
 import { AllFeaturesButton } from "~/components/navigation/AllFeaturesButton/AllFeaturesButton";
 import AvatarMenu from "~/components/navigation/AvatarMenu/AvatarMenu";
 import { findActiveAreaKey, topBarItems } from "~/components/navigation/buildNavManifest";
-import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
+import {
+  renderHomeLogoLink,
+  renderHomeLogoPlusLink,
+} from "~/components/navigation/renderHomeLogoLink";
 import { createRenderNavLink } from "~/components/navigation/renderNavLink";
 import { SpaceSwitchSlot } from "~/components/navigation/SpaceSwitch/SpaceSwitchSlot";
 import { useNavItems } from "~/components/navigation/useNavItems";
@@ -26,6 +29,7 @@ import { isFeatureOn } from "~/utils/rollout";
 
 import { compactOnly, wideOnly, exampleBarComing } from "./Header.styles";
 import PauseMotionButton from "./PauseMotionButton/PauseMotionButton";
+import { PlusTag } from "./PlusTag/PlusTag";
 
 // Closed until a menu button opens them, so their code stays out of every page's first load
 // (`scripts/check-web-weight.ts`). Phones fetch it once the page has drawn, as More is always there.
@@ -137,7 +141,18 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         items={areas}
         // The logo never marks the current page: the inline "Home" or the phone's bottom bar
         // already does, and a second mark under the logo read as an underline (P46).
-        logo={canSwitch ? <SpaceSwitchSlot /> : <HomeLogo renderLink={renderHomeLogoLink} />}
+        logo={
+          <>
+            {canSwitch ? (
+              <SpaceSwitchSlot />
+            ) : (
+              <HomeLogo
+                renderLink={profile.plusLook ? renderHomeLogoPlusLink : renderHomeLogoLink}
+              />
+            )}
+            {profile.plusLook ? <PlusTag besideSwitch={canSwitch} /> : null}
+          </>
+        }
         menuControls={user ? ALL_FEATURES_ID : "mobile-nav-drawer"}
         menuExpanded={drawerOpen}
         // One menu at each width, never two (owner, 18 Dec 2026): the inline links wait for

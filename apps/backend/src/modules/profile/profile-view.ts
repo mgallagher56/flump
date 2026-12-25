@@ -1,4 +1,5 @@
 import {
+  APP_COLOUR_KEYS,
   GOAL_ORDER_LIMIT,
   GoalOrder,
   DASHBOARD_SECTION_KEYS,
@@ -16,6 +17,7 @@ import {
   QUICK_ACTION_MAX,
 } from "@flump/api-contract";
 import type {
+  AppColourKey,
   GoalOrderEntry,
   HomeChart,
   HomeLayoutItem,
@@ -209,6 +211,15 @@ export function yourYearHiddenOrNull(value: unknown): Array<string> | null {
   throw new BadRequestException("yourYearHidden must be different known part keys or null");
 }
 
+/** The app's colour: a known key, or null for mint. Anything else is a 400. */
+export function appColourOrNull(value: unknown): AppColourKey | null {
+  const colour = APP_COLOUR_KEYS.find((key) => key === value) ?? null;
+  if (colour === null && value !== null) {
+    throw new BadRequestException("appColour must be a known colour or null");
+  }
+  return colour;
+}
+
 /** The free charts on Home: default chart keys, each once, or null for all. Else a 400. */
 export function homeDefaultChartsOrNull(value: unknown): Array<string> | null {
   const charts = DefaultHomeChartList.nullable().safeParse(value);
@@ -322,6 +333,7 @@ export function formatProfileRow(profile: UserProfile) {
     homeCharts: Array.isArray(profile.homeCharts) ? profile.homeCharts : null,
     homeLayout: Array.isArray(profile.homeLayout) ? profile.homeLayout : null,
     clearView: profile.clearView ?? false,
+    appColour: profile.appColour ?? null,
     studentLoanPlans: profile.studentLoanPlans ?? null,
     housingStatus: profile.housingStatus ?? null,
     monthlyHousingCost: profile.monthlyHousingCost ?? null,

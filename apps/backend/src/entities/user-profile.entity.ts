@@ -436,6 +436,13 @@ export class UserProfile {
   clearView: boolean;
 
   /**
+   * The app's colour, an `AppColourKey` (@flump/api-contract). Null = mint. Kept, and not shown, when
+   * Flump Plus ends.
+   */
+  @Column({ name: "app_colour", type: "text", nullable: true })
+  appColour: string | null;
+
+  /**
    * Last authenticated request, at day precision (BE-06, ruling D4: accounts inactive for 24 months
    * are due for erasure). Written by LastActiveInterceptor; new rows start at now().
    */

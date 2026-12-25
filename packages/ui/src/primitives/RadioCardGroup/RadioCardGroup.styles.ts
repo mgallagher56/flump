@@ -10,6 +10,7 @@ export const radioCardGroupRecipe = sva({
     "input",
     "indicator",
     "check",
+    "sample",
     "body",
     "titleRow",
     "title",
@@ -121,6 +122,7 @@ export const radioCardGroupRecipe = sva({
       display: "none",
       "input:checked ~ * > &": { display: "inline-flex" },
     },
+    sample: { display: "inline-flex", flexShrink: 0 },
     body: {
       display: "flex",
       flexDirection: "column",
@@ -177,10 +179,25 @@ export const radioCardGroupRecipe = sva({
     errorText: { minWidth: 0 },
   },
   variants: {
+    sampled: {
+      // Short titles beside a sample: as many to a row as fit, up to three, in rem so that large
+      // text takes fewer. The mark goes last.
+      true: {
+        grid: {
+          gridTemplateColumns: "repeat(auto-fit, minmax(max(9.5rem, (100% - 24px) / 3), 1fr))",
+          sm: {
+            gridTemplateColumns: "repeat(auto-fit, minmax(max(9.5rem, (100% - 24px) / 3), 1fr))",
+          },
+        },
+        card: { alignItems: "center", p: "3" },
+        indicator: { order: "1", ml: "auto", mt: "0" },
+      },
+      false: {},
+    },
     invalid: {
       true: { card: { borderColor: "status.danger.solid" } },
       false: {},
     },
   },
-  defaultVariants: { invalid: false },
+  defaultVariants: { invalid: false, sampled: false },
 });

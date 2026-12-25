@@ -647,6 +647,21 @@ export const MoveHorizontal = /* @__PURE__ */ createGlyph({
   ],
 });
 
+export const Palette = /* @__PURE__ */ createGlyph({
+  name: "Palette",
+  classes: "lucide-palette",
+  parts: [
+    [
+      "body",
+      "M12 21a9 9 0 0 1 0-18c5 0 9 3.6 9 8.1a4.5 4.5 0 0 1-4.5 4.5h-2a1.6 1.6 0 0 0-1.3 2.5l.3.4A1.6 1.6 0 0 1 12 21Z",
+    ],
+    ["hole", "M6.6 12.6a.9 .9 0 1 0 1.8 0a.9 .9 0 1 0 -1.8 0Z"],
+    ["hole", "M8.6 8a.9 .9 0 1 0 1.8 0a.9 .9 0 1 0 -1.8 0Z"],
+    ["hole", "M13.6 7.6a.9 .9 0 1 0 1.8 0a.9 .9 0 1 0 -1.8 0Z"],
+    ["hole", "M16.6 11.4a.9 .9 0 1 0 1.8 0a.9 .9 0 1 0 -1.8 0Z"],
+  ],
+});
+
 export const Pause = /* @__PURE__ */ createGlyph({
   name: "Pause",
   classes: "lucide-pause",
@@ -1046,6 +1061,7 @@ export const webGlyphs = {
   Moon,
   MoreHorizontal: Ellipsis,
   MoveHorizontal,
+  Palette,
   Pause,
   Pencil,
   Percent,

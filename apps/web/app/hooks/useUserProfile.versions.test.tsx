@@ -77,6 +77,8 @@ describe("normalizeProfile", () => {
       homeCharts: null,
       homeLayout: null,
       clearView: false,
+      appColour: null,
+      plusLook: false,
       customBudgetCategories: [],
       partnerMode: false,
       hasResetFinancialData: false,

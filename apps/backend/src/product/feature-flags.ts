@@ -32,6 +32,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   household: "on",
   aiSetUp: "off",
   allowances: "off",
+  appColours: "off",
   ask: "off",
   breathingRoomTarget: "off",
   business: "off",

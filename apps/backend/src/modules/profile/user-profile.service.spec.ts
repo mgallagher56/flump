@@ -14,6 +14,7 @@ import { at } from "../../testing/must";
 import { withProfileManager } from "../../testing/profile-manager";
 import { rowsOfUser } from "../../user-data/user-data";
 import { DATA_LOCK_STATEMENT } from "../privacy/user-data-lock";
+import { appColourOrNull } from "./profile-view";
 import { EMAIL_LOOKUP_TIMEOUT_MS, UserProfileService } from "./user-profile.service";
 
 type DeleteRepo = { delete: Mock };
@@ -889,6 +890,16 @@ describe("UserProfileService (Deep Module)", () => {
     const untouched = await service.updateProfile("user-123", { employmentType: "employed" });
     expect(untouched.clearView).toBe(true);
     expect((await service.updateProfile("user-123", { clearView: false })).clearView).toBe(false);
+  });
+
+  it("saves the app's colour, leaves it alone when absent, clears it with null and starts as mint", async () => {
+    mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+    expect((await service.getProfile("user-123")).appColour).toBeNull();
+    expect((await service.updateProfile("user-123", { appColour: "sky" })).appColour).toBe("sky");
+    const untouched = await service.updateProfile("user-123", { employmentType: "employed" });
+    expect(untouched.appColour).toBe("sky");
+    expect(() => appColourOrNull("teal")).toThrow("appColour must be");
+    expect((await service.updateProfile("user-123", { appColour: null })).appColour).toBeNull();
   });
 
   describe("the year plan's start month", () => {

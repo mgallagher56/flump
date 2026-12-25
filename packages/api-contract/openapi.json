@@ -14654,6 +14654,7 @@
                           "household",
                           "aiSetUp",
                           "allowances",
+                          "appColours",
                           "ask",
                           "breathingRoomTarget",
                           "business",
@@ -14799,6 +14800,7 @@
                               "household",
                               "aiSetUp",
                               "allowances",
+                              "appColours",
                               "ask",
                               "breathingRoomTarget",
                               "business",
@@ -15421,6 +15423,7 @@
                         "household",
                         "aiSetUp",
                         "allowances",
+                        "appColours",
                         "ask",
                         "breathingRoomTarget",
                         "business",
@@ -15675,6 +15678,7 @@
                           "household",
                           "aiSetUp",
                           "allowances",
+                          "appColours",
                           "ask",
                           "breathingRoomTarget",
                           "business",
@@ -43977,6 +43981,10 @@
                         }
                       ]
                     },
+                    "appColour": {
+                      "default": null,
+                      "type": ["string", "null"]
+                    },
                     "avatarUrl": {
                       "type": ["string", "null"]
                     },
@@ -44332,6 +44340,9 @@
                       ],
                       "default": null
                     },
+                    "plusLook": {
+                      "type": "boolean"
+                    },
                     "propertyOwnershipShare": {
                       "type": "number"
                     },
@@ -44521,6 +44532,7 @@
                     "homeCharts",
                     "homeLayout",
                     "clearView",
+                    "appColour",
                     "introsSeen",
                     "yourYearHidden",
                     "yearStartMonth",
@@ -44624,6 +44636,17 @@
                       {
                         "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                         "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "appColour": {
+                    "anyOf": [
+                      {
+                        "enum": ["sky", "violet", "rose", "honey", "stone"],
+                        "type": "string"
                       },
                       {
                         "type": "null"
@@ -45294,6 +45317,10 @@
                         }
                       ]
                     },
+                    "appColour": {
+                      "default": null,
+                      "type": ["string", "null"]
+                    },
                     "avatarUrl": {
                       "type": ["string", "null"]
                     },
@@ -45649,6 +45676,9 @@
                       ],
                       "default": null
                     },
+                    "plusLook": {
+                      "type": "boolean"
+                    },
                     "propertyOwnershipShare": {
                       "type": "number"
                     },
@@ -45838,6 +45868,7 @@
                     "homeCharts",
                     "homeLayout",
                     "clearView",
+                    "appColour",
                     "introsSeen",
                     "yourYearHidden",
                     "yearStartMonth",
@@ -46003,6 +46034,10 @@
                         }
                       ]
                     },
+                    "appColour": {
+                      "default": null,
+                      "type": ["string", "null"]
+                    },
                     "avatarUrl": {
                       "type": ["string", "null"]
                     },
@@ -46358,6 +46393,9 @@
                       ],
                       "default": null
                     },
+                    "plusLook": {
+                      "type": "boolean"
+                    },
                     "propertyOwnershipShare": {
                       "type": "number"
                     },
@@ -46547,6 +46585,7 @@
                     "homeCharts",
                     "homeLayout",
                     "clearView",
+                    "appColour",
                     "introsSeen",
                     "yourYearHidden",
                     "yearStartMonth",
@@ -48593,6 +48632,10 @@
                             }
                           ]
                         },
+                        "appColour": {
+                          "default": null,
+                          "type": ["string", "null"]
+                        },
                         "avatarUrl": {
                           "type": ["string", "null"]
                         },
@@ -48948,6 +48991,9 @@
                           ],
                           "default": null
                         },
+                        "plusLook": {
+                          "type": "boolean"
+                        },
                         "propertyOwnershipShare": {
                           "type": "number"
                         },
@@ -49137,6 +49183,7 @@
                         "homeCharts",
                         "homeLayout",
                         "clearView",
+                        "appColour",
                         "introsSeen",
                         "yourYearHidden",
                         "yearStartMonth",
@@ -54718,6 +54765,10 @@
                             }
                           ]
                         },
+                        "appColour": {
+                          "default": null,
+                          "type": ["string", "null"]
+                        },
                         "avatarUrl": {
                           "type": ["string", "null"]
                         },
@@ -55073,6 +55124,9 @@
                           ],
                           "default": null
                         },
+                        "plusLook": {
+                          "type": "boolean"
+                        },
                         "propertyOwnershipShare": {
                           "type": "number"
                         },
@@ -55262,6 +55316,7 @@
                         "homeCharts",
                         "homeLayout",
                         "clearView",
+                        "appColour",
                         "introsSeen",
                         "yourYearHidden",
                         "yearStartMonth",

@@ -1,0 +1,69 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vite-plus/test";
+import { cssVariable, renderAppColours } from "../scripts/app-colours-css.js";
+import { appColourNames, appColours, appColourTokens } from "./appColours.js";
+import type { AppColourName } from "./appColours.js";
+import { pairContrast, pairLabel, PASSING_PAIRS } from "./contrast.js";
+import type { Theme } from "./contrast.js";
+import { dark, light } from "./native.generated.js";
+
+const mint: Record<Theme, Readonly<Record<string, string>>> = {
+  light: light.colors,
+  dark: dark.colors,
+};
+const names = appColourNames;
+
+const colourIn = (name: AppColourName) => {
+  const picked = appColourTokens(name);
+  return (path: string, theme: Theme): string => {
+    const key = path.replace(/\.DEFAULT$/, "");
+    const value = picked[theme][key] ?? mint[theme][key];
+    if (value === undefined) {
+      throw new Error(`no colour at ${path}`);
+    }
+    return value;
+  };
+};
+
+describe("the colours people can pick", () => {
+  it("are Sky, Violet, Rose, Honey and Stone beside mint", () => {
+    expect(Object.keys(appColours)).toEqual(names);
+    expect(names).toEqual(["sky", "violet", "rose", "honey", "stone"]);
+  });
+
+  it.each(names)("%s passes every contrast pair that mint does, in both themes", (name) => {
+    const colour = colourIn(name);
+    const short = PASSING_PAIRS.flatMap((pair) =>
+      pair.themes
+        .filter((theme) => pairContrast(pair, theme, colour) < pair.min)
+        .map((theme) => pairLabel(pair, theme)),
+    );
+    expect(short).toEqual([]);
+  });
+
+  it.each(names)("%s replaces real tokens, and only the brand's own", (name) => {
+    for (const theme of ["light", "dark"] as const) {
+      const paths = Object.keys(appColourTokens(name)[theme]);
+      expect(paths.filter((path) => !(path in mint[theme]))).toEqual([]);
+      // A chart, a status or an account's own colour never moves.
+      expect(
+        paths.filter(
+          (path) =>
+            !/^(?:primary|surface|border|text\.(?:onHero|heroFigure)|material)\b/.test(path),
+        ),
+      ).toEqual([]);
+      expect(paths.filter((path) => path.startsWith("surface.tint"))).toEqual([]);
+    }
+  });
+
+  it("reach the web app as the committed stylesheet", () => {
+    const file = new URL("../../ui/src/assets/app-colours/app-colours.css", import.meta.url);
+    // Fails when a colour changes without `bun run --cwd packages/tokens generate:tokens`.
+    expect(readFileSync(file, "utf8")).toBe(renderAppColours());
+  });
+
+  it("names a variable as Panda does", () => {
+    expect(cssVariable("primary.subtleHover")).toBe("--colors-primary-subtle-hover");
+    expect(cssVariable("border")).toBe("--colors-border");
+  });
+});

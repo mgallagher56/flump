@@ -123,12 +123,16 @@ export interface UserProfile {
   homeLayout?: ReadonlyArray<unknown> | null;
   /** Clear view, plain lists on one page, in place of Home. */
   clearView?: boolean;
+  /** The app's colour, or null for mint. Shown only with `plusLook`: see `shownAppColour`. */
+  appColour?: string | null;
+  /** The person has Flump Plus and app colours are open to them. The server works it out. */
+  plusLook?: boolean;
   createdAt: string;
   updatedAt: string;
 }
 
 export type UserProfileUpdate = Partial<
-  Omit<UserProfile, "id" | "userId" | "createdAt" | "updatedAt">
+  Omit<UserProfile, "id" | "userId" | "createdAt" | "updatedAt" | "plusLook">
 >;
 
 export const DEFAULT_PROFILE: UserProfile = {
@@ -173,6 +177,8 @@ export const DEFAULT_PROFILE: UserProfile = {
   homeCharts: null,
   homeLayout: null,
   clearView: false,
+  appColour: null,
+  plusLook: false,
   createdAt: "",
   updatedAt: "",
 };

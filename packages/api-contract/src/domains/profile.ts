@@ -344,6 +344,11 @@ export const UserProfileDto = z.strictObject({
   /** Clear view, plain lists on one page in place of Home. An older backend sends none: Full view. */
   clearView: z.boolean().default(false),
   /**
+   * The app's colour, or null for mint. A plain string so a reader does not reject a colour added
+   * later; `resolveAppColour` reads one it does not know as mint. Shown only with `plusLook`.
+   */
+  appColour: z.string().nullable().default(null),
+  /**
    * The intro for new users: the tour (`tour`) and section intros (SECTION_SWITCH_KEYS) the person
    * has seen. Plain strings so a reader does not reject a key added later. An older backend sends
    * none, read as nothing seen: at worst an intro shows once more.
@@ -359,6 +364,11 @@ export const UserProfileDto = z.strictObject({
    * room while they load. Only GET and PATCH /user-profile send it.
    */
   hasPayLine: z.boolean().optional(),
+  /**
+   * Whether the person has Flump Plus and app colours are open to them, so the app shows their
+   * colour and the Plus tag. Only GET and PATCH /user-profile send it.
+   */
+  plusLook: z.boolean().optional(),
   /** Year plan: the month the year starts, 1 to 12, or null for the next 12 months. */
   yearStartMonth: z.number().int().nullable().default(null),
   goalOrder: SavedGoalOrder.nullable().default(null),
