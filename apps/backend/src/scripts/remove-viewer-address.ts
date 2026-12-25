@@ -26,9 +26,8 @@ async function main(): Promise<void> {
     const { linksDeleted, accessCleared } = await ds.transaction((m) =>
       removeViewerAddress(m, address),
     );
-    // oxlint-disable-next-line eslint/no-console -- CLI script: the counts are its output.
-    console.log(
-      `Unopened links deleted: ${linksDeleted}. Access ended and cleared: ${accessCleared}.`,
+    process.stdout.write(
+      `Unopened links deleted: ${linksDeleted}. Access ended and cleared: ${accessCleared}.\n`,
     );
   } finally {
     await ds.destroy();
@@ -40,8 +39,7 @@ function run(): void {
   main().catch((error: unknown) => {
     // The name only: a connection error can carry the URL, and the address is never printed.
     const name = error instanceof Error ? error.name : "error";
-    // oxlint-disable-next-line eslint/no-console -- CLI script: stderr is its error channel.
-    console.error(`Address removal failed (${name}). Nothing was changed: run it again.`);
+    process.stderr.write(`Address removal failed (${name}). Nothing was changed: run it again.\n`);
     process.exit(1);
   });
 }
