@@ -57,12 +57,9 @@ export { HOME_CHART_NAMES } from "./homeChartNames.js";
  */
 
 export const HOME_CHARTS = {
-  heading: "Charts",
   add: "Add a chart",
   addHint: "Each one is drawn from your own figures.",
   change: "Change this chart",
-  moveUp: "Move up",
-  moveDown: "Move down",
   takeOff: "Take off Home",
   estimate: "Estimate",
   onHome: "On Home",
@@ -78,20 +75,12 @@ export const HOME_CHARTS = {
   view: "Show as",
   width: "Width on Home",
   previewNote: "Changes show in the preview before you save.",
-  loadFailed: "We could not load your charts. Reload the page to try again.",
   saveFailed: "We could not save your charts. Nothing has changed. Try again.",
   amountsHidden: "This chart is not drawn while your amounts are hidden.",
   most: "Home holds up to 12 charts. Take one off to add another.",
-  noneShown: "You have taken every chart off Home.",
-  bringBack: "Bring back the charts",
-  broughtBack: "Your charts are back on Home.",
-  added: (name: string): string => `${name} is on Home`,
   changed: (name: string): string => `${name} is saved`,
-  taken: (name: string, left: number): string =>
-    `${name} is off Home. ${left === 0 ? "No charts are left." : `${left} ${left === 1 ? "chart is" : "charts are"} left.`}`,
   showAll: (rows: number): string => `Show all ${rows} rows`,
   showFewer: "Show fewer rows",
-  moved: (name: string, place: number, of: number): string => `${name} is now ${place} of ${of}`,
   menu: (title: string): string => `Options for ${title}`,
 } as const;
 

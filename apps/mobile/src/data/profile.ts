@@ -63,6 +63,8 @@ export const AppProfile = UserProfileResponse.pick({
     goalOrder: UserProfileResponse.shape.goalOrder.unwrap().optional(),
     homeDefaultCharts: UserProfileResponse.shape.homeDefaultCharts.unwrap().optional(),
     homeCharts: UserProfileResponse.shape.homeCharts.unwrap().optional(),
+    // Home's cards and charts in one order (web and phone share it): absent stays absent.
+    homeLayout: UserProfileResponse.shape.homeLayout.unwrap().optional(),
     // The pension choice: absent stays absent, so a profile with none saved reads as the app's
     // default (pensions left out) through netWorthBasisFromProfile, as on web.
     netWorthCountsPension: UserProfileResponse.shape.netWorthCountsPension.unwrap().optional(),

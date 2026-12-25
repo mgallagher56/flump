@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { homeGridSpans } from "./homeGrid";
+import { homeGridBands, homeGridSpans } from "./homeGrid";
 import type { HomeGridItem, HomeGridSpan } from "./homeGrid";
 
 const card: HomeGridItem = { isChart: false, isWide: false };
@@ -71,5 +71,33 @@ describe("homeGridSpans", () => {
 
   it("draws nothing for an empty page", () => {
     expect(homeGridSpans([], 3)).toEqual([]);
+  });
+});
+
+describe("homeGridBands", () => {
+  it("puts two cards beside a chart, in the order they are read", () => {
+    expect(homeGridBands([card, card, chart, card, card])).toEqual([
+      [[{ index: 0, rows: 1 }], [{ index: 1, rows: 1 }]],
+      [
+        [{ index: 2, rows: 2 }],
+        [
+          { index: 3, rows: 1 },
+          { index: 4, rows: 1 },
+        ],
+      ],
+    ]);
+  });
+
+  it("holds every item once, in columns that end together, whatever the mix", () => {
+    for (const mix of [1, 2, 3, 4, 5].flatMap(mixes)) {
+      const bands = homeGridBands(mix);
+      const held = bands.flat(2).map(({ index }) => index);
+      expect(held).toHaveLength(mix.length);
+      expect(new Set(held)).toEqual(new Set(mix.keys()));
+      for (const [left = [], right] of bands) {
+        const tall = (column: typeof left) => column.reduce((sum, { rows }) => sum + rows, 0);
+        expect(right ? tall(right) : tall(left)).toBe(tall(left));
+      }
+    }
   });
 });

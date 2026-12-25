@@ -225,13 +225,7 @@ describe("the picker", () => {
     expect(new Set(listed)).toEqual(new Set(HOME_CHART_TYPES));
   });
 
-  it("names the chart in its menu and says where a moved one went", () => {
+  it("names the chart in its menu", () => {
     expect(HOME_CHARTS.menu("Pie")).toBe("Options for Pie");
-    expect(HOME_CHARTS.moved("Pie", 2, 3)).toBe("Pie is now 2 of 3");
-    expect([2, 1, 0].map((left) => HOME_CHARTS.taken("Pie", left))).toEqual([
-      "Pie is off Home. 2 charts are left.",
-      "Pie is off Home. 1 chart is left.",
-      "Pie is off Home. No charts are left.",
-    ]);
   });
 });

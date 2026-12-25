@@ -1,7 +1,8 @@
+import type { HomeChoicesChange } from "@flump/copy/homeActions";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { useHomeChoices } from "./useHomeChoices";
-import type { HomeChoices, HomeChoicesChange } from "./useHomeChoices";
+import type { HomeChoices } from "./useHomeChoices";
 
 const profile: HomeChoices = {
   dashboardWidgets: ["debt", "savings"],

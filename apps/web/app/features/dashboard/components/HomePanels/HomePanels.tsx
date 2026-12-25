@@ -1,9 +1,10 @@
 import { chartItemKey, newHomeChart } from "@flump/api-contract";
 import type { HomeChart, HomeChartType } from "@flump/api-contract";
+import type { HomeAction } from "@flump/copy/homeActions";
 import type { FC } from "react";
 import { chartChoices } from "~/features/home-charts/chartsOnHome";
 import { ChartEditor } from "~/features/home-charts/components/ChartEditor/ChartEditor";
-import type { HomeAction, HomeState } from "../../homeActions";
+import type { HomeState } from "../../homeActions";
 import type { HomeExtraCardView } from "../../homeExtraCards";
 import { AddToHomePanel } from "../AddToHomePanel/AddToHomePanel";
 import type { AddableCard } from "../AddToHomePanel/AddToHomePanel";

@@ -16,4 +16,4 @@ What the mock-ups showed, and what follows from them:
 - **The 12 figures a page (UX rule H4) count the six cards Home starts with.** Cards and charts a person adds do not count, because the person chose them and can take off any of them.
 - **The new charts are not in rule C2's list of forms**, as with the first twelve.
 - **One order is saved, `homeLayout`, beside the older lists.** A phone that knows only those lists stays in step, and a change made on it is followed here.
-- **The phone app follows as its own piece.** Until then it keeps its sheet, and shares which cards show and their order.
+- **The phone app has the same cards, charts and order**, built as its own piece. A phone is too short to drag a card past a screenful of others, so its "Change this page" opens a list of short rows, each with a handle, and pressing a row opens the same moves as buttons. It is one column on a phone and two on a tablet.

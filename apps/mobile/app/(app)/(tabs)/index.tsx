@@ -21,7 +21,7 @@ import { useShell } from "../../../src/navigation/shell";
 import { OPENER_PARAM } from "../../../src/navigation/sidebarNav";
 import { ClearView } from "../../../src/screens/ClearView/ClearView";
 import { Home } from "../../../src/screens/Home/Home";
-import type { OpenHomeCard } from "../../../src/screens/Home/HomeSections";
+import type { OpenHomeCard, OpenHomeExtraCard } from "../../../src/screens/Home/HomeBoard";
 import { Loading } from "../../../src/screens/Loading/Loading";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 
@@ -37,6 +37,18 @@ const ADD_TYPE: Partial<Record<HomeCardKey, string>> = {
 
 /** The shared account pages Home opens are Home's in the sidebar (`sidebarPlace`). */
 const FROM_HOME = { [OPENER_PARAM]: "home" } as const;
+
+/** The page each added card opens, by its key in the app's own list of pages. */
+const EXTRA_CARD_PAGE = {
+  income: "takeHome",
+  budget: "budget",
+  yearPlan: "yearPlan",
+  savings: "savings",
+  accounts: "accounts",
+  retirement: "retirement",
+  workLog: "invoicing",
+  selfAssessment: "tax",
+} as const;
 
 const addAccount = () => router.push({ pathname: "/accounts/new", params: FROM_HOME });
 
@@ -68,6 +80,19 @@ export default function HomeTab() {
       openAddAccount(ADD_TYPE[key], "home");
     } else {
       openPage(key);
+    }
+  };
+  const openExtraCard: OpenHomeExtraCard = (page, id) => {
+    if (page === "account") {
+      router.push({ pathname: "/accounts/[id]", params: { id, ...FROM_HOME } });
+    } else if (page === "plan") {
+      router.push({ pathname: "/plan-a-change/[id]", params: { id } });
+    } else if (page === "groups") {
+      router.push("/split-costs");
+    } else if (page === "business") {
+      router.push("/business");
+    } else {
+      openPage(EXTRA_CARD_PAGE[page]);
     }
   };
   if (useOpensTour(profile.data, shell.offline)) {
@@ -106,6 +131,7 @@ export default function HomeTab() {
             }
             onAddBudget={openBudgetWizard}
             onOpenCard={openCard}
+            onOpenExtraCard={openExtraCard}
             onOpenSetupStep={openSetupStep}
             onFinishSetup={() => router.push("/onboarding")}
             onLogWork={showsLogWork ? openLogWork : undefined}

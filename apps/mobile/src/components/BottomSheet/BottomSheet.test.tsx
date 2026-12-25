@@ -12,6 +12,8 @@ import { SheetModal } from "../SheetModal/SheetModal";
 import { Switch } from "../Switch/Switch";
 import { BottomSheet } from "./BottomSheet";
 import { bottomSheetStates } from "./BottomSheet.states";
+import { SheetScrollContext } from "./sheetScroll";
+import type { SheetScroll } from "./sheetScroll";
 
 jest.mock("../../device/focusScreenReader", () => ({ focusScreenReader: jest.fn() }));
 
@@ -76,6 +78,38 @@ describe("BottomSheet", () => {
     expect(widest("Done")).toBeUndefined();
     expect(widest("Save")).toBe(360);
     dimensions.mockRestore();
+  });
+
+  it("something dragged inside it scrolls the list, only as far as it goes, and holds it still", async () => {
+    let scroll: SheetScroll | null = null;
+    await render(
+      <ThemeProvider scheme="light">
+        <BottomSheet {...bottomSheetStates.short}>
+          <SheetScrollContext.Consumer>
+            {(value) => {
+              scroll = value;
+              return null;
+            }}
+          </SheetScrollContext.Consumer>
+        </BottomSheet>
+      </ThemeProvider>,
+    );
+    const list = screen.getByTestId(`${bottomSheetStates.short.testID}-list`);
+    await fireEvent(list, "layout", { nativeEvent: { layout: { height: 400 } } });
+    await fireEvent(list, "contentSizeChange", 340, 500);
+    const drag = scroll as SheetScroll | null;
+    await act(() => drag?.by(60));
+    expect(drag?.at()).toBe(60);
+    // 500 tall in a room of 400: 100 is as far as it goes.
+    await act(() => drag?.by(60));
+    expect(drag?.at()).toBe(100);
+    await act(() => drag?.by(-300));
+    expect(drag?.at()).toBe(0);
+    await act(() => drag?.hold(true));
+    expect(screen.getByTestId(`${bottomSheetStates.short.testID}-list`)).toHaveProp(
+      "scrollEnabled",
+      false,
+    );
   });
 
   it("reads its heading again when it moves on to a next step, and not on any other change", async () => {

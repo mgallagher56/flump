@@ -8,6 +8,7 @@ const moduleNameMapper = {
     "<rootDir>/../../packages/ui/src/primitives/Illustration/Illustration.documents.ts",
   // The charts on Home, as shapes shared with web.
   "^@repo/ui/home-charts$": "<rootDir>/../../packages/ui/src/charts/homeCharts/shapes.ts",
+  "^@repo/ui/home-grid$": "<rootDir>/../../packages/ui/src/charts/homeCharts/homeGrid.ts",
   // The money guides' words, read by path for the same reason.
   "^@repo/ui/learn$": "<rootDir>/../../packages/ui/src/learn/learnGuides.ts",
   // Counting visits: Umami's setting check and the apps' shared event list, read by path too.

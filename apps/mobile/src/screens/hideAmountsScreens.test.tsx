@@ -74,6 +74,7 @@ const homeUi = (
     onAddEstimate={jest.fn()}
     onAddBudget={jest.fn()}
     onOpenCard={jest.fn()}
+    onOpenExtraCard={jest.fn()}
     onOpenSetupStep={jest.fn()}
     onFinishSetup={jest.fn()}
     marketingOrigin="https://m.test.invalid"
@@ -129,7 +130,7 @@ describe("hide amounts on Home and the Accounts list (E12 S18)", () => {
   it("off: Home draws its figures (the known figures are really there)", async () => {
     await renderIn(false, homeUi, homeApi());
     await screen.findByTestId("home-hero");
-    await screen.findByTestId("home-sections");
+    await screen.findByTestId("home-grid");
     await settle();
     expect(amountsIn(everyString(), HOME_FIGURES).length).toBeGreaterThan(5);
     expect(screen.getByTestId("home-hero-change")).toBeOnTheScreen();
@@ -139,7 +140,7 @@ describe("hide amounts on Home and the Accounts list (E12 S18)", () => {
   it("on: Home shows no amount anywhere, reads Hidden, and draws no change line", async () => {
     await renderIn(true, homeUi, homeApi());
     await screen.findByTestId("home-hero");
-    await screen.findByTestId("home-sections");
+    await screen.findByTestId("home-grid");
     await settle();
     expect(amountsIn(everyString(), HOME_FIGURES)).toEqual([]);
     expect(screen.getAllByText(HIDE_AMOUNTS.mask).length).toBeGreaterThanOrEqual(3);

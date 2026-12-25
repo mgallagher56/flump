@@ -7,8 +7,6 @@ import {
   debtCardWords,
   HOME_CARD,
   HOME_SECTION,
-  moveSectionLabel,
-  sectionMoved,
   taxCardWords,
 } from "./homeCards.js";
 
@@ -88,10 +86,5 @@ describe("Home's cards", () => {
       line: "Shown once you add income not taxed through PAYE.",
       link: { label: "Add income", to: "open" },
     });
-  });
-
-  it("names a move and says where the section went", () => {
-    expect(moveSectionLabel("debt", -1)).toBe("Move Cards and loans up");
-    expect(sectionMoved("savings", 2, 6)).toBe("Savings moved to position 2 of 6.");
   });
 });

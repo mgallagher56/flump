@@ -40,6 +40,8 @@ export interface HomeCardProps {
   tone: IconTileTone;
   label: string;
   figure: number | string | null;
+  /** The figure is an amount already in words, so Hide amounts masks it. */
+  figureIsAmount?: boolean;
   working?: FigureWorking | null;
   estimate?: { label: string; sentence: string };
   line: string;
@@ -55,6 +57,7 @@ export function HomeCard({
   tone,
   label,
   figure,
+  figureIsAmount = false,
   working = null,
   estimate,
   line,
@@ -71,7 +74,7 @@ export function HomeCard({
   // Where a card with nothing set has room for its bubbles.
   const [cardBox, setCardBox] = useState<LayoutRectangle | null>(null);
   const [linkBox, setLinkBox] = useState<LayoutRectangle | null>(null);
-  const masked = amountsHidden && typeof figure === "number";
+  const masked = amountsHidden && (typeof figure === "number" || figureIsAmount);
   const tip = workingTip(figure === null || amountsHidden ? null : working);
   const explained = useInfoTip({
     ...(tip ?? { term: label, body: "" }),
@@ -149,7 +152,7 @@ export function HomeCard({
                 style={styles.figureWords}
                 testID={`${testID}-figure`}
               >
-                {figure}
+                {masked ? HIDE_AMOUNTS.mask : figure}
               </Text>
             ) : (
               <Money value={figure} size="kpi" testID={`${testID}-figure`} />
@@ -179,18 +182,20 @@ export function HomeCard({
               {explained.panel}
             </View>
           ) : null}
-          <View style={styles.line}>
-            {lineBadge ? <StatusBadge label={lineBadge} /> : null}
-            <Text
-              textStyle="body.sm"
-              color={lineBadge ? "secondary" : "muted"}
-              tabular={lineBadge !== undefined}
-              style={styles.lineText}
-              testID={`${testID}-line`}
-            >
-              {line}
-            </Text>
-          </View>
+          {line || lineBadge ? (
+            <View style={styles.line}>
+              {lineBadge ? <StatusBadge label={lineBadge} /> : null}
+              <Text
+                textStyle="body.sm"
+                color={lineBadge ? "secondary" : "muted"}
+                tabular={lineBadge !== undefined}
+                style={styles.lineText}
+                testID={`${testID}-line`}
+              >
+                {line}
+              </Text>
+            </View>
+          ) : null}
         </View>
         {children ? <View style={styles.graph}>{children}</View> : null}
         <Button

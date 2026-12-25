@@ -1,5 +1,5 @@
 import { HOME_SECTIONS } from "@flump/copy/homeCards";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
 import { Platform, ScrollView, StatusBar, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
@@ -14,6 +14,8 @@ import { Pressable } from "../Pressable/Pressable";
 import { SheetModal } from "../SheetModal/SheetModal";
 import { Text } from "../Text/Text";
 import { createStyles } from "./BottomSheet.styles";
+import { SheetScrollContext } from "./sheetScroll";
+import type { SheetScroll } from "./sheetScroll";
 
 export interface BottomSheetProps {
   visible: boolean;
@@ -67,6 +69,28 @@ export function BottomSheet({
     read.current = step;
   }, [visible, step]);
   const list = useRef<ScrollViewInstance | null>(null);
+  const [held, setHeld] = useState(false);
+  // Where the list is scrolled and how far it can go, for a drag inside it (`SheetScroll`).
+  const place = useRef({ at: 0, room: 0, content: 0 });
+  const scroll = useMemo<SheetScroll>(
+    () => ({
+      hold: setHeld,
+      at: () => place.current.at,
+      by: (delta) => {
+        const { at, room, content } = place.current;
+        const next = Math.min(Math.max(0, content - room), Math.max(0, at + delta));
+        if (next !== at) {
+          place.current.at = next;
+          list.current?.scrollTo({ y: next, animated: false });
+        }
+      },
+      edges: (tell) =>
+        list.current
+          ?.getNativeScrollRef()
+          ?.measureInWindow((_x, y, _width, height) => tell({ top: y, bottom: y + height })),
+    }),
+    [],
+  );
   return (
     <SheetModal
       form={step}
@@ -110,6 +134,17 @@ export function BottomSheet({
             ref={list}
             style={styles.list}
             contentContainerStyle={styles.listContent}
+            scrollEnabled={!held}
+            scrollEventThrottle={16}
+            onScroll={(event) => {
+              place.current.at = event.nativeEvent.contentOffset.y;
+            }}
+            onLayout={(event) => {
+              place.current.room = event.nativeEvent.layout.height;
+            }}
+            onContentSizeChange={(_width, height) => {
+              place.current.content = height;
+            }}
             testID={`${testID}-list`}
           >
             <View
@@ -127,7 +162,7 @@ export function BottomSheet({
                 {title}
               </Text>
             </View>
-            {children}
+            <SheetScrollContext.Provider value={scroll}>{children}</SheetScrollContext.Provider>
           </ScrollView>
           <View style={styles.foot}>
             {notice}

@@ -1,10 +1,12 @@
 import { chartItemKey, newHomeChart, resolveHomeLayout, savedChartIds } from "@flump/api-contract";
+import type { HomeChoicesChange } from "@flump/copy/homeActions";
+import { homeItemName } from "@flump/copy/homeActions";
 import { exampleHomeCharts } from "@flump/finance-engine/home-charts-example";
 import { describe, expect, it } from "vite-plus/test";
 import { chartsOnHome } from "~/features/home-charts/chartsOnHome";
-import { homeAction, homeItemName } from "./homeActions";
+import { homeAction } from "./homeActions";
 import type { HomeState } from "./homeActions";
-import type { HomeChoices, HomeChoicesChange } from "./useHomeChoices";
+import type { HomeChoices } from "./useHomeChoices";
 
 const chartData = exampleHomeCharts();
 const nothingSaved: HomeChoices = {

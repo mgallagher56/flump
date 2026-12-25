@@ -14,6 +14,7 @@
       ],
       // The charts on Home, drawn as plain shapes that web and the phone share.
       "@repo/ui/home-charts": ["../../packages/ui/src/charts/homeCharts/shapes.ts"],
+      "@repo/ui/home-grid": ["../../packages/ui/src/charts/homeCharts/homeGrid.ts"],
       "@repo/ui/learn": ["../../packages/ui/src/learn/learnGuides.ts"],
       // Counting visits (privacy notice 0.11): Umami's setting check and the apps' shared event
       // list and id mask, pure modules with no DOM at import.
