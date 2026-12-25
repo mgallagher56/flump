@@ -292,16 +292,17 @@ function Editor({
     step?.kind === "form" && step.draft.starter === "newPay"
       ? newPayEstimate(pay, step.draft)
       : null;
+  const takeHome = payEstimate && {
+    now: payEstimate.now.monthlyParts.takeHome,
+    next: payEstimate.next.monthlyParts.takeHome,
+  };
+  const withPlan = shown.length > 0 ? workings.comparison.periods[0].sides?.withPlan : undefined;
   useSettledAnnouncement(
-    planResultSaid({
-      takeHome: payEstimate && {
-        now: payEstimate.now.monthlyParts.takeHome,
-        next: payEstimate.next.monthlyParts.takeHome,
-      },
-      tryWords,
-      withPlan: shown.length > 0 ? workings.comparison.periods[0].sides?.withPlan : undefined,
-      words,
-    }),
+    planResultSaid({ takeHome, tryWords, withPlan, words }),
+    [
+      ...(takeHome ? [`pay ${takeHome.now} ${takeHome.next}`] : []),
+      ...(withPlan === undefined ? [] : [`left ${withPlan?.leftOver}`]),
+    ].join("\n"),
   );
 
   const typing =

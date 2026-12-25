@@ -145,6 +145,9 @@ const heardFrom = () => {
   };
 };
 
+const results = (heard: ReadonlyArray<string>) =>
+  heard.filter((words) => /Left over|left over|Take-home pay/.test(words));
+
 const flow = () => viewStyle(screen.getByTestId("plan-split").props.style).flexDirection;
 const hidden = (ui: ReactElement) => (
   <HideAmountsChoiceContext.Provider value={{ on: true, setOn: jest.fn() }}>
@@ -189,6 +192,21 @@ describe("a new plan opened from things you could try", () => {
         /^With this change, £[\d,]+ is left over in the next 12 months\. That is £[\d,]+ more than your figures\.$/,
       ),
     ).toBeOnTheScreen();
+  });
+
+  it("reads the result out once, and not again when the change is added", async () => {
+    const h = renterHousehold();
+    const heard = heardFrom();
+    await openTry("newAmount", true, h);
+    await pick("line", rowId(h, "Eating out"));
+    await type("plan-change-form-amount", "0");
+    await pick("from-month", "03");
+    expect(results(await heard())).toEqual([
+      expect.stringMatching(/^Illustration\. With this change, £[\d,]+ is left over in the next/),
+    ]);
+    await press("plan-change-form-submit");
+    expect(screen.queryByTestId("plan-change-form")).toBeNull();
+    expect(results(await heard())).toEqual([]);
   });
 
   it("shows the one Flump Plus note without Plus, beside every other change", async () => {
@@ -328,12 +346,15 @@ describe("a new plan", () => {
   it("reads the new take-home pay out before a month is picked, then the plan with it", async () => {
     const heard = heardFrom();
     await newPayForm();
-    const [pay, ...others] = (await heard()).slice(-1);
+    const [pay, ...others] = results(await heard());
     expect(others).toEqual([]);
     expect(pay).toMatch(/^Take-home pay, Each month\. Now: £[\d,]+\. New pay: £[\d,]+\.$/);
     await pick("from-month", "03");
-    const [both] = (await heard()).slice(-1);
+    const [both, ...repeats] = results(await heard());
     expect(both?.startsWith(`${pay} Illustration. With this plan. Left over: £`)).toBe(true);
+    expect(repeats).toEqual([]);
+    await press("plan-change-form-submit");
+    expect(results(await heard())).toEqual([]);
   });
 
   it("works new pay out from the saved pay, and says Guidance, not advice once throughout", async () => {

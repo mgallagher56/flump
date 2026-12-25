@@ -52,20 +52,30 @@ export const SETTLE_MS = 1000;
 
 /**
  * Reads `announcement` out once it has held for `SETTLE_MS`, as web's `LiveRegion`. Nothing is read
- * on arrival, only a change the person made; `undefined` reads nothing.
+ * on arrival, only a change the person made. With `figures`, one a line, only a new figure is read.
  */
-export function useSettledAnnouncement(announcement: string | undefined) {
+export function useSettledAnnouncement(announcement: string | undefined, figures?: string) {
   const first = useRef(announcement);
+  const heard = useRef(figures);
   useEffect(() => {
-    if (announcement === undefined || announcement === first.current) {
+    if (announcement === undefined) {
+      heard.current = undefined;
+      return;
+    }
+    const known = heard.current?.split("\n");
+    if (
+      announcement === first.current ||
+      (known && figures?.split("\n").every((figure) => known.includes(figure)))
+    ) {
       return;
     }
     first.current = undefined;
     const timer = setTimeout(() => {
+      heard.current = figures;
       AccessibilityInfo.announceForAccessibility(announcement);
     }, SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [announcement]);
+  }, [announcement, figures]);
 }
 
 const shown = (value: ToolValue) =>
