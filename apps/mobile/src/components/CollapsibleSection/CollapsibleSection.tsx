@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import type { ReactNode, Ref } from "react";
 import { View } from "react-native";
 import type { IconName } from "../../navigation/navItems";
+import { LaidOutContext } from "../../theme/laidOut";
 import { useRememberedOpen } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
@@ -89,6 +90,7 @@ export function CollapsibleSection({
   const largeText = useLargeText();
   const [remembered, setRemembered] = useRememberedOpen(persistKey, defaultOpen);
   const isOpen = openProp ?? remembered;
+  const laidOut = useContext(LaidOutContext) && isOpen;
   const closedSummary = isOpen ? undefined : summary;
   const line = closedSummary ?? (isOpen ? description : undefined);
   const toggle = () => {
@@ -149,7 +151,7 @@ export function CollapsibleSection({
         testID={`${testID}-content`}
         {...(isOpen ? {} : HIDDEN_FROM_READERS)}
       >
-        {children}
+        <LaidOutContext value={laidOut}>{children}</LaidOutContext>
       </View>
     </View>
   );

@@ -1,4 +1,5 @@
 import type { ColorKey } from "@flump/tokens/native";
+import type { ReactNode } from "react";
 import { StyleSheet } from "react-native";
 import type { TextStyle } from "react-native";
 import { SHRINK_FLOOR, textStyle } from "../../theme/textStyle";
@@ -31,6 +32,8 @@ export const createStyles = (theme: Theme) =>
     // box to the line height alone: on a line tighter than the font, as the page title's is, that cut
     // the bottom off "g" and "y". Only text with a line limit has anything to hide.
     unclipped: { overflow: "visible" },
+    // Beside the text only while it is measured, before anything is drawn. Wide enough for any word.
+    probe: { position: "absolute", flexDirection: "row", width: 10_000, opacity: 0 },
     primary: { color: theme.colors[TEXT_COLORS.primary] },
     secondary: { color: theme.colors[TEXT_COLORS.secondary] },
     muted: { color: theme.colors[TEXT_COLORS.muted] },
@@ -103,11 +106,36 @@ export function wholeWordsFloor(
 }
 
 /**
- * How much smaller each step makes a `wholeWords` text that broke inside a word. The text ends within
- * one step of the largest size that fits, so a finer step wastes less of it: at 0.9 "compensation"
- * was drawn 8% smaller at iPhone's largest text than at the size below it, and at 0.95 it is 3%.
+ * How much smaller each step makes a `wholeWords` text that breaks inside a word after it is drawn (a
+ * column that got narrower, or text at the default size, which is not measured). The first size is measured, not stepped to (`useWholeWords`).
  */
 export const WHOLE_WORDS_STEP = 0.95;
+
+/**
+ * A text's words one to a line, split where a line may break: at a space (not a no-break one), and
+ * after a dash, or a hyphen or slash with no figure after it ("2025-26"). Null when the children are not plain words.
+ */
+export function wordLines(children: ReactNode): string | null {
+  const parts = Array.isArray(children) ? (children as ReadonlyArray<ReactNode>) : [children];
+  if (!parts.every((part) => typeof part === "string" || typeof part === "number")) {
+    return null;
+  }
+  const words = parts
+    .join("")
+    .split(/[^\S\u00a0\u202f]/u)
+    .join("\n")
+    .replaceAll(/[-/](?!\d)|[–—]/gu, "$&\n");
+  return words.trim() === "" ? null : words;
+}
+
+/** The room a text's own side padding takes from its words. */
+export function sidePadding(style: TextStyle): number {
+  const side = (own: unknown) => {
+    const value = own ?? style.paddingHorizontal ?? style.padding;
+    return typeof value === "number" ? value : 0;
+  };
+  return side(style.paddingLeft) + side(style.paddingRight);
+}
 
 /** What no line chooses to end on: a mark that belongs to what follows it ("£", "("). */
 const OPENS = /[\p{Sc}\p{Ps}\p{Pi}]/u;
