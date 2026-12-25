@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { InExample } from "~/testUtils/inExample";
 import { SideMenu } from "./SideMenu";
 import { SIDE_MENU_INIT_SCRIPT } from "./sideMenuRail";
 
@@ -53,5 +54,17 @@ describe("SideMenu", () => {
     localStorage.setItem(SECTION_OPEN_STORAGE_KEY, "{not json");
     loadPageAgain();
     expect(collapsed()).toBe(false);
+  });
+
+  it("in an example ends with the way out, and has no Profile, Settings or Sign out", () => {
+    render(<RouterProvider router={createMemoryRouter([{ path: "*", element: <SideMenu /> }])} />, {
+      wrapper: InExample,
+    });
+    expect(screen.getByRole("button", { name: "Leave the example" })).toBeDefined();
+    const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(hrefs).toContain("/app/accounts");
+    expect(hrefs).not.toContain("/app/profile");
+    expect(hrefs).not.toContain("/app/settings");
+    expect(document.querySelector("form[action='/logout']")).toBeNull();
   });
 });

@@ -5,7 +5,7 @@ export const exampleBar = cva({
   base: { backgroundColor: "text.primary", color: "surface.card" },
 });
 
-/** The app shell adds the same height to its header's (`--app-header-offset` in `root.tsx`). */
+/** The app shell adds its height, as drawn, to the header's (`--app-header-offset` in `root.tsx`). */
 export const exampleBarInner = cva({
   base: {
     display: "flex",

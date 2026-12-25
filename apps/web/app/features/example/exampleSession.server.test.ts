@@ -147,22 +147,28 @@ describe("a session made of example figures", () => {
 });
 
 describe("asking which areas are open", () => {
-  it("shares one read between everybody asking at once, and keeps an empty answer briefly", async () => {
+  it("shares one read between everybody asking at once, and keeps the answer", async () => {
     areas = [];
     expect(await Promise.all([offeredExamples(), offeredExamples()])).toEqual([[], []]);
     expect(await offeredExamples()).toEqual([]);
     expect(network).toEqual([PUBLIC_LIST]);
   });
 
-  it("asks again five seconds after an empty answer, so an example opens soon after the switch", async () => {
+  it("carries on with the last list when a read fails, and asks again five seconds later", async () => {
     vi.useFakeTimers();
-    areas = [];
-    await offeredExamples();
     areas = ["exampleView", ...NEEDED];
-    vi.advanceTimersByTime(4999);
-    expect(await offeredExamples()).toEqual([]);
-    vi.advanceTimersByTime(1);
     expect(await offeredExamples()).toEqual(["renting"]);
+    vi.advanceTimersByTime(30_000);
+    const failing = vi.fn(async () => new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", failing);
+    expect(await offeredExamples()).toEqual(["renting"]);
+    const asked = failing.mock.calls.length;
+    vi.advanceTimersByTime(4999);
+    await offeredExamples();
+    expect(failing).toHaveBeenCalledTimes(asked);
+    vi.advanceTimersByTime(1);
+    vi.stubGlobal("fetch", async () => Response.json({ features: [] }));
+    expect(await offeredExamples()).toEqual([]);
     vi.useRealTimers();
   });
 

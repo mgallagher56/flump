@@ -329,7 +329,9 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
             flexDirection: "column",
             minHeight: "100dvh",
             // The TopBar's height at every width: its 50px logo, 8px above and below, 1px border.
-            "--app-header-offset": example ? "calc(67px + 3.25rem)" : "67px",
+            "--app-header-offset": example
+              ? "calc(67px + var(--example-bar-height, 3.25rem))"
+              : "67px",
             "--app-bottom-bar-offset": {
               base: hasAppNav ? "72px" : "0px",
               _navInline: "0px",
@@ -337,13 +339,15 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
             // The phone quick actions button above the bar: 56px and its 12px gap (spacing token
             // 3), which the footer also reserves so the button never covers the page's end. Drawn
             // below md only, where the section spots are not.
-            "--app-quick-actions-offset": {
-              base: hasAppNav ? "68px" : "0px",
-              md: "0px",
-            },
+            // In an example, the switch that floats at the foot at every width.
+            "--app-quick-actions-offset": example
+              ? "calc(var(--example-switch-height, 56px) + 12px)"
+              : { base: hasAppNav ? "68px" : "0px", md: "0px" },
           }),
-          // The switch between examples floats at the foot at every width.
-          example ? css({ paddingBottom: { base: "0", _navInline: "16" } }) : undefined,
+          // From navInline the footer leaves no such room itself, and the switch still floats there.
+          example
+            ? css({ paddingBottom: { _navInline: "var(--app-quick-actions-offset)" } })
+            : undefined,
         )}
       >
         <DialogStandInContext.Provider value={example ? ExampleStandIn : null}>

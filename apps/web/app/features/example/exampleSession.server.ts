@@ -5,7 +5,7 @@ import { createExampleFetch } from "@flump/example/exampleFetch";
 import { examplesOffered } from "@flump/example/people";
 import type { ExampleShown } from "~/hooks/useExample";
 import { isExampleReadOnly } from "~/services/exampleRefusal";
-import { loadPublicFeatures } from "~/services/public-features.server";
+import { readPublicFeatures } from "~/services/public-features.server";
 import { registerStandInSessions } from "~/services/standInSession.server";
 import type { StandInSession } from "~/services/standInSession.server";
 import { clearExampleCookie, readExampleCookie } from "./exampleCookie.server";
@@ -18,8 +18,8 @@ import { opensInExample } from "./examplePaths";
 const TOKEN_PREFIX = "example-figures:";
 
 const OPEN_AREAS_TTL_MS = 30_000;
-/** None is also the answer when they cannot be read, so it is asked again sooner. */
-const NONE_OPEN_TTL_MS = 5000;
+/** After a read that failed. */
+const RETRY_AFTER_MS = 5000;
 let kept: { until: number; areas: ReadonlyArray<FeatureKey> } | null = null;
 /** The read under way, which everybody asking meanwhile shares. */
 let reading: Promise<ReadonlyArray<FeatureKey>> | null = null;
@@ -40,16 +40,18 @@ async function openAreas(): Promise<ReadonlyArray<FeatureKey>> {
 }
 
 async function readOpenAreas(): Promise<ReadonlyArray<FeatureKey>> {
+  let areas: ReadonlyArray<FeatureKey>;
+  let ttl = OPEN_AREAS_TTL_MS;
   try {
-    const areas = await loadPublicFeatures();
-    kept = {
-      until: Date.now() + (areas.length > 0 ? OPEN_AREAS_TTL_MS : NONE_OPEN_TTL_MS),
-      areas,
-    };
-    return areas;
-  } finally {
-    reading = null;
+    areas = await readPublicFeatures();
+  } catch {
+    // The last list read, so that one failed read does not shut an example somebody is looking at.
+    areas = kept?.areas ?? [];
+    ttl = RETRY_AFTER_MS;
   }
+  kept = { until: Date.now() + ttl, areas };
+  reading = null;
+  return areas;
 }
 
 /** The example a session's token names, or null for a real session's. */

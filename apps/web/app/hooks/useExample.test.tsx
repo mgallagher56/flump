@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vite-plus/test";
-import { onExampleRefusal } from "~/services/exampleRefusal";
+import { onExampleRefusal, sayNotSaved } from "~/services/exampleRefusal";
 import { InExample } from "~/testUtils/inExample";
 import { useSaidNotSaved } from "./useExample";
 
@@ -32,4 +32,14 @@ it("says so late when the button came before the notice had loaded, and only onc
   expect(listen).toHaveBeenCalledOnce();
   onExampleRefusal(listen);
   expect(listen).toHaveBeenCalledOnce();
+});
+
+it("forgets a press nobody heard after ten seconds, so it never greets the next example", () => {
+  vi.useFakeTimers();
+  sayNotSaved();
+  vi.advanceTimersByTime(10_000);
+  const listen = vi.fn();
+  onExampleRefusal(listen);
+  expect(listen).not.toHaveBeenCalled();
+  vi.useRealTimers();
 });

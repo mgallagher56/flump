@@ -2,6 +2,7 @@ import type { AccountGoalDto } from "@flump/api-contract";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { expectNotSaved, InExample } from "~/testUtils/inExample";
 import { AccountGoalSection } from "./AccountGoalSection";
 
 const makeGoal = (overrides: Partial<AccountGoalDto> = {}): AccountGoalDto => ({
@@ -29,6 +30,22 @@ describe("AccountGoalSection", () => {
     );
     expect(container.textContent).toBe("");
     expect(screen.queryByRole("button", { name: "Set a goal" })).toBeNull();
+  });
+
+  it("in an example says nothing is saved, and opens no form", () => {
+    render(
+      <AccountGoalSection
+        currentBalance={100}
+        goals={[makeGoal()]}
+        isLiability={false}
+        onRemove={vi.fn()}
+        onSave={vi.fn()}
+        status="idle"
+      />,
+      { wrapper: InExample },
+    );
+    expectNotSaved(screen.getByRole("button", { name: "Change goal" }));
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 
   it("lists every saved goal", () => {

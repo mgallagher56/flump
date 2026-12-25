@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { InExample } from "~/testUtils/inExample";
 import {
   APP_FOOTER_LINKS,
   AppFooter,
@@ -124,5 +125,13 @@ describe("AppFooter", () => {
       "All calculators",
       "Send feedback",
     ]);
+  });
+
+  it("draws none of the signed-in links in an example", () => {
+    render(<AppFooter />, { wrapper: InExample });
+    const nav = within(screen.getByRole("navigation", { name: "Footer" }));
+    expect(nav.queryByRole("button", { name: "Send feedback" })).toBeNull();
+    expect(nav.queryByRole("link", { name: "Settings" })).toBeNull();
+    expect(nav.getByRole("link", { name: "Money guides" })).toBeDefined();
   });
 });

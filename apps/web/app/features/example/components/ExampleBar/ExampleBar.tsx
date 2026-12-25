@@ -2,6 +2,7 @@ import { EXAMPLE_BAR } from "@flump/copy/example";
 import { ButtonLink } from "@repo/ui";
 import type { FC } from "react";
 import { Link } from "react-router";
+import { useShownHeight } from "../../hooks/useShownHeight";
 import {
   exampleBar,
   exampleBarAction,
@@ -16,7 +17,7 @@ import {
  */
 export const ExampleBar: FC = () => (
   <section aria-label={EXAMPLE_BAR.title} className={exampleBar()} data-testid="example-bar">
-    <div className={exampleBarInner()}>
+    <div className={exampleBarInner()} ref={useShownHeight("--example-bar-height")}>
       <p className={exampleBarWords()}>
         <span className={exampleBarTitle()}>{EXAMPLE_BAR.title}</span>
         <span>{EXAMPLE_BAR.note}</span>

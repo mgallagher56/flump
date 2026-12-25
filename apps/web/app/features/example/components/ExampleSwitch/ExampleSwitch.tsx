@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { FC } from "react";
 import { EXAMPLE_VISUAL } from "../../exampleVisuals";
+import { useShownHeight } from "../../hooks/useShownHeight";
 import { switchDetails, switchHeading, switchLayer, switchTrack } from "./ExampleSwitch.styles";
 
 export interface ExampleSwitchProps {
@@ -74,7 +75,7 @@ export const ExampleSwitch: FC<ExampleSwitchProps> = ({
           />
         </Card>
       ) : null}
-      <div className={switchTrack()}>
+      <div className={switchTrack()} ref={useShownHeight("--example-switch-height")}>
         {offered.map((id) => {
           const isChosen = id === chosen;
           return (
