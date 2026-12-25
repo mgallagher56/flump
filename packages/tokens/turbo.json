@@ -1,0 +1,21 @@
+{
+  // src/appColours.test.ts reads the stylesheet this package writes into packages/ui, which is not
+  // a dependency of this one. Without it here, an edit to that file would replay a cached pass. CI
+  // runs `test:coverage` and local runs use `test`, so both carry it.
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/ui/src/assets/app-colours/app-colours.css"
+      ]
+    },
+    "test:coverage": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/ui/src/assets/app-colours/app-colours.css"
+      ]
+    }
+  }
+}
