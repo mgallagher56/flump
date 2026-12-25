@@ -170,17 +170,21 @@ describe("AccountDeletionService", () => {
     const order = [
       ...USER_DATA_REGISTRY.map((t) => t.entity.name),
       ...USER_LINKED_TABLES.filter((t) => t.erasure === "delete-rows").flatMap((t) =>
-        // A row that names two people goes when either is erased: one delete a column.
-        t.secondUserColumn ? [t.entity.name, t.entity.name] : [t.entity.name],
+        // A row that names two people goes when either is erased: one delete a column. Unless it is
+        // the first one's own record, which the second is taken out of instead.
+        t.secondUserColumn && !t.keptWithoutSecond
+          ? [t.entity.name, t.entity.name]
+          : [t.entity.name],
       ),
     ];
-    expect(order.slice(-8)).toEqual([
+    expect(order.slice(-9)).toEqual([
       "HouseholdMember",
       "HouseholdInvitation",
       "HouseholdSharedAccount",
       "PlusMember",
       "PlusMember",
       "PlusInvitation",
+      "ViewAccess",
       "HouseholdSharedBudgetEntry",
       "HouseholdAccountMatch",
     ]);
@@ -197,6 +201,12 @@ describe("AccountDeletionService", () => {
       // Split costs: the groups are locked, then read. With none, nothing else is run.
       [expect.stringContaining(`FROM "split_groups"`), ["user_A"]],
       [expect.stringContaining(`FROM "split_people" mine`), ["user_A"]],
+      // View-only access they were given ends today, and names them no more.
+      [expect.stringMatching(/FROM "view_accesses"[\s\S]*FOR UPDATE/), ["user_A"]],
+      [
+        expect.stringMatching(/UPDATE "view_accesses"[\s\S]*WHERE "viewer_user_id" = \$1/),
+        ["user_A", expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)],
+      ],
     ];
     // SEC-F: each sweep declares the erasure reason inside its own transaction.
     // The erasure transaction first takes the per-user lock it shares with the reset, waiting up

@@ -157,3 +157,16 @@ describe("RateLimit and SkipRateLimit decorators", () => {
     expect(Reflect.getMetadata(RATE_LIMIT_SKIP, Dummy.prototype.skipped)).toBe(true);
   });
 });
+
+describe("view-only access classes", () => {
+  it("allows ten links made and five tried in an hour, refused when the count cannot be kept", () => {
+    expect(RATE_LIMIT_POLICIES.viewAccessGive).toEqual([{ limit: 10, windowMs: 3_600_000 }]);
+    expect(RATE_LIMIT_POLICIES.viewAccessOpen).toEqual([{ limit: 5, windowMs: 3_600_000 }]);
+    for (const cls of ["viewAccessGive", "viewAccessOpen"] as const) {
+      expect(SHARED_RATE_LIMIT_CLASSES.has(cls)).toBe(true);
+      expect(FAIL_CLOSED_RATE_LIMIT_CLASSES.has(cls)).toBe(true);
+    }
+    expect(ADDRESS_KEYED_RATE_LIMIT_CLASSES.has("viewAccessOpen")).toBe(true);
+    expect(ADDRESS_KEYED_RATE_LIMIT_CLASSES.has("viewAccessGive")).toBe(false);
+  });
+});

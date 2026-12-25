@@ -35,7 +35,8 @@ export type MatrixRow =
         | "business"
         | "plans"
         | "news-emails"
-        | "plus-sharing";
+        | "plus-sharing"
+        | "view-access";
     }
   | {
       status: "public";
@@ -70,6 +71,7 @@ const checkInReminders = { status: "covered", spec: "check-in-reminders" } as co
 const exchangeRates = { status: "covered", spec: "exchange-rates" } as const;
 const newsEmails = { status: "covered", spec: "news-emails" } as const;
 const plusSharing = { status: "covered", spec: "plus-sharing" } as const;
+const viewAccess = { status: "covered", spec: "view-access" } as const;
 const splitCosts = { status: "covered", spec: "split-costs" } as const;
 const business = { status: "covered", spec: "business" } as const;
 const plans = { status: "covered", spec: "plans" } as const;
@@ -380,6 +382,15 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "POST /plus-sharing/invitations/accept": plusSharing,
   "POST /plus-sharing/remove": plusSharing,
   "POST /plus-sharing/leave": plusSharing,
+  "GET /view-access": viewAccess,
+  "POST /view-access": viewAccess,
+  "POST /view-access/preview": viewAccess,
+  "PATCH /view-access/:id": viewAccess,
+  "POST /view-access/:id/stop": viewAccess,
+  "GET /viewed-access": viewAccess,
+  "POST /viewed-access/open": viewAccess,
+  "GET /viewed-access/:id": viewAccess,
+  "POST /viewed-access/:id/leave": viewAccess,
   "POST /webhooks/stripe": {
     status: "public",
     reason: "Stripe webhook authenticated via Stripe-Signature HMAC verification",

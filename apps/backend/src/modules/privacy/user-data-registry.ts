@@ -47,6 +47,7 @@ import { TaxRecord } from "../../entities/tax-record.entity";
 import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
 import { Transaction } from "../../entities/transaction.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
+import { ViewAccess } from "../../entities/view-access.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { WorkTimer } from "../../entities/work-timer.entity";
 import { institutionDisplayName } from "../banking/institution-display-name";
@@ -145,9 +146,15 @@ export interface UserLinkedTable<E extends ObjectLiteral = ObjectLiteral> {
   userColumn: keyof E & string;
   /**
    * For a row that names two people (who pays for whose Flump Plus): the column with the other
-   * one's id. Erasing either person deletes the row, so only with `delete-rows`.
+   * one's id. Erasing either person deletes the row, so only with `delete-rows`, unless
+   * `keptWithoutSecond` says otherwise.
    */
   secondUserColumn?: keyof E & string;
+  /**
+   * The row is the first person's own record and stays when the second is erased: which function
+   * takes the second person out of it, and why it stays.
+   */
+  keptWithoutSecond?: string;
   /**
    * `delete-rows`: the rows are the user's; erasure deletes them. `blank-column`: the rows are not
    * the user's (a shared group's); erasure sets `userColumn` to null and keeps the row.
@@ -2060,6 +2067,63 @@ export const USER_LINKED_TABLES: ReadonlyArray<UserLinkedTable> = [
     valueMap: {
       noUserFacts: "an open link to a plan for two, not a fact about the person's money",
       columns: ["payerUserId", "tokenHash", "createdAt", "expiresAt"],
+    },
+  }),
+  // Erasing the giver takes the row. Erasing the viewer ends it and clears their address and id.
+  table({
+    entity: ViewAccess,
+    userColumn: "giverUserId",
+    secondUserColumn: "viewerUserId",
+    keptWithoutSecond:
+      "forgetViewedAccess, before the sweep, ends the access and clears the viewer's address and id; the rest is the giver's record of who could see their figures (DPIA view-only access)",
+    erasure: "delete-rows",
+    export: {
+      via: "the export's notes: for access the person gave, the address, who it is, what it shows and its dates; for access they were given, who they are to the other person and its dates",
+      columns: [
+        "email",
+        "kind",
+        "parts",
+        "taxYears",
+        "endsOn",
+        "linkExpiresAt",
+        "firstLookedOn",
+        "lastLookedOn",
+        "endedOn",
+        "createdAt",
+      ],
+      excluded: {
+        id: ROW_ID,
+        giverUserId: USER_ID_IN_ENVELOPE,
+        viewerUserId: "the other person's id: neither person is ever given the other's",
+        tokenHash: "secret: the hash that identifies the link, never exported",
+        updatedAt: WRITTEN_AT,
+      },
+    },
+    reset: {
+      kind: "keep",
+      reason:
+        "a reset ends open access and deletes links nobody opened (stopGivenAccess); the record of who could see the old figures stays 13 months",
+    },
+    valueMap: {
+      noUserFacts:
+        "who a person lets look at their figures, at which parts and until when, not a fact about the person's money",
+      columns: [
+        "id",
+        "giverUserId",
+        "viewerUserId",
+        "email",
+        "kind",
+        "parts",
+        "taxYears",
+        "endsOn",
+        "tokenHash",
+        "linkExpiresAt",
+        "firstLookedOn",
+        "lastLookedOn",
+        "endedOn",
+        "createdAt",
+        "updatedAt",
+      ],
     },
   }),
   table({

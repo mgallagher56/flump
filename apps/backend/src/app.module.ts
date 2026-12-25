@@ -57,6 +57,7 @@ import { SnapshotsModule } from "./modules/snapshots/snapshots.module";
 import { SplitCostsModule } from "./modules/split-costs/split-costs.module";
 import { taxRecordHandler } from "./modules/tax/tax-record-change.handler";
 import { TaxModule } from "./modules/tax/tax.module";
+import { ViewAccessModule } from "./modules/view-access/view-access.module";
 import { WorkspaceModule } from "./modules/workspace/workspace.module";
 import { ObservabilityModule } from "./observability/observability.module";
 import { slowQueryOptions } from "./observability/slow-query.logger";
@@ -131,6 +132,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     SplitCostsModule,
     BusinessModule,
     PlansModule,
+    ViewAccessModule,
     ExchangeRatesModule,
     SessionModule,
     SignInModule,

@@ -108,6 +108,7 @@ describe("HTTP success status", () => {
         "splitCosts.createGroup",
         "tax.bulkCreate",
         "tax.create",
+        "viewAccess.give",
       ].sort(),
     );
     for (const route of allRoutes.filter((r) => successStatusOf(r) === 201)) {

@@ -354,6 +354,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "config/typeorm.options.ts",
       "entities",
       "features/mcp-tool-areas.ts",
+      "integrity/view-access-address.ts",
     ]),
     ...under(`${BACKEND}/entities`, [
       "ask-answer.entity.ts",
@@ -368,6 +369,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "household.entity.ts",
       "plus-invitation.entity.ts",
       "plus-member.entity.ts",
+      "view-access.entity.ts",
     ]),
     ...under(BACKEND, ["migrations", "modules"]),
     ...under(`${BACKEND}/modules`, [
@@ -377,9 +379,11 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "billing/plus-sharing.service.ts",
       "check-in-reminders",
       "household",
+      "privacy/sharing-notes.ts",
       // Lists every table too.
       "privacy/user-data-registry.ts",
       "profile",
+      "view-access",
       "workspace",
     ]),
     ...under(BACKEND, ["scripts", "staged-migrations"]),
@@ -493,6 +497,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "quick-actions.ts",
       "setup.ts",
       "update-profile.ts",
+      "view-access.ts",
       "workspace.ts",
       "your-year.ts",
     ]),

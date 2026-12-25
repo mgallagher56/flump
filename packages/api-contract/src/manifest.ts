@@ -215,6 +215,21 @@ import {
   UpdateTaxRecordRequest,
 } from "./domains/tax.js";
 import { UpdateChecklistRequest, UpdateProfileRequest } from "./domains/update-profile.js";
+import {
+  GiveViewAccessRequest,
+  GiveViewAccessResponse,
+  OpenViewAccessRequest,
+  OpenViewAccessResponse,
+  PreviewViewAccessRequest,
+  UpdateViewAccessRequest,
+  ViewAccessDoneResponse,
+  ViewAccessDto,
+  ViewAccessEmptyRequest,
+  ViewAccessFiguresDto,
+  ViewAccessListResponse,
+  ViewedAccessListResponse,
+  ViewedAccessResponse,
+} from "./domains/view-access.js";
 import { pageQuery } from "./pagination.js";
 import type { PageKind } from "./pagination.js";
 import { Uuid } from "./primitives.js";
@@ -364,7 +379,8 @@ export interface RouteDefinition {
    * while a flag is off, like disconnecting a bank or revoking a token: leaving a household,
    * cancelling an invitation and changing what you share carry no flag (HOUSEHOLD_ENABLED still
    * covers them), nor does leaving a Split costs group,
-   * nor leaving or closing the second place on a Flump Plus plan for two.
+   * nor leaving or closing the second place on a Flump Plus plan for two, nor seeing, stopping or
+   * leaving view-only access.
    */
   readonly feature?: FeatureKey;
 }
@@ -378,6 +394,7 @@ export interface RouteDefinition {
  *   same reason (E34 C3).
  * - `plusSharing.createInvitation`: the response holds the raw link token, shown once, for the same
  *   reason.
+ * - `viewAccess.give`: the response holds the raw link token, shown once, for the same reason.
  * - `bankConnections.connect`: the request body carries a bank token or OAuth code; storing an
  *   unkeyed hash of it would keep a guessable fingerprint of a credential.
  */
@@ -386,6 +403,7 @@ export const IDEMPOTENCY_EXCLUDED_ROUTES = [
   "mcpTokens.create",
   "household.createInvitation",
   "plusSharing.createInvitation",
+  "viewAccess.give",
   "bankConnections.connect",
 ] as const;
 
@@ -408,6 +426,8 @@ export const isIdempotentRoute = (route: RouteDefinition): boolean =>
  *   withdraws as it stands now; the client sends no figure it read earlier, and a withdrawal must
  *   never be refused as out of date.
  * - `newsEmails.update`: joins or leaves the news list, for the same reason.
+ * - `viewAccess.update`: the parts to add or take away, never the list as the client last read it, so
+ *   an old page cannot put back what was removed. Showing less must never be refused as out of date.
  */
 export const UNCONDITIONAL_UPDATE_ROUTES = [
   "profile.updateChecklist",
@@ -415,6 +435,7 @@ export const UNCONDITIONAL_UPDATE_ROUTES = [
   "receiptReading.setConsent",
   "checkInReminders.update",
   "newsEmails.update",
+  "viewAccess.update",
 ] as const;
 
 /** Whether a route accepts `If-Match` and answers 412 when the resource has changed since. */
@@ -438,6 +459,7 @@ export const CONTRACT_GROUPS = [
   "business",
   "plans",
   "exchange-rates",
+  "view-access",
   "app",
 ] as const;
 export type ContractGroup = (typeof CONTRACT_GROUPS)[number];
@@ -2435,6 +2457,125 @@ export const routes = {
       group: "billing",
       body: PlusSharingEmptyRequest,
       response: PlusSharingDoneResponse,
+    }),
+  },
+  /**
+   * View-only access the caller has given (docs/legal/dpia-view-only-access.md). Giving, changing
+   * and trying it out sit behind `viewAccess`; seeing who has it and stopping it do not.
+   */
+  viewAccess: {
+    list: defineRoute({
+      id: "viewAccess.list",
+      method: "GET",
+      path: "view-access",
+      auth: "user",
+      ownership: "user",
+      group: "view-access",
+      response: ViewAccessListResponse,
+    }),
+    /** The link's token is in this answer and nowhere else. Not idempotent by key: it is secret. */
+    give: defineRoute({
+      id: "viewAccess.give",
+      method: "POST",
+      path: "view-access",
+      auth: "user",
+      ownership: "user",
+      status: 201,
+      feature: "viewAccess",
+      group: "view-access",
+      body: GiveViewAccessRequest,
+      response: GiveViewAccessResponse,
+    }),
+    /** The caller's own figures, exactly as a viewer with this choice would be sent them. */
+    preview: defineRoute({
+      id: "viewAccess.preview",
+      method: "POST",
+      path: "view-access/preview",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+      feature: "viewAccess",
+      group: "view-access",
+      body: PreviewViewAccessRequest,
+      response: ViewAccessFiguresDto,
+    }),
+    update: defineRoute({
+      id: "viewAccess.update",
+      method: "PATCH",
+      path: "view-access/:id",
+      auth: "user",
+      ownership: "user",
+      feature: "viewAccess",
+      group: "view-access",
+      params: IdParams,
+      body: UpdateViewAccessRequest,
+      response: ViewAccessDto,
+    }),
+    /** Ends it at once. Never asks for a recent sign-in, and nobody is told. */
+    stop: defineRoute({
+      id: "viewAccess.stop",
+      method: "POST",
+      path: "view-access/:id/stop",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+      group: "view-access",
+      params: IdParams,
+      body: ViewAccessEmptyRequest,
+      response: ViewAccessDoneResponse,
+    }),
+  },
+  /**
+   * View-only access other people have given the caller. The only routes that read another person's
+   * figures by it: they find the access first and send only the parts that were ticked. Signed-in
+   * sessions only; an AI connection token is never accepted.
+   */
+  viewedAccess: {
+    list: defineRoute({
+      id: "viewedAccess.list",
+      method: "GET",
+      path: "viewed-access",
+      auth: "user",
+      ownership: "user",
+      group: "view-access",
+      response: ViewedAccessListResponse,
+    }),
+    /** Single use, for the confirmed address the giver typed. Strictly rate limited. */
+    open: defineRoute({
+      id: "viewedAccess.open",
+      method: "POST",
+      path: "viewed-access/open",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+      feature: "viewAccess",
+      group: "view-access",
+      body: OpenViewAccessRequest,
+      response: OpenViewAccessResponse,
+    }),
+    look: defineRoute({
+      id: "viewedAccess.look",
+      method: "GET",
+      path: "viewed-access/:id",
+      auth: "user",
+      ownership: "user",
+      feature: "viewAccess",
+      group: "view-access",
+      params: IdParams,
+      response: ViewedAccessResponse,
+    }),
+    /** The viewer ends it. The same answer when there was nothing left to end. */
+    leave: defineRoute({
+      id: "viewedAccess.leave",
+      method: "POST",
+      path: "viewed-access/:id/leave",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+      group: "view-access",
+      params: IdParams,
+      body: ViewAccessEmptyRequest,
+      response: ViewAccessDoneResponse,
     }),
   },
   /**

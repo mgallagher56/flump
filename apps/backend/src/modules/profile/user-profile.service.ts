@@ -22,6 +22,7 @@ import { endRevokedAiAppAuthorizations } from "../privacy/end-ai-app-authorizati
 import { stopSharingHousing } from "../privacy/household-leave";
 import { lockUserData, withoutWriteFence } from "../privacy/user-data-lock";
 import { CASCADE_ONLY_TABLES, rowsOfUser, USER_DATA_REGISTRY } from "../privacy/user-data-registry";
+import { stopGivenAccess } from "../privacy/view-access-leave";
 
 /**
  * Before-image tables whose rows hang off the profile row (CASCADE_ONLY_TABLES with parent
@@ -363,6 +364,7 @@ export class UserProfileService implements ProfileLifecycle {
           throw accountDeletedException();
         }
         await stopSharingHousing(manager, userId);
+        await stopGivenAccess(manager, userId);
         const result = await performReset((entity) => manager.getRepository(entity));
         // AI apps connected through Flump sign-in are revoked in place, not deleted: a token
         // they hold stays valid until it expires, and a deleted row would be made again on the

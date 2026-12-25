@@ -47,6 +47,8 @@ export const NAME_COLUMNS = {
   // A person's own first and last name (owner, 25 December 2026). Raw SQL readers (the household
   // partner name) select the row id with the value and decrypt with readName.
   user_profiles: ["first_name", "last_name"],
+  // The address a person typed for somebody who may not use Flump (DPIA view-only access, R10).
+  view_accesses: ["email"],
 } as const;
 
 export type NameTable = keyof typeof NAME_COLUMNS;

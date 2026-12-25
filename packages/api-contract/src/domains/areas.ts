@@ -164,6 +164,7 @@ export const AREA_PLACE: Readonly<Record<FeatureKey, AreaPlace>> = {
   overpayBesidePension: within("mortgage"),
   business: own("business"),
   clearView: always,
+  viewAccess: always,
   allowances: always,
   aiSetUp: always,
 };

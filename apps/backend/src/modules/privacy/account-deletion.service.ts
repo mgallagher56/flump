@@ -30,6 +30,7 @@ import {
 import { lockUserData, withoutWriteFence } from "./user-data-lock";
 import { rowsOfUser, USER_DATA_REGISTRY, USER_LINKED_TABLES } from "./user-data-registry";
 import type { RemovedCounts } from "./user-data-registry";
+import { forgetViewedAccess } from "./view-access-leave";
 
 /** Bound on the in-process cache of erased user ids (cleared whole when full). */
 const ERASED_CACHE_MAX = 10_000;
@@ -196,7 +197,7 @@ export class AccountDeletionService {
       } else {
         await repo.update(where, { [t.userColumn]: null });
       }
-      if (t.secondUserColumn) {
+      if (t.secondUserColumn && !t.keptWithoutSecond) {
         await repo.delete({ [t.secondUserColumn]: userId });
       }
     }
@@ -243,6 +244,8 @@ export class AccountDeletionService {
         // or go when nobody else there has an account. Before the linked sweep, which would only
         // blank the link and leave the name.
         const splitCosts = await forgetSplitCosts(manager, userId);
+        // View-only access they were given ends and loses their address; what they gave goes below.
+        await forgetViewedAccess(manager, userId);
         await this.sweepLinked(manager, userId);
         // The RevenueCat customer is keyed by the user id, which no row holds once this commits, so
         // the clean-up queue takes it here. A retry of the erasure queues it again: harmless.
@@ -290,6 +293,7 @@ export class AccountDeletionService {
         removed: await this.sweep(manager, userId),
         splitCosts: await forgetSplitCosts(manager, userId),
       };
+      await forgetViewedAccess(manager, userId);
       await this.sweepLinked(manager, userId);
       return counts;
     });

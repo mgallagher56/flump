@@ -492,6 +492,7 @@ describe("log volume limits", () => {
           "split-costs",
           "business",
           "exchange-rates",
+          "view-access",
           "app",
           "plans",
         ]),

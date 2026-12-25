@@ -132,6 +132,11 @@
       "import": "./dist/clear-view-entry.js",
       "default": "./src/clear-view-entry.ts"
     },
+    "./view-access": {
+      "types": "./dist/view-access.d.ts",
+      "import": "./dist/view-access.js",
+      "default": "./src/view-access.ts"
+    },
     "./home-cards": {
       "types": "./dist/home-cards-entry.d.ts",
       "import": "./dist/home-cards-entry.js",

@@ -17,7 +17,7 @@ import type { ReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { getReceiptObject } from "../../receipts/receipt-objects";
 import { sniffReceiptMime } from "../../security/receipt-validation";
 import { formatCsvRow, sanitizeCsvFormula } from "./csv-export";
-import { splitCostsNotes } from "./split-costs-notes";
+import { sharingNotes } from "./sharing-notes";
 import { revertDataForExport } from "./undo-data-names";
 import { withoutWriteFence } from "./user-data-lock";
 import { rowsOfUser, USER_DATA_REGISTRY } from "./user-data-registry";
@@ -547,8 +547,8 @@ async function exportNotes(manager: EntityManager, userId: string): Promise<Arra
       await personCurrency(manager.getRepository(UserProfile), userId),
       () => householdNotes(manager, userId),
     )),
-    ...(await splitCostsNotes(manager, userId)),
     ...(await plusSharingNotes(manager, userId)),
+    ...(await sharingNotes(manager, userId)),
   ];
 }
 

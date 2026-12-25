@@ -179,6 +179,24 @@ export const RETENTION_POLICIES: ReadonlyArray<RetentionPolicy> = [
       "who pays for whose Flump Plus is kept while it gives the second person Plus, and 30 days after the plan ends so a late payment does not break the pair",
   },
   {
+    name: "view_accesses_links_expired",
+    table: "view_accesses",
+    where: `"link_expires_at" < $1::timestamptz`,
+    reason:
+      "a view-only link works for 7 days; one nobody opened goes with the address typed for it (DPIA view-only access, R10)",
+  },
+  {
+    name: "view_accesses_ended",
+    table: "view_accesses",
+    // Both ends are calendar dates. The date in UTC is never ahead of the person's own, so a record
+    // can go some hours late and never early. LEAST passes over a null.
+    where: `"link_expires_at" IS NULL
+            AND LEAST("ended_on", "ends_on")
+                < ($1::timestamptz AT TIME ZONE 'UTC')::date - interval '13 months'`,
+    reason:
+      "the giver can see who had view-only access for 13 months after it ends, like audit records (D4)",
+  },
+  {
     name: "feedback_reports",
     table: "feedback_reports",
     // Owner, 11 Dec 2026: a fixed period replaces "kept until the owner deletes it". The owner can
