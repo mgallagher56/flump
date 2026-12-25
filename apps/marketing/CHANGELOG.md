@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.4.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v3.3.0...flump/marketing-v3.4.0) (2026-12-25)
+
+
+### Features ✨
+
+* **clear-view:** a plain page of main figures, switched off ([#1756](https://github.com/mgallagher56/flump/issues/1756)) ([4b4bd55](https://github.com/mgallagher56/flump/commit/4b4bd559665a5439ebd633859f71810ba83dabe5))
+
 ## [3.3.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v3.2.0...flump/marketing-v3.3.0) (2026-12-25)
 
 
