@@ -3,6 +3,10 @@
  * Expo SDK. It says whether the phone has a network, not whether Flump answers: the session's quiet
  * reconnect still decides when the app is back. Injected (`createConnectivity`) so tests need no
  * phone.
+ *
+ * In the background a "no" is about the app, not the phone: Android takes the network away from an
+ * app a few seconds after it leaves the screen. So a drop is heard only while the app is in front,
+ * and the phone is asked again on the way back.
  */
 import type { NetworkState } from "expo-network";
 
@@ -33,7 +37,16 @@ export interface NetworkModule {
   addNetworkStateListener(listener: (state: ConnectionState) => void): { remove(): void };
 }
 
-export function createConnectivity(network: NetworkModule): Connectivity {
+/** The part of React Native's AppState this uses. */
+export interface AppStateModule {
+  readonly currentState: string | null | undefined;
+  addEventListener(type: "change", listener: (state: string) => void): { remove(): void };
+}
+
+export function createConnectivity(
+  network: NetworkModule,
+  appState?: AppStateModule,
+): Connectivity {
   return {
     subscribe(listener) {
       let stopped = false;
@@ -43,16 +56,28 @@ export function createConnectivity(network: NetworkModule): Connectivity {
         if (stopped || online === null || online === last) {
           return;
         }
+        if (!online && appState?.currentState === "background") {
+          return;
+        }
         last = online;
         listener(online);
       };
       const subscription = network.addNetworkStateListener(tell);
-      network.getNetworkStateAsync().then(tell, () => {
-        // No first answer: the listener still reports the next change.
+      const ask = () => {
+        network.getNetworkStateAsync().then(tell, () => {
+          // No answer: the listener still reports the next change.
+        });
+      };
+      ask();
+      const returns = appState?.addEventListener("change", (next) => {
+        if (next === "active") {
+          ask();
+        }
       });
       return () => {
         stopped = true;
         subscription.remove();
+        returns?.remove();
       };
     },
   };

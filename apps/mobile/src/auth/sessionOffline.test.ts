@@ -456,6 +456,82 @@ describe("the connection drops while signed in (E12 S7 follow-up)", () => {
     expect(session.getAccessToken()).not.toBeNull();
   });
 
+  it("signing in again still counts when the connection drops while the browser is open", async () => {
+    const h = harness("r_stored");
+    const session = await onlineSession(h);
+    const again = tokensFor("user_a");
+    h.exchangeCode.mockResolvedValueOnce(ok(again));
+    h.browser.mockImplementationOnce(async (url) => {
+      session.connectionLost();
+      const q = readQuery(url.split("?")[1] ?? "");
+      return { type: "success", url: `flump://auth/callback?code=c1&state=${q.state}` };
+    });
+
+    expect(await session.reauthenticate()).toBe("confirmed");
+    // Back through the reconnect, which refreshed the new sign-in and not the old one.
+    expect(h.refresh).toHaveBeenLastCalledWith(again.refreshToken);
+    expect(h.account).toHaveBeenCalledTimes(2);
+    expect(session.getState()).toEqual({ status: "signedIn" });
+    expect(session.getAccessToken()).not.toBeNull();
+  });
+
+  it.each([
+    ["answers", "ok"],
+    ["does not answer", "unavailable"],
+  ] as const)(
+    "signing in again while a reconnect checks the account ends signed in with a token, when that check %s",
+    async (_name, answer) => {
+      const h = harness("r_stored");
+      const session = await onlineSession(h);
+      const again = tokensFor("user_a");
+      const check = Promise.withResolvers<AccountCheck>();
+      h.account.mockImplementationOnce(() => check.promise);
+      h.exchangeCode.mockImplementationOnce(async () => {
+        // Back in the app: the reconnect is already asking Flump when the new sign-in arrives.
+        void session.reconnect();
+        while (h.account.mock.calls.length < 2) {
+          await Promise.resolve();
+        }
+        return ok(again);
+      });
+      h.browser.mockImplementationOnce(async (url) => {
+        session.connectionLost();
+        const q = readQuery(url.split("?")[1] ?? "");
+        return { type: "success", url: `flump://auth/callback?code=c1&state=${q.state}` };
+      });
+
+      const result = session.reauthenticate();
+      while ((await h.tokens.read()) !== again.refreshToken) {
+        await Promise.resolve();
+      }
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 0);
+      });
+      check.resolve(answer);
+
+      expect(await result).toBe("confirmed");
+      expect(session.getState()).toEqual({ status: "signedIn" });
+      expect(session.getAccessToken()).not.toBeNull();
+    },
+  );
+
+  it("someone else signing in after a drop is still refused, and the first person comes back", async () => {
+    const h = harness("r_stored");
+    const session = await onlineSession(h);
+    const saved = await h.tokens.read();
+    h.exchangeCode.mockResolvedValueOnce(ok(tokensFor("user_b")));
+    h.browser.mockImplementationOnce(async (url) => {
+      session.connectionLost();
+      const q = readQuery(url.split("?")[1] ?? "");
+      return { type: "success", url: `flump://auth/callback?code=c1&state=${q.state}` };
+    });
+
+    expect(await session.reauthenticate()).toBe("differentAccount");
+    expect(await h.tokens.read()).toBe(saved);
+    expect(session.getAccessToken()).toBeNull();
+    expect(session.getState()).toEqual({ status: "restoredOffline" });
+  });
+
   it.each([
     [
       "signedOut",

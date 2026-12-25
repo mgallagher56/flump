@@ -115,7 +115,7 @@ function deviceConnectivity(): Connectivity | undefined {
     return undefined;
   }
   const network: typeof Network = require("expo-network");
-  return createConnectivity(network);
+  return createConnectivity(network, AppState);
 }
 
 /** For a release build without the module: it can confirm nobody, so the app stays locked. */
