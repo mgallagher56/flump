@@ -12,3 +12,5 @@ What follows from it:
 - The Invoicing page loads its print preview after the page has drawn, to stay under its weight limit.
 - The owner approved the later kinds the same evening: "Build it, but timeline in Flump Plus". New hours or a new job, moving home, "Things you could try", going self-employed and "Your next few years" follow. Winding down uses the Retirement page.
 - The owner also asked for "Having a child", and chose that a saved plan may hold it. It may use the leave pay and Child Benefit estimates. It keeps the monthly amounts only, never the leave type or the due date.
+
+The website's feature list (`PAGES_NOT_LISTED`) leaves out the two plan pages only while the `plans` switch is off (signed by the coordinator, 25 December 2026). Both must be listed before it opens.

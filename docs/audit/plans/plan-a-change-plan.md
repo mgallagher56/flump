@@ -86,6 +86,7 @@ Conditions, ruled by `fable-decider` on 24 December 2026. They wait for the owne
 ## Before the switch opens
 
 - The pricing page, the Plus page and the terms list saved plans, with the usual sign-off on the terms.
+- The website's feature list names both plan pages. They leave `PAGES_NOT_LISTED` in `apps/marketing/src/utils/featureIndex.ts`, which was signed only while the switch is off.
 - The minimum phone version is raised, with `budgetDates`.
 - `NAME_ENCRYPTION_MODE` is set, so plan names and changes are encrypted (step 14 in `docs/legal/ropa.md`).
 - If the backend is ever rolled back to a build without plans, close the switch first. Run again any account deletion, data reset or export made on that build: it does not know the table.
