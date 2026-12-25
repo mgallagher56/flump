@@ -57,7 +57,8 @@ const TILE_STAMP = 40;
 
 /**
  * The More tab: every page the person can open, as tiles in their areas (owner, 23 December 2026),
- * as web's All features grid shows them, the pages on the tab bar included. Profile's tile shows the
+ * as web's All features grid shows them, the pages on the tab bar included, and Profile
+ * and Settings, which web leaves to its profile menu. Profile's tile shows the
  * person's own picture once they have one, and Imports says how many wait for review. Under it the colour
  * theme switch, Send feedback (web's grid and footer have it; it opens the in-app form),
  * Sign out and the build's version. In a development build the device check, gallery and sign-in

@@ -967,7 +967,7 @@ The what-if's link opens the pay rise calculator with the saved pay.
 
 Screen: `More`.
 
-Every page the person can open, the ones on the tab bar included, as an icon tile over its name, in the groups of web's All features grid: Everyday (Home, Accounts, and an area left with one page), Income, Savings and retirement, Debt and borrowing with Mortgage estimates, Tools and guides, and Your account, which web leaves to its profile menu (Profile, with the person's own picture once they have one, Settings, and the phone's own Imports, which says how many wait for review).
+Every page the person can open, the ones on the tab bar included, as an icon tile over its name, in the groups of web's All features grid: Everyday (Home, Accounts, and an area left with one page), Income, Savings and retirement, Debt and borrowing with Mortgage estimates, Tools and guides, and Your account (Profile, with the person's own picture once they have one, Settings, and the phone's own Imports, which says how many wait for review). Web leaves Profile and Settings to its profile menu.
 Three tiles to a row on most phones, two on the narrowest, and fewer as the text grows.
 A page whose area is not open yet is left out, where the website marks it "Coming soon" (both app stores refuse unfinished parts).
 Under the grid: the colour theme, Send feedback (opens `/feedback`), Sign out and the app's version.
