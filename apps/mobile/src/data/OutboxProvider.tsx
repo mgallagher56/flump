@@ -284,13 +284,19 @@ export function OutboxProvider({
 /**
  * The outbox as one session's screens hold it. A save that fails after its person signed out (Flump
  * could not be reached) would keep its change here to send later, for whoever is signed in by then:
- * once the session's cache has been let go, nothing more is kept or sent through it.
+ * once the session's cache has been let go, nothing more is kept, sent, settled or dropped through
+ * it. A row deleted after sign-out forgets nothing, and a clash answered then sends nothing.
  */
 function forSession(outbox: Outbox, live: () => boolean): Outbox {
   return {
     ...outbox,
     add: (edit) => (live() ? outbox.add(edit) : Promise.reject(new Error(SIGNED_OUT))),
     update: (edit) => (live() ? outbox.update(edit) : Promise.reject(new Error(SIGNED_OUT))),
+    resolve: (id, choice) =>
+      live() ? outbox.resolve(id, choice) : Promise.reject(new Error(SIGNED_OUT)),
+    // Nothing dropped: the edits now are the next person's.
+    discard: (id) => (live() ? outbox.discard(id) : Promise.resolve(false)),
+    forget: (target) => (live() ? outbox.forget(target) : Promise.resolve()),
     flush: () => (live() ? outbox.flush() : Promise.resolve()),
   };
 }

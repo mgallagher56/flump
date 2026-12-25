@@ -51,14 +51,16 @@ const ACCOUNT_ID = "33333333-3333-4333-8333-333333333333";
 function Outbox({
   device,
   api,
+  offline = false,
   children,
 }: {
   device: ReturnType<typeof memoryOutboxDevice>["device"];
   api: ReturnType<typeof fakeApi>["client"];
+  offline?: boolean;
   children: ReactNode;
 }) {
   return (
-    <OutboxProvider device={device} api={api} queryClient={useQueryClient()} offline={false}>
+    <OutboxProvider device={device} api={api} queryClient={useQueryClient()} offline={offline}>
       {children}
     </OutboxProvider>
   );
@@ -259,6 +261,54 @@ describe("useSessionQueryClient", () => {
     expect(need(waiting.current).outbox.getState().edits).toEqual([]);
     expect(phone.saved()).toEqual([]);
     expect(seen.current.getQueryCache().getAll()).toEqual([]);
+  });
+
+  it("settles and drops none of the next person's waiting edits through an ended session", async () => {
+    const api = fakeApi({});
+    const phone = memoryOutboxDevice();
+    const seen = sessionCache();
+    const waiting: { current: OutboxContextValue | null } = { current: null };
+    const app = (signedIn: boolean) => (
+      <SessionData signedIn={signedIn} client={api.client} seen={seen}>
+        <Outbox device={phone.device} api={api.client} offline>
+          <AccountScreen
+            onWrites={(_writes, outbox) => {
+              waiting.current = outbox;
+            }}
+          />
+        </Outbox>
+      </SessionData>
+    );
+    const view = await render(app(true));
+    await waitFor(() => expect(waiting.current?.outbox.getState().edits).toEqual([]));
+    const old = need(waiting.current).outbox;
+    await view.rerender(app(false));
+    await view.rerender(app(true));
+    // The next person changes an account while Flump is out of reach: it waits to be sent.
+    const next = need(waiting.current).outbox;
+    await act(async () => {
+      await next.update({
+        kind: "account.update",
+        target: ACCOUNT_ID,
+        body: { name: "Next person's account" },
+        base: { name: "Current account" },
+        version: VERSION,
+      });
+    });
+    const [kept] = next.getState().edits;
+    if (!kept) {
+      throw new Error("the edit was not kept");
+    }
+    // The old session's screens then delete that row, drop the edit or answer a clash on it.
+    await act(async () => {
+      await old.forget(ACCOUNT_ID);
+    });
+    expect(next.getState().edits).toEqual([kept]);
+    await expect(old.discard(kept.id)).resolves.toBe(false);
+    expect(next.getState().edits).toEqual([kept]);
+    await expect(old.resolve(kept.id, "mine")).rejects.toThrow("Signed out");
+    expect(next.getState().edits).toEqual([kept]);
+    expect(api.calls).toEqual([]);
   });
 
   it("keeps the same cache while the person stays signed in", async () => {
