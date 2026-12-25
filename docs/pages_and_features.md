@@ -1201,7 +1201,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   From 1024px every area is in the top bar, its pages are in a row of tabs under it, and an All features button opens the grid.
   The mobile app mirrors the same groups (section 4).
   `Mortgage estimates` is always on (`alwaysOn`), so Debt and borrowing is always in the navigation; it is a tile in the mobile app's More, and the tablet sidebar does not list it yet.
-  The avatar links to Profile, and hovering it (or a first tap, the down arrow or Space) opens a menu of Profile, Settings and Sign out (owner, 25 December 2026). Profile and Settings share a row of tabs under the top bar at every width.
+  The avatar links to Profile, and hovering it (or a first tap, or the arrow button beside it) opens a menu of Profile, Settings and Sign out (owner, 25 December 2026). Profile and Settings share a row of tabs under the top bar at every width.
   `/app/invoicing` is under Income for people self-employed or with Self Assessment on, and Home's Log work opens its add form.
 - **Rollout flags (`root-features.server.ts`, `area-gate.server.ts`, `utils/rollout.ts`)**: The root loader reads `GET /features` (the areas open to this person, kept 30 s per session) as `features`.
   A page the person chose whose area is closed stays in the menus and the All features grid marked "Coming soon" (owner choice, 16 Dec 2026; hiding them is the fallback); the phone bar, quick actions, the Settings pickers and Home's sections show a page only when its area is open.
@@ -1232,7 +1232,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   Its set-up prompt, import prompt and data dictionary name none of those either.
   A proposed edit of one of those answers is refused, and the local AI connection is sent none of them.
   The saved answers are kept.
-- **Send feedback (`SendFeedbackDialog`; on the phone `SendFeedback`)**: "Send feedback" in the avatar menu and the app footer opens a dialog (what it is about: bug, problem or idea; the message; a note to leave out account numbers and amounts).
+- **Send feedback (`SendFeedbackDialog`; on the phone `SendFeedback`)**: "Send feedback" in the app footer and at the foot of the All features grid opens a dialog (what it is about: bug, problem or idea; the message; a note to leave out account numbers and amounts).
   Once sent, the dialog's title is "Feedback sent" and it thanks the person; opening it again starts a new note.
   It posts to the `/app/send-feedback` resource route, which sends `POST /feedback` with the page key, app version and platform `web` and one Idempotency-Key per draft.
   The mobile app's More row opens the same form at `/feedback` and sends platform `ios` or `android` with the source `mobile.more`.

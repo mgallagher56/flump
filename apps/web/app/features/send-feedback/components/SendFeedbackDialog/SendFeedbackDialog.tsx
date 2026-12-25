@@ -15,7 +15,7 @@ export const SEND_FEEDBACK_ACTION = "/app/send-feedback";
 export interface SendFeedbackDialogProps {
   open: boolean;
   onClose: () => void;
-  /** Where focus goes on close when the opener has gone (the avatar menu's item unmounts). */
+  /** Where focus goes on close when the opener has gone (the All features grid closes). */
   returnFocusTo?: () => HTMLElement | null;
 }
 
@@ -25,7 +25,7 @@ interface Draft {
 }
 
 /**
- * "Send feedback" from the avatar menu and the footer: a short form stored by Flump and read by
+ * "Send feedback" from the All features grid and the footer: a short form stored by Flump and read by
  * the owner in the feedback inbox. Replaces the old mailto link (spec 11 Dec 2026). Once the note
  * is sent the title says so and the line asking for one goes. Each opening starts afresh.
  */

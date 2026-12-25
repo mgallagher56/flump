@@ -37,6 +37,10 @@ const marked = () =>
     .filter((link) => link.getAttribute("aria-current") === "page")
     .map((link) => link.textContent);
 
+vi.mock("~/features/send-feedback/components/SendFeedbackDialog/SendFeedbackDialog", () => ({
+  SendFeedbackDialog: () => <p>feedback form</p>,
+}));
+
 describe("AllFeatures", () => {
   it.each([
     ["/app/profile", "Profile"],
@@ -74,11 +78,17 @@ describe("AllFeatures", () => {
     );
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["Security", "/app/settings?tab=security"],
-      ["Send feedback", "/app/feedback"],
       ["Data and export", "/app/settings?tab=data"],
     ]);
     fireEvent.click(screen.getByRole("link", { name: "Security" }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("Send feedback closes the grid and opens the form, not the owner's inbox", async () => {
+    const { onOpenChange } = renderAt("/");
+    fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(await screen.findByText("feedback form")).toBeDefined();
   });
 
   it("says Coming soon in the name of a page that is not open yet", () => {

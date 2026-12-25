@@ -18,26 +18,34 @@ export const container = cva({
   },
 });
 
+const control = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  minHeight: "44px",
+  borderRadius: "full",
+  color: "text.secondary",
+  _focusVisible: {
+    outline: "2px solid",
+    outlineColor: "border.focusRing",
+    outlineOffset: "2px",
+  },
+} as const;
+
+/** The avatar: a link to Profile. */
+export const avatarLink = cva({ base: { ...control, padding: "1" } });
+
+/** The arrow beside it, which opens the menu. */
 export const trigger = cva({
   base: {
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "1",
-    minWidth: "44px",
-    minHeight: "44px",
-    padding: "1",
-    borderRadius: "full",
+    ...control,
+    minWidth: "6",
+    marginLeft: "-1",
+    padding: "0",
     borderWidth: "0",
     backgroundColor: "transparent",
-    color: "text.secondary",
-    textDecoration: "none",
-    _hover: { boxShadow: "xs" },
-    _focusVisible: {
-      outline: "2px solid",
-      outlineColor: "border.focusRing",
-      outlineOffset: "2px",
-    },
+    cursor: "pointer",
+    _hover: { color: "text.primary" },
   },
 });
 

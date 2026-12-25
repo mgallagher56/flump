@@ -126,7 +126,7 @@ export const TOOLS_AND_GUIDES: ReadonlySet<MenuFooterKey> = new Set([
 ]);
 
 /**
- * Whether a row under the pages (the drawer's rows, the account menu) is for this person's country.
+ * Whether a row under the pages (the drawer's rows) is for this person's country.
  * Calculators work from UK rules. Money guides and Where to get help with money have no
  * rollout flag; they too are written for the UK.
  */

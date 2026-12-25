@@ -9,6 +9,7 @@ import { ResponsiveProvider } from "~/context/ResponsiveContext";
 import { resetRememberedRootUser } from "~/hooks/useRootUser";
 import { BusinessSpaceContext } from "~/hooks/useSpaces";
 import customRender from "~/testUtils/customRender";
+import { InExample } from "~/testUtils/inExample";
 
 import Header from "./Header";
 // The header loads its menus after first paint; here they are ready before the first test.
@@ -108,6 +109,13 @@ describe("<Header />", () => {
       expect(row.className).not.toContain("d_none");
     },
   );
+
+  test("an example has no Profile and Settings tabs", () => {
+    mocks.pathname = "/app/settings";
+    mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
+    customRender(<Header />, { wrapper: InExample });
+    expect(screen.queryByRole("navigation", { name: "profile pages" })).toBeNull();
+  });
 
   test("a signed-out visitor has no Profile and Settings tabs", () => {
     mocks.pathname = "/app/settings";

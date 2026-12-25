@@ -59,7 +59,7 @@ test("L65 signed-in pages keep no figures in the browser, and sign-out clears ol
   await page.route(/\/logout(\.data)?(\?.*)?$/, (route) =>
     route.fulfill({ status: 200, contentType: "text/html", body: "<p>Signed out</p>" }),
   );
-  await page.locator("#avatar-menu-trigger").hover();
+  await page.locator("#avatar-menu-trigger").click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect
     .poll(async () =>

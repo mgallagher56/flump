@@ -6,8 +6,11 @@ import AvatarMenu from "./AvatarMenu";
 
 vi.unmock("react-router");
 vi.mock("../UserAvatar", () => ({ default: () => <span>avatar</span> }));
+const hydration = vi.hoisted(() => ({ hydrated: true }));
+vi.mock("~/hooks/useHydrated", () => ({ useHydrated: () => hydration.hydrated }));
 
 const trigger = () => screen.getByTestId("avatar-menu-trigger");
+const avatar = () => screen.getByRole("link", { name: "yourProfile" });
 const items = () => screen.getAllByRole("menuitem");
 const setup = () => {
   const router = createMemoryRouter(
@@ -19,17 +22,19 @@ const setup = () => {
   customRender(<RouterProvider router={router} />);
   return () => router.state.location.pathname;
 };
-const hover = () => fireEvent.pointerEnter(trigger(), { pointerType: "mouse" });
+const hover = () => fireEvent.pointerEnter(avatar(), { pointerType: "mouse" });
 const leave = () => {
-  fireEvent.pointerLeave(trigger().parentElement!, { pointerType: "mouse" });
+  fireEvent.pointerLeave(trigger(), { pointerType: "mouse" });
   act(() => {
     vi.advanceTimersByTime(150);
   });
 };
-const tap = async () => {
-  fireEvent.pointerDown(trigger(), { pointerType: "touch" });
+const tap = async (pointerType = "touch") => {
+  // A tap fires these first, in this order.
+  fireEvent.pointerEnter(avatar(), { pointerType });
+  fireEvent.pointerDown(avatar(), { pointerType });
   await act(async () => {
-    fireEvent.click(trigger());
+    fireEvent.click(avatar());
   });
 };
 
@@ -42,9 +47,9 @@ describe("<AvatarMenu />", () => {
     vi.unstubAllGlobals();
   });
 
-  it("is a link to Profile that says it has a menu, closed at first", () => {
+  it("is a link to Profile beside a closed menu button", () => {
     setup();
-    expect(trigger().getAttribute("href")).toBe("/app/profile");
+    expect(avatar().getAttribute("href")).toBe("/app/profile");
     expect(trigger().getAttribute("aria-haspopup")).toBe("menu");
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("menu")).toBeNull();
@@ -67,7 +72,7 @@ describe("<AvatarMenu />", () => {
   it("closes a moment after the mouse leaves, and stays if it comes back in time", () => {
     setup();
     hover();
-    fireEvent.pointerLeave(trigger().parentElement!, { pointerType: "mouse" });
+    fireEvent.pointerLeave(trigger(), { pointerType: "mouse" });
     act(() => {
       vi.advanceTimersByTime(149);
     });
@@ -84,37 +89,68 @@ describe("<AvatarMenu />", () => {
   it("goes to Profile on a click and closes the menu", async () => {
     const path = setup();
     hover();
-    fireEvent.pointerDown(trigger(), { pointerType: "mouse" });
+    fireEvent.pointerDown(avatar(), { pointerType: "mouse" });
     await act(async () => {
-      fireEvent.click(trigger());
+      fireEvent.click(avatar());
     });
     expect(path()).toBe("/app/profile");
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("opens on a first tap and goes to Profile on a second", async () => {
-    const path = setup();
-    await tap();
-    expect(path()).toBe("/");
-    expect(document.activeElement).toBe(items()[0]);
-    await tap();
-    expect(path()).toBe("/app/profile");
-    expect(screen.queryByRole("menu")).toBeNull();
-  });
+  it.each(["touch", "pen"])(
+    "opens on a first %s tap and goes to Profile on a second",
+    async (by) => {
+      const path = setup();
+      await tap(by);
+      expect(path()).toBe("/");
+      expect(document.activeElement).toBe(items()[0]);
+      await tap(by);
+      expect(path()).toBe("/app/profile");
+      expect(screen.queryByRole("menu")).toBeNull();
+    },
+  );
 
   it("opens on a press on a device that cannot hover, however the press is reported", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(hover: none)" }));
     const path = setup();
     await act(async () => {
-      fireEvent.click(trigger());
+      fireEvent.click(avatar());
     });
     expect(path()).toBe("/");
     expect(screen.queryByRole("menu")).not.toBeNull();
   });
 
-  it.each(["ArrowDown", " "])("opens with the %j key, on the first item", (key) => {
+  it("opens with the down arrow on the button, on the first item", () => {
     setup();
-    fireEvent.keyDown(trigger(), { key });
+    fireEvent.keyDown(trigger(), { key: "ArrowDown" });
+    expect(document.activeElement).toBe(items()[0]);
+  });
+
+  it("the button opens and closes the menu, and keeps one that hover opened", () => {
+    setup();
+    fireEvent.click(trigger());
+    expect(document.activeElement).toBe(items()[0]);
+    fireEvent.click(trigger());
+    expect(screen.queryByRole("menu")).toBeNull();
+    hover();
+    fireEvent.click(trigger());
+    expect(document.activeElement).toBe(items()[0]);
+  });
+
+  it("the button says it cannot open the menu before hydration", () => {
+    hydration.hydrated = false;
+    setup();
+    expect(trigger().getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(trigger());
+    expect(screen.queryByRole("menu")).toBeNull();
+    hydration.hydrated = true;
+  });
+
+  it("stays while the keyboard is in it, wherever the mouse goes", () => {
+    setup();
+    fireEvent.keyDown(trigger(), { key: "ArrowDown" });
+    hover();
+    leave();
     expect(document.activeElement).toBe(items()[0]);
   });
 

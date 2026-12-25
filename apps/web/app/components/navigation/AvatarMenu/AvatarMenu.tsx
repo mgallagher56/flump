@@ -5,9 +5,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { FC, KeyboardEvent, MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Form, Link } from "react-router";
+import { useHydrated } from "~/hooks/useHydrated";
 import { PROFILE_ROUTE, SETTINGS_ROUTE } from "../navConfig";
 import UserAvatar from "../UserAvatar";
-import { container, divider, item, panel, srOnly, trigger } from "./AvatarMenu.styles";
+import { avatarLink, container, divider, item, panel, srOnly, trigger } from "./AvatarMenu.styles";
 
 interface AvatarMenuProps {
   user: unknown;
@@ -18,9 +19,9 @@ const CLOSE_DELAY_MS = 150;
 
 /**
  * The avatar in the top bar: a link to Profile, with a menu of Profile, Settings and Sign out
- * (owner, 25 December 2026). The menu opens on hover, or with the down arrow or Space. A finger
- * cannot hover, so the first tap opens the menu and a second one goes to Profile. Before the page's
- * script runs it is a plain link.
+ * (owner, 25 December 2026). The menu opens on hover, and from the arrow beside the avatar, which
+ * is a button of its own for a keyboard or a screen reader. A finger cannot hover, so the first tap
+ * on the avatar opens the menu too and a second one goes to Profile.
  */
 const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
   const { t } = useTranslation();
@@ -30,10 +31,12 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
   const rootRef = useRef<HTMLDivElement>(null);
   // State, not a ref: the panel mounts a render after `open`, and focus must wait for it.
   const [menuPanel, setMenuPanel] = useState<HTMLDivElement | null>(null);
-  const triggerRef = useRef<HTMLAnchorElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const touched = useRef(false);
   const menuId = useId();
+  // Before hydration a click cannot open the menu, so the button says so instead of ignoring it.
+  const hydrated = useHydrated();
 
   const close = (restoreFocus: boolean) => {
     setOpenBy(null);
@@ -74,7 +77,7 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
     }
   }, [openBy, menuPanel]);
 
-  const onTriggerClick = (event: MouseEvent<HTMLAnchorElement>) => {
+  const onAvatarClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const cannotHover = touched.current || window.matchMedia("(hover: none)").matches;
     touched.current = false;
     if (cannotHover && !open) {
@@ -134,30 +137,43 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
       }}
     >
       <Link
-        aria-controls={open ? menuId : undefined}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        className={trigger()}
-        id="avatar-menu-trigger"
-        ref={triggerRef}
+        className={avatarLink()}
         to={PROFILE_ROUTE}
-        onClick={onTriggerClick}
-        onKeyDown={(event) => {
-          if (event.key === "ArrowDown" || event.key === " ") {
-            event.preventDefault();
-            setOpenBy("press");
-          }
-        }}
+        onClick={onAvatarClick}
         onPointerDown={(event) => {
-          touched.current = event.pointerType === "touch";
+          touched.current = event.pointerType !== "mouse";
         }}
       >
         <span aria-hidden="true">
           <UserAvatar bordered size={26} user={user} />
         </span>
-        <span className={srOnly()}>{t("accountMenu", "Your profile and account menu")}</span>
-        <Icon icon={ChevronDown} size="sm" />
+        <span className={srOnly()}>{t("yourProfile", "Your profile")}</span>
       </Link>
+      <button
+        aria-controls={open ? menuId : undefined}
+        aria-disabled={hydrated ? undefined : true}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label={t("accountMenu", "Your account menu")}
+        className={trigger()}
+        id="avatar-menu-trigger"
+        ref={triggerRef}
+        type="button"
+        onClick={() => {
+          if (hydrated) {
+            // A menu that hover opened stays, now with the focus in it.
+            setOpenBy(openBy === "press" ? null : "press");
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            setOpenBy("press");
+          }
+        }}
+      >
+        <Icon icon={ChevronDown} size="sm" />
+      </button>
       <FloatingPanel
         className={panel()}
         id={menuId}

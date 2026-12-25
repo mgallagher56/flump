@@ -115,7 +115,7 @@ const DIALOGS: Array<SweepDialog> = [
     },
   },
   { name: "mobile-nav-more", url: "/", width: 375, open: button(/^More pages/) },
-  { name: "account-menu", url: "/", open: (p) => p.locator("#avatar-menu-trigger").hover() },
+  { name: "account-menu", url: "/", open: button(/account menu/i) },
 ];
 
 const toolPages = (base: string) =>
