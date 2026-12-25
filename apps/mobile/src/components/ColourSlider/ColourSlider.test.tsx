@@ -60,4 +60,14 @@ describe("ColourSlider", () => {
     await swipe("decrement");
     expect(onChange.mock.calls).toEqual([[100], [93]]);
   });
+
+  it("can be found by a finger exploring with TalkBack, and its parts take no touches", async () => {
+    const { slider } = await show();
+    // Android drops the finger's hover for a view whose touches stop at its box.
+    expect(slider.props.pointerEvents ?? "auto").toBe("auto");
+    expect(slider.children).toHaveLength(2);
+    for (const part of slider.children) {
+      expect(part).toHaveProperty("props.pointerEvents", "none");
+    }
+  });
 });

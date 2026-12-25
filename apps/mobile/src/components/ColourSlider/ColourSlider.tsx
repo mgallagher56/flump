@@ -66,14 +66,14 @@ export function ColourSlider({
           set(value + (nativeEvent.actionName === "increment" ? step : -step))
         }
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        pointerEvents="box-only"
         // The thumb hangs over each end.
         hitSlop={{ left: THUMB / 2, right: THUMB / 2 }}
         style={styles.control}
         testID={testID}
         {...touch}
       >
-        <View style={styles.track}>
+        {/* Each part lets touches through. "box-only" above would do it, but on Android it also hides the slider from a finger exploring with TalkBack. */}
+        <View pointerEvents="none" style={styles.track}>
           <Svg width="100%" height="100%">
             <Defs>
               <LinearGradient id={track} x1="0" y1="0" x2="1" y2="0">
@@ -85,7 +85,7 @@ export function ColourSlider({
             <Rect width="100%" height="100%" fill={`url(#${track})`} />
           </Svg>
         </View>
-        <View style={[styles.thumb, { left: `${(value / max) * 100}%` }]} />
+        <View pointerEvents="none" style={[styles.thumb, { left: `${(value / max) * 100}%` }]} />
       </View>
     </View>
   );
