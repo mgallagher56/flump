@@ -247,7 +247,8 @@ const sumOf = <K extends string>(amounts: Record<K, number>, keys: ReadonlyArray
 /**
  * How the last month's figures were found when some or all have no row: the series' last month
  * uses the saved balances (`selectSavedNetWorthSeries`), so the note never calls them recorded. A
- * series cut short at an earlier month (a past year) carries balances forward instead.
+ * series cut short at an earlier month (a past year) uses another month's balance instead: the one
+ * before, or the first recorded for an account already held (`heldBefore`).
  */
 function carriedNote(
   month: { month: string; carried: boolean; someCarried: boolean },
@@ -255,7 +256,7 @@ function carriedNote(
 ) {
   if (!savedBalances) {
     return month.carried || month.someCarried
-      ? `Accounts with no check-in in ${monthName(month.month)} show their balance from an earlier month.`
+      ? `Accounts with no check-in in ${monthName(month.month)} show their balance from another month.`
       : null;
   }
   if (month.carried) {

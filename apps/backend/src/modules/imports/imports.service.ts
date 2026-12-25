@@ -136,6 +136,7 @@ import {
   accountRefsOf,
   latestBalances,
   namedAccounts,
+  heldBeforeImport,
   newAccountOf,
   withMatchedAccounts,
   withNewIds,
@@ -1021,7 +1022,14 @@ export class ImportsService {
         continue;
       }
       const balance = latestByRef.get(staged.ref)?.value ?? 0;
-      const account = await newAccountOf(m, userId, staged, balance, currency);
+      const account = await newAccountOf(
+        m,
+        userId,
+        staged,
+        balance,
+        currency,
+        heldBeforeImport(staged.ref, chosen.balances),
+      );
       toCreate.push({ ref: staged.ref, account });
     }
     // One insert for every new account instead of one per account (audit L13); the saved

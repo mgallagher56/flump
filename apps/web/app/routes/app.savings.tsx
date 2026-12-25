@@ -5,7 +5,7 @@ import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import SavingsContainer from "~/containers/savings/SavingsContainer";
-import { accountFieldsFromForm } from "~/features/accounts/accountFormBody";
+import { accountFieldsFromForm, heldBeforeFromForm } from "~/features/accounts/accountFormBody";
 import { accountLineChart } from "~/features/accounts/accountLines.server";
 import { isGoalIntent, loadUserGoals, runGoalIntent } from "~/features/savings/goalActions.server";
 import { backendFetch, loadWorkspacePicture } from "~/services/backend-client.server";
@@ -61,6 +61,7 @@ export const action = async (args: ActionFunctionArgs) => {
             : null,
         // Left out of the request unless the switch is on.
         childMoney: formData.get("childMoney") === "true" || undefined,
+        heldBefore: heldBeforeFromForm(formData),
         ...ownershipFields(formData),
       };
       await backendFetch(`/accounts`, {

@@ -71,6 +71,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const { token } = await service.createInvitation(inviter);
       await service.acceptInvitation(joiner, token);
     };
+    const addMonth = (accountId: string, userId: string, on: number, value: number) =>
+      ds.query(
+        `INSERT INTO "account_details" ("account_id", "user_id", "year", "month", "value", "as_of_date", "source")
+         VALUES ($1, $2, 2026, $3, $4, make_date(2026, $3, 28), 'manual')`,
+        [accountId, userId, on, value],
+      );
+
     const share = async (userId: string, fields: Partial<Account>) => {
       const accounts = ds.getRepository(Account);
       const { id } = await accounts.save(
@@ -391,6 +398,28 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         netWorthHistory: [],
         conversion: null,
       });
+    });
+
+    it("counts an account held before it was added in earlier months, once past months are shared", async () => {
+      await joinUp();
+      const mine = await share(PERSON, { name: "Bills" });
+      const theirs = await share(PARTNER, { name: "Saver", type: "Saving", heldBefore: true });
+      await service.updateSharedAccountPast(PERSON, mine, true);
+      await addMonth(mine, PERSON, 9, 1000);
+      await addMonth(mine, PERSON, 12, 1100);
+      await addMonth(theirs, PARTNER, 12, 500);
+      const history = async () =>
+        (await service.view(PERSON, NOW)).netWorthHistory.map((m) => [m.month, m.netWorth]);
+      // The partner has not shared past months, so nothing says the £500 was there in September.
+      expect(await history()).toEqual([
+        ["2026-09", 1000],
+        ["2026-12", 1600],
+      ]);
+      await service.updateSharedAccountPast(PARTNER, theirs, true);
+      expect(await history()).toEqual([
+        ["2026-09", 1500],
+        ["2026-12", 1600],
+      ]);
     });
 
     it("dates the income answer by the day asked, whether or not both share", async () => {

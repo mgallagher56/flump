@@ -23,6 +23,7 @@ import {
 } from "@repo/ui";
 import { useState } from "react";
 import type { FC, FormEvent } from "react";
+import { HeldBeforeField } from "~/features/accounts/components/HeldBeforeField/HeldBeforeField";
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
 import { optionValue } from "~/utils/optionValue";
 import { debtForm, footerButton } from "./AddDebtDialog.styles";
@@ -49,7 +50,7 @@ export interface DebtOwnership {
 export interface AddDebtDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onAddDebt: (debt: Omit<DebtItem, "id"> & DebtOwnership) => void;
+  onAddDebt: (debt: Omit<DebtItem, "id"> & DebtOwnership & { heldBefore: boolean }) => void;
   /** When set the dialog edits this debt instead of adding one. Its type stays as saved. */
   debt?: DebtItem & DebtEditSource;
   /**
@@ -111,6 +112,8 @@ const DebtForm: FC<DebtFormProps> = ({
       : toFieldValue(debt.wholeBalance ?? Math.abs(Number(debt.balance ?? debt.balanceGbp ?? 0))),
   );
   const [balance, setBalance] = useState<number | null>(initialBalance);
+  // Asked only when adding: a saved debt changes it in Edit account.
+  const [heldBefore, setHeldBefore] = useState(true);
   const [initialApr] = useState<number | null>(() =>
     debt?.aprKnown === false ? null : toFieldValue(debt?.apr),
   );
@@ -242,6 +245,7 @@ const DebtForm: FC<DebtFormProps> = ({
       minimumPayment: minimumPayment ?? 0,
       minimumPaymentEstimated: minimumPayment === null,
       type,
+      heldBefore,
       ...(effectiveOwnership === "joint" && {
         ownership: effectiveOwnership,
         sharePercent: shareToSave,
@@ -300,6 +304,13 @@ const DebtForm: FC<DebtFormProps> = ({
           )}
         </FormField>
       </div>
+      {isEdit ? null : (
+        <HeldBeforeField
+          checked={heldBefore}
+          type={debtTypeToAccountType(type)}
+          onChange={setHeldBefore}
+        />
+      )}
       {fieldSet.joint && (partnerMode || initialOwnership === "joint" || ownership === "joint") ? (
         <JointOwnershipFields
           ownership={ownership}

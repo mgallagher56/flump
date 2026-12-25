@@ -47,6 +47,14 @@ const THREE_MONTHS = [
   row("cur", "2026-03", 400),
 ];
 
+const heldLoan = (id: string) => ({
+  id,
+  type: "Loan",
+  interestRate: 12,
+  monthlyContribution: 200,
+  heldBefore: true,
+});
+
 describe("selectSnapshotForecast", () => {
   it("grows savings with the saved monthly amount, amortises the mortgage and keeps the rest flat", () => {
     const result = forecast([SAVING, MORTGAGE, CURRENT], THREE_MONTHS);
@@ -346,6 +354,58 @@ describe("selectSnapshotForecast", () => {
     ]);
   });
 
+  it("holds savings already had flat until their first record, then grows them", () => {
+    const result = forecast(
+      [CURRENT, { id: "old", type: "Saving", monthlyContribution: 500, heldBefore: true }],
+      [
+        row("cur", "2026-01", 500),
+        row("cur", "2026-02", 500),
+        row("cur", "2026-03", 500),
+        row("old", "2026-03", 10_000),
+        row("cur", "2026-04", 500),
+        row("old", "2026-04", 10_600),
+      ],
+    );
+    // Held at 10,000 in Jan, Feb and Mar, its first record: 500 + 10,000 = 10,500 in both lines.
+    // Apr: one month on, 500 + 10,000 + 500 = 11,000, against 500 + 10,600 = 11,100 recorded.
+    expect(result?.months.map((m) => [m.projected, m.recorded, m.difference])).toEqual([
+      [10_500, 10_500, 0],
+      [10_500, 10_500, 0],
+      [10_500, 10_500, 0],
+      [11_000, 11_100, 100],
+    ]);
+    expect(result).toMatchObject({ accountsAddedLater: 0 });
+    expect(result?.latest.working.kind === "sum" && result.latest.working.notes?.at(-1)).toBe(
+      "Both lines count 1 account you already had at its first balance in the months before you recorded it.",
+    );
+  });
+
+  it("holds debts already owed flat until their first record, then pays them down", () => {
+    const result = forecast(
+      [CURRENT, heldLoan("l1"), heldLoan("l2")],
+      [
+        row("cur", "2026-01", 500),
+        row("cur", "2026-02", 500),
+        row("l1", "2026-02", -6000),
+        row("l2", "2026-02", -1000),
+        row("cur", "2026-03", 500),
+        row("l1", "2026-03", -5860),
+        row("l2", "2026-03", -810),
+      ],
+    );
+    // Jan and Feb: 500 - 6,000 - 1,000 = -6,500 in both lines.
+    // Mar, 12% a year is 1% a month: 6,000 x 1.01 - 200 = 5,860; 1,000 x 1.01 - 200 = 810.
+    //   500 - 5,860 - 810 = -6,170, as recorded.
+    expect(result?.months.map((m) => [m.projected, m.difference])).toEqual([
+      [-6500, 0],
+      [-6500, 0],
+      [-6170, 0],
+    ]);
+    expect(result?.latest.working.kind === "sum" && result.latest.working.notes?.at(-1)).toBe(
+      "Both lines count 2 accounts you already had at their first balances in the months before you recorded them.",
+    );
+  });
+
   it("names more than one flat or later account in the plural", () => {
     const result = forecast(
       [CURRENT, { id: "c2", type: "Current" }, SAVING, { id: "s2", type: "Saving" }],
@@ -477,7 +537,7 @@ describe("forecast sentences", () => {
   it("explains the step when an account is first recorded later, and says nothing for none", () => {
     expect(forecastAddedLaterSentence(0)).toBe("");
     expect(forecastAddedLaterSentence(1)).toBe(
-      "Both lines step by an account's balance when it is first recorded, so the difference does not change.",
+      "Both lines step by a new account's first recorded balance, so the difference does not change.",
     );
   });
 });

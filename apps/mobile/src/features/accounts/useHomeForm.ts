@@ -191,7 +191,7 @@ export function useHomeForm({ mode, accounts, partnerMode, ...leave }: UseHomeFo
   const showsRefusal = alert === ACCOUNT_FORM.conflict;
   useEffect(() => {
     if (!showsRefusal) {
-      return undefined;
+      return;
     }
     const timer = setTimeout(() => AccessibilityInfo.announceForAccessibility(refusal), 100);
     return () => clearTimeout(timer);
@@ -472,6 +472,7 @@ export function useHomeForm({ mode, accounts, partnerMode, ...leave }: UseHomeFo
     busy,
     showsOwnership,
     savedMortgage: pair.mortgage !== null,
+    savedProperty: pair.property !== null,
     deletePlan,
     /** The line naming the property's other mortgages, each edited from its own row. */
     otherMortgagesNote: otherMortgagesNote(pair),

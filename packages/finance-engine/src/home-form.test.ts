@@ -365,6 +365,74 @@ describe("what an add sends", () => {
   });
 });
 
+const fieldsOf = (request: ReturnType<typeof homeFormRequest>) =>
+  request.kind === "savePair"
+    ? [request.body.property?.fields.heldBefore, request.body.mortgage?.fields.heldBefore]
+    : request.kind;
+
+describe("the already owned answer", () => {
+  const empty = { property: null, mortgage: null };
+
+  it("is one answer for a new home and its mortgage, sent only when both are new", () => {
+    const s = {
+      ...newHomeForm({ name: "Home", hasMortgage: true }),
+      value: "350000",
+      owed: "200000",
+    };
+    expect(s).toMatchObject({ heldBefore: true, splitHeldBefore: false });
+    expect(fieldsOf(homeFormRequest({ pair: empty, opened: s, current: s }))).toEqual([
+      undefined,
+      undefined,
+    ]);
+    const bought = { ...s, heldBefore: false };
+    expect(fieldsOf(homeFormRequest({ pair: empty, opened: s, current: bought }))).toEqual([
+      false,
+      false,
+    ]);
+  });
+
+  it("is one answer for a saved pair that agrees, and changes both rows", () => {
+    const pair = {
+      property: { ...home, heldBefore: false },
+      mortgage: { ...mortgage, heldBefore: false },
+    };
+    const opened = homeFormFromPair(pair);
+    expect(opened).toMatchObject({ heldBefore: false, splitHeldBefore: false });
+    const request = homeFormRequest({ pair, opened, current: { ...opened, heldBefore: true } });
+    expect(fieldsOf(request)).toEqual([true, true]);
+  });
+
+  it("is one answer for each side of a saved pair that differs, sent only for the one changed", () => {
+    const pair = {
+      property: { ...home, heldBefore: true },
+      mortgage: { ...mortgage, heldBefore: false },
+    };
+    const opened = homeFormFromPair(pair);
+    expect(opened).toMatchObject({
+      heldBefore: true,
+      splitHeldBefore: true,
+      mortgageHeldBefore: false,
+    });
+    expect(fieldsOf(homeFormRequest({ pair, opened, current: { ...opened } }))).toBe("none");
+    expect(
+      fieldsOf(homeFormRequest({ pair, opened, current: { ...opened, mortgageHeldBefore: true } })),
+    ).toEqual([undefined, true]);
+  });
+
+  it("a new mortgage on a home owned for years has its own answer", () => {
+    const pair = { property: { ...home, heldBefore: true }, mortgage: null };
+    const opened = homeFormFromPair(pair);
+    const current = {
+      ...opened,
+      hasMortgage: true,
+      mortgageName: "Nationwide",
+      owed: "50000",
+      mortgageHeldBefore: false,
+    };
+    expect(fieldsOf(homeFormRequest({ pair, opened, current }))).toEqual([undefined, false]);
+  });
+});
+
 describe("what an edit sends", () => {
   const pair = { property: home, mortgage };
 

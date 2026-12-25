@@ -7,6 +7,7 @@ import type { CheckInMonth } from "./month-keys.js";
 import { projectAmortisedBalance } from "./mortgage.js";
 import { countsTowardNetWorth } from "./net-worth-basis.js";
 import type { NetWorthBasis } from "./net-worth-basis.js";
+import { selectNetWorthChange } from "./net-worth-change.js";
 import { selectNetWorthSeries } from "./snapshots.js";
 import type { NetWorthPoint, SnapshotRow } from "./snapshots.js";
 
@@ -159,6 +160,11 @@ export interface SnapshotAccountInput {
   connectionId?: string | null;
   /** The day the account was closed; null while it is open. */
   closedOn?: string | null;
+  /**
+   * Whether the person already had this account, or owed it, before they added it to Flump. The
+   * months before its first recorded balance then count that balance; otherwise they count nothing.
+   */
+  heldBefore?: boolean | null;
   /** E34: a joint account counts at `sharePercent` in net worth, as on the dashboard. */
   ownership?: AccountOwnership | string | null;
   sharePercent?: number | string | null;
@@ -233,6 +239,7 @@ function toSeriesAccounts(accounts: ReadonlyArray<SnapshotAccountInput>) {
       name: a.name ?? undefined,
       childMoney: a.childMoney,
       closedOn: a.closedOn,
+      heldBefore: a.heldBefore,
       ownership: a.ownership,
       sharePercent: a.sharePercent,
     }));
@@ -895,7 +902,8 @@ export interface CheckInSummary {
   /** Net worth for the check-in month under the user's basis, from the saved values. */
   netWorth: number | null;
   /**
-   * Change on `previousMonth`, or null when no account that counts toward net worth has a figure
+   * Change on `previousMonth` in whole pounds, as Home shows it, or null when no account that
+   * counts toward net worth has a figure
    * recorded before the check-in month.
    */
   change: number | null;
@@ -904,7 +912,7 @@ export interface CheckInSummary {
    * figure, as Home's. That can be long ago. The month before the check-in's when there is none.
    */
   previousMonth: CheckInMonth;
-  /** Change in total debts (liabilities) since `previousMonth`, or null with no earlier baseline. */
+  /** Change in debts since `previousMonth` in whole pounds, or null with no earlier month. */
   debtsChange?: number | null;
   /** Accounts whose first recorded figure is in this check-in (no earlier history row). */
   accountsAdded?: number;
@@ -916,10 +924,10 @@ const SUMMARY_TOLERANCE = 1;
 /**
  * The end-of-check-in summary: what the user changed, and net worth against the latest earlier
  * month with a recorded figure, under the user's basis. The list compares each answer from this
- * check-in with the saved balance it replaces (what the user saw as "Current balance"); the net worth line compares with one baseline
- * per account (the latest figure recorded before the month, else the saved balance). The answers are merged
- * into the saved history the way the backend stores them (debts negative), so the figure matches
- * the history page once it reloads.
+ * check-in with the saved balance it replaces (what the user saw as "Current balance"). The net
+ * worth change is Home's own (`selectNetWorthChange` over the saved series), worked out on the
+ * history with the answers merged in the way the backend stores them (debts negative). An account
+ * added since the month compared with counts by its `heldBefore` answer, as everywhere else.
  */
 export function buildCheckInSummary(
   steps: ReadonlyArray<CheckInStep>,
@@ -929,42 +937,6 @@ export function buildCheckInSummary(
   month: CheckInMonth,
   basis: NetWorthBasis,
 ): CheckInSummary {
-  const monthBefore = addCheckInMonths(month, -1);
-  const comparedWith =
-    selectRecordedNetWorthSeries(
-      accounts,
-      (details ?? []).filter((d) => (rowMonth(d) ?? month) < month),
-      monthBefore,
-      basis,
-    )
-      .filter((p) => !p.allCarried)
-      .at(-1)?.month ?? null;
-  const previousMonth = comparedWith ?? monthBefore;
-  const [year, monthNum] = splitMonthKey(month);
-  const [prevYear, prevMonthNum] = splitMonthKey(previousMonth);
-
-  // One baseline per account, as stored (debts may be negative).
-  const baseline = new Map<string, number>();
-  const hadEarlierHistory = new Set<string>();
-  let anyEarlier = false;
-  for (const a of accounts ?? []) {
-    if (!a.id) {
-      continue;
-    }
-    const id = String(a.id).toLowerCase();
-    const before = checkInHistoryFor(id, details)
-      .filter((r) => compareCheckInMonths(r.month, month) < 0)
-      .at(-1);
-    if (before) {
-      anyEarlier = true;
-      hadEarlierHistory.add(id);
-    }
-    const value = before ? before.value : isClosedAccount(a) ? null : toNumber(a.balance);
-    if (value !== null) {
-      baseline.set(id, value);
-    }
-  }
-
   const changed: Array<CheckInChange> = [];
   for (const step of steps) {
     const answer = answers[step.accountId];
@@ -987,18 +959,14 @@ export function buildCheckInSummary(
   const answered = new Set(Object.keys(answers));
   const owed = new Map(steps.map((s) => [s.accountId, s.isLiability]));
   const idOf = (d: AccountDetailInput) => String(d.accountId ?? d.account_id ?? "").toLowerCase();
-  // The month as saved (recorded rows not replaced by an answer, then the answers), after one
-  // baseline row per account in the month compared with, where a balance not updated since stands.
+  // The history as it stands once the answers are saved: the same rows Home and the history page
+  // then read, through the same two selectors, so the three can never give a different change.
+  const [year, monthNum] = splitMonthKey(month);
   const merged: Array<AccountDetailInput> = [
-    ...[...baseline].map(([accountId, value]) => ({
-      accountId,
-      year: prevYear,
-      month: prevMonthNum,
-      value,
-    })),
-    ...(details ?? []).filter(
-      (d) => !answered.has(idOf(d)) && Number(d.year) === year && Number(d.month) === monthNum,
-    ),
+    ...(details ?? []).filter((d) => {
+      const at = rowMonth(d);
+      return at !== null && (at < month || (at === month && !answered.has(idOf(d))));
+    }),
     ...Object.values(answers).map((a) => ({
       accountId: a.accountId,
       year,
@@ -1008,15 +976,23 @@ export function buildCheckInSummary(
   ];
   const series = selectSavedNetWorthSeries(accounts, merged, month, basis);
   const now = series.find((p) => p.month === month) ?? null;
-  const before = comparedWith ? (series.find((p) => p.month === comparedWith) ?? null) : null;
-  const accountsAdded =
-    anyEarlier && now ? now.accounts.filter((a) => !hadEarlierHistory.has(a.accountId)).length : 0;
+  const compared = selectNetWorthChange(now?.netWorth ?? null, series, month);
+  const before = series.find((p) => p.month === compared?.priorMonth) ?? null;
+  const recordedBefore = new Set(
+    merged.flatMap((d) =>
+      (rowMonth(d) ?? month) < month && toNumber(d.value) !== null ? [idOf(d)] : [],
+    ),
+  );
   return {
     changed,
     netWorth: now ? now.netWorth : null,
-    change: now && before ? now.netWorth - before.netWorth : null,
-    previousMonth,
-    debtsChange: now && before ? now.totalLiabilities - before.totalLiabilities : null,
-    accountsAdded,
+    change: compared?.change ?? null,
+    previousMonth: compared?.priorMonth ?? addCheckInMonths(month, -1),
+    debtsChange:
+      now && before ? Math.round(now.totalLiabilities) - Math.round(before.totalLiabilities) : null,
+    accountsAdded:
+      recordedBefore.size > 0 && now
+        ? now.accounts.filter((a) => !recordedBefore.has(a.accountId)).length
+        : 0,
   };
 }

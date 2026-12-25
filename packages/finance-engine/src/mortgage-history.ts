@@ -61,6 +61,8 @@ export interface MortgageHistoryAccount {
   /** Mortgage accounts: the Property account the mortgage is on. */
   linkedAccountId?: string | null;
   repaymentType?: RepaymentType | null;
+  /** The months before its first recorded balance count that balance (`RawAccount.heldBefore`). */
+  heldBefore?: boolean | null;
   interestRate?: unknown;
   monthlyContribution?: unknown;
 }
@@ -246,7 +248,9 @@ interface MonthValue {
 /**
  * One account's value in each month from `first` to `end`: recorded, else (in `current`) the saved
  * balance, else the last recorded value carried forward. A month before anything is known is null.
- * A recorded value before `first` carries into it.
+ * A recorded value before `first` carries into it. With `heldBefore`, the months before the first
+ * recorded value count that value, as net worth does, so adding savings the person already had is
+ * not a jump in the savings line.
  */
 function valuesByMonth(
   recorded: ReadonlyMap<number, number> | undefined,
@@ -254,6 +258,7 @@ function valuesByMonth(
   first: number,
   end: number,
   current: number,
+  heldBefore = false,
 ): Array<MonthValue | null> {
   let known: number | null = null;
   let knownAt = Number.NEGATIVE_INFINITY;
@@ -262,6 +267,10 @@ function valuesByMonth(
       known = value;
       knownAt = idx;
     }
+  }
+  if (known === null && heldBefore) {
+    const earliest = Math.min(...(recorded?.keys() ?? []));
+    known = recorded?.get(earliest) ?? savedBalance;
   }
   const out: Array<MonthValue | null> = [];
   for (let idx = first; idx <= end; idx++) {
@@ -512,7 +521,14 @@ export function selectMortgageHistory(input: MortgageHistoryInput): MortgageHist
   const savers = accounts.filter((a) => countsTowardBreathingRoom(accountCategory(a)));
   const saverValues = savers.map((a) => ({
     account: a,
-    values: valuesByMonth(recorded.get(idOf(a)), toNumber(a.balance), first, end, current),
+    values: valuesByMonth(
+      recorded.get(idOf(a)),
+      toNumber(a.balance),
+      first,
+      end,
+      current,
+      a.heldBefore === true,
+    ),
   }));
   // An account counts once it has a value in any month shown; before its first value it adds
   // nothing, and that month is not all recorded.

@@ -144,8 +144,8 @@ describe("YourYearPage", () => {
         .map((r) => [...r.children].map((c) => c.textContent)),
     ).toEqual([
       ["2023", "£900", "No earlier month", "June 2023"],
-      ["2024", "£400", "−£500", "June 2024"],
-      ["2025 so far", "£650", "+£250", "June 2025"],
+      ["2024", "£400", "−\u2060£500", "June 2024"],
+      ["2025 so far", "£650", "+\u2060£250", "June 2025"],
     ]);
     expect(within(table).queryByRole("button")).toBeNull();
   });

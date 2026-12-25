@@ -268,10 +268,11 @@ describe("CheckInSheet", () => {
         skipped: 0,
         quiet: true,
       });
-      // Against October: current +£300, mortgage £1,000 less owed. The connected account has no
-      // October figure, so it compares with its saved balance (no change), as the list does.
+      // Against October: current +£300, mortgage £1,000 less owed, and £900 in the connected account,
+      // which has no figure before now and is not marked as already held: 300 + 1,000 + 900 = 2,200,
+      // the same change as Home.
       expect(screen.getByTestId("checkin-net-worth").textContent).toBe(
-        "Net worth−£177,600Up £1,300 on October 2026.",
+        "Net worth−£177,600Up £2,200 on October 2026.",
       );
       // The summary keeps only the month in the description, not the step instructions.
       expect(screen.queryByText(/Update each balance or keep it as it is/)).toBeNull();

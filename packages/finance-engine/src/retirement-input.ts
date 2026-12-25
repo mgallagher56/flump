@@ -220,6 +220,7 @@ function mapAccounts(
       type: a.type ?? null,
       accountSubtype: a.accountSubtype ?? null,
       childMoney: a.childMoney ?? null,
+      heldBefore: a.heldBefore ?? null,
       balanceGbp: applyAccountShare(balance, share),
       monthlyContributionGbp: contribution === null ? null : applyAccountShare(contribution, share),
       interestRatePct: finiteOrNull(a.interestRate),

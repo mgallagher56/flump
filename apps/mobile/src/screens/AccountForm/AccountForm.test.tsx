@@ -321,6 +321,30 @@ describe("AccountForm: add", () => {
     },
   );
 
+  it("asks if the money was already theirs, on, and sends it only when it is new", async () => {
+    const api = fakeApi(routes(household(), { "POST /accounts": created }));
+    await form(api, { kind: "add" });
+    await type("account-form-name", "Bonus");
+    await choose("account-form-type", "Saving");
+    await type("account-form-balance", "7000");
+    expect(screen.getByText("I already had this money before this month")).toBeOnTheScreen();
+    expect(screen.getByTestId("account-form-held-before")).toBeChecked();
+    await press("account-form-held-before");
+    await save();
+    expect(posts(api)[0]?.body).toMatchObject({ balance: 7000, heldBefore: false });
+  });
+
+  it("asks a debt in its own words, and sends nothing when it was already owed", async () => {
+    const api = fakeApi(routes(household(), { "POST /accounts": created }));
+    await form(api, { kind: "add" });
+    await type("account-form-name", "Card");
+    await choose("account-form-type", "Credit Card");
+    await type("account-form-balance", "500");
+    expect(screen.getByText("I already owed this before this month")).toBeOnTheScreen();
+    await save();
+    expect(posts(api)[0]?.body).not.toHaveProperty("heldBefore");
+  });
+
   it("marks a new savings account as a child's money", async () => {
     const api = fakeApi(routes(household(), { "POST /accounts": created }));
     await form(api, { kind: "add" });
@@ -1161,6 +1185,29 @@ describe("AccountForm: a home and its mortgage, one form (owner, 10 December 202
     // The home is already linked and unchanged, so it is not sent.
     expect(calls[0]?.body).not.toHaveProperty("property");
     expect(props.onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it("one answer for a home and its mortgage changes both", async () => {
+    const h = withHome();
+    const ids = { property: h.idOf("Home"), mortgage: h.idOf("Mortgage") };
+    const api = fakeApi(
+      routes(h, {
+        "POST /accounts/home-pair": () => ({
+          property: { id: ids.property },
+          mortgage: { id: ids.mortgage },
+        }),
+      }),
+    );
+    await form(api, { kind: "edit", id: ids.property });
+    // Saved before the question was asked, so it starts off.
+    expect(screen.getByTestId("home-form-held-before")).not.toBeChecked();
+    expect(screen.queryByTestId("home-form-mortgage-held-before")).toBeNull();
+    await press("home-form-held-before");
+    await save();
+    expect(posts(api)[0]?.body).toMatchObject({
+      property: { fields: { heldBefore: true } },
+      mortgage: { fields: { heldBefore: true } },
+    });
   });
 
   it.each([

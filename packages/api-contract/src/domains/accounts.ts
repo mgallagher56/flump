@@ -159,6 +159,12 @@ export const CreateAccountRequest = z.strictObject({
    */
   childMoney: z.boolean().optional(),
   /**
+   * Whether the person already had this account (or owed it) before they added it. Yes counts its
+   * first recorded balance in the earlier months of every history too, so adding it is no change in
+   * net worth; no (new money, such as a bonus) makes its whole balance a change. Yes when left out.
+   */
+  heldBefore: z.boolean().optional(),
+  /**
    * Either sign is accepted. The backend stores a liability (Mortgage, Credit Card, Loan,
    * Student Loan) as minus its absolute value and keeps any other type's sign (BE-05
    * stored-balance rule, E23 C-15).
@@ -204,6 +210,8 @@ export const UpdateAccountRequest = z.strictObject({
   accountSubtype: AccountSubtype.nullish(),
   /** Saving and Investment accounts only; a type change to any other type clears it. */
   childMoney: z.boolean().optional(),
+  /** Whether the person already had it before they added it; see `CreateAccountRequest`. */
+  heldBefore: z.boolean().optional(),
   /** Either sign is accepted; stored by the same rule as on create (a type change re-signs it). */
   balance: Money.optional(),
   currency: Currency.nullish(),
@@ -367,6 +375,12 @@ const accountShape = {
   accountSubtype: AccountSubtype.nullish(),
   /** A child's money, in none of the person's totals. False from a backend without the column. */
   childMoney: z.boolean().default(false),
+  /**
+   * The person already had it before they added it, so the months before its first recorded balance
+   * count that balance. False for an account added before 25 December 2026, whose history starts in
+   * its first recorded month, and from a backend without the column.
+   */
+  heldBefore: z.boolean().default(false),
   /**
    * Signed: a liability (Mortgage, Credit Card, Loan, Student Loan) is always negative
    * (BE-05 stored-balance rule, enforced by a database check); other types keep their sign.

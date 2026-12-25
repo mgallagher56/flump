@@ -104,6 +104,7 @@ sections:
       - account-type
       - account-child-money
       - account-balance
+      - account-held-before
       - account-rate
       - account-monthly-amount
       - ownership-share

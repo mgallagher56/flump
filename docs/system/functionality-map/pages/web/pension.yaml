@@ -73,5 +73,6 @@ sections:
     facts_read:
       - account-name
       - account-balance
+      - account-held-before
       - account-rate
       - account-monthly-amount

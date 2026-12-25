@@ -57,6 +57,8 @@ export interface CreateAccountDto {
   accountSubtype?: AccountSubtype | string | null;
   /** Saving and Investment accounts only: a child's money. Always true for a Junior ISA. */
   childMoney?: boolean;
+  /** Already had, or owed, before it was added. A new account left without an answer had. */
+  heldBefore?: boolean;
   balance: number;
   /** null or "" means "not provided" (create defaults it, update keeps it). */
   currency?: string | null;
@@ -181,11 +183,11 @@ function mayBeChildMoney(type: string | undefined): boolean {
   return takesChildMoney(categorizeAccountType(type));
 }
 
-function validateChildMoney(value: unknown): boolean | undefined {
+function validateFlag(value: unknown, field: string): boolean | undefined {
   if (value === undefined || typeof value === "boolean") {
     return value;
   }
-  throw new BadRequestException("childMoney must be true or false");
+  throw new BadRequestException(`${field} must be true or false`);
 }
 
 /** A Junior ISA is always a child's money, so a request that says otherwise is refused. */
@@ -350,6 +352,7 @@ export function toAccountResponse(account: Account): Account {
     type: account.type,
     accountSubtype: account.accountSubtype ?? null,
     childMoney: account.childMoney === true,
+    heldBefore: account.heldBefore === true,
     balance: Number(account.balance),
     interestRate: nullableNumber(account.interestRate),
     monthlyContribution: nullableNumber(account.monthlyContribution),
@@ -466,7 +469,8 @@ function pickAccountFields(
     name: body.name,
     type: validateAccountType(body.type),
     accountSubtype: validateAccountSubtype(body.accountSubtype),
-    childMoney: validateChildMoney(body.childMoney),
+    childMoney: validateFlag(body.childMoney, "childMoney"),
+    heldBefore: validateFlag(body.heldBefore, "heldBefore"),
     balance: validateBalance(body.balance),
     currency: body.currency,
     interestRate: body.interestRate,
@@ -569,6 +573,7 @@ export async function newAccountFields(
   return {
     ...fields,
     childMoney: fields.childMoney === true || fields.accountSubtype === JUNIOR_ISA_SUBTYPE,
+    heldBefore: fields.heldBefore ?? true,
     ownership,
     sharePercent:
       ownership === "joint" ? (fields.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT) : null,
@@ -1111,6 +1116,8 @@ export interface AccountRestore {
     accountSubtype: string | null;
     /** Absent in a snapshot taken before the mark existed: not a child's money. */
     childMoney?: boolean;
+    /** Absent in a snapshot taken before the question existed: its history starts when recorded. */
+    heldBefore?: boolean;
     balance: number;
     interestRate: number | null;
     monthlyContribution: number | null;
@@ -1201,9 +1208,10 @@ export async function restoreAccountIn(
        "interest_rate", "monthly_contribution", "credit_limit", "promo_zero_percent_until",
        "term_months", "fixed_rate_end_date", "is_current", "currency", "student_loan_plan",
        "ownership", "share_percent", "linked_account_id", "repayment_type", "connection_id",
-       "external_account_id", "created_at", "updated_at", "rate_periods", "child_money", "closed_on")
+       "external_account_id", "created_at", "updated_at", "rate_periods", "child_money", "closed_on",
+       "held_before")
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19,
-       NULL, NULL, $20, now(), $21::jsonb, $22, $23::date)`,
+       NULL, NULL, $20, now(), $21::jsonb, $22, $23::date, $24)`,
     [
       a.id,
       userId,
@@ -1228,6 +1236,7 @@ export async function restoreAccountIn(
       a.ratePeriods && a.ratePeriods.length > 0 ? JSON.stringify(a.ratePeriods) : null,
       a.childMoney === true,
       a.closedOn ?? null,
+      a.heldBefore === true,
     ],
   );
   if (restore.details.length > 0) {

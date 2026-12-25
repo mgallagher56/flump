@@ -1197,6 +1197,10 @@
                       "fixedRateEndDate": {
                         "type": ["string", "null"]
                       },
+                      "heldBefore": {
+                        "default": false,
+                        "type": "boolean"
+                      },
                       "id": {
                         "format": "uuid",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -1343,6 +1347,7 @@
                       "name",
                       "type",
                       "childMoney",
+                      "heldBefore",
                       "balance",
                       "interestRate",
                       "monthlyContribution",
@@ -1550,6 +1555,9 @@
                   "fixedRateEndDate": {
                     "type": ["string", "null"]
                   },
+                  "heldBefore": {
+                    "type": "boolean"
+                  },
                   "interestRate": {
                     "anyOf": [
                       {
@@ -1750,6 +1758,10 @@
                     "fixedRateEndDate": {
                       "type": ["string", "null"]
                     },
+                    "heldBefore": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "id": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -1896,6 +1908,7 @@
                     "name",
                     "type",
                     "childMoney",
+                    "heldBefore",
                     "balance",
                     "interestRate",
                     "monthlyContribution",
@@ -2123,6 +2136,9 @@
                           "fixedRateEndDate": {
                             "type": ["string", "null"]
                           },
+                          "heldBefore": {
+                            "type": "boolean"
+                          },
                           "interestRate": {
                             "anyOf": [
                               {
@@ -2318,6 +2334,9 @@
                             },
                             "fixedRateEndDate": {
                               "type": ["string", "null"]
+                            },
+                            "heldBefore": {
+                              "type": "boolean"
                             },
                             "interestRate": {
                               "anyOf": [
@@ -2516,6 +2535,9 @@
                           },
                           "fixedRateEndDate": {
                             "type": ["string", "null"]
+                          },
+                          "heldBefore": {
+                            "type": "boolean"
                           },
                           "interestRate": {
                             "anyOf": [
@@ -2730,6 +2752,10 @@
                             "fixedRateEndDate": {
                               "type": ["string", "null"]
                             },
+                            "heldBefore": {
+                              "default": false,
+                              "type": "boolean"
+                            },
                             "id": {
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -2876,6 +2902,7 @@
                             "name",
                             "type",
                             "childMoney",
+                            "heldBefore",
                             "balance",
                             "interestRate",
                             "monthlyContribution",
@@ -2976,6 +3003,10 @@
                           },
                           "fixedRateEndDate": {
                             "type": ["string", "null"]
+                          },
+                          "heldBefore": {
+                            "default": false,
+                            "type": "boolean"
                           },
                           "id": {
                             "format": "uuid",
@@ -3123,6 +3154,7 @@
                           "name",
                           "type",
                           "childMoney",
+                          "heldBefore",
                           "balance",
                           "interestRate",
                           "monthlyContribution",
@@ -3221,6 +3253,10 @@
                             },
                             "fixedRateEndDate": {
                               "type": ["string", "null"]
+                            },
+                            "heldBefore": {
+                              "default": false,
+                              "type": "boolean"
                             },
                             "id": {
                               "format": "uuid",
@@ -3368,6 +3404,7 @@
                             "name",
                             "type",
                             "childMoney",
+                            "heldBefore",
                             "balance",
                             "interestRate",
                             "monthlyContribution",
@@ -3731,6 +3768,9 @@
                       "fixedRateEndDate": {
                         "type": ["string", "null"]
                       },
+                      "heldBefore": {
+                        "type": "boolean"
+                      },
                       "interestRate": {
                         "anyOf": [
                           {
@@ -3943,6 +3983,10 @@
                         "fixedRateEndDate": {
                           "type": ["string", "null"]
                         },
+                        "heldBefore": {
+                          "default": false,
+                          "type": "boolean"
+                        },
                         "id": {
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -4089,6 +4133,7 @@
                         "name",
                         "type",
                         "childMoney",
+                        "heldBefore",
                         "balance",
                         "interestRate",
                         "monthlyContribution",
@@ -4184,6 +4229,10 @@
                         "fixedRateEndDate": {
                           "type": ["string", "null"]
                         },
+                        "heldBefore": {
+                          "default": false,
+                          "type": "boolean"
+                        },
                         "id": {
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -4330,6 +4379,7 @@
                         "name",
                         "type",
                         "childMoney",
+                        "heldBefore",
                         "balance",
                         "interestRate",
                         "monthlyContribution",
@@ -4749,6 +4799,10 @@
                     "fixedRateEndDate": {
                       "type": ["string", "null"]
                     },
+                    "heldBefore": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "id": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -4895,6 +4949,7 @@
                     "name",
                     "type",
                     "childMoney",
+                    "heldBefore",
                     "balance",
                     "interestRate",
                     "monthlyContribution",
@@ -5107,6 +5162,9 @@
                   },
                   "fixedRateEndDate": {
                     "type": ["string", "null"]
+                  },
+                  "heldBefore": {
+                    "type": "boolean"
                   },
                   "interestRate": {
                     "anyOf": [
@@ -5336,6 +5394,10 @@
                     "fixedRateEndDate": {
                       "type": ["string", "null"]
                     },
+                    "heldBefore": {
+                      "default": false,
+                      "type": "boolean"
+                    },
                     "id": {
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -5482,6 +5544,7 @@
                     "name",
                     "type",
                     "childMoney",
+                    "heldBefore",
                     "balance",
                     "interestRate",
                     "monthlyContribution",
@@ -29881,6 +29944,10 @@
                               "fixedRateEndDate": {
                                 "type": ["string", "null"]
                               },
+                              "heldBefore": {
+                                "const": true,
+                                "type": "boolean"
+                              },
                               "id": {
                                 "minLength": 1,
                                 "type": "string"
@@ -30270,6 +30337,10 @@
                               },
                               "fixedRateEndDate": {
                                 "type": ["string", "null"]
+                              },
+                              "heldBefore": {
+                                "const": true,
+                                "type": "boolean"
                               },
                               "id": {
                                 "minLength": 1,
@@ -50991,6 +51062,10 @@
                               "fixedRateEndDate": {
                                 "type": ["string", "null"]
                               },
+                              "heldBefore": {
+                                "default": false,
+                                "type": "boolean"
+                              },
                               "id": {
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -51137,6 +51212,7 @@
                               "name",
                               "type",
                               "childMoney",
+                              "heldBefore",
                               "balance",
                               "interestRate",
                               "monthlyContribution",

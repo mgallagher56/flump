@@ -96,6 +96,7 @@ describe("account reads", () => {
     name: true,
     type: true,
     childMoney: true,
+    heldBefore: true,
     balance: true,
     interestRate: true,
     monthlyContribution: true,
@@ -117,6 +118,7 @@ describe("account reads", () => {
       name: "Child saver",
       type: "Saving",
       childMoney: true,
+      heldBefore: true,
       balance: "120.25",
       interestRate: "4.5",
       monthlyContribution: "30",
@@ -147,6 +149,7 @@ describe("account reads", () => {
       {
         ...unset,
         childMoney: false,
+        heldBefore: false,
         balance: 7,
         interestRate: null,
         monthlyContribution: null,

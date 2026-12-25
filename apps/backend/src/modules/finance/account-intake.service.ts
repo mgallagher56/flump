@@ -384,6 +384,7 @@ export class AccountIntakeService implements IAccountIntake {
           balance: value,
           ownership: followsMortgage ? mortgageFields.ownership : propertyBody.ownership,
           sharePercent: followsMortgage ? mortgageFields.sharePercent : propertyBody.sharePercent,
+          heldBefore: mortgageFields.heldBefore,
         },
         currency,
       );

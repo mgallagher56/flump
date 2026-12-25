@@ -85,6 +85,16 @@ describe("MonthlyChangeTable", () => {
             effect: 300,
             carried: true,
           },
+          {
+            accountId: "p",
+            name: "Old pension",
+            isLiability: false,
+            previous: 9000,
+            current: 9000,
+            effect: 0,
+            carried: true,
+            addedLater: true,
+          },
         ]}
       />,
     );
@@ -93,10 +103,13 @@ describe("MonthlyChangeTable", () => {
     expect(screen.queryByRole("heading")).toBeNull();
     const mortgage = screen.getByRole("rowheader", { name: "Mortgage (owed)" }).closest("tr");
     expect(mortgage?.textContent).toContain("£149,500");
-    expect(mortgage?.textContent).toContain("+£500");
+    expect(mortgage?.textContent).toContain("+\u2060£500");
     expect(mortgage?.textContent).toContain("up £500");
     const current = screen.getByRole("rowheader", { name: "Current account" }).closest("tr");
-    expect(current?.textContent).toContain("+£300");
+    expect(current?.textContent).toContain("+\u2060£300");
     expect(current?.textContent).toContain("Carried forward");
+    const pension = screen.getByRole("rowheader", { name: "Old pension" }).closest("tr");
+    expect(pension?.textContent).toContain("Added later");
+    expect(pension?.textContent).not.toContain("Carried forward");
   });
 });

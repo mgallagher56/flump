@@ -18,6 +18,7 @@ import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import type { FC, FormEvent, ReactNode } from "react";
 import { useFetcher } from "react-router";
+import { HeldBeforeField } from "~/features/accounts/components/HeldBeforeField/HeldBeforeField";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
 import { useFormCheck } from "../../../../hooks/useFormCheck";
 import { accountForm, providerField } from "./AddPensionAccountDialog.styles";
@@ -57,6 +58,7 @@ const PotForm: FC<PotFormProps> = ({ onClose }) => {
 
   const [name, setName] = useState("");
   const [balance, setBalance] = useState<number | null>(null);
+  const [heldBefore, setHeldBefore] = useState(true);
   // Blank by default: no rate means the page asks for one, never an assumed figure.
   const [interestRate, setInterestRate] = useState<number | null>(null);
   const [isCurrent, setIsCurrent] = useState(true);
@@ -81,6 +83,7 @@ const PotForm: FC<PotFormProps> = ({ onClose }) => {
         intent: "createPensionAccount",
         name: name.trim(),
         balance: balance === null ? "0" : String(balance),
+        ...(!heldBefore && { heldBefore: "false" }),
         interestRate: interestRate === null ? "" : String(interestRate),
         isCurrent: String(isCurrent),
         monthlyContribution: monthly === null ? "" : String(monthly),
@@ -154,6 +157,8 @@ const PotForm: FC<PotFormProps> = ({ onClose }) => {
           )}
         </FormField>
       </div>
+
+      <HeldBeforeField checked={heldBefore} type="Pension" onChange={setHeldBefore} />
 
       <FormField
         hint={

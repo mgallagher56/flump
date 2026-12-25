@@ -318,6 +318,17 @@ export interface HomeFormState {
   splitOwnership: boolean;
   mortgageOwnership: AccountOwnership;
   mortgageSharePercent: number | null;
+  /**
+   * They already owned it before they added it (`AccountFormState.heldBefore`): one answer for a
+   * new home and its mortgage, or the property's when each keeps its own.
+   */
+  heldBefore: boolean;
+  /**
+   * Each side keeps its own answer: a saved pair whose answers differ, or a saved side the form can
+   * add the other to, since a home owned for years can have a new mortgage.
+   */
+  splitHeldBefore: boolean;
+  mortgageHeldBefore: boolean;
   /** The switch "There is a mortgage on it". */
   hasMortgage: boolean;
   mortgageName: string;
@@ -380,6 +391,9 @@ export function newHomeForm(prefill: HomeFormPrefill = {}): HomeFormState {
     splitOwnership: false,
     mortgageOwnership: ownership,
     mortgageSharePercent: share,
+    heldBefore: true,
+    splitHeldBefore: false,
+    mortgageHeldBefore: true,
     hasMortgage: prefill.hasMortgage ?? false,
     mortgageName: DEFAULT_MORTGAGE_NAME,
     owed: "",
@@ -408,6 +422,11 @@ export function homeFormFromPair(pair: HomePair): HomeFormState {
     splitOwnership: split,
     mortgageOwnership: m?.ownership ?? shared?.ownership ?? "sole",
     mortgageSharePercent: m?.sharePercent ?? shared?.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT,
+    // As the account form reads a saved row; a side still to be added starts as already held.
+    heldBefore: p === null || p.heldBefore === true,
+    splitHeldBefore:
+      p === null || m === null || (p.heldBefore === true) !== (m.heldBefore === true),
+    mortgageHeldBefore: m === null || m.heldBefore === true,
     hasMortgage: m !== null,
     mortgageName: m ? m.name : DEFAULT_MORTGAGE_NAME,
     owed: m?.balance ?? "",
@@ -429,6 +448,7 @@ const propertySide = (s: HomeFormState): AccountFormState => ({
   balance: s.value,
   ownership: s.ownership,
   sharePercent: s.sharePercent,
+  heldBefore: s.heldBefore,
 });
 
 /** The mortgage side as an ordinary account form; its kind follows the property's. */
@@ -446,6 +466,7 @@ const mortgageSide = (s: HomeFormState): AccountFormState => ({
   fixedRateEndDate: s.fixedRateEndDate,
   ownership: s.splitOwnership ? s.mortgageOwnership : s.ownership,
   sharePercent: s.splitOwnership ? s.mortgageSharePercent : s.sharePercent,
+  heldBefore: s.splitHeldBefore ? s.mortgageHeldBefore : s.heldBefore,
 });
 
 /** A typed value above 0: only then is a property added with the mortgage. */

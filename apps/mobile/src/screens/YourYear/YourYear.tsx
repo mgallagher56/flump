@@ -273,7 +273,9 @@ function Loaded({
                 `${formatMonth(comparison.previousMonth.key)}: ${
                   a.previous === null ? YOUR_YEAR.notRecorded : pounds(a.previous)
                 }.`,
-                a.carried ? `${formatMonth(summary.month)}: ${YOUR_YEAR.carried}.` : "",
+                a.carried
+                  ? `${formatMonth(summary.month)}: ${a.addedLater ? YOUR_YEAR.addedLater : YOUR_YEAR.carried}.`
+                  : "",
               ),
             }))}
             testID="your-year-account-rows"

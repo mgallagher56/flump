@@ -64,6 +64,10 @@ const MONTH_NAMES = [
 export const SNAPSHOT_CSV_NOTE =
   "A blank cell means no balance was recorded that month. Net worth carries the last recorded balance forward.";
 
+/** Added when an account held before it was added counts in months before its first balance. */
+export const SNAPSHOT_CSV_HELD_BEFORE_NOTE =
+  "An account you already had when you added it counts at its first recorded balance in the months before.";
+
 /** Added when the current month's column holds saved balances that are not yet recorded. */
 export const snapshotCsvSavedNote = (monthName: string): string =>
   `The ${monthName} column shows your saved balances where none is recorded yet.`;
@@ -142,6 +146,9 @@ export function formatSnapshotHistoryCsv(
       [],
       [sanitizeCsvCell(SNAPSHOT_CSV_NOTE)],
     );
+    if (series.some((p) => p.accounts.some((a) => a.beforeFirstRecord))) {
+      lines.push([sanitizeCsvCell(SNAPSHOT_CSV_HELD_BEFORE_NOTE)]);
+    }
     const savedShown = series.some(
       (p) => p.month === currentMonth && p.accounts.some((a) => a.carried && hasSaved(a.accountId)),
     );

@@ -80,6 +80,7 @@ import type { AccountType } from "~/containers/accounts/utils";
 import type { AccountListPage } from "~/features/accounts/accountWayBack";
 import { TYPE_LABEL } from "~/features/accounts/components/AccountsGroupList/AccountsGroupList";
 import { ChildMoneyField } from "~/features/accounts/components/ChildMoneyField/ChildMoneyField";
+import { HeldBeforeField } from "~/features/accounts/components/HeldBeforeField/HeldBeforeField";
 import { HomeFormFields } from "~/features/accounts/components/HomeFormFields/HomeFormFields";
 import { JointOwnershipFields } from "~/features/accounts/components/JointOwnershipFields/JointOwnershipFields";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
@@ -964,6 +965,7 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                 }
                 errors={homeErrors}
                 savedMortgage={homePair.mortgage !== null}
+                savedProperty={homePair.property !== null}
                 showsOwnership={homeShowsOwnership}
                 state={home}
                 typeSelect={isEditAccount ? undefined : typeSelectField}
@@ -1079,6 +1081,12 @@ const AddEditAccountsDialogBtn: FC<AddEditAccountsDialogBtnProp> = ({
                       />
                     )}
                   </FormField>
+                  <HeldBeforeField
+                    checked={formInput.heldBefore}
+                    editing={Boolean(isEditAccount)}
+                    type={accountType}
+                    onChange={(checked) => update("heldBefore", checked)}
+                  />
                   {fieldSet.interestRate ? (
                     <FormField
                       hint={fieldSet.interestRate.hint}

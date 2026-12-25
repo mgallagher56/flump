@@ -172,18 +172,31 @@ export function inMemoryQueries(load: (userId: string) => Promise<InMemoryDataSe
         return [];
       }
       const wanted = range.accountIds ? new Set(range.accountIds) : null;
-      const rows = rowsOf(await load(userId)).filter((r) => !wanted || wanted.has(r.accountId));
+      const data = await load(userId);
+      const rows = rowsOf(data).filter((r) => !wanted || wanted.has(r.accountId));
+      const held = new Set(
+        [...(data.accounts ?? []), ...(data.closedAccounts ?? [])].flatMap((a) =>
+          a.heldBefore === true ? [String(a.id)] : [],
+        ),
+      );
       const seeds = new Map<string, AccountSnapshotRow>();
       const inRange: Array<AccountSnapshotRow> = [];
+      // The first row after the range of an account held before it was added, when it has none by
+      // `to`: the months before that row count its value.
+      const firsts = new Map<string, AccountSnapshotRow>();
+      const known = new Set<string>();
       for (const r of rows) {
         const idx = monthIndex(r.year, r.month);
         if (idx < from) {
           seeds.set(r.accountId, r);
         } else if (idx <= to) {
           inRange.push(r);
+        } else if (held.has(r.accountId) && !known.has(r.accountId)) {
+          firsts.set(r.accountId, r);
         }
+        known.add(r.accountId);
       }
-      return [...seeds.values(), ...inRange];
+      return [...seeds.values(), ...inRange, ...firsts.values()];
     },
     async getDataCoverage(userId) {
       const byAccount = new Map<string, Array<AccountSnapshotRow>>();

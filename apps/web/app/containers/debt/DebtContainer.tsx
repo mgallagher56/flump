@@ -36,7 +36,10 @@ import { useFetcher, useLoaderData } from "react-router";
 import { AccountLineChart } from "~/components/charts/AccountLineChart/AccountLineChart";
 import type { AccountLineChartRanges } from "~/components/charts/AccountLineChart/AccountLineChart";
 import { AddDebtDialog } from "~/features/debt/components/AddDebtDialog/AddDebtDialog";
-import type { DebtOwnership } from "~/features/debt/components/AddDebtDialog/AddDebtDialog";
+import type {
+  AddDebtDialogProps,
+  DebtOwnership,
+} from "~/features/debt/components/AddDebtDialog/AddDebtDialog";
 import { DebtAccountsList } from "~/features/debt/components/DebtAccountsList/DebtAccountsList";
 import { DebtSummary } from "~/features/debt/components/DebtSummary/DebtSummary";
 import { PayExtraTool } from "~/features/debt/components/PayExtraTool/PayExtraTool";
@@ -209,7 +212,7 @@ export const DebtContainer: FC = () => {
       ? (failedResult.error ?? SAVE_ERROR_FALLBACK)
       : null;
 
-  const handleAddDebt = (newDebt: Omit<DebtItem, "id"> & DebtOwnership) => {
+  const handleAddDebt = (newDebt: Parameters<AddDebtDialogProps["onAddDebt"]>[0]) => {
     const payload = debtItemToAccountPayload(newDebt);
     const accountSubtype = debtTypeToAccountSubtype(newDebt.type);
     void fetcher.submit(
@@ -223,6 +226,8 @@ export const DebtContainer: FC = () => {
           payload.monthlyContribution === null ? "" : String(payload.monthlyContribution),
         creditLimit: payload.creditLimit === null ? "" : String(payload.creditLimit),
         promoZeroPercentUntil: payload.promoZeroPercentUntil ?? "",
+        // Sent only when the money is new: a server from before the question refuses the field.
+        ...(!newDebt.heldBefore && { heldBefore: "false" }),
         ...(accountSubtype ? { accountSubtype } : {}),
         ...(newDebt.ownership === "joint"
           ? { ownership: "joint", sharePercent: String(newDebt.sharePercent ?? "") }

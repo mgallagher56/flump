@@ -97,8 +97,20 @@ describe("AddDebtDialog", () => {
       minimumPayment: 90,
       minimumPaymentEstimated: false,
       type: "loan",
+      heldBefore: true,
     });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("says when the borrowing is new", () => {
+    const { onAddDebt } = open();
+    fill("Name of the debt", "New car loan");
+    fill("Balance you owe", "8000");
+    fireEvent.click(screen.getByRole("switch", { name: "I already owed this before this month" }));
+    submit();
+    expect(onAddDebt).toHaveBeenCalledWith(
+      expect.objectContaining({ balance: 8000, heldBefore: false }),
+    );
   });
 
   it("adds a joint debt with the user's share (SD-8)", () => {

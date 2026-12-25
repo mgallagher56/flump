@@ -116,6 +116,7 @@ const ROWS = {
     ratePeriods: [{ startDate: "2024-04-01", endDate: "2026-03-31", ratePct: 5.2 }],
     childMoney: false,
     closedOn: null,
+    heldBefore: true,
     ...stamps,
   },
   accountDetails: {

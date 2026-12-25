@@ -407,6 +407,8 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "childMoney",
         // Closed accounts (AddAccountClosedOn1798477000000), after the existing columns.
         "closedOn",
+        // Held before it was added (AddAccountHeldBefore1798710000000), after the existing columns.
+        "heldBefore",
       ],
       excluded: { userId: USER_ID_IN_ENVELOPE },
       orderBy: ["id"],
@@ -420,6 +422,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         accountSubtype: "account-type",
         childMoney: "account-child-money",
         closedOn: "account-closed",
+        heldBefore: "account-held-before",
         isCurrent: "account-type",
         balance: "account-balance",
         interestRate: "account-rate",

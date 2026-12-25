@@ -361,6 +361,7 @@ const AccountDetailContainer: FC = () => {
               ownership: account.ownership === "joint" ? "joint" : "sole",
               sharePercent: account.sharePercent ?? null,
               childMoney: account.childMoney === true,
+              heldBefore: account.heldBefore === true,
               isCurrent: account.isCurrent ?? null,
               ...versionField(account, "updatedAt"),
             }}

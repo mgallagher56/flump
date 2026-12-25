@@ -165,6 +165,7 @@ export const EDIT_FIELD_LABELS: ReadonlyMap<string, string> = new Map([
   ["isIncome", "Money in"],
   ["notes", "Notes"],
   ["childMoney", "A child's money"],
+  ["heldBefore", "You had it before you added it"],
   ["balance", "Balance"],
   ["interestRate", "Interest rate"],
   ["monthlyContribution", "Monthly payment in"],

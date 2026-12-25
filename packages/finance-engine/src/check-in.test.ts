@@ -27,6 +27,7 @@ import {
 } from "./check-in.js";
 import type { AccountDetailInput, CheckInAccountInput } from "./check-in.js";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
+import { selectNetWorthChange } from "./net-worth-change.js";
 import { PortfolioSnapshot } from "./portfolio.js";
 
 /** The value, or a clear test failure when it is missing. */
@@ -595,6 +596,18 @@ describe("the month a step's balance was recorded in", () => {
   });
 });
 
+const accountsHeld = (heldBefore: boolean): Array<CheckInAccountInput> => [
+  { id: "C", name: "Current account", type: "Current", balance: 11_000 },
+  { id: "H", name: "Home", type: "Property", balance: 200_000, heldBefore },
+  { id: "M", name: "Mortgage", type: "Mortgage", balance: -70_000, heldBefore },
+  { id: "V", name: "Savings", type: "Saving", balance: 10_000, heldBefore },
+];
+
+const cashAndPension = (heldBefore: boolean): Array<CheckInAccountInput> => [
+  { id: "C", name: "Current account", type: "Current", balance: 1000, heldBefore },
+  { id: "P", name: "Pension", type: "Pension", balance: 9000 },
+];
+
 describe("summary", () => {
   const steps = buildCheckInSteps(accounts, details, MONTH);
   // The workings below count the pension, so they run with the pension choice on.
@@ -620,8 +633,9 @@ describe("summary", () => {
     expect(summary.previousMonth).toBe("2026-10");
     // Against October: current +140, savings +220, mortgage 550.44 less owed; accounts not yet
     // checked in count at their saved balance (pension +900, car loan 210 less owed): +2,020.44.
-    // The student loan is outside this basis.
-    expect(summary.change).toBeCloseTo(2020.44, 2);
+    // The student loan is outside this basis. As on Home, each side is in whole pounds first:
+    // -87,299.56 is -£87,300 and October is -£89,320, so +£2,020.
+    expect(summary.change).toBe(2020);
     expect(summary.netWorth).toBeCloseTo(3500 + 7600 + 96_000 - 185_999.56 - 8400, 2);
   });
 
@@ -735,10 +749,21 @@ describe("summary", () => {
     expect(moved.changed.map((c) => c.accountId)).toEqual(["m"]);
   });
 
-  it("falls back to the saved balance for an account with no earlier month, in both", () => {
+  it.each([
+    // Already had: £3,360 and the £5,000 in October too, so nothing changed.
+    { heldBefore: true, change: 0 },
+    // New money: £3,360 in October, £3,360 and £5,000 now.
+    { heldBefore: false, change: 5000 },
+  ])("counts savings first recorded this month by heldBefore $heldBefore", (expected) => {
     const pair: Array<CheckInAccountInput> = [
       { id: "C", name: "Current account", type: "Current", balance: 3400 },
-      { id: "V", name: "Savings", type: "Saving", balance: 5000 },
+      {
+        id: "V",
+        name: "Savings",
+        type: "Saving",
+        balance: 5000,
+        heldBefore: expected.heldBefore,
+      },
     ];
     const history = [row("C", 10, 3360)];
     const s = buildCheckInSteps(pair, history, MONTH);
@@ -750,12 +775,59 @@ describe("summary", () => {
       MONTH,
       DEFAULT_NET_WORTH_BASIS,
     );
-    // Savings has no October figure: the net worth line compares it with its saved balance, so it
-    // does not add its whole balance to the change. The typed current account differs from its
-    // saved balance (£3,400), so it is listed.
+    // The typed current account differs from its saved balance (£3,400), so it is listed.
     expect(summary.changed.map((c) => c.accountId)).toEqual(["c"]);
     expect(summary.netWorth).toBe(8360);
-    expect(summary.change).toBe(0);
+    expect(summary.change).toBe(expected.change);
+  });
+
+  it("gives Home's change after accounts are added to a finished check-in, whichever answer", () => {
+    // The 24 December 2026 device look: £4,000 in December 2025, £11,000 now, then accounts worth
+    // £140,000 net added: a £200,000 home, a £70,000 mortgage and £10,000 of savings.
+    const history = [
+      { ...row("C", 12, 4000), year: 2025 },
+      row("C", 11, 11_000),
+      row("H", 11, 200_000, "backfill"),
+      row("M", 11, -70_000, "backfill"),
+      row("V", 11, 10_000, "backfill"),
+    ];
+    const both = (heldBefore: boolean) => {
+      const list = accountsHeld(heldBefore);
+      const summary = buildCheckInSummary(
+        buildCheckInSteps(list, history, MONTH),
+        {},
+        list,
+        history,
+        MONTH,
+        DEFAULT_NET_WORTH_BASIS,
+      );
+      const home = selectNetWorthChange(
+        151_000,
+        selectSavedNetWorthSeries(list, history, MONTH, DEFAULT_NET_WORTH_BASIS),
+        MONTH,
+      );
+      return { summary, home };
+    };
+    const had = both(true);
+    // Then: £4,000 + £140,000 = £144,000. Now: £11,000 + £140,000 = £151,000. Up £7,000.
+    expect(had.home).toEqual({ priorMonth: "2025-12", change: 7000 });
+    expect(had.summary).toMatchObject({
+      previousMonth: "2025-12",
+      netWorth: 151_000,
+      change: 7000,
+      debtsChange: 0,
+      accountsAdded: 3,
+    });
+    const isNew = both(false);
+    // Then: £4,000. Now: £151,000. Up £147,000, with £70,000 more owed.
+    expect(isNew.home).toEqual({ priorMonth: "2025-12", change: 147_000 });
+    expect(isNew.summary).toMatchObject({
+      previousMonth: "2025-12",
+      netWorth: 151_000,
+      change: 147_000,
+      debtsChange: 70_000,
+      accountsAdded: 3,
+    });
   });
 
   it("has no change to show without a month before", () => {
@@ -828,32 +900,33 @@ describe("summary", () => {
   });
 
   it("has no change to show when only an account outside net worth was recorded before", () => {
-    const pair: Array<CheckInAccountInput> = [
-      { id: "C", name: "Current account", type: "Current", balance: 1000 },
-      { id: "P", name: "Pension", type: "Pension", balance: 9000 },
-    ];
     const history = [row("P", 8, 9000)];
-    const s = buildCheckInSteps(pair, history, MONTH);
     const answers = { c: answer("c", 1200, "manual") };
-    const change = (basis: typeof withPension) =>
-      buildCheckInSummary(s, answers, pair, history, MONTH, basis).change;
-    expect(change({ ...withPension, countPension: false })).toBeNull();
-    // Counted, August stands: £9,000 and the saved £1,000 then, £9,000 and £1,200 now.
-    expect(change(withPension)).toBe(200);
+    const change = (basis: typeof withPension, heldBefore: boolean) => {
+      const list = cashAndPension(heldBefore);
+      const s = buildCheckInSteps(list, history, MONTH);
+      return buildCheckInSummary(s, answers, list, history, MONTH, basis).change;
+    };
+    expect(change({ ...withPension, countPension: false }, true)).toBeNull();
+    expect(change({ ...withPension, countPension: false }, false)).toBeNull();
+    // Counted, August stands. Already had: £9,000 and the first recorded £1,200, then and now.
+    expect(change(withPension, true)).toBe(0);
+    // New money: £9,000 then, £9,000 and £1,200 now.
+    expect(change(withPension, false)).toBe(1200);
   });
 
   it("computes debtsChange and accountsAdded for Month in brief", () => {
     // October: Current £1,000, Mortgage £180,000 owed -> net worth -179,000, debts 180,000.
     // November: Current £1,200, Mortgage £179,680 owed, new Savings £500 (no October history).
     // Net worth in Nov = 1,200 + 500 - 179,680 = -177,980.
-    // Baseline for Savings uses saved balance 500 -> Oct baseline net worth = 1,000 + 500 - 180,000 = -178,500.
+    // Savings was held before it was added -> October = 1,000 + 500 - 180,000 = -178,500.
     // Change = -177,980 - (-178,500) = +520.
     // Debts change = 179,680 - 180,000 = -320.
     // Accounts added = 1 (Savings had no earlier history row).
     const pair: Array<CheckInAccountInput> = [
       { id: "C", name: "Current account", type: "Current", balance: 1000 },
       { id: "M", name: "Mortgage", type: "Mortgage", balance: -180_000 },
-      { id: "S", name: "Savings", type: "Saving", balance: 500 },
+      { id: "S", name: "Savings", type: "Saving", balance: 500, heldBefore: true },
     ];
     const history = [row("C", 10, 1000), row("M", 10, -180_000)];
     const s = buildCheckInSteps(pair, history, MONTH);

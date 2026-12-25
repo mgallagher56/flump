@@ -2435,6 +2435,46 @@ facts:
     links: []
     verdict: holds
 
+  - id: account-held-before
+    name: Whether they already had an account's money, debt or home before they added it
+    area: accounts
+    source_of_truth:
+      {
+        ref: accounts.held_before,
+        path: apps/backend/src/entities/account.entity.ts,
+        note: "yes unless the person says the money is new, such as a bonus. Yes: the months before the account's first recorded value count that value, so adding it is no change in net worth. No: its whole balance is a change in the month it was added. Accounts added before the question was asked are no, so their history stays as it was",
+      }
+    writers:
+      - { surface: accounts, path: apps/web/app/routes/app.accounts._index.tsx }
+      - { surface: savings, path: apps/web/app/routes/app.savings.tsx }
+      - { surface: debt, path: apps/web/app/routes/app.debt.tsx }
+      - { surface: pension, path: apps/web/app/routes/app.pension.tsx }
+      - {
+          surface: account-service,
+          path: apps/backend/src/modules/finance/account-intake.service.ts,
+          note: "a property added with its mortgage takes the mortgage's answer",
+        }
+      - {
+          surface: imports,
+          path: apps/backend/src/modules/imports/staged-accounts.ts,
+          note: "yes for an account that brings one month of balances or none; no for one that brings its own history",
+        }
+      - { surface: mobile-account-form, path: apps/mobile/src/features/accounts/useAccountForm.ts }
+    readers:
+      - {
+          surface: picture,
+          path: packages/finance-engine/src/snapshots.ts,
+          note: "selectNetWorthSeries applies it: Home, Accounts, net worth history, Your year, the check-in summary and the pension history all read this series. The household history (picture/household.ts) and the mortgage history (mortgage-history.ts) apply it to their own months",
+        }
+      - {
+          surface: household-view,
+          path: apps/backend/src/modules/household/household-visibility.ts,
+        }
+      - { surface: mcp-read, path: packages/mcp/src/tools/read/getBalanceHistory.ts }
+      - { surface: mcp-read, path: packages/mcp/src/tools/read/getFinancialSnapshot.ts }
+    links: []
+    verdict: holds
+
   - id: account-closed
     name: Whether an account is closed, and the day it was closed
     area: accounts

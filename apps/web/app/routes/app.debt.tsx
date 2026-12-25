@@ -8,7 +8,7 @@ import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import DebtContainer from "~/containers/debt/DebtContainer";
-import { accountFieldsFromForm } from "~/features/accounts/accountFormBody";
+import { accountFieldsFromForm, heldBeforeFromForm } from "~/features/accounts/accountFormBody";
 import { accountLineChart } from "~/features/accounts/accountLines.server";
 import { buildDebtInputs, debtInputsFromPicture } from "~/features/debt/utils/debtInputs";
 import { loadUserGoals } from "~/features/savings/goalActions.server";
@@ -75,6 +75,7 @@ export const action = async (args: ActionFunctionArgs) => {
         // Only a card or overdraft has these, and only when the user gave them.
         ...(creditLimit !== null && { creditLimit }),
         ...(typeof promoRaw === "string" && promoRaw !== "" && { promoZeroPercentUntil: promoRaw }),
+        heldBefore: heldBeforeFromForm(formData),
         ...loanKindAndOwnership(formData, { clearable: false }),
       };
       await backendFetch("/accounts", {

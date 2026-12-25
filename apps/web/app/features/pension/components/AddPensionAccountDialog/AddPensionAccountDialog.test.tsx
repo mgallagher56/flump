@@ -81,4 +81,14 @@ describe("AddPensionAccountDialog", () => {
     rerender(dialog());
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("says when the money in the pot is new", () => {
+    render(<AddPensionAccountDialog isOpen onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/Pot or provider name/), { target: { value: "Nest" } });
+    fireEvent.click(
+      screen.getByRole("switch", { name: "I already had this money before this month" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add pot" }));
+    expect(mockSubmit.mock.calls[0]?.[0]).toMatchObject({ name: "Nest", heldBefore: "false" });
+  });
 });

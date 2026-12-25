@@ -111,7 +111,7 @@ describe("AccountGoalSection", () => {
       />,
     );
     expect(screen.getByTestId("account-goal-progress").textContent).toBe(
-      "Balance changed by +£300 since January.",
+      "Balance changed by +\u2060£300 since January.",
     );
   });
 

@@ -41,8 +41,8 @@ describe("pounds", () => {
 
 describe("formatSignedChange", () => {
   it("signs a change after rounding it the same way", () => {
-    expect(formatSignedChange(-2.5)).toBe("−£3");
-    expect(formatSignedChange(2.5)).toBe("+£3");
+    expect(formatSignedChange(-2.5)).toBe("−\u2060£3");
+    expect(formatSignedChange(2.5)).toBe("+\u2060£3");
     expect(formatSignedChange(0.4)).toBe("£0");
   });
 });

@@ -139,6 +139,30 @@ describe("selectYearHistory", () => {
   });
 });
 
+describe("an account already held, recorded in a later year", () => {
+  it("says a past year's figure was added later, not carried forward", () => {
+    const accounts = [
+      ...ACCOUNTS,
+      { id: "p", name: "Old savings", type: "Saving", heldBefore: true },
+    ];
+    const details = [...ROWS, row("p", "2026-02", 9000)];
+    const series = selectNetWorthSeries(accounts, details, DEFAULT_NET_WORTH_BASIS, {
+      through: NOW,
+    });
+    const years = selectYearSummaries(series, NOW);
+    const changes = selectYearHistory(series, accounts, years, 2025)?.accounts;
+    // Nothing was recorded for it in 2025, so it counts at 9,000 at both ends: no change.
+    expect(changes?.find((a) => a.accountId === "p")).toMatchObject({
+      previous: 9000,
+      current: 9000,
+      effect: 0,
+      carried: true,
+      addedLater: true,
+    });
+    expect(changes?.find((a) => a.accountId === "s")).not.toHaveProperty("addedLater");
+  });
+});
+
 describe("an account closed since", () => {
   // The card is paid off and closed in December 2025.
   const accounts = ACCOUNTS.map((a) => (a.id === "c" ? { ...a, closedOn: "2025-12-04" } : a));
@@ -175,7 +199,7 @@ describe("a past year's own and owed months", () => {
     const months = selectYearHistory(series, ACCOUNTS, years, 2025)?.series ?? [];
     const past = { endsAtSavedBalances: false };
     const earlier =
-      "Accounts with no check-in in December 2025 show their balance from an earlier month.";
+      "Accounts with no check-in in December 2025 show their balance from another month.";
     expect(selectHoldingsOverTime(months, ACCOUNTS, [], past).working?.notes).toContain(earlier);
     expect(selectDebtsOverTime(months, ACCOUNTS, [], past).working?.notes).toContain(earlier);
     expect(JSON.stringify(selectHoldingsOverTime(months, ACCOUNTS, [], past))).not.toContain(

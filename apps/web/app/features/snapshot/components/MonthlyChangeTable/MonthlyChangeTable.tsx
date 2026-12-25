@@ -23,7 +23,14 @@ import { changeCell, changeTable, tableBlock, wideOnly } from "./MonthlyChangeTa
 /** An account's row. `previous` is null for one with nothing recorded by the earlier month. */
 type MonthlyChangeRow = Pick<
   AccountChange,
-  "accountId" | "name" | "isLiability" | "current" | "effect" | "carried" | "currentSource"
+  | "accountId"
+  | "name"
+  | "isLiability"
+  | "current"
+  | "effect"
+  | "carried"
+  | "addedLater"
+  | "currentSource"
 > & { previous: number | null };
 
 export interface MonthlyChangeTableProps {
@@ -38,6 +45,14 @@ const Change: FC<{ value: number }> = ({ value }) => (
     <VisuallyHidden>{spokenChange(value)}</VisuallyHidden>
   </span>
 );
+
+/** How the latest balance was found, under it. */
+function balanceSource(row: MonthlyChangeRow) {
+  if (row.addedLater) {
+    return HISTORY.addedLater;
+  }
+  return row.carried ? HISTORY.carriedForward : historySourceLabel(row.currentSource);
+}
 
 /**
  * Each account between the last two recorded months, and its effect on net worth: what you own
@@ -114,10 +129,7 @@ export const MonthlyChangeTable: FC<MonthlyChangeTableProps> = ({ rows, month, p
               <Td className={wideOnly()} numeric>
                 {r.previous === null ? YOUR_YEAR.notRecorded : formatCurrency(r.previous)}
               </Td>
-              <Td
-                numeric
-                secondary={r.carried ? HISTORY.carriedForward : historySourceLabel(r.currentSource)}
-              >
+              <Td numeric secondary={balanceSource(r)}>
                 {formatCurrency(r.current)}
               </Td>
               <Td numeric>

@@ -263,7 +263,7 @@ describe("editing a home and its mortgage", () => {
     expect(valueOf(getByLabelText("Amount owed"))).toContain("200,000");
     // An edit has no type select, and a saved mortgage no switch.
     expect(queryByLabelText("Account type")).toBeNull();
-    expect(queryByRole("switch")).toBeNull();
+    expect(queryByRole("switch", { name: "There is a mortgage on it" })).toBeNull();
   });
 
   test("saving sends both rows' changes in one request, each at its version", async () => {

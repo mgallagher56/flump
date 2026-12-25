@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import PensionContainer from "~/containers/pension/PensionContainer";
+import { heldBeforeFromForm } from "~/features/accounts/accountFormBody";
 import { accountLineChart } from "~/features/accounts/accountLines.server";
 import { backendFetch, loadWorkspaceSnapshot } from "~/services/backend-client.server";
 import { revalidateOnConflict } from "~/services/conflict";
@@ -44,6 +45,7 @@ export const action = async (args: ActionFunctionArgs) => {
               ? roundTo2dp(Number(monthlyContribution))
               : null,
           isCurrent: isCurrentBool,
+          heldBefore: heldBeforeFromForm(formData),
         },
       });
     }

@@ -17,6 +17,7 @@ sections:
       - account-name
       - account-type
       - account-child-money
+      - account-held-before
       - account-balance
       - account-rate
       - account-monthly-amount

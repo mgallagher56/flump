@@ -36,6 +36,9 @@ import type { NetWorthPoint } from "./snapshots.js";
  *   with no row has no recorded figure.
  * - An account first recorded after the start month joins the estimate at its first recorded
  *   value, so both lines step by the same amount and the difference is unaffected.
+ * - An account whose money was already held (`heldBefore`) counts in the months before its first
+ *   record too. Both lines hold it at that first value until then, and the estimate starts from
+ *   there: growing it any earlier would show months of saving as a shortfall.
  * - The difference is recorded minus estimate; it is worded as above or below the
  *   estimate, never graded (R1).
  */
@@ -191,13 +194,20 @@ function forecastClosedDebtSentence(count: number): string {
 }
 
 /**
- * "Both lines step by an account's balance when it is first recorded, so the difference does not
- * change." Empty with no account first recorded after the start month.
+ * "Both lines step by a new account's first recorded balance, so the difference does not change."
+ * Empty with no account first recorded after the start month.
  */
 export function forecastAddedLaterSentence(count: number): string {
   return count > 0
-    ? "Both lines step by an account's balance when it is first recorded, so the difference does not change."
+    ? "Both lines step by a new account's first recorded balance, so the difference does not change."
     : "";
+}
+
+/** Why neither line steps when an account the person already had is first recorded. */
+function forecastHeldBeforeSentence(count: number): string {
+  return count === 1
+    ? "Both lines count 1 account you already had at its first balance in the months before you recorded it."
+    : `Both lines count ${count} accounts you already had at their first balances in the months before you recorded them.`;
 }
 
 /**
@@ -232,14 +242,20 @@ export function selectSnapshotForecast(input: SnapshotForecastInput): SnapshotFo
   );
   const projected = new Map<string, Projected>();
   let accountsAddedLater = 0;
+  // Counted in the month just drawn, ahead of their first record.
+  const waiting = new Set<string>();
+  const heldBefore = new Set<string>();
   // Set on every month; the span ends on the latest recorded month, so the last one set is it.
   let latestProjected = 0;
   let latestRecorded = 0;
   const months: Array<SnapshotForecastMonth> = span.map((point, i) => {
     // One month on for every account already in (none in the start month).
-    for (const p of projected.values()) {
-      stepMonth(p);
+    for (const [id, p] of projected) {
+      if (!waiting.has(id)) {
+        stepMonth(p);
+      }
     }
+    waiting.clear();
     for (const a of point.accounts) {
       if (!projected.has(a.accountId)) {
         projected.set(
@@ -249,6 +265,11 @@ export function selectSnapshotForecast(input: SnapshotForecastInput): SnapshotFo
         if (i > 0) {
           accountsAddedLater += 1;
         }
+      }
+      // Its first record is still to come, so the step into the next month leaves it as it is.
+      if (a.beforeFirstRecord) {
+        waiting.add(a.accountId);
+        heldBefore.add(a.accountId);
       }
     }
     latestProjected = netOf(projected);
@@ -294,6 +315,9 @@ export function selectSnapshotForecast(input: SnapshotForecastInput): SnapshotFo
         ? "1 account first recorded later joins the estimate at its first balance."
         : `${accountsAddedLater} accounts first recorded later join the estimate at their first balance.`,
     );
+  }
+  if (heldBefore.size > 0) {
+    notes.push(forecastHeldBeforeSentence(heldBefore.size));
   }
   if (accountsClosed > 0) {
     notes.push(forecastClosedSentence(accountsClosed));

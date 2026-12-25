@@ -112,12 +112,14 @@ describe("savings goals words", () => {
   it("says how the balance moved", () => {
     const earliest = { value: 1000, month: 3 };
     expect(legacyProgressLine(700, earliest, true)).toBe("£300 paid off since March.");
-    expect(legacyProgressLine(1300, earliest, true)).toBe("Balance changed by +£300 since March.");
+    expect(legacyProgressLine(1300, earliest, true)).toBe(
+      "Balance changed by +\u2060£300 since March.",
+    );
     expect(legacyProgressLine(700, earliest, false)).toBe(
-      "Balance changed by \u2212£300 since March.",
+      "Balance changed by \u2212\u2060£300 since March.",
     );
     expect(legacyProgressLine(1104, { value: 1000, month: 9 }, false)).toBe(
-      "Balance changed by +£104 since September.",
+      "Balance changed by +\u2060£104 since September.",
     );
     expect(legacyProgressLine(1000, earliest, false)).toBeNull();
     expect(legacyProgressLine(1000, null, false)).toBeNull();

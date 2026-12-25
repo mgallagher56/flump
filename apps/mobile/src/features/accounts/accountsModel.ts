@@ -67,6 +67,8 @@ export interface AppAccount {
   accountSubtype?: string | null;
   /** A savings or investment account marked as a child's money. */
   childMoney?: boolean | null;
+  /** They already had it before they added it, so adding it is no change in net worth. */
+  heldBefore?: boolean | null;
   ownership?: string | null;
   sharePercent?: number | null;
   /** A debt's APR, its monthly payment and a 0% deal's end: the paid-off-by month reads them. */

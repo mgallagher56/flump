@@ -3,6 +3,7 @@ import { selectSavedNetWorthSeries } from "./check-in.js";
 import { DEFAULT_NET_WORTH_BASIS } from "./net-worth-basis.js";
 import {
   formatSnapshotHistoryCsv,
+  SNAPSHOT_CSV_HELD_BEFORE_NOTE,
   SNAPSHOT_CSV_NOTE,
   snapshotCsvSavedNote,
   snapshotCsvFileName,
@@ -329,6 +330,27 @@ describe("the current month's saved balances", () => {
     expect(out[1]).toBe("Saver,Savings,1000.00,");
     expect(out[2]).toBe("Net worth,,1000.00,1000.00");
     expect(out.at(-1)).toBe(SNAPSHOT_CSV_NOTE);
+  });
+
+  it("leaves the months before an account held already was added blank, and says how they count", () => {
+    const held = [
+      { id: CURRENT, name: "Current", type: "Current", balance: 100 },
+      { id: SAVER, name: "Saver", type: "Saving", balance: 1000, heldBefore: true },
+    ];
+    const series = selectSavedNetWorthSeries(
+      held,
+      [
+        { accountId: CURRENT, year: 2026, month: 10, value: 100 },
+        { accountId: CURRENT, year: 2026, month: 11, value: 100 },
+        { accountId: SAVER, year: 2026, month: 11, value: 1000 },
+      ],
+      "2026-11",
+      DEFAULT_NET_WORTH_BASIS,
+    );
+    const out = lines(formatSnapshotHistoryCsv(series, held, "2026-11"));
+    expect(out[2]).toBe("Saver,Savings,,1000.00");
+    expect(out[3]).toBe("Net worth,,1100.00,1100.00");
+    expect(out.slice(-2)).toEqual([SNAPSHOT_CSV_NOTE, SNAPSHOT_CSV_HELD_BEFORE_NOTE]);
   });
 
   it("adds no second note when the current month is fully recorded", () => {

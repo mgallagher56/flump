@@ -66,6 +66,7 @@ const account = (extra: Row = {}): Row => ({
   type: "Property",
   accountSubtype: "home",
   childMoney: false,
+  heldBefore: false,
   balance: 400_000,
   interestRate: null,
   monthlyContribution: null,

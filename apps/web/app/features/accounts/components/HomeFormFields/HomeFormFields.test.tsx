@@ -8,10 +8,38 @@ const props = (overrides: Partial<Parameters<typeof HomeFormFields>[0]> = {}) =>
   onChange: vi.fn(),
   showsOwnership: false,
   savedMortgage: false,
+  savedProperty: false,
   ...overrides,
 });
 
+const owned = { name: "I already owned this before this month" };
+const owedNew = { name: "I already owed this before this month" };
+
 describe("HomeFormFields", () => {
+  test("asks once whether a new home and its mortgage were already theirs", () => {
+    const onChange = vi.fn();
+    const state = { ...newHomeForm(), hasMortgage: true };
+    render(<HomeFormFields {...props({ state, onChange })} />);
+    expect(screen.queryByRole("switch", owedNew)).toBeNull();
+    fireEvent.click(screen.getByRole("switch", owned));
+    expect(onChange).toHaveBeenCalledWith({ heldBefore: false });
+  });
+
+  test("a mortgage added to a saved home has its own answer", () => {
+    const onChange = vi.fn();
+    const saved = homeFormFromPair({
+      property: { id: "p1", name: "Home", type: "Property", balance: 350_000, heldBefore: true },
+      mortgage: null,
+    });
+    const state = { ...saved, hasMortgage: true };
+    render(<HomeFormFields {...props({ state, onChange, savedProperty: true })} />);
+    expect(
+      screen.getByRole("switch", { name: "I already owned this before I added it" }),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole("switch", owedNew));
+    expect(onChange).toHaveBeenCalledWith({ mortgageHeldBefore: false });
+  });
+
   test("hides the mortgage's fields until the switch is on, and the switch says so", () => {
     const onChange = vi.fn();
     render(<HomeFormFields {...props({ onChange })} />);
@@ -44,7 +72,7 @@ describe("HomeFormFields", () => {
       mortgage: { id: "m1", name: "Nationwide", type: "Mortgage", balance: -1000 },
     });
     render(<HomeFormFields {...props({ state, savedMortgage: true, onDeleteMortgage })} />);
-    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("switch", { name: "There is a mortgage on it" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Delete the mortgage" }));
     expect(onDeleteMortgage).toHaveBeenCalledTimes(1);
   });

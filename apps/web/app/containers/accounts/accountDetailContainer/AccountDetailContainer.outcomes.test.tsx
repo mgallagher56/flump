@@ -306,6 +306,23 @@ describe("AccountDetailContainer: the saved details", () => {
     );
   });
 
+  it.each([true, false])("opens Edit with money already held set to %s as saved", (heldBefore) => {
+    show({ ...saver, heldBefore });
+    press("Edit");
+    expect(
+      screen.getByRole<HTMLInputElement>("switch", { name: /already had this money/ }).checked,
+    ).toBe(heldBefore);
+  });
+
+  it("sends that the money was new once the switch is turned off", () => {
+    show({ ...saver, heldBefore: true });
+    press("Edit");
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("switch", { name: /already had this money/ }));
+    press("Save");
+    expect(lastSent()?.fields).toMatchObject({ heldBefore: "false" });
+  });
+
   it("shows another account's balance at once, not as a change to the last one", async () => {
     const { rerender } = show(saver);
     expect(screen.getByTestId("hero-figure").textContent).toContain("£2,000");

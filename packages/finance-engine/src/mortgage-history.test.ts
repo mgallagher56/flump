@@ -473,6 +473,18 @@ describe("selectMortgageHistory: equity", () => {
   });
 });
 
+const savingsWith = (heldBefore: boolean) =>
+  history({
+    accounts: [MORTGAGE, CURRENT, { ...SAVER, heldBefore }],
+    details: [
+      row("m1", 2026, 1, -100_000),
+      row("m1", 2026, 4, -98_600),
+      row("c1", 2026, 1, 2000),
+      row("s1", 2026, 3, 50_000),
+      row("s1", 2026, 4, 51_000),
+    ],
+  }).savings?.rows.slice(0, 3);
+
 describe("selectMortgageHistory: savings against the mortgage", () => {
   it("adds current, savings and investment balances, each at least 0, and leaves pensions out", () => {
     const savings = history().savings;
@@ -496,6 +508,14 @@ describe("selectMortgageHistory: savings against the mortgage", () => {
     expect(savings?.firstReached?.month).toBe("2026-03");
     expect(savings?.crossover).toBeNull();
     expect(savings?.joint).toBe(false);
+  });
+
+  it("counts savings held before they were added in the months before their first balance", () => {
+    // Already had: 2,000 + 50,000 from January. New money: 2,000 until March.
+    expect(savingsWith(true)?.map((r) => r.savings)).toEqual([52_000, 52_000, 52_000]);
+    expect(savingsWith(false)?.map((r) => r.savings)).toEqual([2000, 2000, 52_000]);
+    // Not a recorded balance either way.
+    expect(savingsWith(true)?.[0]?.savingsCarried).toBe(true);
   });
 
   it("counts the crossover only in a month where the mortgage and every savings account are recorded", () => {

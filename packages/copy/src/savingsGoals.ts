@@ -9,6 +9,7 @@ import { MAX_GOALS_PER_ACCOUNT, MAX_GOALS_PER_USER } from "@flump/api-contract";
  */
 import { formatGoalMonth, goalDateMonth } from "@flump/finance-engine/savings";
 import { formatCurrency } from "@flump/format";
+import { formatSignedChange } from "./home.js";
 
 /** The "Your goals" section. */
 export const GOALS = {
@@ -144,5 +145,5 @@ export function legacyProgressLine(
   if (owed && delta < 0) {
     return `${amount} paid off since ${since}.`;
   }
-  return `Balance changed by ${delta > 0 ? "+" : "\u2212"}${amount} since ${since}.`;
+  return `Balance changed by ${formatSignedChange(delta)} since ${since}.`;
 }

@@ -17,6 +17,7 @@ const VisibleAccountRow = z.object({
   type: z.string().nullable(),
   account_subtype: z.string().nullable(),
   child_money: z.boolean().nullable(),
+  held_before: z.boolean().nullable(),
   balance: z.string().nullable(),
   interest_rate: z.string().nullable(),
   monthly_contribution: z.string().nullable(),
@@ -61,6 +62,11 @@ export interface HouseholdVisibleAccount {
   type: string;
   accountSubtype: string | null;
   childMoney: boolean;
+  /**
+   * Held before it was added, and its past months are shared: only then do the household's months
+   * before its first value count it. Without the past months, nothing says it was there.
+   */
+  heldBefore: boolean;
   balance: number;
   interestRate: number | null;
   monthlyContribution: number | null;
@@ -106,6 +112,7 @@ export async function householdVisibleAccounts(
     await manager.query(
       `SELECT v."household_id", COALESCE(NULLIF(vp."currency", ''), $2) AS "viewer_currency",
               a."id", a."user_id", a."name", a."type", a."account_subtype", a."child_money",
+              (a."held_before" AND s."includes_past") AS "held_before",
               a."balance", a."interest_rate", a."monthly_contribution", a."credit_limit",
               to_char(a."promo_zero_percent_until", 'YYYY-MM-DD') AS "promo_zero_percent_until",
               a."term_months", to_char(a."fixed_rate_end_date", 'YYYY-MM-DD') AS "fixed_rate_end_date",
@@ -149,6 +156,7 @@ export async function householdVisibleAccounts(
       type: r.type ?? "",
       accountSubtype: r.account_subtype,
       childMoney: r.child_money === true,
+      heldBefore: r.held_before === true,
       balance: Number(r.balance ?? 0),
       interestRate: toNumberOrNull(r.interest_rate),
       monthlyContribution: toNumberOrNull(r.monthly_contribution),

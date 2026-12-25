@@ -33,6 +33,7 @@ import {
   CLOSED_ACCOUNTS_DOWN_REFUSAL,
 } from "./AddAccountClosedOn1798477000000";
 import { AddAccountDeletionTombstones1794622492000 } from "./AddAccountDeletionTombstones1794622492000";
+import { AddAccountHeldBefore1798710000000 } from "./AddAccountHeldBefore1798710000000";
 import { AddAccountLinkAndRepaymentType1795470000000 } from "./AddAccountLinkAndRepaymentType1795470000000";
 import { AddAccountStudentLoanPlanAndCurrencyDefault1794355800000 } from "./AddAccountStudentLoanPlanAndCurrencyDefault1794355800000";
 import {
@@ -306,6 +307,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     await ds.query("CREATE SCHEMA public");
     await ds.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
   };
+
+  const addHeldAccount = (name: string) =>
+    ds.query(
+      `INSERT INTO "accounts" ("user_id", "name", "type", "balance", "currency")
+       VALUES ('user_held', $1, 'Saving', 100, 'GBP')`,
+      [name],
+    );
+  const heldAnswers = () =>
+    ds.query(
+      `SELECT "name", "held_before" FROM "accounts" WHERE "user_id" = 'user_held' ORDER BY "name"`,
+    );
 
   /**
    * The tables the entities declare (ENTITIES in config/typeorm.options.ts), so a new entity needs
@@ -7227,6 +7239,35 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         undefined,
       );
       expect(await columns()).toHaveLength(1);
+    });
+  });
+
+  describe("AddAccountHeldBefore1798710000000 (new money or not, 24 Dec 2026)", () => {
+    const NAME = "AddAccountHeldBefore1798710000000";
+
+    it("leaves saved accounts as they are, and counts one added with no answer as held before", async () => {
+      await resetToMigrated(ds);
+      await undoThrough(NAME);
+      await addHeldAccount("already saved");
+      await ds.runMigrations();
+      // A server from before the column names no answer.
+      await addHeldAccount("no answer");
+      const expected = [
+        { name: "already saved", held_before: false },
+        { name: "no answer", held_before: true },
+      ];
+      expect(await heldAnswers()).toEqual(expected);
+      // Running it again changes no answer.
+      await runUpInTransaction(new AddAccountHeldBefore1798710000000());
+      expect(await heldAnswers()).toEqual(expected);
+      await runMigrationDown(new AddAccountHeldBefore1798710000000());
+      await expect(heldAnswers()).rejects.toThrow("held_before");
+      await runUpInTransaction(new AddAccountHeldBefore1798710000000());
+      expect(await heldAnswers()).toEqual([
+        { name: "already saved", held_before: false },
+        { name: "no answer", held_before: false },
+      ]);
+      await ds.query(`DELETE FROM "accounts" WHERE "user_id" = 'user_held'`);
     });
   });
 

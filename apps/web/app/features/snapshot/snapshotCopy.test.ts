@@ -20,8 +20,8 @@ const facts = (month: string, previousMonth: string) =>
 
 describe("snapshot copy", () => {
   it("formats changes with a sign and a true minus", () => {
-    expect(formatSignedChange(1200)).toBe("+£1,200");
-    expect(formatSignedChange(-300.4)).toBe("−£300");
+    expect(formatSignedChange(1200)).toBe("+\u2060£1,200");
+    expect(formatSignedChange(-300.4)).toBe("−\u2060£300");
     expect(formatSignedChange(0.2)).toBe("£0");
   });
 
@@ -93,7 +93,7 @@ describe("formatMonthInBrief", () => {
       changed: [],
     });
     expect(brief?.heading).toBe("November in brief");
-    expect(brief?.facts).toEqual(["Net worth changed by +£150.", "No accounts added."]);
+    expect(brief?.facts).toEqual(["Net worth changed by +\u2060£150.", "No accounts added."]);
   });
 
   it("returns null when there is nothing to say", () => {
@@ -104,13 +104,13 @@ describe("formatMonthInBrief", () => {
 
   it("says since when for a change from further back than the month before", () => {
     expect(facts("2026-12", "2025-12")).toEqual([
-      "Net worth changed by +£7,000 since December 2025.",
-      "Debts changed by −£200 since December 2025.",
+      "Net worth changed by +\u2060£7,000 since December 2025.",
+      "Debts changed by −\u2060£200 since December 2025.",
       "No accounts added.",
     ]);
     expect(facts("2027-01", "2026-12")).toEqual([
-      "Net worth changed by +£7,000.",
-      "Debts changed by −£200.",
+      "Net worth changed by +\u2060£7,000.",
+      "Debts changed by −\u2060£200.",
       "No accounts added.",
     ]);
   });

@@ -462,6 +462,8 @@ const McpInputAccount = z.strictObject({
   /** Sent only on an account marked as a child's money, which no total counts. */
   childMoney: z.literal(true).optional(),
   accountSubtype: z.literal("lifetime_isa").optional(),
+  /** Sent only on an account the person already had before they added it (`AccountDto`). */
+  heldBefore: z.literal(true).optional(),
 });
 
 /** An account the user closed: read only for the months up to the one it closed in. */
