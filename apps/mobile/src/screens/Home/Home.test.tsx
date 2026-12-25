@@ -60,6 +60,7 @@ async function home(
   const onOpenHistory = jest.fn();
   const onOpenAccounts = jest.fn();
   const onOpenConnectAi = jest.fn();
+  const onOpenPlan = jest.fn();
   const onAddAccount = jest.fn();
   const onAddEstimate = jest.fn();
   const onAddBudget = jest.fn();
@@ -74,6 +75,7 @@ async function home(
       onOpenHistory={onOpenHistory}
       onOpenAccounts={onOpenAccounts}
       onOpenConnectAi={onOpenConnectAi}
+      onOpenPlan={onOpenPlan}
       onAddAccount={onAddAccount}
       onAddEstimate={onAddEstimate}
       onAddBudget={onAddBudget}
@@ -94,6 +96,7 @@ async function home(
     onOpenHistory,
     onOpenAccounts,
     onOpenConnectAi,
+    onOpenPlan,
     onAddAccount,
     onAddEstimate,
     onAddBudget,
@@ -1335,6 +1338,7 @@ describe("Home's section cards", () => {
           onOpenCheckIn={jest.fn()}
           onOpenHistory={jest.fn()}
           onOpenAccounts={jest.fn()}
+          onOpenPlan={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
           onAddBudget={jest.fn()}
@@ -1644,6 +1648,7 @@ describe("Home with saved figures offline (E12 S7 with S8)", () => {
           onOpenHistory={jest.fn()}
           onOpenAccounts={jest.fn()}
           onOpenConnectAi={jest.fn()}
+          onOpenPlan={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
           onAddBudget={jest.fn()}
@@ -1833,6 +1838,7 @@ describe("Home's setup checklist (S15)", () => {
           onOpenHistory={jest.fn()}
           onOpenAccounts={jest.fn()}
           onOpenConnectAi={jest.fn()}
+          onOpenPlan={jest.fn()}
           onAddAccount={jest.fn()}
           onAddEstimate={jest.fn()}
           onAddBudget={jest.fn()}
@@ -1931,6 +1937,7 @@ async function keptHome(start: { terms?: boolean; notSetUp?: boolean } = {}) {
               onOpenHistory={jest.fn()}
               onOpenAccounts={jest.fn()}
               onOpenConnectAi={jest.fn()}
+              onOpenPlan={jest.fn()}
               onAddAccount={jest.fn()}
               onAddEstimate={jest.fn()}
               onAddBudget={jest.fn()}

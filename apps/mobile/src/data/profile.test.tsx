@@ -59,6 +59,19 @@ describe("patchProfile", () => {
     expect(api.calls[0]).not.toHaveProperty("ifMatch");
   });
 
+  it("sends back a chart on Home of a kind this app does not know, for the backend to check", async () => {
+    // A newer backend: the fake one checks a body against this app's own contract.
+    const request = jest.fn().mockResolvedValue({});
+    const api = { ...fakeApi({}).client, request };
+    const homeCharts = [{ id: "a", type: "later", spokes: 5 }];
+    await patchProfile(api, { homeCharts, checkInDay: 12 }, UPDATED_AT);
+    await patchProfile(api, { homeCharts: null }, UPDATED_AT);
+    expect(request.mock.calls).toMatchObject([
+      ["/user-profile", { body: { homeCharts, checkInDay: 12 } }],
+      ["/user-profile", { body: { homeCharts: null } }],
+    ]);
+  });
+
   it("refuses a body the strict contract refuses, before any request", async () => {
     const api = fakeApi({ "PATCH /user-profile": () => ({}) });
     await expect(patchProfile(api.client, { checkInDay: 32 }, UPDATED_AT)).rejects.toThrow();

@@ -49,6 +49,8 @@ import type { ProfileSaves } from "../../features/settings/useProfileSaves";
 import { isPageShown } from "../../navigation/pageSwitches";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { HomeCharts } from "./HomeCharts";
+import type { HomeChartsProps } from "./HomeCharts";
 
 const CARD_LOOK = {
   debt: { icon: "credit-card", tone: "apricot" },
@@ -159,6 +161,8 @@ export interface HomeSectionsProps {
   features: RolloutFeatures;
   offline: boolean;
   accountsOpen: boolean;
+  /** What the charts under the cards are drawn from. */
+  charts: Pick<HomeChartsProps, "rows" | "checkedIn" | "onOpenPlan">;
   onOpenCard: OpenHomeCard;
   onAddAccount: () => void;
   onAddBudget: () => void;
@@ -173,6 +177,7 @@ export function HomeSections({
   features,
   offline,
   accountsOpen,
+  charts,
   onOpenCard,
   onAddAccount,
   onAddBudget,
@@ -296,6 +301,17 @@ export function HomeSections({
         onResetOrder={() => saveOrder(HOME_SECTION_ORDER)}
         onClose={() => setChoosing(false)}
       />
+      {features?.includes("homeCharts") ? (
+        <HomeCharts
+          {...charts}
+          taxRecords={taxRecords}
+          profile={profile}
+          saves={saves}
+          features={features}
+          offline={offline}
+          pageHasNotice={showsEstimate}
+        />
+      ) : null}
     </>
   );
 }

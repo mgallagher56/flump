@@ -24,6 +24,19 @@ export const dataListStates = {
       { id: "c", label: "Workplace pension", figure: "−£260", spoken: "down £260" },
     ],
   },
+  manyFigures: {
+    rows: [
+      {
+        id: "2026-11",
+        label: "November 2026",
+        figure: "£2,100",
+        details: [
+          { label: "Savings", figure: "£5,000" },
+          { label: "Cards and loans", figure: "£1,765" },
+        ],
+      },
+    ],
+  },
   withTotal: {
     caption: "What changes each month",
     captionHeading: true,

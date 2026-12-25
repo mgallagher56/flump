@@ -76,6 +76,7 @@ export default function HomeTab() {
           onOpenHistory={() => router.push({ pathname: "/accounts/history", params: FROM_HOME })}
           onOpenAccounts={() => router.navigate("/accounts")}
           onOpenConnectAi={() => router.push("/page/connectAi")}
+          onOpenPlan={() => router.push("/settings/plan")}
           onAddAccount={() => router.push({ pathname: "/accounts/new", params: FROM_HOME })}
           onAddEstimate={() =>
             router.push({ pathname: "/accounts/new", params: { estimate: "1", ...FROM_HOME } })

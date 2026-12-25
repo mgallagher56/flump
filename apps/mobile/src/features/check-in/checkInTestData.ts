@@ -255,8 +255,9 @@ export function routes(h: Household, overrides: Record<string, FakeRoute> = {}) 
     // No goals unless a test names some (Savings and the account page read them).
     "GET /account-goals": () => ({ goals: [] }),
     "GET /user-profile/pay-history": () => ({ entries: [] }),
-    // Every area open, as before the rollout flags; a test closes one with its own route.
-    "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    // Every area open, as before the rollout flags; a test closes one with its own route. The charts
+    // on Home stay closed, because they read more than the rest of Home: their own tests open them.
+    "GET /features": () => ({ features: FEATURE_KEYS.filter((key) => key !== "homeCharts") }),
     [`PUT /snapshots/${MONTH}`]: (body) => {
       const parsed = UpsertSnapshotRequest.safeParse(body);
       if (!parsed.success) {

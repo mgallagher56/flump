@@ -6,6 +6,8 @@ import type { HomeDataState } from "./useHomeData";
 
 export interface HomeTaxRecords {
   status: "ready" | "waiting" | "failed";
+  /** The records, once read. */
+  data: ReturnType<typeof useTaxRecordsQuery>["data"];
   retry: () => void;
 }
 
@@ -21,5 +23,5 @@ export function useHomeCards(
     [rows, data],
   );
   const status = data ? "ready" : error ? "failed" : "waiting";
-  return { cards, taxRecords: { status, retry: () => records.refetch() } };
+  return { cards, taxRecords: { status, data, retry: () => records.refetch() } };
 }

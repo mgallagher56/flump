@@ -14661,6 +14661,7 @@
                           "exampleView",
                           "goalsInOrder",
                           "helpSignposts",
+                          "homeCharts",
                           "homeWidget",
                           "mailingList",
                           "moneyInOut",
@@ -14801,6 +14802,7 @@
                               "exampleView",
                               "goalsInOrder",
                               "helpSignposts",
+                              "homeCharts",
                               "homeWidget",
                               "mailingList",
                               "moneyInOut",
@@ -15418,6 +15420,7 @@
                         "exampleView",
                         "goalsInOrder",
                         "helpSignposts",
+                        "homeCharts",
                         "homeWidget",
                         "mailingList",
                         "moneyInOut",
@@ -15667,6 +15670,7 @@
                           "exampleView",
                           "goalsInOrder",
                           "helpSignposts",
+                          "homeCharts",
                           "homeWidget",
                           "mailingList",
                           "moneyInOut",
@@ -44110,6 +44114,38 @@
                     "hasResetFinancialData": {
                       "type": "boolean"
                     },
+                    "homeCharts": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "homeDefaultCharts": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "hourlyRate": {
                       "anyOf": [
                         {
@@ -44438,6 +44474,8 @@
                     "partnerMode",
                     "phoneTabs",
                     "quickActions",
+                    "homeDefaultCharts",
+                    "homeCharts",
                     "introsSeen",
                     "yourYearHidden",
                     "yearStartMonth",
@@ -44738,6 +44776,100 @@
                   },
                   "hasRentalIncome": {
                     "type": "boolean"
+                  },
+                  "homeCharts": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "pattern": "^[A-Za-z0-9-]{1,36}$",
+                              "type": "string"
+                            },
+                            "leftOut": {
+                              "items": {
+                                "pattern": "^[A-Za-z0-9:_-]{1,64}$",
+                                "type": "string"
+                              },
+                              "maxItems": 100,
+                              "type": "array"
+                            },
+                            "months": {
+                              "anyOf": [
+                                {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "source": {
+                              "maxLength": 32,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "type": {
+                              "enum": [
+                                "pie",
+                                "line",
+                                "bar",
+                                "steps",
+                                "ownAndOwe",
+                                "blocks",
+                                "goalMarks",
+                                "thenAndNow",
+                                "inAndOut",
+                                "datesAhead",
+                                "daysWorked",
+                                "taxSteps"
+                              ],
+                              "type": "string"
+                            },
+                            "view": {
+                              "enum": ["chart", "table"],
+                              "type": "string"
+                            },
+                            "width": {
+                              "enum": ["half", "full"],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "type",
+                            "source",
+                            "leftOut",
+                            "months",
+                            "view",
+                            "width"
+                          ],
+                          "type": "object"
+                        },
+                        "maxItems": 12,
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "homeDefaultCharts": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "enum": ["pie", "blocks", "datesAhead"],
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "hourlyRate": {
                     "anyOf": [
@@ -45222,6 +45354,38 @@
                     "hasResetFinancialData": {
                       "type": "boolean"
                     },
+                    "homeCharts": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "homeDefaultCharts": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "hourlyRate": {
                       "anyOf": [
                         {
@@ -45550,6 +45714,8 @@
                     "partnerMode",
                     "phoneTabs",
                     "quickActions",
+                    "homeDefaultCharts",
+                    "homeCharts",
                     "introsSeen",
                     "yourYearHidden",
                     "yearStartMonth",
@@ -45868,6 +46034,38 @@
                     "hasResetFinancialData": {
                       "type": "boolean"
                     },
+                    "homeCharts": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
+                    "homeDefaultCharts": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "hourlyRate": {
                       "anyOf": [
                         {
@@ -46196,6 +46394,8 @@
                     "partnerMode",
                     "phoneTabs",
                     "quickActions",
+                    "homeDefaultCharts",
+                    "homeCharts",
                     "introsSeen",
                     "yourYearHidden",
                     "yearStartMonth",
@@ -48395,6 +48595,38 @@
                         "hasResetFinancialData": {
                           "type": "boolean"
                         },
+                        "homeCharts": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "additionalProperties": {},
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "homeDefaultCharts": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "hourlyRate": {
                           "anyOf": [
                             {
@@ -48723,6 +48955,8 @@
                         "partnerMode",
                         "phoneTabs",
                         "quickActions",
+                        "homeDefaultCharts",
+                        "homeCharts",
                         "introsSeen",
                         "yourYearHidden",
                         "yearStartMonth",
@@ -51749,6 +51983,38 @@
                         "hasResetFinancialData": {
                           "type": "boolean"
                         },
+                        "homeCharts": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "additionalProperties": {},
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "homeDefaultCharts": {
+                          "anyOf": [
+                            {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
                         "hourlyRate": {
                           "anyOf": [
                             {
@@ -52077,6 +52343,8 @@
                         "partnerMode",
                         "phoneTabs",
                         "quickActions",
+                        "homeDefaultCharts",
+                        "homeCharts",
                         "introsSeen",
                         "yourYearHidden",
                         "yearStartMonth",

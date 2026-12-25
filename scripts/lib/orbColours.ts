@@ -89,6 +89,21 @@ export const ORB_COLOUR_ALLOW_LIST: ReadonlyArray<{ path: string; reason: string
       "the phone's pay over time line, mirroring web's PayLineChart entry: chart series5 (docs/audit/plans/decisions/2026-12-24-pay-history.md). Signed by the independent decider, 24 Dec 2026",
   },
   {
+    path: "packages/ui/src/charts/homeCharts/shapes.ts",
+    reason:
+      "the charts people put on Home: chart series4 and series5 are fixed colours that name a kind of account, budget group, date or measure (take-home bars, the money out line, tax step bands), never a rank or a judgement (STYLE-GUIDE 2.7 MC1 and section 10; docs/audit/plans/decisions/2026-12-24-charts-on-home.md). Signed by the independent decider, 24 Dec 2026",
+  },
+  {
+    path: "packages/ui/src/charts/homeCharts/scene.ts",
+    reason:
+      "the charts people put on Home: chart series4 and series5 are fixed colours that name a kind of account, budget group, date or measure (take-home bars, the money out line, tax step bands), never a rank or a judgement (STYLE-GUIDE 2.7 MC1 and section 10; docs/audit/plans/decisions/2026-12-24-charts-on-home.md). Signed by the independent decider, 24 Dec 2026",
+  },
+  {
+    path: "apps/mobile/src/components/HomeChartDrawing/HomeChartDrawing.styles.ts",
+    reason:
+      "the phone's tone map for the charts people put on Home, mirroring the shapes.ts entry: each shared tone takes the token of the same name, never a rank or a judgement (docs/audit/plans/decisions/2026-12-24-charts-on-home.md). Signed by the independent decider, 24 Dec 2026",
+  },
+  {
     path: "apps/web/app/utils/pageConfig.ts",
     reason:
       "the pension and retirement badge colour (chart.accentPurple) in the page list; no component reads badgeColor today (follow-up: drop it or move it to the area map)",

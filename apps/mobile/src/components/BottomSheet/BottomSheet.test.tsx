@@ -1,13 +1,18 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { StatusBar } from "react-native";
+import { DISCARD } from "../../copy/forms";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { callProp } from "../../testing/hostTree";
 import { onPlatform } from "../../testing/platformOs";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { Button } from "../Button/Button";
 import { Switch } from "../Switch/Switch";
 import { BottomSheet } from "./BottomSheet";
 import { bottomSheetStates } from "./BottomSheet.states";
+
+jest.mock("../../device/focusScreenReader", () => ({ focusScreenReader: jest.fn() }));
 
 const draw = (onClose: () => void) =>
   render(
@@ -17,6 +22,13 @@ const draw = (onClose: () => void) =>
       </BottomSheet>
     </ThemeProvider>,
   );
+
+/** The sheet at one of its steps. */
+const sheet = (step: string) => (
+  <ThemeProvider scheme="light">
+    <BottomSheet {...bottomSheetStates.short} step={step} />
+  </ThemeProvider>
+);
 
 const page = () => screen.getByTestId("bottom-sheet-page", { includeHiddenElements: true });
 
@@ -30,6 +42,49 @@ describe("BottomSheet", () => {
       screen.getByTestId("bottom-sheet-scrim", { includeHiddenElements: true }),
     );
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes its own buttons in place of Done", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <BottomSheet
+          {...bottomSheetStates.short}
+          foot={<Button label="Save" testID="save" onPress={jest.fn()} />}
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Save" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+  });
+
+  it("reads its heading again when it moves on to a next step, and not on any other change", async () => {
+    await render(sheet("add"));
+    jest.mocked(focusScreenReader).mockClear();
+    await screen.rerender(sheet("add"));
+    expect(focusScreenReader).not.toHaveBeenCalled();
+    await screen.rerender(sheet("edit"));
+    expect(focusScreenReader).toHaveBeenCalledTimes(1);
+  });
+
+  it("a form in it asks before a change is lost, and stays up for a tap outside", async () => {
+    await onPlatform("android", async () => {
+      const onClose = jest.fn();
+      await render(
+        <ThemeProvider scheme="light">
+          <BottomSheet {...bottomSheetStates.short} isForm onClose={onClose}>
+            <Switch label="Count it" value={false} onValueChange={jest.fn()} testID="switch" />
+          </BottomSheet>
+        </ThemeProvider>,
+      );
+      await fireEvent.press(
+        screen.getByTestId("bottom-sheet-scrim", { includeHiddenElements: true }),
+      );
+      await act(async () => fireEvent.press(screen.getByTestId("switch")));
+      await act(() => callProp(screen.getByTestId("bottom-sheet"), "onRequestClose"));
+      expect(onClose).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByRole("button", { name: DISCARD.confirm }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("Back closes it with no question after a change, as each change has saved", async () => {

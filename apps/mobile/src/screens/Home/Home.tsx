@@ -52,6 +52,7 @@ import { londonToday } from "../../features/check-in/useCheckInData";
 import type { CheckInDataState } from "../../features/check-in/useCheckInData";
 import { useHomeCardLines } from "../../features/home/useHomeCardLines";
 import { useHomeCards } from "../../features/home/useHomeCards";
+import { useRefreshHomeCharts } from "../../features/home/useHomeChartData";
 import { useHomeData } from "../../features/home/useHomeData";
 import type { HomeDataState } from "../../features/home/useHomeData";
 import { useHomeNotices } from "../../features/home/useHomeNotices";
@@ -94,6 +95,8 @@ export interface HomeProps {
   onOpenCard: OpenHomeCard;
   /** Opens Connect AI, from the notice while an AI app waits for approval. */
   onOpenConnectAi: () => void;
+  /** Opens the person's plan, from the note that a chart is part of Flump Plus. */
+  onOpenPlan: () => void;
   /** Opens the add form (E12 S8). */
   onAddAccount: () => void;
   /** Opens the add form as web's "Add an estimate" does. */
@@ -131,6 +134,7 @@ export function Home({
   onOpenHistory,
   onOpenAccounts,
   onOpenConnectAi,
+  onOpenPlan,
   onAddAccount,
   onAddEstimate,
   onAddBudget,
@@ -146,8 +150,11 @@ export function Home({
   // Pull to refresh reads again everything Home shows: the check-in's reads, the budget and the tax records.
   const budget = useBudgetEntriesQuery();
   const refreshTax = useRefreshTaxRecords();
+  const refreshCharts = useRefreshHomeCharts();
   const onRefresh = () =>
-    Promise.all([refreshAll(), budget.refetch(), refreshTax()]).then(() => undefined);
+    Promise.all([refreshAll(), budget.refetch(), refreshTax(), refreshCharts()]).then(
+      () => undefined,
+    );
   const amounts = useHideAmountsHere();
   // The terms changed while signed in (PR #939): every read is refused until they are agreed.
   if (home.status === "error" && home.problem === "termsNotAccepted") {
@@ -170,6 +177,7 @@ export function Home({
         onOpenHistory={onOpenHistory}
         onOpenAccounts={onOpenAccounts}
         onOpenConnectAi={onOpenConnectAi}
+        onOpenPlan={onOpenPlan}
         onRefresh={onRefresh}
         onAddAccount={onAddAccount}
         onAddEstimate={onAddEstimate}
@@ -202,6 +210,7 @@ function HomeBody({
   onOpenHistory,
   onOpenAccounts,
   onOpenConnectAi,
+  onOpenPlan,
   onRefresh,
   onAddAccount,
   onAddEstimate,
@@ -219,6 +228,7 @@ function HomeBody({
   onOpenHistory: () => void;
   onOpenAccounts: () => void;
   onOpenConnectAi: () => void;
+  onOpenPlan: () => void;
   onRefresh: () => Promise<void>;
   /** Opens the add form (E12 S8). */
   onAddAccount: () => void;
@@ -349,6 +359,13 @@ function HomeBody({
             features={features}
             offline={offline}
             accountsOpen={open.accounts}
+            charts={{
+              rows: home.rows.value,
+              checkedIn:
+                checkIn.status === "ready" &&
+                checkIn.inputs.latestCompletedMonth === checkIn.inputs.month,
+              onOpenPlan,
+            }}
             onOpenCard={onOpenCard}
             onAddAccount={onAddAccount}
             onAddBudget={onAddBudget}

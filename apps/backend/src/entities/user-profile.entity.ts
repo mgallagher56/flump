@@ -22,6 +22,17 @@ export const HOUSING_STATUSES = [
 ] as const;
 export type HousingStatus = (typeof HOUSING_STATUSES)[number];
 
+/** A Home chart as saved: a `HomeChart` in @flump/api-contract, which checks it on the way in. */
+export interface SavedHomeChart {
+  id: string;
+  type: string;
+  source: string;
+  leftOut: Array<string>;
+  months: number | null;
+  view: string;
+  width: string;
+}
+
 // AddTaxPotAccount1798474000000: the foreign key's delete lookup, when an account is deleted.
 @Index("IDX_user_profiles_tax_pot_account", ["taxPotAccountId", "userId"], {
   where: '"tax_pot_account_id" IS NOT NULL',
@@ -396,6 +407,21 @@ export class UserProfile {
 
   @Column({ name: "goal_order", type: "jsonb", nullable: true })
   goalOrder: Array<GoalOrderEntry> | null;
+
+  /**
+   * The free charts that show on Home, in order: keys from DEFAULT_HOME_CHARTS
+   * (@flump/api-contract). Null = every default chart, empty = none. Shared by web and phone.
+   */
+  @Column({ name: "home_default_charts", type: "text", array: true, nullable: true })
+  homeDefaultCharts: Array<string> | null;
+
+  /**
+   * The person's own Home charts, in order, each a `HomeChart` (@flump/api-contract): what kind it is
+   * and what it counts, never an amount or a name. Null = none chosen. Kept, and not shown, when
+   * Flump Plus ends.
+   */
+  @Column({ name: "home_charts", type: "jsonb", nullable: true })
+  homeCharts: Array<SavedHomeChart> | null;
 
   /**
    * Last authenticated request, at day precision (BE-06, ruling D4: accounts inactive for 24 months

@@ -37,6 +37,8 @@ describe("response shapes", () => {
         "hasPayLine",
         "hasRentalIncome",
         "hasResetFinancialData",
+        "homeCharts",
+        "homeDefaultCharts",
         "hourlyRate",
         "housingStatus",
         "id",

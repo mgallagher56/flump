@@ -2,16 +2,20 @@ import {
   GOAL_ORDER_LIMIT,
   GoalOrder,
   DASHBOARD_SECTION_KEYS,
+  DefaultHomeChartList,
+  HomeChartList,
   isIntroKey,
   isYourYearPart,
   isPhoneTabKey,
   MAX_BREATHING_ROOM_CHOICE_IDS,
   isQuickActionKey,
+  MAX_HOME_CHARTS,
   PHONE_TAB_COUNT,
   QUICK_ACTION_MAX,
 } from "@flump/api-contract";
 import type {
   GoalOrderEntry,
+  HomeChart,
   UpdateChecklistRequest,
   UpdateProfileRequest,
 } from "@flump/api-contract";
@@ -202,6 +206,24 @@ export function yourYearHiddenOrNull(value: unknown): Array<string> | null {
   throw new BadRequestException("yourYearHidden must be different known part keys or null");
 }
 
+/** The free charts on Home: default chart keys, each once, or null for all. Else a 400. */
+export function homeDefaultChartsOrNull(value: unknown): Array<string> | null {
+  const charts = DefaultHomeChartList.nullable().safeParse(value);
+  if (charts.success) {
+    return charts.data;
+  }
+  throw new BadRequestException("homeDefaultCharts must be different default chart keys or null");
+}
+
+/** The person's own Home charts, or null for none. Anything the contract refuses is a 400. */
+export function homeChartsOrNull(value: unknown): Array<HomeChart> | null {
+  const charts = HomeChartList.nullable().safeParse(value);
+  if (charts.success) {
+    return charts.data;
+  }
+  throw new BadRequestException(`homeCharts must be up to ${MAX_HOME_CHARTS} charts or null`);
+}
+
 /**
  * The intros the person has seen: known intro keys, each once. Anything else is a 400. The list
  * replaces the saved one (the request is conditional on If-Match like every profile update).
@@ -289,6 +311,8 @@ export function formatProfileRow(profile: UserProfile) {
     yourYearHidden: Array.isArray(profile.yourYearHidden) ? profile.yourYearHidden : null,
     yearStartMonth: profile.yearStartMonth ?? null,
     goalOrder: profile.goalOrder ?? null,
+    homeDefaultCharts: Array.isArray(profile.homeDefaultCharts) ? profile.homeDefaultCharts : null,
+    homeCharts: Array.isArray(profile.homeCharts) ? profile.homeCharts : null,
     studentLoanPlans: profile.studentLoanPlans ?? null,
     housingStatus: profile.housingStatus ?? null,
     monthlyHousingCost: profile.monthlyHousingCost ?? null,
@@ -446,6 +470,7 @@ export function clearFinancialProfileFields(profile: UserProfile): void {
   profile.breathingRoomExcludedAccountIds = null;
   profile.breathingRoomKeptIncomeIds = null;
   profile.breathingRoomTargetMonths = null;
+  profile.homeCharts = null;
   profile.taxRegion = null;
   profile.birthYear = null;
   profile.childBenefitChildren = null;

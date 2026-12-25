@@ -13,7 +13,7 @@ const backendUrl = requireEnv("BACKEND_URL");
 const outsideUrl = requireEnv("OUTSIDE_URL");
 
 /** Off by default in the backend, and on for everyone in a run. */
-const AREAS = ["business", "splitCosts", "yourYear"] as const;
+const AREAS = ["business", "homeCharts", "splitCosts", "yourYear"] as const;
 
 /** Alex's balances: month, current account, savings, car loan. Net worth is the first two less the third. */
 function alexMonths(): Array<[string, number, number, number]> {

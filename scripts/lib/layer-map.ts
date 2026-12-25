@@ -473,6 +473,8 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "ask-copy.ts",
       "ask.ts",
       "check-in-reminders.ts",
+      "home-chart-choices.ts",
+      "home-charts.ts",
       "home-sections.ts",
       "household.ts",
       "intro.ts",
@@ -491,6 +493,8 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
     "packages/example",
     "packages/mcp",
     ...under(UI, ["analytics/appEvents.ts", "index.tsx"]),
+    // How each of Home's twelve charts is laid out, for both apps.
+    ...under(`${UI}/charts`, ["homeCharts"]),
     ...under(`${UI}/patterns`, ["HomeLogo"]),
     ...under(`${UI}/primitives`, ["FlumpLogo"]),
   ],

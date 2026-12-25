@@ -22,9 +22,6 @@ export const PLUS_PROMPT_MESSAGE: Readonly<Record<PlusPromptKind, string>> = {
   tryOne: TRY_PLUS_NOTE,
 };
 
-/** The link every prompt carries to the Plus page. */
-export const PLUS_PROMPT_LINK = "See Flump Plus";
-
 /** Where a link to somebody's plan for two is accepted. */
 export const PLUS_JOIN_PATH = "/plus/join";
 

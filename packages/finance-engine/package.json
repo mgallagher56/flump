@@ -132,6 +132,16 @@
       "import": "./dist/home-cards-entry.js",
       "default": "./src/home-cards-entry.ts"
     },
+    "./home-charts": {
+      "types": "./dist/home-charts/index.d.ts",
+      "import": "./dist/home-charts/index.js",
+      "default": "./src/home-charts/index.ts"
+    },
+    "./home-charts-example": {
+      "types": "./dist/home-charts/example.d.ts",
+      "import": "./dist/home-charts/example.js",
+      "default": "./src/home-charts/example.ts"
+    },
     "./home-strip": {
       "types": "./dist/home-strip-entry.d.ts",
       "import": "./dist/home-strip-entry.js",

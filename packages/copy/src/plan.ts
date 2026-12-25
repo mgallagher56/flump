@@ -130,3 +130,10 @@ export const TRY_PLUS_NOTE =
   "This form is part of Flump Plus. You can add any other change to this plan.";
 
 export const GOAL_ORDER_PLUS_NOTE = "Keeping an order of your goals is part of Flump Plus.";
+
+/** The link every note about Flump Plus carries to the plan. */
+export const PLUS_PROMPT_LINK = "See Flump Plus";
+
+/** The Plus note in the Home chart picker, for someone on the free plan. */
+export const HOME_CHARTS_PLUS_NOTE =
+  "Adding a chart or changing what one shows is part of Flump Plus.";

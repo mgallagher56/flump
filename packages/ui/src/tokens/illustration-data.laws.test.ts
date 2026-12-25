@@ -9,11 +9,16 @@ import { describe, expect, it } from "vite-plus/test";
  * sign-off under the owner's 17 Dec standing rule) to the money guides' words, `learnGuides.ts`,
  * on the same terms. Widened on 21 Dec 2026 (thread sign-off under the owner's 17 Dec standing
  * rule) to the visit counting files, `analytics/umami.ts` and `analytics/appEvents.ts`, and the
- * guide slugs `appEvents.ts` checks against, `learn/learnSlugs.ts`, on the same terms. This law
+ * guide slugs `appEvents.ts` checks against, `learn/learnSlugs.ts`, on the same terms. Widened on
+ * 25 Dec 2026 (signed by the independent decider) to the drawings of the charts on Home,
+ * `homeCharts/shapes.ts` and the `scene.ts` it reaches, which may also import two exact subpaths of
+ * packages the app depends on itself. If either file ever needs React, the DOM or Panda, move the
+ * files out of here: do not widen this again. This law
  * keeps that safe:
  * 1. Each allowed data file stays pure data: a runtime import or require may name only another
  *    allowed data file below (by relative path), or one of the listed import-free package subpaths,
- *    whose own source must have no runtime import at all. Nothing else, so no chain can ever pull
+ *    whose own source must have no runtime import at all, or one of the listed subpaths of the app's
+ *    own dependencies, which must not lead to React or @repo/ui. Nothing else, so no chain can ever pull
  *    React, the DOM or Panda into the app. A type-only import is allowed.
  * 2. Every `@repo/ui` specifier in apps/mobile is one of the allowed subpaths, and the app's
  *    package.json takes no dependency on @repo/ui.
@@ -28,9 +33,13 @@ const ALLOWED_DATA_FILES = {
   "@repo/ui/learn": "packages/ui/src/learn/learnGuides.ts",
   "@repo/ui/analytics": "packages/ui/src/analytics/umami.ts",
   "@repo/ui/analytics/app-events": "packages/ui/src/analytics/appEvents.ts",
+  "@repo/ui/home-charts": "packages/ui/src/charts/homeCharts/shapes.ts",
 } as const;
 /** Pure-data files mobile never names, reached only by an allowed data file's relative import. */
-const REACHED_DATA_FILES = ["packages/ui/src/learn/learnSlugs.ts"] as const;
+const REACHED_DATA_FILES = [
+  "packages/ui/src/learn/learnSlugs.ts",
+  "packages/ui/src/charts/homeCharts/scene.ts",
+] as const;
 /** Every pure-data file: those mobile names and those they reach. */
 const PURE_DATA_FILES: ReadonlyArray<string> = [
   ...Object.values(ALLOWED_DATA_FILES),
@@ -43,6 +52,18 @@ const PURE_DATA_FILES: ReadonlyArray<string> = [
 const IMPORT_FREE_SUBPATHS = {
   "@flump/finance-engine/onboarding-steps": "packages/finance-engine/src/onboarding-steps.ts",
 } as const;
+
+/** Exact subpaths of the app's own dependencies that an allowed data file may import, and whose. */
+const APP_SUBPATHS = {
+  "@flump/copy/homeCharts": "@flump/copy",
+  "@flump/format": "@flump/format",
+} as const;
+
+/** The packages a workspace names in the given fields of its package.json. */
+function namesIn(dir: string, fields: ReadonlyArray<string>): Array<string> {
+  const manifest = JSON.parse(fs.readFileSync(path.join(REPO, dir, "package.json"), "utf8"));
+  return fields.flatMap((field) => Object.keys(manifest[field] ?? {}));
+}
 
 /** Drops comments, keeping string contents, so a word in a comment is never read as code. */
 function stripComments(source: string): string {
@@ -102,7 +123,7 @@ function resolveRelative(fromFile: string, specifier: string): string {
  */
 function disallowedImports(file: string, source: string): Array<string> {
   return runtimeImports(source).filter((specifier) => {
-    if (specifier in IMPORT_FREE_SUBPATHS) {
+    if (specifier in IMPORT_FREE_SUBPATHS || specifier in APP_SUBPATHS) {
       return false;
     }
     if (specifier.startsWith("./") || specifier.startsWith("../")) {
@@ -177,6 +198,10 @@ describe("the pure data mobile reads from @repo/ui (CROSS-PLATFORM X2)", () => {
         import { css } from "../../styled-system/css";
         import { Button } from "../primitives/Button/Button";
         import { LEARN_ICONS } from "../learn/learnIcons";
+        import { homeChartWords } from "@flump/copy/homeCharts";
+        import { formatCurrency } from "@flump/format";
+        import { HOME } from "@flump/copy/home";
+        import { onServer } from "@flump/format/server";
         import { buildPlan } from "@flump/finance-engine";
         import { STEP_IDS as other } from "@flump/finance-engine/onboarding";
         const dom = require("react-dom");
@@ -187,6 +212,8 @@ describe("the pure data mobile reads from @repo/ui (CROSS-PLATFORM X2)", () => {
       "../../styled-system/css",
       "../primitives/Button/Button",
       "../learn/learnIcons",
+      "@flump/copy/home",
+      "@flump/format/server",
       "@flump/finance-engine",
       "@flump/finance-engine/onboarding",
       "react-dom",
@@ -213,6 +240,32 @@ describe("the pure data mobile reads from @repo/ui (CROSS-PLATFORM X2)", () => {
       expect(manifest.exports[`./${rest.join("/")}`].default).toBe(
         `./${path.relative(packageDir, file)}`,
       );
+    },
+  );
+
+  it.each(Object.entries(APP_SUBPATHS))(
+    "allows %s only while apps/mobile depends on %s, and it leads to no React and no @repo/ui",
+    (_specifier, name) => {
+      expect(namesIn("apps/mobile", ["dependencies"])).toContain(name);
+      const seen = new Set<string>();
+      const queue: Array<string> = [name];
+      for (const next of queue) {
+        if (seen.has(next)) {
+          continue;
+        }
+        seen.add(next);
+        const needs = namesIn(next.replace("@flump/", "packages/"), [
+          "dependencies",
+          "devDependencies",
+          "optionalDependencies",
+          "peerDependencies",
+        ]);
+        expect(
+          needs.filter((need) => /^(react(-dom)?|@repo\/ui)$/.test(need)),
+          next,
+        ).toEqual([]);
+        queue.push(...needs.filter((need) => need.startsWith("@flump/")));
+      }
     },
   );
 

@@ -5,6 +5,7 @@
  * `directionShapes.ts`.
  */
 import {
+  arrowUpDown,
   banknote,
   bot,
   braces,
@@ -14,6 +15,7 @@ import {
   calendarCheck,
   calendarDays,
   chartLine,
+  chartPie,
   circle,
   circleCheck,
   circleDashed,
@@ -35,6 +37,7 @@ import {
   keyRound,
   landmark,
   layers,
+  layoutGrid,
   lightbulb,
   listChecks,
   logOut,
@@ -96,6 +99,9 @@ export const STAMP_GLYPHS: Readonly<Record<StampIconName, NativeGlyph>> = {
   "circle-dashed": circleDashed,
   "credit-card": creditCard,
   "eye-off": eyeOff,
+  "chart-pie": chartPie,
+  "layout-grid": layoutGrid,
+  "arrow-up-down": arrowUpDown,
   "chart-line": chartLine,
   "shield-check": shieldCheck,
   "hand-coins": handCoins,

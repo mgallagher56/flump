@@ -1,6 +1,7 @@
+import { PLUS_PROMPT_LINK } from "@flump/copy/plan";
 import { Button, InlineAlert } from "@repo/ui";
 import type { FC } from "react";
-import { PLUS_PAGE_PATH, PLUS_PROMPT_LINK, PLUS_PROMPT_MESSAGE } from "~/features/plus/plusCopy";
+import { PLUS_PAGE_PATH, PLUS_PROMPT_MESSAGE } from "~/features/plus/plusCopy";
 import type { PlusPromptKind } from "~/features/plus/plusCopy";
 import { usePlusOn } from "~/features/plus/usePlusOn";
 import { promptText } from "./PlusPrompt.styles";

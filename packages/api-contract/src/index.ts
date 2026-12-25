@@ -19,6 +19,8 @@ export * from "./domains/goal-order.js";
 export * from "./domains/home-sections.js";
 export * from "./domains/household.js";
 export * from "./domains/plus-sharing.js";
+export * from "./domains/home-chart-choices.js";
+export * from "./domains/home-charts.js";
 export * from "./domains/imports.js";
 export * from "./domains/intro.js";
 export * from "./domains/setup.js";

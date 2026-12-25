@@ -11,6 +11,8 @@ import { AccountRow } from "../../components/AccountRow/AccountRow";
 import { accountRowStates } from "../../components/AccountRow/AccountRow.states";
 import { AddCategoryForm } from "../../components/AddCategoryForm/AddCategoryForm";
 import { addCategoryFormStates } from "../../components/AddCategoryForm/AddCategoryForm.states";
+import { AddChartList } from "../../components/AddChartList/AddChartList";
+import { addChartListStates } from "../../components/AddChartList/AddChartList.states";
 import { AiAnswersSetting } from "../../components/AiAnswersSetting/AiAnswersSetting";
 import { aiAnswersSettingStates } from "../../components/AiAnswersSetting/AiAnswersSetting.states";
 import { AiAppSetup } from "../../components/AiAppSetup/AiAppSetup";
@@ -81,6 +83,8 @@ import { ChangeReviewRow } from "../../components/ChangeReviewRow/ChangeReviewRo
 import { changeReviewRowStates } from "../../components/ChangeReviewRow/ChangeReviewRow.states";
 import { ChangesToCheck } from "../../components/ChangesToCheck/ChangesToCheck";
 import { changesToCheckStates } from "../../components/ChangesToCheck/ChangesToCheck.states";
+import { ChartEditor } from "../../components/ChartEditor/ChartEditor";
+import { chartEditorStates } from "../../components/ChartEditor/ChartEditor.states";
 import { ChartFigure } from "../../components/ChartFigure/ChartFigure";
 import { chartFigureStates } from "../../components/ChartFigure/ChartFigure.states";
 import { ChartScale } from "../../components/ChartScale/ChartScale";
@@ -197,6 +201,12 @@ import { HistoryBars } from "../../components/HistoryBars/HistoryBars";
 import { historyBarsStates } from "../../components/HistoryBars/HistoryBars.states";
 import { HomeCard } from "../../components/HomeCard/HomeCard";
 import { homeCardStates } from "../../components/HomeCard/HomeCard.states";
+import { HomeChartCard } from "../../components/HomeChartCard/HomeChartCard";
+import { homeChartCardStates } from "../../components/HomeChartCard/HomeChartCard.states";
+import { HomeChartDrawing } from "../../components/HomeChartDrawing/HomeChartDrawing";
+import { homeChartDrawingStates } from "../../components/HomeChartDrawing/HomeChartDrawing.states";
+import { HomeChartFigure } from "../../components/HomeChartFigure/HomeChartFigure";
+import { homeChartFigureStates } from "../../components/HomeChartFigure/HomeChartFigure.states";
 import { HomeEquityLine } from "../../components/HomeEquityLine/HomeEquityLine";
 import { homeEquityLineStates } from "../../components/HomeEquityLine/HomeEquityLine.states";
 import { HomeLineGraph } from "../../components/HomeLineGraph/HomeLineGraph";
@@ -1055,6 +1065,11 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entryWithWide("HeroFigure", HeroFigure, heroFigureStates, heroFigureWideStates),
   entry("HomeCard", HomeCard, homeCardStates),
   entry("HomeLineGraph", HomeLineGraph, homeLineGraphStates),
+  entry("AddChartList", AddChartList, addChartListStates),
+  entry("ChartEditor", ChartEditor, chartEditorStates),
+  entry("HomeChartCard", HomeChartCard, homeChartCardStates),
+  entry("HomeChartDrawing", HomeChartDrawing, homeChartDrawingStates),
+  entry("HomeChartFigure", HomeChartFigure, homeChartFigureStates),
   entry("HomeSectionsSheet", HomeSectionsSheetPreview, homeSectionsSheetStates),
   entry("BottomSheet", BottomSheetPreview, bottomSheetStates),
   entry("NetWorthSwitches", NetWorthSwitches, netWorthSwitchesStates),

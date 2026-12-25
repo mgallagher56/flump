@@ -13,6 +13,7 @@ import {
 } from "../primitives.js";
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "./budget.js";
 import { GoalOrder, SavedGoalOrder } from "./goal-order.js";
+import { DefaultHomeChartList, HomeChartList } from "./home-charts.js";
 import { INTRO_KEYS } from "./intro.js";
 import { PHONE_TAB_COUNT, PHONE_TAB_KEYS } from "./phone-tabs.js";
 import { QUICK_ACTION_KEYS, QUICK_ACTION_MAX } from "./quick-actions.js";
@@ -402,6 +403,10 @@ export const UpdateProfileRequest = z.strictObject({
   phoneTabs: PhoneTabs.nullish(),
   /** Phone quick actions: the picked actions, in order (null = the default ones). */
   quickActions: QuickActions.nullish(),
+  /** Home: the free charts that show, in order (null = every default chart, [] = none). */
+  homeDefaultCharts: DefaultHomeChartList.nullish(),
+  /** Home: the person's own charts, in order (null = the default ones). Part of Flump Plus. */
+  homeCharts: HomeChartList.nullish(),
   /** The intro for new users: the tour and the section intros the person has seen. */
   introsSeen: IntrosSeen.optional(),
   /** "Your year": the parts the person hid (null or [] = none). */
@@ -502,6 +507,8 @@ const REFUSED_PROFILE_FIELDS = {
   partnerMode: refused,
   phoneTabs: refused,
   quickActions: refused,
+  homeDefaultCharts: refused,
+  homeCharts: refused,
   introsSeen: refused,
   yourYearHidden: refused,
   // The pay history is not shown to AI, so an agent cannot date a change of pay in it either.
@@ -688,6 +695,13 @@ export const UserProfileDto = z.strictObject({
    * reader does not reject a key added later; `resolveQuickActions` drops keys it does not know.
    */
   quickActions: z.array(z.string()).nullable().default(null),
+  /**
+   * Home's charts: the free ones that show, or null for every default chart, and the person's own,
+   * or null for none. Loose, so a reader does not reject a chart added later; `resolveHomeCharts`
+   * drops what it does not know. An older backend sends neither, read as the default charts.
+   */
+  homeDefaultCharts: z.array(z.string()).nullable().default(null),
+  homeCharts: z.array(z.record(z.string(), z.unknown())).nullable().default(null),
   /**
    * The intro for new users: the tour (`tour`) and section intros (SECTION_SWITCH_KEYS) the person
    * has seen. Plain strings so a reader does not reject a key added later. An older backend sends

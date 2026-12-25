@@ -20,6 +20,8 @@ interface DataListRow {
    * in the latest month beside its change ("October 2026", "£1,765"), as web's table column.
    */
   detail?: { label: string; figure: string };
+  /** Several named figures, one under the other, for a table of more than two columns. */
+  details?: ReadonlyArray<{ label: string; figure: string }>;
   /** How the figure was given ("Calculated", "Carried forward"); nothing for a typed one. */
   note?: string | null;
   /**
@@ -41,6 +43,9 @@ export interface DataListProps {
   captionHeading?: boolean;
   testID?: string;
 }
+
+const detailsOf = ({ detail, details = [] }: DataListRow) =>
+  detail ? [detail, ...details] : details;
 
 /**
  * Months or accounts with one figure each, as web's "Show data" tables on a phone: what a screen
@@ -77,7 +82,7 @@ export function DataList({ rows, caption, captionHeading = false, testID }: Data
             accessibilityLabel={[
               row.label,
               row.spoken ?? row.figure,
-              row.detail ? `${row.detail.label} ${row.detail.figure}` : null,
+              ...detailsOf(row).map((detail) => `${detail.label} ${detail.figure}`),
               row.note,
             ]
               .filter(Boolean)
@@ -91,11 +96,11 @@ export function DataList({ rows, caption, captionHeading = false, testID }: Data
               </Text>
               {/* Under the label, in the order a screen reader hears them. */}
               {stacked && row.figure !== undefined ? figure(row.figure, row.total) : null}
-              {row.detail ? (
-                <Text textStyle="body.sm" color="secondary" tabular>
-                  {`${row.detail.label}: ${row.detail.figure}`}
+              {detailsOf(row).map((detail) => (
+                <Text key={detail.label} textStyle="body.sm" color="secondary" tabular>
+                  {`${detail.label}: ${detail.figure}`}
                 </Text>
-              ) : null}
+              ))}
               {row.note ? (
                 // Tabular too: a note can be a share ("30%"), as web's numeric table cell.
                 <Text textStyle="body.sm" color="secondary" tabular>

@@ -191,6 +191,12 @@ const REFUSALS: ReadonlyArray<[string, z.ZodType, unknown, string]> = [
     { yourYearHidden: ["own", "own"] },
     "yourYearHidden",
   ],
+  [
+    "a default chart twice",
+    UpdateProfileRequest,
+    { homeDefaultCharts: ["pie", "pie"] },
+    "homeDefaultCharts",
+  ],
   ["an intro twice", UpdateProfileRequest, { introsSeen: ["tour", "tour"] }, "introsSeen"],
   ["a rate over the most", UpdateProfileRequest, { hourlyRate: 1_000_000.01 }, "hourlyRate"],
   ["a third of an hour", UpdateProfileRequest, { usualHoursAWeek: 37.333 }, "usualHoursAWeek"],
