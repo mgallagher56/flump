@@ -1,4 +1,5 @@
 import type { BusinessAccess, BusinessPersonRole } from "@flump/api-contract";
+import { BUSINESS_DETAILS } from "@flump/business-details";
 import { getUkCalendarDate } from "@flump/finance-engine/check-in";
 import { longDate } from "./longDate.js";
 
@@ -144,12 +145,11 @@ export const BUSINESS_HAS_PEOPLE =
   "Other people use your business. Hand it over, remove them or close the business first.";
 export const BUSINESS_HAS_PEOPLE_LINK = "Go to the people in your business";
 
-/** Deleting an account can go on, once the owner agrees that the others lose the business too. */
-export const DELETE_WITH_BUSINESS = {
-  asked:
-    "Other people use your business. If you delete your account now, the business and its records are deleted for them too. To let them keep it, hand it over to one of them first.",
-  confirm: "Delete my account and the business",
-} as const;
+/** The same for deleting the account. */
+export const DELETE_HAS_PEOPLE =
+  "Other people use your business, so your account cannot be deleted yet. Hand the business over, remove them or close it first.";
+/** Where the business cannot be opened, as the terms have not been agreed to. */
+export const DELETE_HAS_PEOPLE_TERMS = `${DELETE_HAS_PEOPLE} To open it, agree to the terms. If you would rather not agree, email ${BUSINESS_DETAILS.supportEmail.value}.`;
 
 /** The page a link opens. */
 export const BUSINESS_JOIN = {

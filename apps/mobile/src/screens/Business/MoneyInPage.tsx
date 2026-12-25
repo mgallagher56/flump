@@ -23,6 +23,7 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./Business.styles";
 
 export interface MoneyInPageProps {
+  /** Latest first. */
   moneyIn: ReadonlyArray<BusinessMoneyInDto>;
   payments: ReadonlyArray<BusinessPaymentDto>;
   today: string;

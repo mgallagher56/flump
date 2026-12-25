@@ -4,7 +4,9 @@ import type {
   BusinessMoneyInDto,
   BusinessOverviewResponse,
   BusinessPaymentDto,
+  BusinessPersonDto,
 } from "@flump/api-contract";
+import { DEFAULT_CURRENCY } from "@flump/format";
 import type { SaveState } from "~/hooks/useIntentSave";
 
 /** A business for the tests and stories, with sums worked by hand. */
@@ -34,6 +36,7 @@ const payment = (change: Partial<BusinessPaymentDto> & { id: string; name: strin
   original: null,
   paidOn: "2026-12-03",
   paidBy: "business" as const,
+  paidByMemberId: null,
   sharePercent: null,
   repaidOn: null,
   notes: null,
@@ -107,6 +110,7 @@ export const ACME = {
     id: id(100),
     name: "Acme Ltd",
     balance: { amount: 1000, date: "2026-12-01" },
+    ownerName: null,
     createdAt: VERSION,
     updatedAt: VERSION,
   },
@@ -148,6 +152,45 @@ export const ACME = {
     }),
     moneyIn({ id: SALES, name: "App sales" }),
   ],
+  people: [],
+  access: { role: "owner", memberId: null },
+  currency: DEFAULT_CURRENCY,
+} satisfies BusinessOverviewResponse;
+
+export const NO_BUSINESS = {
+  business: null,
+  costs: [],
+  payments: [],
+  dates: [],
+  moneyIn: [],
+  people: [],
+  access: null,
+  currency: null,
+} satisfies BusinessOverviewResponse;
+
+const person = (change: Partial<BusinessPersonDto> & { id: string; name: string }) => ({
+  role: "director" as const,
+  joinedAt: null,
+  left: false,
+  invitedUntil: null,
+  createdAt: VERSION,
+  updatedAt: VERSION,
+  ...change,
+});
+export const PRIYA = id(61);
+export const SAM = id(62);
+export const PEOPLE = [
+  person({ id: PRIYA, name: "Priya", joinedAt: "2026-12-21T09:00:00.000Z" }),
+  person({ id: SAM, name: "Sam", role: "bookkeeper" }),
+] satisfies Array<BusinessPersonDto>;
+
+export const ACME_SHARED = {
+  ...ACME,
+  business: { ...ACME.business, ownerName: "Alex" },
+  payments: PAYMENTS.map((paid) =>
+    paid.id === LAPTOP ? { ...paid, paidByMemberId: PRIYA } : paid,
+  ),
+  people: PEOPLE,
 } satisfies BusinessOverviewResponse;
 
 export const IDLE: SaveState = {

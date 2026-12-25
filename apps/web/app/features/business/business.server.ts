@@ -3,12 +3,17 @@ import {
   BusinessCostResponse,
   BusinessDateRemovedResponse,
   BusinessDateResponse,
+  BusinessDoneResponse,
   BusinessMoneyInRemovedResponse,
   BusinessMoneyInResponse,
   BusinessOverviewResponse,
   BusinessPaymentRemovedResponse,
   BusinessPaymentResponse,
+  BusinessPersonRemovedResponse,
+  BusinessPersonResponse,
   BusinessResponse,
+  CloseBusinessRequest,
+  CreateBusinessInvitationResponse,
   RepayBusinessPaymentsRequest,
   RepayBusinessPaymentsResponse,
   SaveBusinessBalanceRequest,
@@ -16,22 +21,27 @@ import {
   SaveBusinessDateRequest,
   SaveBusinessMoneyInRequest,
   SaveBusinessPaymentRequest,
+  SaveBusinessPersonRequest,
   SaveBusinessRequest,
 } from "@flump/api-contract";
 import { businessRefusedLine } from "@flump/copy/business";
+import { BUSINESS_INVITE } from "@flump/copy/businessPeople";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { RECEIPT } from "@flump/copy/selfAssessment";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { data } from "react-router";
 import { isPlusRefusal } from "~/features/plus/plusPrompt";
+import { expectedOrigin } from "~/security/csrf.server";
 import { backendFetch } from "~/services/backend-client.server";
-import { BackendError } from "~/services/backend-error";
+import { BackendError, isTermsNotAccepted } from "~/services/backend-error";
 import { ifMatchFromForm, REFUSED_STATUS, versionEtag } from "~/services/conflict";
 import { receiptFileFrom, receiptUpload, receiptUploadError } from "~/services/receipts.server";
 import { forgetRootBusiness } from "~/services/root-business.server";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 import { londonDate } from "~/utils/londonMonth";
-import { BUSINESS_INTENTS } from "./business";
+import { BUSINESS_INTENTS, BUSINESS_JOIN_PATH } from "./business";
+import type { BusinessIntent, BusinessInvitationAnswer } from "./business";
 
 async function tokenOf(args: LoaderFunctionArgs | ActionFunctionArgs): Promise<string> {
   const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
@@ -86,6 +96,60 @@ async function saveReceipt(
     return { receiptError: file ? receiptUploadError(error) : RECEIPT.removeFailed };
   }
 }
+
+const isRecentLoginNeeded = (error: unknown): boolean =>
+  error instanceof BackendError && error.status === 403 && error.code === "recent_login_required";
+
+const isRoleChanged = (error: unknown): boolean =>
+  error instanceof BackendError && error.status === 403 && error.code === "forbidden";
+
+const invitationAnswer = (body: BusinessInvitationAnswer, status = 200) =>
+  data(body, { status, headers: { "Cache-Control": "no-store" } });
+
+async function invitationAction(
+  request: Request,
+  accessToken: string,
+  id: string,
+  intent: "create-invitation" | "cancel-invitation",
+) {
+  try {
+    if (intent === "cancel-invitation") {
+      await backendFetch(`/business/people/${id}/invitation`, {
+        accessToken,
+        schema: BusinessDoneResponse,
+        method: "DELETE",
+      });
+      return invitationAnswer({ success: true });
+    }
+    const { token, expiresAt } = await backendFetch(`/business/people/${id}/invitation`, {
+      accessToken,
+      schema: CreateBusinessInvitationResponse,
+      method: "POST",
+      body: {},
+      idempotencyKey: false,
+    });
+    const link = `${expectedOrigin(request)}${BUSINESS_JOIN_PATH}/${token}`;
+    return invitationAnswer({ success: true, link, expiresAt });
+  } catch (error) {
+    if (!(error instanceof BackendError) || isTermsNotAccepted(error)) {
+      throwRouteError(error);
+    }
+    if (isRecentLoginNeeded(error)) {
+      return invitationAnswer({ success: false, error: RECENT_LOGIN, signInAgain: true }, 403);
+    }
+    if (isRoleChanged(error)) {
+      return invitationAnswer({ success: false, error: businessRefusedLine(intent, 403) }, 409);
+    }
+    const failed = BUSINESS_INVITE[intent === "create-invitation" ? "linkFailed" : "cancelFailed"];
+    return invitationAnswer({ success: false, error: failed }, error.status ?? 502);
+  }
+}
+
+const NAMING: ReadonlySet<BusinessIntent> = new Set([
+  "save-business",
+  "leave-business",
+  "close-business",
+]);
 
 export async function businessAction(args: ActionFunctionArgs) {
   const accessToken = await tokenOf(args);
@@ -249,13 +313,95 @@ export async function businessAction(args: ActionFunctionArgs) {
         });
         break;
       }
+      case "add-person": {
+        await backendFetch("/business/people", {
+          accessToken,
+          schema: BusinessPersonResponse,
+          method: "POST",
+          body: payloadOf(SaveBusinessPersonRequest),
+          idempotencyKey: key,
+        });
+        break;
+      }
+      case "update-person": {
+        await backendFetch(`/business/people/${id}`, {
+          accessToken,
+          schema: BusinessPersonResponse,
+          method: "PATCH",
+          body: payloadOf(SaveBusinessPersonRequest),
+          ifMatch,
+        });
+        break;
+      }
+      case "delete-person": {
+        await backendFetch(`/business/people/${id}`, {
+          accessToken,
+          schema: BusinessPersonRemovedResponse,
+          method: "DELETE",
+        });
+        break;
+      }
+      case "create-invitation":
+      case "cancel-invitation": {
+        return await invitationAction(args.request, accessToken, id, intent);
+      }
+      case "hand-over": {
+        await backendFetch(`/business/people/${id}/hand-over`, {
+          accessToken,
+          schema: BusinessDoneResponse,
+          method: "POST",
+          body: {},
+          idempotencyKey: false,
+        });
+        break;
+      }
+      case "leave-business": {
+        try {
+          await backendFetch("/business/leave", {
+            accessToken,
+            schema: BusinessDoneResponse,
+            method: "POST",
+            body: {},
+            idempotencyKey: false,
+          });
+        } finally {
+          forgetRootBusiness(accessToken);
+        }
+        break;
+      }
+      case "close-business": {
+        try {
+          await backendFetch("/business/close", {
+            accessToken,
+            schema: BusinessDoneResponse,
+            method: "POST",
+            body: payloadOf(CloseBusinessRequest),
+            idempotencyKey: false,
+          });
+        } finally {
+          forgetRootBusiness(accessToken);
+        }
+        break;
+      }
       default: {
         intent satisfies undefined;
         throw new Error(`Unsupported Business intent: ${String(sent)}`);
       }
     }
-    return { success: true as const };
+    return { success: true as const, ...(NAMING.has(intent) && { reloadShell: true }) };
   } catch (error) {
+    if (isRecentLoginNeeded(error)) {
+      return data(
+        { success: false as const, error: RECENT_LOGIN, signInAgain: true },
+        { status: 403 },
+      );
+    }
+    if (isRoleChanged(error)) {
+      return data(
+        { success: false as const, error: businessRefusedLine(intent, 403) },
+        { status: 409 },
+      );
+    }
     // The forms check first, so a ZodError is a value one of them let through. Keep the form open.
     const invalid = error instanceof Error && error.name === "ZodError";
     const status = error instanceof BackendError ? error.status : undefined;

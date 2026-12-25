@@ -6674,6 +6674,13 @@ browser_storage:
       note: "an AI app's sign-in waiting for an answer: WorkOS's id for the sign-in and the app's client id, from /connect-app (a 404 until AI_APP_SIGN_IN is on), held until the person answers on /connect-app/approve; Path=/connect-app, HttpOnly, SameSite=Lax, Max-Age 3600; cleared on approving, on Cancel or when the sign-in has ended; neither the id nor the cookie is stored on the server",
     }
   - {
+      key: flump_business_invite,
+      storage: cookie,
+      user_data: false,
+      path: apps/web/app/features/business/business-invite-cookie.server.ts,
+      note: "the raw token of a link into a business, from /business/join/<token> (behind the business rollout flag), held until the person accepts on /business/join; Path=/business, HttpOnly, SameSite=Lax, Max-Age 3600; cleared on accepting or when the link cannot be used; only its SHA-256 hash is stored, in business_members.invite_token_hash",
+    }
+  - {
       key: flump_dev_session,
       storage: cookie,
       user_data: false,

@@ -106,6 +106,7 @@ describe("termsGateMiddleware", () => {
       "/plus/join/abc",
       "/view/join/abc",
       "/connect-app",
+      "/business/join/abc",
       "/household/join/abc",
       "/api/user-profile",
     ]) {

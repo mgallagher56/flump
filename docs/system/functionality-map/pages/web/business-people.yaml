@@ -1,0 +1,37 @@
+id: business-people
+app: web
+route: /app/business/people
+title: Business people
+auth: required
+purpose: |-
+  See who is in the business: its owner, directors or partners, and bookkeepers, with when each joined.
+  The owner adds somebody by name, sends them a link that works once for 7 days, removes them, hands the business over to a director who has joined, or closes it for everybody. Anybody else can leave.
+  Making a link, handing over and closing need a sign-in from the last 15 minutes.
+  Closed until the business rollout flag is on. Once the person switches Business on in Settings it is one of the Income pages. When the business has a name, the switch at the start of the top bar leads to it instead.
+route_file: apps/web/app/routes/app.business_.people.tsx
+
+sections:
+  - id: view
+    component: apps/web/app/features/business/components/BusinessView/BusinessView.tsx
+    facts_read:
+      - business
+
+  - id: people
+    component: apps/web/app/features/business/components/BusinessPeople/BusinessPeople.tsx
+    facts_read:
+      - business-people
+
+  - id: person-form
+    component: apps/web/app/features/business/components/BusinessPersonDialog/BusinessPersonDialog.tsx
+    facts_read:
+      - business-people
+
+  - id: invitation
+    component: apps/web/app/features/business/components/BusinessInviteDialog/BusinessInviteDialog.tsx
+    facts_read:
+      - business-people
+
+  - id: owner-name
+    component: apps/web/app/features/business/components/BusinessNameDialog/BusinessNameDialog.tsx
+    facts_read:
+      - business-people

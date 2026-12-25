@@ -27,7 +27,7 @@ export interface BusinessRepayDialogProps {
   onSave: (repaidOn: string) => void;
 }
 
-/** Marks everything the business owes its owner as paid back on one day. */
+/** Marks everything the business owes one person as paid back on one day. */
 export const BusinessRepayDialog: FC<BusinessRepayDialogProps> = ({
   open,
   formKey,

@@ -24,7 +24,9 @@ import { createStyles } from "./BusinessYearForm.styles";
 export interface BusinessYearFormProps {
   payments: ReadonlyArray<BusinessPaymentDto>;
   moneyIn: ReadonlyArray<BusinessMoneyInDto>;
+  /** Today in London, "YYYY-MM-DD". */
   today: string;
+  /** Writes an amount in the person's own currency. */
   money: (amount: number) => string;
   state: ExportState;
   asked: BusinessPeriod | null;

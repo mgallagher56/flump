@@ -36,6 +36,7 @@ Preconditions:
 - **Balance.** On `/app/business`, in region `In the bank`, choose `Add bank balance`, fill `Balance` with 500 and `Save`. It shows `£500.00` and, with the costs above, `20 months`.
 - **Money in.** On `/app/business/money-in` choose `Add money in`, fill `What was it for?` and `Amount`, then `Save`. Region `Month by month` says `£250.00 in and £20.00 out`.
 - **Dates.** On `/app/business/dates` choose `Add Confirmation statement`, fill `Date it is due` and `Save`. `Mark as done: Confirmation statement` opens a dialog with the next year's date filled in.
+- **People.** On `/app/business/people` choose `Add a person`, fill `Name` and `Save`. `Invite: <name>` opens a dialog, and `Make a link` there shows the link once. Then `Who paid?` on a payment lists them, and Payments has a `Mark as paid back to <name>` button.
 - **Budget.** `api("/budget-entries")` has no business cost in it.
 
 ## Gotchas

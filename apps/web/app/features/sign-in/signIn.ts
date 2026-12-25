@@ -6,7 +6,12 @@ import { isAllowedReturnPath } from "./returnPaths";
 export const SIGN_IN_PATH = "/sign-in";
 
 /** Pages outside `/app` that send a signed-out person to sign in and want them back. */
-const RETURN_PAGES: ReadonlySet<string> = new Set(["/household/join", "/view"]);
+const RETURN_PAGES: ReadonlySet<string> = new Set([
+  "/household/join",
+  "/plus/join",
+  "/business/join",
+  "/view",
+]);
 /** One person's figures shared with somebody. The address holds the access's id and no more. */
 const VIEWED_PAGE = /^\/view\/[0-9a-f-]{36}$/;
 

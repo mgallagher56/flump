@@ -26,6 +26,7 @@ export const TermsDataActions: FC<TermsDataActionsProps> = ({ download, offerDow
         status={status}
         onConfirm={submit}
         reauthReturnPath={TERMS_ACCEPTANCE_PATH}
+        offerBusiness={false}
         offerDownload={offerDownload}
       />
     </>

@@ -175,6 +175,36 @@ await journey("business", async (j) => {
     await expect(ahead).toContainText("Due 4 Jan 2100, every year. Last done");
   });
 
+  await step("add a person on People, and make the link that lets them in", async () => {
+    await open(page, "/app/business/people");
+    await page.getByRole("button", { name: "Add a person" }).first().click();
+    const form = page.getByRole("dialog", { name: "Add a person" });
+    await form.getByRole("textbox", { name: "Name" }).fill("Priya");
+    await form.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(form).toHaveCount(0);
+    await page.reload();
+    await page.getByRole("button", { name: /^Invite.*Priya/ }).click();
+    const invite = page.getByRole("dialog", { name: "Invite Priya" });
+    await invite.getByRole("button", { name: "Make a link" }).click();
+    await expect(invite.getByRole("textbox")).toHaveValue(/\/business\/join\/[\w-]{20,}$/);
+    await page.keyboard.press("Escape");
+    await expect(invite).toHaveCount(0);
+    await expect(page.getByText(/link works until/)).toBeVisible();
+  });
+
+  await step("a payment can say she made it, and the business owes her for it", async () => {
+    await open(page, "/app/business/payments");
+    await page.getByRole("button", { name: "Add a payment" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Add a payment" });
+    await dialog.getByRole("textbox", { name: "What was it for?" }).fill("Train");
+    await dialog.getByRole("textbox", { name: "Amount", exact: true }).fill("30");
+    await dialog.getByRole("combobox", { name: "Who paid?" }).selectOption({ label: "Priya" });
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("button", { name: /Mark as paid back.*Priya/ })).toBeVisible();
+  });
+
   await step("the switch goes back to the person's own Home and menu", async () => {
     await spaces.click();
     await page.getByRole("link", { name: /^Personal/ }).click();

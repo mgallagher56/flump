@@ -124,6 +124,15 @@ describe("settings route action: delete account", () => {
     expect(res.init?.status).toBe(403);
   });
 
+  it("says when others use their business, so nothing was deleted", async () => {
+    const refusal = new BackendError("client", "/user-profile", 409);
+    refusal.code = "business_has_people";
+    backendFetch.mockRejectedValue(refusal);
+    const res = dataAnswer(await deleteRequest(confirmFields));
+    expect(res.data).toEqual({ outcome: "business_has_people" });
+    expect(res.init?.status).toBe(409);
+  });
+
   it("shows the generic failure when deletion is unavailable (503)", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     backendFetch.mockRejectedValue(new BackendError("server", "/user-profile", 503));

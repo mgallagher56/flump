@@ -427,6 +427,7 @@ export function Business({
     onInvalid: () => sheetScroll.current?.scrollToTop(),
     onCancel: close,
   };
+  // A deadline's forms send parts of it that they do not show, so those come from the latest.
   const latestDate = (date: BusinessDateDto) => dates.find((d) => d.id === date.id) ?? date;
   const openForm = () => {
     switch (open?.kind) {

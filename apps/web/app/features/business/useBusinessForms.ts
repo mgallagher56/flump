@@ -5,9 +5,10 @@ import type {
   BusinessMoneyInDto,
   BusinessOverviewResponse,
   BusinessPaymentDto,
+  BusinessPersonDto,
 } from "@flump/api-contract";
 import type { BusinessDateStarter } from "@flump/copy/businessMoney";
-import { businessPaymentTotals } from "@flump/finance-engine/business-costs";
+import { owedByPerson } from "@flump/finance-engine/business-costs";
 import { useEffect, useRef, useState } from "react";
 import type { SaveState } from "~/hooks/useIntentSave";
 import { businessAddOf, forgetAddKey } from "./addKeys";
@@ -19,7 +20,8 @@ type BusinessRecord =
   | { of: "cost"; item: BusinessCostDto }
   | { of: "payment"; item: BusinessPaymentDto }
   | { of: "date"; item: BusinessDateDto }
-  | { of: "money-in"; item: BusinessMoneyInDto };
+  | { of: "money-in"; item: BusinessMoneyInDto }
+  | { of: "person"; item: BusinessPersonDto };
 export type BusinessRecordKind = BusinessRecord["of"];
 
 /**
@@ -28,13 +30,23 @@ export type BusinessRecordKind = BusinessRecord["of"];
  * overwritten. A first name has none.
  */
 export type OpenForm =
-  | { kind: "name"; form: string; name: string | null; version: string | undefined }
+  | {
+      kind: "name";
+      form: string;
+      name: string | null;
+      own: boolean;
+      version: string | undefined;
+    }
+  | { kind: "own-name"; form: string; name: string | null; version: string | undefined }
   | { kind: "balance"; form: string; balance: BusinessBalance | null; version: string | undefined }
   | { kind: "new"; of: BusinessRecordKind; form: string; starter?: BusinessDateStarter }
   | { kind: "edit"; record: BusinessRecord; form: string; version: string }
   | { kind: "done"; record: BusinessRecord & { of: "date" }; form: string; version: string }
   | { kind: "delete"; record: BusinessRecord }
-  | { kind: "repay"; form: string };
+  | { kind: "repay"; form: string; memberId: string | null }
+  | { kind: "invite" | "hand-over"; record: BusinessRecord & { of: "person" } }
+  | { kind: "leave" }
+  | { kind: "close"; name: string };
 
 export interface BusinessForms {
   open: OpenForm | null;
@@ -51,19 +63,48 @@ export interface BusinessForms {
   edit: (record: BusinessRecord) => void;
   finish: (item: BusinessDateDto) => void;
   remove: (record: BusinessRecord) => void;
-  repay: () => void;
+  repay: (memberId: string | null) => void;
+  ownName: () => void;
+  invite: (item: BusinessPersonDto) => void;
+  handOver: (item: BusinessPersonDto) => void;
+  leave: () => void;
+  closeBusiness: () => void;
 }
 
 const newForm = () => crypto.randomUUID();
 
-const isChange = (open: OpenForm | null) => open?.kind === "edit" || open?.kind === "done";
+const isChange = (open: OpenForm | null) =>
+  open?.kind === "edit" || open?.kind === "done" || open?.kind === "hand-over";
+
+const isOfBusiness = (
+  open: OpenForm | null,
+): open is Extract<OpenForm, { kind: "name" | "own-name" | "balance" }> =>
+  open?.kind === "name" || open?.kind === "own-name" || open?.kind === "balance";
+
+const isAboutBusiness = (open: OpenForm | null) =>
+  open?.kind === "balance" ||
+  (open?.kind === "name" && !open.own) ||
+  open?.kind === "own-name" ||
+  open?.kind === "leave" ||
+  open?.kind === "close";
+
+const joinedAtOf = (item: BusinessRecord["item"] | undefined) =>
+  item && "joinedAt" in item ? item.joinedAt : null;
 
 /**
  * Which form is open over a page of the business, and what became of its save. Every form is
  * opened, saved, refused and closed in the same way.
  */
 export function useBusinessForms(
-  { business, costs, payments, dates, moneyIn }: BusinessOverviewResponse,
+  {
+    business,
+    costs,
+    payments,
+    dates,
+    moneyIn,
+    people,
+    access,
+  }: Omit<BusinessOverviewResponse, "currency">,
   state: SaveState,
   save: (request: BusinessSave) => void,
 ): BusinessForms {
@@ -86,12 +127,18 @@ export function useBusinessForms(
     }
   }, [answers, count, keyUsed]);
 
-  const saved = { cost: costs, payment: payments, date: dates, "money-in": moneyIn };
+  const saved = {
+    cost: costs,
+    payment: payments,
+    date: dates,
+    "money-in": moneyIn,
+    person: people,
+  };
   const latestOf = ({ of, item }: BusinessRecord): BusinessRecord["item"] | undefined =>
     saved[of].find(({ id }) => id === item.id);
   const openRecord = open !== null && "record" in open ? open.record : undefined;
   const latestRecord = openRecord && latestOf(openRecord);
-  const latest = open?.kind === "name" || open?.kind === "balance" ? business : latestRecord;
+  const latest = isOfBusiness(open) ? business : latestRecord;
 
   if (landed !== state.count) {
     setLanded(state.count);
@@ -104,12 +151,19 @@ export function useBusinessForms(
     setOpen(null);
     setSentFrom(sentFrom === open && isChange(open) ? null : undefined);
   } else if (
-    (open?.kind === "repay" && businessPaymentTotals(payments).owedCount === 0) ||
-    (open?.kind === "balance" && !business)
+    (open?.kind === "repay" &&
+      !owedByPerson(payments).some(({ memberId }) => memberId === open.memberId)) ||
+    (open?.kind === "invite" && joinedAtOf(latestRecord) !== null) ||
+    (!business && isAboutBusiness(open))
   ) {
-    // Nothing is left to mark, or no business to have a balance, so a refusal is said on the page.
     setOpen(null);
     setSentFrom(sentFrom === open ? null : undefined);
+  } else if (open?.kind === "close" && business && business.name !== open.name) {
+    const again = { ...open, name: business.name };
+    setOpen(again);
+    if (sentFrom === open) {
+      setSentFrom(again);
+    }
   } else if (
     state.conflict &&
     open !== null &&
@@ -119,8 +173,7 @@ export function useBusinessForms(
   ) {
     // Changed somewhere else: keep what was typed, and let the next save replace the latest.
     const version = latest?.updatedAt;
-    if (open.kind === "name" || open.kind === "balance") {
-      // Undefined once the business itself is gone, so the next save of a name starts it again.
+    if (isOfBusiness(open)) {
       const again = { ...open, version };
       setOpen(again);
       setSentFrom(again);
@@ -149,6 +202,14 @@ export function useBusinessForms(
   };
   const error = sentFrom === open ? state.error : null;
 
+  const ownName = () =>
+    setOpen({
+      kind: "own-name",
+      form: newForm(),
+      name: business?.ownerName ?? null,
+      version: business?.updatedAt,
+    });
+
   return {
     open,
     error,
@@ -161,6 +222,7 @@ export function useBusinessForms(
         kind: "name",
         form: newForm(),
         name: business?.name ?? null,
+        own: access === null || access.role === "owner",
         version: business?.updatedAt,
       }),
     typeBalance: () =>
@@ -181,6 +243,14 @@ export function useBusinessForms(
         version: item.updatedAt,
       }),
     remove: (record) => setOpen({ kind: "delete", record }),
-    repay: () => setOpen({ kind: "repay", form: newForm() }),
+    repay: (memberId) => setOpen({ kind: "repay", form: newForm(), memberId }),
+    ownName,
+    invite: (item) => setOpen({ kind: "invite", record: { of: "person", item } }),
+    handOver: (item) =>
+      business?.ownerName
+        ? setOpen({ kind: "hand-over", record: { of: "person", item } })
+        : ownName(),
+    leave: () => setOpen({ kind: "leave" }),
+    closeBusiness: () => business && setOpen({ kind: "close", name: business.name }),
   };
 }

@@ -17,6 +17,14 @@ export const BUSINESS_INTENTS = [
   "add-money-in",
   "update-money-in",
   "delete-money-in",
+  "add-person",
+  "update-person",
+  "delete-person",
+  "create-invitation",
+  "cancel-invitation",
+  "hand-over",
+  "leave-business",
+  "close-business",
 ] as const;
 export type BusinessIntent = (typeof BUSINESS_INTENTS)[number];
 
@@ -31,3 +39,13 @@ export const isFullDate = (value: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test
 /** A whole percent from 1 to 99, or null for all of it. */
 export const isShare = (value: number | null): boolean =>
   value === null || (Number.isInteger(value) && value >= 1 && value <= 99);
+
+export interface BusinessInvitationAnswer {
+  success: boolean;
+  error?: string;
+  signInAgain?: boolean;
+  link?: string;
+  expiresAt?: string;
+}
+
+export const BUSINESS_JOIN_PATH = "/business/join";

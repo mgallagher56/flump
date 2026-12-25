@@ -30,6 +30,7 @@ export interface SaveState {
   receiptError?: string | null;
   /** The record was saved without its receipt, as the free plan's are used up. */
   receiptLimit?: boolean;
+  signInAgain?: boolean;
 }
 
 interface ActionAnswer {
@@ -39,6 +40,7 @@ interface ActionAnswer {
   keyUsed?: boolean;
   receiptError?: string;
   plusPrompt?: string;
+  signInAgain?: boolean;
 }
 
 /**
@@ -116,6 +118,7 @@ export function useIntentSave<Intent extends string>(
       answers: last.answers,
       receiptError: answer?.receiptError ?? null,
       receiptLimit: answer?.plusPrompt === "receipts",
+      signInAgain: answer?.signInAgain === true,
     },
   };
 }

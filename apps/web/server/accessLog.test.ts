@@ -15,6 +15,7 @@ describe("normalisePath", () => {
     expect(normalisePath("/household/join/shortone")).toBe("/household/join/:id");
     expect(normalisePath("/plus/join/shortone")).toBe("/plus/join/:id");
     expect(normalisePath("/view/join/shortone")).toBe("/view/join/:id");
+    expect(normalisePath("/business/join/shortone.")).toBe("/business/join/:id");
     expect(normalisePath("/household/join")).toBe("/household/join");
     expect(normalisePath("/household/shortone")).toBe("/household/shortone");
   });

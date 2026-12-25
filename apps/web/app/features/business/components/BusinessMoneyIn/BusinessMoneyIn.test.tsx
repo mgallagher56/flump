@@ -30,7 +30,7 @@ describe("BusinessMoneyIn", () => {
   it("lists what came in, and opens one", async () => {
     const onOpen = show();
     expect(rowsOf("All money in")).toEqual([
-      expect.stringMatching(/^Start-up money11 Dec 2026, put in by you.*£500\.00/),
+      expect.stringMatching(/^Start-up money11 Dec 2026, put in by an owner or director.*£500\.00/),
       expect.stringMatching(/^App sales10 Dec 2026, sales.*£200\.20/),
     ]);
     await userEvent.setup().click(screen.getByRole("button", { name: "App sales" }));
@@ -42,7 +42,7 @@ describe("BusinessMoneyIn", () => {
     // December: 200.20 in, 4.60 + 600.00 out, so 404.40 more out. November is the insurance.
     expect(rowsOf("Month by month")).toEqual([
       expect.stringMatching(
-        /^December 2026£200\.20 in and £604\.60 out, with £500\.00 put in by you.*£404\.40.*more out than in$/,
+        /^December 2026£200\.20 in and £604\.60 out, with £500\.00 put in by its owners or directors.*£404\.40.*more out than in$/,
       ),
       expect.stringMatching(
         /^November 2026£0\.00 in and £103\.40 out.*£103\.40.*more out than in$/,

@@ -4,9 +4,9 @@ route: /app/business
 title: Business home
 auth: required
 purpose: |-
-  The business's own Home: name your company, see what its regular costs come to in a year and a month, what it owes you for what you paid yourself, and the next five costs coming up.
+  The business's own Home: name your company, see what its regular costs come to in a year and a month, what it owes you and anybody else in it for what each paid themselves, and the next five costs coming up.
   See the next three dates it has to meet, and mark one as done. Type what is in its bank account to see what should be there today and how many months of regular costs that covers.
-  It heads a menu of its own (Home, Costs, Payments, Money in, Dates) in place of the personal one. The switch goes between the two, and the address alone says which one a page is in.
+  It heads a menu of its own (Home, Costs, Payments, Money in, Dates, People) in place of the personal one. The switch goes between the two, and the address alone says which one a page is in.
   Download a year of payments, money in and receipts as one file for your accountant.
   None of it counts in your budget, net worth or Self Assessment, and it says nothing about what can be claimed.
   Closed until the business rollout flag is on. Once the person switches Business on in Settings it is one of the Income pages. When the business has a name, the switch at the start of the top bar leads to it instead.
@@ -33,6 +33,7 @@ sections:
     component: apps/web/app/features/business/components/BusinessOwed/BusinessOwed.tsx
     facts_read:
       - business-payments
+      - business-people
 
   - id: cost-form
     component: apps/web/app/features/business/components/BusinessCostDialog/BusinessCostDialog.tsx
@@ -44,6 +45,7 @@ sections:
     facts_read:
       - business-costs
       - business-payments
+      - business-people
 
   - id: repay-form
     component: apps/web/app/features/business/components/BusinessRepayDialog/BusinessRepayDialog.tsx

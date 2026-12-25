@@ -1,6 +1,7 @@
 import type { BusinessPaymentDto } from "@flump/api-contract";
 import {
   BUSINESS_PAGE as COPY,
+  businessOwedWord,
   businessPaidLine,
   businessPaymentLine,
   businessRepaidLine,
@@ -21,15 +22,14 @@ import { LazyHistoryBars } from "~/components/charts/LazyHistoryBars/LazyHistory
 import { rowButton, rowLine } from "../BusinessView/BusinessView.styles";
 
 export interface BusinessPaymentsProps {
-  /** Latest first. */
   payments: ReadonlyArray<BusinessPaymentDto>;
-  /** The person's own currency. */
   currency: string;
   /** Writes an amount in a currency, or in the person's own when none is given. */
   money: (amount: number, currency?: string) => string;
   /** Today in London, YYYY-MM-DD: the last month drawn. */
   today: string;
   addPayment: PageAction;
+  nameOf: (memberId: string | null) => string | null;
   onOpen: (payment: BusinessPaymentDto) => void;
 }
 
@@ -42,6 +42,7 @@ export const BusinessPayments: FC<BusinessPaymentsProps> = ({
   money,
   today,
   addPayment,
+  nameOf,
   onOpen,
 }) => {
   const totals = businessPaymentTotals(payments);
@@ -65,7 +66,7 @@ export const BusinessPayments: FC<BusinessPaymentsProps> = ({
     value: businessShare(payment.amount, payment.sharePercent),
     valueProps,
     valueSecondary: isOwedBack(payment)
-      ? COPY.owed
+      ? businessOwedWord(nameOf(payment.paidByMemberId ?? null))
       : payment.repaidOn && businessRepaidLine(formatDate(payment.repaidOn)),
   });
 

@@ -1,4 +1,5 @@
 import { BUSINESS_NAME_FORM as COPY } from "@flump/copy/business";
+import { BUSINESS_OWN_NAME, BUSINESS_PERSON_FORM } from "@flump/copy/businessPeople";
 import {
   Button,
   controlProps,
@@ -18,36 +19,56 @@ export interface BusinessNameDialogProps {
   open: boolean;
   /** A new key starts the form again. */
   formKey: string;
-  /** Null before the business has one. */
+  /** Whose name: the business's, or its owner's own in it. */
+  of?: "business" | "owner";
   name: string | null;
   state: SaveState;
   onCancel: () => void;
   onSave: (name: string) => void;
 }
 
-/** Names the business, or renames it. */
+const WORDS = {
+  business: {
+    label: COPY.name,
+    hint: COPY.nameHint,
+    missing: COPY.nameMissing,
+    autoComplete: "organization",
+  },
+  owner: {
+    label: BUSINESS_PERSON_FORM.name,
+    hint: BUSINESS_OWN_NAME.hint,
+    missing: BUSINESS_PERSON_FORM.nameMissing,
+    autoComplete: "name",
+  },
+} as const;
+
+/** Names the business, or its owner, or changes the name. */
 export const BusinessNameDialog: FC<BusinessNameDialogProps> = ({
   open,
   formKey,
   onCancel,
+  of = "business",
   ...form
 }) => (
   <Dialog
-    id="business-name"
+    id={`${of}-name`}
     open={open}
     size="sm"
-    title={form.name === null ? COPY.addTitle : COPY.editTitle}
+    title={
+      of === "owner" ? BUSINESS_OWN_NAME.title : form.name === null ? COPY.addTitle : COPY.editTitle
+    }
     onOpenChange={(next) => {
       if (!next) {
         onCancel();
       }
     }}
   >
-    <BusinessNameForm {...form} key={formKey} onCancel={onCancel} />
+    <BusinessNameForm {...form} key={formKey} of={of} onCancel={onCancel} />
   </Dialog>
 );
 
 const BusinessNameForm: FC<Omit<BusinessNameDialogProps, "open" | "formKey">> = ({
+  of = "business",
   name: savedName,
   state,
   onCancel,
@@ -56,6 +77,7 @@ const BusinessNameForm: FC<Omit<BusinessNameDialogProps, "open" | "formKey">> = 
   const [name, setName] = useState(savedName ?? "");
   const { formRef, check, shown } = useFormCheck();
   const typed = name.trim();
+  const words = WORDS[of];
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -69,15 +91,15 @@ const BusinessNameForm: FC<Omit<BusinessNameDialogProps, "open" | "formKey">> = 
     <form noValidate ref={formRef} className={nameForm()} onSubmit={submit}>
       <FormField
         required
-        error={shown(typed ? undefined : COPY.nameMissing)}
-        hint={COPY.nameHint}
-        id="business-name-field"
-        label={COPY.name}
+        error={shown(typed ? undefined : words.missing)}
+        hint={words.hint}
+        id={`${of}-name-field`}
+        label={words.label}
       >
         {(field) => (
           <TextInput
             {...controlProps(field)}
-            autoComplete="organization"
+            autoComplete={words.autoComplete}
             maxLength={120}
             value={name}
             onChange={(e) => setName(e.target.value)}

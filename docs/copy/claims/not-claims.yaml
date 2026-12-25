@@ -508,6 +508,8 @@
     - "Part of 'business': each payment, its receipt and what the company owes."
     - "Part of 'business': what came in and how each month compares with what was paid."
     - "Part of 'business': the deadlines the person types in."
+    - "Part of 'business': who is in it and what each of them can do."
+    - "Part of 'business': joining through a link the owner sent."
     - "Part of 'split-costs': one group, its costs and settling up."
     - "Part of 'split-costs': joining a group somebody shared."
     - "Part of 'plus': where Stripe Checkout returns people while the payment is confirmed."

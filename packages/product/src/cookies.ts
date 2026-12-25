@@ -18,6 +18,8 @@ export const splitLink = "flump_split_link";
 export const appSignIn = "flump_app_sign_in";
 /** The token of a view-only link that was opened. */
 export const viewInvite = "flump_view_invite";
+/** The token of an invitation to a business that was opened. */
+export const businessInvite = "flump_business_invite";
 export const example = "flump_example";
 /** Set by the website: the advert somebody came from, once they accept, or `no` (`adverts.ts`). */
 export const advert = "flump_advert";

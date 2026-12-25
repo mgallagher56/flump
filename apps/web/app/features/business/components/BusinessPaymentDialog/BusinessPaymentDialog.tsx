@@ -7,7 +7,10 @@ import {
   BUSINESS_COST_FORM as COST_COPY,
   BUSINESS_PAID_BY,
   BUSINESS_PAYMENT_FORM as COPY,
+  businessPayers,
+  OWNER_PAID,
 } from "@flump/copy/business";
+import type { BusinessFaces } from "@flump/copy/businessPeople";
 import {
   Button,
   controlProps,
@@ -42,7 +45,7 @@ export interface BusinessPaymentDialogProps {
   costs: ReadonlyArray<BusinessCostDto>;
   /** A new key starts the form again. */
   formKey: string;
-  /** The person's own currency. */
+  faces: BusinessFaces;
   currency: string;
   today: string;
   state: SaveState;
@@ -74,11 +77,14 @@ export const BusinessPaymentDialog: FC<BusinessPaymentDialogProps> = ({
 );
 
 const PAID_BY = ["business", "owner"] as const;
+const BUSINESS = "business";
+
 const RECEIPT_ID = "business-receipt";
 
 const PaymentForm: FC<Omit<BusinessPaymentDialogProps, "open" | "formKey">> = ({
   payment,
   costs,
+  faces,
   currency,
   today,
   state,
@@ -94,6 +100,9 @@ const PaymentForm: FC<Omit<BusinessPaymentDialogProps, "open" | "formKey">> = ({
   const [paidTo, setPaidTo] = useState(saved?.paidTo ?? "");
   const [paidOn, setPaidOn] = useState(saved?.paidOn ?? today);
   const [paidBy, setPaidBy] = useState(saved?.paidBy ?? "business");
+  const [payer, setPayer] = useState(
+    (saved?.paidBy === "owner" ? saved.paidByMemberId : faces.memberId) ?? OWNER_PAID,
+  );
   const [repaidOn, setRepaidOn] = useState(saved?.repaidOn ?? "");
   const [share, setShare] = useState<number | null>(saved?.sharePercent ?? null);
   const [notes, setNotes] = useState(saved?.notes ?? "");
@@ -115,6 +124,10 @@ const PaymentForm: FC<Omit<BusinessPaymentDialogProps, "open" | "formKey">> = ({
   const repaidLine = repaidOn === "" || isFullDate(repaidOn) ? undefined : COST_COPY.dateWrong;
   const shareLine = isShare(share) ? undefined : COST_COPY.shareWrong;
   const owners = paidBy === "owner";
+  const shared = faces.people.length > 0;
+  const payers = businessPayers(faces, saved?.paidByMemberId);
+  const reader = faces.memberId ?? OWNER_PAID;
+  const payerId = payers.some(({ value }) => value === payer) ? payer : reader;
 
   /** Fills in what the cost says, over anything still empty or filled in from the cost before. */
   const pickCost = (id: string) => {
@@ -176,6 +189,11 @@ const PaymentForm: FC<Omit<BusinessPaymentDialogProps, "open" | "formKey">> = ({
         original: price.original,
         paidOn,
         paidBy,
+        ...(owners &&
+          shared &&
+          (saved || payerId !== reader) && {
+            paidByMemberId: payerId === OWNER_PAID ? null : payerId,
+          }),
         sharePercent: share,
         repaidOn: owners && repaidOn ? repaidOn : null,
         notes: notes.trim() || null,
@@ -246,12 +264,31 @@ const PaymentForm: FC<Omit<BusinessPaymentDialogProps, "open" | "formKey">> = ({
           )}
         </FormField>
       </div>
-      <SegmentedControl
-        legend={COPY.paidBy}
-        options={PAID_BY.map((value) => ({ value, label: BUSINESS_PAID_BY[value] }))}
-        value={paidBy}
-        onValueChange={setPaidBy}
-      />
+      {shared ? (
+        <FormField id="business-payment-paid-by" label={COPY.paidBy}>
+          {(field) => (
+            <Select
+              {...controlProps(field)}
+              options={[{ value: BUSINESS, label: BUSINESS_PAID_BY.business }, ...payers]}
+              value={owners ? payerId : BUSINESS}
+              onChange={(e) => {
+                const { value } = e.target;
+                setPaidBy(value === BUSINESS ? "business" : "owner");
+                if (value !== BUSINESS) {
+                  setPayer(value);
+                }
+              }}
+            />
+          )}
+        </FormField>
+      ) : (
+        <SegmentedControl
+          legend={COPY.paidBy}
+          options={PAID_BY.map((value) => ({ value, label: BUSINESS_PAID_BY[value] }))}
+          value={paidBy}
+          onValueChange={setPaidBy}
+        />
+      )}
       {owners ? (
         <FormField
           error={shown(repaidLine)}

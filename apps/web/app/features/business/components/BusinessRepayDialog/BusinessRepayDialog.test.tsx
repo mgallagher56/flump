@@ -20,7 +20,7 @@ it("says what is marked, and needs a date", async () => {
   );
   expect(screen.getByText("£604.60 for 2 payments")).toBeDefined();
   expect(screen.getByText("Refused")).toBeDefined();
-  const date = screen.getByLabelText(/Date the business paid you back/);
+  const date = screen.getByLabelText(/Date the business paid it back/);
   const save = screen.getByRole("button", { name: "Mark as paid back" });
   fireEvent.change(date, { target: { value: "" } });
   await user.click(save);

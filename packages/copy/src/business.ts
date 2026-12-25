@@ -10,10 +10,10 @@
 import type {
   BusinessCostFrequency,
   BusinessCostRow,
-  BusinessCostStatus,
   BusinessCostInput,
   BusinessPaymentInput,
 } from "@flump/finance-engine/business-costs";
+import { BUSINESS_PAID_BY } from "./businessLabels.js";
 import {
   BUSINESS_PEOPLE,
   BUSINESS_PEOPLE_SAVED,
@@ -21,6 +21,14 @@ import {
 } from "./businessPeople.js";
 import type { BusinessFaces } from "./businessPeople.js";
 import { BUSINESS_ADD } from "./spaces.js";
+
+export {
+  BUSINESS_COST_FORM,
+  BUSINESS_FREQUENCY,
+  BUSINESS_PAID_BY,
+  BUSINESS_PAYMENT_FORM,
+  BUSINESS_STATUS,
+} from "./businessLabels.js";
 
 export const BUSINESS_PAGE = {
   title: "Business",
@@ -76,52 +84,6 @@ export const BUSINESS_NAME_FORM = {
   cancel: "Cancel",
 } as const;
 
-export const BUSINESS_COST_FORM = {
-  addTitle: "Add a cost",
-  editTitle: "Edit cost",
-  name: "What is it?",
-  nameHint: "For example, website hosting or insurance.",
-  nameMissing: "Enter what it is.",
-  paidTo: "Paid to",
-  paidToHint: "The company or person it goes to, if you want to note it.",
-  frequency: "How often is it paid?",
-  amountOptional: "Leave it empty if it is different every time.",
-  chargedHint: "The figure on the bank statement.",
-  status: "Status",
-  date: "A date it is due",
-  dateRepeats: "Any one will do. Flump works out the next one from it.",
-  dateWrong: "Enter a full date, or leave it empty.",
-  share: "Share for the business",
-  shareHint: "Leave it empty if all of it is for the business.",
-  shareWrong: "Enter a whole number from 1 to 99, or leave it empty.",
-  notes: "Note",
-  save: "Save",
-  delete: "Delete cost",
-  cancel: "Cancel",
-} as const;
-
-export const BUSINESS_PAYMENT_FORM = {
-  addTitle: "Add a payment",
-  editTitle: "Edit payment",
-  cost: "Which cost is it for?",
-  noCost: "None of these",
-  name: "What was it for?",
-  nameMissing: "Enter what it was for.",
-  paidOn: "Date paid",
-  paidOnMissing: "Enter the full date it was paid.",
-  paidBy: "Who paid?",
-  repaidOn: "Date the business paid it back",
-  repaidHint: "Leave it empty until it has.",
-  receipt: "Receipt",
-  viewReceipt: "View",
-  delete: "Delete payment",
-} as const;
-
-export const BUSINESS_PAID_BY: Record<BusinessPaymentInput["paidBy"], string> = {
-  business: "The business",
-  owner: "Me",
-};
-
 /** Stands for the owner among those who can have paid, as the owner has no row of their own. */
 export const OWNER_PAID = "owner";
 
@@ -170,19 +132,6 @@ export const businessOwedWord = (name: string | null) => `owed back to ${name ??
 /** Starts with the words on the button: "Mark as paid back to Priya". */
 export const businessRepayLabel = (name: string | null) =>
   `${BUSINESS_PAGE.repay} to ${name ?? "you"}`;
-
-export const BUSINESS_FREQUENCY: Record<BusinessCostFrequency, string> = {
-  monthly: "Every month",
-  yearly: "Every year",
-  once: "Once",
-  "as-you-go": "Pay as you go",
-};
-
-export const BUSINESS_STATUS: Record<BusinessCostStatus, string> = {
-  active: "Active",
-  planned: "Planned",
-  ended: "Ended",
-};
 
 /** The words under a cost's amount. */
 export const BUSINESS_AMOUNT_WORD: Record<BusinessCostFrequency, string> = {

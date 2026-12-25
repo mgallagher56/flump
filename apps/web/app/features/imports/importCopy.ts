@@ -5,7 +5,7 @@ import {
   BUSINESS_PAID_BY,
   BUSINESS_PAYMENT_FORM,
   BUSINESS_STATUS,
-} from "@flump/copy/business";
+} from "@flump/copy/businessLabels";
 import { deletedNoun } from "@flump/copy/importReview";
 import { INVOICE_STATUS_LABELS } from "@flump/copy/invoicing";
 import {

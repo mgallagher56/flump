@@ -12,7 +12,7 @@ export const WEB_FEATURES: FeatureMap = {
   "auto-sign-out": [],
   ask: ["plus"],
   budget: ["housing"],
-  business: ["plus"],
+  business: ["invites", "plus", "sign-in"],
   charts: [],
   "clear-view": [],
   dashboard: [

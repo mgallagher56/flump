@@ -10,6 +10,7 @@ import {
   businessMonthLine,
 } from "@flump/copy/business";
 import { BUSINESS_DATES, BUSINESS_MONEY } from "@flump/copy/businessMoney";
+import { BUSINESS_PEOPLE, businessPersonName } from "@flump/copy/businessPeople";
 import { businessCostTotals, groupBusinessCosts } from "@flump/finance-engine/business-costs";
 import type { BusinessCostRow } from "@flump/finance-engine/business-costs";
 import { groupBusinessDates } from "@flump/finance-engine/business-money";
@@ -37,25 +38,24 @@ import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
 import { useAddParam } from "~/hooks/useAddParam";
 import type { SaveState } from "~/hooks/useIntentSave";
 import type { BusinessSave } from "../../business";
+import type { BusinessPageBody, BusinessPageKit } from "../../pageBody";
 import { useBusinessForms } from "../../useBusinessForms";
 import type { BusinessRecordKind } from "../../useBusinessForms";
 import { BusinessAccountant } from "../BusinessAccountant/BusinessAccountant";
 import { BusinessBalance } from "../BusinessBalance/BusinessBalance";
 import { BusinessDateList } from "../BusinessDateList/BusinessDateList";
-import { BusinessDates } from "../BusinessDates/BusinessDates";
 import { BusinessDialogs } from "../BusinessDialogs/BusinessDialogs";
-import { BusinessMoneyIn } from "../BusinessMoneyIn/BusinessMoneyIn";
 import { BusinessOwed } from "../BusinessOwed/BusinessOwed";
-import { BusinessPayments } from "../BusinessPayments/BusinessPayments";
 import { rowButton, rowLine } from "./BusinessView.styles";
 
 /** The business's own pages: its Home, what it pays for, what was paid and came in, and its dates. */
-export type BusinessPageName = "home" | "costs" | "payments" | "money-in" | "dates";
+export type BusinessPageName = "home" | "costs" | "payments" | "money-in" | "dates" | "people";
 
-export interface BusinessViewProps extends BusinessOverviewResponse {
+export interface BusinessViewProps extends Omit<BusinessOverviewResponse, "currency"> {
   page: BusinessPageName;
+  body?: BusinessPageBody;
   today: string;
-  /** The person's own currency. */
+  /** What the business's amounts are in. */
   currency: string;
   state: SaveState;
   save: (request: BusinessSave) => void;
@@ -67,6 +67,7 @@ const DESCRIPTION: Record<BusinessPageName, string> = {
   payments: COPY.paymentsDescription,
   "money-in": BUSINESS_MONEY.description,
   dates: BUSINESS_DATES.description,
+  people: BUSINESS_PEOPLE.description,
 };
 
 /** Home is headed by the company's own name. */
@@ -75,6 +76,7 @@ const TITLE: Partial<Record<BusinessPageName, string>> = {
   payments: COPY.paymentsTitle,
   "money-in": BUSINESS_MONEY.title,
   dates: BUSINESS_DATES.title,
+  people: BUSINESS_PEOPLE.title,
 };
 
 /** What the add button's link adds on each page. */
@@ -84,6 +86,7 @@ const PAGE_ADDS: Record<BusinessPageName, BusinessRecordKind> = {
   payments: "payment",
   "money-in": "money-in",
   dates: "date",
+  people: "person",
 };
 
 const NOUN = { one: "cost", other: "costs" };
@@ -99,13 +102,17 @@ const NEXT_DATES = 3;
  */
 export const BusinessView: FC<BusinessViewProps> = ({
   page,
+  body,
   today,
   currency,
   state,
   save,
   ...overview
 }) => {
-  const { business, costs, payments, dates, moneyIn } = overview;
+  const { business, costs, payments, dates, moneyIn, people, access } = overview;
+  const { role, memberId } = access ?? { role: "owner", memberId: null };
+  const faces = { ownerName: business?.ownerName ?? null, people, memberId };
+  const nameOf = (id: string | null) => businessPersonName(id, faces);
   const forms = useBusinessForms(overview, state, save);
   const { open, error, add, edit, finish, nameIt } = forms;
   const money = (amount: number, other = currency) =>
@@ -133,6 +140,12 @@ export const BusinessView: FC<BusinessViewProps> = ({
       onSelect: () => add("date"),
       id: "business-add-date",
     },
+    person: {
+      label: BUSINESS_PEOPLE.addTitle,
+      icon: Plus,
+      onSelect: () => add("person"),
+      id: "business-add-person",
+    },
   } satisfies Record<BusinessRecordKind, PageAction>;
 
   // The add button's links (`BUSINESS_ADDS`) open the form here. Before there is a business to add
@@ -140,7 +153,7 @@ export const BusinessView: FC<BusinessViewProps> = ({
   useAddParam(() => {
     if (!business) {
       nameIt();
-    } else {
+    } else if (page !== "people" || role === "owner") {
       add(PAGE_ADDS[page]);
     }
   });
@@ -185,6 +198,27 @@ export const BusinessView: FC<BusinessViewProps> = ({
       title={COPY.noActiveTitle}
     />
   );
+  const owed = (
+    <BusinessOwed
+      currency={currency}
+      nameOf={nameOf}
+      payments={payments}
+      shared={people.length > 0}
+      onRepay={forms.repay}
+    />
+  );
+  const kit: BusinessPageKit = {
+    ...overview,
+    currency,
+    today,
+    faces,
+    isOwner: role === "owner",
+    adds,
+    forms,
+    money,
+    nameOf,
+    owed,
+  };
   const receiptNotice = state.receiptError ? (
     <InlineAlert tone="danger">{state.receiptError}</InlineAlert>
   ) : state.receiptLimit ? (
@@ -195,7 +229,7 @@ export const BusinessView: FC<BusinessViewProps> = ({
     <PageBody>
       <PageHeader
         actions={
-          business && page === "home" ? (
+          business && page === "home" && role !== "bookkeeper" ? (
             <Button size="sm" variant="outline" onClick={nameIt}>
               {COPY.editName}
             </Button>
@@ -246,7 +280,7 @@ export const BusinessView: FC<BusinessViewProps> = ({
             today={today}
             onType={forms.typeBalance}
           />
-          <BusinessOwed currency={currency} payments={payments} onRepay={forms.repay} />
+          {owed}
           {comingUp.length > 0 ? (
             <PageSection
               domain="budget"
@@ -301,40 +335,7 @@ export const BusinessView: FC<BusinessViewProps> = ({
           ) : null}
         </>
       ) : null}
-      {business && page === "payments" ? (
-        <>
-          <BusinessOwed currency={currency} payments={payments} onRepay={forms.repay} />
-          <BusinessPayments
-            addPayment={adds.payment}
-            currency={currency}
-            money={money}
-            payments={payments}
-            today={today}
-            onOpen={(item) => edit({ of: "payment", item })}
-          />
-        </>
-      ) : null}
-      {business && page === "money-in" ? (
-        <BusinessMoneyIn
-          addMoneyIn={adds["money-in"]}
-          currency={currency}
-          money={money}
-          moneyIn={moneyIn}
-          payments={payments}
-          today={today}
-          onOpen={(item) => edit({ of: "money-in", item })}
-        />
-      ) : null}
-      {business && page === "dates" ? (
-        <BusinessDates
-          addDate={adds.date}
-          dates={dates}
-          today={today}
-          onDone={finish}
-          onOpen={openDate}
-          onStart={(starter) => add("date", starter)}
-        />
-      ) : null}
+      {business && body ? body(kit) : null}
       {business ? null : (
         <EmptyState
           action={<Button onClick={nameIt}>{COPY.start}</Button>}
@@ -349,6 +350,7 @@ export const BusinessView: FC<BusinessViewProps> = ({
       <BusinessDialogs
         {...overview}
         currency={currency}
+        faces={faces}
         forms={forms}
         money={money}
         today={today}

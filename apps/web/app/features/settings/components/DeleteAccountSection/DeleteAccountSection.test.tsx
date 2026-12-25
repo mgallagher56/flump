@@ -7,12 +7,13 @@ import { DeleteAccountSection, IDENTITY_PENDING_MESSAGE } from "./DeleteAccountS
 const plusOn = vi.fn(() => true);
 vi.mock("~/features/plus/usePlusOn", () => ({ usePlusOn: () => plusOn() }));
 
-const setup = (status: DeleteAccountStatus = "idle") => {
+const setup = (status: DeleteAccountStatus = "idle", offerBusiness?: boolean) => {
   const onConfirm = vi.fn();
-  const view = render(<DeleteAccountSection status={status} onConfirm={onConfirm} />);
+  const props = { offerBusiness, onConfirm };
+  const view = render(<DeleteAccountSection {...props} status={status} />);
   fireEvent.click(screen.getByTestId("delete-account-trigger"));
   const rerender = (next: DeleteAccountStatus) =>
-    view.rerender(<DeleteAccountSection status={next} onConfirm={onConfirm} />);
+    view.rerender(<DeleteAccountSection {...props} status={next} />);
   return { onConfirm, rerender };
 };
 
@@ -109,6 +110,30 @@ describe("<DeleteAccountSection />", () => {
       "For your security, sign in again, then try again.",
     );
     expect(screen.getByRole("button", { name: "Sign in again" })).toBeDefined();
+  });
+
+  it("is refused while others use the business, and leads there", () => {
+    const { onConfirm, rerender } = setup();
+    typePhrase("DELETE");
+    fireEvent.click(screen.getByRole("button", { name: "Delete my account" }));
+    expect(onConfirm).toHaveBeenCalledOnce();
+    rerender("submitting");
+    rerender("business_has_people");
+    expect(screen.getByRole("alert").textContent).toContain("cannot be deleted yet");
+    expect(
+      screen.getByRole("link", { name: "Go to the people in your business" }).getAttribute("href"),
+    ).toBe("/app/business/people");
+  });
+
+  it("says how to go on where the business cannot be opened yet", () => {
+    const { rerender } = setup("idle", false);
+    typePhrase("DELETE");
+    fireEvent.click(screen.getByRole("button", { name: "Delete my account" }));
+    rerender("submitting");
+    rerender("business_has_people");
+    expect(screen.getByRole("alert").textContent).toContain("agree to the terms");
+    expect(screen.getByRole("alert").textContent).toContain("support@flump.io");
+    expect(screen.queryByRole("link", { name: "Go to the people in your business" })).toBeNull();
   });
 
   it("offers a retry when the login could not be removed", () => {

@@ -1,6 +1,7 @@
 import { BUSINESS_DATES } from "@flump/copy/businessMoney";
 import type { ReactElement } from "react";
 import type { MetaFunction } from "react-router";
+import { datesBody } from "~/features/business/bodies/dates";
 import { businessAction, loadBusiness } from "~/features/business/business.server";
 import { BusinessPage } from "~/features/business/components/BusinessPage/BusinessPage";
 import { revalidateOnRefusal } from "~/services/conflict";
@@ -13,7 +14,7 @@ export const action = businessAction;
 export const shouldRevalidate = revalidateOnRefusal;
 
 export default function BusinessDatesRoute(): ReactElement {
-  return <BusinessPage page="dates" />;
+  return <BusinessPage body={datesBody} page="dates" />;
 }
 
 export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
