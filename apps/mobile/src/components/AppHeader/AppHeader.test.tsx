@@ -20,6 +20,7 @@ import { Screen } from "../Screen/Screen";
 import { SheetModal } from "../SheetModal/SheetModal";
 import { Text } from "../Text/Text";
 import { AppHeader } from "./AppHeader";
+import type { AppHeaderProps } from "./AppHeader";
 import { appHeaderStates } from "./AppHeader.states";
 
 // The page's route, as the navigator gives it: the header and the page share its key.
@@ -30,6 +31,12 @@ jest.mock("expo-router/react-navigation", () => ({
 const pageTitle = () => within(screen.getByTestId("page")).queryByRole("header");
 
 const stickyTitle = () => within(screen.getByTestId("header-shell")).queryByRole("header");
+
+const headerAlone = (props: AppHeaderProps) => (
+  <ThemeProvider scheme="light">
+    <AppHeader {...props} />
+  </ThemeProvider>
+);
 
 // The header and its page, as the tab and stack navigators draw them.
 const page = (textScale: number, routeKey?: string, back = true) => (
@@ -332,6 +339,19 @@ describe("AppHeader", () => {
     expect([inTheBar !== null, onThePage !== null]).toEqual(
       textScale === 1 ? [true, false] : [false, true],
     );
+  });
+
+  it("keeps the bar the same height when the switch comes, once the business's name is read", async () => {
+    phone(1);
+    const { spaceSwitch, ...beforeTheName } = appHeaderStates.spaceSwitch;
+    await render(headerAlone(beforeTheName));
+    const before = viewStyle(screen.getByTestId("header-bar").props.style);
+    await screen.rerender(headerAlone({ ...beforeTheName, spaceSwitch }));
+    expect(viewStyle(screen.getByTestId("header-bar").props.style)).toEqual(before);
+    // The switch itself is the menu button's height, with its outline inside that.
+    const target = viewStyle(screen.getByTestId("space-switch").props.style);
+    expect(target.minHeight).toBe(48);
+    expect(target.paddingVertical).toBeGreaterThan(0);
   });
 
   it("the gallery's title-always-scrolls state: the bar keeps its back button and hands its title to the page", async () => {
