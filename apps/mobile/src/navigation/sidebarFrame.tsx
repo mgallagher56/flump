@@ -89,8 +89,14 @@ function SidebarNav({
   const openFromSidebar = useOpenFromSidebar();
   const openQuickAction = useOpenQuickAction();
   const { hasBusiness, reading } = useSpaces();
-  // A business brings the switch, and on its own pages other rows.
-  const waiting = tabsWaiting || reading;
+  // The rows wait once, as the app opens: a business brings the switch, and on its own pages other
+  // rows. Once drawn they stay, as a later first read (Business switched on in Settings, or the app
+  // back online) would otherwise empty a menu in use.
+  const [drawn, setDrawn] = useState(false);
+  const waiting = !drawn && (tabsWaiting || reading);
+  if (!drawn && !waiting) {
+    setDrawn(true);
+  }
   const inBusiness = useInBusiness();
   const data = profile.data;
   const selfEmployed = profileEmploymentType(data) === "self-employed";

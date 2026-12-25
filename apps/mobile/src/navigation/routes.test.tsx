@@ -276,13 +276,18 @@ async function includeChildBenefit() {
 /** The business's name as the switch draws it, or null. */
 const drawnName = () => within(screen.getByTestId("space-switch")).queryByText(ACME.business.name);
 
-const MENU_PARTS = ["sidebar-space", "sidebar-add", "sidebar-row-home", "sidebar-row-settings"];
+const MENU_PARTS = new Set([
+  "sidebar-space",
+  "sidebar-add",
+  "sidebar-row-home",
+  "sidebar-row-settings",
+]);
 /** The parts of the tablet's menu that wait as the app opens, top to bottom. */
 const menuParts = () =>
   screen
     .queryAllByTestId(/^sidebar-/)
     .map((node) => stringProp(node, "testID"))
-    .filter((id) => id !== undefined && MENU_PARTS.includes(id));
+    .filter((id) => id !== undefined && MENU_PARTS.has(id));
 
 const areaLink = (key: string) => screen.findByTestId(`area-tab-${key}`);
 
@@ -341,6 +346,10 @@ async function withRootHistory(h = household()) {
   expect(appRouter.canDismiss()).toBe(true);
   return opened;
 }
+
+/** A failed read of the business is tried again, long after the test has ended. */
+const retriesBusiness = (queryClient: ReturnType<typeof testQueryClient>) =>
+  queryClient.setQueryDefaults(queryKeys.business(), { retry: 1, retryDelay: 60_000 });
 
 /** A read that answers only when the test says so. */
 function held<T>(value: T) {
@@ -2843,6 +2852,46 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     });
     expect(screen.getByTestId("sidebar-group-budget")).toBeOnTheScreen();
     await act(async () => second.release());
+    expect(await screen.findByTestId("space-switch")).toBeOnTheScreen();
+  });
+
+  it("draws the pages after the first failed try at the business, not after its retries", async () => {
+    data.profile.enabledPages = ["budget", "business"];
+    let reads = 0;
+    await openApp("/", { status: "signedIn" }, data, retriesBusiness, {
+      "GET /business": () => {
+        reads += 1;
+        throw new Error("no answer");
+      },
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    expect(await screen.findByTestId("sidebar-group-budget")).toBeOnTheScreen();
+    expect(reads).toBe(1);
+    expect(current.queryClient.getQueryState(queryKeys.business())?.fetchStatus).toBe("fetching");
+  });
+
+  it("keeps the rows it has drawn while Business, just switched on, is read", async () => {
+    const business = held({ ...ACME });
+    data.profile.enabledPages = ["budget"];
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /business": business.route,
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    await screen.findByTestId("sidebar-group-budget");
+    const before = menuParts();
+    data.profile.enabledPages = ["budget", "business"];
+    await act(async () => {
+      await current.queryClient.invalidateQueries({ queryKey: queryKeys.userProfile() });
+    });
+    await waitFor(() =>
+      expect(current.queryClient.getQueryState(queryKeys.business())?.fetchStatus).toBe("fetching"),
+    );
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(50);
+    });
+    expect(menuParts()).toEqual(before);
+    expect(screen.getByTestId("sidebar-group-budget")).toBeOnTheScreen();
+    await act(async () => business.release());
     expect(await screen.findByTestId("space-switch")).toBeOnTheScreen();
   });
 
