@@ -1,0 +1,634 @@
+# Follows the phone steps of the help articles in packages/copy/src/help/, taking a picture at the steps that need one.
+# Run it on the default iPhone, whose screen size scripts/help-pictures.ts expects, then turn both folders into pictures:
+#   V up ios
+#   V drive help-pictures
+#   V drive help-pictures --dark
+#   bun .claude/skills/verify-phone/scripts/help-pictures.ts <light evidence folder> <dark evidence folder>
+#   V down
+# Say what each picture shows in its article's `phone.pictures` in the same commit, or check-help-articles fails.
+# It stops short of downloading, sending the email code and deleting the account. "Open the app when it is locked" has no
+# picture, because a simulator has no screen lock to show.
+appId: io.flump.app
+---
+# Add an account, as Sam, who has none.
+- runFlow:
+    file: steps/sign-in-as.yaml
+    env:
+      WHO: "Sam"
+- runFlow:
+    file: steps/open-from-more.yaml
+    env:
+      ROW: "more-row-accounts"
+      PAGE: "accounts-empty"
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "accounts-add-account"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "add-an-account-phone-2"
+      TARGET: "accounts-add-account"
+- tapOn:
+    id: "accounts-add-account"
+- extendedWaitUntil:
+    visible:
+      id: "account-form"
+    timeout: 30000
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "account-form-name"
+      VALUE: "Holiday savings"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "account-form-type"
+- tapOn:
+    id: "account-form-type-option-Saving"
+- extendedWaitUntil:
+    visible:
+      id: "account-form-balance"
+    timeout: 30000
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "account-form-balance"
+      VALUE: "1200"
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "account-form-held-before"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "add-an-account-phone-5"
+      TARGET: "account-form-held-before"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "account-form-save"
+- extendedWaitUntil:
+    visible:
+      id: "accounts-hero"
+    timeout: 30000
+# Do your monthly check-in: Sam has not done one, so Home offers it.
+- tapOn:
+    id: "tab-home"
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 30000
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "check-in-row-action"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "do-your-monthly-check-in-phone-1"
+      TARGET: "check-in-row-action"
+- tapOn:
+    id: "check-in-row-action"
+- extendedWaitUntil:
+    visible:
+      id: "check-in-input"
+    timeout: 30000
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "check-in-input"
+      VALUE: "1300"
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "check-in-update"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "do-your-monthly-check-in-phone-2"
+      TARGET: "check-in-update"
+- tapOn:
+    id: "check-in-update"
+- extendedWaitUntil:
+    visible:
+      id: "check-in-summary"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "What changed"
+    direction: DOWN
+    timeout: 15000
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "check-in-done"
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 30000
+# Close an account.
+- runFlow:
+    file: steps/open-from-more.yaml
+    env:
+      ROW: "more-row-accounts"
+      PAGE: "accounts-hero"
+- scrollUntilVisible:
+    element: "Holiday savings.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+- tapOn: "Holiday savings.*"
+- extendedWaitUntil:
+    visible:
+      id: "account-detail-hero"
+    timeout: 30000
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "account-close-button"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "close-an-account-phone-2"
+      TARGET: "account-close-button"
+- tapOn:
+    id: "account-close-button"
+- runFlow:
+    file: ../../../../apps/mobile/e2e/subflows/confirm-alert.yaml
+    env:
+      BUTTON: "positive"
+      LABEL: "Close account"
+      TITLE: "Close Holiday savings\\?"
+- extendedWaitUntil:
+    visible:
+      id: "account-closing-done"
+    timeout: 30000
+# The rest is as Alex, who has a budget and pay details.
+- runFlow:
+    file: steps/sign-in-as.yaml
+    env:
+      WHO: "Alex"
+# Choose what you see.
+- runFlow:
+    file: steps/open-from-more.yaml
+    env:
+      ROW: "more-row-settings"
+      PAGE: "settings-row-what-you-use"
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "settings-row-what-you-use"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "choose-what-you-see-phone-2"
+      TARGET: "settings-row-what-you-use"
+- tapOn:
+    id: "settings-row-what-you-use"
+- extendedWaitUntil:
+    visible:
+      id: "settings-section-tax"
+    timeout: 30000
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "settings-section-tax"
+- extendedWaitUntil:
+    visible:
+      id: "settings-saved"
+    timeout: 30000
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "settings-section-tax-row"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "choose-what-you-see-phone-3"
+      TARGET: "settings-section-tax-row"
+# Add income and expenses for Self Assessment, now that it is on.
+- runFlow: ../../../../apps/mobile/e2e/subflows/go-back.yaml
+- extendedWaitUntil:
+    visible:
+      id: "settings-row-what-you-use"
+    timeout: 30000
+- runFlow: ../../../../apps/mobile/e2e/subflows/go-back.yaml
+- extendedWaitUntil:
+    visible:
+      id: "tab-more"
+    timeout: 30000
+# More keeps its place on the page, which is below this row.
+- scrollUntilVisible:
+    element:
+      id: "more-row-tax"
+    direction: UP
+    centerElement: true
+    speed: 10
+    timeout: 30000
+- tapOn:
+    id: "more-row-tax"
+- runFlow:
+    file: ../../../../apps/mobile/e2e/subflows/close-section-intro.yaml
+    env:
+      SECTION: "tax"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "self-assessment-add-button"
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "self-assessment-add-self-employed"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "add-self-assessment-records-phone-3"
+      TARGET: "self-assessment-add-self-employed"
+- tapOn:
+    id: "self-assessment-add-self-employed"
+- extendedWaitUntil:
+    visible:
+      id: "tax-record-form-name"
+    timeout: 30000
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "tax-record-form-name"
+      VALUE: "Website for a client"
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "tax-record-form-amount"
+      VALUE: "850"
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "tax-record-form-frequency"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "add-self-assessment-records-phone-4"
+      TARGET: "tax-record-form-frequency"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "tax-record-form-save"
+- extendedWaitUntil:
+    visible:
+      id: "self-assessment-toast"
+    timeout: 30000
+# Add a bill or a regular cost.
+- runFlow: ../../../../apps/mobile/e2e/subflows/go-back.yaml
+- extendedWaitUntil:
+    visible:
+      id: "tab-budget"
+    timeout: 30000
+- tapOn:
+    id: "tab-budget"
+- extendedWaitUntil:
+    visible:
+      id: "budget-hero"
+    timeout: 30000
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "budget-categories-edit"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "add-a-bill-phone-1"
+      TARGET: "budget-categories-edit"
+- tapOn:
+    id: "budget-categories-edit"
+- extendedWaitUntil:
+    visible:
+      id: "budget-editor"
+    timeout: 30000
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "budget-editor-add-bills"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "add-a-bill-phone-2"
+      TARGET: "budget-editor-add-bills"
+- tapOn:
+    id: "budget-editor-add-bills"
+- extendedWaitUntil:
+    visible:
+      id: "budget-entry-form"
+    timeout: 30000
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "budget-entry-form-name"
+      VALUE: "Gym"
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "budget-entry-form-amount"
+      VALUE: "28"
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "budget-entry-form-amount"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "add-a-bill-phone-3"
+      TARGET: "budget-entry-form-amount"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "budget-entry-form-essential"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "budget-entry-form-save"
+- extendedWaitUntil:
+    visible:
+      id: "budget-toast"
+    timeout: 30000
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "budget-editor-finish"
+# See and change your breathing room.
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "breathing-room-toggle"
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "breathing-room-edit"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "change-your-breathing-room-phone-2"
+      TARGET: "breathing-room-edit"
+- tapOn:
+    id: "breathing-room-edit"
+- extendedWaitUntil:
+    visible:
+      id: "breathing-room-choices"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Current account.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "change-your-breathing-room-phone-3"
+      TARGET: "breathing-room-choices-account-.*"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "breathing-room-choices-done"
+# See your take-home pay.
+- tapOn:
+    id: "tab-taxAndPay"
+- extendedWaitUntil:
+    visible:
+      id: "pay-hero"
+    timeout: 30000
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "pay-edit"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "see-your-take-home-pay-phone-1"
+      TARGET: "pay-edit"
+- tapOn:
+    id: "pay-edit"
+- extendedWaitUntil:
+    visible:
+      id: "pay-details-salary"
+    timeout: 30000
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "pay-details-salary"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "see-your-take-home-pay-phone-2"
+      TARGET: "pay-details-salary"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "pay-details-cancel"
+- extendedWaitUntil:
+    visible:
+      id: "pay-hero"
+    timeout: 30000
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "pay-hero-group"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "see-your-take-home-pay-phone-5"
+      TARGET: "pay-hero-group"
+# Change your email address.
+- runFlow:
+    file: steps/open-from-more.yaml
+    env:
+      ROW: "more-row-profile"
+      PAGE: "settings-profile"
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "settings-profile-change-email"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "change-your-email-phone-1"
+      TARGET: "settings-profile-change-email"
+- tapOn:
+    id: "settings-profile-change-email"
+- extendedWaitUntil:
+    visible:
+      id: "change-email-address"
+    timeout: 30000
+# Return would send the code, so a drag closes the keyboard.
+- tapOn:
+    id: "change-email-address"
+- inputText: "alex.new@example.com"
+- swipe:
+    start: "50%, 40%"
+    end: "50%, 30%"
+- assertVisible: "Send code"
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "change-email-submit"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "change-your-email-phone-2"
+      TARGET: "change-email-submit"
+- runFlow: ../../../../apps/mobile/e2e/subflows/go-back.yaml
+- extendedWaitUntil:
+    visible:
+      id: "settings-profile"
+    timeout: 30000
+# Download your data, then delete your account.
+- runFlow: ../../../../apps/mobile/e2e/subflows/go-back.yaml
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 30000
+- tapOn:
+    id: "tab-home"
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 30000
+- runFlow:
+    file: steps/open-from-more.yaml
+    env:
+      ROW: "more-row-settings"
+      PAGE: "settings-row-data"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "settings-row-data"
+- extendedWaitUntil:
+    visible:
+      id: "export-spreadsheet-button"
+    timeout: 30000
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "export-spreadsheet-button"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "download-your-data-phone-2"
+      TARGET: "export-spreadsheet-button"
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "delete-account-open"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "delete-your-account-phone-3"
+      TARGET: "delete-account-open"
+- tapOn:
+    id: "delete-account-open"
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "delete-account-confirm-field"
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "delete-account-confirm-field"
+      VALUE: "DELETE"
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "delete-account-confirm-confirm"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "delete-your-account-phone-4"
+      TARGET: "delete-account-confirm-confirm"
+- runFlow: ../../../../apps/mobile/e2e/subflows/go-back.yaml
+- extendedWaitUntil:
+    visible:
+      id: "export-spreadsheet-button"
+    timeout: 30000
+# Set up Flump: Alex deletes the figures, which starts setup again.
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "reset-financial-data-open"
+- extendedWaitUntil:
+    visible:
+      id: "reset-financial-data"
+    timeout: 30000
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "reset-financial-data-confirm-field"
+      VALUE: "RESET"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "reset-financial-data-confirm-confirm"
+- runFlow:
+    file: ../../../../apps/mobile/e2e/subflows/confirm-alert.yaml
+    env:
+      BUTTON: "positive"
+      LABEL: "Delete financial data"
+      TITLE: "Delete all your financial data\\?"
+- extendedWaitUntil:
+    visible:
+      id: "intro-tour"
+    timeout: 30000
+- runFlow: ../../../../apps/mobile/e2e/subflows/intro-tour-next.yaml
+- runFlow: ../../../../apps/mobile/e2e/subflows/intro-tour-next.yaml
+- runFlow: ../../../../apps/mobile/e2e/subflows/intro-tour-next.yaml
+- extendedWaitUntil:
+    visible:
+      id: "onboarding"
+    timeout: 30000
+- runFlow:
+    file: steps/fill.yaml
+    env:
+      FIELD: "onboarding-gross"
+      VALUE: "36000"
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "onboarding-gross"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "set-up-flump-phone-2"
+      TARGET: "onboarding-gross"
+- scrollUntilVisible:
+    element: "England"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "England"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "onboarding-next"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "onboarding-skip"
+- runFlow:
+    file: steps/press.yaml
+    env:
+      BUTTON: "onboarding-skip"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-review"
+    timeout: 30000
+- runFlow:
+    file: steps/scroll-to.yaml
+    env:
+      TARGET: "onboarding-finish"
+- runFlow:
+    file: steps/help-picture.yaml
+    env:
+      NAME: "set-up-flump-phone-4"
+      TARGET: "onboarding-finish"
+- tapOn:
+    id: "onboarding-finish"
+- extendedWaitUntil:
+    visible:
+      id: "home"
+    timeout: 30000

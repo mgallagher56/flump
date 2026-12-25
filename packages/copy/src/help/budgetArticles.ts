@@ -28,6 +28,11 @@ export const BUDGET_ARTICLES = [
         "Turn **Essential** on if you would keep paying it whatever happens, or off if not.",
         "Select **Add**, then **Finish editing**.",
       ],
+      pictures: {
+        1: "The Edit budget button is marked on the Budget page.",
+        2: "The Add to bills button is marked while the budget is being edited.",
+        3: "The name of a new bill called Gym is marked while it is being added.",
+      },
     },
     questions: [
       {
@@ -79,6 +84,10 @@ export const BUDGET_ARTICLES = [
         "Choose the **Essential spending it covers** and the **Accounts it draws on**.",
         "Choose any **Income you would keep** if your pay stopped. Each change is saved as you make it.",
       ],
+      pictures: {
+        2: "The pencil is marked on the right of the How long your money lasts heading.",
+        3: "The Current account choice is marked under Accounts it draws on.",
+      },
     },
     questions: [
       {

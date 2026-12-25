@@ -95,6 +95,8 @@ export async function journey(
     viewport?: { width: number; height: number };
     /** Touch phone emulation (isMobile and hasTouch), for phone-width journeys. */
     mobile?: boolean;
+    /** Defaults to 1. */
+    deviceScaleFactor?: number;
   } = {},
 ): Promise<void> {
   const dir = join(
@@ -116,6 +118,7 @@ export async function journey(
     const context = await browser.newContext({
       baseURL: WEB_URL,
       viewport: options.viewport ?? { width: 1280, height: 900 },
+      deviceScaleFactor: options.deviceScaleFactor,
       isMobile: options.mobile === true,
       hasTouch: options.mobile === true,
       storageState: options.signedIn === false ? undefined : STORAGE_STATE,

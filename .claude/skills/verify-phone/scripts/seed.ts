@@ -99,6 +99,14 @@ async function start() {
       complete: true,
     });
   }
+  for (const line of HOMEOWNER.budget) {
+    await alex("POST", "/budget-entries", {
+      frequency: "monthly",
+      isIncome: false,
+      isEssential: false,
+      ...line,
+    });
+  }
   await setUp("sam", { ...RENTER.profile, firstName: "Sam" });
 }
 

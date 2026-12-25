@@ -50,7 +50,7 @@ Every drive starts from the same data: the database is copied again from the see
 
 There are two people, chosen on the sign-in page:
 
-- **Alex** has six months of balances over three years (`scripts/seed.ts`), and has turned on Business and Group expenses.
+- **Alex** has six months of balances over three years and a budget (`scripts/seed.ts`), and has turned on Business and Group expenses.
 - **Sam** has finished setup and has no accounts.
 
 A journey is a Maestro flow. Build it from `journeys/steps/`: `sign-in-as` (WHO), `open-from-more` (ROW, PAGE), `press` (BUTTON), `fill` (FIELD, VALUE) and `scroll-to` (TARGET). Then:
@@ -99,6 +99,7 @@ V list
 - `scripts/seed.ts`: the starting data, written through the backend's own API.
 - `scripts/outside.ts`: the stand-in for WorkOS and Resend, and the read-backs journeys use.
 - `scripts/backend-preload.ts`: sends the backend's calls for those two hosts to the stand-in and blocks the rest.
+- `scripts/help-pictures.ts`: turns the `help-pictures` journey's screenshots, light and dark, into the website's help pictures.
 - `scripts/loopback.mjs`: keeps the backend and Metro off the network.
 - `scripts/people.ts`: who can sign in.
 - `tsconfig.json`: checked by `bun run check:laws`.

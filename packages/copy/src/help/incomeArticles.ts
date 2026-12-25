@@ -27,6 +27,10 @@ export const INCOME_ARTICLES = [
         "Under **How we work out your tax**, choose where you pay tax and your **Student loan plan**.",
         "Open **Income** to see the monthly figure, and each deduction under **Where your pay goes**.",
       ],
+      pictures: {
+        2: "The salary box is marked on the Profile page.",
+        4: "The monthly take-home pay is marked above the breakdown on the Income page.",
+      },
     },
     questions: [
       {
@@ -66,7 +70,7 @@ export const INCOME_ARTICLES = [
       open: { label: "Open Self Assessment", path: "/page/tax" },
       steps: [
         "Open **More**, then **Settings**, then **What you use**. Turn on **Self Assessment** if it is off.",
-        "Go back to **More** and open **Self Assessment**.",
+        "Go back to **More** and open **Self Assessment**. The first time, close the short introduction.",
         "Select **Add income or expense** and choose the kind, such as **Self-employed income**.",
         "Type a **Name** and an **Amount**, then choose **How often** and the date.",
         "Add a **Receipt (optional)** if you have one.",
@@ -77,12 +81,16 @@ export const INCOME_ARTICLES = [
       open: { label: "Open Self Assessment", path: "/app/self-assessment" },
       steps: [
         "Select your picture or initials at the top, then **Settings**. Open **What you use** and turn on **Self Assessment** if it is off.",
-        "Open **Self Assessment** from the menu.",
+        "Open **Income**, then **Self Assessment** at the top. The first time, close the short introduction.",
         "Select **Add income or expense** and choose the kind, such as **Self-employed income**.",
         "Type a **Name** and an **Amount**, then choose **How often** and the date.",
         "Add a **Receipt (optional)** if you have one.",
         "Select **Add income** or **Add expense**.",
       ],
+      pictures: {
+        3: "Self-employed income is marked in the list of kinds of income and expense.",
+        4: "The How often box is marked on the Add income form.",
+      },
     },
     questions: [
       {

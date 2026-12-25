@@ -1,0 +1,10 @@
+# Takes the picture NAME, then TARGET on its own as NAME-mark, which help-pictures.ts finds in the first to ring it.
+appId: io.flump.app
+---
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${NAME}
+- takeScreenshot:
+    path: ${NAME + "-mark"}
+    cropOn:
+      id: ${TARGET}

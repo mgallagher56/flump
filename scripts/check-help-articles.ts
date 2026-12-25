@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HELP_ARTICLES } from "../packages/copy/src/help/articles";
 import { copyFilesUsedBy, wordsInFiles } from "./lib/app-words";
@@ -9,6 +9,7 @@ import {
   linkProblems,
   mapParts,
   parseLeftOut,
+  pictureProblems,
   staleLeftOut,
 } from "./lib/help-articles";
 import { failuresSinceMain, HELP_DIR, LEFT_OUT_PATH } from "./lib/help-history";
@@ -39,10 +40,16 @@ const words = {
   ]),
 };
 
+const pictureFiles = readdirSync(join(repoRoot, "apps/marketing/public/help-pictures")).filter(
+  (file) => !file.startsWith("."),
+);
+
 const failures = [
-  ...[...linkProblems(HELP_ARTICLES, pages), ...labelProblems(HELP_ARTICLES, words)].map(
-    ({ article, message }) => `${article}: ${message}`,
-  ),
+  ...[
+    ...linkProblems(HELP_ARTICLES, pages),
+    ...labelProblems(HELP_ARTICLES, words),
+    ...pictureProblems(HELP_ARTICLES, pictureFiles),
+  ].map(({ article, message }) => `${article}: ${message}`),
   ...staleLeftOut(leftOut, HELP_ARTICLES, mapParts(pages)).map(
     (part) => `${LEFT_OUT_PATH}: ${part} is gone or has an article now, so remove its line`,
   ),
