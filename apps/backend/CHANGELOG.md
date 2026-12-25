@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.4.0](https://github.com/mgallagher56/flump/compare/flump/backend-v3.3.0...flump/backend-v3.4.0) (2026-12-25)
+
+
+### Features ✨
+
+* **backend:** drop the unused profile display name and second income flag ([df056d0](https://github.com/mgallagher56/flump/commit/df056d020d70ea8b13ccc7d16498e7daa578be93))
+* **backend:** encrypt a person's first and last name with the name keyring ([a74940e](https://github.com/mgallagher56/flump/commit/a74940e9a2fd821a48fd737d2eb61cd25dbf5767))
+* **clear-view:** a plain page of main figures, switched off ([#1756](https://github.com/mgallagher56/flump/issues/1756)) ([4b4bd55](https://github.com/mgallagher56/flump/commit/4b4bd559665a5439ebd633859f71810ba83dabe5))
+
+
+### Bug Fixes 🪲
+
+* **api-contract:** take profile pictures only as uploaded images ([08fca56](https://github.com/mgallagher56/flump/commit/08fca568d05c18d13380f2a895c3181914c00bc5))
+* **backend:** keep the retired profile columns until the next release ([d75dbf4](https://github.com/mgallagher56/flump/commit/d75dbf4bc4762d2e038249d06de65d0650d2fa9a))
+
 ## [3.3.0](https://github.com/mgallagher56/flump/compare/flump/backend-v3.2.0...flump/backend-v3.3.0) (2026-12-25)
 
 
