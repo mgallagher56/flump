@@ -18,9 +18,10 @@ export function planUseStep(planId: string, change: PlanChange, rows: PlanRows):
     case "gone":
       return { kind: "words", words: PLAN_USE.gone, link: null };
     case "remove":
+    case "newTiming":
       return {
         kind: "words",
-        words: PLAN_USE.remove,
+        words: PLAN_USE[use.kind],
         link: { to: "/app/budget", label: PLAN_A_CHANGE.goToBudget },
       };
     case "elsewhere": {

@@ -71,9 +71,9 @@ function openingLine(
       return entry ? { entry, line: { ...entry, ...use.values } } : PLAN_USE.gone;
     }
     case "remove":
-      return PLAN_USE.remove;
+    case "newTiming":
     case "gone":
-      return PLAN_USE.gone;
+      return PLAN_USE[use.kind];
     case "elsewhere":
       return PLAN_USE.elsewhere[use.link];
   }

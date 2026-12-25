@@ -427,7 +427,8 @@ describe("Use in my budget", () => {
     const id = rowId(h, "Eating out");
     const row = h.budgetEntries.find((entry) => entry.id === id);
     Object.assign(row ?? {}, { frequency: "annual", dueMonths: [3, 9] });
-    const api = apiWith(h, [savedPlan({ changes: [lessEatingOut(h)] })], {
+    const yearly = noted({ to: { amount: 480, frequency: "annual" } }, lessEatingOut(h));
+    const api = apiWith(h, [yearly], {
       [`PATCH /budget-entries/${id}`]: (body) => savedFrom(row ?? {}, body),
     });
     await show(api);
@@ -558,6 +559,16 @@ describe("Use in my budget", () => {
     await show(apiWith(starting, [savedPlan({ changes: [stop] })]));
     expect(screen.getByText(PLAN_USE.remove)).toBeOnTheScreen();
     expect(screen.getByRole("link", { name: PLAN_A_CHANGE.goToBudget })).toBeOnTheScreen();
+  });
+
+  it("says a bill paid in set months needs a new line to count every month", async () => {
+    const h = renterHousehold();
+    const eating = h.budgetEntries.find((row) => row.name === "Eating out");
+    Object.assign(eating ?? {}, { frequency: "annual", dueMonths: [3] });
+    const monthly = noted({ to: { amount: 40, frequency: "monthly" } }, lessEatingOut(h));
+    await show(apiWith(h, [monthly]));
+    expect(screen.getByText(PLAN_USE.newTiming)).toBeOnTheScreen();
+    expect(screen.queryByTestId(onRow("use", EATING_ID))).not.toBeOnTheScreen();
   });
 
   it("says when a line does not run in those months", async () => {

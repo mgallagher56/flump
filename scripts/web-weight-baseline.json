@@ -136,13 +136,13 @@
     "routes/app.plan-a-change.$plan": {
       "baseline": {
         "firstLoadJsGzip": 371277,
-        "cssGzip": 46472
+        "cssGzip": 41406
       }
     },
     "routes/app.plan-a-change._index": {
       "baseline": {
         "firstLoadJsGzip": 364512,
-        "cssGzip": 46472
+        "cssGzip": 41406
       }
     },
     "routes/app.plus._index": {

@@ -16,6 +16,8 @@ export interface BudgetAmountChange {
   /** The first month at this amount. */
   month: BudgetMonth;
   amount: number;
+  /** Counted every month, not in the line's due months. Only a what-if plan sets it. */
+  everyMonth?: boolean;
 }
 
 /** The dates a budget line can hold. All missing or empty: the line always counts, unchanged. */
@@ -188,19 +190,22 @@ export function budgetLineTiming(line: BudgetLineDates, month: BudgetMonth): Bud
   return line.endMonth && month > line.endMonth ? "ended" : "running";
 }
 
+/** The change of amount in force in a month, or undefined while the line's own amount counts. */
+export function budgetChangeInMonth(
+  line: Pick<BudgetLineDates, "amountChanges">,
+  month: BudgetMonth,
+): BudgetAmountChange | undefined {
+  return sortedAmountChanges(line.amountChanges ?? [])
+    .filter((change) => change.month <= month)
+    .at(-1);
+}
+
 /** The line's amount in a month: its latest change on or before that month, else its own amount. */
 export function budgetAmountInMonth(
   line: Pick<BudgetLineDates, "amountChanges"> & { amount: number },
   month: BudgetMonth,
 ): number {
-  let amount = line.amount;
-  for (const change of sortedAmountChanges(line.amountChanges ?? [])) {
-    if (change.month > month) {
-      break;
-    }
-    amount = change.amount;
-  }
-  return amount;
+  return budgetChangeInMonth(line, month)?.amount ?? line.amount;
 }
 
 /**
@@ -228,21 +233,22 @@ export function budgetAmountUpdate(
  * The line at its amount in a month, whether or not it is running then. The result holds no
  * changes, so its amount is never worked out twice. A line with none is returned as it is.
  */
-export function budgetLineAt<T extends BudgetLineDates & { amount: number }>(
+export function budgetLineAt<T extends BudgetLineDates & BudgetBillFields & { amount: number }>(
   line: T,
   month: BudgetMonth,
 ): T {
   if (!line.amountChanges || line.amountChanges.length === 0) {
     return line;
   }
-  return { ...line, amount: budgetAmountInMonth(line, month), amountChanges: [] };
+  const change = budgetChangeInMonth(line, month);
+  const at = { ...line, amount: change?.amount ?? line.amount, amountChanges: [] };
+  return change?.everyMonth ? { ...at, dueMonths: [] } : at;
 }
 
 /** The lines running in a month, each at its amount then. The one month filter. */
-export function budgetLinesInMonth<T extends BudgetLineDates & { amount: number }>(
-  lines: ReadonlyArray<T>,
-  month: BudgetMonth,
-): Array<T> {
+export function budgetLinesInMonth<
+  T extends BudgetLineDates & BudgetBillFields & { amount: number },
+>(lines: ReadonlyArray<T>, month: BudgetMonth): Array<T> {
   return lines.flatMap((line) =>
     budgetLineTiming(line, month) === "running" ? [budgetLineAt(line, month)] : [],
   );

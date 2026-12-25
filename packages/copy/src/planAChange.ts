@@ -319,6 +319,8 @@ export const PLAN_USE = {
   gone: "This line is no longer in your budget",
   outside: "This line does not run in those months, so nothing changes.",
   remove: "This line would never count. Delete it on Budget.",
+  newTiming:
+    "This line is paid in set months. On Budget, give it a last month and add a new line for the new amount.",
   elsewhere: {
     take_home: "Your take-home pay comes from Income. Change it there.",
     housing: "Your housing payment is kept with your home details. Change it there.",

@@ -9,6 +9,7 @@ export interface SavedBudgetLine extends BudgetLineDates {
   category: string;
   amount: number;
   frequency: string;
+  dueMonths?: ReadonlyArray<number> | null;
   isIncome: boolean;
   isEssential: boolean;
   oneOff?: boolean;
@@ -43,6 +44,8 @@ export type PlanUse =
     }
   /** The change takes the line out of every month: it is deleted on Budget, not edited. */
   | { kind: "remove"; entryId: string }
+  /** A line paid in set months would count every month: the budget needs a second line for that. */
+  | { kind: "newTiming"; entryId: string }
   /** The line reads a figure kept elsewhere, so it is changed there. */
   | { kind: "elsewhere"; link: "take_home" | "housing" | "savings" | "debt" }
   /** The line is no longer in the budget. */
@@ -97,6 +100,9 @@ export function planChangeUse(
     return { kind: "elsewhere", link };
   }
   const line = changedPlanLine(entry, change);
+  if (line?.amountChanges?.some(({ everyMonth }) => everyMonth)) {
+    return { kind: "newTiming", entryId };
+  }
   return line
     ? {
         kind: "edit",

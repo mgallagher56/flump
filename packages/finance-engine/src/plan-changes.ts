@@ -1,5 +1,10 @@
-import { addBudgetMonths, budgetAmountInMonth, sortedAmountChanges } from "./budget-dates.js";
-import type { BudgetLineDates, BudgetMonth } from "./budget-dates.js";
+import {
+  addBudgetMonths,
+  budgetAmountInMonth,
+  budgetChangeInMonth,
+  sortedAmountChanges,
+} from "./budget-dates.js";
+import type { BudgetAmountChange, BudgetLineDates, BudgetMonth } from "./budget-dates.js";
 import type {
   PlanAddedLine,
   PlanAmountChange,
@@ -16,6 +21,7 @@ export interface PlanBudgetLine extends BudgetLineDates {
   category: string;
   amount: number;
   frequency: string;
+  dueMonths?: ReadonlyArray<number> | null;
   isIncome: boolean;
   isEssential: boolean;
   linked?: string;
@@ -64,6 +70,27 @@ function newAmount(change: PlanAmountChange | PlanStop, line: PlanBudgetLine, ow
   return (change.to.amount * timesAYear(change.to.frequency)) / timesAYear(line.frequency);
 }
 
+function amountFrom(
+  month: BudgetMonth,
+  amount: number,
+  everyMonth: boolean | undefined,
+): BudgetAmountChange {
+  return everyMonth ? { month, amount, everyMonth } : { month, amount };
+}
+
+function countsEveryMonth(
+  change: PlanAmountChange | PlanStop,
+  line: PlanBudgetLine,
+  own: BudgetAmountChange | undefined,
+): boolean | undefined {
+  if (change.kind === "stop") {
+    return false;
+  }
+  return "percent" in change.to
+    ? own?.everyMonth
+    : change.to.frequency !== "annual" && (line.dueMonths ?? []).length > 0;
+}
+
 /** The dates and amount of a line with one change made to it. Amounts are not rounded to pence. */
 export function changedPlanLine<T extends PlanBudgetLine>(
   line: T,
@@ -93,20 +120,22 @@ export function changedPlanLine<T extends PlanBudgetLine>(
   const inside = (month: BudgetMonth): boolean => month > from && (last === null || month <= last);
   const amountChanges = own.filter(({ month }) => month < from);
   const first = newAmount(change, line, budgetAmountInMonth(line, from));
-  if (from !== start) {
-    amountChanges.push({ month: from, amount: first });
+  const everyMonth = countsEveryMonth(change, line, budgetChangeInMonth(line, from));
+  if (from !== start || everyMonth) {
+    amountChanges.push(amountFrom(from, first, everyMonth));
   }
   if (change.kind === "amount" && "percent" in change.to) {
-    for (const { month, amount } of own) {
+    for (const { month, amount, everyMonth: spread } of own) {
       if (inside(month)) {
-        amountChanges.push({ month, amount: newAmount(change, line, amount) });
+        amountChanges.push(amountFrom(month, newAmount(change, line, amount), spread));
       }
     }
   }
   if (last !== null) {
     const after = addBudgetMonths(last, 1);
     if (end === null || after <= end) {
-      amountChanges.push({ month: after, amount: budgetAmountInMonth(line, after) });
+      const back = budgetChangeInMonth(line, after);
+      amountChanges.push(amountFrom(after, back?.amount ?? line.amount, back?.everyMonth));
     }
     amountChanges.push(...own.filter(({ month }) => month > after));
   }

@@ -293,8 +293,8 @@ function Editor({
     if (status === "outside") {
       return { note: PLAN_USE.outside };
     }
-    if (use.kind === "remove") {
-      return { note: PLAN_USE.remove, link: budgetLink };
+    if (use.kind === "remove" || use.kind === "newTiming") {
+      return { note: PLAN_USE[use.kind], link: budgetLink };
     }
     if (use.kind === "elsewhere") {
       const onPress = placeOf(use.link, change);

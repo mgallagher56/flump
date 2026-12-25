@@ -1,5 +1,5 @@
 import type { BudgetEntryItem } from "../../ai-context-pack.js";
-import { budgetAmountInMonth, budgetLineTiming, budgetOneOffMonths } from "../../budget-dates.js";
+import { budgetLineAt, budgetLineTiming, budgetOneOffMonths } from "../../budget-dates.js";
 import type { BudgetMonth } from "../../budget-dates.js";
 import { applyBudgetEntryShare } from "../../budget-entry-share.js";
 import { withPenceRounding } from "../../figure-working.js";
@@ -123,7 +123,7 @@ export function budgetRowLanding(
   if (budgetLineTiming(row, month) !== "running") {
     return 0;
   }
-  const line = { ...row, amount: budgetAmountInMonth(row, month) };
+  const line = budgetLineAt(row, month);
   if (budgetOneOffMonths(line) !== null) {
     return month === line.endMonth ? budgetRowWhole(line) : 0;
   }

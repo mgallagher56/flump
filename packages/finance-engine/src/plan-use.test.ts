@@ -124,6 +124,27 @@ describe("planChangeUse", () => {
     expect(planChangeUse(stop(), [later], true)).toEqual({ kind: "remove", entryId: "rent" });
   });
 
+  it("does not edit a line paid in set months into one that counts every month", () => {
+    const yearly = { ...rent, amount: 1200, frequency: "annual", dueMonths: [1] };
+    const change = (to: PlanAmountChange["to"]): PlanAmountChange => ({
+      id: "c",
+      kind: "amount",
+      line: { entryId: "rent" },
+      lineName: "Rent",
+      to,
+      fromMonth: "2027-06",
+      toMonth: null,
+    });
+    expect(planChangeUse(change({ amount: 200, frequency: "monthly" }), [yearly], true)).toEqual({
+      kind: "newTiming",
+      entryId: "rent",
+    });
+    expect(planChangeUse(change({ percent: 10 }), [yearly], true)).toMatchObject({
+      kind: "edit",
+      values: { amountChanges: [{ month: "2027-06", amount: 1320 }] },
+    });
+  });
+
   it("points to where a linked figure is kept", () => {
     const pay = stop({ line: { link: "take_home" } });
     expect(planChangeUse(pay, [rent], true)).toEqual({ kind: "elsewhere", link: "take_home" });

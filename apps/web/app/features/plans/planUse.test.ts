@@ -70,5 +70,12 @@ describe("planUseStep", () => {
       words: PLAN_USE.remove,
       link: { to: "/app/budget", label: PLAN_A_CHANGE.goToBudget },
     });
+    const yearly = linked(RENT_CHANGE.line.entryId ?? "", { frequency: "annual", dueMonths: [1] });
+    const monthly = { ...RENT_CHANGE, to: { amount: 200, frequency: "monthly" as const } };
+    expect(planUseStep(PLAN_ID, monthly, yearly)).toEqual({
+      kind: "words",
+      words: PLAN_USE.newTiming,
+      link: { to: "/app/budget", label: PLAN_A_CHANGE.goToBudget },
+    });
   });
 });

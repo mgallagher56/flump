@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BudgetEntryItem } from "./ai-context-pack.js";
-import type { PlanAddedLine, PlanStop } from "./plan-change.js";
+import type { PlanAddedLine, PlanAmountChange, PlanStop } from "./plan-change.js";
 import { comparePlan, planBreathingRoom } from "./plan-comparison.js";
 import { PortfolioSnapshot } from "./portfolio.js";
 import type { YearPlanFacts } from "./year-plan.js";
@@ -88,6 +88,43 @@ describe("comparePlan", () => {
     const { periods } = comparePlan(facts({ lines: [...LINES, weekly] }), []);
     // 52 x 10.01 = 520.52 a year, and 3,600 - 520.52 = 3,079.48. Twelve rounded months give 520.56.
     expect(periods.map(({ sides }) => sides?.yours.leftOver)).toEqual([3079.48, 3079.48]);
+  });
+
+  it("counts a yearly line every month once its new amount is a monthly one", () => {
+    const yearly = { ...line({ id: "isa", category: "savings", amount: 1200 }), dueMonths: [1] };
+    const own = [...LINES.slice(0, 2), { ...yearly, frequency: "annual" }];
+    const monthly: PlanAmountChange = {
+      id: "isa-up",
+      kind: "amount",
+      line: { entryId: "isa" },
+      lineName: "ISA",
+      to: { amount: 200, frequency: "monthly" },
+      fromMonth: "2027-03",
+      toMonth: "2027-10",
+    };
+    const setAside = (change: PlanAmountChange) =>
+      comparePlan(facts({ lines: own }), [change]).periods.map(({ sides }) => [
+        sides?.yours.setAside,
+        sides?.withPlan.setAside,
+      ]);
+    // Yours: £1,200 each January, and this January is not ahead. With the plan: 8 x 200 = 1,600
+    // from March to October, then January 2028 pays 1,200 again.
+    expect(setAside(monthly)).toEqual([
+      [0, 1600],
+      [1200, 1200],
+    ]);
+    // For good: 10 x 200 = 2,000 by December, then 12 x 200 = 2,400.
+    expect(setAside({ ...monthly, toMonth: null })).toEqual([
+      [0, 2000],
+      [1200, 2400],
+    ]);
+    // A new yearly amount still lands in January.
+    expect(
+      setAside({ ...monthly, toMonth: null, to: { amount: 1500, frequency: "annual" } }),
+    ).toEqual([
+      [0, 0],
+      [1200, 1500],
+    ]);
   });
 
   it("takes a big cost from left over first, then from savings", () => {

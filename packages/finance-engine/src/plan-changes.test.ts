@@ -116,6 +116,37 @@ describe("a new amount on a line", () => {
     }
   });
 
+  it("counts a line paid in set months every month, and keeps later changes in step", () => {
+    const yearly = {
+      ...rent,
+      amount: 1200,
+      frequency: "annual",
+      dueMonths: [1],
+      startMonth: "2027-06",
+    };
+    const spread = changedPlanLine(yearly, amount({ to: { amount: 200, frequency: "monthly" } }));
+    const twoMonths = (line: PlanBudgetLine | null) =>
+      ["2027-06", "2028-01"].map((month) => {
+        const [at] = line ? budgetLinesInMonth([line], month) : [];
+        return [at?.amount, at?.dueMonths];
+      });
+    // £200 a month is £2,400 a year.
+    expect(twoMonths(spread)).toEqual([
+      [2400, []],
+      [2400, []],
+    ]);
+    const next = { ...amount(), id: "c2", fromMonth: "2027-12" };
+    expect(spread && twoMonths(changedPlanLine(spread, { ...next, to: { percent: 10 } }))).toEqual([
+      [2400, []],
+      [2640, []],
+    ]);
+    const yearlyAgain = { ...next, to: { amount: 1500, frequency: "annual" as const } };
+    expect(spread && twoMonths(changedPlanLine(spread, yearlyAgain))).toEqual([
+      [2400, []],
+      [1500, [1]],
+    ]);
+  });
+
   it("adds nothing after the line's last month", () => {
     const ending = { ...rent, endMonth: "2027-08" };
     const line = changedPlanLine(ending, amount({ toMonth: "2027-08" }));
