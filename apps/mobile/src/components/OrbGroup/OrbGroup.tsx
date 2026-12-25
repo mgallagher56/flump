@@ -4,6 +4,7 @@ import { useAmbientMotion } from "../../theme/MotionProvider/MotionProvider";
 import type { AmbientMotionState } from "../../theme/MotionProvider/MotionProvider";
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { orbSource } from "../OrbCluster/OrbCluster.styles";
 import {
   CROSS_OFFSET,
   createStyles,
@@ -11,19 +12,20 @@ import {
   DRIFT_EASING,
   driftFrames,
   ORB_DRIFT,
-  ORB_IMAGES,
   ORB_SLOTS,
   ORB_TONES_BY_AREA,
   showsOrbs,
   slotLayout,
 } from "./OrbGroup.styles";
-import type { OrbArea } from "./OrbGroup.styles";
+import type { OrbArea, OrbSlot } from "./OrbGroup.styles";
 
 export interface OrbGroupProps {
   /** The screen's area: picks each slot's tone (web's `ORB_TONES_BY_AREA`). */
   area: OrbArea;
   /** Scrolled out of sight with its title: the orbs hold their place until they are back. */
   outOfSight?: boolean;
+  /** At most three places for them: the small group's, unless the page draws larger ones. */
+  slots?: ReadonlyArray<OrbSlot>;
   testID?: string;
 }
 
@@ -77,8 +79,8 @@ function useDriftClock(state: AmbientMotionState): Animated.Value {
 }
 
 /**
- * The page title's orbs (A4, G6; web's `OrbGroup` and `OrbImage`, spec 4): three on a phone, top
- * right beside the title, each W1's orb image for the area's tone and the theme. Decoration only:
+ * The page title's orbs (A4, G6; web's `OrbGroup` and `OrbImage`, spec 4), top right beside the
+ * title: a small group of three in a header, two larger ones on a page (`titleBubbles`), each W1's orb image for the area's tone and the theme. Decoration only:
  * no touches, hidden from screen readers, and gone under Reduce transparency, Increase contrast
  * and High contrast text, as the grain is (`usePlainSurfaces`). Nothing in Settings.
  *
@@ -87,7 +89,12 @@ function useDriftClock(state: AmbientMotionState): Animated.Value {
  * phone's Reduce Motion and the app's Reduce motion choice; holding their place while the app is in
  * the background (`useAmbientMotion`) or the title is scrolled out of sight.
  */
-export function OrbGroup({ area, outOfSight = false, testID = "orb-group" }: OrbGroupProps) {
+export function OrbGroup({
+  area,
+  outOfSight = false,
+  slots = ORB_SLOTS,
+  testID = "orb-group",
+}: OrbGroupProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const plain = usePlainSurfaces();
@@ -122,7 +129,7 @@ export function OrbGroup({ area, outOfSight = false, testID = "orb-group" }: Orb
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {ORB_SLOTS.map((slot, index) => {
+      {slots.map((slot, index) => {
         const tone = tones[index] ?? tones[0];
         const { box, picture } = slotLayout(slot);
         return (
@@ -132,7 +139,7 @@ export function OrbGroup({ area, outOfSight = false, testID = "orb-group" }: Orb
             style={[styles.orb, box, state === "still" ? null : drifts[index]]}
           >
             <Image
-              source={ORB_IMAGES[tone][theme.scheme]}
+              source={orbSource({ tone, size: slot.size }, theme.scheme)}
               resizeMode="stretch"
               style={[styles.image, picture]}
             />

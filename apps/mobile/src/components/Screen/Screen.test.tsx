@@ -24,7 +24,10 @@ import type {
 } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { FieldFrame, useScrollFieldIntoView } from "../../device/keyboardInset";
-import { QuickActionsRoomContext } from "../../navigation/pageActions";
+import {
+  QuickActionsRoomContext,
+  QuickActionsRoomFilledContext,
+} from "../../navigation/pageActions";
 import { useRouteWideSide } from "../../navigation/routeColumn";
 import { setScrollingTitle } from "../../navigation/scrollingTitle";
 import { useShowInPage } from "../../navigation/showInPage";
@@ -35,6 +38,7 @@ import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { usePageLayout } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { FormField } from "../FormField/FormField";
+import type { OrbArea } from "../OrbGroup/OrbGroup.styles";
 import { sheetUp } from "../SheetModal/openSheets";
 import { Text } from "../Text/Text";
 import { Toast, TOAST_MS } from "../Toast/Toast";
@@ -62,6 +66,43 @@ const pageSaying = (message: string | null, tone?: "done" | "notice", own?: Reac
     </Screen>
   </ThemeProvider>
 );
+
+const HIDDEN_TOO = { includeHiddenElements: true } as const;
+const foot = () => screen.queryByTestId("page-foot-bubbles", HIDDEN_TOO);
+const firstByTitle = () => viewStyle(screen.getByTestId("header-orbs-1", HIDDEN_TOO).props.style);
+
+const drawWithTitle = async (
+  {
+    area,
+    plus,
+    opensWithCard,
+    underButtons = true,
+    filled = false,
+  }: {
+    area?: OrbArea;
+    plus: number;
+    opensWithCard?: boolean;
+    underButtons?: boolean;
+    filled?: boolean;
+  },
+  textScale = 1,
+) => {
+  setScrollingTitle("home-1", "Your money", { orbArea: area, underButtons });
+  await render(
+    <ThemeProvider scheme="light" textScale={textScale}>
+      <NavigationRouteContext.Provider value={{ key: "home-1", name: "index" }}>
+        <QuickActionsRoomContext.Provider value={plus}>
+          <QuickActionsRoomFilledContext.Provider value={filled}>
+            <Screen testID="s" opensWithCard={opensWithCard}>
+              <Text>Page</Text>
+            </Screen>
+          </QuickActionsRoomFilledContext.Provider>
+        </QuickActionsRoomContext.Provider>
+      </NavigationRouteContext.Provider>
+    </ThemeProvider>,
+  );
+  await act(async () => {});
+};
 
 /** Lays the page out at a width, as the phone does on first draw, a turn or a window resize. */
 const layOut = async (width: number) =>
@@ -845,6 +886,69 @@ describe("Screen", () => {
     // page.top.sm (20) plus the plus's 72 (56 high and a 16 point gap): 92.
     expect(flat(scrollViews()[0]?.props.contentContainerStyle).paddingBottom).toBe(92);
     expect(flat(scrollViews()[1]?.props.contentContainerStyle).paddingBottom).toBeUndefined();
+  });
+
+  describe("background bubbles", () => {
+    beforeEach(() => {
+      jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
+      jest.spyOn(AccessibilityInfo, "isHighTextContrastEnabled").mockResolvedValue(false);
+      jest.spyOn(AccessibilityInfo, "isDarkerSystemColorsEnabled").mockResolvedValue(false);
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 360, height: 800, scale: 3, fontScale: 1 });
+    });
+    afterEach(async () => {
+      await act(async () => setScrollingTitle("home-1", null));
+      jest.restoreAllMocks();
+    });
+
+    it("the title's run past the block, larger where the page opens with a card", async () => {
+      await drawWithTitle({ area: "home", plus: 68 });
+      expect(firstByTitle()).toMatchObject({ width: 60, right: -28, top: 0 });
+      expect(viewStyle(screen.getByTestId("page-title-block").props.style).overflow).toBe(
+        undefined,
+      );
+      expect(viewStyle(screen.getByTestId("page-title").props.style).paddingRight).toBe(62);
+      await screen.unmount();
+      await drawWithTitle({ area: "home", plus: 68, opensWithCard: true });
+      expect(firstByTitle()).toMatchObject({ width: 80, right: -32, top: 0 });
+    });
+
+    it.each([
+      // The title's line 36.8, 4 under it, the title's margin 8 and the page's gap 16: 64.8.
+      ["under the header's buttons", true, 1, 60],
+      // No margin with no buttons over the title: 56.8.
+      ["with the header's notice above it", false, 1, 54],
+      // Android draws a 32 point title barely taller at 130%, so no more room is counted.
+      ["at larger text", false, 1.3, 54],
+      // 36.8 x 0.85 = 31.28, so 59.28.
+      ["at small text", true, 0.85, 56],
+    ] as const)(
+      "the title's end above the page's first words %s",
+      async (_why, buttons, scale, size) => {
+        await drawWithTitle({ area: "budget", plus: 68, underButtons: buttons }, scale);
+        expect(firstByTitle().width).toBe(size);
+      },
+    );
+
+    it("two sit in the empty room at the foot, where the plus keeps it", async () => {
+      await drawWithTitle({ area: "home", plus: 68 });
+      expect(foot()?.children).toHaveLength(2);
+      expect(viewStyle(foot()?.parent?.props.style)).toMatchObject({
+        height: 88,
+        bottom: 0,
+      });
+    });
+
+    it.each([
+      ["with no plus, so no empty room", { area: "home", plus: 0 }, 1],
+      ["on a page with no area, such as Settings", { plus: 68 }, 1],
+      ["at large text", { area: "home", plus: 68 }, 2],
+      ["where a control runs across that room", { area: "home", plus: 68, filled: true }, 1],
+    ] as const)("none at the foot %s", async (_why, page, textScale) => {
+      await drawWithTitle(page, textScale);
+      expect(foot()).toBeNull();
+    });
   });
 
   it("with the keyboard closed a plain page adds no room below its content, and taps still act while a keyboard is open", async () => {

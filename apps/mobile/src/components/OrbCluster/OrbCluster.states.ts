@@ -10,9 +10,9 @@ export const orbClusterStates = {
       { tone: "rose", size: 28, x: 60, y: 30 },
     ],
   },
-  behindFigures: {
+  quiet: {
     width: 320,
-    behindFigures: true,
+    quiet: true,
     orbs: [{ tone: "violet", size: 160, x: 160, y: 100 }],
   },
 } satisfies Record<string, OrbClusterProps>;

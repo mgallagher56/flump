@@ -45,7 +45,11 @@ import {
 } from "../../device/keyboardInset";
 import { SafeArea } from "../../device/safeArea";
 import { useScreenReaderOn } from "../../device/useScreenReaderOn";
-import { QuickActionsRoomContext, QuickActionsScrollContext } from "../../navigation/pageActions";
+import {
+  QuickActionsRoomContext,
+  QuickActionsRoomFilledContext,
+  QuickActionsScrollContext,
+} from "../../navigation/pageActions";
 import { claimWideRoute } from "../../navigation/routeColumn";
 import {
   setTitleFolded,
@@ -66,7 +70,12 @@ import {
 } from "../../theme/pageColumn";
 import type { PageColumn } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useTextScale } from "../../theme/useTextScale";
+import { OrbCluster } from "../OrbCluster/OrbCluster";
+import { footBubbles, titleBubbles } from "../OrbCluster/pageBubbles";
+import type { TitleBubbles } from "../OrbCluster/pageBubbles";
 import { PageTitle } from "../PageTitle/PageTitle";
+import { titleLineHeight } from "../PageTitle/PageTitle.styles";
 import { InSheetContext } from "../SheetModal/inSheet";
 import { isSheetUp } from "../SheetModal/openSheets";
 import { createStyles, stickySlotStyle } from "./Screen.styles";
@@ -151,6 +160,11 @@ export interface ScreenProps {
    * other page.
    */
   fillWhenWide?: boolean;
+  /**
+   * Whatever the page shows first is an opaque card, so the bubbles beside its title may run
+   * behind it. Any other page may open with words, which bubbles never sit behind.
+   */
+  opensWithCard?: boolean;
   testID?: string;
 }
 
@@ -289,15 +303,14 @@ const FOLD_EARLY = 8;
 function TitleInPage({
   routeKey,
   title: { title, orbArea, underButtons, areaPages },
-  side,
+  bubbles,
   style,
   areaPagesStyle,
   onLayout,
 }: {
   routeKey: string | undefined;
   title: ScrollingTitle;
-  /** The room either side of the page's column, which the row of pages runs across. */
-  side: number;
+  bubbles: TitleBubbles;
   style: ViewStyle;
   areaPagesStyle: ViewStyle;
   onLayout: (event: LayoutChangeEvent) => void;
@@ -309,6 +322,7 @@ function TitleInPage({
       <PageTitle
         title={title}
         orbArea={orbArea}
+        bubbles={bubbles}
         outOfSight={outOfSight}
         style={place}
         onLayout={onLayout}
@@ -317,10 +331,8 @@ function TitleInPage({
   }
   return (
     <View style={place} onLayout={onLayout}>
-      <View style={areaPagesStyle}>
-        <PageSideContext.Provider value={side}>{areaPages}</PageSideContext.Provider>
-      </View>
-      <PageTitle title={title} orbArea={orbArea} outOfSight={outOfSight} />
+      <View style={areaPagesStyle}>{areaPages}</View>
+      <PageTitle title={title} orbArea={orbArea} bubbles={bubbles} outOfSight={outOfSight} />
     </View>
   );
 }
@@ -360,6 +372,7 @@ export function Screen({
   sheet = false,
   column = "column",
   fillWhenWide = false,
+  opensWithCard = false,
   testID,
 }: ScreenProps) {
   const theme = useTheme();
@@ -484,11 +497,18 @@ export function Screen({
       setTitleFolded(routeKey, false);
     };
   }, [routeKey, underTitle]);
+  const textScale = useTextScale();
+  // From the title's top to what the page opens with, for a title of one line (longer only adds).
+  // Android grows large type less than the text size asks, so larger text counts as no taller.
+  const toWords =
+    titleLineHeight(theme, Math.min(textScale, 1)) +
+    (scrollingTitle?.underButtons ? (styles.titleUnderButtons.marginBottom ?? 0) : 0) +
+    theme.spacing["density.gap"];
   const titleNode = scrollingTitle ? (
     <TitleInPage
       routeKey={routeKey}
       title={scrollingTitle}
-      side={side}
+      bubbles={titleBubbles({ width, side, opensWithCard, toWords })}
       style={styles.titleUnderButtons}
       areaPagesStyle={styles.areaPages}
       onLayout={({ nativeEvent: { layout: box } }) => {
@@ -607,6 +627,21 @@ export function Screen({
   const reportScroll = sheet || claimAround ? null : tellPlus;
   // A pane runs to the bottom of its page, under the plus too.
   const quickActionsRoom = sheet || (claimAround && !pane) ? 0 : quickActionsAround;
+  // The plus's room is empty at the end of the page, but for the plus on its right, unless a control
+  // runs across it: bubbles never sit behind one.
+  const roomFilled = useContext(QuickActionsRoomFilledContext);
+  const footArea = quickActionsRoom > 0 && !roomFilled ? scrollingTitle?.orbArea : undefined;
+  const footHeight = theme.spacing["page.top.sm"] + quickActionsRoom;
+  const footNode = footArea ? (
+    <View style={[styles.foot, { height: footHeight }]} pointerEvents="none">
+      <OrbCluster
+        orbs={footBubbles(footArea, footHeight)}
+        width={width}
+        quiet
+        testID="page-foot-bubbles"
+      />
+    </View>
+  ) : null;
   const viewport = useRef(0);
   // Where the page was last pressed (window points), how far it was scrolled then, and when. A
   // drag clears it: only a press that stays put counts.
@@ -992,6 +1027,7 @@ export function Screen({
         {titleNode}
         {stickyNode}
         {body}
+        {footNode}
       </ScrollView>
     </StickyPinnedContext.Provider>
   ) : (
@@ -1032,24 +1068,27 @@ export function Screen({
             {header}
           </View>
         ) : null}
-        <KeyboardClaim.Provider value={claim}>
-          {/* Only the Screen right inside a pane is one: a sheet opened from it is its own page. */}
-          <PaneContext.Provider value={false}>
-            <PageBelow.Provider value={below}>
-              <FloatOverPageContext.Provider value={readerOn ? null : floatOverPage}>
-                <ShowInPage.Provider value={showInPage}>
-                  {keyboardAware || scrolls ? (
-                    <ScrollFieldIntoView.Provider value={showFocusedField}>
-                      {page}
-                    </ScrollFieldIntoView.Provider>
-                  ) : (
-                    page
-                  )}
-                </ShowInPage.Provider>
-              </FloatOverPageContext.Provider>
-            </PageBelow.Provider>
-          </PaneContext.Provider>
-        </KeyboardClaim.Provider>
+        {/* The room beside the page's column, for what runs across it to the screen's edge. */}
+        <PageSideContext.Provider value={side}>
+          <KeyboardClaim.Provider value={claim}>
+            {/* Only the Screen right inside a pane is one: a sheet opened from it is its own page. */}
+            <PaneContext.Provider value={false}>
+              <PageBelow.Provider value={below}>
+                <FloatOverPageContext.Provider value={readerOn ? null : floatOverPage}>
+                  <ShowInPage.Provider value={showInPage}>
+                    {keyboardAware || scrolls ? (
+                      <ScrollFieldIntoView.Provider value={showFocusedField}>
+                        {page}
+                      </ScrollFieldIntoView.Provider>
+                    ) : (
+                      page
+                    )}
+                  </ShowInPage.Provider>
+                </FloatOverPageContext.Provider>
+              </PageBelow.Provider>
+            </PaneContext.Provider>
+          </KeyboardClaim.Provider>
+        </PageSideContext.Provider>
         {footer ? (
           <View
             style={[styles.footer, covered > 0 ? { marginBottom: covered } : null]}

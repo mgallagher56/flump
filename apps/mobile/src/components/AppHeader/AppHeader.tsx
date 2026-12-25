@@ -135,6 +135,7 @@ export function AppHeader({
     orbArea !== undefined &&
     showsOrbs(orbArea) &&
     title !== "" &&
+    textScale < LARGE_TEXT_SCALE &&
     orbsFit(theme, titleWidth, textScale)
       ? orbArea
       : undefined;

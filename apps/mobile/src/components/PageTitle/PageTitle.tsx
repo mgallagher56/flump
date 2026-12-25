@@ -3,6 +3,7 @@ import { View } from "react-native";
 import type { LayoutChangeEvent, StyleProp, ViewStyle } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
+import type { TitleBubbles } from "../OrbCluster/pageBubbles";
 import { OrbGroup } from "../OrbGroup/OrbGroup";
 import type { OrbArea } from "../OrbGroup/OrbGroup.styles";
 import { Text } from "../Text/Text";
@@ -13,6 +14,8 @@ export interface PageTitleProps {
   title: string;
   /** The page's area, where its orbs are drawn in the title's top right corner. */
   orbArea?: OrbArea;
+  /** Larger orbs that run past the block to the edge of the page; without them, the small group. */
+  bubbles?: TitleBubbles;
   /** The title has scrolled out of sight, so its orbs hold their place. */
   outOfSight?: boolean;
   /** Where the block sits: its space, set by the header or the page that draws it. */
@@ -29,6 +32,7 @@ export interface PageTitleProps {
 export function PageTitle({
   title,
   orbArea,
+  bubbles,
   outOfSight = false,
   style,
   onLayout,
@@ -38,16 +42,29 @@ export function PageTitle({
   const textScale = useTextScale();
   const styles = useMemo(() => createStyles(theme, textScale), [theme, textScale]);
   return (
-    <View testID={testID} style={[orbArea ? styles.withOrbs : null, style]} onLayout={onLayout}>
+    <View
+      testID={testID}
+      style={[orbArea && !bubbles ? styles.withOrbs : null, style]}
+      onLayout={onLayout}
+    >
       <Text
         accessibilityRole="header"
         textStyle="pageTitle"
-        style={orbArea ? styles.besideOrbs : null}
+        style={
+          orbArea ? [styles.besideOrbs, bubbles ? { paddingRight: bubbles.room } : null] : null
+        }
         testID="page-title"
       >
         {title}
       </Text>
-      {orbArea ? <OrbGroup area={orbArea} outOfSight={outOfSight} testID="header-orbs" /> : null}
+      {orbArea ? (
+        <OrbGroup
+          area={orbArea}
+          outOfSight={outOfSight}
+          slots={bubbles?.slots}
+          testID="header-orbs"
+        />
+      ) : null}
     </View>
   );
 }

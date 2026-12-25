@@ -37,13 +37,15 @@ const LARGE_ORB_IMAGES: Partial<Record<OrbTone, Record<Theme["scheme"], ImageSou
 /** The widest orb, in points, that the 256 pixel files still draw sharply at three pixels a point. */
 export const SMALL_FILE_MAX = 60;
 
-export const orbSource = ({ tone, size }: ClusterOrb, scheme: Theme["scheme"]) =>
-  ((size > SMALL_FILE_MAX ? LARGE_ORB_IMAGES[tone] : undefined) ?? ORB_IMAGES[tone])[scheme];
+export const orbSource = (
+  { tone, size }: Pick<ClusterOrb, "tone" | "size">,
+  scheme: Theme["scheme"],
+) => ((size > SMALL_FILE_MAX ? LARGE_ORB_IMAGES[tone] : undefined) ?? ORB_IMAGES[tone])[scheme];
 
 export const createStyles = (_theme: Theme) =>
   StyleSheet.create({
     cluster: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
-    behindFigures: { opacity: 0.6 },
+    quiet: { opacity: 0.6 },
     orb: { position: "absolute", overflow: "hidden" },
     image: { position: "absolute" },
   });

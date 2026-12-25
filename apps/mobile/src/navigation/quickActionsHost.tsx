@@ -16,6 +16,7 @@ import { useExample } from "./exampleMode";
 import {
   PageActionsContext,
   QuickActionsRoomContext,
+  QuickActionsRoomFilledContext,
   QuickActionsScrollContext,
   usePageActionsRegistry,
 } from "./pageActions";
@@ -122,14 +123,16 @@ export function QuickActionsHost({
       <View style={styles.page}>
         <QuickActionsRoomContext.Provider value={room}>
           <QuickActionsScrollContext.Provider value={shown ? onScroll : null}>
-            <View
-              style={styles.page}
-              accessibilityElementsHidden={open}
-              importantForAccessibility={open ? "no-hide-descendants" : "auto"}
-              testID="quick-actions-host-page"
-            >
-              {children}
-            </View>
+            <QuickActionsRoomFilledContext.Provider value={example !== null}>
+              <View
+                style={styles.page}
+                accessibilityElementsHidden={open}
+                importantForAccessibility={open ? "no-hide-descendants" : "auto"}
+                testID="quick-actions-host-page"
+              >
+                {children}
+              </View>
+            </QuickActionsRoomFilledContext.Provider>
           </QuickActionsScrollContext.Provider>
         </QuickActionsRoomContext.Provider>
         {shown && under !== null ? (
