@@ -3,9 +3,13 @@ import { loadPublicFeatures } from "~/services/public-features.server";
 import { loadRootFeatures } from "~/services/root-features.server";
 import { isFeatureOn } from "~/utils/rollout";
 
-/** The areas on for whoever opens a private link: for this person when signed in, else for everyone. */
-const readAreas = (accessToken: string | null | undefined, signal?: AbortSignal) =>
-  accessToken ? loadRootFeatures(accessToken, signal) : loadPublicFeatures(signal);
+/**
+ * The areas on for whoever opens a private link. A signed-in person's own list cannot be read before
+ * they agree the terms, so the list for everyone answers then.
+ */
+const readAreas = async (accessToken: string | null | undefined, signal?: AbortSignal) =>
+  (accessToken ? await loadRootFeatures(accessToken, signal) : null) ??
+  (await loadPublicFeatures(signal));
 
 /**
  * Whether an area is open to whoever opens a private link. Not known counts as closed, so no cookie
@@ -19,17 +23,4 @@ export async function isAreaOpen(
 ): Promise<boolean> {
   const features = await readAreas(accessToken, signal);
   return features !== null && isFeatureOn(features, area);
-}
-
-/**
- * Whether an area is known to be off, where a link must not be lost while that is not known: the
- * list of areas cannot be read before the terms are agreed, or when the read fails. The backend
- * still refuses the link while the area is off.
- */
-export async function isAreaKnownOff(
-  area: FeatureKey,
-  accessToken: string | null | undefined,
-  signal?: AbortSignal,
-): Promise<boolean> {
-  return !isFeatureOn(await readAreas(accessToken, signal), area);
 }

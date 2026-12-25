@@ -105,24 +105,26 @@ describe("/view/join/<token>", () => {
   });
 });
 
-describe("/view/join/<token> when it is not known whether the area is on", () => {
+describe("/view/join/<token> when this person's own list of areas cannot be read", () => {
   it.each([
     ["before the terms are agreed", refusal(403, "terms_not_accepted")],
     ["when the read fails", refusal(500)],
-  ])("keeps the link signed in, %s", async (_name, error) => {
+  ])("goes by what is open to everyone, %s", async (_name, error) => {
     backendFetch.mockRejectedValue(error);
-    const { headers } = await tokenLoader(args({ params: { token: TOKEN } }));
-    expect(headers.get("Set-Cookie")).toContain("Max-Age=3600");
-  });
-
-  it("keeps the link signed out", async () => {
-    accessToken = null;
-    callBackend.mockRejectedValue(refusal(500));
-    const { headers } = await tokenLoader(args({ params: { token: TOKEN } }));
-    expect(headers.get("Set-Cookie")).toContain("Max-Age=3600");
+    callBackend.mockResolvedValue({ status: 200, data: { features: ["viewAccess"] } });
+    const kept = await tokenLoader(args({ params: { token: TOKEN } }));
+    expect(kept.headers.get("Set-Cookie")).toContain("Max-Age=3600");
     callBackend.mockResolvedValue({ status: 200, data: { features: ["budget"] } });
     const off = await tokenLoader(args({ params: { token: TOKEN } }));
     expect(off.headers.get("Set-Cookie")).toContain("Max-Age=0");
+  });
+
+  it.each([["tok"], [null]])("sets no cookie when neither list can be read (%s)", async (who) => {
+    accessToken = who;
+    backendFetch.mockRejectedValue(refusal(500));
+    callBackend.mockRejectedValue(refusal(500));
+    const { headers } = await tokenLoader(args({ params: { token: TOKEN } }));
+    expect(headers.get("Set-Cookie")).toContain("Max-Age=0");
   });
 });
 
