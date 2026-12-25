@@ -33,9 +33,10 @@ const CASES: Array<Case> = [
   { path: "/app/pension", bar: "Savings", grid: "Pension" },
   { path: "/app/debt", bar: null, grid: "Cards and loans" },
   { path: "/app/mortgage", bar: null, grid: "Mortgage" },
-  { path: "/app/profile", bar: null, grid: "Profile" },
-  { path: "/app/settings", bar: null, grid: "Settings" },
-  { path: "/app/settings?tab=connect-ai", bar: null, grid: "Settings" },
+  // In the profile menu, not the grid (owner, 25 December 2026).
+  { path: "/app/profile", bar: null, grid: null },
+  { path: "/app/settings", bar: null, grid: null },
+  { path: "/app/settings?tab=connect-ai", bar: null, grid: null },
   { path: "/app/imports", bar: null, grid: null },
   { path: "/tools", bar: null, grid: "Calculators" },
   { path: "/learn", bar: null, grid: "Money guides" },

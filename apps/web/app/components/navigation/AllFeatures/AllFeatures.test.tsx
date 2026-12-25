@@ -49,8 +49,6 @@ const GridPage = () => {
 
 describe("AllFeatures", () => {
   it.each([
-    ["/app/profile", "Profile"],
-    ["/app/settings?tab=connect-ai", "Settings"],
     ["/app/accounts/history", "Accounts"],
     ["/learn/help", "Where to get help with money"],
     ["/", "Home"],
@@ -60,11 +58,14 @@ describe("AllFeatures", () => {
     expect(document.activeElement?.textContent).toBe(name);
   });
 
-  it("marks none on a page it does not list, and starts on its first control", () => {
-    renderAt("/app/feedback");
-    expect(marked()).toEqual([]);
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
-  });
+  it.each(["/app/feedback", "/app/profile", "/app/settings?tab=connect-ai"])(
+    "marks none at %s, which it does not list, and starts on its first control",
+    (path) => {
+      renderAt(path);
+      expect(marked()).toEqual([]);
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
+    },
+  );
 
   it("lists Imports with how many wait, only while one does", () => {
     renderAt("/app/imports", null, 2);
@@ -75,6 +76,7 @@ describe("AllFeatures", () => {
     cleanup();
     renderAt("/");
     expect(screen.queryByRole("link", { name: /^Imports/ })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Your account" })).toBeNull();
   });
 
   it("ends with a footer whose links close the grid", () => {

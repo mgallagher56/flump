@@ -47,8 +47,8 @@ const PAGES: Array<Case> = [
   { name: "retirement", path: "/app/retirement", bar: "Savings", grid: "Retirement" },
   { name: "take-home", path: "/app/take-home", bar: "Income", grid: "Income" },
   { name: "tax", path: "/app/tax", bar: "Income", grid: null, lands: "/app/self-assessment" },
-  { name: "profile", path: "/app/profile", bar: null, grid: "Profile" },
-  { name: "settings", path: "/app/settings", bar: null, grid: "Settings" },
+  { name: "profile", path: "/app/profile", bar: null, grid: null },
+  { name: "settings", path: "/app/settings", bar: null, grid: null },
 ];
 
 const currentLabels = (page: Page, scope: string) =>

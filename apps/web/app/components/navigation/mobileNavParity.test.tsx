@@ -379,7 +379,7 @@ describe("the mobile areas mirror web's menu", () => {
   });
 
   it.each(FACT_CASES)(
-    "fills More's grid as web's All features grid, less the closed pages (%s)",
+    "fills More's grid as web's All features grid, less the closed pages, then its own account pages (%s)",
     async (_label, facts) => {
       const app = await loadMobile();
       for (const list of ALL_LISTS) {
@@ -407,18 +407,26 @@ describe("the mobile areas mirror web's menu", () => {
           expect([list, country, gridOf(app.featureGroups(list, { ...facts, country }))]).toEqual([
             list,
             country,
-            web.map((group) => ({
-              label: EN[group.key],
-              pages: [
-                ...group.pages
+            [
+              ...web.map((group) => ({
+                label: EN[group.key],
+                pages: group.pages
                   .filter((page) => !page.comingSoon)
                   .map((page) => ({ label: EN[page.label ?? page.key], icon: page.icon })),
-                // The phone's own page, where web has none: Connect AI's "Review imports" opens it too.
-                ...(group.key === "yourAccount" && (facts.features?.includes("connectAi") ?? true)
-                  ? [{ label: "Imports", icon: lucideIcon("list-checks") }]
-                  : []),
-              ],
-            })),
+              })),
+              // Web keeps Profile and Settings in its profile menu (owner, 25 Dec 2026). The phone has
+              // no such menu, so More lists them, with its own Imports page.
+              {
+                label: EN.yourAccount,
+                pages: [
+                  { label: EN.profile, icon: lucideIcon("user-round") },
+                  { label: EN.settings, icon: lucideIcon("settings") },
+                  ...((facts.features?.includes("connectAi") ?? true)
+                    ? [{ label: "Imports", icon: lucideIcon("list-checks") }]
+                    : []),
+                ],
+              },
+            ],
           ]);
         }
       }

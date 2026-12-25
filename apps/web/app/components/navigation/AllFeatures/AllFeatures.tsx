@@ -2,7 +2,6 @@ import { shortCompanyLine } from "@flump/business-details";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { EXAMPLE_LEAVE } from "@flump/copy/menuWords";
 import { getUkCalendarDateNumbers } from "@flump/format";
-import { Inbox } from "@flump/icons/web";
 import { Card, Dialog, FlumpLogo, IconTile, OrbImage, SiteFooter, StatusBadge } from "@repo/ui";
 import type { OrbTone, SiteFooterLink, SiteFooterRenderLink } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
@@ -22,7 +21,6 @@ import { useWaitingImports } from "~/hooks/useWaitingImports";
 import { isCurrentMenuItem } from "../AppMenu/appMenuEntries";
 import { navLabel } from "../buildNavManifest";
 import ComingSoonTag from "../ComingSoonTag/ComingSoonTag";
-import { IMPORTS_ROUTE } from "../navConfig";
 import type { NavRouteItem } from "../navConfig";
 import { navPillTile } from "../navPill.styles";
 import {
@@ -40,7 +38,7 @@ import {
 } from "./AllFeatures.styles";
 import { ALL_FEATURES_ID } from "./allFeaturesId";
 import { tileTone } from "./areaLook";
-import { featureGroups } from "./featureGroups";
+import { featureGroups, IMPORTS_KEY } from "./featureGroups";
 
 /** In an example, whose settings and feedback are closed: the way out of it. */
 const EXAMPLE_FOOTER_LINKS: Array<SiteFooterLink> = [
@@ -66,6 +64,7 @@ export interface AllFeaturesProps {
 /**
  * Every page the person can open, as tiles in their areas (owner, 23 December 2026), so any of them
  * is one page load from any other: the top bar's button opens it on wide screens, More on phones.
+ * Profile and Settings are left to the profile menu (owner, 25 December 2026).
  * It fills the screen, and is a window of its own on a very large one. Each area is a card
  * over background bubbles, and a footer closes the grid (owner, 24 December 2026). The tiles are
  * links, with the current page marked. Focus starts on the current page's tile, as a menu's does on
@@ -87,8 +86,19 @@ export const AllFeatures: FC<AllFeaturesProps> = ({ open, onOpenChange, returnFo
     business: inBusiness,
     hasBusiness: canSwitch,
     isExample,
+    importsWait: waitingImports > 0,
   });
-  const tile = (page: NavRouteItem, name: string, tag: ReactNode) => {
+  const tag = (page: NavRouteItem): ReactNode =>
+    page.key === IMPORTS_KEY ? (
+      <StatusBadge size="sm" variant="info">
+        {WAITING_IMPORTS.badge(waitingImports)}
+      </StatusBadge>
+    ) : page.comingSoon ? (
+      <ComingSoonTag />
+    ) : page.plusTag ? (
+      <PlusTag />
+    ) : null;
+  const tile = (page: NavRouteItem) => {
     const current = isCurrentMenuItem(page, pathname);
     return (
       <li key={page.key}>
@@ -99,8 +109,8 @@ export const AllFeatures: FC<AllFeaturesProps> = ({ open, onOpenChange, returnFo
           onClick={() => onOpenChange(false)}
         >
           {page.icon && <IconTile icon={page.icon} size={40} tone={tileTone(page)} />}
-          {name}
-          {tag}
+          {page.key === IMPORTS_KEY ? WAITING_IMPORTS.menu : navLabel(t, page.label ?? page.key)}
+          {tag(page)}
         </Link>
       </li>
     );
@@ -150,9 +160,7 @@ export const AllFeatures: FC<AllFeaturesProps> = ({ open, onOpenChange, returnFo
           <p className={featureLead()}>{navLabel(t, "allFeaturesLead")}</p>
           <div className={featureGroupList()}>
             {groups.map((group) => {
-              // Listed only while one waits.
-              const withImports = group.key === "yourAccount" && waitingImports > 0;
-              const wide = group.pages.length + (withImports ? 1 : 0) > 3;
+              const wide = group.pages.length > 3;
               return (
                 <Card
                   className={featureGroupCard({ wide })}
@@ -164,22 +172,7 @@ export const AllFeatures: FC<AllFeaturesProps> = ({ open, onOpenChange, returnFo
                     {navLabel(t, group.key)}
                   </h3>
                   <ul aria-labelledby={`all-features-${group.key}`} className={featureTiles()}>
-                    {group.pages.map((page) =>
-                      tile(
-                        page,
-                        navLabel(t, page.label ?? page.key),
-                        page.comingSoon ? <ComingSoonTag /> : page.plusTag ? <PlusTag /> : null,
-                      ),
-                    )}
-                    {withImports
-                      ? tile(
-                          { key: "imports", route: IMPORTS_ROUTE, icon: Inbox },
-                          WAITING_IMPORTS.menu,
-                          <StatusBadge size="sm" variant="info">
-                            {WAITING_IMPORTS.badge(waitingImports)}
-                          </StatusBadge>,
-                        )
-                      : null}
+                    {group.pages.map(tile)}
                   </ul>
                 </Card>
               );
