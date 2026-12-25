@@ -6,4 +6,4 @@ The owner sent a picture of the collapsed side menu, which had an icon for every
 - **The area's other pages** are in the row of page tabs, which used to step aside at these widths whether the menu was open or not. It now shows while the menu is collapsed. Tools and guides has a row there too, because the top bar has no link for that group.
 - **The row sits above the page, beside the menu.** Under the top bar it would have pushed the icons down on some pages and not on others.
 - **Names on hover and focus** show with no delay and no fade.
-- **The phone app** has nothing to follow: its tablet side menu does not collapse.
+- **The phone app** had nothing to follow, as its tablet side menu did not collapse. It does [since later the same day](2026-12-25-ipad-side-menu.md).

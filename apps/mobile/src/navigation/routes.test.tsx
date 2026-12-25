@@ -273,6 +273,9 @@ async function includeChildBenefit() {
   await u.press(screen.getByTestId("pay-rise-child-benefit"));
 }
 
+/** The business's name as the switch draws it, or null. */
+const drawnName = () => within(screen.getByTestId("space-switch")).queryByText(ACME.business.name);
+
 const areaLink = (key: string) => screen.findByTestId(`area-tab-${key}`);
 
 const tab = (name: string) => screen.getByRole("tab", { name });
@@ -2740,6 +2743,11 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(screen.getByTestId("sidebar-row-home")).toBeSelected();
     await user.press(screen.getByTestId("sidebar-row-costs"));
     expect(router.getPathname()).toBe("/business/costs");
+    // Collapsed, the switch keeps its icon alone.
+    expect(drawnName()).not.toBeNull();
+    await user.press(screen.getByRole("button", { name: "Collapse menu" }));
+    expect(drawnName()).toBeNull();
+    await user.press(screen.getByRole("button", { name: "Expand menu" }));
     expect(screen.getByTestId("sidebar-row-costs")).toBeSelected();
     expect(backButton()).toBeNull();
     // Settings is the person's, and Back returns to the business.
@@ -2750,6 +2758,68 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await user.press(screen.getByTestId("space-switch"));
     await user.press(screen.getByTestId("space-switch-business"));
     expect(appStack(router)).toEqual(["(tabs)", "business"]);
+  });
+
+  it.each([
+    ["for someone with Business on", ["budget", "business"], true],
+    ["not without Business", ["budget"], false],
+  ])("keeps the switch's room while the business is read: %s", async (_name, pages, kept) => {
+    const business = held({ ...ACME });
+    data.profile.enabledPages = pages;
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /business": business.route,
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    await screen.findByTestId("sidebar-group-budget");
+    expect(screen.queryByTestId("sidebar-space") !== null).toBe(kept);
+    expect(screen.queryByTestId("space-switch")).toBeNull();
+    await act(async () => business.release());
+    await waitFor(() => expect(screen.queryByTestId("space-switch") !== null).toBe(kept));
+  });
+
+  it("draws Home only with Add over it, once the pages are known", async () => {
+    const features = held({ features: [...FEATURE_KEYS] });
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /features": features.route,
+    });
+    await screen.findByTestId("sidebar");
+    await waitFor(() =>
+      expect(current.queryClient.getQueryState(queryKeys.userProfile())?.status).toBe("success"),
+    );
+    expect(screen.queryByTestId("sidebar-row-home")).toBeNull();
+    expect(screen.queryByTestId("sidebar-add")).toBeNull();
+    await act(async () => features.release());
+    await screen.findByTestId("sidebar-row-home");
+    expect(screen.getByTestId("sidebar-add")).toBeOnTheScreen();
+  });
+
+  it("closes the switch's room once the business cannot be read, and keeps it closed on the next read", async () => {
+    data.profile.enabledPages = ["budget", "business"];
+    const second = held({ ...ACME });
+    let reads = 0;
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /business": () => {
+        reads += 1;
+        if (reads === 1) {
+          throw new Error("no answer");
+        }
+        return second.route();
+      },
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    await screen.findByTestId("sidebar-group-budget");
+    await waitFor(() => expect(screen.queryByTestId("sidebar-space")).toBeNull());
+    await act(async () => {
+      void current.queryClient.invalidateQueries({ queryKey: queryKeys.business() });
+    });
+    await waitFor(() => expect(reads).toBe(2));
+    // The read's own update reaches the screen a tick after it is sent.
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(50);
+    });
+    expect(screen.queryByTestId("sidebar-space")).toBeNull();
+    await act(async () => second.release());
+    expect(await screen.findByTestId("space-switch")).toBeOnTheScreen();
   });
 
   it("from a page pushed over the tabs, Settings replaces it, with Back to the tabs", async () => {
@@ -2836,6 +2906,39 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(screen.queryByTestId("area-tabs")).toBeNull();
     await act(async () => windowOf(599, 820));
     expect(await screen.findByTestId("area-tabs")).toBeOnTheScreen();
+  });
+
+  it("collapsed, the row of an area's pages is the way to its other pages", async () => {
+    const { router } = await openApp("/savings");
+    await screen.findByTestId("savings");
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("button", { name: "Collapse menu" }));
+    await user.press(await areaLink("pension"));
+    expect(router.getPathname()).toBe("/pension");
+    expect(screen.getByTestId("sidebar-area-savingsAndPension")).toBeSelected();
+    await user.press(screen.getByRole("button", { name: "Expand menu" }));
+    expect(screen.queryByTestId("area-tabs")).toBeNull();
+  });
+
+  it("collapsed, Tools and guides has a row too, and its pages take each other's place", async () => {
+    const { router } = await openApp("/");
+    await screen.findByTestId("home");
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("button", { name: "Collapse menu" }));
+    await user.press(screen.getByTestId("sidebar-area-toolsAndGuides"));
+    expect(router.getPathname()).toBe("/page/tools");
+    expect(await areaLink("tools")).toBeSelected();
+    await user.press(await areaLink("learn"));
+    expect(router.getPathname()).toBe("/page/learn");
+    expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
+    expect(await areaLink("learn")).toBeSelected();
+  });
+
+  it("on a phone, Tools and guides has no row", async () => {
+    await openApp("/page/tools");
+    await screen.findByTestId("calculators");
+    await act(async () => windowOf(390, 844));
+    expect(screen.queryByTestId("area-tabs")).toBeNull();
   });
 
   it.each(["profile", "settings"])(

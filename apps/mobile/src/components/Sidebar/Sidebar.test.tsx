@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, userEvent, within } from "@testing-libr
 import { AccessibilityInfo, BackHandler, Dimensions, StyleSheet } from "react-native";
 import { moreFooterEntries } from "../../navigation/pageSwitches";
 import { stringProp } from "../../testing/hostTree";
+import { styleOf } from "../../testing/pageLayout";
 import { onPlatform } from "../../testing/platformOs";
 import { isStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -19,6 +20,7 @@ import {
   listPaddingTop,
   listTopClearance,
   shouldPinAccount,
+  sidebarColumnWidth,
 } from "./Sidebar.styles";
 import type { SidebarHeights } from "./Sidebar.styles";
 
@@ -29,6 +31,7 @@ async function sidebar(props: SidebarProps) {
     onSignOut: jest.fn(),
     onQuickAction: jest.fn(),
     onChooseQuickActions: jest.fn(),
+    onRailChange: jest.fn(),
   };
   const view = await render(
     <ThemeProvider scheme="light">
@@ -99,6 +102,13 @@ const topFade = () =>
 
 /** The row with this testID inside the scroll list, or null when it sits elsewhere. */
 const inList = (id: string) => within(screen.getByTestId("sidebar-list")).queryByTestId(id);
+
+/** The collapse button and the switch's room, top to bottom. */
+const brandParts = () =>
+  screen
+    .getByTestId("sidebar-brand")
+    .queryAll((node) => ["sidebar-toggle", "sidebar-space"].includes(String(node.props.testID)))
+    .map((node) => stringProp(node, "testID"));
 
 describe("Sidebar", () => {
   beforeEach(() => jest.useRealTimers());
@@ -711,5 +721,109 @@ describe("Sidebar", () => {
   it("starts under a resized iPad window's own buttons, which covered the logo", async () => {
     await sidebar(sidebarStates.defaultPages);
     expect(screen.getByTestId("sidebar").props.cornerAdaptation).toBe("vertical");
+  });
+
+  it("collapsed, shows one icon for each area and page, named for screen readers", async () => {
+    await sidebar(sidebarStates.rail);
+    const names = screen
+      .getAllByTestId(/^sidebar-(row|area)-[A-Za-z]+$/)
+      .map((node) => stringProp(node, "accessibilityLabel"));
+    expect(names).toEqual([
+      "Home",
+      "Budget",
+      "Income",
+      "Savings and retirement",
+      "Debt and borrowing",
+      "Accounts",
+      "Tools and guides",
+      "Settings",
+      "Imports, 2 waiting",
+      "Profile, Sam Taylor",
+    ]);
+    expect(screen.queryByText("Accounts")).toBeNull();
+    expect(screen.queryByTestId("sidebar-theme")).toBeNull();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeOnTheScreen();
+    expect(screen.getByTestId("sidebar-area-savingsAndPension")).toBeSelected();
+    expect(screen.getByTestId("sidebar-area-borrowing")).not.toBeSelected();
+  });
+
+  it("collapsed, an area's icon opens its first page, also from another page of the area", async () => {
+    const { onOpen } = await sidebar(sidebarStates.rail);
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("sidebar-area-borrowing"));
+    await user.press(screen.getByTestId("sidebar-area-toolsAndGuides"));
+    await user.press(screen.getByTestId("sidebar-area-savingsAndPension"));
+    expect(onOpen.mock.calls).toEqual([["debt"], ["tools"], ["savings"]]);
+  });
+
+  it("collapsed on an area's first page, its icon does nothing", async () => {
+    const { onOpen } = await sidebar({ ...sidebarStates.rail, currentKey: "savings" });
+    await userEvent.setup().press(screen.getByTestId("sidebar-area-savingsAndPension"));
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("collapsed, keeps Imports only while one waits or it is in view", async () => {
+    const { view } = await sidebar({ ...sidebarStates.rail, waitingImports: 0 });
+    expect(screen.queryByTestId("sidebar-row-imports")).toBeNull();
+    await view.rerender(
+      <ThemeProvider scheme="light">
+        <Sidebar {...sidebarStates.rail} waitingImports={0} currentKey="imports" />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId("sidebar-row-imports")).toBeSelected();
+  });
+
+  it("one button collapses the menu and opens it again", async () => {
+    const open = await sidebar(sidebarStates.defaultPages);
+    expect(screen.getByTestId("sidebar-toggle")).toBeExpanded();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Collapse menu" }));
+    expect(open.onRailChange.mock.calls).toEqual([[true]]);
+    await open.view.unmount();
+    const { onRailChange } = await sidebar(sidebarStates.rail);
+    expect(screen.getByTestId("sidebar-toggle")).not.toBeExpanded();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Expand menu" }));
+    expect(onRailChange.mock.calls).toEqual([[false]]);
+  });
+
+  it.each([false, true])(
+    "keeps the switch's room while it is on its way, under the button that collapses the menu (collapsed: %s)",
+    async (rail) => {
+      const props = { ...sidebarStates.spaceSwitch, rail };
+      const { view } = await sidebar({
+        ...props,
+        spaceSwitch: undefined,
+        spaceSwitchWaiting: true,
+      });
+      expect(brandParts()).toEqual(["sidebar-toggle", "sidebar-space"]);
+      expect(styleOf("sidebar-space").minHeight).toBe(48);
+      expect(screen.queryByTestId("space-switch")).toBeNull();
+      await view.unmount();
+      await sidebar(props);
+      expect(brandParts()).toEqual(["sidebar-toggle", "sidebar-space"]);
+      expect(
+        within(screen.getByTestId("sidebar-space")).getByTestId("space-switch"),
+      ).toBeOnTheScreen();
+    },
+  );
+
+  it("with no business, keeps no room for the switch", async () => {
+    await sidebar(sidebarStates.defaultPages);
+    expect(screen.queryByTestId("sidebar-space")).toBeNull();
+  });
+
+  it("collapsed, Add still opens the page's menu", async () => {
+    await sidebar(sidebarStates.rail);
+    await userEvent.setup().press(screen.getByRole("button", { name: "Add" }));
+    expect(screen.getByTestId("quick-actions-page-add-account")).toBeOnTheScreen();
+  });
+
+  // 32 point stamp and 20 either side; the stamp stops growing at 200% text.
+  it.each([
+    [0.8, 72],
+    [1, 72],
+    [2, 104],
+    [3, 104],
+  ])("collapsed at text size %f, is %i wide", (scale, width) => {
+    expect(sidebarColumnWidth(scale, true)).toBe(width);
   });
 });

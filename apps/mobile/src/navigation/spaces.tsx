@@ -13,6 +13,8 @@ interface BusinessSpace {
   businessName: string | null;
   /** The first read is still on its way, so a null name is not known to be none. */
   waiting: boolean;
+  /** Business is on and its name is being read for the first time: the switch is likely to come. */
+  reading: boolean;
 }
 
 /**
@@ -20,7 +22,11 @@ interface BusinessSpace {
  * 24 December 2026). Null before that, and while the name is not known: Business is then one of the
  * Income pages, which is how it is set up, and there is no switch.
  */
-const BusinessSpaceContext = createContext<BusinessSpace>({ businessName: null, waiting: false });
+const BusinessSpaceContext = createContext<BusinessSpace>({
+  businessName: null,
+  waiting: false,
+  reading: false,
+});
 
 /** Inside the session gate. Asks for the business only for a person who has it on. */
 export function SpacesProvider({ children }: { children: ReactNode }) {
@@ -31,10 +37,15 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
     country: profile.data?.country,
   });
   const flags = useFeaturesRead({ enabled: !offline });
-  const { data, isLoading } = useBusiness({ enabled: on && !offline });
+  const { data, isLoading, errorUpdatedAt } = useBusiness({ enabled: on && !offline });
   const businessName = on ? (data?.business?.name ?? null) : null;
+  // With no answer yet, each read after a failed one counts as loading again.
+  const reading = !offline && on && isLoading && errorUpdatedAt === 0;
   const waiting = !offline && (flags.waiting || profile.isLoading || (on && isLoading));
-  const space = useMemo(() => ({ businessName, waiting }), [businessName, waiting]);
+  const space = useMemo(
+    () => ({ businessName, waiting, reading }),
+    [businessName, waiting, reading],
+  );
   return <BusinessSpaceContext.Provider value={space}>{children}</BusinessSpaceContext.Provider>;
 }
 
@@ -96,10 +107,15 @@ function useSwitchSpace(): (space: Space) => void {
 }
 
 /** The switch, for the header and the tablet's menu. Nothing until there is a business. */
-export function SpaceSwitchHere({ current }: { current: Space }) {
+export function SpaceSwitchHere({ current, compact }: { current: Space; compact?: boolean }) {
   const { businessName } = useSpaces();
   const onSwitch = useSwitchSpace();
   return businessName === null ? null : (
-    <SpaceSwitch current={current} businessName={businessName} onSwitch={onSwitch} />
+    <SpaceSwitch
+      current={current}
+      businessName={businessName}
+      onSwitch={onSwitch}
+      compact={compact}
+    />
   );
 }

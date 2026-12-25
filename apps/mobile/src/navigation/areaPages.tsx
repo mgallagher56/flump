@@ -4,10 +4,11 @@ import { useCallback } from "react";
 import type { ReactElement } from "react";
 import { AreaTabs } from "../components/AreaTabs/AreaTabs";
 import { useExample } from "./exampleMode";
+import { TOOLS_AND_GUIDES } from "./navItems";
 import { useOpenTab } from "./openTab";
-import { areaHomeKey, areaPagesFor } from "./pageSwitches";
+import { areaHomeKey, areaPagesFor, toolsPagesFor } from "./pageSwitches";
 import { areaTabPathFor, usePhoneTabs } from "./phoneTabs";
-import { useSidebarNav } from "./sidebarMode";
+import { useSidebarListsPages, useSidebarNav } from "./sidebarMode";
 import { useSpaces } from "./spaces";
 
 /** Pages with a route of their own rather than `/page/<key>` or a tab, by the route's name. */
@@ -17,6 +18,10 @@ const PAGE_KEY_BY_ROUTE = new Map([
   ["plan-a-change/index", "plans"],
   ["business", "business"],
 ]);
+
+/** The first page of the row `key` is in: its area's, or Calculators for Tools and guides. */
+const rowHomeKey = (key: string): string | undefined =>
+  areaHomeKey(key) ?? (TOOLS_AND_GUIDES.pageKeys.has(key) ? "tools" : undefined);
 
 /** The key of the page a route shows: a tab's file, or a stacked page's path with its `key` param. */
 const pageKeyOf = (name: string, key?: string): string | undefined =>
@@ -50,7 +55,7 @@ function pagesOfAreaBeneath(routes: ReadonlyArray<StackRoute>, home: string | un
   let count = 0;
   for (const { name, params } of routes.slice(0, -1).reverse()) {
     const pageKey = pageKeyOf(name, typeof params?.key === "string" ? params.key : undefined);
-    if (pageKey === undefined || areaHomeKey(pageKey) !== home) {
+    if (pageKey === undefined || rowHomeKey(pageKey) !== home) {
       break;
     }
     count += 1;
@@ -83,7 +88,7 @@ function useOpenAreaPage(): (key: string) => void {
         router.push(page);
         return;
       }
-      const beneath = pagesOfAreaBeneath(stackRoutes(navigation), areaHomeKey(key));
+      const beneath = pagesOfAreaBeneath(stackRoutes(navigation), rowHomeKey(key));
       if (beneath > 0) {
         router.dismiss(beneath);
       }
@@ -96,21 +101,21 @@ function useOpenAreaPage(): (key: string) => void {
 /**
  * The pages of the area `pageKey` is in, for the person looking (web's row under its top bar).
  * Nothing until the profile says which are on, so a page never shows and goes; and nothing beside
- * the tablet sidebar, which lists every page already.
+ * the open tablet sidebar, which lists every page already. Collapsed to one icon an area, the row
+ * is the way to an area's other pages, Tools and guides too (owner, 25 December 2026).
  */
 function AreaPagesRow({ pageKey }: { pageKey: string }) {
   const { profile, features, waiting } = usePhoneTabs();
   const sidebar = useSidebarNav();
+  const listed = useSidebarListsPages();
   const { hasBusiness } = useSpaces();
   const openAreaPage = useOpenAreaPage();
+  const facts = { features, country: profile.data?.country, hasBusiness };
   const area =
-    waiting || sidebar
+    waiting || listed
       ? undefined
-      : areaPagesFor(pageKey, profile.data?.enabledPages, {
-          features,
-          country: profile.data?.country,
-          hasBusiness,
-        });
+      : (areaPagesFor(pageKey, profile.data?.enabledPages, facts) ??
+        (sidebar ? toolsPagesFor(pageKey, facts) : undefined));
   if (!area) {
     return null;
   }
@@ -184,7 +189,7 @@ export function areaPagesRowFor(name: string, key?: string): ReactElement | unde
     return settingsRow;
   }
   const pageKey = pageKeyOf(name, key);
-  if (pageKey === undefined || areaHomeKey(pageKey) === undefined) {
+  if (pageKey === undefined || rowHomeKey(pageKey) === undefined) {
     return undefined;
   }
   const row = rows.get(pageKey) ?? <AreaPagesRow pageKey={pageKey} />;

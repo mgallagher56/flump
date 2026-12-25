@@ -6,7 +6,7 @@ import { PLAN } from "@flump/copy/plan";
 import { SETTINGS } from "@flump/copy/settings";
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
-import { BackHandler, ScrollView, View } from "react-native";
+import { BackHandler, Platform, ScrollView, View } from "react-native";
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
@@ -27,18 +27,22 @@ import type { MoreEntry } from "../../navigation/pageSwitches";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
+import { pressedStyle } from "../Button/Button.styles";
 import { FlumpLogo } from "../FlumpLogo/FlumpLogo";
-import { Icon } from "../Icon/Icon";
+import { Icon, PlainIcons } from "../Icon/Icon";
 import { IconTile } from "../IconTile/IconTile";
 import { Pressable } from "../Pressable/Pressable";
 import type { PressableRef } from "../Pressable/Pressable";
+import { RIPPLE_ALPHA } from "../QuickActionsButton/QuickActionsButton.styles";
 import { QuickActionsMenu } from "../QuickActionsMenu/QuickActionsMenu";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
 import { ThemeSwitch } from "../ThemeSwitch/ThemeSwitch";
+import { TokenGradient } from "../TokenGradient/TokenGradient";
 import {
   createMenuAreaPadding,
   createStyles,
+  RAIL_STAMP_SIZE,
   ROW_STAMP_SIZE,
   hasMoreAbove,
   hasMoreBelow,
@@ -68,6 +72,11 @@ export interface SidebarProps {
   children: ReactNode;
   /** The switched-on pages in web's groups (`moreEntries` with nothing on a bar). */
   entries: ReadonlyArray<MoreEntry>;
+  /**
+   * The pages are not known yet. Home then waits for them, as the tab bar does: Add comes above it
+   * at the same time, and would push it down under a quick tap.
+   */
+  waiting?: boolean;
   /**
    * The footer rows (`moreFooterEntries`): all of More's footer by default, less any whose area is
    * not open to this person yet (rollout flags).
@@ -100,10 +109,15 @@ export interface SidebarProps {
   onQuickAction: (key: QuickActionKey) => void;
   /** "Choose quick actions": Settings at the picker. Left out inside a business. */
   onChooseQuickActions?: () => void;
-  /** Personal or business, in place of the app's name, for a person with a business. */
+  /** Personal or business, under the app's name, for a person with a business. */
   spaceSwitch?: ReactNode;
+  /** The switch may be on its way, so its room is kept. */
+  spaceSwitchWaiting?: boolean;
   /** Starts with the menu open (the dev gallery). */
   initiallyMenuOpen?: boolean;
+  /** Collapsed to a strip of icons, one for each area (web's collapsed side menu). */
+  rail?: boolean;
+  onRailChange: (rail: boolean) => void;
 }
 
 /**
@@ -173,6 +187,8 @@ interface RowProps {
   /** The row's own page is open (not one under it): a tap does nothing. */
   here?: boolean;
   inGroup?: boolean;
+  /** Its stamp alone; the name is for screen readers. */
+  rail?: boolean;
   /** What waits there, "2 waiting", or in an example the plan the page is part of. */
   waiting?: string;
   accessibilityLabel?: string;
@@ -191,6 +207,7 @@ function Row({
   current = false,
   here = false,
   inGroup = false,
+  rail = false,
   waiting,
   accessibilityLabel,
   accessibilityRole = "link",
@@ -202,12 +219,17 @@ function Row({
   return (
     <Pressable
       accessibilityRole={accessibilityRole}
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={
+        rail
+          ? [accessibilityLabel ?? label, waiting].filter(Boolean).join(", ")
+          : accessibilityLabel
+      }
       accessibilityState={{ selected: current }}
       testID={testID}
       style={({ pressed }) => [
         styles.row,
         inGroup ? styles.rowInGroup : null,
+        rail ? styles.rowRail : null,
         current ? styles.rowCurrent : pressed ? styles.rowPressed : null,
       ]}
       onPress={() => {
@@ -219,17 +241,21 @@ function Row({
       <IconTile
         name={icon}
         tone={current ? "neutral" : "teal"}
-        size={ROW_STAMP_SIZE}
+        size={rail ? RAIL_STAMP_SIZE : ROW_STAMP_SIZE}
         testID={`${testID}-tile`}
       />
-      <Text
-        textStyle="label.md"
-        wholeWords
-        style={[styles.label, current ? styles.labelCurrent : null]}
-      >
-        {label}
-      </Text>
-      {waiting ? <StatusBadge label={waiting} tone="info" testID={`${testID}-badge`} /> : null}
+      {rail ? null : (
+        <Text
+          textStyle="label.md"
+          wholeWords
+          style={[styles.label, current ? styles.labelCurrent : null]}
+        >
+          {label}
+        </Text>
+      )}
+      {waiting && !rail ? (
+        <StatusBadge label={waiting} tone="info" testID={`${testID}-badge`} />
+      ) : null}
     </Pressable>
   );
 }
@@ -254,11 +280,17 @@ function Row({
  * bar, so scrolled rows stop short of it. The menu opens beside the sidebar over a scrim, at
  * once with no animation, with a screen reader's focus on its title; it closes with Close, a tap on the
  * scrim, Android's back button or the iOS escape gesture, and focus then goes back to Add.
+ *
+ * The button beside the name collapses it to a strip of icons (`rail`), as web's: one for each
+ * area, which opens the area's first page, and one for each page outside an area, Imports only
+ * while one waits. The names are then for screen readers, and the theme switch waits in the open
+ * menu and in Settings.
  */
 export function Sidebar({
   shown,
   children,
   entries,
+  waiting = false,
   footerPages = MORE_FOOTER,
   waitingImports = 0,
   plusTagged = false,
@@ -272,7 +304,10 @@ export function Sidebar({
   onQuickAction,
   onChooseQuickActions,
   spaceSwitch,
+  spaceSwitchWaiting = false,
   initiallyMenuOpen = false,
+  rail = false,
+  onRailChange,
 }: SidebarProps) {
   const example = useExample();
   const theme = useTheme();
@@ -280,7 +315,7 @@ export function Sidebar({
   const insets = useContext(SafeAreaInsetsContext);
   // As wide as its names need at the person's text size, so they never break inside a word.
   // `useTextScale`: the window's text size in the app, the preview's in the gallery and tests.
-  const width = sidebarColumnWidth(useTextScale());
+  const width = sidebarColumnWidth(useTextScale(), rail);
   const columnWidth = useMemo(() => ({ width }), [width]);
   const menuAreaPadding = useMemo(
     () => createMenuAreaPadding(theme, insets, width),
@@ -316,6 +351,7 @@ export function Sidebar({
     refocus.current = true;
     setMenuOpen(false);
   }, []);
+  const toggleMenu = () => (open ? dismiss() : setMenuOpen(true));
   const choose = (run: () => void) => {
     refocus.current = false;
     setMenuOpen(false);
@@ -347,6 +383,10 @@ export function Sidebar({
     const current = key === currentKey;
     return { current, here: current && currentAtRoot };
   };
+
+  /** Imports with nothing waiting, and not in view. */
+  const isImportsAtRest = (key: string) =>
+    key === "imports" && waitingImports === 0 && currentKey !== key;
 
   const heights = useRef<SidebarHeights>({
     column: 0,
@@ -427,6 +467,7 @@ export function Sidebar({
       }
       {...place(page.key)}
       inGroup={inGroup}
+      rail={rail}
       testID={`sidebar-row-${page.key}`}
       onPress={() => onOpen(page.key)}
     />
@@ -437,6 +478,21 @@ export function Sidebar({
     group: { readonly key: string; readonly label: string; readonly icon: IconName },
     pages: ReadonlyArray<MorePage>,
   ) => {
+    const [first] = pages;
+    if (rail && first) {
+      return (
+        <Row
+          key={group.key}
+          label={group.label}
+          icon={group.icon}
+          current={group.key === currentGroup}
+          here={place(first.key).here}
+          rail
+          testID={`sidebar-area-${group.key}`}
+          onPress={() => onOpen(first.key)}
+        />
+      );
+    }
     const groupOpen = openGroup === group.key;
     // Closed over the current page, the heading is marked in its place, as the row
     // would be, so the current page always shows.
@@ -495,14 +551,17 @@ export function Sidebar({
       testID="sidebar-account-rows"
     >
       {/* The colour theme, in the menu as on a phone's More, not over the pages. */}
-      <View style={styles.theme}>
-        <ThemeSwitch testID="sidebar-theme" />
-      </View>
+      {rail ? null : (
+        <View style={styles.theme}>
+          <ThemeSwitch testID="sidebar-theme" />
+        </View>
+      )}
       <Row
         label={trimmedName || SETTINGS.profile}
         // Read as "Profile, Sam Taylor", so a name alone never hides where the row goes.
         accessibilityLabel={trimmedName ? `${SETTINGS.profile}, ${trimmedName}` : undefined}
         icon="user-round"
+        rail={rail}
         {...place("profile")}
         testID="sidebar-row-profile"
         onPress={() => onOpen("profile")}
@@ -512,6 +571,7 @@ export function Sidebar({
         <Row
           label={SEND_FEEDBACK}
           icon="inbox"
+          rail={rail}
           testID="sidebar-send-feedback"
           onPress={onSendFeedback}
         />
@@ -519,6 +579,7 @@ export function Sidebar({
       <Row
         label={example ? EXAMPLE_LEAVE : SIGN_OUT}
         icon="log-out"
+        rail={rail}
         accessibilityRole="button"
         testID="sidebar-sign-out"
         onPress={onSignOut}
@@ -559,24 +620,70 @@ export function Sidebar({
                   testID="sidebar-list"
                 >
                   <View
-                    style={styles.brand}
+                    style={[styles.brand, rail ? styles.brandRail : null]}
                     onLayout={(event) => measured("brand", event)}
                     testID="sidebar-brand"
                   >
-                    <FlumpLogo size="sm" />
-                    {spaceSwitch ?? <Text textStyle="heading.sm">{APP_NAME}</Text>}
+                    {/* The button is above the switch, which comes later, so it never moves. */}
+                    <View style={[styles.brandRow, rail ? styles.brandRowRail : null]}>
+                      <FlumpLogo size="sm" />
+                      {rail ? null : <Text textStyle="heading.sm">{APP_NAME}</Text>}
+                      <Pressable
+                        accessibilityLabel={rail ? SIDEBAR.expand : SIDEBAR.collapse}
+                        accessibilityState={{ expanded: !rail }}
+                        style={({ pressed }) => [
+                          styles.toggle,
+                          rail ? null : styles.toggleAtEnd,
+                          pressed ? styles.rowPressed : null,
+                        ]}
+                        testID="sidebar-toggle"
+                        onPress={() => onRailChange(!rail)}
+                      >
+                        <Icon name={rail ? "chevron-right" : "chevron-left"} />
+                      </Pressable>
+                    </View>
+                    {spaceSwitch || spaceSwitchWaiting ? (
+                      <View style={styles.space} testID="sidebar-space">
+                        {spaceSwitch}
+                      </View>
+                    ) : null}
                   </View>
                   {offered ? (
                     <View onLayout={(event) => measured("add", event)} testID="sidebar-add-place">
-                      <Button
-                        ref={addRef}
-                        label={SIDEBAR.add}
-                        accessibilityState={{ expanded: open }}
-                        quietState
-                        style={styles.add}
-                        testID="sidebar-add"
-                        onPress={() => (open ? dismiss() : setMenuOpen(true))}
-                      />
+                      {rail ? (
+                        <Pressable
+                          ref={addRef}
+                          accessibilityLabel={SIDEBAR.add}
+                          accessibilityState={{ expanded: open }}
+                          quietState
+                          android_ripple={{
+                            color: theme.colors["primary.foreground"],
+                            alpha: RIPPLE_ALPHA,
+                            foreground: true,
+                          }}
+                          style={({ pressed }) => [
+                            styles.addRail,
+                            pressedStyle(pressed, Platform.OS),
+                          ]}
+                          testID="sidebar-add"
+                          onPress={toggleMenu}
+                        >
+                          <TokenGradient name="buttonPrimary" borderRadius={theme.radii.full} />
+                          <PlainIcons>
+                            <Icon name="plus" color="onPrimary" />
+                          </PlainIcons>
+                        </Pressable>
+                      ) : (
+                        <Button
+                          ref={addRef}
+                          label={SIDEBAR.add}
+                          accessibilityState={{ expanded: open }}
+                          quietState
+                          style={styles.add}
+                          testID="sidebar-add"
+                          onPress={toggleMenu}
+                        />
+                      )}
                     </View>
                   ) : null}
                   <View
@@ -584,13 +691,16 @@ export function Sidebar({
                     onLayout={(event) => measured("pages", event)}
                     testID="sidebar-pages"
                   >
-                    <Row
-                      label={HOME_TAB_ITEM.label}
-                      icon={HOME_TAB_ITEM.icon}
-                      {...place("home")}
-                      testID="sidebar-row-home"
-                      onPress={() => onOpen("home")}
-                    />
+                    {waiting ? null : (
+                      <Row
+                        label={HOME_TAB_ITEM.label}
+                        icon={HOME_TAB_ITEM.icon}
+                        {...place("home")}
+                        rail={rail}
+                        testID="sidebar-row-home"
+                        onPress={() => onOpen("home")}
+                      />
+                    )}
                     {entries.map((entry) => {
                       if (entry.kind === "row") {
                         return (
@@ -599,6 +709,7 @@ export function Sidebar({
                             label={entry.label}
                             icon={entry.icon}
                             {...place(entry.pageKey)}
+                            rail={rail}
                             testID={`sidebar-row-${entry.pageKey}`}
                             onPress={() => onOpen(entry.pageKey)}
                           />
@@ -619,7 +730,7 @@ export function Sidebar({
                       {footerPages.map((page) =>
                         page === tools[0]
                           ? groupRows(TOOLS_AND_GUIDES, tools)
-                          : tools.includes(page)
+                          : tools.includes(page) || (rail && isImportsAtRest(page.key))
                             ? null
                             : pageRow(page, false),
                       )}

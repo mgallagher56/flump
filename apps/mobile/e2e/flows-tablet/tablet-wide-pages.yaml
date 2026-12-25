@@ -52,16 +52,10 @@ appId: io.flump.app
       id: "settings-pane-security"
     timeout: 10000
 - takeScreenshot: tablet-wide-settings-${THEME}
-# Calculators two across, and a calculator's inputs beside its outcome. The side menu keeps
-# Calculators inside "Tools and guides", which starts folded.
+# Calculators two across, and a calculator's inputs beside its outcome. Collapsed in Settings, the
+# side menu has one icon for "Tools and guides", which opens Calculators.
 - tapOn:
-    id: "sidebar-group-toolsAndGuides"
-- extendedWaitUntil:
-    visible:
-      id: "sidebar-row-tools"
-    timeout: 10000
-- tapOn:
-    id: "sidebar-row-tools"
+    id: "sidebar-area-toolsAndGuides"
 - extendedWaitUntil:
     visible:
       id: "calculators"
@@ -71,12 +65,14 @@ appId: io.flump.app
     rightOf:
       id: "tool-list-uk-pay-rise-take-home-calculator"
 - takeScreenshot: tablet-wide-calculators-${THEME}
+# In the page's last block, so it cannot be centred; one more scroll takes the page to its end, where
+# the row sits clear of the screen's edge.
 - scrollUntilVisible:
     element:
       id: "tool-list-0-percent-balance-transfer-payoff-calculator"
-    centerElement: true
-    speed: 10
+    direction: DOWN
     timeout: 15000
+- scroll
 - tapOn:
     id: "tool-list-0-percent-balance-transfer-payoff-calculator"
 - extendedWaitUntil:
@@ -88,8 +84,15 @@ appId: io.flump.app
     rightOf:
       id: "calculator-tool-controls"
 - takeScreenshot: tablet-wide-calculator-${THEME}
-# Upright again the page is under 840: the calculator stacks, nothing beside its inputs.
+# Upright again, with the menu open, the page is under 840: the calculator stacks, nothing beside
+# its inputs.
 - setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible:
+      text: "Expand menu"
+    timeout: 10000
+- tapOn:
+    text: "Expand menu"
 - extendedWaitUntil:
     notVisible:
       id: "calculator-tool-results"

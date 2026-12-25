@@ -1,4 +1,5 @@
 import { render, screen, userEvent, within } from "@testing-library/react-native";
+import { stringProp } from "../../testing/hostTree";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SpaceSwitch } from "./SpaceSwitch";
@@ -29,6 +30,15 @@ describe("SpaceSwitch", () => {
       screen.getByRole("button", { name: "Acme Ltd, Your business", selected: true }),
     ).toBeOnTheScreen();
     expect(screen.getByText("Money in one never counts in the other.")).toBeOnTheScreen();
+  });
+
+  it("compact, draws no name, keeps it for screen readers and still opens the two", async () => {
+    await render(ui(spaceSwitchStates.compact));
+    expect(screen.queryByText("Personal")).toBeNull();
+    const button = screen.getByTestId("space-switch");
+    expect(stringProp(button, "accessibilityLabel")).toContain("Personal");
+    await userEvent.setup().press(button);
+    expect(screen.getByTestId("space-switch-business")).toBeOnTheScreen();
   });
 
   it("switches to the other one and closes", async () => {

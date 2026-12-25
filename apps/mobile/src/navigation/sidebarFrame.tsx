@@ -22,7 +22,12 @@ import { openQuickActionsSettings, useOpenQuickAction } from "./quickActions";
 import { useShell } from "./shell";
 import { SidebarMenuContext, useSidebarMenuRegistry } from "./sidebarMenu";
 import type { SidebarMenu } from "./sidebarMenu";
-import { SidebarModeContext, useSidebarWidth } from "./sidebarMode";
+import {
+  SidebarModeContext,
+  SidebarRailContext,
+  useSidebarRailState,
+  useSidebarWidth,
+} from "./sidebarMode";
 import { isSidebarHiddenOn, OPENER_PARAM, sidebarPlace, useOpenFromSidebar } from "./sidebarNav";
 import { SpaceSwitchHere, useInBusiness, useSpaces } from "./spaces";
 
@@ -66,9 +71,13 @@ function SidebarNav({
   shown,
   menu,
   pathname,
+  rail,
+  onRailChange,
   children,
 }: {
   shown: boolean;
+  rail: boolean;
+  onRailChange: (rail: boolean) => void;
   menu: SidebarMenu | null;
   pathname: string;
   children: ReactNode;
@@ -79,7 +88,7 @@ function SidebarNav({
   const imports = useWaitingImports({ features, online: shown && !shell.offline });
   const openFromSidebar = useOpenFromSidebar();
   const openQuickAction = useOpenQuickAction();
-  const { hasBusiness } = useSpaces();
+  const { hasBusiness, reading } = useSpaces();
   const inBusiness = useInBusiness();
   const data = profile.data;
   const selfEmployed = profileEmploymentType(data) === "self-employed";
@@ -106,7 +115,10 @@ function SidebarNav({
   return (
     <Sidebar
       shown={shown}
+      rail={rail}
+      onRailChange={onRailChange}
       entries={inBusiness ? BUSINESS_ENTRIES : entries}
+      waiting={waiting}
       footerPages={inBusiness ? BUSINESS_FOOTER : footerPages}
       waitingImports={imports.waiting}
       plusTagged={isPlusTagged(example, features)}
@@ -121,8 +133,11 @@ function SidebarNav({
       onQuickAction={openQuickAction}
       onChooseQuickActions={inBusiness ? undefined : openQuickActionsSettings}
       spaceSwitch={
-        hasBusiness ? <SpaceSwitchHere current={inBusiness ? "business" : "personal"} /> : undefined
+        hasBusiness ? (
+          <SpaceSwitchHere current={inBusiness ? "business" : "personal"} compact={rail} />
+        ) : undefined
       }
+      spaceSwitchWaiting={reading}
     >
       {children}
     </Sidebar>
@@ -146,13 +161,14 @@ export function SidebarFrame({ children }: { children: ReactNode }) {
   const wide = useSidebarWidth();
   const pathname = usePathname();
   const shown = wide && !isSidebarHiddenOn(pathname);
+  const [rail, setRail] = useSidebarRailState(sidebarPlace(pathname)?.key === "settings");
   const { menu, registry } = useSidebarMenuRegistry();
   const window = useWindowDimensions();
   const insets = useContext(SafeAreaInsetsContext) ?? ZERO;
   const cornerInsets = useContext(SafeAreaCornerAdaptedInsetsContext);
   // The pages start past the sidebar, its left safe area and the hairline at its edge.
   const areaLeft = shown
-    ? insets.left + sidebarColumnWidth(window.fontScale) + SIDEBAR_BORDER_WIDTH
+    ? insets.left + sidebarColumnWidth(window.fontScale, rail) + SIDEBAR_BORDER_WIDTH
     : 0;
   const areaWidth = Math.max(0, window.width - areaLeft);
   // Only the first frame's: the provider measures its own place on the screen after that.
@@ -173,15 +189,23 @@ export function SidebarFrame({ children }: { children: ReactNode }) {
     // check-in and onboarding it is hidden, but those are stacked screens with no plus, no menu
     // button and no tab bar of their own, so pages reading sidebar mode there change nothing.
     <SidebarModeContext.Provider value={wide}>
-      <SidebarMenuContext.Provider value={registry}>
-        <SidebarNav shown={shown} menu={menu} pathname={pathname}>
-          <SafeAreaProvider initialMetrics={initialMetrics} style={styles.area}>
-            <PageAreaWidthContext.Provider value={shown ? areaWidth : null}>
-              {children}
-            </PageAreaWidthContext.Provider>
-          </SafeAreaProvider>
-        </SidebarNav>
-      </SidebarMenuContext.Provider>
+      <SidebarRailContext.Provider value={rail}>
+        <SidebarMenuContext.Provider value={registry}>
+          <SidebarNav
+            shown={shown}
+            rail={rail}
+            onRailChange={setRail}
+            menu={menu}
+            pathname={pathname}
+          >
+            <SafeAreaProvider initialMetrics={initialMetrics} style={styles.area}>
+              <PageAreaWidthContext.Provider value={shown ? areaWidth : null}>
+                {children}
+              </PageAreaWidthContext.Provider>
+            </SafeAreaProvider>
+          </SidebarNav>
+        </SidebarMenuContext.Provider>
+      </SidebarRailContext.Provider>
     </SidebarModeContext.Provider>
   );
 }

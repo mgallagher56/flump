@@ -3,6 +3,8 @@ import { StyleSheet } from "react-native";
 import type { ViewStyle } from "react-native";
 import type { EdgeInsets } from "react-native-safe-area-context";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
+import { MAX_ICON_SCALE } from "../Icon/Icon.styles";
+import { plusFace } from "../QuickActionsButton/QuickActionsButton.styles";
 
 /**
  * The sidebar's width, its left safe area aside (the approved mock-up, 11 December 2026): room for
@@ -17,10 +19,14 @@ export const SIDEBAR_WIDTH = 264;
  * The sidebar's width at the person's text size: `SIDEBAR_WIDTH` grown with the text, so its names
  * keep the room they have at the default size (at 200% text, 528). Its names, stamps and chevrons
  * all grow with the text size and its padding does not, so this is room enough. Never narrower
- * than at the default size.
+ * than at the default size. Collapsed to icons (`rail`), a stamp and its room to each side: 72
+ * points, and 104 at 200% text.
  */
-export function sidebarColumnWidth(fontScale: number): number {
-  return Math.round(SIDEBAR_WIDTH * Math.max(1, fontScale));
+export function sidebarColumnWidth(fontScale: number, rail = false): number {
+  const scale = Math.max(1, fontScale);
+  return rail
+    ? RAIL_STAMP_SIZE * Math.min(scale, MAX_ICON_SCALE) + 2 * RAIL_STAMP_ROOM
+    : Math.round(SIDEBAR_WIDTH * scale);
 }
 
 /** The hairline at the sidebar's right edge, between it and the pages. */
@@ -32,13 +38,19 @@ const SIDEBAR_MENU_WIDTH = 360;
 /** Each row's stamp: More's 24 point stamp, as web's drawer rows. */
 export const ROW_STAMP_SIZE = 24 as const;
 
+/** Collapsed, the stamp stands for its page by itself, so it is drawn larger, as web's. */
+export const RAIL_STAMP_SIZE = 32 as const;
+
+/** Either side of a collapsed row's stamp: the list's inset, then the row's own. */
+const RAIL_STAMP_ROOM = 20;
+
 /** What the sidebar's parts measure, in points; 0 before a part is laid out. */
 export interface SidebarHeights {
   /** The whole column, between the safe areas. */
   readonly column: number;
   /** The theme switch, Profile, Send feedback and Sign out. */
   readonly account: number;
-  /** The logo and name. */
+  /** The logo and name, and the switch between Personal and a business. */
   readonly brand: number;
   /** Add, kept while it is away (offline, typing, Settings), so its coming and going moves nothing. */
   readonly add: number;
@@ -145,11 +157,25 @@ export const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing["3"],
     },
     brand: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing["3"],
-      paddingHorizontal: theme.spacing["3"],
+      gap: theme.spacing["1"],
+      paddingLeft: theme.spacing["3"],
       paddingBottom: theme.spacing["3"],
+    },
+    brandRail: { alignItems: "center", paddingLeft: 0 },
+    brandRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing["3"] },
+    brandRowRail: { flexDirection: "column", gap: theme.spacing["1"] },
+    // A row of its own, so a name has the menu's width. While the switch is on its way it is as tall
+    // as the switch at the usual text sizes, so nothing under it moves when it comes.
+    space: { flexDirection: "row", minHeight: theme.sizes["control.lg"] },
+    // At the row's end, its chevron over the groups' chevrons.
+    toggle: { alignItems: "center", justifyContent: "center", borderRadius: theme.radii.lg },
+    toggleAtEnd: { marginLeft: "auto" },
+    addRail: {
+      ...plusFace(theme),
+      alignSelf: "center",
+      width: theme.sizes["control.lg"],
+      height: theme.sizes["control.lg"],
+      marginBottom: theme.spacing["3"],
     },
     add: { marginHorizontal: theme.spacing["1"], marginBottom: theme.spacing["3"] },
     row: {
@@ -160,6 +186,7 @@ export const createStyles = (theme: Theme) =>
       paddingVertical: theme.spacing["2"],
       borderRadius: theme.radii.lg,
     },
+    rowRail: { justifyContent: "center", paddingHorizontal: 0 },
     // A group's pages sit in under its heading, their stamps under its label.
     rowInGroup: { paddingLeft: theme.spacing["3"] + theme.spacing["6"] },
     rowPressed: { backgroundColor: theme.colors["surface.subtle"] },
@@ -202,7 +229,7 @@ export const createStyles = (theme: Theme) =>
       top: 0,
       height: listTopFadeHeight(theme.spacing),
     },
-    // The colour theme switch at the foot, its words in line with the rows' stamps.
+    // The colour theme switch at the foot, its edge in line with the rows' stamps.
     theme: {
       paddingHorizontal: theme.spacing["3"],
       paddingVertical: theme.spacing["2"],

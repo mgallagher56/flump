@@ -79,5 +79,12 @@ export const QUICK_ACTIONS_MENU = {
   close: "Close",
 } as const;
 
-/** The tablet sidebar (tablet plan, piece 2): its Add opens the plus's menu (`QUICK_ACTIONS_MENU`). */
-export const SIDEBAR = { add: "Add" } as const;
+/**
+ * The tablet sidebar (tablet plan, piece 2): its Add opens the plus's menu (`QUICK_ACTIONS_MENU`),
+ * and web's words for collapsing it to icons and opening it again.
+ */
+export const SIDEBAR = {
+  add: "Add",
+  collapse: "Collapse menu",
+  expand: "Expand menu",
+} as const;

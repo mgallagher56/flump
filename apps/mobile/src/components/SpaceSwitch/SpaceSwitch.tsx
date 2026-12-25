@@ -19,6 +19,8 @@ export interface SpaceSwitchProps {
   businessName: string;
   /** Called with the other space, never the one already shown. */
   onSwitch: (space: Space) => void;
+  /** The icon alone, for the collapsed sidebar; the name is for screen readers. */
+  compact?: boolean;
 }
 
 const ICON: Readonly<Record<Space, IconName>> = { personal: "user-round", business: "briefcase" };
@@ -28,7 +30,12 @@ const ICON: Readonly<Record<Space, IconName>> = { personal: "user-round", busine
  * between the two (owner, 24 December 2026), as web's `SpaceSwitch`. At large text the name wraps in
  * full rather than being cut, as a cut name no longer says which of the two the page is.
  */
-export function SpaceSwitch({ current, businessName, onSwitch }: SpaceSwitchProps) {
+export function SpaceSwitch({
+  current,
+  businessName,
+  onSwitch,
+  compact = false,
+}: SpaceSwitchProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const largeText = useLargeText();
@@ -60,15 +67,19 @@ export function SpaceSwitch({ current, businessName, onSwitch }: SpaceSwitchProp
             ]}
           >
             <Icon name={ICON[current]} size="sm" color="accent" />
-            <Text
-              textStyle="label.md"
-              truncate={!largeText}
-              wholeWords={largeText}
-              style={styles.name}
-            >
-              {here}
-            </Text>
-            <Icon name="chevron-down" size="sm" color="secondary" />
+            {compact ? null : (
+              <>
+                <Text
+                  textStyle="label.md"
+                  truncate={!largeText}
+                  wholeWords={largeText}
+                  style={styles.name}
+                >
+                  {here}
+                </Text>
+                <Icon name="chevron-down" size="sm" color="secondary" />
+              </>
+            )}
           </View>
         )}
       </Pressable>
