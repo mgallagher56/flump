@@ -74,6 +74,7 @@ const CLOSED_HERE: ReadonlyArray<string> = [
   "driveReceipts",
   "exampleView",
   "goalsInOrder",
+  "helpCentre",
   "helpSignposts",
   "homeCharts",
   "homeWidget",

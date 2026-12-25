@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  isHelpArticleFile,
   appLineIsPromise,
   parseClaims,
   proofText,
@@ -200,4 +201,16 @@ test("puts each fact and its proof beside its lines in the copy map", () => {
   expect(proofText({ kind: "absent", path: "src/pay", word: "payment" })).toBe(
     `Code: nothing in src/pay has "payment"`,
   );
+});
+
+test("leaves only the articles to the help check, not the help centre's other words", () => {
+  const files = ["budgetArticles.ts", "articles.ts", "article.ts", "budgetArticles.test.ts"];
+  expect(files.filter((file) => isHelpArticleFile(`packages/copy/src/help/${file}`))).toEqual([
+    "budgetArticles.ts",
+  ]);
+  expect(isHelpArticleFile("packages/copy/src/budgetArticles.ts")).toBe(false);
+});
+
+test("still asks for proof when a help article makes a promise", () => {
+  expect(appLineIsPromise("Flump is encrypted and nobody else can read it.")).toBe(true);
 });

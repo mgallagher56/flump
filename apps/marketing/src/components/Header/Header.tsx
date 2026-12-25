@@ -18,6 +18,8 @@ import type { FC } from "react";
 import { Link, useLocation } from "react-router";
 import { useThemeContext } from "../../context/ThemeContext";
 import { FEATURE_LINKS, FEATURES_INDEX_LINK, MOBILE_APP_LINK } from "../../utils/featureLinks";
+import { HELP_LINK, isHelpPath } from "../../utils/helpLink";
+import { isHelpOpen } from "../../utils/openAreas";
 import { openPages } from "../../utils/switchedPages";
 import { getAppUrl } from "../../utils/url";
 import { MotionToggle } from "../MotionToggle/MotionToggle";
@@ -122,6 +124,9 @@ const MENU_KEYS: Readonly<Record<string, string>> = {
 const activeKeyFor = (pathname: string): string | undefined => {
   const lower = pathname.toLowerCase();
   const path = lower.length > 1 ? lower.replace(/\/+$/, "") : lower;
+  if (isHelpPath(path)) {
+    return "help";
+  }
   return Object.hasOwn(MENU_KEYS, path)
     ? MENU_KEYS[path]
     : openPages().find((page) => page.path === path)?.path;
@@ -151,6 +156,7 @@ export const Header: FC = () => {
         children: links,
       },
       { key: "pricing", label: "Pricing", href: "/pricing" },
+      ...(isHelpOpen() ? [{ key: "help", label: HELP_LINK.name, href: HELP_LINK.path }] : []),
     ],
     [links],
   );
@@ -160,6 +166,9 @@ export const Header: FC = () => {
   const drawerItems = useMemo<Array<MarketingNavItem>>(
     () => [
       { key: "pricing", label: "Pricing", href: "/pricing", hint: "Free to use" },
+      ...(isHelpOpen()
+        ? [{ key: "help", label: HELP_LINK.name, href: HELP_LINK.path, hint: "How to do things" }]
+        : []),
       { key: "contact", label: "Contact", href: "/contact", hint: "Email us" },
     ],
     [],

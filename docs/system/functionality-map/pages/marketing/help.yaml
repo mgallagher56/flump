@@ -1,0 +1,23 @@
+id: help
+app: marketing
+route: /help
+title: Help | Flump
+auth: public
+purpose: |-
+  Find a help article by searching or by topic, or go on to the money guides or Contact.
+  Shown only while the helpCentre rollout area is on for everyone, and the not-found page (404) until then.
+  An article shows only while its own area is open.
+route_file: apps/marketing/src/pages/HelpPage/HelpPage.tsx
+
+sections:
+  - id: site-header
+    component: apps/marketing/src/components/Header/Header.tsx
+
+  - id: search
+    component: apps/marketing/src/components/HelpSearch/HelpSearch.tsx
+
+  - id: topics
+    component: apps/marketing/src/pages/HelpPage/HelpPage.tsx
+
+  - id: site-footer
+    component: apps/marketing/src/components/Footer/Footer.tsx

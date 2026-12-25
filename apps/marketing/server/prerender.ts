@@ -3,7 +3,7 @@ import path from "node:path";
 import { assertLaunchReady, BUSINESS_DETAILS } from "@flump/business-details";
 import type { BusinessDetails } from "@flump/business-details";
 import { pageForPath, pageSource } from "../src/pageSet";
-import { realPaths } from "../src/utils/toolSlugs";
+import { sitePaths } from "../src/utils/sitePaths";
 import { BRAND_BOOK_FILE } from "./brandBook";
 import { provideOpenAreas } from "./openAreas";
 import { HEALTH_BODY, robotsTxt, securityTxtBody } from "./ops";
@@ -127,7 +127,7 @@ export async function prerender(
 
   // The same list both bundles were built with, so a page has a file only if it has a route.
   provideOpenAreas(path.join(dist, "open-areas.json"));
-  const pagePaths = realPaths();
+  const pagePaths = sitePaths();
   const documents = pagePaths.map((page) => writePage(page, pageOutputFile(page), 200));
   documents.push(writePage(`/${NOT_FOUND_FILE}`, NOT_FOUND_FILE, 404));
 

@@ -51,6 +51,10 @@ export function isMailingListOpen(): boolean {
   return isAreaOpen("mailingList");
 }
 
+export function isHelpOpen(): boolean {
+  return isAreaOpen("helpCentre");
+}
+
 /**
  * Whether Group expenses is on for everyone, so the site may name it. An unread list counts as
  * closed, as for Flump Plus: the site never promises what nobody can open yet.

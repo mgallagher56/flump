@@ -568,6 +568,8 @@ describe("the committed baseline file", () => {
       GroupExpensesPage: { cssGzip: css, lazyJsGzip: 80_000 },
       SelfEmployedPage: { cssGzip: css, lazyJsGzip: 80_000 },
       ForTwoPage: { cssGzip: css, lazyJsGzip: 80_000 },
+      HelpPage: { cssGzip: css, lazyJsGzip: 80_000 },
+      HelpArticlePage: { cssGzip: css, lazyJsGzip: 80_000 },
       ContactPage: { cssGzip: css, lazyJsGzip: 80_000 },
       NotFoundPage: { cssGzip: css, lazyJsGzip: 80_000 },
       MobileAppPage: { cssGzip: css, lazyJsGzip: 80_000 },

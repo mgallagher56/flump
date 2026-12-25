@@ -41,6 +41,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   driveReceipts: "off",
   exampleView: "off",
   goalsInOrder: "off",
+  helpCentre: "off",
   helpSignposts: "off",
   homeCharts: "off",
   homeWidget: "off",

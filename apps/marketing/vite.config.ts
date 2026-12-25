@@ -46,7 +46,7 @@ const PAGE_PARTS = new RegExp(
     "packages/tokens/src/motion",
     "packages/ui/src/hooks/marketingTiming",
     "packages/ui/src/patterns/SectionBand/",
-    "packages/ui/src/primitives/(Card|IconTile)/",
+    "packages/ui/src/primitives/(Card|IconTile|TextInput)/",
     "packages/ui/src/patterns/ProjectionNotice/",
     "packages/ui/src/patterns/TakeHomeDeltaPanel/copy",
   ].join("|"),

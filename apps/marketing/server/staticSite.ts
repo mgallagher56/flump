@@ -100,7 +100,7 @@ export function headersFile({ csp, indexingAllowed }: HeadersFileInput): string 
 interface RedirectsFileInput {
   /** The web app address (security.ts resolveAppUrl), the target of the calculator redirects. */
   readonly appUrl: string;
-  /** Every real page (src/utils/toolSlugs.ts STATIC_PATHS). */
+  /** Every real page (src/utils/sitePaths.ts). */
   readonly pagePaths: ReadonlyArray<string>;
 }
 

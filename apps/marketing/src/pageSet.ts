@@ -7,6 +7,8 @@ import {
 } from "./utils/featureLinks";
 import type { MoneyAreaKey } from "./utils/featureLinks";
 import { FIGURES_PAGE } from "./utils/figuresPage";
+import { HELP_LINK, isHelpPath } from "./utils/helpLink";
+import { isHelpOpen } from "./utils/openAreas";
 import { openPages } from "./utils/switchedPages";
 
 /**
@@ -26,6 +28,8 @@ export interface PageSet {
   GroupExpensesPage: ComponentType;
   SelfEmployedPage: ComponentType;
   ForTwoPage: ComponentType;
+  HelpPage: ComponentType;
+  HelpArticlePage: ComponentType;
   MobileAppPage: ComponentType;
   ContactPage: ComponentType;
   PrivacyPage: ComponentType;
@@ -49,6 +53,8 @@ const EVERY_PAGE: Record<PageName, true> = {
   GroupExpensesPage: true,
   SelfEmployedPage: true,
   ForTwoPage: true,
+  HelpPage: true,
+  HelpArticlePage: true,
   MobileAppPage: true,
   ContactPage: true,
   PrivacyPage: true,
@@ -98,6 +104,9 @@ export function pageForPath(pathname: string): PageName {
   }
   if (Object.values(MONEY_AREA_LINKS).some((area) => area.path === path)) {
     return "AreaPage";
+  }
+  if (isHelpOpen() && isHelpPath(path)) {
+    return path === HELP_LINK.path ? "HelpPage" : "HelpArticlePage";
   }
   return openPages().find((page) => page.path === path)?.page ?? "NotFoundPage";
 }

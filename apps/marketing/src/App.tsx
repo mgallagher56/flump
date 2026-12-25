@@ -9,6 +9,8 @@ import {
   MONEY_AREA_LINKS,
 } from "./utils/featureLinks";
 import { FIGURES_PAGE } from "./utils/figuresPage";
+import { HELP_LINK, helpArticlePath } from "./utils/helpLink";
+import { isHelpOpen } from "./utils/openAreas";
 import { openPages } from "./utils/switchedPages";
 
 /**
@@ -25,6 +27,8 @@ export default function App({ pages }: { pages: PageSet }) {
     PricingPage,
     SecurityPage,
     FiguresPage,
+    HelpPage,
+    HelpArticlePage,
     MobileAppPage,
     ContactPage,
     PrivacyPage,
@@ -53,6 +57,10 @@ export default function App({ pages }: { pages: PageSet }) {
             const Page = pages[page];
             return <Route element={<Page />} key={path} path={path} />;
           })}
+          {isHelpOpen() && <Route element={<HelpPage />} path={HELP_LINK.path} />}
+          {isHelpOpen() && (
+            <Route element={<HelpArticlePage />} path={helpArticlePath(":article")} />
+          )}
           {/* /mcp answers 301 here, and /tools and the former calculator pages to the web app's
             calculators (server/redirects.ts). */}
           <Route path={AI_CONNECTION_LINK.path} element={<AiConnectionPage />} />

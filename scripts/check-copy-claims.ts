@@ -3,6 +3,7 @@ import { join } from "node:path";
 import {
   appLineIsPromise,
   copyLines,
+  isHelpArticleFile,
   parseClaims,
   siteLineNeedsSorting,
   unsortedLines,
@@ -49,7 +50,7 @@ function sharedLinesOnSite(): Array<CopyLine> {
     [...modules.keys()].filter(isOnSite).flatMap((file) => [...reach(graph, modules, file).keys()]),
   );
   return [...modules.keys()]
-    .filter((file) => !isOnSite(file))
+    .filter((file) => !isOnSite(file) && !isHelpArticleFile(file))
     .flatMap((file) =>
       copyLines(file, extractCopyStrings(readSource(repoRoot, file), file)).filter(({ line }) =>
         shown.has(nodeOfString(file, modules.get(file), line)),

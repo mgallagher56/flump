@@ -1,6 +1,7 @@
 import { VisuallyHidden } from "@repo/ui";
 import { useRef } from "react";
 import type { FC } from "react";
+import { Link } from "react-router";
 import { FeatureIndex } from "../../components/FeatureIndex/FeatureIndex";
 import { Footer } from "../../components/Footer/Footer";
 import { Header } from "../../components/Header/Header";
@@ -16,7 +17,9 @@ import { FEATURES_HERO_TONES } from "../../utils/areaOrbTones";
 import { MONEY_AREAS } from "../../utils/featureAreas";
 import type { FeatureGroup } from "../../utils/featureIndex";
 import { FEATURES_INDEX } from "../../utils/featuresPage";
-import { indexBand, mainContent } from "./FeaturesIndexPage.styles";
+import { HELP_LINK } from "../../utils/helpLink";
+import { isHelpOpen } from "../../utils/openAreas";
+import { helpLine, helpLink, indexBand, mainContent } from "./FeaturesIndexPage.styles";
 
 /** Each area's group heading links to its own page. */
 const GROUP_HREFS: Partial<Record<FeatureGroup["key"], string>> = Object.fromEntries(
@@ -44,6 +47,14 @@ const EveryFeature: FC = () => {
       <div ref={ref}>
         <FeatureIndex band="canvas" groupHrefs={GROUP_HREFS} />
       </div>
+      {isHelpOpen() && (
+        <p className={helpLine}>
+          <Link className={helpLink} to={HELP_LINK.path}>
+            {HELP_LINK.name}
+          </Link>{" "}
+          has step by step guides.
+        </p>
+      )}
     </MarketingBand>
   );
 };

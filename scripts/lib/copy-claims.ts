@@ -74,6 +74,10 @@ export function appLineIsPromise(text: string): boolean {
   return words(text).length > MIN_WORDS && APP_PROMISE.test(text);
 }
 
+export function isHelpArticleFile(file: string): boolean {
+  return /^packages\/copy\/src\/help\/[a-z]+Articles\.ts$/.test(file);
+}
+
 type Fields = ReadonlyMap<string, unknown>;
 
 function fieldsOf(entry: unknown): Fields {

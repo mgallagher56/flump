@@ -8,7 +8,8 @@ import type { FC } from "react";
 import { Link } from "react-router";
 import { FEATURE_LINKS, FEATURES_INDEX_LINK, MOBILE_APP_LINK } from "../../utils/featureLinks";
 import { FIGURES_PAGE } from "../../utils/figuresPage";
-import { isMailingListOpen } from "../../utils/openAreas";
+import { HELP_LINK } from "../../utils/helpLink";
+import { isHelpOpen, isMailingListOpen } from "../../utils/openAreas";
 import { mailto } from "../../utils/site";
 import { openPages } from "../../utils/switchedPages";
 import { getAppUrl } from "../../utils/url";
@@ -70,6 +71,9 @@ export const Footer: FC = () => {
               href: FEATURES_INDEX_LINK.path,
             },
             { key: "mobile-app", label: MOBILE_APP_LINK.navLabel, href: MOBILE_APP_LINK.path },
+            ...(isHelpOpen()
+              ? [{ key: "help-centre", label: HELP_LINK.name, href: HELP_LINK.path }]
+              : []),
             { key: "pricing", label: "Pricing", href: "/pricing" },
             // The money guides' one home is the web app, as the calculators' is (feature review, 9 Dec 2026).
             { key: "learn", label: "Money guides", href: `${appUrl}/learn`, external: true },

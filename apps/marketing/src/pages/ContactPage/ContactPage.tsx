@@ -1,6 +1,6 @@
 import { BUSINESS_DETAILS } from "@flump/business-details";
 import { WEB_DELETE } from "@flump/copy/accountData";
-import { Inbox, Lock, ShieldCheck } from "lucide-react";
+import { Inbox, LifeBuoy, Lock, ShieldCheck } from "lucide-react";
 import { useRef } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
@@ -17,7 +17,8 @@ import type { HeroOrbTones } from "../../components/StillHeroOrbs/StillHeroOrbs"
 import { TiltLight } from "../../components/TiltLight/TiltLight";
 import { arriveMoment } from "../../motion/moments/bandMoments";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { isPlusOpen } from "../../utils/openAreas";
+import { HELP_LINK } from "../../utils/helpLink";
+import { isHelpOpen, isPlusOpen } from "../../utils/openAreas";
 import { mailto, SUPPORT_EMAIL } from "../../utils/site";
 import {
   addressLine,
@@ -100,6 +101,22 @@ export const ContactPage: FC = () => {
               <StampList
                 aria-label="Before you write"
                 items={[
+                  ...(isHelpOpen()
+                    ? [
+                        {
+                          id: "help",
+                          icon: LifeBuoy,
+                          text: (
+                            <>
+                              <Link className={link} to={HELP_LINK.path}>
+                                {HELP_LINK.name}
+                              </Link>{" "}
+                              has step by step guides.
+                            </>
+                          ),
+                        },
+                      ]
+                    : []),
                   {
                     id: "privacy",
                     icon: Inbox,
