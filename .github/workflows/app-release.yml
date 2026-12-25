@@ -34,7 +34,7 @@ jobs:
 
     steps:
       # release-please changes this file only in its release pull request. The day runs from 04:00 to
-      # 04:00 whenever GitHub starts the job, so a late start neither misses a release nor builds it twice.
+      # 04:00, so a start up to a day late neither misses a release nor builds it twice.
       - name: 📅 Look for a release
         id: look
         env:
@@ -45,8 +45,8 @@ jobs:
           if [ "$EVENT" = "schedule" ]; then
             releases=$(gh api -X GET "repos/$GITHUB_REPOSITORY/commits" -f sha=main \
               -f path=.release-please-manifest.json \
-              -f since="$(date -u -d yesterday +%Y-%m-%dT04:00:00Z)" \
-              -f until="$(date -u +%Y-%m-%dT04:00:00Z)" --jq length)
+              -f since="$(date -u -d '28 hours ago' +%Y-%m-%dT04:00:00Z)" \
+              -f until="$(date -u -d '4 hours ago' +%Y-%m-%dT04:00:00Z)" --jq length)
           fi
           echo "Releases to build: $releases"
           echo "build=$([ "$releases" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
 import { IP_RATE_LIMIT } from "../apps/backend/src/security/rate-limit.decorator";
 import { RateLimitStore } from "../apps/backend/src/security/rate-limit.store";
 import {
@@ -148,6 +149,8 @@ type Job = {
   name?: string;
   if?: string;
   needs?: string | Array<string>;
+  permissions?: unknown;
+  environment?: unknown;
   outputs?: Record<string, string>;
   steps?: Array<{
     id?: string;
@@ -1410,12 +1413,45 @@ describe("App release (docs/runbooks/google-play.md, docs/runbooks/testflight.md
     expect(due?.if).toBe("github.ref == 'refs/heads/main'");
     expect(build?.if).toBe("github.ref == 'refs/heads/main' && needs.due.outputs.build == 'true'");
     expect(workflow).toMatch(/\npermissions:\n {2}contents: read\n/);
-    expect(workflow).toMatch(/\n {4}permissions:\n {6}contents: read\n(?! {6})/);
+    expect(due?.permissions).toEqual({ contents: "read" });
+    expect(build?.permissions).toEqual({ contents: "read" });
     expect(workflow).toContain("persist-credentials: false");
   });
 
+  test("the nightly run builds only after a release between the last two 04:00s, and by hand always", () => {
+    const look = readWorkflow("app-release.yml").jobs.due?.steps?.find(({ id }) => id === "look");
+    const run = (event: string, releases: number) => {
+      const dir = mkdtempSync(join(tmpdir(), "app-release-"));
+      const fake = (name: string, body: string) =>
+        writeFileSync(join(dir, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+      fake("gh", `echo "$@" > "${dir}/asked"; echo ${releases}`);
+      fake("date", 'case "$3" in "28 hours ago") echo START;; "4 hours ago") echo END;; esac');
+      execFileSync("bash", ["-e", "-c", look?.run ?? ""], {
+        env: {
+          PATH: `${dir}:${process.env.PATH}`,
+          EVENT: event,
+          GITHUB_REPOSITORY: "o/r",
+          GITHUB_OUTPUT: join(dir, "output"),
+        },
+      });
+      const read = (name: string) =>
+        existsSync(join(dir, name)) ? readFileSync(join(dir, name), "utf8").trim() : "";
+      const result = { output: read("output"), asked: read("asked") };
+      rmSync(dir, { recursive: true });
+      return result;
+    };
+    expect(run("schedule", 2).output).toBe("build=true");
+    expect(run("schedule", 0).output).toBe("build=false");
+    expect(run("schedule", 0).asked).toContain(
+      "path=.release-please-manifest.json -f since=START -f until=END",
+    );
+    expect(run("workflow_dispatch", 0)).toEqual({ output: "build=true", asked: "" });
+  });
+
   test("gives the Expo token to one step, from the environment only main can use, and uses no other secret", () => {
-    expect(workflow).toMatch(/\n {4}environment: google-play\n/);
+    const { due, "app-release": build } = readWorkflow("app-release.yml").jobs;
+    expect(build?.environment).toBe("google-play");
+    expect(due?.environment).toBeUndefined();
     expect(workflow.match(/secrets\.\w+/g)).toEqual(["secrets.EXPO_TOKEN"]);
     expect(workflow).toMatch(/\n {8}env:\n {10}EXPO_TOKEN: /);
     expect(workflow).toContain(

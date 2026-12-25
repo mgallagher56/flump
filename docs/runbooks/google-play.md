@@ -4,7 +4,7 @@ How a new Android version gets to testers without anyone opening the Play Consol
 
 "App release" (`.github/workflows/app-release.yml`) builds the Android and iPhone apps at 04:00 UTC on any day when a release pull request merged in the 24 hours before. It builds the newest `main`. Once a day, because Expo's free plan has 15 builds a month for each phone and stops until the 1st when they run out (owner, 25 December 2026). A release pull request opens for web, backend and marketing changes only, so after a change to the phone app alone, or to have a version sooner, start it by hand: **Actions, "App release", Run workflow**, from `main` only. A build by hand counts towards the 15. It does not wait for `main`'s checks: if those fail, the phone version still reaches testers.
 
-For Android, it asks Expo (EAS) for a store build. Expo builds it, signs it, and uploads it to the **internal testing** track. `testflight.md` has the iPhone side. Follow it at expo.dev, in the project's Builds and Submissions.
+For Android, it asks Expo (EAS) for a store build. Expo builds it, signs it, and uploads it to the **internal testing** track. Follow it at expo.dev, in the project's Builds and Submissions. `testflight.md` has the iPhone side.
 
 | What                            | Where it is kept                                                 | What it can do                                                                                                                                   |
 | ------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |

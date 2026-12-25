@@ -30,3 +30,12 @@ Testers install Apple's TestFlight app and open the invitation email on the devi
 ## Version numbers
 
 Expo keeps the build number and adds one for each store build, as on Android. The version people see is `version` in `apps/mobile/app.config.ts`, the same for both stores.
+
+## When it fails
+
+| What it says                                                            | Why                                                                                                                    |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| "App Store Connect API Keys cannot be set up in --non-interactive mode" | Expo has no upload key for the app. Run the command of the first build, step 3, and say yes to a new key               |
+| Apple refuses the signing certificate                                   | It ends after a year, or was revoked, and a nightly build does not replace it. Run the same command and make a new one |
+| Expo says the month's builds are used up                                | The free plan's 15 iPhone builds are gone until the 1st                                                                |
+| Uploaded, but not in TestFlight                                         | Apple is still processing it, or has emailed the account holder a reason for refusing it                               |
