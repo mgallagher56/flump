@@ -1,6 +1,6 @@
 import { EXAMPLE_SWITCH } from "@flump/copy/example";
 import { Dialog } from "@repo/ui";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import mockUser from "__mocks__/user";
 import { useState } from "react";
 import { createRoutesStub, data, Link, Outlet, RouterContextProvider } from "react-router";
@@ -549,6 +549,18 @@ const showApp = (example: ExampleShown | null) => {
   render(<Stub initialEntries={["/"]} />, { container: document });
 };
 
+/** Says nothing about a size until the test runs what it holds. */
+class HeldResizeObserver {
+  static measured: Array<() => void> = [];
+  private readonly onResize: () => void;
+  constructor(onResize: () => void) {
+    this.onResize = onResize;
+  }
+  observe = () => HeldResizeObserver.measured.push(this.onResize);
+  unobserve = vi.fn<() => void>();
+  disconnect = vi.fn<() => void>();
+}
+
 describe("root App in an example", () => {
   it("puts the bar over the page, and the notice in place of a form", async () => {
     showApp({ id: "renting", offered: ["renting", "mortgage"] });
@@ -559,8 +571,30 @@ describe("root App in an example", () => {
     expect(screen.queryByLabelText("Name")).toBeNull();
   });
 
+  it("leaves room for the bar and the switch, from before either can be measured", async () => {
+    vi.stubGlobal("ResizeObserver", HeldResizeObserver);
+    showApp({ id: "renting", offered: ["renting", "mortgage"] });
+    const page = await screen.findByRole("main");
+    const shell = page.closest<HTMLElement>("[data-app-shell]");
+    expect(shell?.className).toContain("115px");
+    await screen.findByRole("region", { name: "Example figures" });
+    await screen.findByRole("group", { name: EXAMPLE_SWITCH.label });
+    // Nothing has a height in these tests, so each writes only its own gap.
+    act(() => {
+      for (const run of HeldResizeObserver.measured) {
+        run();
+      }
+    });
+    expect(shell?.style.getPropertyValue("--app-header-offset")).toBe("0px");
+    expect(shell?.style.paddingBottom).toBe("12px");
+    vi.unstubAllGlobals();
+  });
+
   it("has neither for anybody signed in, whose form opens", async () => {
     showApp(null);
+    const shell = (await screen.findByRole("main")).closest("[data-app-shell]");
+    expect(shell?.getAttribute("style")).toBeNull();
+    expect(shell?.className).toContain("67px");
     fireEvent.click(await screen.findByRole("button", { name: "Add account" }));
     expect(screen.getByLabelText("Name")).toBeDefined();
     expect(screen.queryByRole("region", { name: "Example figures" })).toBeNull();

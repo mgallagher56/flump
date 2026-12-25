@@ -331,7 +331,8 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
             flexDirection: "column",
             minHeight: "100dvh",
             // The TopBar's height at every width: its 50px logo, 8px above and below, 1px border.
-            "--app-header-offset": "67px",
+            // With an example's bar (48px) over it, until that is measured or with no script.
+            "--app-header-offset": example ? "115px" : "67px",
             "--app-bottom-bar-offset": {
               base: hasAppNav ? "72px" : "0px",
               _navInline: "0px",

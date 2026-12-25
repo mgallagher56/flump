@@ -4,13 +4,14 @@ import { roomForBar, roomForSwitch, useShellRoom } from "./useShellRoom";
 import type { ShellRoom } from "./useShellRoom";
 
 let resized: () => void = () => undefined;
+const stopped = vi.fn<() => void>();
 
 class FakeResizeObserver {
   constructor(onResize: () => void) {
     resized = onResize;
   }
   observe = () => resized();
-  disconnect = () => undefined;
+  disconnect = stopped;
 }
 
 const Shown = ({ room }: { room: ShellRoom }) => <div ref={useShellRoom<HTMLDivElement>(room)} />;
@@ -23,6 +24,7 @@ const style = (name: string) => screen.getByRole("main").style.getPropertyValue(
 
 let height = 0;
 beforeEach(() => {
+  stopped.mockClear();
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   // The header is the bar and the 67px row under it.
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (
@@ -42,9 +44,11 @@ it("starts what sticks below the header under the bar too, again when the bar gr
   expect(style("--app-header-offset")).toBe("119px");
   height = 153;
   resized();
+  expect(stopped).not.toHaveBeenCalled();
   expect(style("--app-header-offset")).toBe("220px");
   rerender(<Shell />);
   expect(style("--app-header-offset")).toBe("");
+  expect(stopped).toHaveBeenCalledOnce();
 });
 
 it("ends the page above the switch, in place of the plus's room, until the switch goes", () => {
