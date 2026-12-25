@@ -1,0 +1,14 @@
+# View-only access (25 December 2026)
+
+The owner asked for "read only access" that a person can "give to their accountant or financial advisor", as a "simple view of their finances". They approved the privacy assessment and the notice and terms words for three kinds of viewer: accountant, adviser and someone else (card, 10:37 AM). The assessment is [`dpia-view-only-access.md`](../../../legal/dpia-view-only-access.md).
+
+What follows, chosen by Claude:
+
+- **The viewer never acts as the person.** They have their own look-only routes, which find the access first and then build the page from the giver's rows. No other route learns that access exists.
+- **The server works the figures out and sends only the ticked parts.** The viewer never receives the saved rows, so a part left out cannot reach them by mistake.
+- **The link is bound to a confirmed email address, which WorkOS gives the server when the link is opened.** The address in a sign-in token is never used for this. No confirmed address means no access.
+- **After the link is opened, access belongs to that account**, so a viewer who later changes their email keeps it until it ends.
+- **A person can have five accesses open at once** until the owner decides the price.
+- **Reducing access, and stopping it, never ask for a recent sign-in.** Giving, adding a part or a tax year, and choosing a later end do.
+- **The viewer cannot tell a stopped access from one that ran out.** Both are "not found".
+- **It ships behind the `viewAccess` switch, off for everyone**, and the server refuses every route while it is off.
