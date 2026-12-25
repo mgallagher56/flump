@@ -13,6 +13,7 @@ const meta: Meta<typeof ClearViewPage> = {
     date: "25 Dec 2026",
     checkIn: { to: "/app/accounts/history", label: "Start monthly check-in" },
     settingsAt: "/app/settings",
+    contactAt: "https://flump.example/contact",
     updateAt: { accounts: "/app/accounts", budget: "/app/budget" },
     onPrint: fn(),
     onSwitch: fn(),

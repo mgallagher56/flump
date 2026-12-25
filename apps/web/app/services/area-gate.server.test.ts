@@ -17,6 +17,10 @@ describe("areaOfPath", () => {
   it.each([
     ["/app/budget", "budget"],
     ["/app/take-home", "pay"],
+    // The router matches any letter case and escapes, so the gate must too.
+    ["/app/Clear-View", "clearView"],
+    ["/app/clear%2Dview", "clearView"],
+    ["/app/Budget/%E0", "budget"],
     ["/app/mortgage", "mortgage"],
     ["/app/mortgage-estimates", "mortgageEstimates"],
     ["/app/accounts", "accountsList"],

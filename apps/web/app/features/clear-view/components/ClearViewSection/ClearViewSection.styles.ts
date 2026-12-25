@@ -46,7 +46,12 @@ export const lineAmount = cva({
 });
 
 export const lineNote = cva({
-  base: { display: "block", textStyle: "body.sm", color: "text.muted" },
+  base: {
+    display: "block",
+    textStyle: "body.sm",
+    color: "text.muted",
+    fontVariantNumeric: "tabular-nums",
+  },
 });
 
 export const emptyLine = cva({

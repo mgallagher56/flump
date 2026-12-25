@@ -194,8 +194,8 @@ describe("selectClearViewFromRows", () => {
       profile: {
         country: "GB",
         employmentType: "employed",
-        salary: 30_000,
-      } as HomeCardsRows["profile"],
+        annualSalary: 30_000,
+      },
       taxRecords: [
         taxRecord({
           id: "rent",
@@ -212,6 +212,23 @@ describe("selectClearViewFromRows", () => {
     const cards = selectHomeCardsFromRows(rows);
     const { others } = selectClearViewFromRows(rows);
     // 5,000 cash and 4,000 in the ISA.
-    expect(others).toEqual({ savings: 9000, pensions: 21_000, estimatedTax: cards.tax.due });
+    expect(others).toEqual({
+      savings: 9000,
+      pensions: 21_000,
+      estimatedTax: expect.objectContaining({ amount: 800 }),
+    });
+    // 5,000 of rent less the £1,000 property allowance, at 20%.
+    expect(cards.tax.due).toBe(800);
+    // Without the salary the estimate is not known, and says what is missing.
+    const unknown = view({ ...rows, profile: { country: "GB", employmentType: "employed" } });
+    expect(unknown.others.estimatedTax).toMatchObject({ amount: null, missing: ["annualSalary"] });
+    // Rates announced and not yet confirmed are named, with no budget saved.
+    const later = view({
+      ...rows,
+      today: new Date("2027-05-10T12:00:00Z"),
+      taxRecords: (rows.taxRecords ?? []).map((record) => ({ ...record, date: "2027-05-01" })),
+    });
+    expect(later.ratesNotice?.kind).toBe("provisional");
+    expect(selectClearViewFromRows(rows).ratesNotice).toBeNull();
   });
 });

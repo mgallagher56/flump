@@ -22,6 +22,7 @@ import type {
 } from "@flump/finance-engine/self-assessment";
 import { formatCurrency } from "@flump/format";
 import { CONFLICT_MESSAGE } from "./conflict.js";
+import { UNVERIFIED_NOTICE } from "./estimateMissing.js";
 import { taxYearInWords } from "./mtdNotice.js";
 import { receiptPlusNote } from "./plan.js";
 
@@ -382,12 +383,6 @@ export const PER = { "one-off": "", monthly: "a month", annual: "a year" } as co
 export const UNTIL = ", until ";
 /** The secondary line's end date: ", until 5 Apr 2027". */
 export const untilDate = (date: string) => `${UNTIL}${date}`;
-
-/**
- * Phone. The same words as `DELTA_PANEL_COPY.unverifiedBanner` in `@repo/ui`, which web reads.
- */
-const UNVERIFIED_NOTICE =
-  "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them.";
 
 /**
  * SA-3: a plain fact for a Scottish taxpayer, folded into the page's one notice. Since owner

@@ -4,11 +4,14 @@
  * put them into words.
  *
  * The normal app is "Full view". A button never says "Clear view" on its own, because that can be
- * read as emptying the page: it is always "Switch to Clear view".
+ * read as emptying the page. In Settings it is a choice beside "Full view".
  */
 import type { ClearView, ClearViewRow } from "@flump/finance-engine/clear-view";
 import { breathingRoomValue } from "@flump/finance-engine/clear-view";
 import { formatCurrency } from "@flump/format";
+import { BREATHING_ROOM_WORDS } from "./budgetShared.js";
+import { UNVERIFIED_NOTICE } from "./estimateMissing.js";
+import { taxCardWords } from "./homeCards.js";
 
 export const CLEAR_VIEW = {
   title: "Your money",
@@ -23,13 +26,13 @@ export const CLEAR_VIEW = {
   loading: "Loading your figures",
   figuresLabel: "Main figures",
   netWorth: "Net worth",
-  netWorthHint: "What you own minus what you owe",
+  netWorthHint: "What you own minus what you owe.",
   leftOver: "Left over each month",
   short: "Short each month",
-  monthHint: "Money in minus money out",
+  monthHint: "Money in minus money out.",
   spendingMissing: "Add your spending to see what is left over.",
-  breathingRoom: "Breathing room",
-  breathingRoomHint: "How long your savings would cover your essential spending",
+  breathingRoom: BREATHING_ROOM_WORDS.label,
+  breathingRoomHint: BREATHING_ROOM_WORDS.description,
   notSet: "Not set",
   total: "Total",
   notCounted: "Not counted in your net worth",
@@ -38,6 +41,14 @@ export const CLEAR_VIEW = {
   savings: "Savings and investments",
   pensions: "Pensions",
   estimatedTax: "Estimated tax bill",
+  /** Under the savings and pension totals, so nobody adds them on again. */
+  alreadyListed: "Already listed in what you own.",
+  savingsCount: "Money you save is counted here.",
+  rounded: "Amounts are rounded to the nearest pound.",
+  nothingSaved: "Add an account or a budget and your figures show here.",
+  addAccount: "Add an account",
+  /** Web. The app's menus are not on the page, so it has its own way to the contact page. */
+  contact: "Help and contact",
 } as const;
 
 /** Settings, General: where the view is chosen. */
@@ -55,7 +66,7 @@ export const VIEW_CHOICE = {
 
 /** The four lists, in page order: each one's heading, what it says when empty, and its link. */
 export const CLEAR_VIEW_LISTS = {
-  own: { title: "What you own", empty: "No accounts added yet.", update: "Update what you own" },
+  own: { title: "What you own", empty: "Nothing you own is saved.", update: "Update what you own" },
   owe: { title: "What you owe", empty: "Nothing owed is saved.", update: "Update what you owe" },
   moneyIn: {
     title: "Money in each month",
@@ -144,18 +155,49 @@ export function mainFigures(view: ClearView): Array<MainFigure> {
 export interface OtherTotal {
   key: "savings" | "pensions" | "estimatedTax";
   label: string;
-  amount: number;
-  hint: string | null;
+  /** Null when it is not known yet: the hint says why. */
+  amount: number | null;
+  hint: string;
 }
 
 /** The totals of the other areas the person uses. Empty when there are none to show. */
-export function otherTotals({ others, estimatedTaxNotes }: ClearView): Array<OtherTotal> {
-  return (["savings", "pensions", "estimatedTax"] as const).flatMap((key) => {
+export function otherTotals({ others }: ClearView): Array<OtherTotal> {
+  const totals = (["savings", "pensions"] as const).flatMap((key): Array<OtherTotal> => {
     const amount = others[key];
-    if (amount === null) {
-      return [];
-    }
-    const notes = key === "estimatedTax" ? estimatedTaxNotes.join(" ") : "";
-    return [{ key, label: CLEAR_VIEW[key], amount, hint: notes || null }];
+    return amount === null
+      ? []
+      : [{ key, label: CLEAR_VIEW[key], amount, hint: CLEAR_VIEW.alreadyListed }];
   });
+  const tax = others.estimatedTax;
+  if (tax === null) {
+    return totals;
+  }
+  const known = tax.amount !== null;
+  const { line } = taxCardWords({ ...tax, known, hasRecords: true });
+  return [
+    ...totals,
+    {
+      key: "estimatedTax",
+      label: CLEAR_VIEW.estimatedTax,
+      amount: tax.amount,
+      // The whole sentence, not a badge to press, so that it is on the printed page too.
+      hint: known ? `${UNVERIFIED_NOTICE} ${line}` : line,
+    },
+  ];
 }
+
+/** True when a listed amount has pence, so the whole pounds shown may not add up exactly. */
+export const isRounded = (view: ClearView): boolean =>
+  [
+    ...view.own.rows,
+    ...view.own.notCounted,
+    ...view.owe.rows,
+    ...view.owe.notCounted,
+    ...view.moneyIn.rows,
+    ...view.moneyOut.rows,
+  ].some(({ amount }) => amount !== null && !Number.isInteger(amount));
+
+/** True with no account and no budget line saved: the page asks for the first one instead. */
+export const hasNothingSaved = (view: ClearView): boolean =>
+  CLEAR_VIEW_LIST_KEYS.every((key) => view[key].rows.length === 0) &&
+  view.own.notCounted.length + view.owe.notCounted.length === 0;

@@ -9,5 +9,6 @@ export {
   type ClearViewList,
   type ClearViewMonth,
   type ClearViewRow,
+  type ClearViewTax,
   selectClearViewFromRows,
 } from "./clear-view.js";

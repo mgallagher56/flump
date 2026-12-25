@@ -18,6 +18,7 @@ const show = (props: Partial<ClearViewPageProps> = {}) =>
         date="25 Dec 2026"
         onPrint={onPrint}
         onSwitch={onSwitch}
+        contactAt="https://flump.example/contact"
         settingsAt="/app/settings"
         switchFailed={false}
         switching={false}
@@ -59,17 +60,40 @@ describe("<ClearViewPage />", () => {
     show();
     expect(lines("Money in each month")).toEqual(["Pay £2,277", "Total £2,277"]);
     // 800 + 300 + 280 + 250 + 150.
-    expect(lines("Money out each month").at(-1)).toBe("Total £1,780");
+    expect(lines("Money out each month").at(-1)).toBe(
+      "TotalMoney you save is counted here. £1,780",
+    );
     // 2,277 - 1,780.
     expect(screen.getByText("Left over each month").nextSibling?.textContent).toBe("£497");
   });
 
-  it("with nothing saved it says so and shows no £0", () => {
+  it("with nothing saved it asks for the first account and shows no figure", () => {
     show({ view: EMPTY_VIEW });
-    expect(screen.getAllByText("Not set")).toHaveLength(3);
-    expect(screen.getByText("No accounts added yet.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Add an account" })).toBeTruthy();
+    expect(screen.queryByText("Net worth")).toBeNull();
     expect(screen.getByTestId("clear-view").textContent).not.toContain("£");
     expect(screen.queryByRole("heading", { name: "Other totals" })).toBeNull();
+  });
+
+  it("with only a debt saved, never says that no account is added", () => {
+    show({ view: { ...EMPTY_VIEW, owe: HOUSEHOLD_VIEW.owe } });
+    expect(screen.getByText("Nothing you own is saved.")).toBeTruthy();
+    expect(screen.getAllByText("Not set")).toHaveLength(3);
+  });
+
+  it("prints the tax estimate's whole notice and the rates it uses", () => {
+    const ratesNotice = {
+      calendarYear: "2027/28",
+      ratesYear: "2027/28",
+      isFallback: false,
+      kind: "provisional",
+    } as const;
+    const estimatedTax = { amount: 640, notes: [], notice: null, missing: [] };
+    const others = { savings: null, pensions: null, estimatedTax };
+    show({ view: { ...HOUSEHOLD_VIEW, others, ratesNotice } });
+    const printed = document.querySelector("[data-print-root]")?.textContent;
+    expect(printed).toContain("Unverified estimate. These tax figures have not yet been checked");
+    expect(printed).toContain("2027/28 rates are provisional");
   });
 
   it("each list leads to where it is changed, unless that area is closed", () => {

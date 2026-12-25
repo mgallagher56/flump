@@ -79,6 +79,11 @@ describe("homeRedirectFor", () => {
     );
     expect(await homeRedirectFor(chosen, () => Promise.resolve([]))).toBeNull();
     expect(await homeRedirectFor(chosen, () => Promise.resolve(null))).toBeNull();
+    // Set-up still due comes first.
+    const due = { onboardingCompleted: false, introsSeen: ["tour"], clearView: true };
+    expect(await homeRedirectFor(due, () => Promise.resolve(["clearView"]))).toBe(
+      "/app/onboarding",
+    );
   });
 
   it("opens Home with an area on that needs no figures, only while that area is open", async () => {

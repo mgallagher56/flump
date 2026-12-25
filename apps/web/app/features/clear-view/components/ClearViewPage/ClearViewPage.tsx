@@ -4,6 +4,8 @@ import {
   CLEAR_VIEW_LIST_KEYS,
   CLEAR_VIEW_LISTS,
   figuresOn,
+  hasNothingSaved,
+  isRounded,
   mainFigures,
   otherTotals,
   rowName,
@@ -12,7 +14,15 @@ import {
 } from "@flump/copy/clearView";
 import type { ClearViewListKey } from "@flump/copy/clearView";
 import type { ClearView, ClearViewRow } from "@flump/finance-engine/clear-view";
-import { Button, Heading, HomeLogo, InlineAlert, TaxRatesStatusBanner, Text } from "@repo/ui";
+import {
+  Button,
+  Heading,
+  HomeLogo,
+  InlineAlert,
+  PageBody,
+  TaxRatesStatusBanner,
+  Text,
+} from "@repo/ui";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
@@ -27,6 +37,7 @@ import {
   figures,
   figureValue,
   lists,
+  nothingSaved,
   page,
   sheet,
   titleRow,
@@ -41,6 +52,8 @@ export interface ClearViewPageProps {
   /** The monthly check-in, while one is due. */
   checkIn: { to: string; label: string } | null;
   settingsAt: string;
+  /** The website's contact page. */
+  contactAt: string;
   onSwitch: () => void;
   switching: boolean;
   switchFailed: boolean;
@@ -70,6 +83,7 @@ const ListSection: FC<{ listKey: ClearViewListKey; view: ClearView; to: string |
   const words = CLEAR_VIEW_LISTS[listKey];
   const content = view[listKey];
   const notCounted = "notCounted" in content ? content.notCounted : [];
+  const savesToo = listKey === "moneyOut" && view.moneyOutHasSavings;
   return (
     <ClearViewSection
       action={
@@ -89,7 +103,12 @@ const ListSection: FC<{ listKey: ClearViewListKey; view: ClearView; to: string |
             <ClearViewLines
               labelledBy={headingId}
               lines={content.rows.map(lineOf)}
-              total={{ id: "total", name: CLEAR_VIEW.total, amount: amountText(content.total) }}
+              total={{
+                id: "total",
+                name: CLEAR_VIEW.total,
+                note: savesToo ? CLEAR_VIEW.savingsCount : null,
+                amount: amountText(content.total),
+              }}
             />
           ) : notCounted.length === 0 ? (
             <p className={emptyLine()}>{words.empty}</p>
@@ -122,6 +141,7 @@ export const ClearViewPage: FC<ClearViewPageProps> = ({
   updateAt,
   checkIn,
   settingsAt,
+  contactAt,
   onSwitch,
   switching,
   switchFailed,
@@ -129,67 +149,86 @@ export const ClearViewPage: FC<ClearViewPageProps> = ({
 }) => {
   const others = otherTotals(view);
   return (
-    <div className={page()} id="clear-view">
-      <div className={bar()}>
-        <HomeLogo current renderLink={renderHomeLogoLink} />
-        <div className={barActions()}>
-          <Button onClick={onPrint} size="sm" variant="secondary">
-            {CLEAR_VIEW.print}
-          </Button>
-          <Button asChild size="sm" variant="secondary">
-            <Link to={settingsAt}>{CLEAR_VIEW.settings}</Link>
-          </Button>
-          <Button onClick={onSwitch} pending={switching} size="sm" variant="secondary">
-            {CLEAR_VIEW.toFullView}
-          </Button>
-        </div>
-      </div>
-      {switchFailed ? <InlineAlert tone="danger">{CLEAR_VIEW.switchFailed}</InlineAlert> : null}
-      {view.ratesNotice ? <TaxRatesStatusBanner {...view.ratesNotice} /> : null}
-      <div className={sheet()} data-print-root="page">
-        <div className={titleRow()}>
-          <div>
-            <Heading as="h1">{CLEAR_VIEW.title}</Heading>
-            <Text color="secondary" tabular>
-              {figuresOn(date)}
-            </Text>
-          </div>
-          {checkIn ? (
-            <Button asChild className={onScreenOnly()}>
-              <Link to={checkIn.to}>{checkIn.label}</Link>
+    <PageBody>
+      <div className={page()} id="clear-view">
+        <div className={bar()}>
+          <HomeLogo current renderLink={renderHomeLogoLink} />
+          <div className={barActions()}>
+            <Button onClick={onPrint} size="sm" variant="secondary">
+              {CLEAR_VIEW.print}
             </Button>
-          ) : null}
+            <Button asChild size="sm" variant="secondary">
+              <Link to={settingsAt}>{CLEAR_VIEW.settings}</Link>
+            </Button>
+            <Button onClick={onSwitch} pending={switching} size="sm" variant="secondary">
+              {CLEAR_VIEW.toFullView}
+            </Button>
+          </div>
         </div>
-        <dl aria-label={CLEAR_VIEW.figuresLabel} className={figures()}>
-          {mainFigures(view).map((figure) => (
-            <div key={figure.key}>
-              <dt className={figureLabel()}>{figure.label}</dt>
-              <dd className={figureValue()}>{figure.value}</dd>
-              <dd className={figureHint()}>{figure.hint}</dd>
+        {switchFailed ? <InlineAlert tone="danger">{CLEAR_VIEW.switchFailed}</InlineAlert> : null}
+        <div className={sheet()} data-print-root="page">
+          <div className={titleRow()}>
+            <div>
+              <Heading as="h1">{CLEAR_VIEW.title}</Heading>
+              <Text color="secondary" tabular>
+                {figuresOn(date)}
+              </Text>
             </div>
-          ))}
-        </dl>
-        <div className={lists()}>
-          {CLEAR_VIEW_LIST_KEYS.map((key) => (
-            <ListSection key={key} listKey={key} to={updateAt[LIST_AREA[key]]} view={view} />
-          ))}
-          {others.length > 0 ? (
-            <ClearViewSection title={CLEAR_VIEW.othersTitle}>
-              {(headingId) => (
-                <ClearViewLines
-                  labelledBy={headingId}
-                  lines={others.map(({ key, label, amount, hint }) => ({
-                    id: key,
-                    name: label,
-                    note: hint,
-                    amount: amountText(amount),
-                  }))}
-                />
-              )}
-            </ClearViewSection>
-          ) : null}
+            {checkIn ? (
+              <Button asChild className={onScreenOnly()}>
+                <Link to={checkIn.to}>{checkIn.label}</Link>
+              </Button>
+            ) : null}
+          </div>
+          {view.ratesNotice ? <TaxRatesStatusBanner {...view.ratesNotice} /> : null}
+          {hasNothingSaved(view) ? (
+            <div className={nothingSaved()}>
+              <Text>{CLEAR_VIEW.nothingSaved}</Text>
+              {updateAt.accounts ? (
+                <Button asChild className={onScreenOnly()}>
+                  <Link to={updateAt.accounts}>{CLEAR_VIEW.addAccount}</Link>
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            <>
+              <dl aria-label={CLEAR_VIEW.figuresLabel} className={figures()}>
+                {mainFigures(view).map((figure) => (
+                  <div key={figure.key}>
+                    <dt className={figureLabel()}>{figure.label}</dt>
+                    <dd className={figureValue({ known: figure.isAmount })}>{figure.value}</dd>
+                    <dd className={figureHint()}>{figure.hint}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className={lists()}>
+                {CLEAR_VIEW_LIST_KEYS.map((key) => (
+                  <ListSection key={key} listKey={key} to={updateAt[LIST_AREA[key]]} view={view} />
+                ))}
+                {others.length > 0 ? (
+                  <ClearViewSection title={CLEAR_VIEW.othersTitle}>
+                    {(headingId) => (
+                      <ClearViewLines
+                        labelledBy={headingId}
+                        lines={others.map(({ key, label, amount, hint }) => ({
+                          id: key,
+                          name: label,
+                          note: hint,
+                          amount: amountText(amount),
+                        }))}
+                      />
+                    )}
+                  </ClearViewSection>
+                ) : null}
+              </div>
+              {isRounded(view) ? <p className={figureHint()}>{CLEAR_VIEW.rounded}</p> : null}
+            </>
+          )}
         </div>
+        <Button asChild className={onScreenOnly()} variant="link">
+          <a href={contactAt}>{CLEAR_VIEW.contact}</a>
+        </Button>
       </div>
-    </div>
+    </PageBody>
   );
 };

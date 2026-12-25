@@ -1,11 +1,12 @@
 import { VIEW_CHOICE } from "@flump/copy/clearView";
 import { SAVE } from "@flump/copy/settings";
 import { Eye } from "@flump/icons/web";
-import { Button, Card, InlineAlert, PageSection, RadioCardGroup } from "@repo/ui";
+import { Button, Card, PageSection, RadioCardGroup, useOptionalToast } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { sectionCard } from "~/features/settings/settings.styles";
+import { openRow } from "./ViewSetting.styles";
 
 const OPTIONS = [
   { value: "full", label: VIEW_CHOICE.full, description: VIEW_CHOICE.fullHint },
@@ -21,6 +22,7 @@ export interface ViewSettingProps {
 
 /** Full view or Clear view. Saves as soon as it changes, and goes back if the save fails. */
 export const ViewSetting: FC<ViewSettingProps> = ({ clearView, onSave }) => {
+  const toast = useOptionalToast()?.toast;
   const [saved, setSaved] = useState(clearView);
   const [chosen, setChosen] = useState(clearView);
   const [saving, setSaving] = useState(false);
@@ -41,6 +43,7 @@ export const ViewSetting: FC<ViewSettingProps> = ({ clearView, onSave }) => {
     setError(undefined);
     try {
       await onSave({ clearView: next });
+      toast?.({ title: SAVE.saved, tone: "positive" });
     } catch {
       setChosen(!next);
       setError(SAVE.failed);
@@ -60,24 +63,20 @@ export const ViewSetting: FC<ViewSettingProps> = ({ clearView, onSave }) => {
       <Card className={sectionCard()} grain="standard">
         <RadioCardGroup
           error={error}
+          hint={VIEW_CHOICE.note}
           id="settings-view-choice"
           legend={VIEW_CHOICE.legend}
           onValueChange={(value) => void change(value === "clear")}
           options={OPTIONS}
           value={chosen ? "clear" : "full"}
         />
-        <InlineAlert
-          action={
-            clearView ? (
-              <Button asChild size="sm" variant="secondary">
-                <Link to="/">{VIEW_CHOICE.open}</Link>
-              </Button>
-            ) : undefined
-          }
-          tone="info"
-        >
-          {VIEW_CHOICE.note}
-        </InlineAlert>
+        {clearView ? (
+          <div className={openRow()}>
+            <Button asChild size="sm" variant="secondary">
+              <Link to="/">{VIEW_CHOICE.open}</Link>
+            </Button>
+          </div>
+        ) : null}
       </Card>
     </PageSection>
   );

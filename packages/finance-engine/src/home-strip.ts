@@ -279,7 +279,7 @@ function secondCell(facts: HomeStripFacts): HomeStripSecondCell {
 }
 
 /** True when the rates in use are not the calendar year's confirmed ones. */
-function ratesNeedNotice(rates: UkTaxYearContext): boolean {
+export function ratesNeedNotice(rates: UkTaxYearContext): boolean {
   return rates.isFallback || rates.kind === "provisional" || rates.ratesYear !== rates.calendarYear;
 }
 

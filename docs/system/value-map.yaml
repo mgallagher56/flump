@@ -4167,7 +4167,7 @@ figures:
         }
     links: []
     verdict: holds
-    note: It works out no total of its own. Each comes from the picture Home reads (net worth, budget totals and the section cards), and the rows are split so that they add up to it.
+    note: It works out no total of its own. Each comes from the picture Home reads (net worth, budget totals and the section cards), and the rows are split so that they add up to it. The money out total is Budget's going out and saved together, and the page says so.
 
   - id: home-card-lines
     name: Each Home card's total by month, with an estimate for the next 12

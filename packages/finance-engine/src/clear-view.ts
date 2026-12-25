@@ -2,7 +2,12 @@ import type { AccountCategory } from "./account-category.js";
 import { resolveBudgetEntrySharePercent } from "./budget-entry-share.js";
 import { homeCardsFromPicture, homePictureFromRows } from "./home-cards.js";
 import type { HomeCardsRows } from "./home-cards.js";
-import { budgetCountsWorkedOutTakeHome, homeStripBudget, selectHomeStrip } from "./home-strip.js";
+import {
+  budgetCountsWorkedOutTakeHome,
+  homeStripBudget,
+  ratesNeedNotice,
+  selectHomeStrip,
+} from "./home-strip.js";
 import type { HomeStripFirstCell } from "./home-strip.js";
 import { countsTowardNetWorth, netWorthBasisFromProfile } from "./net-worth-basis.js";
 import type { FinancialPicture } from "./picture/build.js";
@@ -13,8 +18,9 @@ import type { UkTaxYearContext } from "./uk-tax-year-calendar.js";
 
 /**
  * Clear view: a person's main figures as plain lists on one page (Marc, 25 Dec 2026). Web and phone
- * both draw what this returns. Every total is the figure the full app shows: the lists are split so
- * their rows add up to it. Facts and figures only: the words live in `@flump/copy/clearView`.
+ * both draw what this returns. Every total comes from the figures the full app shows, and the lists
+ * are split so their rows add up to it. Money out is what goes out and what is saved together, which
+ * Budget shows apart. Facts and figures only: the words live in `@flump/copy/clearView`.
  */
 
 /** One line of a list. */
@@ -47,6 +53,16 @@ export type ClearViewMonth =
   | { kind: "unset" }
   | { kind: "refused"; notice: string };
 
+/** The Self Assessment estimate, as Home's card has it. */
+export interface ClearViewTax {
+  /** Null when it cannot be worked out yet: `notice` or `missing` says why. */
+  amount: number | null;
+  /** What the estimate assumes, in the engine's words. */
+  notes: ReadonlyArray<string>;
+  notice: string | null;
+  missing: ReadonlyArray<string>;
+}
+
 export interface ClearView {
   /** Null with no accounts. */
   netWorth: number | null;
@@ -59,10 +75,10 @@ export interface ClearView {
   owe: ClearViewAccountList;
   moneyIn: ClearViewList;
   moneyOut: ClearViewList;
+  /** Money put into savings is in the money out total. Budget shows the two apart. */
+  moneyOutHasSavings: boolean;
   /** Totals the full app shows on their own pages. Null where the person does not use the area. */
-  others: { savings: number | null; pensions: number | null; estimatedTax: number | null };
-  /** What the tax estimate assumes, in the engine's words. */
-  estimatedTaxNotes: ReadonlyArray<string>;
+  others: { savings: number | null; pensions: number | null; estimatedTax: ClearViewTax | null };
   /** The rates to name beside the figures, when they are not this year's confirmed ones. */
   ratesNotice: UkTaxYearContext | null;
 }
@@ -147,6 +163,7 @@ export function selectClearViewFromRows(rows: HomeCardsRows): ClearView {
   const home = homePictureFromRows(rows);
   const { picture, rates } = home;
   const cards = homeCardsFromPicture(rows, home);
+  const { tax } = cards;
   const strip = selectHomeStrip({
     budget: homeStripBudget({ ...picture, savedRows: rows.budgetEntries }),
     // The strip's second card is not shown here: the page lists every debt and pension.
@@ -177,12 +194,16 @@ export function selectClearViewFromRows(rows: HomeCardsRows): ClearView {
       false,
       budget && pence(budget.outgoings + budget.savings),
     ),
+    moneyOutHasSavings: budget !== null && budget.savings > 0,
     others: {
       savings: cards.savings.balance,
       pensions: cards.pension.balance,
-      estimatedTax: cards.tax.hasData ? cards.tax.due : null,
+      estimatedTax: tax.hasData
+        ? { amount: tax.due, notes: tax.notes, notice: tax.notice, missing: tax.missing }
+        : null,
     },
-    estimatedTaxNotes: cards.tax.hasData ? cards.tax.notes : [],
-    ratesNotice: strip.ratesNotice,
+    // The tax estimate is worked out at these rates too, whatever the budget counts.
+    ratesNotice:
+      tax.due !== null && rates !== null && ratesNeedNotice(rates) ? rates : strip.ratesNotice,
   };
 }

@@ -5,6 +5,8 @@ import {
   amountText,
   CLEAR_VIEW,
   figuresOn,
+  hasNothingSaved,
+  isRounded,
   mainFigures,
   otherTotals,
   rowName,
@@ -59,7 +61,7 @@ describe("Clear view's words", () => {
     );
     // 5.7 months reads to the nearest half month.
     expect(figures.map((f) => f.value)).toEqual(["£44,000", "£307", "About 5.5 months"]);
-    expect(figures[1]?.hint).toBe("Money in minus money out");
+    expect(figures[1]?.hint).toBe("Money in minus money out.");
   });
 
   it("names a shortfall, and says why a month is not known", () => {
@@ -86,13 +88,42 @@ describe("Clear view's words", () => {
     expect(
       otherTotals(
         view({
-          others: { savings: 9000, pensions: null, estimatedTax: 640 },
-          estimatedTaxNotes: ["One.", "Two."],
+          others: {
+            savings: 9000,
+            pensions: null,
+            estimatedTax: { amount: 640, notes: ["One."], notice: null, missing: [] },
+          },
         }),
       ),
     ).toEqual([
-      { key: "savings", label: "Savings and investments", amount: 9000, hint: null },
-      { key: "estimatedTax", label: "Estimated tax bill", amount: 640, hint: "One. Two." },
+      {
+        key: "savings",
+        label: "Savings and investments",
+        amount: 9000,
+        hint: "Already listed in what you own.",
+      },
+      {
+        key: "estimatedTax",
+        label: "Estimated tax bill",
+        amount: 640,
+        hint: "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them. Tax on income not taxed through PAYE. One.",
+      },
     ]);
+  });
+
+  it("says why a tax estimate is not known, and never leaves it out", () => {
+    const estimatedTax = { amount: null, notes: [], notice: null, missing: ["annualSalary"] };
+    const [total] = otherTotals(view({ others: { savings: null, pensions: null, estimatedTax } }));
+    expect(total?.amount).toBeNull();
+    expect(total?.hint).toMatch(/^Add your salary to see an estimated tax bill/);
+  });
+
+  it("knows when pence are rounded away, and when nothing is saved", () => {
+    const own = { rows: [row({ amount: 10.5 })], notCounted: [], total: 10.5 };
+    expect(isRounded(view({ own }))).toBe(true);
+    expect(isRounded(view({ own: { ...own, rows: [row()] } }))).toBe(false);
+    expect(hasNothingSaved(view())).toBe(true);
+    expect(hasNothingSaved(view({ own }))).toBe(false);
+    expect(hasNothingSaved(view({ own: { rows: [], notCounted: [row()], total: 0 } }))).toBe(false);
   });
 });
