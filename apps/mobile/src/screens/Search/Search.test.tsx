@@ -1,0 +1,65 @@
+import { HELP_ARTICLES } from "@flump/copy/help/articles";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import type { ComponentProps } from "react";
+import { AccessibilityInfo } from "react-native";
+import { searchPlaces } from "../../navigation/searchPlaces";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { Search } from "./Search";
+
+const noop = () => {};
+
+async function show(props: Partial<ComponentProps<typeof Search>> = {}) {
+  await render(
+    <Search
+      places={searchPlaces({ features: null, enabledPages: null, household: false })}
+      recent={[]}
+      articles={HELP_ARTICLES}
+      showGuides
+      onOpenPlace={noop}
+      onOpenArticle={noop}
+      onOpenGuide={noop}
+      onOpenTopic={noop}
+      onClose={noop}
+      {...props}
+    />,
+    { wrapper: ThemeProvider },
+  );
+  return (words: string) => fireEvent.changeText(screen.getByTestId("search-field"), words);
+}
+
+describe("Search", () => {
+  it("starts with a few answers, and no recent pages where there are none", async () => {
+    await show();
+    expect(screen.getByRole("header", { name: "Help to start with" })).toBeOnTheScreen();
+    expect(screen.queryByRole("header", { name: "Recent pages" })).toBeNull();
+  });
+
+  it("groups what it finds, and leaves the money guides out where they do not apply", async () => {
+    const type = await show();
+    await type("pension");
+    expect(screen.getByRole("header", { name: "Go to" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Money guides" })).toBeOnTheScreen();
+    await screen.unmount();
+    const typeAbroad = await show({ showGuides: false });
+    await typeAbroad("pension");
+    expect(screen.queryByRole("header", { name: "Money guides" })).toBeNull();
+  });
+
+  it("says how many it found once the person stops typing", async () => {
+    jest.useFakeTimers();
+    const say = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(noop);
+    const type = await show();
+    await type("qqq");
+    await type("qqqq");
+    expect(say).not.toHaveBeenCalled();
+    await act(async () => jest.advanceTimersByTime(1000));
+    expect(say.mock.calls).toEqual([["Nothing found"]]);
+    jest.useRealTimers();
+  });
+
+  it("does not offer a message where none can be sent", async () => {
+    const type = await show();
+    await type("qqqq");
+    expect(screen.queryByTestId("search-tell-us")).toBeNull();
+  });
+});

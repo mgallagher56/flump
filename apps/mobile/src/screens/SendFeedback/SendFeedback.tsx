@@ -16,6 +16,7 @@ import { feedbackPlatform, feedbackSource } from "../../features/support/feedbac
 export interface SendFeedbackProps {
   /** The screen it was opened from (`more`), sent as `mobile.<screen>`. */
   from?: string | null;
+  initialMessage?: string;
   /** Restored offline: nothing can be sent, and the form says why. */
   offline?: boolean;
   /** Leaves the screen (Cancel, or Close once sent). */
@@ -41,6 +42,7 @@ const ERROR_FOR: Record<Exclude<FeedbackSendResult["status"], "sent">, string> =
  */
 export function SendFeedback({
   from,
+  initialMessage,
   offline = false,
   onClose,
   newKey = Crypto.randomUUID,
@@ -91,6 +93,7 @@ export function SendFeedback({
       <SendFeedbackForm
         status={status}
         error={error}
+        initialMessage={initialMessage}
         offline={offline}
         onSubmit={(values) => void send(values)}
         onEdit={() => setStatus((now) => (now === "failed" ? "editing" : now))}

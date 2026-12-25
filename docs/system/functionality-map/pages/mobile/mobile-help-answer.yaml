@@ -1,0 +1,14 @@
+id: mobile-help-answer
+app: mobile
+route: /help/:id
+title: The answer's title
+auth: required
+purpose: |-
+  One help answer (packages/copy/src/help) in the app: the short answer, a button to the page it is about, the phone's steps, the common questions and related answers.
+  It links to the full article on the website only once the help centre is open to everyone, because the site has no help pages before that.
+  Opened from the search, a topic or flump://help/<id>, in the helpCentre rollout area.
+route_file: apps/mobile/app/(app)/help/[id].tsx
+
+sections:
+  - id: answer
+    component: apps/mobile/src/screens/HelpAnswer/HelpAnswer.tsx

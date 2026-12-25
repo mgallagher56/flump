@@ -121,7 +121,7 @@ export async function openSystemPath(link: {
 }
 
 /** A path from the app's root, which the router opens (or answers with its own "not found" page). */
-const isPagePath = (path: string): path is Extract<Href, string> => path.startsWith("/");
+export const isPagePath = (path: string): path is Extract<Href, string> => path.startsWith("/");
 
 /** The page a `flump://` link or a share link opens, for a link that has to wait (the app lock); null: none. */
 export function linkedPath(url: string): Extract<Href, string> | null {

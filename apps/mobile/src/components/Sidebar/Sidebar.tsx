@@ -104,6 +104,7 @@ export interface SidebarProps {
   /** Whether the person has Flump Plus: the tag by the logo. */
   hasPlusLook?: boolean;
   onSendFeedback: () => void;
+  onSearch?: () => void;
   /** Asks first (SessionGate's confirmation). */
   onSignOut: () => void;
   /**
@@ -303,6 +304,7 @@ export function Sidebar({
   onOpen,
   profileName,
   onSendFeedback,
+  onSearch,
   onSignOut,
   menu,
   onQuickAction,
@@ -690,6 +692,16 @@ export function Sidebar({
                     onLayout={(event) => measured("pages", event)}
                     testID="sidebar-pages"
                   >
+                    {onSearch && !waiting ? (
+                      <Row
+                        label={SIDEBAR.search}
+                        icon="search"
+                        {...place("search")}
+                        rail={rail}
+                        testID="sidebar-row-search"
+                        onPress={onSearch}
+                      />
+                    ) : null}
                     {waiting ? null : (
                       <Row
                         label={HOME_TAB_ITEM.label}

@@ -1,0 +1,19 @@
+id: mobile-search
+app: mobile
+route: /search
+title: Search
+auth: required
+purpose: |-
+  Finds pages, settings, calculators, help answers and money guides as the person types, everyday words included ("rainy day" finds Savings).
+  It runs on the phone, and what is typed is never sent anywhere.
+  Before anything is typed it lists the last three pages the person was on since signing in, kept in memory only, and three help answers to start with.
+  Only what is open to the person is found: their rollout areas, the pages they have switched on and their country.
+  When nothing matches it offers the help topics, and Send feedback with the words in the message, which the person can change or not send (not offline).
+  Opened from the box at the top of More and from Search in the tablet's side menu, in the helpCentre rollout area.
+route_file: apps/mobile/app/(app)/search.tsx
+
+sections:
+  - id: results
+    component: apps/mobile/src/screens/Search/Search.tsx
+    facts_read:
+      - enabled-pages-and-widgets

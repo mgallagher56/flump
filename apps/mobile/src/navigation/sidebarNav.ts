@@ -88,6 +88,8 @@ export function sidebarPlace(pathname: string, opener?: unknown): SidebarPlace |
       const owner = BELONGS_TO.get(second);
       return owner ? { key: owner, atRoot: false } : { key: second, atRoot: parts.length === 2 };
     }
+    case "search":
+      return { key: "search", atRoot: parts.length === 1 };
     case "settings":
       return { key: "settings", atRoot: parts.length === 1 };
     // Calculators' own page is `/page/tools`; every `/calculators/<slug>` is a tool under it.

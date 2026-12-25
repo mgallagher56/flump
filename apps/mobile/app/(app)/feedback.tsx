@@ -12,11 +12,16 @@ const close = () => (router.canGoBack() ? router.back() : router.replace("/more"
  */
 export default function SendFeedbackRoute() {
   const shell = useShell();
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  const { from, message } = useLocalSearchParams<{ from?: string; message?: string }>();
   return (
     <>
       <Stack.Screen options={{ title: FEEDBACK.title }} />
-      <SendFeedback from={from ?? null} offline={shell.offline} onClose={close} />
+      <SendFeedback
+        from={from ?? null}
+        initialMessage={message}
+        offline={shell.offline}
+        onClose={close}
+      />
     </>
   );
 }

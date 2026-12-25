@@ -231,6 +231,8 @@ import { goalsInOrderLinkStates } from "../../components/GoalsInOrderLink/GoalsI
 import { GrainLayer } from "../../components/GrainLayer/GrainLayer";
 import type { GrainLayerProps } from "../../components/GrainLayer/GrainLayer";
 import { grainLayerStates } from "../../components/GrainLayer/GrainLayer.states";
+import { HelpSteps } from "../../components/HelpSteps/HelpSteps";
+import { helpStepsStates } from "../../components/HelpSteps/HelpSteps.states";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import {
   heroFigureStates,
@@ -563,6 +565,10 @@ import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { scenarioZoneStates } from "../../components/ScenarioZone/ScenarioZone.states";
 import { Screen } from "../../components/Screen/Screen";
 import { screenStates } from "../../components/Screen/Screen.states";
+import { SearchField } from "../../components/SearchField/SearchField";
+import { searchFieldStates } from "../../components/SearchField/SearchField.states";
+import { SearchLink } from "../../components/SearchLink/SearchLink";
+import { searchLinkStates } from "../../components/SearchLink/SearchLink.states";
 import { SectionHeader } from "../../components/SectionHeader/SectionHeader";
 import { sectionHeaderStates } from "../../components/SectionHeader/SectionHeader.states";
 import { SectionIntro } from "../../components/SectionIntro/SectionIntro";
@@ -1400,6 +1406,9 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("RetirementPotChart", RetirementPotChart, retirementPotChartStates),
   entry("RetirementYearList", RetirementYearList, retirementYearListStates),
   entry("RulesDrawer", RulesDrawer, rulesDrawerStates),
+  entry("SearchField", SearchField, searchFieldStates),
+  entry("SearchLink", SearchLink, searchLinkStates),
+  entry("HelpSteps", HelpSteps, helpStepsStates),
   entry("LivingCostsHelp", LivingCostsHelp, livingCostsHelpStates),
   entry("MoneyHelperGuidance", MoneyHelperGuidance, moneyHelperGuidanceStates),
   entry("TaxWorkings", TaxWorkings, taxWorkingsStates),

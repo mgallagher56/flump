@@ -16,7 +16,7 @@ import { createStyles } from "./ToolList.styles";
 interface ToolListItem {
   readonly slug: string;
   readonly title: string;
-  readonly description: string;
+  readonly description?: string;
   readonly icon: IconName;
   /** The tool's domain colour: debt apricot (never rose), mortgage teal, pay rose, tax violet. */
   readonly tone: IconTileTone;
@@ -49,7 +49,7 @@ export function ToolList({ tools, onOpen, testID = "tool-list" }: ToolListProps)
     <Pressable
       key={tool.slug}
       accessibilityRole="link"
-      accessibilityLabel={`${tool.title}. ${tool.description}`}
+      accessibilityLabel={tool.description ? `${tool.title}. ${tool.description}` : tool.title}
       testID={`${testID}-${tool.slug}`}
       style={({ pressed }) => [
         styles.row,
@@ -70,9 +70,11 @@ export function ToolList({ tools, onOpen, testID = "tool-list" }: ToolListProps)
         <Text textStyle="body.md" style={styles.name} wholeWords>
           {tool.title}
         </Text>
-        <Text textStyle="body.sm" color="secondary" wholeWords>
-          {tool.description}
-        </Text>
+        {tool.description ? (
+          <Text textStyle="body.sm" color="secondary" wholeWords>
+            {tool.description}
+          </Text>
+        ) : null}
       </View>
       <Icon name="chevron-right" size="sm" />
     </Pressable>

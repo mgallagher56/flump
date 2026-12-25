@@ -94,6 +94,7 @@ const OTHER_PAGE_AREA = new Map<string, FeatureKey>([
   ["yearPlan", "yearPlan"],
   ["plans", "plans"],
   ["checkIn", "checkIn"],
+  ["search", "helpCentre"],
 ]);
 
 /**

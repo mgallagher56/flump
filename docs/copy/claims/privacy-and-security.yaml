@@ -413,3 +413,10 @@
       has: "starts the whole spreadsheet with a byte order mark and the JSON document's notes"
   lines:
     - "No. Anyone you share it with can read your figures."
+- id: search-stays-on-the-device
+  fact: "Search in the phone app runs on the phone. What a person types in it is in no request."
+  proof:
+    - test: apps/mobile/src/navigation/routes.test.tsx
+      has: "finds a page and an answer from everyday words, and opens each"
+  lines:
+    - "We never see what you search for. Send it to us only if you want to."

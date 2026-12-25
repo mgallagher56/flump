@@ -19,11 +19,21 @@ const stepsOf = (article: HelpArticle): string =>
       (article.questions ?? []).map((q) => ` ${q.question} ${q.answer}`).join(""),
   );
 
-/** Searches the articles given, on the device: what a person types is never sent anywhere. */
-export function createHelpSearch(
-  articles: ReadonlyArray<HelpArticle>,
-): (typed: string) => Array<HelpArticle> {
-  const byId = new Map(articles.map((article) => [article.id, article]));
+/** What a search reads of one thing it can find. */
+export interface SearchText {
+  readonly title: string;
+  /** Everyday words for it that are not on screen. */
+  readonly words?: string;
+  /** The short line people read under the title. */
+  readonly answer?: string;
+  readonly steps?: string;
+}
+
+/** Searches the things given, on the device: what a person types is never sent anywhere. */
+export function createSearch<T>(
+  items: ReadonlyArray<T>,
+  textOf: (item: T) => SearchText,
+): (typed: string) => Array<T> {
   const index = new MiniSearch({
     fields: ["title", "words", "answer", "steps"],
     processTerm: readWord,
@@ -33,14 +43,16 @@ export function createHelpSearch(
       fuzzy: (term) => (term.length > 4 ? 0.25 : false),
     },
   });
-  index.addAll(
-    articles.map((article) => ({
-      id: article.id,
-      title: article.title,
-      words: article.words,
-      answer: article.answer,
-      steps: stepsOf(article),
-    })),
-  );
-  return (typed) => index.search(typed).flatMap((hit) => byId.get(String(hit.id)) ?? []);
+  index.addAll(items.map((item, id) => ({ id, ...textOf(item) })));
+  return (typed) => index.search(typed).flatMap((hit) => items[Number(hit.id)] ?? []);
 }
+
+export const createHelpSearch = (
+  articles: ReadonlyArray<HelpArticle>,
+): ((typed: string) => Array<HelpArticle>) =>
+  createSearch(articles, (article) => ({
+    title: article.title,
+    words: article.words,
+    answer: article.answer,
+    steps: stepsOf(article),
+  }));

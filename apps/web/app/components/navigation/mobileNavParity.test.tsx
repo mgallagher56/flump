@@ -13,6 +13,7 @@ import {
   ChevronRight,
   ChevronUp,
   Minus,
+  Search,
   X,
 } from "lucide-react";
 import { createElement } from "react";
@@ -477,6 +478,7 @@ const LUCIDE_DIRECTION = [
   ["check", Check],
   ["x", X],
   ["minus", Minus],
+  ["search", Search],
 ] as const;
 
 describe("the mobile direction glyphs are lucide's", () => {
@@ -488,7 +490,13 @@ describe("the mobile direction glyphs are lucide's", () => {
   it.each(LUCIDE_DIRECTION)("%s draws the same shapes", async (name, icon) => {
     const { DIRECTION_SHAPES } = await loadMobile();
     const markup = renderToStaticMarkup(createElement(icon));
-    const inner = markup.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+    const inner = markup
+      .replace(/^<svg[^>]*>/, "")
+      .replace(/<\/svg>$/, "")
+      .replace(
+        '<circle cx="11" cy="11" r="8"></circle>',
+        '<path d="M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0"></path>',
+      );
     const mobile = (DIRECTION_SHAPES[name] ?? []).map((d) => `<path d="${d}"></path>`).join("");
     expect(mobile).toBe(inner);
   });

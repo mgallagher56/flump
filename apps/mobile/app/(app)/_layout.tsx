@@ -10,6 +10,7 @@ import type { ReactElement } from "react";
 import { renderAppAskSection } from "../../src/components/AskSection/AskSection";
 import { HOME_TITLE } from "../../src/copy/brand";
 import { CHECK_IN } from "../../src/copy/checkIn";
+import { SIDEBAR } from "../../src/copy/navigation";
 import { CountryProvider } from "../../src/data/CountryProvider";
 import { useCheckInReminderSync } from "../../src/features/check-in/useCheckInReminderSync";
 import { useDateReminderSync } from "../../src/features/reminders/useDateReminderSync";
@@ -17,6 +18,7 @@ import { opensInExample, useExample } from "../../src/navigation/exampleMode";
 import { useTabsForLinks } from "../../src/navigation/linkedTab";
 import { PageHelpAskContext } from "../../src/navigation/pageHelpAsk";
 import { usePhoneTabs } from "../../src/navigation/phoneTabs";
+import { useRememberPages } from "../../src/navigation/recentPages";
 import { useSharedGroupWithoutAccount } from "../../src/navigation/sharedGroupPages";
 import { SidebarFrame } from "../../src/navigation/sidebarFrame";
 import { useSignedInStackOptions } from "../../src/navigation/signedInStackOptions";
@@ -67,6 +69,7 @@ function SignedInStack() {
   const { features, profile } = usePhoneTabs();
   const example = useExample();
   useTabsForLinks();
+  useRememberPages();
   const screenOptions = useSignedInStackOptions(features, profile.data);
   return (
     <Stack
@@ -108,6 +111,7 @@ function SignedInStack() {
         options={{ headerShown: false, title: BUSINESS_PAGE.title }}
       />
       <Stack.Screen name="split" options={{ title: SPLIT_COSTS_PAGE.title }} />
+      <Stack.Screen name="search" options={{ headerShown: false, title: SIDEBAR.search }} />
       <Stack.Screen name="+not-found" />
     </Stack>
   );
