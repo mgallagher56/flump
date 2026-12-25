@@ -4,7 +4,7 @@ The owner asked: "Maybe we can allow the user to choose if they want a different
 
 What follows, chosen by Claude:
 
-- **A colour changes the brand parts only:** links, outline buttons, the focus ring, the page and its cards, the headline card and dark mode's main buttons. Chart, status, account and logo colours never move, so orange still means debt.
+- **A colour changes the brand parts only:** links, outline buttons, the focus ring, in light the page and its cards, the headline card and dark mode's main buttons. Chart, status, account and logo colours never move, so orange still means debt.
 - **Every colour passes the same contrast pairs as mint**, in light and dark. `packages/tokens/src/appColours.test.ts` runs the whole list on each.
 - **Dark mode's headline card is a deep card in the picked colour**, as dark as mint's teal one, with the same off-white figure. The mock-up drew a bright one.
 - **When Plus ends, the app goes back to mint and the choice is kept**, as Home's own charts do. The server says whether to show it (`plusLook`), so web and phone follow one rule.

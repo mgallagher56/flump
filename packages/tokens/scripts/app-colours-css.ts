@@ -12,15 +12,18 @@ const declarations = (tokens: Readonly<Record<string, string>>, indent: string):
     .map(([path, value]) => `${indent}${cssVariable(path)}: ${value};`)
     .join("\n");
 
+// A contrast theme brings the person's own colours, and these selectors would beat the app's reset.
 const colourRules = (name: AppColourName): string => {
   const root = `:root[data-colour="${name}"]`;
   const { light, dark } = appColourTokens(name);
-  return `${root}[data-theme="light"] {
-${declarations(light, "  ")}
-}
+  return `@media not (forced-colors: active) {
+  ${root}[data-theme="light"] {
+${declarations(light, "    ")}
+  }
 
-${root}:is(.dark, [data-theme="dark"]) {
-${declarations(dark, "  ")}
+  ${root}:is(.dark, [data-theme="dark"]) {
+${declarations(dark, "    ")}
+  }
 }
 `;
 };

@@ -62,6 +62,14 @@ describe("the colours people can pick", () => {
     expect(readFileSync(file, "utf8")).toBe(renderAppColours());
   });
 
+  it("give way to a contrast theme's own colours", () => {
+    const outside = renderAppColours()
+      .split(/^@media not \(forced-colors: active\) \{$[\s\S]*?^\}$/m)
+      .join("");
+    expect(renderAppColours()).toContain('[data-colour="sky"]');
+    expect(outside).not.toContain("data-colour=");
+  });
+
   it("names a variable as Panda does", () => {
     expect(cssVariable("primary.subtleHover")).toBe("--colors-primary-subtle-hover");
     expect(cssVariable("border")).toBe("--colors-border");
