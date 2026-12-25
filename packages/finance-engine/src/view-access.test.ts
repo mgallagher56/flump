@@ -107,6 +107,24 @@ const NOTHING: ViewAccessChoice = { parts: [], taxYears: [] };
 const figures = (choice: Partial<ViewAccessChoice>, rows: ViewAccessRows = ROWS) =>
   selectViewAccessFigures(rows, { ...NOTHING, ...choice });
 
+const one = (
+  id: string,
+  source: "self-employed" | "rental" | "savings",
+  type: "income" | "expense",
+  category: string,
+  amount: number,
+) =>
+  taxRecord({
+    id,
+    type,
+    source,
+    category,
+    name: id,
+    amount,
+    frequency: "one-off",
+    date: "2026-06-01",
+  });
+
 describe("selectViewAccessFigures", () => {
   it("sends nothing when nothing is ticked", () => {
     expect(figures({})).toEqual({
@@ -223,23 +241,6 @@ describe("selectViewAccessFigures", () => {
   });
 
   it("adds up each source's income and costs, leaving out what is no cost of the year", () => {
-    const one = (
-      id: string,
-      source: "self-employed" | "rental" | "savings",
-      type: "income" | "expense",
-      category: string,
-      amount: number,
-    ) =>
-      taxRecord({
-        id,
-        type,
-        source,
-        category,
-        name: id,
-        amount,
-        frequency: "one-off",
-        date: "2026-06-01",
-      });
     const [year] = figures(
       { taxYears: ["2026/27"] },
       {
