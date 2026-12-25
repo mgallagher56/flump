@@ -1,0 +1,31 @@
+{
+  "name": "@flump/product",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "bun": "./src/index.ts",
+      "module": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsrs -p tsconfig.build.json",
+    "lint": "bun ../../scripts/lint.ts .",
+    "check-types": "tsrs --noEmit",
+    "test": "vp test run",
+    "test:coverage": "vp test run --coverage"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2",
+    "vite-plus": "catalog:"
+  }
+}

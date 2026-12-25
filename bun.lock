@@ -38,6 +38,7 @@
         "@flump/format": "workspace:*",
         "@flump/mcp": "workspace:*",
         "@flump/observability": "workspace:*",
+        "@flump/product": "workspace:*",
         "@flump/tokens": "workspace:*",
         "@nestjs/common": "12.6.3",
         "@nestjs/config": "12.1.1",
@@ -302,6 +303,9 @@
     "packages/business-details": {
       "name": "@flump/business-details",
       "version": "0.0.0",
+      "dependencies": {
+        "@flump/product": "workspace:*",
+      },
       "devDependencies": {
         "@repo/typescript-config": "workspace:*",
         "@types/node": "26.6.12",
@@ -406,6 +410,16 @@
     "packages/observability": {
       "name": "@flump/observability",
       "version": "1.0.0",
+      "devDependencies": {
+        "@repo/typescript-config": "workspace:*",
+        "@types/node": "26.6.12",
+        "typescript": "7.0.2",
+        "vite-plus": "catalog:",
+      },
+    },
+    "packages/product": {
+      "name": "@flump/product",
+      "version": "0.0.0",
       "devDependencies": {
         "@repo/typescript-config": "workspace:*",
         "@types/node": "26.6.12",
@@ -864,6 +878,8 @@
     "@flump/mobile": ["@flump/mobile@workspace:apps/mobile"],
 
     "@flump/observability": ["@flump/observability@workspace:packages/observability"],
+
+    "@flump/product": ["@flump/product@workspace:packages/product"],
 
     "@flump/tokens": ["@flump/tokens@workspace:packages/tokens"],
 

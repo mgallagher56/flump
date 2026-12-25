@@ -12,6 +12,7 @@
  */
 
 import { IDEMPOTENCY_KEY_TTL_HOURS } from "@flump/api-contract";
+import { PRODUCT } from "@flump/product";
 import { z } from "zod";
 import { allowAuditDelete } from "../audit/audit-delete-guard";
 import { parseRows } from "../common/parse-rows";
@@ -161,8 +162,7 @@ export const RETENTION_POLICIES: ReadonlyArray<RetentionPolicy> = [
     name: "plus_invitations_expired",
     table: "plus_invitations",
     where: `"expires_at" < $1::timestamptz`,
-    reason:
-      "a link to a Flump Plus plan for two works for 7 days; once expired it is unusable and is deleted",
+    reason: `a link to a ${PRODUCT.paidPlan.name} plan for two works for 7 days; once expired it is unusable and is deleted`,
   },
   {
     name: "plus_members_ended",
@@ -175,8 +175,7 @@ export const RETENTION_POLICIES: ReadonlyArray<RetentionPolicy> = [
                 AND (g."status" = 'active'
                      OR g."updated_at" >= $1::timestamptz - interval '30 days')
             )`,
-    reason:
-      "who pays for whose Flump Plus is kept while it gives the second person Plus, and 30 days after the plan ends so a late payment does not break the pair",
+    reason: `who pays for whose ${PRODUCT.paidPlan.name} is kept while it gives the second person Plus, and 30 days after the plan ends so a late payment does not break the pair`,
   },
   {
     name: "view_accesses_links_expired",

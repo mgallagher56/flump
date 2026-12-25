@@ -1,4 +1,5 @@
 import { findRoute } from "@flump/api-contract";
+import { PRODUCT } from "@flump/product";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import type { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/common";
 import { from, Observable, switchMap } from "rxjs";
@@ -8,7 +9,7 @@ import { FeatureStatesService } from "./feature-states.service";
 export const featureDisabledException = () =>
   new NotFoundException({
     code: "feature_disabled",
-    message: "This part of Flump is not available yet.",
+    message: `This part of ${PRODUCT.name} is not available yet.`,
   });
 
 /**

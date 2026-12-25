@@ -1,6 +1,6 @@
 import { dirname, join } from "node:path";
 import { parse } from "@babel/parser";
-import { LABELLED_PARENTS, LAYER_PATHS } from "./layer-map";
+import { LABELLED_PARENTS, LAYER_PATHS, PRODUCT_SETTINGS } from "./layer-map";
 import type { Layer } from "./layer-map";
 import { stripComments } from "./style-literals";
 
@@ -377,12 +377,16 @@ const UK_ONLY: ReadonlyArray<RegExp> = [
   /\bHMRC\b/g,
 ];
 
-/** How often a file says something its layer may not know, comments aside. */
-export function countProductWords(source: string, layer: Layer): number {
+/**
+ * How often a file says something its layer may not know, comments aside. The settings folder may
+ * name the product, which is what it is for, and nothing else.
+ */
+export function countProductWords(source: string, layer: Layer, file = ""): number {
   if (layer === "product") {
     return 0;
   }
   const code = stripComments(source).replaceAll(PACKAGE_SCOPE, "@");
-  const patterns = layer === "base" ? [PRODUCT_NAME, ...UK_ONLY] : [PRODUCT_NAME];
+  const names = file.startsWith(`${PRODUCT_SETTINGS}/`) ? [] : [PRODUCT_NAME];
+  const patterns = layer === "base" ? [...names, ...UK_ONLY] : names;
   return patterns.reduce((n, pattern) => n + (code.match(pattern)?.length ?? 0), 0);
 }

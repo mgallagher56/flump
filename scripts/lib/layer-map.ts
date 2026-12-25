@@ -24,6 +24,12 @@ const UI = "packages/ui/src";
 const WEB = "apps/web/app";
 
 /**
+ * The settings that make a product this one (its name, addresses, inboxes). Any layer may read
+ * them, and it is the one shared folder that may name the product: a second product swaps it.
+ */
+export const PRODUCT_SETTINGS = "packages/product";
+
+/**
  * Folders whose children must each have a label of their own, so a new one is placed on purpose.
  * `files` also covers the files directly inside.
  */
@@ -242,6 +248,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
     "packages/format",
     "packages/icons",
     "packages/observability",
+    PRODUCT_SETTINGS,
     "packages/tokens",
     "packages/typescript-config",
     "packages/ui",

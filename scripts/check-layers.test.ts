@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { LAYER_PATHS } from "./lib/layer-map";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { LAYER_PATHS, PRODUCT_SETTINGS } from "./lib/layer-map";
 import {
   countProductWords,
   findCrossings,
@@ -8,6 +10,7 @@ import {
   makeLayerOf,
   readModule,
 } from "./lib/layers";
+import { repoRoot, trackedFiles } from "./lib/scan";
 
 const LABELS = {
   base: ["packages/ui", "apps/backend/src/privacy"],
@@ -245,6 +248,11 @@ describe("countProductWords", () => {
     expect(countProductWords(source, "base")).toBe(7);
   });
 
+  test("the settings folder may name the product, and nothing else", () => {
+    expect(countProductWords(source, "base", `${PRODUCT_SETTINGS}/src/index.ts`)).toBe(5);
+    expect(countProductWords(source, "base", `${PRODUCT_SETTINGS}-other/src/index.ts`)).toBe(7);
+  });
+
   test("money counts the name only, and product counts nothing", () => {
     expect(countProductWords(source, "money")).toBe(2);
     expect(countProductWords(source, "product")).toBe(0);
@@ -295,4 +303,11 @@ test("shipped source is covered; tests, samples and old migrations are not", () 
 test("a server's settings file is covered; a tool's at the top of a package is not", () => {
   expect(isCovered("apps/backend/src/mail/mail.config.ts")).toBe(true);
   expect(isCovered("packages/ui/vitest.config.ts")).toBe(false);
+});
+
+test("the settings folder is one file of values that imports nothing", () => {
+  const files = trackedFiles(repoRoot, [PRODUCT_SETTINGS]).filter(isCovered);
+  expect(files).toEqual([`${PRODUCT_SETTINGS}/src/index.ts`]);
+  const source = readFileSync(resolve(repoRoot, `${PRODUCT_SETTINGS}/src/index.ts`), "utf8");
+  expect(readModule(source).imports).toEqual([]);
 });

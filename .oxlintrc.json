@@ -385,6 +385,7 @@
         "packages/finance-engine/**",
         "packages/format/**",
         "packages/icons/**",
+        "packages/product/**",
         "packages/tokens/**",
         "packages/ui/src/analytics/**",
         "packages/ui/src/learn/**",

@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { PRODUCT } from "@flump/product";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { OnApplicationBootstrap, OnModuleDestroy } from "@nestjs/common";
 import { DataSource } from "typeorm";
@@ -329,7 +330,9 @@ export class NewsEmailsSync implements OnApplicationBootstrap, OnModuleDestroy {
     }
     if (held.size > 0) {
       // Flump has no record that these people agreed. Not deleted here: the owner looks first.
-      this.logger.error(`news list: ${held.size} contacts at Resend have no record in Flump`);
+      this.logger.error(
+        `news list: ${held.size} contacts at Resend have no record in ${PRODUCT.name}`,
+      );
     }
     if (members.length + held.size >= CONTACT_WARNING) {
       this.logger.error(

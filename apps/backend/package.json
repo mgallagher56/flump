@@ -37,6 +37,7 @@
     "@flump/format": "workspace:*",
     "@flump/mcp": "workspace:*",
     "@flump/observability": "workspace:*",
+    "@flump/product": "workspace:*",
     "@flump/tokens": "workspace:*",
     "@nestjs/common": "12.6.3",
     "@nestjs/config": "12.1.1",

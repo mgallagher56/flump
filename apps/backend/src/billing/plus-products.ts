@@ -1,4 +1,5 @@
 import type { BillingPlan, PlanPeople } from "@flump/api-contract";
+import { PRODUCT } from "@flump/product";
 
 /** What a Flump Plus product sells: how often it is paid, and for how many people. */
 export interface PlusProduct {
@@ -6,15 +7,17 @@ export interface PlusProduct {
   people: PlanPeople;
 }
 
+const PRICE = PRODUCT.paidPlan.priceKey;
+
 /**
  * Every Flump Plus product Flump sells. The key is the Stripe price's lookup key and the store
  * product id, the same name in both.
  */
 const PLUS_PRODUCTS: ReadonlyMap<string, PlusProduct> = new Map([
-  ["flump_plus_monthly", { plan: "monthly", people: 1 }],
-  ["flump_plus_annual", { plan: "annual", people: 1 }],
-  ["flump_plus_two_monthly", { plan: "monthly", people: 2 }],
-  ["flump_plus_two_annual", { plan: "annual", people: 2 }],
+  [`${PRICE}_monthly`, { plan: "monthly", people: 1 }],
+  [`${PRICE}_annual`, { plan: "annual", people: 1 }],
+  [`${PRICE}_two_monthly`, { plan: "monthly", people: 2 }],
+  [`${PRICE}_two_annual`, { plan: "annual", people: 2 }],
 ]);
 
 /** The product with this id, or null for anything Flump does not sell. */
@@ -24,7 +27,7 @@ export function plusProduct(id: string | null | undefined): PlusProduct | null {
 
 /** The Stripe lookup key of the price for a plan. */
 export function plusLookupKey(plan: BillingPlan, people: PlanPeople): string {
-  return people === 2 ? `flump_plus_two_${plan}` : `flump_plus_${plan}`;
+  return people === 2 ? `${PRICE}_two_${plan}` : `${PRICE}_${plan}`;
 }
 
 /** The caller's ($1) live plan for one paid through Stripe: the one that can move to two. */

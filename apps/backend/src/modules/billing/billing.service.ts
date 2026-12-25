@@ -4,6 +4,7 @@ import type {
   EntitlementsResponse,
   PlanPeople,
 } from "@flump/api-contract";
+import { PRODUCT } from "@flump/product";
 import {
   ConflictException,
   Inject,
@@ -137,7 +138,7 @@ export class BillingService {
     if (current.plus && !current.shared) {
       throw new ConflictException({
         code: "already_plus",
-        message: "You already have Flump Plus.",
+        message: `You already have ${PRODUCT.paidPlan.name}.`,
       });
     }
   }

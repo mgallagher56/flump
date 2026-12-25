@@ -1,5 +1,6 @@
 import { COUNTRY_CODES } from "@flump/api-contract";
 import { resolveNameKeyring, resolveReceiptKeyring } from "@flump/banking/server";
+import { PRODUCT } from "@flump/product";
 import { z } from "zod";
 import {
   STRIPE_PORTAL_CONFIG_ID_PATTERN,
@@ -218,7 +219,7 @@ const backendEnvSchema = z.looseObject({
       .string()
       .refine(
         isValidOpenCountries,
-        `must list only country codes Flump knows (${COUNTRY_CODES.join(", ")})`,
+        `must list only country codes ${PRODUCT.name} knows (${COUNTRY_CODES.join(", ")})`,
       ),
   ),
 

@@ -1,6 +1,6 @@
 import { SetMetadata } from "@nestjs/common";
 
-export const ALLOW_ERASED = "flump:allow-erased";
+export const ALLOW_ERASED = "allow-erased";
 
 /**
  * Lets an erased account's token through the AuthGuard. Only for DELETE /user-profile, so a

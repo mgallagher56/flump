@@ -38,7 +38,7 @@ for (const { from } of crossings) {
 const words: Record<string, number> = {};
 for (const file of files.filter(isCovered)) {
   const layer = layerOf(file);
-  const n = layer ? countProductWords(read(file), layer) : 0;
+  const n = layer ? countProductWords(read(file), layer, file) : 0;
   if (n > 0) {
     words[file] = n;
   }

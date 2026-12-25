@@ -106,6 +106,10 @@ export default defineConfig(({ command, isSsrBuild }) => ({
     rolldownOptions: isSsrBuild
       ? {}
       : {
+          // Writes a constant's value where it is used, so the product's settings (packages/product)
+          // cost a page only the names it reads. Shared as a module instead, they made the build cut
+          // React's runtime out of the entry into a chunk of its own, 0.6 KB on every page.
+          optimization: { inlineConst: { mode: "all" } },
           output: {
             codeSplitting: {
               includeDependenciesRecursively: false,

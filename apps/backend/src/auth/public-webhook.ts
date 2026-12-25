@@ -1,6 +1,6 @@
 import { SetMetadata } from "@nestjs/common";
 
-export const PUBLIC_WEBHOOK = "flump:public-webhook";
+export const PUBLIC_WEBHOOK = "public-webhook";
 
 /**
  * Marks a webhook route that runs outside `AuthGuard` and verifies requests by provider signature
