@@ -247,7 +247,6 @@ export function AppHeader({
           style={[
             styles.row,
             onBack ? styles.rowWithBack : null,
-            barSwitch ? styles.rowWithSwitch : null,
             { marginLeft: windowControls.left },
           ]}
         >

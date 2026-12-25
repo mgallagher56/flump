@@ -1,5 +1,6 @@
 import { SPACES, spaceSwitchLabel } from "@flump/copy/spaces";
 import { useCallback, useMemo, useState } from "react";
+import { View } from "react-native";
 import { QUICK_ACTIONS_MENU } from "../../copy/navigation";
 import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -46,18 +47,30 @@ export function SpaceSwitch({ current, businessName, onSwitch }: SpaceSwitchProp
         accessibilityState={{ expanded: open }}
         quietState
         testID="space-switch"
-        style={({ pressed }) => [
-          styles.button,
-          largeText ? styles.buttonLargeText : null,
-          pressed ? styles.pressed : null,
-        ]}
+        style={[styles.target, largeText ? styles.targetLargeText : null]}
         onPress={() => setOpen(true)}
       >
-        <Icon name={ICON[current]} size="sm" color="accent" />
-        <Text textStyle="label.md" truncate={!largeText} wholeWords={largeText} style={styles.name}>
-          {here}
-        </Text>
-        <Icon name="chevron-down" size="sm" color="secondary" />
+        {({ pressed }) => (
+          <View
+            testID="space-switch-outline"
+            style={[
+              styles.button,
+              largeText ? styles.buttonLargeText : null,
+              pressed ? styles.pressed : null,
+            ]}
+          >
+            <Icon name={ICON[current]} size="sm" color="accent" />
+            <Text
+              textStyle="label.md"
+              truncate={!largeText}
+              wholeWords={largeText}
+              style={styles.name}
+            >
+              {here}
+            </Text>
+            <Icon name="chevron-down" size="sm" color="secondary" />
+          </View>
+        )}
       </Pressable>
       <BottomSheet
         visible={open}

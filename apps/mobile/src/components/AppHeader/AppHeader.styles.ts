@@ -42,8 +42,6 @@ export const createStyles = (theme: Theme, side: number = theme.spacing["page.gu
     },
     // Back sits where the gutter would, at the start of the bar.
     rowWithBack: { paddingLeft: theme.spacing["1"] },
-    // The switch has an outline, so the title under it needs room that a bare glyph does not.
-    rowWithSwitch: { paddingBottom: theme.spacing["2"] },
     spacer: { flex: 1 },
     // A long business name is cut short, so the bar's buttons keep their room.
     switch: { flexShrink: 1 },
