@@ -1,10 +1,11 @@
 import {
+  AccountGoalListResponse,
   PlanListResponse,
   PlanRemovedResponse,
   PlanResponse,
   SavePlanRequest,
 } from "@flump/api-contract";
-import { PLAN_TRIES } from "@flump/finance-engine/plans";
+import { nextYearsFacts, PLAN_TRIES } from "@flump/finance-engine/plans";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { data } from "react-router";
 import { readEntitlements } from "~/features/plus/plus.server";
@@ -15,6 +16,7 @@ import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm } from "~/services/conflict";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
+import { londonNoon, planBasisFrom } from "./planBasis";
 import type { PlanRows } from "./planBasis";
 import { planChangesOf } from "./planDrafts";
 import { NEW_PLAN, PLAN_CHANGE_PARAM, PLAN_INTENTS, PLAN_PARAM, TRY_PARAM } from "./plans";
@@ -36,6 +38,16 @@ async function plansOf(args: LoaderFunctionArgs) {
   return plans;
 }
 
+async function goalsOrNull(args: LoaderFunctionArgs) {
+  const accessToken = await tokenOf(args);
+  const answer = await backendFetch("/account-goals", {
+    schema: AccountGoalListResponse,
+    accessToken,
+    signal: args.request.signal,
+  }).catch((): null => null);
+  return answer?.goals ?? null;
+}
+
 const rowsOf = ({
   accounts,
   accountDetails,
@@ -55,6 +67,27 @@ export async function loadPlans(args: LoaderFunctionArgs) {
     plansOf(args),
   ]);
   return { plans, rows: rowsOf(snapshot) };
+}
+
+export async function loadPlanList(args: LoaderFunctionArgs) {
+  const [{ plans, rows }, goals, hasPlus] = await Promise.all([
+    loadPlans(args),
+    goalsOrNull(args),
+    hasPlusFor(args),
+  ]);
+  return {
+    plans,
+    rows,
+    hasPlus,
+    goalsFailed: goals === null,
+    nextYears: nextYearsFacts({
+      now: londonNoon(rows.today),
+      lines: planBasisFrom(rows).facts.lines,
+      accounts: rows.accounts,
+      details: rows.accountDetails,
+      goals: goals ?? [],
+    }),
+  };
 }
 
 export async function loadPlan(args: LoaderFunctionArgs) {

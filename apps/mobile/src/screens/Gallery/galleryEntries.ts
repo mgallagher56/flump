@@ -313,6 +313,8 @@ import { NetWorthSwitches } from "../../components/NetWorthSwitches/NetWorthSwit
 import { netWorthSwitchesStates } from "../../components/NetWorthSwitches/NetWorthSwitches.states";
 import { NetWorthTrendBars } from "../../components/NetWorthTrendBars/NetWorthTrendBars";
 import { netWorthTrendBarsStates } from "../../components/NetWorthTrendBars/NetWorthTrendBars.states";
+import { NextFewYears } from "../../components/NextFewYears/NextFewYears";
+import { nextFewYearsStates } from "../../components/NextFewYears/NextFewYears.states";
 import { OnboardingHeading } from "../../components/OnboardingHeading/OnboardingHeading";
 import { onboardingHeadingStates } from "../../components/OnboardingHeading/OnboardingHeading.states";
 import { OnboardingStepper } from "../../components/OnboardingStepper/OnboardingStepper";
@@ -1165,6 +1167,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PlanMoveHome", PlanMoveHome, planMoveHomeStates),
   entry("PlanSelfEmployed", PlanSelfEmployed, planSelfEmployedStates),
   entry("PlanTryResult", PlanTryResult, planTryResultStates),
+  entry("NextFewYears", NextFewYears, nextFewYearsStates),
   entry("ThingsToTry", ThingsToTry, thingsToTryStates),
   entry("PlanNewPay", PlanNewPay, planNewPayStates),
   entry("PlanNameForm", PlanNameForm, planNameFormStates),

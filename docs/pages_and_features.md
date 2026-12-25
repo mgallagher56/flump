@@ -544,6 +544,7 @@ Component: `PlanList`. Closed until the `plans` rollout flag is on; the way in i
 - **The result**, worked out as the person types: "Your figures" beside "With this plan" for the next 12 months, then month by month for two years.
 - **Use in my budget** opens the normal Budget form, filled in and unsaved. Once it is saved, that change leaves the plan.
 - Trying a plan is free. The free plan keeps one saved plan, while the `plus` area is on.
+- **Your next few years** (`NextFewYears`, last on the list page): the months Flump already has or works out on its other pages, in date order, for this year and the next four, then a "Later" group. It holds budget lines that start or end, yearly and one-off bills, fixed rate ends, and estimates of when a savings goal could be reached and a card, loan or mortgage paid off. One plan's changes can be shown with them. It has no amounts, and each row opens its own page. Part of Flump Plus while the `plus` area is on.
 
 #### `/app/take-home`
 
@@ -982,7 +983,7 @@ Year plan and Money in and out, as web's `/app/year-plan` and closed by the same
 
 Screens: `PlanAChange` and `PlanEditor`.
 
-As web's `/app/plan-a-change` and closed by the same flag. Opened from a row on the Budget tab, or from More. Offline, saved plans can be read and tried; saving, using and deleting need a connection. **Hide amounts** covers every figure here.
+As web's `/app/plan-a-change` and closed by the same flag. Opened from a row on the Budget tab, or from More. Offline, saved plans can be read and tried; saving, using and deleting need a connection. "Your next few years" is last, as on web; offline it says that savings goals did not load. **Hide amounts** covers every figure here.
 
 #### `/page/tax`, `/self-assessment/:source`
 

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { addBudgetMonths } from "@flump/finance-engine/budget-dates";
 import type { LoaderFunctionArgs } from "react-router";
 import { data, RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -19,8 +20,17 @@ vi.mock("~/utils/auth.server", () => ({
 
 import { BackendError, kindFromStatus } from "~/services/backend-error";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
-import { CAR, CAR_CHANGE, CAR_PLAN, PAY_PLAN, PLAN_ID, PLAN_ROWS, VERSION } from "./plans.fixtures";
-import { loadPlan, loadPlans, loadPlanUse, plansAction } from "./plans.server";
+import {
+  CAR,
+  CAR_CHANGE,
+  CAR_PLAN,
+  PAY_PLAN,
+  PLAN_ID,
+  PLAN_ROWS,
+  SAVER_ACCOUNT,
+  VERSION,
+} from "./plans.fixtures";
+import { loadPlan, loadPlanList, loadPlans, loadPlanUse, plansAction } from "./plans.server";
 
 const args = (plan?: string, body?: FormData): LoaderFunctionArgs => {
   const request = new Request("http://localhost/app/plan-a-change", {
@@ -61,6 +71,13 @@ const asking = (search: string, plan = "new") => {
   return loadPlan({ ...page, url: new URL(`/app/plan-a-change/${plan}${search}`, page.url) });
 };
 
+const reads = (answers: Record<string, () => Promise<object>>) =>
+  backendFetch.mockImplementation((path) => (answers[path] ?? (async () => ({ plans: [] })))());
+const kitchen = { id: "g1", accountId: SAVER_ACCOUNT, targetAmount: 6000, label: "New kitchen" };
+const savers = PLAN_ROWS.accounts.map((account) => ({ ...account, monthlyContribution: 100 }));
+
+const down = () => Promise.reject(new BackendError("unavailable", "/", 503));
+
 describe("the plan loaders", () => {
   it("reads the plans and the rows they are set beside", async () => {
     const { plans, rows } = await loadPlans(args());
@@ -71,6 +88,39 @@ describe("the plan loaders", () => {
     });
     expect(rows.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(loadWorkspaceSnapshot.mock.lastCall?.[1]).toEqual({ includeBudget: true });
+  });
+
+  describe("for the list", () => {
+    it("works out the months from the saved rows and goals", async () => {
+      loadWorkspaceSnapshot.mockResolvedValue({ ...PLAN_ROWS, accounts: savers });
+      reads({
+        "/account-goals": async () => ({ goals: [kitchen] }),
+        "/me/entitlements": async () => ({ plus: false }),
+      });
+      const { nextYears, rows, goalsFailed, hasPlus } = await loadPlanList(args());
+      expect([goalsFailed, hasPlus]).toEqual([false, false]);
+      expect(nextYears.thisMonth).toBe(rows.today.slice(0, 7));
+      // (£6,000 - £5,000) / £100 = 10 months from now.
+      expect(nextYears.rows).toEqual([
+        {
+          kind: "goalReached",
+          month: addBudgetMonths(nextYears.thisMonth, 10),
+          name: "New kitchen",
+          basis: "estimate",
+          link: { accountId: SAVER_ACCOUNT, goalId: "g1" },
+        },
+      ]);
+    });
+
+    it("still opens when the goals or the plan cannot be read, and says the goals are missing", async () => {
+      reads({ "/account-goals": down, "/me/entitlements": down });
+      await expect(loadPlanList(args())).resolves.toMatchObject({
+        plans: [],
+        goalsFailed: true,
+        hasPlus: true,
+        nextYears: { rows: [] },
+      });
+    });
   });
 
   it("opens one plan with how many there are", async () => {

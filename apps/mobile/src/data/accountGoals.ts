@@ -70,6 +70,7 @@ export async function fetchAccountGoals(
 export interface AccountGoalsQuery {
   data?: Array<AppGoal>;
   error: unknown;
+  errorUpdatedAt: number;
   isFetching: boolean;
   refetch(): void;
 }

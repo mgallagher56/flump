@@ -1,5 +1,6 @@
 export const PLANS_PHONE = {
   loading: "Loading your plans",
+  loadingDates: "Loading your dates",
   loadErrorHeading: "We could not load your plans",
   open: "Open",
   openName: (name: string) => `Open ${name}`,
