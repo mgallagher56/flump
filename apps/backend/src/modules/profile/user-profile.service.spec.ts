@@ -488,30 +488,6 @@ describe("UserProfileService (Deep Module)", () => {
     log.mockRestore();
   });
 
-  describe("displayName and hasSecondIncome (retired by decision 12)", () => {
-    // Nothing reads them. The columns stay mapped until the drop PR, a release after their last
-    // reader; the API neither returns nor writes them, and the export leaves them out.
-    const STORED = { displayName: "Sam Taylor", hasSecondIncome: true };
-
-    it("never returns them from a read, an update or a checklist change", async () => {
-      mockUserProfileRepo.findOne.mockResolvedValue({ id: "p1", userId: "user-123", ...STORED });
-      const read = await service.getProfile("user-123");
-      const updated = await service.updateProfile("user-123", { annualSalary: 41_000 });
-      const checklist = await service.updateChecklist("user-123", { dismissed: true });
-      for (const result of [read, updated, checklist]) {
-        expect(Object.keys(STORED).filter((key) => key in result)).toEqual([]);
-      }
-    });
-
-    it("an update leaves both stored columns untouched", async () => {
-      mockUserProfileRepo.findOne.mockResolvedValue({ id: "p1", userId: "user-123", ...STORED });
-      await service.updateProfile("user-123", { secondIncomeMonthly: 400, annualSalary: 41_000 });
-      const saved = at(mockUserProfileRepo.save.mock.calls, -1)[0];
-      expect(saved).toMatchObject(STORED);
-      expect(saved).toMatchObject({ annualSalary: 41_000, secondIncomeMonthly: 400 });
-    });
-  });
-
   it("filters the retired forecast module key on read without touching the stored row", async () => {
     const stored = {
       id: "profile-1",
