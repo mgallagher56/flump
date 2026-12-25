@@ -325,7 +325,7 @@ describe("<Header />", () => {
   describe("Pause motion (spec 5.4, R5)", () => {
     afterEach(() => vi.unstubAllGlobals());
 
-    test.each(["/", "/app/accounts", "/app/debt", "/app/forecast"])(
+    test.each(["/", "/app/accounts", "/app/debt", "/app/forecast", "/app/profile"])(
       "on %s, where the page header's orbs move, comes first in the top bar's actions",
       (path) => {
         mocks.pathname = path;
@@ -342,15 +342,12 @@ describe("<Header />", () => {
       },
     );
 
-    test.each(["/app/profile", "/app/onboarding"])(
-      "on %s, where no orb moves, is absent",
-      (path) => {
-        mocks.pathname = path;
-        mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
-        customRender(<Header />);
-        expect(screen.queryByRole("button", { name: "Pause motion" })).toBeNull();
-      },
-    );
+    test.each(["/app/onboarding"])("on %s, where no orb moves, is absent", (path) => {
+      mocks.pathname = path;
+      mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
+      customRender(<Header />);
+      expect(screen.queryByRole("button", { name: "Pause motion" })).toBeNull();
+    });
 
     test("is absent when the device already asks for reduced motion", () => {
       vi.stubGlobal("matchMedia", (query: string) => ({

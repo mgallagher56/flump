@@ -70,7 +70,7 @@ export const PlanSection: FC<PlanSectionProps> = ({
       icon={WalletCards}
       id="settings-plan"
       title={PLAN.title}
-      tone="neutral"
+      tone="teal"
     >
       <Card grain="standard" className={planCard()}>
         {entitlements === null ? (

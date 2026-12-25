@@ -32,7 +32,7 @@ export const NewsEmailSetting: FC<NewsEmailSettingProps> = ({
     icon={Mail}
     id="settings-news-emails"
     title={NEWS_EMAILS.title}
-    tone="neutral"
+    tone="accent"
   >
     <Card className={newsCard()} grain="standard">
       <Switch

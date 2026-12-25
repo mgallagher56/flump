@@ -153,6 +153,16 @@ describe("IconTile", () => {
     expect(appLookRule(STAMP).color).toBe("var(--stamp-ink)");
   });
 
+  it("washes a Settings tile with its own ink, by a rule that forced colours and print still undo", () => {
+    const wash =
+      ':where(#settings-page) span[data-tile-tone]:where(:not([data-tile-tone="neutral"])) {';
+    expect(appLookRule(wash).background).toContain("var(--stamp-ink) 16%");
+    const at = APP_LOOK_CSS.indexOf(wash);
+    expect(at).toBeGreaterThan(APP_LOOK_CSS.indexOf(STAMP));
+    expect(at).toBeLessThan(APP_LOOK_CSS.indexOf("@media (forced-colors: active)"));
+    expect(at).toBeLessThan(APP_LOOK_CSS.indexOf("@media print"));
+  });
+
   it("drops the paper, shadow and glint in forced colours, glyph in CanvasText", () => {
     const forced = "@media (forced-colors: active)";
     expect(appLookRule(':where([data-look="app"]) span[data-tile-tone] {', forced)).toEqual({

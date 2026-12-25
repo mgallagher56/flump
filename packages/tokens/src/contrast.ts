@@ -313,6 +313,21 @@ export const GRAIN_PAIRS: Array<Pair> = [
   ),
 ];
 
+/** Settings' icons on their seal washed with 16% of their own ink, in every tone Settings uses. */
+export const SETTINGS_SEAL_PAIRS: Array<Pair> = [
+  ...CHART_SERIES.slice(0, 6),
+  "chart.accounts",
+].flatMap((fg) =>
+  ["material.stamp.paper", "material.stamp.highlight"].map((bg): Pair => ({
+    fg,
+    bg,
+    veil: { path: fg, alpha: 0.16 },
+    themes: BOTH,
+    min: 3,
+    role: "graphic",
+  })),
+);
+
 /**
  * W4 (app redesign; coordinator sign-off, 3 Dec 2026): the check-in's net worth card on
  * surface.mintCard. It draws its label and the change against last month in text.secondary and the
@@ -513,6 +528,7 @@ export const HERO_INFO_TINT_PAIRS: Array<Pair> = [0.28, 0.4].map((alpha): Pair =
 
 export const PASSING_PAIRS: Array<Pair> = [
   ...GRAIN_PAIRS,
+  ...SETTINGS_SEAL_PAIRS,
   ...MINT_CARD_PAIRS,
   ...SLIP_PAIRS,
   SLIP_FOCUS_PAIR,

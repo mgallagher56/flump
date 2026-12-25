@@ -67,7 +67,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
     selector: ':scope > li > [aria-current="page"]',
     current: activeKey,
   });
-  // Only where the page header's orbs move (every area but Settings and onboarding); on a page
+  // Only where the page header's orbs move (every area but onboarding); on a page
   // with no page header the button hides itself in CSS before paint.
   const showPause = hasOrbs(areaFor(pathname));
 

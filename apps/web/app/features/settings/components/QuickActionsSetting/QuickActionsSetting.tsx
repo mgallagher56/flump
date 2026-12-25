@@ -127,7 +127,7 @@ export const QuickActionsSetting: FC<QuickActionsSettingProps> = ({
       icon={Plus}
       id={QUICK_ACTIONS_SETTING_ID}
       title={QUICK_ACTIONS_TITLE}
-      tone="neutral"
+      tone="sky"
     >
       <Card grain="standard" className={sectionCard()}>
         <div className={slotGrid()}>

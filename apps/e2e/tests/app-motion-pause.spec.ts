@@ -7,8 +7,7 @@ import { waitForHydration } from "../support/page";
  * The app's one ambient motion, the page header orbs' drift (A4, G6), and its stop (R5, WCAG
  * 2.2.2): the header's "Pause motion" stops every orb at once, the choice survives a reload
  * (applied before paint), and under the device's reduced motion nothing moves and no button shows.
- * Settings has no orbs, so no button, and neither has a wide page that opens with a card, whose orbs
- * rest behind it. Self Assessment stands for every page whose orbs stay beside its title.
+ * A wide page that opens with a card has no button, because its orbs rest behind it. Self Assessment stands for every page whose orbs stay beside its title.
  */
 
 const ORB_PAGE = "/app/self-assessment";
@@ -126,12 +125,23 @@ test.describe("Pause motion in the app header", () => {
     await expect(page.getByRole("button", { name: "Pause motion" })).toBeVisible();
   });
 
-  test("Settings has no orbs and no Pause motion", async ({ page }) => {
+  test("on wide Settings a tab that opens with a card has its orbs behind it, so no button", async ({
+    page,
+  }) => {
     await page.goto("/app/settings");
     await waitForHydration(page);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.locator("[data-orb-group]")).toHaveCount(0);
+    expect(await runningOrbs(page)).toEqual({ orbs: 0, animations: 0 });
     await expect(page.getByRole("button", { name: "Pause motion" })).toHaveCount(0);
+
+    await page.goto("/app/settings?tab=what-you-use");
+    await expect.poll(() => runningOrbs(page)).toEqual({ orbs: 3, animations: 6 });
+    await expect(page.getByRole("button", { name: "Pause motion" })).toBeVisible();
+
+    await page.goto("/app/settings");
+    await page.setViewportSize({ width: 820, height: 900 });
+    await expect.poll(() => runningOrbs(page)).toEqual({ orbs: 3, animations: 6 });
+    await expect(page.getByRole("button", { name: "Pause motion" })).toBeVisible();
   });
 });
 

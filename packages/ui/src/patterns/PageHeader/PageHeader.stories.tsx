@@ -97,7 +97,7 @@ const withOrbsPlay: Story["play"] = async ({ canvasElement }) => {
   }
 };
 
-/** The orbs for the page's area, top right beside the title (A4). Settings has none. */
+/** The orbs for the page's area, top right beside the title (A4). */
 export const WithOrbs: Story = {
   args: withOrbsArgs,
   play: withOrbsPlay,
@@ -133,7 +133,6 @@ export const WithOrbsForcedColours: Story = {
   },
 };
 
-/** Settings: no orbs and no room kept for them. */
 export const Settings: Story = {
   args: {
     title: "Settings",
@@ -142,7 +141,7 @@ export const Settings: Story = {
     actions: undefined,
   },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector("[data-orb-group]")).toBeNull();
+    await expect(canvasElement.querySelector("[data-orb-group]")).toBeVisible();
   },
 };
 

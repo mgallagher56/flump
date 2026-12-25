@@ -30,6 +30,7 @@ export const pageSection = sva({
           alignItems: { lg: "start" },
           gap: { base: "4", lg: "8" },
         },
+        content: { position: "relative", isolation: "isolate" },
       },
       false: {},
     },

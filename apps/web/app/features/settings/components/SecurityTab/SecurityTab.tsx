@@ -63,7 +63,7 @@ export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }
         icon={KeyRound}
         id="settings-sign-in"
         title={SECURITY.title}
-        tone="neutral"
+        tone="accent"
       >
         <Card grain="standard" className={sectionCard()}>
           <div className={accountRow()}>
@@ -127,7 +127,7 @@ export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }
           icon={ListChecks}
           id="settings-feedback-rollout"
           title="Feedback and rollout"
-          tone="neutral"
+          tone="teal"
         >
           <Card grain="standard" className={cx(sectionCard(), buttonRow())}>
             <Button asChild variant="outline">

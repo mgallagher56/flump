@@ -25,7 +25,7 @@ export const PrivacyChoicesSection: FC = () => {
       icon={FileText}
       id="settings-privacy-choices"
       title="Privacy and browser storage"
-      tone="neutral"
+      tone="accent"
     >
       <Card grain="standard" className={cx(sectionCard(), choicesCard())}>
         <StoragePreference id="app-storage-preference" />

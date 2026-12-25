@@ -268,7 +268,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
           icon={KeyRound}
           id="ai-connections-card"
           title={SAVED_TOKENS.title}
-          tone="neutral"
+          tone="accent"
         >
           <Card grain="standard" className={sectionCard()}>
             {tokensFailed ? (
@@ -290,7 +290,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
         icon={ClipboardCopy}
         id="offline-context-pack-card"
         title={CONTEXT_PACK.title}
-        tone="neutral"
+        tone="sky"
       >
         <Card grain="standard" className={sectionCard()}>
           {actionError ? (

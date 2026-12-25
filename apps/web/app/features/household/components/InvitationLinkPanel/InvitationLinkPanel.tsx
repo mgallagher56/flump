@@ -27,7 +27,7 @@ export const InvitationLinkPanel: FC<InvitationLinkPanelProps> = ({
     icon={Link2}
     id="household-invitation"
     title="Invite someone to your household"
-    tone="neutral"
+    tone="teal"
   >
     <Card grain="standard">
       <InvitationLink {...props} intro={INTRO} />

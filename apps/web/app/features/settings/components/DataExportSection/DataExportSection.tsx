@@ -60,7 +60,7 @@ export const DataExportSection: FC<DataExportSectionProps> = ({ download = defau
       icon={Download}
       id="export-data-section"
       title={WEB_EXPORT.heading}
-      tone="neutral"
+      tone="sky"
     >
       <Card grain="standard" className={sectionCard()}>
         <p className={actionWords()}>{WEB_EXPORT.description}</p>

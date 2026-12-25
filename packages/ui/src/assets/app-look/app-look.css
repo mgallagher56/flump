@@ -100,6 +100,12 @@
     background: var(--gradients-stamp-seal);
     box-shadow: var(--shadows-stamp);
   }
+  /* Settings (owner, 25 Dec 2026): the seal takes a wash of its own ink (SETTINGS_SEAL_PAIRS). */
+  :where(#settings-page) span[data-tile-tone]:where(:not([data-tile-tone="neutral"])) {
+    background:
+      linear-gradient(color-mix(in srgb, var(--stamp-ink) 16%, transparent) 0 0),
+      var(--gradients-stamp-seal);
+  }
   :where([data-look="app"]) span[data-tile-tone] > svg {
     scale: 0.84;
     stroke-width: 2.1;

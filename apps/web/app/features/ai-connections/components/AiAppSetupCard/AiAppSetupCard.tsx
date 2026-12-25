@@ -106,7 +106,7 @@ export const AiAppSetupCard: FC<AiAppSetupCardProps> = ({
       title={AI_APP_SETUP.title}
       open={open}
       titleAddon={titleAddon}
-      tone="neutral"
+      tone="sky"
       onOpenChange={onOpenChange}
     >
       <Card grain="standard" className={sectionCard()}>

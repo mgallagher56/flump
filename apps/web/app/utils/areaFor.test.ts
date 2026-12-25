@@ -42,8 +42,8 @@ describe("areaFor", () => {
 });
 
 describe("hasOrbs", () => {
-  it("is false on Settings and in onboarding, true everywhere else, other included", () => {
-    expect(hasOrbs("settings")).toBe(false);
+  it("is false in onboarding, true everywhere else, Settings and other included", () => {
+    expect(hasOrbs("settings")).toBe(true);
     expect(hasOrbs("onboarding")).toBe(false);
     expect(hasOrbs("other")).toBe(true);
     expect(hasOrbs("home")).toBe(true);

@@ -338,8 +338,7 @@ function AppShell({ user, focused = false, plain = false, children }: AppShellPr
   useExamplePartsEarly(routeId);
   // Back and Forward keep the saved place while a page that sizes itself late (charts) grows.
   useScrollRestoreAfterGrowth();
-  // The page's area: its header orbs' images (A4), and `data-area` for area styling. Settings and
-  // onboarding provide none, so their headers carry no orbs.
+  // The page's area: its header orbs' images (A4), and `data-area` for area styling.
   const area = areaFor(useLocation().pathname);
   return (
     <PersonContexts profile={profile} user={user}>

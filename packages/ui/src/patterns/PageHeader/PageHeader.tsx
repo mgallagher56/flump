@@ -48,7 +48,7 @@ export interface PageHeaderProps {
   titleAside?: ReactNode;
   /**
    * The area whose orbs sit top right (A4). Omit to use the area the app shell provides; outside
-   * the app (no area) there are none, and Settings never has them.
+   * the app (no area) there are none.
    */
   orbs?: OrbArea;
   /**
@@ -78,8 +78,7 @@ export const PageHeader: FC<PageHeaderProps> = ({
   className,
 }) => {
   const shellArea = useOrbArea();
-  const area = orbs ?? shellArea;
-  const orbArea = area && area !== "settings" ? area : undefined;
+  const orbArea = orbs ?? shellArea;
   const withOrbs = orbArea !== undefined;
   const text = description ?? subtitle;
   // Below md the phone quick actions button lists them under "On this page"; the header draws none.
