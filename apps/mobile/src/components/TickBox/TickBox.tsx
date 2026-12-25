@@ -22,6 +22,7 @@ export interface TickBoxProps {
   accessibilityLabel?: string;
   /** Help under the label, also read as the box's hint. */
   hint?: string;
+  accessibilityHint?: string;
   /** A stamp before the words: the row is then a card of its own, with the box at its end. */
   stamp?: Readonly<Pick<IconTileProps, "name" | "tone">>;
   /** With a stamp: a tile, the stamp and box along its top and the words at its foot. */
@@ -46,6 +47,7 @@ export function TickBox({
   label,
   accessibilityLabel,
   hint,
+  accessibilityHint = hint,
   stamp,
   tile = false,
   checked,
@@ -96,7 +98,7 @@ export function TickBox({
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityHint={hint}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ checked: mixed ? "mixed" : checked, disabled }}
       disabled={disabled}
       testID={testID}

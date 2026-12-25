@@ -37,22 +37,24 @@ export function PlanLine({
   return (
     <View
       {...(inControl ? {} : { accessible: true, accessibilityLabel: said })}
-      style={[styles.row, stacked ? styles.stacked : null]}
+      style={styles.row}
       testID={testID}
     >
-      <View style={stacked ? styles.wordsStacked : styles.words}>
-        <Text wholeWords style={weight}>
-          {label}
-        </Text>
-        {note ? (
-          <Text textStyle="body.sm" color="secondary">
-            {note}
+      <View style={stacked ? styles.stacked : styles.beside}>
+        <View style={stacked ? null : styles.words}>
+          <Text wholeWords style={weight}>
+            {label}
           </Text>
-        ) : null}
+          {note ? (
+            <Text textStyle="body.sm" color="secondary">
+              {note}
+            </Text>
+          ) : null}
+        </View>
+        <Text tabular wholeWords style={[stacked ? null : styles.figure, weight]}>
+          {hidden ? HIDE_AMOUNTS.mask : figure}
+        </Text>
       </View>
-      <Text tabular style={[stacked ? null : styles.figure, weight]}>
-        {hidden ? HIDE_AMOUNTS.mask : figure}
-      </Text>
       {end}
     </View>
   );

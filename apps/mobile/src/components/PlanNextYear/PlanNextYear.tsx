@@ -221,7 +221,8 @@ export function PlanNextYear({ draft, totals, hasChanges, form, onDraft }: PlanN
                 <TickBox
                   key={line.key}
                   label={nameOf(line)}
-                  hint={words.spoken(hint)}
+                  hint={words.shown(hint)}
+                  accessibilityHint={words.spoken(hint)}
                   disabled={!can}
                   checked={can && rise.picked.includes(line.key)}
                   onChange={(next) =>
@@ -318,23 +319,27 @@ export function PlanNextYear({ draft, totals, hasChanges, form, onDraft }: PlanN
         ? part(
             "one-offs",
             COPY.oneOffs,
-            rows.oneOffs.map((cost) => (
-              <TickBox
-                key={cost.key}
-                label={COPY.oneOffAgain(nameOf(cost), cost.next)}
-                hint={words.spoken(COPY.oneOff(nameOf(cost), cost.amount, cost.was))}
-                checked={draft.again.includes(cost.key)}
-                onChange={(next) =>
-                  onDraft({
-                    ...draft,
-                    again: next
-                      ? [...draft.again, cost.key]
-                      : draft.again.filter((key) => key !== cost.key),
-                  })
-                }
-                testID={`${testID}-next-again-${cost.key}`}
-              />
-            )),
+            rows.oneOffs.map((cost) => {
+              const hint = COPY.oneOff(nameOf(cost), cost.amount, cost.was);
+              return (
+                <TickBox
+                  key={cost.key}
+                  label={COPY.oneOffAgain(nameOf(cost), cost.next)}
+                  hint={words.shown(hint)}
+                  accessibilityHint={words.spoken(hint)}
+                  checked={draft.again.includes(cost.key)}
+                  onChange={(next) =>
+                    onDraft({
+                      ...draft,
+                      again: next
+                        ? [...draft.again, cost.key]
+                        : draft.again.filter((key) => key !== cost.key),
+                    })
+                  }
+                  testID={`${testID}-next-again-${cost.key}`}
+                />
+              );
+            }),
           )
         : null}
       {rows.ending.length > 0

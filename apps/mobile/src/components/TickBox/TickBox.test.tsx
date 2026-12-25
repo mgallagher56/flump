@@ -17,6 +17,23 @@ const draw = (props: TickBoxProps, scheme: "light" | "dark" = "light") =>
   );
 
 describe("TickBox", () => {
+  it("says its own hint where the words shown cannot be read out", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <TickBox
+          label="Gym"
+          hint="It is •••• a month."
+          accessibilityHint="It is Hidden a month."
+          checked={false}
+          onChange={jest.fn()}
+          testID="tick"
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText("It is •••• a month.")).toBeOnTheScreen();
+    expect(screen.getByTestId("tick").props.accessibilityHint).toBe("It is Hidden a month.");
+  });
+
   it("is one checkbox named by its label, with its state and hint, at least 48 high", async () => {
     await draw(tickBoxStates.withHint);
     const box = screen.getByRole("checkbox", { name: "Add: Gym membership" });
