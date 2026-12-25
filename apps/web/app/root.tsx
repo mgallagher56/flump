@@ -21,7 +21,6 @@ import {
   Outlet,
   redirect,
   Scripts,
-  ScrollRestoration,
   useLoaderData,
   useLocation,
   useMatches,
@@ -59,6 +58,7 @@ import { RolloutFeaturesContext, useRolloutFeatures } from "./hooks/useRolloutFe
 import { RefusedRootDataContext, refusedRootDataFrom, useRootData } from "./hooks/useRootData";
 import { forgetRootUserOnAuthError, useRootUser } from "./hooks/useRootUser";
 import { useRouteFocus } from "./hooks/useRouteFocus";
+import { useScrollPlaces } from "./hooks/useScrollPlaces";
 import { useScrollRestoreAfterGrowth } from "./hooks/useScrollRestoreAfterGrowth";
 import { BusinessSpaceContext, hasBusinessSpace } from "./hooks/useSpaces";
 import { CountryContext } from "./hooks/useUkRules";
@@ -68,7 +68,6 @@ import { WaitingImportsContext } from "./hooks/useWaitingImports";
 import i18n from "./i18n";
 import { registerSavedDataReload, revalidateRootData } from "./services/conflict";
 import { areaFor, hasOrbs } from "./utils/areaFor";
-import { scrollRestorationKey } from "./utils/scrollRestorationKey";
 import "@repo/ui/fonts.css";
 // The grain tiles' variables (app redesign G1). Only the web app loads them: the marketing site
 // never requests a tile.
@@ -336,7 +335,7 @@ function AppShell({ user, focused = false, plain = false, children }: AppShellPr
   // here so that it also covers the error pages, which have the same account menu.
   useEffect(() => watchLogoutForms(), []);
   useEffect(() => watchViewAccessDraft(), []);
-  // A new page starts with focus on <main>; <ScrollRestoration> below puts it at the top.
+  // A new page starts with focus on <main>; useScrollPlaces puts it at the top.
   useRouteFocus();
   const mainRef = useRef<HTMLElement>(null);
   const routeId = useMatches().at(-1)?.id;
@@ -465,6 +464,7 @@ function AppShell({ user, focused = false, plain = false, children }: AppShellPr
 }
 
 export default function App() {
+  useScrollPlaces();
   const {
     user,
     ENV,
@@ -568,7 +568,6 @@ export default function App() {
             </ResponsiveProvider>
           </RolloutFeaturesContext.Provider>
         </ThemeContext.Provider>
-        <ScrollRestoration getKey={scrollRestorationKey} nonce={nonce} />
         <Scripts nonce={nonce} />
       </body>
     </html>
@@ -586,6 +585,7 @@ export function ErrorBoundary() {
 }
 
 function ErrorDocument() {
+  useScrollPlaces();
   const nonce = useNonce();
   const { theme, preference, setPreference, toggleTheme } = useThemePreference();
   const error = useRouteError();
@@ -646,7 +646,6 @@ function ErrorDocument() {
             </ResponsiveProvider>
           </RolloutFeaturesContext.Provider>
         </ThemeContext.Provider>
-        <ScrollRestoration getKey={scrollRestorationKey} nonce={nonce} />
         <Scripts nonce={nonce} />
       </body>
     </html>

@@ -14,7 +14,7 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 | --- | --- | --- | --- |
 | Privacy notice | `/privacy` | `packages/copy/src/legalPrivacy.ts` | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22); 0.13 approved (rounds 23, 25, 26) |
 | Terms of use | `/terms` | `packages/copy/src/legalTerms.ts` | 0.1 approved on the second look; 0.2 awaits a decider (round 14); 0.5 approved with changes (round 22) |
-| Cookies and browser storage | `/cookies` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx` | Approved on the first look; 0.5 approved with changes (rounds 17, 18) |
+| Cookies and browser storage | `/cookies` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx` | Approved on the first look; 0.5 approved with changes (rounds 17, 18); 0.12 in round 43; 0.13 in round 45 |
 | Accessibility statement | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | 0.1 approved on the second look; 0.2 in round 40 |
 
 The words of the privacy notice and the terms live once, in `packages/copy`: the website draws them, and the phone app reads them from the backend (`GET /user-profile/legal-documents/:document`), so an installed app always shows the newest text.
@@ -461,6 +461,12 @@ The owner chose on 26 December 2026, from a card, that both pages stop saying Fl
 
 Signed by an independent Fable decider on 26 December 2026, with changes, applied verbatim: the "(preview)" labels go too, and both version lines say so. The calculator lines were written after signing, in words the owner had already approved for the site. The owner approved all of the words above on 26 December 2026 at 12:25 AM, from a card. Not legal advice; Fable is not a solicitor.
 
+### Round 45: the optional items go (cookies page 0.13)
+
+Owner decision, 25 December 2026: no banner and one small "Privacy choices" link in place of the two switches in the web app's Settings (`docs/audit/plans/decisions/2026-12-26-privacy-choices-link.md`). The cookies page loses its "Optional items" section and switch, because scroll positions, which illustrations have played and the setup step count are now held in the page's memory only. `flump.section-open` moves to "Items Flump needs": it is written only when the person opens or closes a section, as `flump-theme` is when they pick a theme (PECR Schedule A1 paragraph 4, a record of selections made). `react-router-manifest-version`, which the routing library writes to stop repeated reloads after a release, is listed for the first time. Nothing rests on paragraph 6 any more. The way to stop visits being counted in the app is worded for the new link. The privacy notice says "switch off "Count my visits" in Settings", which stays true, so it does not change.
+
+Signed by an independent Fable decider on 26 December 2026, signed with changes (applied verbatim): the line about reloading in the section's introduction, and a plain statement that the remembered sections can no longer be switched off. Not verified: production, and that the date on the page is the day it is released. If the release is later than 26 December 2026, the date moves on the page and in `legalPages.ts`. The decider signed this as 0.12; view-only access took that number first, so it is 0.13, with the same words. The owner approved the words, and that sections stay remembered with no switch, on 26 December 2026 at 1:44 AM, from a card. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.
@@ -533,6 +539,7 @@ Earlier items:
 - How the terms are incorporated, including gratuitous contracts in Scotland.
 - The information duties that apply once Flump charges.
 - The legitimate interest assessments behind the privacy notice.
+- Remembered sections (round 43): whether `flump.section-open` is a record of selections made (paragraph 4) or appearance (paragraph 6). If paragraph 6, it needs a way to object or should last only for the visit.
 - Counting visits (round 17): whether event-level rows with a daily-rotating visitor code, kept 25 months, fit PECR Schedule A1 paragraph 5; if not, cut retention to 13 months or less.
 - The number of children for Child Benefit (round 23): whether one number with no names or ages needs any extra care as data about children, and whether its lawful basis is sound.
 - News and offers by email (round 25): whether the consent wording and record meet PECR regulation 22, and whether keeping a leaver's address at Resend for 12 months is sound.

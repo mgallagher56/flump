@@ -9,9 +9,8 @@ import { waitForHydration } from "../support/page";
  * page's offset, and links to an anchor (and the skip link) land on their target (owner report
  * 2026-11-18: "the page is already scrolled towards the bottom"). The marketing site's router had
  * no scroll restoration at all, so a new page kept the old offset. Phone size with touch, where
- * the report came from. Back and forward restoring the old place is covered by the ScrollManager
- * unit tests (marketing) and React Router's own ScrollRestoration (web), not here: those passed
- * before this change too.
+ * the report came from. Back and forward restoring the old place is covered by the unit tests of
+ * ScrollManager (marketing) and useScrollPlaces (web).
  */
 test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
 

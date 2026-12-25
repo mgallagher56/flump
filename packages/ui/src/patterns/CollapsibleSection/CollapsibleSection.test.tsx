@@ -2,7 +2,7 @@ import { LifeBuoy } from "@flump/icons/web";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { SECTION_OPEN_STORAGE_KEY, setOptionalStorageOff } from "../../hooks/optionalStorage";
+import { SECTION_OPEN_STORAGE_KEY } from "../../hooks/optionalStorage";
 import { CollapsibleSection } from "./CollapsibleSection";
 
 const renderCollapsible = (props: Partial<Parameters<typeof CollapsibleSection>[0]> = {}) =>
@@ -104,17 +104,6 @@ describe("CollapsibleSection", () => {
     expect(button.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(button);
     expect(window.localStorage.getItem(SECTION_OPEN_STORAGE_KEY)).toBeNull();
-  });
-
-  it("remembers nothing when optional storage is switched off", () => {
-    setOptionalStorageOff(true);
-    try {
-      renderCollapsible({ persistKey: "budget.money-lasts" });
-      fireEvent.click(screen.getByRole("button", { name: /^How long your money lasts/ }));
-      expect(window.localStorage.getItem(SECTION_OPEN_STORAGE_KEY)).toBeNull();
-    } finally {
-      setOptionalStorageOff(false);
-    }
   });
 
   it("opens when the page is linked to the section, without remembering it", () => {

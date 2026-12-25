@@ -1,9 +1,4 @@
-import {
-  getRememberedOpen,
-  OPTIONAL_STORAGE_KEY,
-  SECTION_OPEN_STORAGE_KEY,
-  storeRememberedOpen,
-} from "@repo/ui";
+import { getRememberedOpen, SECTION_OPEN_STORAGE_KEY, storeRememberedOpen } from "@repo/ui";
 
 /** The side menu's name among the page sections the browser remembers as open or closed. */
 const SECTION = "app.side-menu";
@@ -14,13 +9,13 @@ const RAIL_ATTRIBUTE = "data-side-menu-rail";
 /**
  * Inline script for `<head>`: collapses the side menu before first paint where it was left
  * collapsed, so the page never draws at one width and jumps to the other. It reads what
- * `storeRememberedOpen` wrote, and nothing once optional storage is off.
+ * `storeRememberedOpen` wrote.
  */
 export const SIDE_MENU_INIT_SCRIPT = `
   (function() {
     try {
       var open = JSON.parse(localStorage.getItem('${SECTION_OPEN_STORAGE_KEY}') || '{}');
-      if (open['${SECTION}'] === false && localStorage.getItem('${OPTIONAL_STORAGE_KEY}') !== 'off') {
+      if (open['${SECTION}'] === false) {
         document.documentElement.setAttribute('${RAIL_ATTRIBUTE}', '');
       }
     } catch(e) {}

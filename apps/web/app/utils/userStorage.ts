@@ -1,4 +1,5 @@
 import { clearOnboardingSeed } from "@flump/finance-engine/onboarding-seed";
+import { STORAGE_KEYS } from "@flump/product";
 import {
   FINANCIAL_BASELINE_STORAGE_KEY,
   LEGACY_BASELINE_STORAGE_KEYS,
@@ -11,6 +12,7 @@ export const USER_STORAGE_KEYS = [
   ...LEGACY_BASELINE_STORAGE_KEYS,
   RUNWAY_STORAGE_KEY,
   "flump_setup_checklist_dismissed",
+  STORAGE_KEYS.optionalStorage,
 ] as const;
 
 export const AI_SET_UP_VISIT_KEY = "flump_ai_set_up";

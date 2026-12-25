@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter, NavigationType, Route, Routes, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { applyScroll, positionKey, SCROLL_STORAGE_KEY, ScrollManager } from "./ScrollManager";
+import { applyScroll, positionKey, ScrollManager } from "./ScrollManager";
 
 /** The HTML element a query found, or a clear failure when it found none. */
 function htmlElement(found: EventTarget | null | undefined): HTMLElement {
@@ -150,9 +150,6 @@ describe("ScrollManager", () => {
         requestAnimationFrame(resolve);
       });
     });
-    expect(JSON.parse(window.sessionStorage.getItem(SCROLL_STORAGE_KEY) ?? "{}")).toEqual({
-      "default:/": 1200,
-    });
 
     Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
     await act(async () => screen.getByRole("button", { name: "Pricing" }).click());
@@ -162,31 +159,20 @@ describe("ScrollManager", () => {
     expect(scrollTo).toHaveBeenLastCalledWith(0, 1200);
   });
 
-  it("returns to the saved position when the page is reloaded", () => {
-    vi.spyOn(performance, "getEntriesByType").mockReturnValue([
-      { type: "reload" } as PerformanceNavigationTiming,
-    ]);
-    window.sessionStorage.setItem(SCROLL_STORAGE_KEY, JSON.stringify({ "default:/": 640 }));
-    render(
+  it("leaves a page load to the browser and keeps nothing in browser storage", () => {
+    const { unmount } = render(
       <MemoryRouter initialEntries={["/"]}>
         <ScrollManager />
       </MemoryRouter>,
     );
-    expect(scrollTo).toHaveBeenCalledWith(0, 640);
-  });
-
-  it("leaves a fresh visit at the top, even with an offset saved for the same entry", () => {
-    // The owner's report: a page loaded fresh opened at an offset saved for another visit.
-    vi.spyOn(performance, "getEntriesByType").mockReturnValue([
-      { type: "navigate" } as PerformanceNavigationTiming,
-    ]);
-    window.sessionStorage.setItem(SCROLL_STORAGE_KEY, JSON.stringify({ "default:/": 640 }));
-    render(
-      <MemoryRouter initialEntries={["/"]}>
-        <ScrollManager />
-      </MemoryRouter>,
-    );
+    window.dispatchEvent(new Event("pagehide"));
+    expect(window.history.scrollRestoration).toBe("auto");
+    window.dispatchEvent(new Event("pageshow"));
+    expect(window.history.scrollRestoration).toBe("manual");
+    unmount();
+    expect(window.history.scrollRestoration).toBe("auto");
     expect(scrollTo).not.toHaveBeenCalled();
+    expect(window.sessionStorage.length).toBe(0);
   });
 });
 

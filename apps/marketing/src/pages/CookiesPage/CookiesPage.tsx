@@ -1,9 +1,4 @@
-import {
-  MOTION_STORAGE_KEY,
-  OPTIONAL_STORAGE_KEY,
-  StoragePreference,
-  THEME_STORAGE_KEY,
-} from "@repo/ui";
+import { MOTION_STORAGE_KEY, SECTION_OPEN_STORAGE_KEY, THEME_STORAGE_KEY } from "@repo/ui";
 import { VISIT_COUNTING_STORAGE_KEY } from "@repo/ui/analytics";
 import type { FC } from "react";
 import { LegalLink, LegalPage, LegalSection } from "../../components/LegalPage/LegalPage";
@@ -124,10 +119,19 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
     lifetime: "Until you press the same button again, which removes it.",
   },
   {
-    name: OPTIONAL_STORAGE_KEY,
-    kind: "Local storage on this site and in the Flump app",
-    purpose: "Remembers that you switched off the optional notes below. Set only when you do.",
-    lifetime: "Until you switch them back on, which removes it.",
+    name: SECTION_OPEN_STORAGE_KEY,
+    kind: "Local storage in the Flump app",
+    purpose:
+      "Remembers which page sections you opened or closed and whether you collapsed the side menu, so they stay that way when you come back. It holds section names only, never your figures. Set only when you open or close one.",
+    lifetime:
+      "Until you put them back as they were or clear your browser's site data. It stays when you sign out.",
+  },
+  {
+    name: "react-router-manifest-version",
+    kind: "Session storage in the Flump app",
+    purpose:
+      "Remembers that a page has just reloaded to pick up a new version of Flump, so that it does not keep reloading. It holds a code for that version and nothing about you.",
+    lifetime: "Until the app next loads a page normally or you close the tab.",
   },
   {
     name: VISIT_COUNTING_STORAGE_KEY,
@@ -142,41 +146,6 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
       "Carries the salary you typed into the pay calculator on this site into account setup. Not used at the moment.",
     lifetime:
       "The cookie lasts 1 hour. The stored copy stays until you clear it or sign out of the Flump app.",
-  },
-];
-
-/**
- * Only change how pages look or behave on a return view. PECR Schedule A1 paragraph 6: allowed
- * without consent when explained and when there is a simple way to object, which is the switch.
- * Mirrors `OPTIONAL_SESSION_KEY_PREFIXES` and `OPTIONAL_LOCAL_KEYS` in `@repo/ui`.
- */
-export const OPTIONAL_ITEMS: Array<StoredItem> = [
-  {
-    name: "flump-marketing-scroll",
-    kind: "Session storage on this site",
-    purpose:
-      "Remembers how far down each page you were, so going back returns you to the same place.",
-    lifetime: "Until you close the tab.",
-  },
-  {
-    name: "flump.scene-settled.*",
-    kind: "Session storage on this site and in the Flump app",
-    purpose: "Remembers which illustrations have already moved into place, so they do not replay.",
-    lifetime: "Until you close the tab.",
-  },
-  {
-    name: "flump.setup-step-count",
-    kind: "Session storage in the Flump app",
-    purpose: "Remembers how many setup steps were done, so the progress ring fills only once.",
-    lifetime: "Until you close the tab.",
-  },
-  {
-    name: "flump.section-open",
-    kind: "Local storage in the Flump app",
-    purpose:
-      "Remembers which page sections you opened or closed, so they stay that way when you come back. It holds section names only, never your figures. Set only when you open or close one.",
-    lifetime:
-      "Until you put the sections back as they were, switch the optional items off, or clear your browser's site data. It stays when you sign out.",
   },
 ];
 
@@ -197,16 +166,15 @@ const Items: FC<{ items: Array<StoredItem>; label: string }> = ({ items, label }
 
 /**
  * Cookie and browser storage statement (E19 C3). No consent banner: nothing Flump stores needs
- * consent under PECR regulation 6 and Schedule A1. The four optional items carry the objection
- * switch that paragraph 6 requires. Counting visits with Flump's own Umami (0.5) rests on
+ * consent under PECR regulation 6 and Schedule A1. Counting visits with Flump's own Umami (0.5) rests on
  * paragraph 5 (statistical purposes): first party, explained here, with the button below as the
  * simple, free way to object, and shared with no one but the hosting processor. The evidence and the reviewer's verdict are in
  * docs/legal/legal-pages-review.md.
  */
 export const CookiesPage: FC = () => (
   <LegalPage
-    description="Every cookie and browser storage item Flump uses, what each is for, how long it lasts, and how to switch off the optional ones."
-    intro="What Flump keeps in your browser, what each item is for, and how to switch off the ones that are optional."
+    description="Every cookie and browser storage item Flump uses, what each is for, how long it lasts, and how to stop your visits being counted."
+    intro="What Flump keeps in your browser, what each item is for, and how to stop your visits being counted."
     page="cookies"
   >
     <LegalSection id="summary" title="The short version">
@@ -224,18 +192,14 @@ export const CookiesPage: FC = () => (
           Flump keeps a few items it needs to sign you in and remember your choices. The law does
           not ask for your consent for these, so there is no cookie banner.
         </li>
-        <li>
-          Four optional items make pages behave the same when you come back. You can switch them off
-          below.
-        </li>
       </ul>
     </LegalSection>
 
     <LegalSection id="needed" title="Items Flump needs">
       <p>
         These are needed to do what you asked for: sign in, open a link someone gave you, or keep a
-        choice you made. They cannot be switched off here. You can clear them in your browser, which
-        signs you out.
+        choice you made. One stops a page reloading again and again after an update. They cannot be
+        switched off here. You can clear them in your browser, which signs you out.
       </p>
       <Items items={NEEDED_ITEMS} label="Items Flump needs" />
       <p>
@@ -247,19 +211,6 @@ export const CookiesPage: FC = () => (
         not a program. The check reads details of your browser and device. It is there for security
         only, so the law does not ask for your consent. Cloudflare may keep items at its own web
         address in your browser to do it.
-      </p>
-    </LegalSection>
-
-    <LegalSection id="optional" title="Optional items">
-      <p>
-        These only change how pages look or behave on a return view. They stay in your browser and
-        are not sent to Flump. They are on unless you switch them off, which also removes them.
-      </p>
-      <Items items={OPTIONAL_ITEMS} label="Optional items" />
-      <StoragePreference id="cookies-storage-preference" />
-      <p>
-        The switch covers this site in this browser. The Flump app is at a different web address and
-        has the same switch in Settings, under &quot;Data and export&quot;.
       </p>
     </LegalSection>
 
@@ -304,8 +255,8 @@ export const CookiesPage: FC = () => (
       <ul>
         <li>press &quot;{VISIT_COUNT_LABEL}&quot; below, for this site in this browser</li>
         <li>
-          in the Flump app, switch off &quot;Count my visits&quot; in Settings, under &quot;Data and
-          export&quot;
+          in the Flump app, press &quot;Privacy choices&quot; in Settings, under &quot;Data and
+          export&quot;, then switch off &quot;Count my visits&quot;
         </li>
         <li>
           turn on Do Not Track or Global Privacy Control in your browser, which covers this site and
@@ -335,6 +286,13 @@ export const CookiesPage: FC = () => (
     <LegalSection id="changes" title="Changes to this page">
       <p>When Flump starts or stops using an item, this page and its version change with it.</p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.13, 26 December 2026: removes the optional items and their switch. Flump no
+          longer keeps your scroll position, which illustrations have moved or how many setup steps
+          were done. Flump still remembers the sections you open or close, and you can no longer
+          switch that off. Adds the item that stops a page reloading again and again after an
+          update.
+        </li>
         <li>
           Version 0.12, 25 December 2026: adds the item that holds a link to somebody&apos;s
           finances, and the item that keeps what you ticked for view-only access.

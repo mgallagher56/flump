@@ -70,7 +70,7 @@ function renderApp() {
       ],
     },
   ]);
-  // What <ScrollRestoration> switches on in the app: offsets saved per history entry.
+  // What useScrollPlaces switches on in the app: offsets saved per history entry.
   router.enableScrollRestoration({}, () => scrollY);
   render(<RouterProvider router={router} />);
   return router;

@@ -1,11 +1,7 @@
-import { STORAGE_KEYS } from "@flump/product";
-import { isReducedMotion, optionalSessionStorage } from "@repo/ui";
+import { isReducedMotion } from "@repo/ui";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { NavigationType, useLocation, useNavigationType } from "react-router";
 import type { Location } from "react-router";
-
-/** sessionStorage key for the scroll position of each history entry, so back works after a reload. */
-export const SCROLL_STORAGE_KEY = STORAGE_KEYS.marketingScroll;
 
 /** `id` of every page's `<main>` (the skip link target); focus moves here on a new page. */
 const MAIN_ID = "main";
@@ -14,35 +10,6 @@ const MAIN_ID = "main";
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 type Positions = Record<string, number>;
-
-// Optional storage: nothing is read or written once the visitor switches it off on /cookies. Back
-// and forward inside one visit still restore, from the positions held in memory.
-const isPositions = (value: unknown): value is Positions =>
-  typeof value === "object" &&
-  value !== null &&
-  !Array.isArray(value) &&
-  Object.values(value).every((position) => typeof position === "number");
-
-function readPositions(): Positions {
-  try {
-    const stored = optionalSessionStorage()?.getItem(SCROLL_STORAGE_KEY);
-    if (!stored) {
-      return {};
-    }
-    const parsed: unknown = JSON.parse(stored);
-    return isPositions(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function writePositions(positions: Positions): void {
-  try {
-    optionalSessionStorage()?.setItem(SCROLL_STORAGE_KEY, JSON.stringify(positions));
-  } catch {
-    // Storage can be full or blocked (private mode); back then starts at the top instead.
-  }
-}
 
 function hashTarget(hash: string): HTMLElement | null {
   if (!hash || hash === "#") {
@@ -67,17 +34,6 @@ export function positionKey(
   return location.key === "default"
     ? `default:${location.pathname}${location.search}${location.hash}`
     : location.key;
-}
-
-/** The first load is a reload or back/forward (restore), not a fresh visit (leave at the top). */
-function isReturnVisit(): boolean {
-  try {
-    const [entry] = performance.getEntriesByType("navigation");
-    const type = entry && "type" in entry ? entry.type : undefined;
-    return type === "reload" || type === "back_forward";
-  } catch {
-    return false;
-  }
 }
 
 /**
@@ -138,9 +94,9 @@ export function applyScroll(
 /**
  * Scroll restoration for the marketing site's `BrowserRouter`, which (unlike a data router) has no
  * `<ScrollRestoration>`: without this a new page kept the old page's scroll position, so it opened
- * part way down. Renders nothing. On the first load it restores only a reload or a back/forward
- * visit to an entry it saved; a fresh visit is left where the browser puts it (the top or the
- * anchor).
+ * part way down. Renders nothing. The positions are held in memory. A page load (a reload, or
+ * Back from another site) is left to the browser's own restoration, so history is manual only
+ * while this document is on screen.
  */
 export function ScrollManager(): null {
   const location = useLocation();
@@ -151,10 +107,19 @@ export function ScrollManager(): null {
   const firstRender = useRef(true);
 
   useEffect(() => {
-    const previous = window.history.scrollRestoration;
-    window.history.scrollRestoration = "manual";
+    const manual = () => {
+      window.history.scrollRestoration = "manual";
+    };
+    const auto = () => {
+      window.history.scrollRestoration = "auto";
+    };
+    manual();
+    window.addEventListener("pageshow", manual);
+    window.addEventListener("pagehide", auto);
     return () => {
-      window.history.scrollRestoration = previous;
+      window.removeEventListener("pageshow", manual);
+      window.removeEventListener("pagehide", auto);
+      auto();
     };
   }, []);
 
@@ -164,7 +129,6 @@ export function ScrollManager(): null {
     let frame = 0;
     const save = () => {
       positions.current[currentKey.current] = window.scrollY;
-      writePositions(positions.current);
     };
     const onScroll = () => {
       if (frame) {
@@ -176,11 +140,9 @@ export function ScrollManager(): null {
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("pagehide", save);
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("pagehide", save);
     };
   }, []);
 
@@ -195,12 +157,6 @@ export function ScrollManager(): null {
     currentPage.current = `${pathname}${search}`;
     if (firstRender.current) {
       firstRender.current = false;
-      positions.current = readPositions();
-      const saved = positions.current[currentKey.current];
-      // History is manual from here on, so the browser no longer restores a reload itself.
-      if (isReturnVisit() && !hash && saved !== undefined) {
-        window.scrollTo(0, saved);
-      }
       return;
     }
     applyScroll(current, navigationType, positions.current, inPage);

@@ -1,5 +1,5 @@
 import { runInNewContext } from "node:vm";
-import { OPTIONAL_STORAGE_KEY, SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
+import { SECTION_OPEN_STORAGE_KEY } from "@repo/ui";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -39,13 +39,6 @@ describe("SideMenu", () => {
 
     await userEvent.click(toggle);
     expect(collapsed()).toBe(false);
-    loadPageAgain();
-    expect(collapsed()).toBe(false);
-  });
-
-  it("opens again on the next page where the person turned remembering off", () => {
-    localStorage.setItem(SECTION_OPEN_STORAGE_KEY, JSON.stringify({ "app.side-menu": false }));
-    localStorage.setItem(OPTIONAL_STORAGE_KEY, "off");
     loadPageAgain();
     expect(collapsed()).toBe(false);
   });

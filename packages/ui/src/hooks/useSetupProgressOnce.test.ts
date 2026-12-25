@@ -191,29 +191,9 @@ describe("setup step count storage", () => {
 
   it("clears the stored count", () => {
     storeStepCount(2);
+    expect(sessionStorage.length).toBe(0);
     clearStoredStepCount();
     expect(getStoredStepCount()).toBeNull();
-  });
-
-  it("reads no count when sessionStorage refuses to read", () => {
-    const own = Object.getOwnPropertyDescriptor(window, "sessionStorage");
-    Object.defineProperty(window, "sessionStorage", {
-      value: {
-        getItem: () => {
-          throw new Error("blocked");
-        },
-      },
-      configurable: true,
-    });
-    try {
-      expect(getStoredStepCount()).toBeNull();
-    } finally {
-      if (own) {
-        Object.defineProperty(window, "sessionStorage", own);
-      } else {
-        Reflect.deleteProperty(window, "sessionStorage");
-      }
-    }
   });
 
   it("follows a count that goes down at once", () => {

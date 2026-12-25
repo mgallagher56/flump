@@ -1,21 +1,16 @@
-import { OPTIONAL_STORAGE_KEY, STORAGE_PREFERENCE_LABEL, setOptionalStorageOff } from "@repo/ui";
 import { setVisitCountingOff } from "@repo/ui/analytics";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { VISIT_COUNT_SWITCH_LABEL } from "../VisitCountSetting/VisitCountSetting";
-import { PrivacyChoicesSection } from "./PrivacyChoicesSection";
+import { PRIVACY_CHOICES, PrivacyChoicesSection } from "./PrivacyChoicesSection";
 
 const meta: Meta<typeof PrivacyChoicesSection> = {
   title: "3. Patterns/Settings/PrivacyChoicesSection",
   component: PrivacyChoicesSection,
   parameters: { layout: "padded" },
   beforeEach: () => {
-    setOptionalStorageOff(false);
     setVisitCountingOff(false);
-    return () => {
-      setOptionalStorageOff(false);
-      setVisitCountingOff(false);
-    };
+    return () => setVisitCountingOff(false);
   },
 };
 
@@ -27,16 +22,16 @@ const play: Story["play"] = async ({ canvasElement }) => {
   await expect(
     within(canvas.getByRole("list", { name: "Legal pages" })).getAllByRole("link"),
   ).toHaveLength(4);
-  const control = canvas.getByRole("switch", { name: STORAGE_PREFERENCE_LABEL });
-  await expect(control).toBeChecked();
-  await userEvent.click(control);
-  await expect(control).not.toBeChecked();
-  await expect(window.localStorage.getItem(OPTIONAL_STORAGE_KEY)).toBe("off");
-  const counting = canvas.getByRole("switch", { name: VISIT_COUNT_SWITCH_LABEL });
+  const choices = canvas.getByRole("button", { name: PRIVACY_CHOICES });
+  await userEvent.click(choices);
+  const counting = await screen.findByRole("switch", { name: VISIT_COUNT_SWITCH_LABEL });
   await expect(counting).toBeChecked();
   await userEvent.click(counting);
   await expect(counting).not.toBeChecked();
   await expect(window.localStorage.getItem("umami.disabled")).toBe("1");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(choices).toHaveFocus());
 };
 
 export const Light: Story = { globals: { theme: "light" }, play };

@@ -8,7 +8,7 @@ const RESTORE_HOLD_MS = 2000;
 const USER_INPUT_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
 /**
- * Back and Forward put the page at its saved place (`<ScrollRestoration>`), but they do it the
+ * Back and Forward put the page at its saved place (`useScrollPlaces`), but they do it the
  * moment the page first renders. A page whose charts or client-only parts take their size a moment
  * later (Mortgage) is still shorter than the saved offset then, so the browser clamps it and the
  * reader lands near the top. This holds the saved place while the page grows: each time the page

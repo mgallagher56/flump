@@ -4,6 +4,8 @@ export const choicesCard = cva({
   base: { display: "flex", flexDirection: "column", gap: "5" },
 });
 
+export const choicesButton = cva({ base: { alignSelf: "flex-start" } });
+
 export const legalList = cva({
   base: {
     display: "flex",

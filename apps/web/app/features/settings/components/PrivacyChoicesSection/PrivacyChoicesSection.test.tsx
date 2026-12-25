@@ -1,9 +1,8 @@
-import { OPTIONAL_STORAGE_KEY, STORAGE_PREFERENCE_LABEL } from "@repo/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { receiptReadingClient } from "~/features/tax/receiptReading";
 import { VISIT_COUNT_SWITCH_LABEL } from "../VisitCountSetting/VisitCountSetting";
-import { PrivacyChoicesSection } from "./PrivacyChoicesSection";
+import { PRIVACY_CHOICES, PrivacyChoicesSection } from "./PrivacyChoicesSection";
 
 vi.mock("react-router", () => ({
   useRouteLoaderData: () => ({ marketingUrl: "https://flump.example" }),
@@ -29,25 +28,14 @@ describe("<PrivacyChoicesSection />", () => {
     ]);
   });
 
-  it("switching optional storage off records it and clears the app's optional keys", () => {
-    window.sessionStorage.setItem("flump.setup-step-count", "3");
+  it("shows no switch until Privacy choices is pressed, then the one that stops counting visits", () => {
     render(<PrivacyChoicesSection />);
-    const control = screen.getByRole("switch", { name: STORAGE_PREFERENCE_LABEL });
-    expect((control as HTMLInputElement).checked).toBe(true);
-
-    fireEvent.click(control);
-
-    expect(window.localStorage.getItem(OPTIONAL_STORAGE_KEY)).toBe("off");
-    expect(window.sessionStorage.getItem("flump.setup-step-count")).toBeNull();
-  });
-
-  it("offers the switch that stops counting visits, on by default", () => {
-    render(<PrivacyChoicesSection />);
+    expect(screen.queryByRole("switch")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: PRIVACY_CHOICES }));
+    expect(screen.getByRole("dialog", { name: PRIVACY_CHOICES })).toBeDefined();
     const control = screen.getByRole("switch", { name: VISIT_COUNT_SWITCH_LABEL });
     expect(control).toHaveProperty("checked", true);
     fireEvent.click(control);
     expect(window.localStorage.getItem("umami.disabled")).toBe("1");
-    // Its own key: the optional storage switch is untouched.
-    expect(window.localStorage.getItem(OPTIONAL_STORAGE_KEY)).toBeNull();
   });
 });

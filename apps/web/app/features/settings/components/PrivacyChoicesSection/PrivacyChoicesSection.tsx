@@ -1,23 +1,26 @@
 import { LEGAL_PAGE_LINKS } from "@flump/business-details";
 import { FileText } from "@flump/icons/web";
-import { Card, PageSection, StoragePreference } from "@repo/ui";
+import { Button, Card, Dialog, PageSection } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
+import { useState } from "react";
 import type { FC } from "react";
 import { sectionCard } from "~/features/settings/settings.styles";
 import { legalHref, useMarketingOrigin } from "~/utils/legalLinks";
 import { AiAnswersSetting } from "../AiAnswersSetting/AiAnswersSetting";
 import { ReceiptReadingSetting } from "../ReceiptReadingSetting/ReceiptReadingSetting";
 import { VisitCountSetting } from "../VisitCountSetting/VisitCountSetting";
-import { choicesCard, legalLink, legalList } from "./PrivacyChoicesSection.styles";
+import { choicesButton, choicesCard, legalLink, legalList } from "./PrivacyChoicesSection.styles";
+
+export const PRIVACY_CHOICES = "Privacy choices";
 
 /**
- * Privacy and browser storage (E19): the switch that turns off the app's optional browser storage
- * (the cookie statement's way to object), the switch that stops counting visits (privacy notice
- * 0.11), and links to the four legal pages on the marketing site
+ * Privacy and browser storage (E19): "Privacy choices", which opens the switch that stops counting
+ * visits (the way to object that the privacy notice promises), and links to the four legal pages on the marketing site
  * at every width, since the one-line footer has room for two of them from 1024px only.
  */
 export const PrivacyChoicesSection: FC = () => {
   const marketingOrigin = useMarketingOrigin();
+  const [choicesOpen, setChoicesOpen] = useState(false);
   return (
     <PageSection
       description="See what Flump keeps in this browser and read how your data is used."
@@ -28,8 +31,18 @@ export const PrivacyChoicesSection: FC = () => {
       tone="accent"
     >
       <Card grain="standard" className={cx(sectionCard(), choicesCard())}>
-        <StoragePreference id="app-storage-preference" />
-        <VisitCountSetting />
+        <Button
+          aria-haspopup="dialog"
+          className={choicesButton()}
+          onClick={() => setChoicesOpen(true)}
+          type="button"
+          variant="link"
+        >
+          {PRIVACY_CHOICES}
+        </Button>
+        <Dialog onOpenChange={setChoicesOpen} open={choicesOpen} title={PRIVACY_CHOICES}>
+          <VisitCountSetting />
+        </Dialog>
         <AiAnswersSetting />
         <ReceiptReadingSetting />
         <ul aria-label="Legal pages" className={legalList()}>

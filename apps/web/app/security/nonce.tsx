@@ -18,7 +18,7 @@ export function NonceProvider({ nonce, children }: { nonce: string; children: Re
   return <NonceContext.Provider value={nonce}>{children}</NonceContext.Provider>;
 }
 
-/** The nonce to put on an inline `<script>` (and on RR's `Scripts`/`ScrollRestoration`). */
+/** The nonce to put on an inline `<script>` (and on RR's `Scripts`). */
 export function useNonce(): string {
   return useContext(NonceContext);
 }
