@@ -4,7 +4,7 @@ import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 /**
  * Web's plot geometry (A3, Q4, Q6; `NetWorthTrendBars.tsx`): a 280 by 100 drawing whose plot runs
  * from y 10 to the baseline at y 92, 18 wide bars with a 7 radius, 2.5 radius gap dots and a 1.5
- * zero line. Drawn 76 points high (web's 4.75rem), its width in proportion.
+ * zero line. Drawn 76 points high (web's 4.75rem), its bars spread over the box (`spreadWidth`).
  */
 export const TREND_VIEW = {
   width: 280,
@@ -22,8 +22,9 @@ const round2 = (n: number): number => Math.round(n * 100) / 100;
 /** The plot's height in points (web's 4.75rem). The hero's loading state keeps this much room. */
 export const TREND_PLOT_HEIGHT = 76;
 
-/** The plot's width in points: the drawing's own proportion at that height. */
-const TREND_PLOT_WIDTH = Math.round((TREND_PLOT_HEIGHT * TREND_VIEW.width) / TREND_VIEW.height);
+/** The drawing's width in its own units, 76 points high in a box this many points wide. */
+export const spreadWidth = (boxWidth: number): number =>
+  boxWidth > 0 ? round2((boxWidth * TREND_VIEW.height) / TREND_PLOT_HEIGHT) : TREND_VIEW.width;
 
 /**
  * With `fill` (on a wide page, tablet plan piece 3): the plot takes its box's width, in the
@@ -70,8 +71,8 @@ export const readoutFitScale = (theme: Pick<Theme, "textScale">, fontScale: numb
 export const MARK_OPACITY = 0.6;
 
 /** Web's `xFor`: the centre of slot `i` of `n`, one slot sitting near the right. */
-export const xFor = (i: number, n: number): number =>
-  n === 1 ? TREND_VIEW.width - 24 : round2(12 + (i * (TREND_VIEW.width - 36)) / (n - 1));
+export const xFor = (i: number, n: number, width: number = TREND_VIEW.width): number =>
+  n === 1 ? width - 24 : round2(12 + (i * (width - 36)) / (n - 1));
 
 /** The marks' two inks: the hero's text for the quiet marks, the hero figure's for the latest. */
 export const trendInk = (theme: Theme) => ({
@@ -82,14 +83,13 @@ export const trendInk = (theme: Theme) => ({
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     root: { alignSelf: "stretch" },
-    plot: { width: TREND_PLOT_WIDTH, height: TREND_PLOT_HEIGHT, maxWidth: "100%" },
+    plot: { width: "100%", height: TREND_PLOT_HEIGHT },
     // The whole drawing is one touch (at least 48 points each way); the tap's x picks the bar.
     touch: { width: "100%", height: "100%" },
     // A line under the bars, ending where they end. In flow, so at large text it wraps and the
     // hero grows rather than drawing over the link below it.
     readout: {
-      width: TREND_PLOT_WIDTH,
-      maxWidth: "100%",
+      width: "100%",
       marginTop: theme.spacing["1"],
       textAlign: "right",
     },
