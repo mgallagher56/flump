@@ -330,6 +330,11 @@ export function createSession(deps: SessionDeps): Session {
   }
 
   function refresh(): Promise<RefreshOutcome> {
+    // Signing out: the refresh token is still on the phone until the device is cleared, and a
+    // request refused for the token just dropped must not bring a new one back.
+    if (state.status === "signingOut") {
+      return Promise.resolve("ended");
+    }
     if (!refreshing) {
       refreshing = (async (): Promise<RefreshOutcome> => {
         let stored: string | null;
@@ -529,8 +534,10 @@ export function createSession(deps: SessionDeps): Session {
     if (state.status === "signingOut") {
       return;
     }
-    // Held in local variables only, for the server call after the device is clear.
+    // Held in local variables only, for the server call after the device is clear. Out of memory
+    // before anything hears of the sign-out: no request leaves signed in from here on.
     const heldAccess = accessToken;
+    accessToken = null;
     deps.clearSplitLink?.(false);
     dispatch({ type: "SIGN_OUT_STARTED" });
     // Re-read: dispatch may have moved it (TypeScript still holds the earlier narrowing).
