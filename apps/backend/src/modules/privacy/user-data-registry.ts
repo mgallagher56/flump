@@ -1776,7 +1776,6 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
       shape: "object",
       columns: [
         "id",
-        "displayName",
         "firstName",
         "lastName",
         "avatarUrl",
@@ -1791,7 +1790,6 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         "loggedHoursAWeek",
         "payDayAmount",
         "monthlyTakeHome",
-        "hasSecondIncome",
         "secondIncomeMonthly",
         "hasRentalIncome",
         "rentalIncomeMonthly",
@@ -1850,7 +1848,6 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
     },
     valueMap: {
       facts: {
-        displayName: "name-and-avatar",
         firstName: "name-and-avatar",
         lastName: "name-and-avatar",
         avatarUrl: "name-and-avatar",
@@ -1865,7 +1862,6 @@ export const USER_DATA_REGISTRY: ReadonlyArray<UserDataTable> = [
         loggedHoursAWeek: "hours-log",
         payDayAmount: "pay-day-amount",
         monthlyTakeHome: "typed-take-home",
-        hasSecondIncome: "second-and-rental-income",
         secondIncomeMonthly: "second-and-rental-income",
         hasRentalIncome: "second-and-rental-income",
         rentalIncomeMonthly: "second-and-rental-income",

@@ -248,14 +248,13 @@ async function insertPersona(
   const p = persona.profile;
   await db.query(
     `INSERT INTO user_profiles
-       (user_id, display_name, first_name, last_name, employment_type, annual_salary,
+       (user_id, first_name, last_name, employment_type, annual_salary,
         monthly_take_home, has_mortgage, pension_percent, pension_employer_percent,
         is_salary_sacrifice, has_rental_income, rental_income_monthly, enabled_pages,
         dashboard_widgets, dashboard_widget_order, onboarding_completed)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14,$14,true)`,
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$13,$13,true)`,
     [
       userId,
-      p.displayName,
       p.firstName,
       p.lastName,
       p.employmentType,

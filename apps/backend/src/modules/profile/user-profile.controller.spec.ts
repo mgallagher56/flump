@@ -253,7 +253,6 @@ describe("UserProfileController", () => {
     it("returns formatted profile and user email", async () => {
       mockUserProfileRepo.findOne.mockResolvedValueOnce({
         userId: "user-123",
-        displayName: "Jane Doe",
         firstName: "Jane",
         lastName: "Doe",
         annualSalary: "50000.00",
@@ -266,7 +265,6 @@ describe("UserProfileController", () => {
       });
 
       expect(result.userId).toBe("user-123");
-      expect(result).not.toHaveProperty("displayName");
       expect(result.firstName).toBe("Jane");
       expect(result.lastName).toBe("Doe");
       expect(result.email).toBe("jane@example.com");
@@ -350,7 +348,6 @@ describe("UserProfileController", () => {
     it("updates firstName and lastName", async () => {
       mockUserProfileRepo.findOne.mockResolvedValueOnce({
         userId: "user-123",
-        displayName: "Old Name",
         firstName: "Old",
         lastName: "User",
       });
@@ -448,7 +445,6 @@ describe("UserProfileController", () => {
       mockUserProfileRepo.findOne.mockResolvedValueOnce({
         userId: "user-123",
         annualSalary: 80_000,
-        displayName: "Jane Smith",
       });
       const log = vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
 

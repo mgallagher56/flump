@@ -79,13 +79,11 @@ export type TaxRecordFields = Omit<
 export interface UserProfile {
   id: string;
   userId: string;
-  displayName: string | null;
   currency: string;
   country?: string;
   employmentType: "employed" | "self-employed" | "other" | null;
   annualSalary: number | string | null;
   monthlyTakeHome: number | string | null;
-  hasSecondIncome: boolean;
   secondIncomeMonthly: number | string | null;
   hasRentalIncome: boolean;
   rentalIncomeMonthly: number | string | null;

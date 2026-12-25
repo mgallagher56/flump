@@ -165,7 +165,7 @@ export async function buildSyntheticDatabase(client: PgClient): Promise<void> {
     [OWNER, SENTINEL_NAME, SENTINEL_TOKEN],
   );
   await client.query(
-    "INSERT INTO user_profiles (user_id, display_name) VALUES ($1, $2), ('dev_user_123', 'Mock')",
+    "INSERT INTO user_profiles (user_id, first_name) VALUES ($1, $2), ('dev_user_123', 'Mock')",
     [OWNER, SENTINEL_NAME],
   );
   await client.query(

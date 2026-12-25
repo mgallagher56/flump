@@ -63,7 +63,7 @@ describe("argument and persona validation (no database)", () => {
 
   test("every persona is clearly synthetic", () => {
     for (const persona of Object.values(SYNTHETIC_PERSONAS)) {
-      expect(persona.profile.displayName).toStartWith("Synthetic");
+      expect(persona.profile.firstName).toStartWith("Synthetic");
       for (const account of persona.accounts) {
         expect(account.name).toStartWith("Synthetic");
       }
@@ -187,7 +187,7 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-synthetic (real Postgres, all migration
          VALUES ('${REAL_LOOKING}', 'bills', 'old', 1)`,
       );
       await client.query(
-        `INSERT INTO user_profiles (user_id, display_name) VALUES ('${REAL_LOOKING}', 'old')`,
+        `INSERT INTO user_profiles (user_id, first_name) VALUES ('${REAL_LOOKING}', 'old')`,
       );
       // A stale audit row: audit_events refuses an undeclared DELETE (SEC-F), so the reseed only
       // gets past it by declaring its reason.

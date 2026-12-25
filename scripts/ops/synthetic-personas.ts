@@ -46,7 +46,6 @@ export interface SyntheticPersona {
   key: PersonaKey;
   label: string;
   profile: {
-    displayName: string;
     firstName: string;
     lastName: string;
     employmentType: "employed" | "self-employed" | "other";
@@ -87,7 +86,6 @@ export const SYNTHETIC_PERSONAS: Record<PersonaKey, SyntheticPersona> = {
     key: "P1",
     label: "Synthetic P1 (PAYE, renting, saving for a first home)",
     profile: {
-      displayName: "Synthetic P1",
       firstName: "Synthetic",
       lastName: "P1",
       employmentType: "employed",
@@ -122,7 +120,6 @@ export const SYNTHETIC_PERSONAS: Record<PersonaKey, SyntheticPersona> = {
     key: "P2",
     label: "Synthetic P2 (high earner, salary sacrifice, mortgage)",
     profile: {
-      displayName: "Synthetic P2",
       firstName: "Synthetic",
       lastName: "P2",
       employmentType: "employed",
@@ -174,7 +171,6 @@ export const SYNTHETIC_PERSONAS: Record<PersonaKey, SyntheticPersona> = {
     key: "P3",
     label: "Synthetic P3 (saver planning retirement, mortgage near its end)",
     profile: {
-      displayName: "Synthetic P3",
       firstName: "Synthetic",
       lastName: "P3",
       employmentType: "employed",
@@ -231,7 +227,6 @@ export const SYNTHETIC_PERSONAS: Record<PersonaKey, SyntheticPersona> = {
     key: "P5",
     label: "Synthetic P5 (power user with rental and side income)",
     profile: {
-      displayName: "Synthetic P5",
       firstName: "Synthetic",
       lastName: "P5",
       employmentType: "self-employed",
