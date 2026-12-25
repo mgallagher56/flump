@@ -364,19 +364,19 @@
     "routes/app.connect-ai": {
       "baseline": {
         "firstLoadJsGzip": 311148,
-        "cssGzip": 47217
+        "cssGzip": 41406
       }
     },
     "routes/example._index": {
       "baseline": {
         "firstLoadJsGzip": 262060,
-        "cssGzip": 47217
+        "cssGzip": 41406
       }
     },
     "routes/example.not-saved": {
       "baseline": {
         "firstLoadJsGzip": 258975,
-        "cssGzip": 47217
+        "cssGzip": 41406
       }
     }
   }
