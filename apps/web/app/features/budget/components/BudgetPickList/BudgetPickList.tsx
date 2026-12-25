@@ -45,14 +45,17 @@ export const BudgetPickList: FC<BudgetPickListProps> = ({
 }) => {
   const isMobile = useIsMobile();
   const [pressed, setPressed] = useState<Partial<Record<BudgetPickGroupKey, boolean>>>({});
-  const [typing, setTyping] = useState(false);
-  const [typed, setTyped] = useState("");
+  const typed = picks.typing ?? "";
+  const [typing, setTyping] = useState(typed !== "");
   const [said, setSaid] = useState("");
   const groups = budgetPickGroups(entries, ukRules, picks.own);
   const field = useRef<HTMLInputElement | null>(null);
+  const askedFor = useRef(false);
   const showField = useCallback((node: HTMLInputElement | null) => {
     field.current = node;
-    node?.focus();
+    if (askedFor.current) {
+      node?.focus();
+    }
   }, []);
   const choose = (next: BudgetPicks) => {
     setSaid("");
@@ -75,12 +78,11 @@ export const BudgetPickList: FC<BudgetPickListProps> = ({
       label,
       inBudget,
     } = withOwnBudgetPick(picks, entries, ukRules, typed);
-    onPicksChange(next);
+    onPicksChange({ ...next, typing: "" });
     if (!inBudget) {
       setOpen(group, true);
     }
     setSaid(inBudget ? BUDGET_PICKS.ownInBudget(label) : BUDGET_PICKS.ownTicked(label));
-    setTyped("");
   };
 
   const renderGroup = (group: BudgetPickGroup) => {
@@ -157,10 +159,7 @@ export const BudgetPickList: FC<BudgetPickListProps> = ({
                   maxLength={MAX_BUDGET_NAME_LENGTH}
                   readOnly={disabled}
                   value={typed}
-                  onChange={(e) => {
-                    setTyped(e.target.value);
-                    setSaid("");
-                  }}
+                  onChange={(e) => choose({ ...picks, typing: e.target.value })}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       addOwn();
@@ -179,7 +178,10 @@ export const BudgetPickList: FC<BudgetPickListProps> = ({
               disabled={disabled}
               type="button"
               variant="outline"
-              onClick={() => setTyping(true)}
+              onClick={() => {
+                askedFor.current = true;
+                setTyping(true);
+              }}
             >
               {BUDGET_PICKS.own}
             </Button>

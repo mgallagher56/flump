@@ -8,11 +8,10 @@ import {
 } from "@flump/finance-engine";
 import type { BudgetAccountLink, HousingPayment, PortfolioSnapshot } from "@flump/finance-engine";
 import {
-  budgetPickGroups,
+  budgetPicksToAdd,
   buildWizardCommonEntryPayload,
   getUkMonth,
   NO_BUDGET_PICKS,
-  pickedBudgetItems,
   selectBudgetWizardTotals,
   selectWizardAccountChoices,
 } from "@flump/finance-engine/budget";
@@ -353,6 +352,9 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
 
   const saveAllAndProceed = async () => {
     resetAddForm();
+    if (currentStep === "defaults") {
+      setPicks(NO_BUDGET_PICKS);
+    }
     setSaving(true);
     try {
       const updateEntries = Object.entries(localUpdates);
@@ -381,7 +383,7 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   // saved, so an amount alone in the add form is not something to keep.
   const hasNewEntryTyped = isAdding && newName.trim() !== "";
   const hasTyped = Object.keys(localUpdates).length > 0 || hasNewEntryTyped;
-  const picked = pickedBudgetItems(budgetPickGroups(entries, ukRules, picks.own), picks.ticked);
+  const picked = budgetPicksToAdd(picks, entries, ukRules);
   const addingPicks = useRef<Promise<void> | null>(null);
   const [addingNow, setAddingNow] = useState(false);
   const [picksFailed, setPicksFailed] = useState(false);

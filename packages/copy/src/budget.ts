@@ -524,6 +524,8 @@ export const BUDGET_PICKS = {
     own: "Added by you",
   },
   ticked: (count: number) => `${count} ticked`,
+  /** Said on the phone after Select all or Clear all: "7 ticked in Bills". */
+  tickedIn: (count: number, group: string) => `${count > 0 ? count : "Nothing"} ticked in ${group}`,
   selectAll: "Select all",
   clearAll: "Clear all",
   /** Said for a section's button: "Select all in Bills". */

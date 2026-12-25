@@ -41,6 +41,8 @@ export interface CollapsibleSectionProps {
   ruled?: boolean;
   /** Beside the title, outside the toggle: a working or an info tip. */
   titleAddon?: ReactNode;
+  /** The toggle's spoken name when it says more than the title: "Bills, 2 ticked". */
+  spokenTitle?: string;
   children: ReactNode;
   /** Start state, read once on mount. Default false: closed. */
   defaultOpen?: boolean;
@@ -79,6 +81,7 @@ export function CollapsibleSection({
   tile,
   ruled = true,
   titleAddon,
+  spokenTitle = title,
   children,
   defaultOpen = false,
   open: openProp,
@@ -118,7 +121,7 @@ export function CollapsibleSection({
             <Pressable
               ref={toggleRef}
               accessibilityRole="button"
-              accessibilityLabel={title}
+              accessibilityLabel={spokenTitle}
               accessibilityHint={closedSummary}
               accessibilityState={{ expanded: isOpen }}
               style={styles.toggle}

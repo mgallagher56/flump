@@ -184,6 +184,29 @@ describe("BudgetSetupWizard", () => {
     expect(props.onComplete).toHaveBeenCalledTimes(1);
   });
 
+  it("adds what is typed but not put on the list, and asks before leaving it", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const { props, ui, onAddEntry } = setup({ mode: "add" });
+    await render(ui(props));
+    await fireEvent.press(screen.getByRole("button", { name: "Add something else" }));
+    await fireEvent.changeText(screen.getByTestId("budget-wizard-picks-own-name"), "Cello hire");
+    await fireEvent.press(screen.getByRole("button", { name: "Back to budget" }));
+    expect(alert.mock.lastCall?.[0]).toBe("Leave without adding?");
+    expect(props.onCancel).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Add 1 item" }));
+    expect(names(onAddEntry)).toEqual(["Cello hire"]);
+    alert.mockRestore();
+  });
+
+  it("each step asks the page to go to its top", async () => {
+    const onStepShown = jest.fn();
+    const { props, ui } = setup({ onStepShown });
+    await render(ui(props));
+    expect(onStepShown).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole("button", { name: "Next" }));
+    expect(onStepShown).toHaveBeenCalledTimes(2);
+  });
+
   it("the new step is said without moving focus, never on first open", async () => {
     const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
     announce.mockClear();

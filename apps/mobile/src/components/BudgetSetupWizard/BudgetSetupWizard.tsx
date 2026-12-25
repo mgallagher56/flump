@@ -1,9 +1,8 @@
 import { BUDGET_PICKS, WIZARD } from "@flump/copy/budget";
 import {
-  budgetPickGroups,
+  budgetPicksToAdd,
   buildWizardCommonEntryPayload,
   NO_BUDGET_PICKS,
-  pickedBudgetItems,
 } from "@flump/finance-engine/budget";
 import type {
   BudgetPicks,
@@ -50,6 +49,7 @@ export interface BudgetSetupWizardProps {
   /** The ticks to start from, and where to keep them, as going offline takes the wizard away. */
   startPicks?: BudgetPicks;
   onPicksChange?: (picks: BudgetPicks) => void;
+  onStepShown?: () => void;
   /** Makes an idempotency key (expo-crypto in the app). */
   makeKey: () => string;
   /** Whether UK bills (council tax) are offered: `useUkRules()`. The UK when left out. */
@@ -59,7 +59,7 @@ export interface BudgetSetupWizardProps {
 
 /**
  * Web's `BudgetSetupWizard`, its first steps: the welcome (setup only) and the list of costs
- * to tick. Adding puts in what is ticked and not in the budget yet (`pickedBudgetItems`), each with
+ * to tick. Adding puts in what is ticked and not in the budget yet (`budgetPicksToAdd`), each with
  * an empty amount, the housing item linked when housing is known (`buildWizardCommonEntryPayload`).
  * The amounts are then filled in the app's budget editor, in place of web's per-section steps
  * (plan 9.10i).
@@ -73,6 +73,7 @@ export function BudgetSetupWizard({
   onCancel,
   startPicks = NO_BUDGET_PICKS,
   onPicksChange,
+  onStepShown,
   makeKey,
   ukRules = true,
   testID = "budget-wizard",
@@ -91,8 +92,10 @@ export function BudgetSetupWizard({
   const inFlight = useRef(false);
   const keys = useRef(new Map<string, string>());
   const index = steps.indexOf(step);
-  const picked = pickedBudgetItems(budgetPickGroups(entries, ukRules, picks.own), picks.ticked);
+  const picked = budgetPicksToAdd(picks, entries, ukRules);
   const isAdd = mode === "add";
+
+  useEffect(() => onStepShown?.(), [step, onStepShown]);
 
   // The new step is said without moving focus (as the check-in's cards), never on first open.
   const firstStep = useRef(true);

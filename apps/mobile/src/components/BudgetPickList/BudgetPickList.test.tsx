@@ -1,8 +1,9 @@
 import { NO_BUDGET_PICKS } from "@flump/finance-engine/budget";
 import type { BudgetPicks } from "@flump/finance-engine/budget";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { useState } from "react";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, TextInput } from "react-native";
+import { ScrollFieldIntoView } from "../../device/keyboardInset";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { BudgetPickList } from "./BudgetPickList";
@@ -64,6 +65,45 @@ describe("BudgetPickList", () => {
     expect(ticked()).toEqual([]);
   });
 
+  it("says what Select all and Clear all did", async () => {
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    announce.mockClear();
+    await draw();
+    await press("Select all in Home");
+    await press("Clear all in Home");
+    expect(announce.mock.calls).toEqual([["2 ticked in Home"], ["Nothing ticked in Home"]]);
+    announce.mockRestore();
+  });
+
+  it("a section's button says how many are ticked, and the count beside it is not read again", async () => {
+    await draw();
+    await press("Select all in Home");
+    expect(screen.getByRole("button", { name: "Home, 2 ticked" })).toBeExpanded();
+    expect(screen.queryByText("2 ticked")).toBeNull();
+    expect(screen.getByText("2 ticked", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("the field opens with the cursor in it, and brings its button above the keyboard", async () => {
+    const show = jest.fn();
+    await render(
+      <ThemeProvider scheme="light">
+        <ScrollFieldIntoView.Provider value={show}>
+          <Harness over={{}} onTicked={() => undefined} />
+        </ScrollFieldIntoView.Provider>
+      </ThemeProvider>,
+    );
+    const focus = jest.spyOn(TextInput.prototype, "focus");
+    await press("Add something else");
+    expect(focus).toHaveBeenCalledTimes(1);
+    const field = screen.getByTestId("budget-picks-own-name");
+    await fireEvent(field, "focus");
+    const [frame, options] = show.mock.calls.at(-1) ?? [];
+    expect(frame?.props?.testID).toBe("budget-picks-own-form");
+    expect(options).toEqual({ keepEnd: true });
+    const form = within(screen.getByTestId("budget-picks-own-form"));
+    expect(form.getByRole("button", { name: "Add to the list" })).toBeOnTheScreen();
+  });
+
   it("a closed section says how many are ticked in it", async () => {
     await draw();
     await fireEvent.press(screen.getByRole("checkbox", { name: "Home insurance" }));
@@ -71,7 +111,7 @@ describe("BudgetPickList", () => {
     expect(
       screen.getByTestId("budget-picks-home-summary", { includeHiddenElements: true }),
     ).toHaveTextContent("Rent or mortgage, home insurance");
-    expect(screen.getByText("1 ticked")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Home, 1 ticked" })).toBeCollapsed();
   });
 
   it("adds a typed cost, already ticked, and says so", async () => {

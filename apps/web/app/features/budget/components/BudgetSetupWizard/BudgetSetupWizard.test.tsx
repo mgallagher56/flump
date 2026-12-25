@@ -1073,6 +1073,48 @@ describe("BudgetSetupWizard: leaving part way (owner card, 10 December 2026: ask
     }
   });
 
+  it("adds what is typed but not put on the list, with the ticks", async () => {
+    const props = renderWizard();
+    await goToList();
+    tick("Water");
+    fireEvent.click(screen.getByRole("button", { name: BUDGET_PICKS.own }));
+    const field = screen.getByLabelText(BUDGET_PICKS.ownLabel);
+    fireEvent.change(field, { target: { value: "Cello hire" } });
+    pressAdd(2);
+    await waitFor(() =>
+      expect(props.onAddEntry.mock.calls.map(([e]) => String(e.name))).toEqual([
+        "Water",
+        "Cello hire",
+      ]),
+    );
+  });
+
+  it("a cost typed that the budget already has is forgotten once they go on", async () => {
+    renderWizard();
+    await goToList();
+    fireEvent.click(screen.getByRole("button", { name: BUDGET_PICKS.own }));
+    const field = screen.getByLabelText(BUDGET_PICKS.ownLabel);
+    expect(document.activeElement).toBe(field);
+    fireEvent.change(field, { target: { value: "Rent" } });
+    fireEvent.click(screen.getByRole("button", { name: /next/i }));
+    fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+    await screen.findByRole("heading", { name: BUDGET_PICKS.title });
+    expect(screen.queryByLabelText(BUDGET_PICKS.ownLabel)).toBeNull();
+  });
+
+  it("typed text comes back with the list, without taking the focus", async () => {
+    renderWizard();
+    await goToList();
+    fireEvent.click(screen.getByRole("button", { name: BUDGET_PICKS.own }));
+    const field = screen.getByLabelText(BUDGET_PICKS.ownLabel);
+    fireEvent.change(field, { target: { value: "Cello hire" } });
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await goToList();
+    const again = screen.getByLabelText(BUDGET_PICKS.ownLabel);
+    expect(again).toHaveProperty("value", "Cello hire");
+    expect(document.activeElement).not.toBe(again);
+  });
+
   it("a menu link met once everything is saved is followed, with no question", async () => {
     const { reset, navigate } = blockedAt("/app/accounts");
     navigate.mockImplementation(() => {

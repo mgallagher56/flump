@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useImperativeHandle, useMemo, useRef, useState } from "react";
+import type { Ref } from "react";
 import { View } from "react-native";
 import type { TextInputInstance, TextInputProps } from "react-native";
 import { useBlurWhenKeyboardCloses } from "../../device/focusOnTap";
@@ -11,7 +12,12 @@ import { NamedTextInput } from "../NamedTextInput/NamedTextInput";
 import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { createStyles } from "./TextField.styles";
 
+export interface TextFieldHandle {
+  focus: () => void;
+}
+
 export interface TextFieldProps {
+  ref?: Ref<TextFieldHandle>;
   value: string;
   onChangeText: (text: string) => void;
   /** The field's name: give it the same words as the FormField label above it. */
@@ -43,6 +49,7 @@ export interface TextFieldProps {
  * says what to enter. Its words follow the phone's text size.
  */
 export function TextField({
+  ref,
   value,
   onChangeText,
   accessibilityLabel,
@@ -67,6 +74,7 @@ export function TextField({
   const styles = useMemo(() => createStyles(theme, textScale), [theme, textScale]);
   const [focused, setFocused] = useState(false);
   const input = useRef<TextInputInstance>(null);
+  useImperativeHandle(ref, () => ({ focus: () => input.current?.focus() }), []);
   useBlurWhenKeyboardCloses(input, focused);
   // A gallery preview draws the scale itself, so the phone's setting must not multiply it again.
   const preview = theme.textScale !== 1;

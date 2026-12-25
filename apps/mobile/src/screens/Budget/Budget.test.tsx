@@ -2312,6 +2312,19 @@ describe("Budget setup wizard (S15)", () => {
     expect(names).toEqual(["Haircuts"]);
   });
 
+  it("the tick list opens at its top, and so does the page after it", async () => {
+    const h = renterHousehold();
+    const { probe } = await budget(fakeApi(wizardRoutes(h)));
+    await screen.findByLabelText(HERO);
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    await probe.press("Add common budget items");
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+    scrollTo.mockClear();
+    await user().press(screen.getByRole("button", { name: "Next" }));
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+    scrollTo.mockRestore();
+  });
+
   it("a budget with no housing row: the housing item is added linked to the saved rent", async () => {
     const h = renterHousehold([
       { name: "Salary after tax", category: "income", amount: 2085, isIncome: true },

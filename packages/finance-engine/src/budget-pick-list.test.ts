@@ -4,6 +4,7 @@ import {
   budgetPickGroups,
   budgetPickGroupTicks,
   budgetPickNames,
+  budgetPicksToAdd,
   NO_BUDGET_PICKS,
   pickedBudgetItems,
   withBudgetPickGroup,
@@ -155,6 +156,31 @@ describe("rows that only look like a listed cost", () => {
     ["Christmas", "savings"],
   ])("%s in %s ticks nothing off", (name, category) => {
     expect(inBudget([{ name, category }])).toEqual([]);
+  });
+});
+
+it.each([
+  ["Rent", "Housing", ["Rent or mortgage"]],
+  ["Holiday", "Savings", []],
+  ["Shoes", "Children", []],
+])("%s under %s, with a capital, reads as the same category", (name, category, expected) => {
+  expect(inBudget([{ name, category }])).toEqual(expected);
+});
+
+const toAdd = (typing: string, entries: Array<{ name: string; category: string }> = []) =>
+  budgetPicksToAdd({ ticked: new Set(["Water"]), own: [], typing }, entries, true).map(
+    (item) => item.label,
+  );
+
+describe("what is typed but not on the list yet", () => {
+  it("is added with the ticks, once", () => {
+    expect(toAdd(" Cello hire ")).toEqual(["Water", "Cello hire"]);
+    expect(toAdd("water bill")).toEqual(["Water"]);
+    expect(toAdd("  ")).toEqual(["Water"]);
+  });
+
+  it("is left out when the budget already has it", () => {
+    expect(toAdd("cello hire", [{ name: "Cello hire", category: "expenses" }])).toEqual(["Water"]);
   });
 });
 

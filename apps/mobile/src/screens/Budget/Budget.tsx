@@ -797,15 +797,18 @@ function Ready({
           onAddEntry={addSuggested}
           startPicks={picks}
           onPicksChange={setPicks}
+          onStepShown={onMessage}
           onComplete={() => {
             setPicks(NO_BUDGET_PICKS);
             // As web's: the checklist step is marked, and a failed mark changes nothing here.
             markStep("budget", true).catch(() => undefined);
             openEditor();
+            onMessage();
           }}
           onCancel={() => {
             setPicks(NO_BUDGET_PICKS);
             setView("budget");
+            onMessage();
           }}
           makeKey={Crypto.randomUUID}
         />

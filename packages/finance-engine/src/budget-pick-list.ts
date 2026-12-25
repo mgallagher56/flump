@@ -34,6 +34,8 @@ export interface BudgetPickGroup {
 export interface BudgetPicks {
   ticked: ReadonlySet<string>;
   own: ReadonlyArray<string>;
+  /** What is in the "Add something else" field, not on the list yet. */
+  typing?: string;
 }
 
 /** Nothing ticked: how the list always starts. */
@@ -143,15 +145,16 @@ const isCalled = (name: string, { entry }: BudgetPickItem): boolean =>
 
 /** Whether a saved row is this listed cost. Money put aside for it is not, and nor is a child's. */
 const isSaved = (row: CommonEntryKey, item: BudgetPickItem): boolean => {
-  if (row.category === BUDGET_SAVINGS_CATEGORY || !isCalled(row.name, item)) {
+  const category = row.category.toLowerCase();
+  if (category === BUDGET_SAVINGS_CATEGORY || !isCalled(row.name, item)) {
     return false;
   }
   if (item.entry.category === BUDGET_CHILDREN_CATEGORY) {
     return true;
   }
   return (
-    row.category !== BUDGET_CHILDREN_CATEGORY &&
-    (PLAIN_CATEGORIES.has(row.category) || !UNCLEAR_NAMES.has(normaliseEntryName(row.name)))
+    category !== BUDGET_CHILDREN_CATEGORY &&
+    (PLAIN_CATEGORIES.has(category) || !UNCLEAR_NAMES.has(normaliseEntryName(row.name)))
   );
 };
 
@@ -283,3 +286,15 @@ export const budgetPickNames = (group: BudgetPickGroup): string =>
   group.items
     .map((item, i) => (i === 0 || group.key === "own" ? item.label : midSentence(item.label)))
     .join(", ");
+
+/** The ticked costs to add, with one typed but not put on the list yet counted as ticked. */
+export function budgetPicksToAdd(
+  picks: BudgetPicks,
+  entries: ReadonlyArray<CommonEntryKey>,
+  ukRules: boolean,
+): ReadonlyArray<BudgetPickItem> {
+  const { ticked, own } = picks.typing?.trim()
+    ? withOwnBudgetPick(picks, entries, ukRules, picks.typing).picks
+    : picks;
+  return pickedBudgetItems(budgetPickGroups(entries, ukRules, own), ticked);
+}
