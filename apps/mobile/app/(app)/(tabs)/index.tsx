@@ -2,6 +2,7 @@ import type { HomeCardKey } from "@flump/copy/homeCards";
 import { taxYearToParam } from "@flump/finance-engine/self-assessment";
 import { router } from "expo-router";
 import { profileEmploymentType } from "../../../src/data/profile";
+import { showsClearView } from "../../../src/features/clear-view/showsClearView";
 import { useOpensTour } from "../../../src/features/intro/useOpensTour";
 import { openSelfAssessmentSource } from "../../../src/features/tax/openSelfAssessmentSource";
 import { useOpenPage } from "../../../src/navigation/openPage";
@@ -18,6 +19,7 @@ import { aiServerAddress } from "../../../src/navigation/serverAddress";
 import { openSetupStep } from "../../../src/navigation/setupSteps";
 import { useShell } from "../../../src/navigation/shell";
 import { OPENER_PARAM } from "../../../src/navigation/sidebarNav";
+import { ClearView } from "../../../src/screens/ClearView/ClearView";
 import { Home } from "../../../src/screens/Home/Home";
 import type { OpenHomeCard } from "../../../src/screens/Home/HomeSections";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
@@ -35,10 +37,13 @@ const ADD_TYPE: Partial<Record<HomeCardKey, string>> = {
 /** The shared account pages Home opens are Home's in the sidebar (`sidebarPlace`). */
 const FROM_HOME = { [OPENER_PARAM]: "home" } as const;
 
+const addAccount = () => router.push({ pathname: "/accounts/new", params: FROM_HOME });
+
 /**
  * Home: the check-in row, net worth, the section cards and, for people who work for
  * themselves, the "Log work" row. Restored without reaching Flump, Home shows the saved figures with
- * their age (S7), or says it is offline with Try again while the other tabs stay usable.
+ * their age (S7), or says it is offline with Try again while the other tabs stay usable. A person who
+ * chose Clear view has that page here instead.
  */
 export default function HomeTab() {
   const shell = useShell();
@@ -70,28 +75,39 @@ export default function HomeTab() {
   return (
     <FocusedScreen>
       <OfflineReading>
-        <Home
-          onSignOut={shell.signOut}
-          onOpenCheckIn={() => router.push("/check-in")}
-          onOpenImports={() => router.push("/imports")}
-          onOpenHistory={() => router.push({ pathname: "/accounts/history", params: FROM_HOME })}
-          onOpenAccounts={() => router.navigate("/accounts")}
-          onOpenConnectAi={() => router.push("/page/connectAi")}
-          onOpenPlan={() => router.push("/settings/plan")}
-          onOpenAiSetUp={
-            aiServerAddress(shell.apiBaseUrl) ? () => router.push("/ai-set-up") : undefined
-          }
-          onAddAccount={() => router.push({ pathname: "/accounts/new", params: FROM_HOME })}
-          onAddEstimate={() =>
-            router.push({ pathname: "/accounts/new", params: { estimate: "1", ...FROM_HOME } })
-          }
-          onAddBudget={openBudgetWizard}
-          onOpenCard={openCard}
-          onOpenSetupStep={openSetupStep}
-          onFinishSetup={() => router.push("/onboarding")}
-          onLogWork={showsLogWork ? openLogWork : undefined}
-          marketingOrigin={shell.marketingOrigin}
-        />
+        {showsClearView(profile.data, features) ? (
+          <ClearView
+            onSignOut={shell.signOut}
+            onOpenCheckIn={() => router.push("/check-in")}
+            onOpenAccounts={() => router.navigate("/accounts")}
+            onOpenBudget={() => router.navigate("/budget")}
+            onAddAccount={addAccount}
+            marketingOrigin={shell.marketingOrigin}
+          />
+        ) : (
+          <Home
+            onSignOut={shell.signOut}
+            onOpenCheckIn={() => router.push("/check-in")}
+            onOpenImports={() => router.push("/imports")}
+            onOpenHistory={() => router.push({ pathname: "/accounts/history", params: FROM_HOME })}
+            onOpenAccounts={() => router.navigate("/accounts")}
+            onOpenConnectAi={() => router.push("/page/connectAi")}
+            onOpenPlan={() => router.push("/settings/plan")}
+            onOpenAiSetUp={
+              aiServerAddress(shell.apiBaseUrl) ? () => router.push("/ai-set-up") : undefined
+            }
+            onAddAccount={addAccount}
+            onAddEstimate={() =>
+              router.push({ pathname: "/accounts/new", params: { estimate: "1", ...FROM_HOME } })
+            }
+            onAddBudget={openBudgetWizard}
+            onOpenCard={openCard}
+            onOpenSetupStep={openSetupStep}
+            onFinishSetup={() => router.push("/onboarding")}
+            onLogWork={showsLogWork ? openLogWork : undefined}
+            marketingOrigin={shell.marketingOrigin}
+          />
+        )}
       </OfflineReading>
     </FocusedScreen>
   );

@@ -4,6 +4,7 @@ import {
   UpdateCheckInRemindersRequest,
   UpdateNewsEmailsRequest,
 } from "@flump/api-contract";
+import { VIEW_CHOICE } from "@flump/copy/clearView";
 import {
   CHECK_IN_REMINDER,
   NEWS_EMAILS,
@@ -80,6 +81,7 @@ const propertySwitch = () =>
   screen.getByRole("switch", { name: "Count property you own minus its mortgage" });
 
 const reminderSwitch = () => screen.getByRole("switch", { name: CHECK_IN_REMINDER.label });
+const clearViewOption = () => screen.getByTestId("settings-view-choice-clear");
 /** The check-in day's one row, which opens the days in a sheet. */
 const checkInDayRow = () => screen.getByTestId("settings-check-in-day");
 /** The days, once the row has opened its sheet. */
@@ -103,10 +105,11 @@ describe("SettingsPreferences", () => {
     jest.restoreAllMocks();
   });
 
-  it("shows Phone tabs, Quick actions, net worth choices and check-in day in order", async () => {
+  it("shows the view, Phone tabs, Quick actions, net worth choices and check-in day in order", async () => {
     await preferencesPage(fakeApi(routes(household(OWNER))));
-    await settle();
+    await arrive();
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
+      VIEW_CHOICE.title,
       "Phone tabs",
       "Quick actions",
       "What counts in your net worth",
@@ -117,6 +120,31 @@ describe("SettingsPreferences", () => {
         "Other debts, including loans secured on your home, always count. Changes are saved straight away.",
       ),
     ).toBeOnTheScreen();
+  });
+
+  it("saves Clear view as soon as it is chosen", async () => {
+    const saved = household(OWNER);
+    const api = fakeApi(
+      routes(saved, {
+        "PATCH /user-profile": (body) => patchProfile(saved.profile, body),
+      }),
+    );
+    await preferencesPage(api);
+    await arrive();
+    expect(clearViewOption()).not.toBeChecked();
+    await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(clearViewOption());
+    await settle();
+    expect(patches(api).map((c) => c.body)).toEqual([{ clearView: true }]);
+    expect(clearViewOption()).toBeChecked();
+  });
+
+  it("leaves the view out until its area is known to be open", async () => {
+    await preferencesPage(
+      fakeApi(routes(household(OWNER), { "GET /features": () => ({ features: ["checkIn"] }) })),
+    );
+    await arrive();
+    expect(screen.getByTestId("settings-phone-tabs")).toBeOnTheScreen();
+    expect(screen.queryByTestId("settings-view")).toBeNull();
   });
 
   it("opened from Home's link, it scrolls to the net worth choices once", async () => {
@@ -476,7 +504,7 @@ describe("SettingsPreferences", () => {
     // Compact: one row naming the chosen day, no list of 31 days pushing the reminder down.
     expect(checkInDayRow().props.accessibilityRole).toBe("button");
     expect(checkInDayRow().props.accessibilityLabel).toBe("Check-in day, 1st");
-    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(screen.queryByTestId("settings-check-in-day-option")).toBeNull();
     expect(
       screen.getByText(
         "In months with fewer days, the check-in falls on the last day of the month.",
@@ -496,7 +524,7 @@ describe("SettingsPreferences", () => {
     await settle();
     expect(patches(api).map((c) => c.body)).toEqual([{ checkInDay: 12 }]);
     // The sheet closes on the choice and the row names the new day.
-    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(screen.queryByTestId("settings-check-in-day-option")).toBeNull();
     expect(checkInDayRow().props.accessibilityLabel).toBe("Check-in day, 12th");
   });
 
@@ -527,7 +555,7 @@ describe("SettingsPreferences", () => {
     expect(checkInDayRow().props.accessibilityLabel).toBe("Check-in day, 1st");
     await fireEvent.press(checkInDayRow());
     await settle();
-    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(screen.queryByTestId("settings-check-in-day-option")).toBeNull();
     expect(patch).not.toHaveBeenCalled();
   });
 
@@ -615,7 +643,7 @@ describe("SettingsPreferences", () => {
     const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
     scrollTo.mockClear();
     await preferencesPage(api);
-    await settle();
+    await arrive();
 
     const root = screen.getByTestId("settings-preferences");
     const scrollView = asElement(root.children[0]);

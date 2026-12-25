@@ -548,6 +548,7 @@ Component: `ClearViewPage`. Closed until the `clearView` rollout flag is on. A p
 - **Four lists**: what you own, what you owe, money in and money out each month. Each has its total and an **Update** link to Accounts or Budget. Accounts that net worth leaves out are listed apart.
 - **Other totals**: savings and investments, pensions and the estimated tax bill, for the areas the person uses.
 - **Print or save as PDF**, **Settings**, **Switch to Full view**, and the monthly check-in when it is due.
+- **On the phone** (`ClearView`), the same page stands in for the Home tab from the same saved choice, which Settings, Preferences also has. The tab bar stays, Hide amounts masks every amount, the last figures show offline, and there is nothing to print.
 - It has no charts, calculators or what-ifs, and it changes no figure.
 
 #### `/app/year-plan`

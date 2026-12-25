@@ -1,0 +1,199 @@
+import { CLEAR_VIEW } from "@flump/copy/clearView";
+import { HOME_TAX_NOT_READ } from "@flump/copy/homeCards";
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
+import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
+import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import type { FakeRoute } from "../../data/fakeApi";
+import { household, NOW, routes } from "../../features/check-in/checkInTestData";
+import { SELF_EMPLOYED, TRADING } from "../../features/tax/selfAssessmentTestData";
+import { ShellContext } from "../../navigation/shell";
+import { everyString } from "../../testing/everyString";
+import { expectScreenHoldsAtDoubleText } from "../../testing/screenTextScale";
+import { HideAmountsChoiceContext } from "../../theme/hideAmounts";
+import { ClearView } from "./ClearView";
+
+/**
+ * Owned £2,100 + £50,000 = £52,100, owed £1,800, so net worth £50,300. In £2,085, out £950 + £200
+ * saved = £1,150, so £935 left over.
+ */
+const SAVED = household(
+  [
+    { name: "Current account", type: "Current", balance: 2100, oct: 1900 },
+    { name: "Easy access savings", type: "Saving", balance: 50_000, oct: 49_880 },
+    { name: "Credit card", type: "Credit Card", balance: -1800, oct: -1835 },
+  ],
+  { latestCompletedMonth: "2026-10", latestStartedMonth: "2026-10" },
+  [
+    { name: "Salary after tax", category: "income", amount: 2085, isIncome: true },
+    { name: "Rent", category: "housing", amount: 950, isEssential: true },
+    { name: "Holiday pot", category: "savings", amount: 200 },
+  ],
+);
+const EMPTY = household([], { latestCompletedMonth: null, latestStartedMonth: null }, []);
+
+const settle = () => act(async () => jest.advanceTimersByTimeAsync(1000));
+
+async function clearView({
+  saved = SAVED,
+  overrides = {},
+  hidden = false,
+  offline = false,
+}: {
+  saved?: typeof SAVED;
+  overrides?: Record<string, FakeRoute>;
+  hidden?: boolean;
+  offline?: boolean;
+} = {}) {
+  const opens = {
+    onOpenCheckIn: jest.fn(),
+    onOpenAccounts: jest.fn(),
+    onOpenBudget: jest.fn(),
+    onAddAccount: jest.fn(),
+  };
+  const api = fakeApi(routes(saved, { "GET /tax-records": () => [], ...overrides }));
+  const { ui } = withApi(
+    <ShellContext.Provider
+      value={{
+        offline,
+        signOut: jest.fn(),
+        retry: jest.fn(),
+        marketingOrigin: "https://m.test.invalid",
+        webAppOrigin: "https://app.test.invalid",
+      }}
+    >
+      <HideAmountsChoiceContext.Provider value={{ on: hidden, setOn: jest.fn() }}>
+        <ClearView
+          {...opens}
+          onSignOut={jest.fn()}
+          marketingOrigin="https://m.test.invalid"
+          now={NOW}
+        />
+      </HideAmountsChoiceContext.Provider>
+    </ShellContext.Provider>,
+    api.client,
+  );
+  await render(ui);
+  await settle();
+  return { api, ...opens };
+}
+
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+describe("ClearView", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("shows the main figures, and lists that add up to their totals", async () => {
+    await clearView();
+    expect(screen.getByLabelText(/^Net worth, £50,300\. /)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Left over each month, £935\. /)).toBeOnTheScreen();
+    expect(screen.getByLabelText("Easy access savings, £50,000")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Total, £52,100")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Total, £1,800")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Total, £2,085")).toBeOnTheScreen();
+    expect(screen.getByLabelText(`Total, £1,150, ${CLEAR_VIEW.savingsCount}`)).toBeOnTheScreen();
+  });
+
+  it("opens the pages where each list is changed, and the check-in while one is due", async () => {
+    const opened = await clearView();
+    const u = user();
+    await u.press(screen.getByRole("link", { name: "Update what you owe" }));
+    expect(opened.onOpenAccounts).toHaveBeenCalledTimes(1);
+    await u.press(screen.getByRole("link", { name: "Update money in each month" }));
+    expect(opened.onOpenBudget).toHaveBeenCalledTimes(1);
+    await u.press(screen.getByRole("button", { name: CLEAR_VIEW.startCheckIn }));
+    expect(opened.onOpenCheckIn).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no way into an area that is closed to the person", async () => {
+    await clearView({
+      overrides: { "GET /features": () => ({ features: ["clearView", "accountsList"] }) },
+    });
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(screen.queryByTestId("clear-view-moneyIn-update")).toBeNull();
+    expect(screen.queryByTestId("clear-view-check-in")).toBeNull();
+  });
+
+  it("hides every amount, on screen and read out, and keeps the names", async () => {
+    await clearView({ hidden: true });
+    expect(everyString().filter((words) => /£\s*\d/.test(words))).toEqual([]);
+    expect(screen.getByLabelText(`Credit card, ${HIDE_AMOUNTS.spoken}`)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Net worth, Hidden\. /)).toBeOnTheScreen();
+  });
+
+  it("saves the switch back to Full view", async () => {
+    let sent: unknown;
+    await clearView({
+      overrides: {
+        "PATCH /user-profile": (body) => {
+          sent = body;
+          return { ...SAVED.profile, clearView: false };
+        },
+      },
+    });
+    await user().press(screen.getByRole("button", { name: CLEAR_VIEW.toFullView }));
+    await settle();
+    expect(sent).toEqual({ clearView: false });
+  });
+
+  it("says why when the switch is not saved", async () => {
+    await clearView({
+      overrides: { "PATCH /user-profile": () => fail("unavailable", 503, "service_unavailable") },
+    });
+    await user().press(screen.getByRole("button", { name: CLEAR_VIEW.toFullView }));
+    await settle();
+    expect(screen.getByText(CLEAR_VIEW.switchFailed)).toBeOnTheScreen();
+  });
+
+  it("asks for the first account when nothing is saved, and never shows £0", async () => {
+    const { onAddAccount } = await clearView({ saved: EMPTY });
+    expect(screen.getByText(CLEAR_VIEW.nothingSaved)).toBeOnTheScreen();
+    expect(everyString().some((words) => words.includes("£0"))).toBe(false);
+    expect(screen.queryByTestId("clear-view-check-in")).toBeNull();
+    await user().press(screen.getByRole("button", { name: CLEAR_VIEW.addAccount }));
+    expect(onAddAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists the tax estimate with its whole notice", async () => {
+    await clearView({
+      overrides: {
+        "GET /tax-records": () => TRADING,
+        "GET /user-profile": () => ({ ...SAVED.profile, ...SELF_EMPLOYED }),
+      },
+    });
+    const others = within(screen.getByTestId("clear-view-others"));
+    expect(others.getByLabelText(/^Estimated tax bill, £.*Unverified estimate/)).toBeOnTheScreen();
+  });
+
+  it("keeps the other figures when the tax records cannot be read, and says so", async () => {
+    await clearView({
+      overrides: { "GET /tax-records": () => fail("unavailable", 503, "service_unavailable") },
+    });
+    await act(async () => jest.advanceTimersByTimeAsync(60_000));
+    expect(screen.getByText(HOME_TAX_NOT_READ.failed)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Net worth, £50,300\. /)).toBeOnTheScreen();
+  });
+
+  it("holds at double text size", async () => {
+    await expectScreenHoldsAtDoubleText(
+      fakeApi(routes(SAVED, { "GET /tax-records": () => TRADING })),
+      <ClearView
+        onSignOut={jest.fn()}
+        marketingOrigin="https://m.test.invalid"
+        onOpenCheckIn={jest.fn()}
+        onOpenAccounts={jest.fn()}
+        onOpenBudget={jest.fn()}
+        onAddAccount={jest.fn()}
+        now={NOW}
+      />,
+      { narrow: true, readyTestID: "clear-view-figures" },
+    );
+  });
+});

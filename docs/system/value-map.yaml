@@ -3588,11 +3588,26 @@ facts:
           path: apps/web/app/routes/app.clear-view.tsx,
           note: "Switch to Full view",
         }
+      - {
+          surface: mobile-settings,
+          path: apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx,
+          note: "Preferences, How Flump looks",
+        }
+      - {
+          surface: mobile-home,
+          path: apps/mobile/src/screens/ClearView/ClearView.tsx,
+          note: "Switch to Full view",
+        }
     readers:
       - {
           surface: dashboard,
           path: apps/web/app/features/clear-view/clearViewRoute.ts,
           note: "showsClearView: Home goes to Clear view when it is chosen and the area is open",
+        }
+      - {
+          surface: mobile-home,
+          path: apps/mobile/src/features/clear-view/showsClearView.ts,
+          note: "The Home tab shows Clear view by the same rule",
         }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }
     verdict: holds
@@ -4165,6 +4180,7 @@ figures:
           surface: clear-view,
           path: apps/web/app/features/clear-view/components/ClearViewPage/ClearViewPage.tsx,
         }
+      - { surface: mobile-home, path: apps/mobile/src/screens/ClearView/ClearView.tsx }
     links: []
     verdict: holds
     note: It works out no total of its own. Each comes from the picture Home reads (net worth, budget totals and the section cards), and the rows are split so that they add up to it. The money out total is Budget's going out and saved together, and the page says so.
