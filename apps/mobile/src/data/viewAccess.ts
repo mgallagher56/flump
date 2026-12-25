@@ -4,6 +4,7 @@
  *
  * Online only, and not in the sealed offline cache: it holds other people's email addresses.
  */
+import { BackendError } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import { ViewAccessDoneResponse, ViewAccessListResponse } from "@flump/api-contract";
 import type { ViewAccessDto } from "@flump/api-contract";
@@ -19,15 +20,45 @@ function need(api: ApiClient | null): ApiClient {
   return api;
 }
 
+/** What the person has given: none when the backend has no such route yet (404), as on web. */
+const readViewAccess = (
+  api: ApiClient | null,
+  signal: AbortSignal,
+): Promise<ViewAccessListResponse> =>
+  need(api)
+    .request("/view-access", { schema: ViewAccessListResponse, signal })
+    .catch((error: unknown) => {
+      if (error instanceof BackendError && error.status === 404) {
+        return { items: [], taxYears: [] };
+      }
+      throw error;
+    });
+
+export interface ViewAccessRead {
+  /** The list as last read; undefined until it has been. */
+  access: ViewAccessListResponse | undefined;
+  /** The last read failed. It stays so while the list is being read again. */
+  failed: boolean;
+  /** Being read. */
+  reading: boolean;
+  readAgain: () => void;
+}
+
 /** Everything the person has given, whether or not the area is open. */
-export function useViewAccess({ enabled }: { enabled: boolean }) {
+export function useViewAccess({ enabled }: { enabled: boolean }): ViewAccessRead {
   const api = useApi();
-  return useQuery({
+  const { data, isError, errorUpdateCount, isFetching, refetch } = useQuery({
     queryKey: queryKeys.viewAccess(),
-    queryFn: ({ signal }) =>
-      need(api).request("/view-access", { schema: ViewAccessListResponse, signal }),
+    queryFn: ({ signal }) => readViewAccess(api, signal),
     enabled,
   });
+  return {
+    access: data,
+    // With no list held, a new read clears the query's error at once, but not its count.
+    failed: data === undefined ? errorUpdateCount > 0 : isError,
+    reading: isFetching,
+    readAgain: () => void refetch(),
+  };
 }
 
 /** The list once `stopped` has ended. A link nobody opened is not kept in it, as on the server. */

@@ -1,4 +1,4 @@
-import type { ViewAccessDto, ViewAccessListResponse } from "@flump/api-contract";
+import type { ViewAccessDto } from "@flump/api-contract";
 import {
   accessName,
   accessState,
@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { ComponentRef, ReactNode } from "react";
 import { Linking, View } from "react-native";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
-import type { StopViewAccess } from "../../data/viewAccess";
+import type { StopViewAccess, ViewAccessRead } from "../../data/viewAccess";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import type { WebLink } from "../../navigation/webLink";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -26,13 +26,8 @@ import type { TextRef } from "../Text/Text";
 import { createStyles } from "./ViewAccessSection.styles";
 
 export interface ViewAccessSectionProps {
-  /** Who can look, as last read. Undefined until it has been. */
-  access: ViewAccessListResponse | undefined;
-  /** The last read failed. */
-  failed: boolean;
-  /** Being read, for "Try again". */
-  retrying: boolean;
-  onRetry: () => void;
+  /** Who can look, as last read. */
+  read: ViewAccessRead;
   /** View-only access is open to this person, so they can give and change it. Stop need not be. */
   on: boolean;
   stop: StopViewAccess;
@@ -77,17 +72,10 @@ function Access({ access, children }: { access: ViewAccessDto; children?: ReactN
  * given, or whether it was could not be read. Stopping is one press: no question, no sign-in.
  * Giving and changing are on the website.
  */
-export function ViewAccessSection({
-  access,
-  failed,
-  retrying,
-  onRetry,
-  on,
-  stop,
-  website,
-}: ViewAccessSectionProps) {
+export function ViewAccessSection({ read, on, stop, website }: ViewAccessSectionProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const { access, failed } = read;
   const { stopped } = stop;
 
   // The button that was pressed is gone, so the screen reader goes to what happened.
@@ -101,76 +89,82 @@ export function ViewAccessSection({
   // "Try again" is gone once the list is here, so the screen reader goes to the section's name.
   const heading = useRef<TextRef>(null);
   const triedAgain = useRef(false);
-  const loaded = access !== undefined;
   useEffect(() => {
-    if (loaded && triedAgain.current) {
+    if (!failed && triedAgain.current) {
       triedAgain.current = false;
       focusScreenReader(heading.current);
     }
-  }, [loaded]);
+  }, [failed]);
 
   const items = access?.items ?? [];
-  if (loaded ? !on && items.length === 0 && !stopped : !failed) {
+  if (!failed && (!access || (!on && items.length === 0 && !stopped))) {
     return null;
   }
   const current = items.filter(({ status }) => status !== "ended");
   const ended = items.filter(({ status }) => status === "ended");
+  const said = stopped ? (
+    <InlineAlert
+      key="stopped"
+      ref={message}
+      tone="info"
+      announce={false}
+      message={stoppedMessage(stopped)}
+      testID="view-access-stopped"
+    />
+  ) : null;
+  // Said where the card was, so it is on screen however long the list is. Newest first, as it is.
+  const isNewer = ({ givenAt }: ViewAccessDto) => stopped !== null && givenAt > stopped.givenAt;
+  const card = (item: ViewAccessDto) => (
+    <Access key={item.id} access={item}>
+      {item.linkExpiresAt === null ? null : (
+        <Text textStyle="body.sm" color="secondary">
+          {VIEW_ACCESS_SETTINGS.lostLink}
+        </Text>
+      )}
+      {stop.failed === item.id ? <InlineAlert message={VIEW_ACCESS_SETTINGS.stopFailed} /> : null}
+      <Button
+        label={VIEW_ACCESS_SETTINGS.stop}
+        accessibilityLabel={stopLabel(item)}
+        variant="outline"
+        pending={stop.running === item.id}
+        disabled={stop.running !== null && stop.running !== item.id}
+        onPress={() => stop.send(item)}
+      />
+    </Access>
+  );
   return (
     <View style={styles.base} testID="view-access">
-      <Text ref={heading} accessibilityRole="header" textStyle="heading.sm">
+      <Text
+        ref={heading}
+        accessibilityRole="header"
+        textStyle="heading.sm"
+        testID="view-access-title"
+      >
         {VIEW_ACCESS_SETTINGS.title}
       </Text>
       <Text color="secondary">{VIEW_ACCESS_SETTINGS.description}</Text>
-      {stopped ? (
-        <InlineAlert
-          ref={message}
-          tone="info"
-          announce={false}
-          message={stoppedMessage(stopped)}
-          testID="view-access-stopped"
-        />
-      ) : null}
-      {!loaded ? (
+      {failed ? (
         <>
           <InlineAlert
-            message={VIEW_ACCESS_SETTINGS.unavailable}
+            message={access ? VIEW_ACCESS_SETTINGS.mayBeOld : VIEW_ACCESS_SETTINGS.unavailable}
             haptic={false}
-            testID="view-access-not-loaded"
+            testID="view-access-not-read"
           />
           <Button
             label={VIEW_ACCESS_SETTINGS.tryAgain}
             variant="outline"
-            pending={retrying}
+            pending={read.reading}
             onPress={() => {
               triedAgain.current = true;
-              onRetry();
+              read.readAgain();
             }}
           />
         </>
-      ) : current.length === 0 ? (
-        <Text>{VIEW_ACCESS_SETTINGS.nobody}</Text>
-      ) : (
-        current.map((item) => (
-          <Access key={item.id} access={item}>
-            {item.linkExpiresAt === null ? null : (
-              <Text textStyle="body.sm" color="secondary">
-                {VIEW_ACCESS_SETTINGS.lostLink}
-              </Text>
-            )}
-            {stop.failed === item.id ? (
-              <InlineAlert message={VIEW_ACCESS_SETTINGS.stopFailed} />
-            ) : null}
-            <Button
-              label={VIEW_ACCESS_SETTINGS.stop}
-              accessibilityLabel={stopLabel(item)}
-              variant="outline"
-              pending={stop.running === item.id}
-              disabled={stop.running !== null && stop.running !== item.id}
-              onPress={() => stop.send(item)}
-            />
-          </Access>
-        ))
-      )}
+      ) : null}
+      {current.filter(isNewer).map(card)}
+      {said}
+      {current.filter((item) => !isNewer(item)).map(card)}
+      {access && current.length === 0 ? <Text>{VIEW_ACCESS_SETTINGS.nobody}</Text> : null}
       {on ? (
         <>
           <Text textStyle="body.sm" color="secondary">

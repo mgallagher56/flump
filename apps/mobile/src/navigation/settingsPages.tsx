@@ -177,17 +177,14 @@ export function PhoneSettingsPage() {
 function ViewAccessSettings() {
   const shell = useShell();
   const features = useFeatures({ enabled: !shell.offline });
-  const { data, isError, isFetching, refetch } = useViewAccess({ enabled: !shell.offline });
+  const read = useViewAccess({ enabled: !shell.offline });
   const stop = useStopViewAccess();
   if (shell.offline) {
     return null;
   }
   return (
     <ViewAccessSection
-      access={data}
-      failed={isError}
-      retrying={isFetching}
-      onRetry={() => void refetch()}
+      read={read}
       on={features?.includes("viewAccess") ?? false}
       stop={stop}
       website={webLink(shell, VIEW_ACCESS_SETTINGS_WEB_ROUTE)}

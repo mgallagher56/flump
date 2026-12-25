@@ -167,6 +167,8 @@ export const VIEW_ACCESS_SETTINGS = {
   ended: "Access that has ended",
   kept: "We keep this for 13 months so that you can check who could look.",
   noAddress: "Email address removed",
+  /** Phone. Over the list as last read, when reading it again failed. */
+  mayBeOld: "We could not check for changes, so this may be out of date.",
   /** Phone. Giving and changing are on the website: the button that opens Settings there. */
   onWebsite: "You can give or change access on the Flump website.",
   openWebsite: "Give or change access",

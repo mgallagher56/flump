@@ -1,4 +1,4 @@
-import type { ViewAccessDto } from "@flump/api-contract";
+import type { ViewAccessDto, ViewAccessListResponse } from "@flump/api-contract";
 import { render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
@@ -22,13 +22,9 @@ const WEBSITE = states.nobody.website;
 
 /** The app's wiring in small. */
 function Wired({ on }: { on: boolean }) {
-  const { data, isError, isFetching, refetch } = useViewAccess({ enabled: true });
   return (
     <ViewAccessSection
-      access={data}
-      failed={isError}
-      retrying={isFetching}
-      onRetry={() => void refetch()}
+      read={useViewAccess({ enabled: true })}
       on={on}
       stop={useStopViewAccess()}
       website={WEBSITE}
@@ -58,6 +54,13 @@ const draw = (props: ViewAccessSectionProps) =>
       <ViewAccessSection {...props} />
     </ThemeProvider>,
   );
+/** Stands in until the read is made. */
+const notAsked = (_body: ViewAccessListResponse) => {};
+/** Checks that a screen reader was moved once, to the view with this test id. */
+const expectFocusedOnce = (testID: string) =>
+  expect(jest.mocked(focusScreenReader).mock.calls).toEqual([
+    [expect.objectContaining({ props: expect.objectContaining({ testID }) })],
+  ]);
 const stopButton = (email: string) =>
   screen.findByRole("button", { name: `Stop access for ${email}` });
 
@@ -74,7 +77,7 @@ describe("ViewAccessSection", () => {
   });
 
   it("shows nothing until the list has been read", async () => {
-    await draw({ ...states.nobody, access: undefined });
+    await draw({ ...states.nobody, read: { ...states.nobody.read, access: undefined } });
     expect(screen.toJSON()).toBeNull();
   });
 
@@ -121,7 +124,7 @@ describe("ViewAccessSection", () => {
     expect(screen.queryByRole("button", { name: /^Stop access/ })).toBeNull();
     expect(screen.getByText("Nobody has view-only access to your finances.")).toBeOnTheScreen();
     expect(screen.getByText("Show access that has ended (1)")).toBeOnTheScreen();
-    expect(focusScreenReader).toHaveBeenCalledTimes(1);
+    expectFocusedOnce("view-access-stopped");
   });
 
   it("still says a link has stopped while the area is off and nothing is left", async () => {
@@ -133,12 +136,33 @@ describe("ViewAccessSection", () => {
     ).toBeOnTheScreen();
   });
 
+  it("says that one stopped where its card was, between the others", async () => {
+    await draw({
+      ...states.nobody,
+      read: {
+        ...states.nobody.read,
+        access: list(OPEN, { ...WAITING, givenAt: "2026-12-20T10:00:00.000Z" }),
+      },
+      stop: { ...states.nobody.stop, stopped: { ...WAITING, id: ENDED.id } },
+    });
+    const ids = screen
+      .getAllByTestId(/^view-access-(stopped|[0-9a-f]{8}-)/)
+      .map((view) => String(view.props.testID));
+    expect(ids).toEqual([
+      `view-access-${OPEN.id}`,
+      "view-access-stopped",
+      `view-access-${WAITING.id}`,
+    ]);
+  });
+
   it("says on the row when it could not be stopped", async () => {
     const { user } = await show(() => list(OPEN, WAITING), { stop: () => fail("server", 500) });
     await user.press(await stopButton("sam@example.com"));
     const row = within(screen.getByTestId(`view-access-${OPEN.id}`));
-    expect(await row.findByText(/We could not stop this access/)).toBeOnTheScreen();
-    expect(screen.getAllByText(/We could not stop this access/)).toHaveLength(1);
+    expect(
+      await row.findByText(/could not confirm that this access has stopped/),
+    ).toBeOnTheScreen();
+    expect(screen.getAllByText(/could not confirm that this access has stopped/)).toHaveLength(1);
   });
 
   it("keeps ended access folded away, with no buttons", async () => {
@@ -153,18 +177,46 @@ describe("ViewAccessSection", () => {
   });
 
   it.each([true, false])(
-    "says when the list could not be read, and reads it again, with the area on: %j",
+    "says when the list could not be read, and stays there while it is read again, area on: %j",
     async (on) => {
       let reads = 0;
-      const { user } = await show(() => (reads++ === 0 ? fail("client", 400) : list(OPEN)), { on });
+      let answer = notAsked;
+      const again = new Promise<ViewAccessListResponse>((resolve) => {
+        answer = resolve;
+      });
+      const { user } = await show(() => (reads++ === 0 ? fail("client", 400) : again), { on });
       expect(await screen.findByText(/could not load who can look/)).toBeOnTheScreen();
       expect(screen.queryByText(/Nobody has/)).toBeNull();
       await user.press(screen.getByRole("button", { name: "Try again" }));
+      expect(screen.getByRole("button", { name: "Try again" })).toBeBusy();
+      expect(screen.getByText(/could not load who can look/)).toBeOnTheScreen();
+      answer(list(OPEN));
       expect(await stopButton("sam@example.com")).toBeOnTheScreen();
       expect(screen.queryByText(/could not load who can look/)).toBeNull();
-      expect(focusScreenReader).toHaveBeenCalledTimes(1);
+      expectFocusedOnce("view-access-title");
     },
   );
+
+  it("keeps the list and says it may be old when it could not be read again", async () => {
+    let reads = 0;
+    const { user } = await show(
+      () => (reads++ === 0 ? list(OPEN) : fail("client", 400)),
+      // The answer was lost, so nobody knows whether it stopped.
+      { stop: () => fail("unavailable") },
+    );
+    await user.press(await stopButton("sam@example.com"));
+    expect(await screen.findByText(/this may be out of date/)).toBeOnTheScreen();
+    expect(screen.getByText(/could not confirm that this access has stopped/)).toBeOnTheScreen();
+    expect(await stopButton("sam@example.com")).toBeOnTheScreen();
+  });
+
+  it("reads a backend that has no view-only access yet as nobody", async () => {
+    await show(() => fail("not-found", 404));
+    expect(
+      await screen.findByText("Nobody has view-only access to your finances."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 
   it.each(Object.entries(states))("holds at double text: %s", async (_name, props) => {
     await expectHoldsAtDoubleText(<ViewAccessSection {...props} />);
