@@ -9,6 +9,8 @@ import {
   PLAN_A_CHANGE,
   PLAN_FORM,
   PLAN_FORM_PROBLEM,
+  PLAN_LINE_WORDS,
+  PLAN_MOVE_HOME,
   PLAN_RESULT,
   PLAN_STARTER_DETAIL,
   PLAN_STARTER_NAME,
@@ -116,6 +118,44 @@ describe("what sits beside the person's figures", () => {
       "Savings in Flump would cover every short month in these 12 months.",
     ]);
     expect(coverWords({ kind: "none" })).toEqual(["No short months in these 12 months."]);
+  });
+});
+
+describe("words with a name, an amount or a month in them", () => {
+  it.each([
+    [PLAN_A_CHANGE.editChange("Rent"), "Edit Rent"],
+    [PLAN_A_CHANGE.removeChange("Rent"), "Remove Rent"],
+    [PLAN_A_CHANGE.copyName("New car"), "Copy of New car"],
+    [PLAN_A_CHANGE.deleteQuestion("New car"), "Delete New car?"],
+    [PLAN_A_CHANGE.actionsFor("New car"), "Actions for New car"],
+    [PLAN_A_CHANGE.lastEdited("4 May 2027"), "Last edited 4 May 2027"],
+    [PLAN_A_CHANGE.atLimit(1), "You have 1 saved plan and Flump Plus can keep more."],
+    [PLAN_A_CHANGE.atLimit(3), "You have 3 saved plans and Flump Plus can keep more."],
+    [PLAN_RESULT.monthsCaption("Left over", 0), "Left over in the next 12 months"],
+    [PLAN_RESULT.monthsCaption("Left over", 1), "Left over in the 12 months after"],
+    [PLAN_FORM.totalPaid(4200), "Total paid: £4,200"],
+    [PLAN_FORM.optional("Amount"), "Amount (optional)"],
+    [PLAN_FORM.percentHint(null), "It goes up once in the month you pick."],
+    [PLAN_FORM.percentHint("2027-04"), "It goes up once in April 2027."],
+    [PLAN_MOVE_HOME.taxLine("Stamp Duty", 2500), "Estimated Stamp Duty: £2,500"],
+    [PLAN_MOVE_HOME.worked(200_000, 1169), "A mortgage of £200,000 would be £1,169 a month."],
+    [PLAN_MOVE_HOME.upFront(52_500), "Paid in the month you move: £52,500"],
+    [PLAN_USE.useName("Rent"), "Use in my budget: Rent"],
+    [PLAN_LINE_WORDS.firstPayment("Car"), "Car first payment"],
+    [PLAN_LINE_WORDS.monthlyPayments("Car"), "Car monthly payments"],
+  ])("reads %#", (words, expected) => {
+    expect(words).toBe(expected);
+  });
+
+  it("names the tax on buying a home by where the home is", () => {
+    expect(
+      ([null, "ENGLAND_NI", "SCOTLAND", "WALES"] as const).map(PLAN_LINE_WORDS.propertyTax),
+    ).toEqual([
+      "Tax on buying the home",
+      "Stamp Duty",
+      "Land and Buildings Transaction Tax",
+      "Land Transaction Tax",
+    ]);
   });
 });
 

@@ -37,6 +37,16 @@ const stop = (over: Partial<PlanStop> = {}): PlanStop => ({
   ...over,
 });
 
+const rentTo = (to: PlanAmountChange["to"]): PlanAmountChange => ({
+  id: "c",
+  kind: "amount",
+  line: { entryId: "rent" },
+  lineName: "Rent",
+  to,
+  fromMonth: "2027-06",
+  toMonth: null,
+});
+
 describe("planChangeUse", () => {
   it("adds a cost paid once as one, where the budget can hold it", () => {
     const { id: _id, kind: _kind, ...line } = car;
@@ -126,20 +136,11 @@ describe("planChangeUse", () => {
 
   it("does not edit a line paid in set months into one that counts every month", () => {
     const yearly = { ...rent, amount: 1200, frequency: "annual", dueMonths: [1] };
-    const change = (to: PlanAmountChange["to"]): PlanAmountChange => ({
-      id: "c",
-      kind: "amount",
-      line: { entryId: "rent" },
-      lineName: "Rent",
-      to,
-      fromMonth: "2027-06",
-      toMonth: null,
-    });
-    expect(planChangeUse(change({ amount: 200, frequency: "monthly" }), [yearly], true)).toEqual({
+    expect(planChangeUse(rentTo({ amount: 200, frequency: "monthly" }), [yearly], true)).toEqual({
       kind: "newTiming",
       entryId: "rent",
     });
-    expect(planChangeUse(change({ percent: 10 }), [yearly], true)).toMatchObject({
+    expect(planChangeUse(rentTo({ percent: 10 }), [yearly], true)).toMatchObject({
       kind: "edit",
       values: { amountChanges: [{ month: "2027-06", amount: 1320 }] },
     });

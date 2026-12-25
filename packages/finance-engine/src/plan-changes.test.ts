@@ -62,6 +62,12 @@ const added = (over: Partial<PlanAddedLine> = {}): PlanAddedLine => ({
 const amounts = (line: PlanBudgetLine | null, months: Array<string>) =>
   months.map((month) => (line ? (budgetLinesInMonth([line], month)[0]?.amount ?? null) : null));
 
+const juneAndJanuary = (line: PlanBudgetLine | null) =>
+  ["2027-06", "2028-01"].map((month) => {
+    const [at] = line ? budgetLinesInMonth([line], month) : [];
+    return [at?.amount, at?.dueMonths];
+  });
+
 describe("a new amount on a line", () => {
   it("counts from its first month on and leaves the months before alone", () => {
     const line = changedPlanLine(rent, amount());
@@ -125,23 +131,20 @@ describe("a new amount on a line", () => {
       startMonth: "2027-06",
     };
     const spread = changedPlanLine(yearly, amount({ to: { amount: 200, frequency: "monthly" } }));
-    const twoMonths = (line: PlanBudgetLine | null) =>
-      ["2027-06", "2028-01"].map((month) => {
-        const [at] = line ? budgetLinesInMonth([line], month) : [];
-        return [at?.amount, at?.dueMonths];
-      });
     // £200 a month is £2,400 a year.
-    expect(twoMonths(spread)).toEqual([
+    expect(juneAndJanuary(spread)).toEqual([
       [2400, []],
       [2400, []],
     ]);
     const next = { ...amount(), id: "c2", fromMonth: "2027-12" };
-    expect(spread && twoMonths(changedPlanLine(spread, { ...next, to: { percent: 10 } }))).toEqual([
+    expect(
+      spread && juneAndJanuary(changedPlanLine(spread, { ...next, to: { percent: 10 } })),
+    ).toEqual([
       [2400, []],
       [2640, []],
     ]);
     const yearlyAgain = { ...next, to: { amount: 1500, frequency: "annual" as const } };
-    expect(spread && twoMonths(changedPlanLine(spread, yearlyAgain))).toEqual([
+    expect(spread && juneAndJanuary(changedPlanLine(spread, yearlyAgain))).toEqual([
       [2400, []],
       [1500, [1]],
     ]);

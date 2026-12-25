@@ -51,7 +51,7 @@ export const MonthByMonth: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: /Month by month/ }));
-    const table = canvas.getByRole("table", { name: /Next 12 months/ });
+    const table = canvas.getByRole("table", { name: "Left over in the next 12 months" });
     await waitFor(() => expect(table).toBeVisible());
   },
 };
