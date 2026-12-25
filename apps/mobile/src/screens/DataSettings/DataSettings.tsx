@@ -20,6 +20,8 @@ export interface DataSettingsProps {
   onOpenDelete: () => void;
   /** Opens "Delete your financial data" (E12 S15). */
   onOpenReset: () => void;
+  /** Who can look at the person's finances, first as on web. A slot, as the switches are. */
+  viewAccess?: ReactNode;
   /**
    * The AI answers switch (web's privacy choices), between the actions and the legal pages. A slot
    * so this page reads no flags itself; it draws nothing while AI questions are closed.
@@ -35,7 +37,8 @@ export interface DataSettingsProps {
 }
 
 /**
- * Settings, Data (E12 S9, plan 9.10): web's Data tab less its browser storage switch. Download your
+ * Settings, Data (E12 S9, plan 9.10): web's Data tab less its browser storage switch. Who has
+ * view-only access comes first, while there is any to show. Download your
  * data, Delete your account, and the four legal pages from `LEGAL_PAGES`, opened in the system
  * browser as on the sign-in screen. The Count my visits, AI answers and Receipt reading switches
  * sit before the legal pages, as on web. Its sections sit a section apart, as web's Data tab at 390 (A9).
@@ -45,6 +48,7 @@ export function DataSettings({
   marketingOrigin,
   onOpenDelete,
   onOpenReset,
+  viewAccess = null,
   aiAnswers = null,
   receiptReading = null,
   visitCount = null,
@@ -55,6 +59,7 @@ export function DataSettings({
     <Screen edges={["right", "left", "bottom"]} testID="data-settings">
       {offline ? <InlineAlert tone="info" message={DATA_PAGE.offline} /> : null}
       <View style={styles.page}>
+        {viewAccess}
         <AccountDataActions
           offline={offline}
           onOpenDelete={onOpenDelete}

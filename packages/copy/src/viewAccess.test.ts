@@ -125,6 +125,10 @@ describe("what the giver reads", () => {
     expect(VIEW_ACCESS_SETTINGS.nobody).toBe("Nobody has view-only access to your finances.");
   });
 
+  it("counts the access that has ended on the phone's control", () => {
+    expect(VIEW_ACCESS_SETTINGS.showEnded(2)).toBe("Show access that has ended (2)");
+  });
+
   it("lists what an access shows in the order of the ticks, newest tax year first", () => {
     expect(seesList(ACCESS)).toEqual([
       "Your pay and pension payments",
@@ -163,10 +167,11 @@ describe("what the giver reads", () => {
 
   it("gives the days somebody looked", () => {
     expect(lookedLine(ACCESS)).toBe("They have not looked yet.");
-    expect(lookedLine({ firstLookedOn: "2027-01-02", lastLookedOn: "2027-01-02" })).toBe(
+    expect(lookedLine({ ...ACCESS, status: "ended" })).toBe("They never looked.");
+    expect(lookedLine({ ...ACCESS, firstLookedOn: "2027-01-02", lastLookedOn: "2027-01-02" })).toBe(
       "They looked on 2 January 2027.",
     );
-    expect(lookedLine({ firstLookedOn: "2027-01-02", lastLookedOn: "2027-02-05" })).toBe(
+    expect(lookedLine({ ...ACCESS, firstLookedOn: "2027-01-02", lastLookedOn: "2027-02-05" })).toBe(
       "They first looked on 2 January 2027 and last looked on 5 February 2027.",
     );
   });

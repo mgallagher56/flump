@@ -640,6 +640,8 @@ import { ToolOutcome } from "../../components/ToolOutcome/ToolOutcome";
 import { toolOutcomeStates } from "../../components/ToolOutcome/ToolOutcome.states";
 import { ValueBars } from "../../components/ValueBars/ValueBars";
 import { valueBarsStates } from "../../components/ValueBars/ValueBars.states";
+import { ViewAccessSection } from "../../components/ViewAccessSection/ViewAccessSection";
+import { viewAccessSectionStates } from "../../components/ViewAccessSection/ViewAccessSection.states";
 import { VisitCountSetting } from "../../components/VisitCountSetting/VisitCountSetting";
 import { visitCountSettingStates } from "../../components/VisitCountSetting/VisitCountSetting.states";
 import { WaitingAppCard } from "../../components/WaitingAppCard/WaitingAppCard";
@@ -1283,6 +1285,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PlanNewPay", PlanNewPay, planNewPayStates),
   entry("PlanNameForm", PlanNameForm, planNameFormStates),
   entry("PlusForTwoSection", PlusForTwoSection, plusForTwoSectionStates),
+  entry("ViewAccessSection", ViewAccessSection, viewAccessSectionStates),
   entry("QuickActionsSetting", QuickActionsSetting, quickActionsSettingStates),
   entry("QuickActionsMenu", QuickActionsMenu, quickActionsMenuStates),
   entry("QuickActionsButton", QuickActionsButtonPreview, quickActionsButtonStates),

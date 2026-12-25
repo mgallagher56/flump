@@ -11,7 +11,14 @@
 import type { FeatureSwitchGroupKey, FeatureSwitchKey } from "@flump/api-contract";
 import { ordinalDay } from "@flump/format";
 import { CONFLICT_MESSAGE, SAVE_FAILED, SAVED } from "./conflict.js";
-import { amountMask, deviceNoun, thisDevice, thisDeviceStart, yourDevices } from "./device.js";
+import {
+  amountMask,
+  deviceNoun,
+  FIGURE_MASK,
+  thisDevice,
+  thisDeviceStart,
+  yourDevices,
+} from "./device.js";
 import type { DeviceNoun } from "./device.js";
 import { NET_WORTH_CHOICES } from "./netWorthChoices.js";
 
@@ -244,6 +251,8 @@ export const HIDE_AMOUNTS = {
   get mask() {
     return amountMask();
   },
+  /** The same for a hidden figure that is not money, such as a number of months. */
+  plainMask: FIGURE_MASK,
   /** What a screen reader hears in place of an amount, and the trend bars' summary. */
   spoken: "Hidden",
 } as const;

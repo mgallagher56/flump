@@ -28,8 +28,11 @@ export const thisDevice = (): string => `this ${current}`;
 /** "This phone", starting a sentence or a label. */
 export const thisDeviceStart = (): string => `This ${current}`;
 
+/** Drawn in place of a hidden figure that is not money, such as a number of months (phone). */
+export const FIGURE_MASK = "••••";
+
 /** Drawn in place of an amount while amounts are hidden (phone). */
-export const amountMask = (): string => `${currencySymbol()}••••`;
+export const amountMask = (): string => `${currencySymbol()}${FIGURE_MASK}`;
 
 /** "your phone's", mid-sentence. */
 export const yourDevices = (): string => `your ${current}'s`;

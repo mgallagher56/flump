@@ -59,6 +59,7 @@ import {
   VoidInvoiceRequest,
   SaveHomePairRequest,
   SavePlanRequest,
+  ViewAccessEmptyRequest,
 } from "@flump/api-contract";
 import type { QueryClient } from "@tanstack/react-query";
 import { cleanup } from "@testing-library/react-native";
@@ -168,6 +169,7 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "POST /plus-sharing/invitations/accept": PlusInvitationTokenRequest,
   "POST /plus-sharing/remove": PlusSharingEmptyRequest,
   "POST /plus-sharing/leave": PlusSharingEmptyRequest,
+  "POST /view-access/:id/stop": ViewAccessEmptyRequest,
   "POST /household/account-matches": UpdateHouseholdAccountMatchRequest,
   "POST /household/income-comparison-sharing": UpdateHouseholdIncomeComparisonSharingRequest,
   "POST /household/retirement-sharing": UpdateHouseholdRetirementSharingRequest,

@@ -167,6 +167,14 @@ export const VIEW_ACCESS_SETTINGS = {
   ended: "Access that has ended",
   kept: "We keep this for 13 months so that you can check who could look.",
   noAddress: "Email address removed",
+  /** Phone. Over the list as last read, when reading it again failed. */
+  mayBeOld: "We could not check for changes, so this may be out of date.",
+  /** Phone. Giving and changing are on the website: the button that opens Settings there. */
+  onWebsite: "You can give or change access on the Flump website.",
+  openWebsite: "Give or change access",
+  /** Phone. The control over the list of access that has ended. */
+  showEnded: (count: number): string => `Show access that has ended (${count})`,
+  hideEnded: "Hide access that has ended",
 } as const;
 
 export const accessName = (access: Pick<ViewAccessDto, "email">): string =>
@@ -200,9 +208,10 @@ export function accessState(
 export function lookedLine({
   firstLookedOn: first,
   lastLookedOn: last,
-}: Pick<ViewAccessDto, "firstLookedOn" | "lastLookedOn">): string {
+  status,
+}: Pick<ViewAccessDto, "firstLookedOn" | "lastLookedOn" | "status">): string {
   if (first === null || last === null) {
-    return "They have not looked yet.";
+    return status === "ended" ? "They never looked." : "They have not looked yet.";
   }
   return first === last
     ? `They looked on ${longDate(first)}.`

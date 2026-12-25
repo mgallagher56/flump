@@ -116,6 +116,8 @@ async function clearView({
 
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
+const breathingRoom = () => within(screen.getByTestId("clear-view-figure-breathingRoom"));
+
 describe("ClearView", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -162,6 +164,14 @@ describe("ClearView", () => {
     expect(everyString().filter((words) => /£\s*\d/.test(words))).toEqual([]);
     expect(screen.getByLabelText(`Credit card, ${HIDE_AMOUNTS.spoken}`)).toBeOnTheScreen();
     expect(screen.getByLabelText(/^Net worth, Hidden\. /)).toBeOnTheScreen();
+  });
+
+  it("hides breathing room without a £ sign, because it is a number of months", async () => {
+    await clearView();
+    expect(breathingRoom().getByText(/months?$/)).toBeOnTheScreen();
+    await screen.unmount();
+    await clearView({ hidden: true });
+    expect(breathingRoom().getByText("••••")).toBeOnTheScreen();
   });
 
   it("never says what is below zero while amounts are hidden", async () => {

@@ -166,6 +166,8 @@ describe("saving", () => {
     // The plan (Flump Plus) is read online only, for Settings.
     expect(cachedKeys).not.toContain(JSON.stringify(queryKeys.entitlements()));
     expect(cachedKeys).not.toContain(JSON.stringify(queryKeys.plusSharing()));
+    // Other people's email addresses.
+    expect(cachedKeys).not.toContain(JSON.stringify(queryKeys.viewAccess()));
     await queryClient.fetchQuery({ queryKey: ["flump", "other"], queryFn: async () => ({ a: 1 }) });
     await queryClient.fetchQuery({
       queryKey: queryKeys.userEmail(),
