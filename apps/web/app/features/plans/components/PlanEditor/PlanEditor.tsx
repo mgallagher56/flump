@@ -294,6 +294,7 @@ export const PlanEditor: FC<PlanEditorProps> = ({ plan, planCount, rows, tryOpti
               onEdit={(change) => openForm(planDraftOf(change), change)}
               onRemove={(change) => {
                 setChanges(changes.filter(({ id }) => id !== change.id));
+                setFailedForm(null);
                 document.getElementById(CHANGES_HEADING)?.focus();
               }}
             />

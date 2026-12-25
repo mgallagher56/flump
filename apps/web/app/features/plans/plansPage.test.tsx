@@ -239,6 +239,17 @@ describe("a new plan opened from things you could try", () => {
     expect(screen.queryByText(LATE_PART.openFailed)).toBeNull();
   });
 
+  it("does not offer to reopen a change that was removed after its form failed", async () => {
+    formFile.fetch.mockRejectedValue(new Error("offline"));
+    const user = await open(`/app/plan-a-change/${CAR_PLAN.id}`, CAR_PLAN.name);
+    const [edit] = screen.getAllByRole("button", { name: /^Edit / });
+    const [remove] = screen.getAllByRole("button", { name: /^Remove / });
+    await user.click(edit ?? document.body);
+    expect(await screen.findByText(LATE_PART.openFailed)).toBeDefined();
+    await user.click(remove ?? document.body);
+    expect(screen.queryByText(LATE_PART.openFailed)).toBeNull();
+  });
+
   it("says plainly that no line fits, with nothing to add", async () => {
     await openTry("moveOneOff");
     expect(await screen.findByText(THINGS_TO_TRY.noLine)).toBeDefined();

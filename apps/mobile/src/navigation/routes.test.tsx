@@ -2918,6 +2918,15 @@ describe("Plan a change", () => {
     expect(alert).not.toHaveBeenCalled();
   });
 
+  it("keeps a typed change when Flump is reached again and the open areas are still being read", async () => {
+    const { app } = await openPlans("/plan-a-change/new?try=extraMoney");
+    await fireEvent.changeText(await screen.findByTestId("plan-change-form-amount"), "250");
+    await act(async () => app.set({ status: "restoredOffline" }));
+    current.queryClient.removeQueries({ queryKey: queryKeys.features() });
+    await act(async () => app.set({ status: "signedIn" }));
+    expect(screen.getByTestId("plan-change-form-amount").props.value).toBe("250");
+  });
+
   it("asks before it leaves unsaved changes, stays on Keep editing and leaves on Discard", async () => {
     const { router } = await openPlans("/plan-a-change");
     await fireEvent.press(await screen.findByTestId("plans-new"));

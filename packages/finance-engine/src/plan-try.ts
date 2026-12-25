@@ -43,13 +43,15 @@ export const emptyTryDraft = (option: PlanTry): TryDraft => ({
 });
 
 const LEFT_OUT_NAME =
-  /\b(?:debts?|loans?|(?:credit|store)[ -]cards?|overdrafts?|(?:re)?financ(?:e|ed|ing)|hire[ -]purchase|BNPL|buy[ -]now,?[ -]pay[ -]later|repayments?|arrears|(?:re)?mortgag(?:es?|ed|ing)|borrow(?:ed|ing)|pensions?|SIPPs?|L?ISAs?(?!['’]s)|invest(?:ed|ing|ments?)?|stocks|shares|insurance|assurance)\b/i;
+  /\b(?:debts?|loans?|(?:credit|store)[ -]cards?|overdrafts?|(?:re)?financ(?:es?|ed|ing)|hire[ -]purchases?|BNPL|buy[ -]now,?[ -]pay[ -]later|repayments?|arrears|(?:re)?mortgag(?:es?|ed|ing)|borrow(?:s|ed|ings?)?|pensions?|SIPPs?|invest(?:s|ed|ing|ments?|ors?)?|stocks|shares|insurances?|assurances?)\b/i;
+const ISA_NAME = /\bL?ISAs?\b|\b(?:[Ll]?isas?|Isas?|LIsas?)\b(?!['’]s)/;
+const isLeftOutName = (name: string): boolean => LEFT_OUT_NAME.test(name) || ISA_NAME.test(name);
 
 const isLeftOutAccount = (account: RawAccount): boolean =>
   account.type === "Investment" ||
   isPensionAccount(account) ||
   isIsaAccount(account) ||
-  LEFT_OUT_NAME.test(account.name ?? "");
+  isLeftOutName(account.name ?? "");
 
 /** Whether an option may offer a budget line, by the advice policy's rules. */
 export function fitsTry(
@@ -57,7 +59,7 @@ export function fitsTry(
   option: PlanTry,
   accounts: ReadonlyArray<RawAccount>,
 ): boolean {
-  if (line.isIncome || [line.name, line.category].some((name) => LEFT_OUT_NAME.test(name))) {
+  if (line.isIncome || [line.name, line.category].some(isLeftOutName)) {
     return false;
   }
   if (option === "setAside") {

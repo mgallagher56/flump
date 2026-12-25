@@ -151,6 +151,14 @@ describe("the lines an option offers", () => {
     "Invested",
     "Cash Isa",
     "lisa",
+    "Lisa",
+    "ISA's",
+    "My LISA's",
+    "Car finances",
+    "Hire purchases",
+    "Borrowings",
+    "Insurances",
+    "Investor club",
   ])("leaves out %s, as a name or a category", (name) => {
     expect(offered("newAmount", [line({ id: "a", name })])).toEqual([]);
     expect(offered("pause", [line({ id: "a", category: name })])).toEqual([]);

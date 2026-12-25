@@ -1,5 +1,6 @@
 import { featureAllowedInCountry } from "@flump/api-contract";
 import { Stack } from "expo-router";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { useFeaturesRead } from "../data/features";
 import { AreaComingSoon } from "../screens/AreaComingSoon/AreaComingSoon";
@@ -22,21 +23,22 @@ export interface AreaGateProps {
  * Every way into a page in a rollout area goes through here (the stacked `page/<key>` route and the
  * Accounts, Budget and Pay tabs, which a link or the quick actions can open whatever the bar shows),
  * so a closed area's page is never drawn and never reads. Until the first flags read answers, such a
- * page waits (a titled progress indicator); in a closed area it says it is coming soon (owner choice,
- * 16 December 2026), as web's menus mark it, or, outside the UK in an area that works from UK rules,
- * that the page is only for the UK. Offline nothing is read, so the saved flags decide.
+ * page waits (a titled progress indicator), unless it already shows; in a closed area it says it is
+ * coming soon (owner choice, 16 December 2026), as web's menus mark it, or, outside the UK in an area
+ * that works from UK rules, that it is only for the UK. Offline nothing is read, so saved flags decide.
  */
 export function AreaGate({ pageKey, stacked = false, children }: AreaGateProps) {
   const { features, profile } = usePhoneTabs();
   const country = profile.data?.country;
   const flags = useFeaturesRead({ enabled: !useShell().offline });
   const openTab = useOpenTab();
+  const [shownPage, setShownPage] = useState<string | null>(null);
   const area = pageArea(pageKey);
   if (area === undefined) {
     return children;
   }
   const title = stacked ? <Stack.Screen options={{ title: pageTitleFor(pageKey) ?? "" }} /> : null;
-  if (flags.waiting) {
+  if (flags.waiting && shownPage !== pageKey) {
     return (
       <>
         {title}
@@ -55,6 +57,9 @@ export function AreaGate({ pageKey, stacked = false, children }: AreaGateProps) 
         />
       </>
     );
+  }
+  if (shownPage !== pageKey) {
+    setShownPage(pageKey);
   }
   return children;
 }
