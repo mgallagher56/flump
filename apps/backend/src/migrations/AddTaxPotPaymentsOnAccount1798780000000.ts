@@ -6,8 +6,8 @@ import { takeMigrationLock } from "../config/migration-lock";
  * user_profiles, off for every existing profile, so no figure changes. Down drops it: the choice is
  * lost, and nothing else reads it.
  */
-export class AddTaxPotPaymentsOnAccount1798720000000 implements MigrationInterface {
-  name = "AddTaxPotPaymentsOnAccount1798720000000";
+export class AddTaxPotPaymentsOnAccount1798780000000 implements MigrationInterface {
+  name = "AddTaxPotPaymentsOnAccount1798780000000";
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await takeMigrationLock(queryRunner);

@@ -93,7 +93,7 @@ import {
   REVENUECAT_QUEUE_DOWN_REFUSAL,
 } from "./AddRevenueCatCustomerDeletions1798000000000";
 import { AddTaxPotAccount1798474000000 } from "./AddTaxPotAccount1798474000000";
-import { AddTaxPotPaymentsOnAccount1798720000000 } from "./AddTaxPotPaymentsOnAccount1798720000000";
+import { AddTaxPotPaymentsOnAccount1798780000000 } from "./AddTaxPotPaymentsOnAccount1798780000000";
 import { AddUserIdIndexes1794358100000, USER_ID_INDEXES } from "./AddUserIdIndexes1794358100000";
 import { AddWellbeingAnswers1795740000000 } from "./AddWellbeingAnswers1795740000000";
 import { AllowPayTwiceAMonth1798420000000 } from "./AllowPayTwiceAMonth1798420000000";
@@ -2228,17 +2228,17 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
-  describe("AddTaxPotPaymentsOnAccount1798720000000 (tax pot payments on account)", () => {
+  describe("AddTaxPotPaymentsOnAccount1798780000000 (tax pot payments on account)", () => {
     it("is off for every existing profile, keeps a choice when run again, and down drops it", async () => {
       await resetToMigrated(ds);
-      await runMigrationDown(new AddTaxPotPaymentsOnAccount1798720000000());
+      await runMigrationDown(new AddTaxPotPaymentsOnAccount1798780000000());
       await ds.query("INSERT INTO user_profiles (user_id) VALUES ('existing')");
-      await runUpInTransaction(new AddTaxPotPaymentsOnAccount1798720000000());
+      await runUpInTransaction(new AddTaxPotPaymentsOnAccount1798780000000());
       expect(await taxPotCovers()).toEqual([{ covers: false }]);
       await ds.query("UPDATE user_profiles SET tax_pot_payments_on_account = true");
-      await runUpInTransaction(new AddTaxPotPaymentsOnAccount1798720000000());
+      await runUpInTransaction(new AddTaxPotPaymentsOnAccount1798780000000());
       expect(await taxPotCovers()).toEqual([{ covers: true }]);
-      await runMigrationDown(new AddTaxPotPaymentsOnAccount1798720000000());
+      await runMigrationDown(new AddTaxPotPaymentsOnAccount1798780000000());
       await expect(taxPotCovers()).rejects.toThrow(/tax_pot_payments_on_account/);
     });
   });
