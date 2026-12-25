@@ -163,9 +163,54 @@ Conditions, ruled by `fable-decider` on 25 December 2026. They wait for the owne
 19. Outside the UK the starter is not shown.
 20. Other starters do not link to it. It is never opened, moved or pointed to because of a saved figure.
 
+## Your next few years
+
+The owner approved it on 24 December 2026 ("Build it, but timeline in Flump Plus"). `fable-decider` ruled on the rows, the words and the rules on 25 December 2026. One function, `selectNextFewYears` in `packages/finance-engine/src/plan-timeline.ts`, gathers months other pages already show. It shows dates and no amounts, saves nothing and has no switch of its own. All of this holds for web and phone alike.
+
+**The rows.** They read the person's own open accounts and lines, never a household view. A joint account of their own is in. A past month is never a row.
+
+| Row | Read from | Left out when |
+| --- | --- | --- |
+| Budget line starts, ends | `startMonth` and `endMonth` of the year plan's lines | A take-home or housing line the engine made. A line the person linked is in. Start and end in one month give one row. A change of amount is not listed |
+| One-off | `endMonth` where `budgetOneOffMonths` is not null | The month has passed. The month setting aside begins gives no row |
+| Yearly bill | `selectBudgetBills`, for the next 12 months | No due month, an amount of £0, or after the line's last month |
+| Savings goal | `selectSavingsGoals`, `time.reachBy` | Reached, no amount, no saving, not reached, or a child's account. The month the person set is never shown |
+| Card or loan paid off | The Debt page's own schedule, first month a debt is paid off | Any card or loan with no APR saved, as the Debt page gives no date then. Not paid off within 360 months. Student loans and overdrafts |
+| Mortgage paid off | This month plus the years left saved | No term, no balance, interest-only, or a buy-to-let, as the Mortgage page gives no years left for one |
+| Fixed rate ends | `selectFixedRateEnds` | It has ended, or the mortgage is a buy-to-let, as the Mortgage page shows no end date for one |
+| Plan change | `planChangeMonths` for the one plan picked | No plan picked, or the month has passed |
+
+0% card end dates, Self Assessment dates, changes of amount, a goal's own month and student loan dates are out. Each would need a new owner decision.
+
+**How far ahead.** This calendar year and the next four. Later dates sit in one last group, "Later", with the year only.
+
+**Order.** By month. In a month: saved rows (budget lines, then fixed rate ends), then estimates (goals, cards and loans, mortgages), then plan rows. Each kind keeps its own page's order. A year with no row has no heading.
+
+**Place.** Last on the Plan a change page. It needs no saved plan and no budget. `plus` gates the list. A row whose page is closed to the person is left out.
+
+Conditions, ruled by `fable-decider` on 25 December 2026. They wait for the owner's approval as v1.12 of the advice policy, which must come before the switch opens:
+
+1. The list holds only these: budget line start and end months, one-off and yearly bill months, one-off money in, fixed rate end months, savings goal months, card, loan and mortgage paid-off months and one picked plan's changes.
+2. No amount, balance, rate or payment of the person's shows in any row, label or note. The one rate shown is the assumed APR after a 0% deal, as the Debt page states it.
+3. Every worked-out month carries "Estimate" as its first label. Every plan row carries "Illustration". The guidance line shows whenever the list shows.
+4. A worked-out month is the one its own page shows, except a mortgage's, which is this month plus the years left saved. The list does no other sum.
+5. No past month shows. Nothing is called late, behind, on track, overdue, due soon, early or missed. No row has a colour, icon or mark that another row of its kind lacks.
+6. A goal's own month and a "Paid off by" month never show, so no estimate sits beside a date the person set.
+7. The order is date, then the fixed order above. Nothing is ranked, counted or summed up, and no row says how long is left.
+8. Rows say what happens in that month and nothing about what to do. They use none of "should", "consider", "remortgage", "switch", "overpay", "deal", "renew" or "in time".
+9. A fixed rate row says only that the rate ends. It shows the account's own name and names no other lender, product, rate or comparison. It links only to the Mortgage page.
+10. No children's accounts, no child's goal and no date about a child show, apart from a picked plan's own lines, under their saved names. The list reads no saved number of children.
+11. No 0% end date, student loan date or tax date shows, apart from a picked plan's own lines, under their saved names.
+12. No plan is picked for the person. The choice is not kept.
+13. Each row links to its own page and opens nothing filled in. Nothing can be saved from the list.
+14. The assumption sentences are fixed and show beside the list.
+15. It is never pushed: no notification, badge, email, Home card or check-in link. Views and presses are not counted.
+16. The Flump Plus line is the same for everyone, shows no figure or count of dates, and never says that Plus saves money.
+17. It stays out of AI tools, AI questions and analytics.
+
 ## Before the switch opens
 
-- The owner approves v1.11 of the advice policy.
+- The owner approves v1.11 and v1.12 of the advice policy.
 - The pricing page, the Plus page and the terms list saved plans, with the usual sign-off on the terms.
 - The website's feature list names both plan pages. They leave `PAGES_NOT_LISTED` in `apps/marketing/src/utils/featureIndex.ts`, which was signed only while the switch is off.
 - The minimum phone version is raised, with `budgetDates`.

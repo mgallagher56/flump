@@ -48,8 +48,7 @@ import { Text } from "../../components/Text/Text";
 import type { TextRef } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { PLANS_PHONE } from "../../copy/plans";
-import { useEntitlements } from "../../data/entitlements";
-import { useFeatures, useFeaturesRead } from "../../data/features";
+import { useFeatures } from "../../data/features";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import { categoryChoices } from "../../features/budget/budgetModel";
 import { planEntryValues, savedBudgetLines } from "../../features/budget/plans/planBudgetForm";
@@ -62,6 +61,7 @@ import {
   usePlanWorkings,
 } from "../../features/budget/plans/usePlanWorkings";
 import type { ReadyBudget } from "../../features/budget/plans/usePlanWorkings";
+import { usePlusAnswer } from "../../features/budget/plans/usePlusAnswer";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { PlanPage } from "../PlanAChange/PlanPage";
@@ -100,7 +100,7 @@ export function PlanEditor({
 }: PlanEditorProps) {
   const screen = useRef<ScreenHandle>(null);
   const [opened, setOpened] = useState<PlanDto | null>(null);
-  const plus = usePlusForTry(tryOption !== null && !page.offline);
+  const plus = usePlusAnswer(tryOption !== null && !page.offline);
   return (
     <PlanPage {...page} needsPlans={id !== null} screenRef={screen} testID="plan-editor">
       {(budget, plans) => {
@@ -141,21 +141,6 @@ export function PlanEditor({
       }}
     </PlanPage>
   );
-}
-
-function usePlusForTry(enabled: boolean): "waiting" | "needed" | "open" {
-  const { features, waiting } = useFeaturesRead({ enabled });
-  const plusOn = features?.includes("plus") === true;
-  const { data, isLoading, failureCount } = useEntitlements({ enabled: enabled && plusOn });
-  const [answered, setAnswered] = useState<"needed" | "open" | null>(null);
-  if (waiting || (isLoading && failureCount === 0)) {
-    return answered ?? "waiting";
-  }
-  const answer = plusOn && data?.plus === false ? "needed" : "open";
-  if (answer !== answered) {
-    setAnswered(answer);
-  }
-  return answer;
 }
 
 type ElsewhereLink = keyof typeof PLAN_USE.elsewhere;

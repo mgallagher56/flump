@@ -1,6 +1,7 @@
 import type { PlanDto } from "@flump/api-contract";
 import { SavePlanRequest } from "@flump/api-contract";
 import { LATE_PART } from "@flump/copy/latePart";
+import { NEXT_YEARS } from "@flump/copy/nextFewYears";
 import { TRY_PLUS_NOTE } from "@flump/copy/plan";
 import { PLAN_A_CHANGE, PLAN_FORM, PLAN_RESULT, PLAN_USE } from "@flump/copy/planAChange";
 import { PLAN_NEW_PAY } from "@flump/copy/planAChangeForms";
@@ -36,9 +37,16 @@ const server = vi.hoisted(() => ({
   rows: vi.fn<() => object>(),
   act: vi.fn<(sent: Sent) => object>(),
   hasPlus: vi.fn<() => boolean>(),
+  nextYears: vi.fn<() => object>(),
 }));
 vi.mock("./plans.server", () => ({
-  loadPlans: async () => ({ plans: server.plans(), rows: server.rows() }),
+  loadPlanList: async () => ({
+    plans: server.plans(),
+    rows: server.rows(),
+    nextYears: server.nextYears(),
+    goalsFailed: false,
+    hasPlus: server.hasPlus(),
+  }),
   loadPlan: async ({ params, request }: LoaderFunctionArgs) => {
     const plans = server.plans();
     return {
@@ -83,6 +91,7 @@ import {
   CAR_PLAN,
   EMPTY_ROWS,
   GYM,
+  NEXT_YEARS_FACTS,
   PAY,
   PAY_PLAN,
   PAY_STOP,
@@ -116,6 +125,7 @@ beforeEach(() => {
   server.plans.mockImplementation(() => plans);
   server.rows.mockReturnValue(PLAN_ROWS);
   server.hasPlus.mockReturnValue(true);
+  server.nextYears.mockReturnValue(NEXT_YEARS_FACTS);
   server.act.mockReset();
   server.act.mockImplementation(answers);
 });
@@ -533,6 +543,19 @@ describe("the list of plans", () => {
     expect(car.getByText(/^Last edited 10 Jan/)).toBeDefined();
     expect(screen.getByRole("note", { name: "Guidance, not advice" })).toBeDefined();
     expect(screen.getByText(PLAN_A_CHANGE.unchanged)).toBeDefined();
+  });
+
+  it("ends with the dates ahead, and shows no guidance line when a person sees neither", async () => {
+    await openList();
+    expect(screen.getByRole("heading", { name: NEXT_YEARS.title })).toBeDefined();
+    expect(screen.getByText("New kitchen could be reached.")).toBeDefined();
+    cleanup();
+    server.hasPlus.mockReturnValue(false);
+    plans = [];
+    await openList();
+    expect(screen.getByRole("link", { name: NEXT_YEARS.plusLink })).toBeDefined();
+    expect(screen.queryByText("New kitchen could be reached.")).toBeNull();
+    expect(screen.queryByRole("note", { name: "Guidance, not advice" })).toBeNull();
   });
 
   it("renames, copies and deletes from the plan's menu", async () => {

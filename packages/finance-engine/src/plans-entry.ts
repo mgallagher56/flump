@@ -10,6 +10,8 @@ export * from "./plan-new-pay.js";
 export * from "./plan-self-employed.js";
 export * from "./plan-starter-names.js";
 export * from "./plan-starters.js";
+export * from "./plan-timeline.js";
+export * from "./plan-timeline-facts.js";
 export * from "./plan-try.js";
 export * from "./plan-use.js";
 export { type YearPlanFacts, type YearPlanMonth } from "./year-plan.js";

@@ -48,9 +48,11 @@ export const savedCategories = (profile: PlanRows["userProfile"]): Array<string>
   return Array.isArray(saved) ? saved.filter((name) => typeof name === "string") : [];
 };
 
+export const londonNoon = (date: string): Date => new Date(`${date}T12:00:00Z`);
+
 export function planBasisFrom(rows: PlanRows): PlanBasis {
   const { accounts, accountDetails: details, budgetEntries, userProfile: profile } = rows;
-  const today = new Date(`${rows.today}T12:00:00Z`);
+  const today = londonNoon(rows.today);
   return {
     facts: yearPlanFactsFromRows({
       accounts,

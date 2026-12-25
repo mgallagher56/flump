@@ -10,6 +10,8 @@ import { Card } from "../../components/Card/Card";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { ListRow } from "../../components/ListRow/ListRow";
+import { NextFewYears } from "../../components/NextFewYears/NextFewYears";
+import type { NextFewYearsProps, NextYearsPage } from "../../components/NextFewYears/NextFewYears";
 import { PlanNameForm } from "../../components/PlanNameForm/PlanNameForm";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
 import { Screen } from "../../components/Screen/Screen";
@@ -22,7 +24,9 @@ import { useSavedPlanWrites } from "../../data/savedPlans";
 import type { SavePlanResult } from "../../data/savedPlans";
 import { useFigureWords } from "../../features/budget/plans/figureWords";
 import { planSaveProblem } from "../../features/budget/plans/planSaveProblem";
+import { useNextYears } from "../../features/budget/plans/useNextYears";
 import { hasNoBudget } from "../../features/budget/plans/usePlanWorkings";
+import type { ReadyBudget } from "../../features/budget/plans/usePlanWorkings";
 import { useAddKey } from "../../features/budget/useAddKey";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -33,23 +37,62 @@ import type { PlanPageProps } from "./PlanPage";
 export interface PlanAChangeProps extends PlanPageProps {
   onNewPlan: () => void;
   onOpenPlan: (id: string) => void;
+  onOpenPage: (page: Exclude<NextYearsPage, "budget">) => void;
+  onOpenPlus: () => void;
 }
 
-export function PlanAChange({ onNewPlan, onOpenPlan, ...page }: PlanAChangeProps) {
+export function PlanAChange({
+  onNewPlan,
+  onOpenPlan,
+  onOpenPage,
+  onOpenPlus,
+  ...page
+}: PlanAChangeProps) {
   const screen = useRef<ScreenHandle>(null);
   return (
     <PlanPage {...page} needsPlans screenRef={screen} testID="plan-a-change">
       {(budget, plans = []) => (
-        <Plans
-          plans={plans}
-          canStart={!hasNoBudget(budget)}
-          offline={page.offline}
-          onNewPlan={onNewPlan}
-          onOpenPlan={onOpenPlan}
-          onMessage={() => screen.current?.scrollToTop()}
-        />
+        <>
+          <Plans
+            plans={plans}
+            canStart={!hasNoBudget(budget)}
+            offline={page.offline}
+            onNewPlan={onNewPlan}
+            onOpenPlan={onOpenPlan}
+            onMessage={() => screen.current?.scrollToTop()}
+          />
+          <DatesAhead
+            budget={budget}
+            offline={page.offline}
+            plans={plans}
+            onOpenPage={(opened) =>
+              opened === "budget" ? page.onOpenBudget() : onOpenPage(opened)
+            }
+            onOpenPlan={onOpenPlan}
+            onOpenPlus={onOpenPlus}
+          />
+        </>
       )}
     </PlanPage>
+  );
+}
+
+function DatesAhead({
+  budget,
+  offline,
+  ...rest
+}: Pick<NextFewYearsProps, "plans" | "onOpenPage" | "onOpenPlan" | "onOpenPlus"> & {
+  budget: ReadyBudget;
+  offline: boolean;
+}) {
+  const nextYears = useNextYears(budget, offline);
+  return (
+    <>
+      <NextFewYears {...nextYears} {...rest} />
+      {rest.plans.length > 0 || (nextYears.facts && !nextYears.needsPlus) ? (
+        <ProjectionNotice testID="plans-notice" />
+      ) : null}
+    </>
   );
 }
 
@@ -91,17 +134,14 @@ function Plans({
           {PLAN_A_CHANGE.noPlans}
         </Text>
       ) : (
-        <>
-          {plans.map((plan) => (
-            <PlanCard
-              key={plan.id}
-              plan={plan}
-              onOpen={() => onOpenPlan(plan.id)}
-              onManage={() => setManaging(plan)}
-            />
-          ))}
-          <ProjectionNotice testID="plans-notice" />
-        </>
+        plans.map((plan) => (
+          <PlanCard
+            key={plan.id}
+            plan={plan}
+            onOpen={() => onOpenPlan(plan.id)}
+            onManage={() => setManaging(plan)}
+          />
+        ))
       )}
       <ManageSheet
         plan={managing}

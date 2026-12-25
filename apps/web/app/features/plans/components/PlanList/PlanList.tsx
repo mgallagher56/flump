@@ -2,6 +2,7 @@ import type { PlanDto, SavePlanRequest } from "@flump/api-contract";
 import { PLAN_A_CHANGE as COPY, planChangeWords } from "@flump/copy/planAChange";
 import { isBudgetEmpty } from "@flump/finance-engine";
 import { MAX_PLAN_NAME_LENGTH } from "@flump/finance-engine/plan-change";
+import type { NextYearsFacts } from "@flump/finance-engine/plans";
 import { formatDate } from "@flump/format";
 import { MoreHorizontal, Plus, SlidersHorizontal } from "@flump/icons/web";
 import {
@@ -24,11 +25,13 @@ import type { MenuEntry } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { FC } from "react";
 import { Link, useNavigate } from "react-router";
+import { usePlusOn } from "~/features/plus/usePlusOn";
 import { planSaveError, usePlanSave } from "../../hooks/usePlanSave";
 import type { PlanSaveRequest } from "../../hooks/usePlanSave";
 import type { PlanRows } from "../../planBasis";
 import { planChangesOf } from "../../planDrafts";
 import { NEW_PLAN_ROUTE, planPath } from "../../plans";
+import { NextFewYears } from "../NextFewYears/NextFewYears";
 import { PlanNameDialog } from "../PlanNameDialog/PlanNameDialog";
 import { PlanNoBudget } from "../PlanNoBudget/PlanNoBudget";
 import { planList } from "./PlanList.styles";
@@ -36,6 +39,9 @@ import { planList } from "./PlanList.styles";
 export interface PlanListProps {
   plans: ReadonlyArray<PlanDto>;
   rows: PlanRows;
+  nextYears: NextYearsFacts;
+  goalsFailed: boolean;
+  hasPlus: boolean;
 }
 
 type Open = { kind: "rename" | "delete"; plan: PlanDto };
@@ -46,7 +52,7 @@ const copyOf = ({ name, changes }: PlanDto): SavePlanRequest => ({
   changes: changes.map((change) => ({ ...change, id: crypto.randomUUID() })),
 });
 
-export const PlanList: FC<PlanListProps> = ({ plans, rows }) => {
+export const PlanList: FC<PlanListProps> = ({ plans, rows, nextYears, goalsFailed, hasPlus }) => {
   const classes = planList();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -76,6 +82,7 @@ export const PlanList: FC<PlanListProps> = ({ plans, rows }) => {
     send({ intent: "create-plan", payload: lastCopy.current.payload });
   };
   const latest = (plan: PlanDto) => plans.find(({ id }) => id === plan.id) ?? plan;
+  const needsPlus = usePlusOn() && !hasPlus;
   const isEmpty = isBudgetEmpty(rows.budgetEntries);
   const newPlan = () => void navigate(NEW_PLAN_ROUTE);
 
@@ -187,9 +194,15 @@ export const PlanList: FC<PlanListProps> = ({ plans, rows }) => {
               </li>
             ))}
           </ul>
-          <ProjectionNotice />
         </PageSection>
       ) : null}
+      <NextFewYears
+        facts={nextYears}
+        goalsFailed={goalsFailed}
+        needsPlus={needsPlus}
+        plans={plans}
+      />
+      {needsPlus && plans.length === 0 ? null : <ProjectionNotice />}
       {open?.kind === "rename" ? (
         <PlanNameDialog
           name={open.plan.name}

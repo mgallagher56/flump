@@ -24,6 +24,7 @@ Preconditions:
 - `V drive plan-a-change-having-a-child <run-id>` works out leave pay, Child Benefit and childcare in one plan, and checks that the saved plan names no leave. It can run again on the same run.
 - `V drive plan-a-change-self-employed <run-id>` works out the tax on new work beside a job that stops, and checks that the saved plan holds only its lines. It can run again on the same run.
 - `V drive plan-a-change-things-to-try <run-id>` opens the list from the Year plan, pauses a cost and sets more aside. It switches on `Flump Plus` at the end to see the note, so drive it last or on a new run.
+- `V drive plan-a-change-next-few-years <run-id>` reads the list of dates, sets its last debt's month beside the Debt page's, adds a plan's changes and turns `Flump Plus` on to see the one line. Drive it last or on a new run.
 - `V drive plan-a-change` needs a run with no saved plan. A second drive on the same run fails at the first step, so start a new run.
 
 - **Plan a big cost.** £6,000 in one go three months on takes left over from £1,620 to £4,380 short. The hand working is at the top of the journey.

@@ -1,5 +1,10 @@
 import type { PlanDto } from "@flump/api-contract";
-import type { PlanAddedLine, PlanAmountChange, PlanStop } from "@flump/finance-engine/plans";
+import type {
+  NextYearsFacts,
+  PlanAddedLine,
+  PlanAmountChange,
+  PlanStop,
+} from "@flump/finance-engine/plans";
 import type { BudgetEntry } from "~/types/budget";
 import type { PlanRows } from "./planBasis";
 
@@ -108,4 +113,54 @@ export const PAY_PLAN: PlanDto = {
   changes: [PAY_STOP],
   createdAt: VERSION,
   updatedAt: VERSION,
+};
+
+export const NO_DATES: NextYearsFacts = { thisMonth: "2027-01", rows: [], debtNotes: [] };
+export const NEXT_YEARS_FACTS: NextYearsFacts = {
+  thisMonth: "2027-01",
+  rows: [
+    {
+      kind: "yearlyBill",
+      month: "2027-04",
+      name: "Car insurance",
+      basis: "saved",
+      link: { entryId: id(5) },
+    },
+    {
+      kind: "lineEnds",
+      month: "2028-08",
+      name: "Nursery",
+      basis: "saved",
+      link: { entryId: id(6) },
+    },
+    {
+      kind: "fixedRateEnds",
+      month: "2028-03",
+      name: "Home mortgage",
+      basis: "saved",
+      link: { accountId: id(21) },
+    },
+    {
+      kind: "goalReached",
+      month: "2027-10",
+      name: "New kitchen",
+      basis: "estimate",
+      link: { accountId: SAVER_ACCOUNT },
+    },
+    {
+      kind: "debtPaidOff",
+      month: "2027-10",
+      name: "Car loan",
+      basis: "estimate",
+      link: { accountId: id(22) },
+    },
+    {
+      kind: "mortgagePaidOff",
+      month: "2045-06",
+      name: "Home mortgage",
+      basis: "estimate",
+      link: { accountId: id(21) },
+    },
+  ],
+  debtNotes: [],
 };

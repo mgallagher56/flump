@@ -10,6 +10,8 @@ purpose: |-
   With no budget it sends the person to Budget.
   Over the free number of plans a copy is refused and nothing is saved.
   Reached from Budget in the menu, and closed until the plans rollout flag is on.
+  Last is "Your next few years": the months other pages already show, in date order and with no amounts, with one plan's changes beside them if picked.
+  The list is part of Flump Plus while that area is on.
 route_file: apps/web/app/routes/app.plan-a-change._index.tsx
 
 sections:
@@ -22,3 +24,13 @@ sections:
     component: apps/web/app/features/plans/components/PlanNoBudget/PlanNoBudget.tsx
     facts_read:
       - budget-entries
+
+  - id: next-few-years
+    component: apps/web/app/features/plans/components/NextFewYears/NextFewYears.tsx
+    facts_read:
+      - saved-plans
+      - budget-entries
+      - account-goal
+      - account-balance
+    figures_shown:
+      - next-few-years

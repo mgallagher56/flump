@@ -5776,6 +5776,35 @@ figures:
     verdict: not-checked
     note: "Income Tax, Class 4 with its annual maximum and payments on account come from uk-tax-year.ts and uk-self-assessment.ts, the ones the Self Assessment page uses. One year's rates are used for every year. Behind the plans switch, UK only. Test figures signed by fable-decider on 25 December 2026. Added after the audit; not checked by it."
 
+  - id: next-few-years
+    name: Your next few years (the months other pages already show, in date order)
+    area: budget
+    computed_by:
+      { function: selectNextFewYears, path: packages/finance-engine/src/plan-timeline.ts }
+    other_paths: []
+    inputs:
+      [
+        budget-entries,
+        account-goal,
+        account-balance,
+        account-rate,
+        account-monthly-amount,
+        ownership-share,
+      ]
+    shown_on:
+      - {
+          surface: plan-a-change,
+          path: apps/web/app/features/plans/components/NextFewYears/NextFewYears.tsx,
+          note: "Dates only, no amounts. Flump Plus while the plus area is on",
+        }
+      - {
+          surface: mobile-plan-a-change,
+          path: apps/mobile/src/components/NextFewYears/NextFewYears.tsx,
+        }
+    links: []
+    verdict: not-checked
+    note: "Does no sum of its own: selectBudgetBills, selectSavingsGoals, calculateDebtSchedule and selectFixedRateEnds give the months, and a mortgage's is this month plus the years left saved. Behind the plans switch. Test months signed by fable-decider on 25 December 2026. Added after the audit; not checked by it."
+
   - id: pension-page
     name: Pension page (pots total, going in, contribution what-if, tax trap)
     area: pay
