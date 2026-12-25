@@ -3,8 +3,12 @@ import type { ObjectLiteral } from "typeorm";
 import { AUDIT_EVENTS, CONSENTS } from "../audit/user-data";
 import { IDEMPOTENCY_KEYS } from "../contract/user-data";
 import { FEEDBACK_REPORTS } from "../feedback/user-data";
-import { AGENT_AUDIT_EVENTS, MCP_TOKENS, MCP_OAUTH_CONNECTIONS } from "../modules/agent/user-data";
-import { AI_DATA_ACCESS } from "../modules/ai-data-access/user-data";
+import {
+  AGENT_AUDIT_EVENTS,
+  AI_DATA_ACCESS,
+  MCP_OAUTH_CONNECTIONS,
+  MCP_TOKENS,
+} from "../modules/ai-data-access/user-data";
 import { ASK_ANSWERS, ASK_USAGE } from "../modules/ask/user-data";
 import { BANK_CONNECTIONS, BANK_OAUTH_STATES } from "../modules/banking/user-data";
 import { PLUS_MEMBERS, PLUS_INVITATIONS } from "../modules/billing/plus-sharing.user-data";
@@ -35,15 +39,10 @@ import {
   INVOICES,
   INVOICING_SETTINGS,
 } from "../modules/invoicing/user-data";
-import { LEGAL_NOTICES } from "../modules/legal-notices/user-data";
+import { LEGAL_NOTICES, TERMS_ACCEPTANCES } from "../modules/legal-notices/user-data";
 import { NEWS_EMAILS } from "../modules/news-emails/user-data";
 import { PLANS } from "../modules/plans/user-data";
-import {
-  PAY_HOURS,
-  PAY_HISTORY,
-  TERMS_ACCEPTANCES,
-  USER_PROFILE,
-} from "../modules/profile/user-data";
+import { PAY_HOURS, PAY_HISTORY, USER_PROFILE } from "../modules/profile/user-data";
 import { RECEIPT_READS } from "../modules/receipt-reading/user-data";
 import { RETIREMENT_PLAN } from "../modules/retirement/user-data";
 import { SNAPSHOT_CHECKINS } from "../modules/snapshots/user-data";

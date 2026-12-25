@@ -26,6 +26,6 @@
     "strictPropertyInitialization": false,
     "noUncheckedIndexedAccess": true
   },
-  "include": ["src", "test"],
+  "include": ["src", "test", "sample"],
   "exclude": ["node_modules", "dist"]
 }

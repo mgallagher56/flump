@@ -6,7 +6,7 @@ import {
   AGENT_AUDIT_EVENTS_POLICY,
   MCP_TOKENS_CLOSED_POLICY,
   MCP_OAUTH_CONNECTIONS_DISCONNECTED_POLICY,
-} from "../modules/agent/retention-policies";
+} from "../modules/ai-data-access/retention-policies";
 import {
   ASK_USAGE_POLICY,
   ASK_USAGE_STALE_PENDING_POLICY,

@@ -5,7 +5,7 @@ import type { Observable } from "rxjs";
 /**
  * `Cache-Control: no-store` on every authenticated response, by default (E12 S7, found by the
  * coordinator's device check: Android's HTTP cache held the money endpoints' answers in plain
- * files). Registered once in `AppModule`, so a new route gets it without asking. Interceptors run
+ * files). Registered once in `PlatformModule`, so a new route gets it without asking. Interceptors run
  * after guards, so `request.user` is set exactly when the route signed someone in.
  *
  * Only when nothing has set `Cache-Control` yet (Nest applies `@Header` before interceptors), and

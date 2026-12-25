@@ -13,7 +13,6 @@ import { AuditEvent } from "../../entities/audit-event.entity";
 import { FLUMP_USER_DATA } from "../../product/flump-user-data";
 import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { writeName } from "../../security/name-cipher";
-import { isAccountExportKey } from "../profile/account-export-key";
 import {
   AccountExportService,
   csvExportFileName,
@@ -73,14 +72,10 @@ const exportService = (
 ) => new AccountExportService(dataSource as never, receiptStore, FLUMP_USER_DATA);
 
 describe("AccountExportService CSV export (E19 portability)", () => {
-  it("formats CSV filenames and validates section keys", () => {
+  it("formats CSV filenames", () => {
     const now = new Date("2026-11-16T09:00:00.000Z");
     expect(csvExportFileName(now)).toBe("flump-export-2026-11-16.csv");
     expect(csvExportFileName(now, "accounts")).toBe("flump-export-accounts-2026-11-16.csv");
-    expect(isAccountExportKey("accounts")).toBe(true);
-    expect(isAccountExportKey("transactions")).toBe(true);
-    expect(isAccountExportKey("notASection")).toBe(false);
-    expect(isAccountExportKey("__proto__")).toBe(false);
   });
 
   it("writes the user.exported audit row before the first CSV byte", async () => {

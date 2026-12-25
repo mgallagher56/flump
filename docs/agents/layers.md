@@ -37,6 +37,14 @@ Both baselines hold what was there on 23 December 2026 and may only shrink. When
 - **Register it.** Base code that needs to know each feature is given a list by the product, as `ChangeHandlersModule.forRoot` is. What a product holds on a person (its tables, the notes in the export, what an erasure does besides deleting rows) is given to `UserDataModule.forRoot`.
 - **Move it.** A helper in a product folder that shared code wants is often shared code itself: move it, or label the file.
 
+## A product's server
+
+`PlatformModule.forRoot` (`apps/backend/src/platform.module.ts`) is the server every product starts from: sign-in, the request checks, payments, deletion, the export, emails, feedback and switches. A product's root module imports it first, hands it the product's own lists, and adds its own modules. Flump's is `app.module.ts`.
+
+These lists hold the shared server's own part, and a product adds its own to each: `BASE_ENTITIES` (tables), `PLATFORM_USER_DATA` and `PLATFORM_RETENTION` (what is erased, and when rows are cleaned up), and `PLATFORM_ROUTES` (routes, so their requests are checked). The server refuses to start when one of the last three is left out, when its request checks would miss one of the product's routes, or when a table is missing from the export. `postgresConnection` gives a product its database connection, with TLS and the time limits.
+
+`apps/backend/sample/` is a second product, a task list, built that way. It is labelled `base`, so it can import nothing of Flump's, and its test signs in, exports and erases over a real database. When it fails, base code has started to need Flump: fix the base code, not the sample. Its `README.md` says what it cannot catch yet.
+
 ## What stays as it is
 
 The labels that derive keys in `apps/backend/src/security`, the live cookie and storage names and the Stripe lookup keys contain the product's name. Never rename them: saved data stops opening, or people are signed out. The `@flump/` package scope stays too.

@@ -2,7 +2,7 @@
  * Backend module-boundary law (BE-13; audit M22, architecture dimension). `apps/backend/src` has
  * three layers, and imports only point down:
  *
- * - the composition root (`main.ts`, `app.module.ts`, the `jobs/retention-purge.ts` command, and `product/`, which lists what each feature
+ * - the composition root (`main.ts`, `app.module.ts`, the two `platform.*.ts` files, the `jobs/retention-purge.ts` command, and `product/`, which lists what each feature
  *   gives the shared parts), which may import anything;
  * - domain modules (`src/modules/<name>/`), one Nest module each, which may import platform code
  *   and only the other domain modules listed for them in `MODULE_DEPENDENCIES`;
@@ -79,7 +79,13 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   "view-access": ["finance", "privacy", "profile"],
 };
 
-const COMPOSITION_ROOT = new Set(["main.ts", "app.module.ts", "jobs/retention-purge.ts"]);
+const COMPOSITION_ROOT = new Set([
+  "main.ts",
+  "app.module.ts",
+  "platform.data.ts",
+  "platform.module.ts",
+  "jobs/retention-purge.ts",
+]);
 
 export type Layer =
   | { kind: "root" }

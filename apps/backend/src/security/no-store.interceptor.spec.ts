@@ -5,7 +5,7 @@ import { APP_INTERCEPTOR } from "@nestjs/core";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { AppModule } from "../app.module";
+import { PlatformModule } from "../platform.module";
 import { NoStoreInterceptor } from "./no-store.interceptor";
 
 /** Signs a request in, as the real AuthGuard does: it sets `request.user`. */
@@ -104,9 +104,9 @@ describe("NoStoreInterceptor", () => {
     expect(res.headers["cache-control"]).toBe("private, max-age=60");
   });
 
-  it("is registered globally in AppModule, so every route gets it", () => {
+  it("is registered globally in PlatformModule, so every route gets it", () => {
     const providers: Array<unknown> =
-      Reflect.getMetadata(MODULE_METADATA.PROVIDERS, AppModule) ?? [];
+      Reflect.getMetadata(MODULE_METADATA.PROVIDERS, PlatformModule) ?? [];
     expect(providers).toContainEqual({ provide: APP_INTERCEPTOR, useClass: NoStoreInterceptor });
   });
 });

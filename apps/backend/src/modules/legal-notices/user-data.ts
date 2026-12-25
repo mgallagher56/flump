@@ -1,4 +1,5 @@
 import { LegalNotice } from "../../entities/legal-notice.entity";
+import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
 import { GIVEN_ONCE, OWNER, table } from "../../user-data/user-data";
 
 export const LEGAL_NOTICES = table({
@@ -29,5 +30,29 @@ export const LEGAL_NOTICES = table({
       document: "which legal page the email was about (terms or privacy), part of the key",
       version: "which version of that page the email was about, part of the key",
     },
+  },
+});
+
+export const TERMS_ACCEPTANCES = table({
+  entity: TermsAcceptance,
+  key: "termsAcceptances",
+  deleteOnErasure: true,
+  export: {
+    shape: "rows",
+    columns: ["termsVersionAgreed", "privacyNoticeVersionShown", "acceptedAt"],
+    excluded: { userId: GIVEN_ONCE },
+    orderBy: ["acceptedAt", "termsVersionAgreed", "privacyNoticeVersionShown"],
+    batchSize: 500,
+    holds: "bookkeeping",
+  },
+  reset: {
+    kind: "keep",
+    reason:
+      "the record of which terms the person agreed to is not financial data; the agreement still stands after a reset",
+  },
+  valueMap: {
+    noUserFacts:
+      "a record of which terms of use the person agreed to, which privacy notice they were shown, and when; not a fact about their money",
+    columns: ["userId", "termsVersionAgreed", "privacyNoticeVersionShown", "acceptedAt"],
   },
 });

@@ -33,6 +33,9 @@ import { BillingAdminService } from "./billing/billing-admin.service";
 import { BillingController } from "./billing/billing.controller";
 import { BillingModule } from "./billing/billing.module";
 import { BillingService } from "./billing/billing.service";
+import { PlusSharingController } from "./billing/plus-sharing.controller";
+import { PlusSharingModule } from "./billing/plus-sharing.module";
+import { PlusSharingService } from "./billing/plus-sharing.service";
 import { StripeWebhookController } from "./billing/stripe-webhook.controller";
 import { StripeWebhookService } from "./billing/stripe-webhook.service";
 import { BudgetController } from "./budget/budget.controller";
@@ -46,6 +49,7 @@ import { ImportsModule } from "./imports/imports.module";
 import { InvoicingController } from "./invoicing/invoicing.controller";
 import { InvoicingModule } from "./invoicing/invoicing.module";
 import { InvoicingService } from "./invoicing/invoicing.service";
+import { AccountDataController } from "./privacy/account-data.controller";
 import { AccountDeletionService } from "./privacy/account-deletion.service";
 import { AccountExportService } from "./privacy/account-export.service";
 import { PrivacyModule } from "./privacy/privacy.module";
@@ -97,15 +101,11 @@ describe("a missing provider fails at boot", () => {
     ).rejects.toThrow(/BudgetService/);
   });
 
-  it("UserProfileController without AccountDeletionService", async () => {
+  it("AccountDataController without AccountDeletionService", async () => {
     await expect(
       Test.createTestingModule({
-        controllers: [UserProfileController],
-        providers: [
-          verifier,
-          { provide: UserProfileService, useValue: {} },
-          { provide: AccountExportService, useValue: {} },
-        ],
+        controllers: [AccountDataController],
+        providers: [verifier, { provide: AccountExportService, useValue: {} }],
       }).compile(),
     ).rejects.toThrow(/AccountDeletionService/);
   });
@@ -195,7 +195,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("each domain module b
     ["invoicing", InvoicingModule, [InvoicingController, InvoicingService]],
     ["imports", ImportsModule, [ImportsController], [changeHandlers]],
     ["finance", FinanceModule, [FinanceController, FinanceService]],
-    ["privacy", PrivacyModule, [AccountDeletionService, AccountExportService], [userData]],
+    [
+      "privacy",
+      PrivacyModule,
+      [AccountDataController, AccountDeletionService, AccountExportService],
+      [userData],
+    ],
     [
       "profile",
       ProfileModule,
@@ -215,6 +220,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("each domain module b
         StripeWebhookService,
       ],
     ],
+    ["plus sharing", PlusSharingModule, [PlusSharingController, PlusSharingService]],
     ["workspace", WorkspaceModule, [WorkspaceController, WorkspaceService], [userData]],
   ];
 

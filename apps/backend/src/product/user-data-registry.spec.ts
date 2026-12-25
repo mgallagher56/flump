@@ -8,7 +8,9 @@ import { AccountDetail } from "../entities/account-detail.entity";
 import { Business } from "../entities/business.entity";
 import { ImportBatch } from "../entities/import-batch.entity";
 import { UserProfile } from "../entities/user-profile.entity";
+import { PLATFORM_RETENTION, PLATFORM_USER_DATA } from "../platform.data";
 import { rowsOfUser } from "../user-data/user-data";
+import { FLUMP_RETENTION_POLICIES } from "./retention-policies";
 import {
   NON_USER_ENTITIES,
   NOT_USER_LINK_COLUMNS,
@@ -67,6 +69,11 @@ describe("user-data registry coverage", () => {
     for (const t of USER_LINKED_TABLES) {
       expect(ENTITIES).toContain(t.entity);
     }
+  });
+
+  it("holds everything the shared server keeps, and cleans it up", () => {
+    expect(USER_DATA_REGISTRY).toEqual(expect.arrayContaining([...PLATFORM_USER_DATA]));
+    expect(FLUMP_RETENTION_POLICIES).toEqual(expect.arrayContaining([...PLATFORM_RETENTION]));
   });
 
   it("an entity with any user-like column or relation is in the registry or the explicit allow-list", () => {

@@ -13,6 +13,7 @@ export {
   SaveHomePairResponse,
   UpdateAccountResponse,
 } from "./domains/accounts.js";
+export { DeleteUserResponse } from "./domains/account-data.js";
 export { ClientPolicyResponse, HealthResponse, ReadinessResponse } from "./domains/app.js";
 export {
   BankConnectionCapabilityResponse,
@@ -65,7 +66,6 @@ export {
 } from "./domains/mcp-tokens.js";
 export {
   AcceptTermsResponse,
-  DeleteUserResponse,
   LegalDocumentResponse,
   PayHistoryListResponse,
   PayHoursChangeResponse,
