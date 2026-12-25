@@ -109,6 +109,14 @@ async function signedOutSession(h: Harness) {
 
 const signedIn = () => ({ ok: true as const, tokens: newTokens() });
 
+/** Lets promises run until `done` holds (a step under way has reached its next await). */
+async function waitUntil(done: () => boolean) {
+  for (let turn = 0; turn < 50 && !done(); turn += 1) {
+    await Promise.resolve();
+  }
+  expect(done()).toBe(true);
+}
+
 describe("signing in with an emailed code", () => {
   it("saves the tokens and checks the account, as the browser's way in does", async () => {
     const h = harness();
@@ -541,6 +549,66 @@ describe("sign-out", () => {
     await expect(atSigningOut[0]?.refresh).resolves.toBe("ended");
     expect(h.workos.refresh).not.toHaveBeenCalled();
     expect(session.getAccessToken()).toBeNull();
+  });
+
+  it("a refresh started before sign-out that answers during it puts no token back", async () => {
+    const h = harness();
+    const session = await signedOutSession(h);
+    await session.signIn();
+    let answer: (result: TokenResult) => void = () => undefined;
+    h.workos.refresh.mockImplementationOnce(
+      () =>
+        new Promise<TokenResult>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    // A request answered 401 while the person was still signed in: the refresh is with WorkOS.
+    const refreshing = session.refresh();
+    await waitUntil(() => h.workos.refresh.mock.calls.length === 1);
+    // Sign-out starts, and is still reading the stored token when WorkOS answers.
+    let storeRead: (token: string | null) => void = () => undefined;
+    jest.mocked(h.tokens.read).mockImplementationOnce(
+      () =>
+        new Promise<string | null>((resolve) => {
+          storeRead = resolve;
+        }),
+    );
+    jest.mocked(h.tokens.save).mockClear();
+    const signingOut = session.signOut();
+    expect(session.getState().status).toBe("signingOut");
+    answer(signedIn());
+    await expect(refreshing).resolves.toBe("ended");
+    expect(session.getAccessToken()).toBeNull();
+    expect(h.tokens.save).not.toHaveBeenCalled();
+    storeRead(h.tokens.peek());
+    await signingOut;
+    expect(session.getState()).toEqual({ status: "signedOut", notice: null });
+    expect(session.getAccessToken()).toBeNull();
+  });
+
+  it("drops nothing when nobody is signed in yet (still loading)", async () => {
+    let checked: (account: AccountCheck) => void = () => undefined;
+    const h = harness({
+      stored: "r_0",
+      account: () =>
+        new Promise<AccountCheck>((resolve) => {
+          checked = resolve;
+        }),
+    });
+    const session = createSession(h.deps);
+    // The stored token has been refreshed, and the account check is out: still loading.
+    const restoring = session.restore();
+    await waitUntil(() => h.account.mock.calls.length === 1);
+    expect(session.getState().status).toBe("loading");
+    const access = session.getAccessToken();
+    expect(access).not.toBeNull();
+    await session.signOut();
+    expect(session.getAccessToken()).toBe(access);
+    checked("ok");
+    await restoring;
+    expect(session.getState()).toEqual({ status: "signedIn" });
+    expect(session.getAccessToken()).toBe(access);
+    expect(h.serverSignOut).not.toHaveBeenCalled();
   });
 
   it("an expired access token: one refresh in memory, never saved, then one more try with the new token", async () => {
