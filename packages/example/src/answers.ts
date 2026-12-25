@@ -23,6 +23,7 @@ import {
   PlusSharingResponse,
   SnapshotCheckInsResponse,
   UserEmailResponse,
+  ViewAccessListResponse,
   WorkspaceResponse,
   WorkTimerResponse,
 } from "@flump/api-contract";
@@ -161,6 +162,7 @@ export function exampleAnswers(
       invitation: null,
       paidForByOther: null,
     }),
+    "/view-access": ViewAccessListResponse.parse({ items: [], taxYears: [] }),
     "/ai-data-access": AiDataAccessResponse.parse({
       dataSets: AI_DATA_SETS.filter((set) => set !== "debt"),
       showPersonalDetails: false,

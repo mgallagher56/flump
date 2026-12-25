@@ -8,6 +8,7 @@ import {
   FeatureListResponse,
   RetirementPlanResponse,
   UserProfileResponse,
+  ViewAccessListResponse,
   WorkspaceResponse,
 } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
@@ -57,6 +58,10 @@ describe("createExampleFetch", () => {
     expect(answer.status).toBe(403);
     expect(await answer.json()).toMatchObject({ error: { code: "example_read_only" } });
     expect(onSave).toHaveBeenCalledOnce();
+  });
+
+  it("says that nobody has view-only access, rather than that it could not be read", async () => {
+    expect((await read(ViewAccessListResponse, "/view-access")).items).toEqual([]);
   });
 
   it("answers a read with the query taken off, and 404 for one it has nothing for", async () => {
