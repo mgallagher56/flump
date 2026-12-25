@@ -13,7 +13,7 @@ type Env = Record<string, string | undefined>;
  * who sees the area but never open it past its switch:
  * - `bankSync`: BANK_CONNECTIONS_ENABLED and its allow-list (bank-connections.access.ts), closed in
  *   production until the bank launch gate passes.
- * - `household`: HOUSEHOLD_ENABLED, off until the launch conditions (household-gate.ts).
+ * - `household`: HOUSEHOLD_ENABLED, off unless set (household-gate.ts).
  * - `ask`: ASK_ENABLED, and an ANTHROPIC_API_KEY to call the model with (ask.config.ts).
  * - `receiptReading`: RECEIPT_READING_ENABLED, and an ANTHROPIC_API_KEY (receipt-reading.config.ts).
  * Every other area has no switch of its own.

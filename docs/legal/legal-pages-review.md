@@ -375,7 +375,7 @@ The owner asked on 24 December 2026 for the notice and the cookies page to cover
 - **Terms 0.11:** a new section, "Sharing a household"; the line in "Flump Plus for two" that said neither person can see the other's figures now says the plan does not let them, because two people can have both; the version line.
 - **Cookies page 0.9:** `flump_household_invite`. "Sign in again" can now return to more than three pages, so its line no longer gives a number.
 - **Dates:** terms 0.11 and notice 0.20 apply from 12 January 2027, with terms 0.5 to 0.10 and notice 0.19, so people are asked once. Both must be released by 29 December 2026, or their dates move.
-- **Before the switch goes on:** all three versions are released and in force; the shared budget, shared check-in and two currencies the notice describes are on in that release, or the notice loses the words for what is not. The owner approved DPIA addenda 12C to 12F on 24 December 2026.
+- **Before the switch goes on:** all three versions are released (the owner chose on 25 December 2026 not to wait until they are [in force](../audit/plans/decisions/2026-12-25-households-open.md)); the shared budget, shared check-in and two currencies the notice describes are on in that release, or the notice loses the words for what is not. The owner approved DPIA addenda 12C to 12F on 24 December 2026.
 - **Told on:** nobody to tell. The owner said on 24 December 2026 that only the owner has an account, and confirms it again at release.
 - **If a part misses the release:** without the shared check-in, the notice loses the item on matched accounts and the sentence on what a check-in offers. Without the budget in two currencies, the terms say that shared account balances are converted and that shared costs are not shown.
 - **A reset of financial data** leaves the retirement estimate and Child Benefit switches on. The notice says so.
@@ -496,7 +496,7 @@ Every list of questions for the solicitor, in this file and elsewhere, is indexe
 
 ### E34 households (added 25 November 2026)
 
-Questions from the draft household DPIA ([`dpia-household.md`](./dpia-household.md)), written by Claude Fable (an AI model). None is answered. The feature is built behind a switch that is off by default (owner, "Build it gated now", 25 November 2026); nobody can use it. The section numbers are the DPIA's.
+Questions from the draft household DPIA ([`dpia-household.md`](./dpia-household.md)), written by Claude Fable (an AI model). None is answered. The feature is built behind a switch that is off by default (owner, "Build it gated now", 25 November 2026), and the owner decided on 25 December 2026 to open it. The section numbers are the DPIA's.
 
 1. **Roles (3).** Is Flump a separate controller for each member, with no joint controllership between Flump and the members or between the members? Does the personal or household exemption (Article 2(2)(a)) cover a member who views the other's shared items, including a self-employed member's business items?
 2. **Lawful basis (4).** Is contract (Article 6(1)(b)) with the sharing member enough to show their item to the other member? What basis covers a joint item entered by one person before the other has joined?

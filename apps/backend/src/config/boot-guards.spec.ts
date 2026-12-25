@@ -147,8 +147,10 @@ describe("bank launch gate guard", () => {
 });
 
 describe("household gate guard (E34 C3)", () => {
-  it("is closed until the owner records the launch conditions", () => {
-    expect(HOUSEHOLD_LAUNCH_CONDITIONS_MET).toBe(false);
+  const UNMET = { householdConditionsMet: false };
+
+  it("has the launch conditions recorded as met (owner, 25 December 2026)", () => {
+    expect(HOUSEHOLD_LAUNCH_CONDITIONS_MET).toBe(true);
   });
 
   it("is off unless the variable is exactly true", () => {
@@ -160,19 +162,22 @@ describe("household gate guard (E34 C3)", () => {
   });
 
   it("refuses HOUSEHOLD_ENABLED=true in production while the conditions are not met", () => {
-    expect(() => assertBootGuards({ ...PROD, HOUSEHOLD_ENABLED: "true" })).toThrow(
+    expect(() => assertBootGuards({ ...PROD, HOUSEHOLD_ENABLED: "true" }, UNMET)).toThrow(
       HouseholdGateError,
     );
   });
 
   it("refuses it on Railway whatever NODE_ENV says", () => {
     expect(() =>
-      assertBootGuards({
-        ...PROD,
-        NODE_ENV: "development",
-        RAILWAY_ENVIRONMENT: "production",
-        HOUSEHOLD_ENABLED: "TRUE",
-      }),
+      assertBootGuards(
+        {
+          ...PROD,
+          NODE_ENV: "development",
+          RAILWAY_ENVIRONMENT: "production",
+          HOUSEHOLD_ENABLED: "TRUE",
+        },
+        UNMET,
+      ),
     ).toThrow(HouseholdGateError);
   });
 
@@ -183,9 +188,9 @@ describe("household gate guard (E34 C3)", () => {
         const env = { ...where, HOUSEHOLD_ENABLED: value };
         // Either the switch reads off, or boot refuses: never on with the conditions unmet.
         if (isHouseholdEnabled(env)) {
-          expect(() => assertBootGuards(env), value).toThrow(HouseholdGateError);
+          expect(() => assertBootGuards(env, UNMET), value).toThrow(HouseholdGateError);
         } else {
-          expect(() => assertBootGuards(env), value).not.toThrow();
+          expect(() => assertBootGuards(env, UNMET), value).not.toThrow();
         }
       }
       expect(spellings.filter((v) => isHouseholdEnabled({ HOUSEHOLD_ENABLED: v }))).toEqual([
@@ -198,14 +203,12 @@ describe("household gate guard (E34 C3)", () => {
 
   it("allows it in a local process, for the disposable test stack", () => {
     expect(() =>
-      assertBootGuards({ NODE_ENV: "development", HOUSEHOLD_ENABLED: "true" }),
+      assertBootGuards({ NODE_ENV: "development", HOUSEHOLD_ENABLED: "true" }, UNMET),
     ).not.toThrow();
   });
 
   it("allows it in production once the conditions are met, and off always", () => {
-    expect(() =>
-      assertBootGuards({ ...PROD, HOUSEHOLD_ENABLED: "true" }, { householdConditionsMet: true }),
-    ).not.toThrow();
+    expect(() => assertBootGuards({ ...PROD, HOUSEHOLD_ENABLED: "true" })).not.toThrow();
     expect(() => assertBootGuards({ ...PROD, HOUSEHOLD_ENABLED: "false" })).not.toThrow();
     expect(() => assertBootGuards(PROD)).not.toThrow();
   });
