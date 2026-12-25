@@ -57,21 +57,23 @@ export const YearPlanControls: FC<YearPlanControlsProps> = ({
         ]}
         value={bills}
       />
-      <Button
-        id="year-plan-move"
-        onClick={() => onYearsAheadChange(yearsAhead === 0 ? 1 : 0)}
-        type="button"
-        variant="secondary"
-      >
-        {yearsAhead === 0 ? YEAR_PLAN.yearAfter : YEAR_PLAN.yearBefore}
-      </Button>
-      {showsNextYear ? (
-        <Button asChild variant="secondary">
-          <Link id="year-plan-next-year" to={NEXT_YEAR_PATH}>
-            {YEAR_PLAN.planNextYear}
-          </Link>
+      <div className={controlsRow()}>
+        <Button
+          id="year-plan-move"
+          onClick={() => onYearsAheadChange(yearsAhead === 0 ? 1 : 0)}
+          type="button"
+          variant="secondary"
+        >
+          {yearsAhead === 0 ? YEAR_PLAN.yearAfter : YEAR_PLAN.yearBefore}
         </Button>
-      ) : null}
+        {showsNextYear ? (
+          <Button asChild variant="secondary">
+            <Link id="year-plan-next-year" to={NEXT_YEAR_PATH}>
+              {YEAR_PLAN.planNextYear}
+            </Link>
+          </Button>
+        ) : null}
+      </div>
     </div>
     <p className={controlsHint()} id="year-plan-bills-why">
       {bills === "landing" ? YEAR_PLAN.landingWhy : YEAR_PLAN.spreadWhy}

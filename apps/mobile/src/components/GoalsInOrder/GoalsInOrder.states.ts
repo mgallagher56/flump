@@ -16,6 +16,7 @@ const base = {
   onOpenBudget: () => undefined,
   onOpenSavings: () => undefined,
   onOpenDebt: () => undefined,
+  onOpenPlus: () => undefined,
 };
 
 export const goalsInOrderStates = {
