@@ -1,6 +1,8 @@
 // @vitest-environment node
 import {
   BUSINESS_COSTS_MAX,
+  BUSINESS_DATES_MAX,
+  BUSINESS_MONEY_IN_MAX,
   BUSINESS_PAYMENTS_MAX,
   RECEIPT_ERROR_CODES,
 } from "@flump/api-contract";
@@ -84,9 +86,26 @@ const payment = {
   repaidOn: null,
   notes: null,
 };
+const date = {
+  name: "First accounts",
+  dueOn: "2028-09-22",
+  repeats: "yearly",
+  doneOn: null,
+  notes: null,
+};
+const moneyIn = {
+  name: "Sales",
+  amount: 20,
+  receivedOn: "2026-12-20",
+  kind: "sales",
+  notes: null,
+};
+const balance = { balance: { amount: 100, date: "2026-12-20" } };
 const repaid = { paymentIds: [HOSTING_BILL], total: 4.6, repaidOn: "2026-12-22" };
 const PAYMENT = `/business/payments/${HOSTING_BILL}`;
 const COST = `/business/costs/${HOSTING}`;
+const DATE = `/business/dates/${HOSTING}`;
+const MONEY_IN = `/business/money-in/${HOSTING}`;
 
 describe("the Business page's server side", () => {
   beforeEach(() => {
@@ -109,6 +128,13 @@ describe("the Business page's server side", () => {
     ["delete-cost", { id: HOSTING }, "DELETE", COST],
     ["delete-payment", { id: HOSTING_BILL }, "DELETE", PAYMENT],
     ["repay-payments", { payload: repaid }, "POST", "/business/payments/repaid"],
+    ["save-balance", { payload: balance, version: VERSION }, "PUT", "/business/balance"],
+    ["add-date", { id: "key-1", payload: date }, "POST", "/business/dates"],
+    ["update-date", { id: HOSTING, payload: date, version: VERSION }, "PATCH", DATE],
+    ["delete-date", { id: HOSTING }, "DELETE", DATE],
+    ["add-money-in", { id: "key-1", payload: moneyIn }, "POST", "/business/money-in"],
+    ["update-money-in", { id: HOSTING, payload: moneyIn, version: VERSION }, "PATCH", MONEY_IN],
+    ["delete-money-in", { id: HOSTING }, "DELETE", MONEY_IN],
   ] as const)(
     "%s sends one request, an edit with its version and an add with its key",
     async (intent, fields, method, path) => {
@@ -118,7 +144,7 @@ describe("the Business page's server side", () => {
       expect([sentTo, sent?.method, sent?.accessToken]).toEqual([path, method, "tok"]);
       expect(sent?.body).toEqual("payload" in fields ? fields.payload : undefined);
       expect(sent?.ifMatch).toBe("version" in fields ? `"${VERSION}"` : undefined);
-      expect(sent?.idempotencyKey).toBe(intent === "add-cost" ? "key-1" : undefined);
+      expect(sent?.idempotencyKey).toBe(intent.startsWith("add-") ? "key-1" : undefined);
     },
   );
 
@@ -155,10 +181,14 @@ describe("the Business page's server side", () => {
     });
   });
 
-  it("says how many costs there is room for", () => {
+  it("says how many there is room for", () => {
     expect(businessRefusedLine("add-cost", 409)).toContain(`up to ${BUSINESS_COSTS_MAX}`);
     expect(businessRefusedLine("add-payment", 409)).toContain(
       `up to ${BUSINESS_PAYMENTS_MAX.toLocaleString("en-GB")}`,
+    );
+    expect(businessRefusedLine("add-date", 409)).toContain(`up to ${BUSINESS_DATES_MAX}`);
+    expect(businessRefusedLine("add-money-in", 409)).toContain(
+      `up to ${BUSINESS_MONEY_IN_MAX.toLocaleString("en-GB")}`,
     );
   });
 

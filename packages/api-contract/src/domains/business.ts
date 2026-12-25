@@ -3,6 +3,7 @@ import {
   Currency,
   IsoDate,
   IsoDateTime,
+  Money,
   Name,
   Notes,
   PositiveMoney,
@@ -20,6 +21,7 @@ import {
  *   both, with a typed rate: Flump looks no rates up.
  * - The API sends what was put in. Totals, next dates and what the business owes them come from the
  *   finance engine (`business-costs`), the same on every screen.
+ * - A deadline is typed too. Flump never works one out, because a wrong one could cost a penalty.
  * - Flump never assumes that a cost was paid: a payment is there because somebody typed it.
  */
 
@@ -113,6 +115,50 @@ export const RepayBusinessPaymentsRequest = z.strictObject({
 });
 export type RepayBusinessPaymentsRequest = z.infer<typeof RepayBusinessPaymentsRequest>;
 
+/** A ceiling that stops misuse. Never a plan limit. */
+export const BUSINESS_DATES_MAX = 200;
+
+/** How often a deadline comes round. It says only which next date to suggest once it is done. */
+export const BusinessDateRepeats = z.enum(["never", "monthly", "quarterly", "yearly"]);
+
+/** A deadline as its form has it: the same fields to add one and to change one. */
+export const SaveBusinessDateRequest = z.strictObject({
+  name: Name,
+  dueOn: IsoDate,
+  repeats: BusinessDateRepeats,
+  /**
+   * The day it was last done. One that never comes round again is finished once this is set. One
+   * that does moves on instead: the same save sets the next `dueOn`, as the person agreed it.
+   */
+  doneOn: IsoDate.nullable(),
+  notes: Notes.nullable(),
+});
+export type SaveBusinessDateRequest = z.infer<typeof SaveBusinessDateRequest>;
+
+/** A ceiling that stops misuse: decades for a small company. Never a plan limit. */
+export const BUSINESS_MONEY_IN_MAX = 2000;
+
+/** What the business sold, money its owner put in, or anything else, such as a grant or a refund. */
+export const BusinessMoneyInKind = z.enum(["sales", "owner", "other"]);
+
+/** Money the business received, as its form has it: the same fields to add one and to change one. */
+export const SaveBusinessMoneyInRequest = z.strictObject({
+  name: Name,
+  amount: PositiveMoney,
+  receivedOn: IsoDate,
+  kind: BusinessMoneyInKind,
+  notes: Notes.nullable(),
+});
+export type SaveBusinessMoneyInRequest = z.infer<typeof SaveBusinessMoneyInRequest>;
+
+/** What the business had in the bank at the end of a day, as typed. Below zero when overdrawn. */
+export const BusinessBalance = z.strictObject({ amount: Money, date: IsoDate });
+export type BusinessBalance = z.infer<typeof BusinessBalance>;
+
+/** PUT /business/balance: sets it, or takes it away. */
+export const SaveBusinessBalanceRequest = z.strictObject({ balance: BusinessBalance.nullable() });
+export type SaveBusinessBalanceRequest = z.infer<typeof SaveBusinessBalanceRequest>;
+
 /** PUT /business: names the business, or renames it. */
 export const SaveBusinessRequest = z.strictObject({ name: Name });
 export type SaveBusinessRequest = z.infer<typeof SaveBusinessRequest>;
@@ -120,6 +166,8 @@ export type SaveBusinessRequest = z.infer<typeof SaveBusinessRequest>;
 export const BusinessDto = z.strictObject({
   id: Uuid,
   name: z.string(),
+  /** Null until one is typed, and from a backend that had none yet. */
+  balance: BusinessBalance.nullable().default(null),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });
@@ -161,15 +209,42 @@ export const BusinessPaymentDto = z.strictObject({
 });
 export type BusinessPaymentDto = z.infer<typeof BusinessPaymentDto>;
 
+export const BusinessDateDto = z.strictObject({
+  id: Uuid,
+  name: z.string(),
+  dueOn: IsoDate,
+  repeats: BusinessDateRepeats,
+  doneOn: IsoDate.nullable(),
+  notes: z.string().nullable(),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type BusinessDateDto = z.infer<typeof BusinessDateDto>;
+
+export const BusinessMoneyInDto = z.strictObject({
+  id: Uuid,
+  name: z.string(),
+  amount: ResponseMoney,
+  receivedOn: IsoDate,
+  kind: BusinessMoneyInKind,
+  notes: z.string().nullable(),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type BusinessMoneyInDto = z.infer<typeof BusinessMoneyInDto>;
+
 /**
- * GET /business: the business, or null before it has a name, its costs, oldest first, and its
- * payments, latest first.
+ * GET /business: the business, or null before it has a name, its costs, oldest first, its payments
+ * and money in, latest first, and its deadlines, soonest first.
  */
 export const BusinessOverviewResponse = z.strictObject({
   business: BusinessDto.nullable(),
   costs: z.array(BusinessCostDto),
   // Empty from a backend that had costs but not payments yet.
   payments: z.array(BusinessPaymentDto).default([]),
+  // And these from one that had no dates or money in yet.
+  dates: z.array(BusinessDateDto).default([]),
+  moneyIn: z.array(BusinessMoneyInDto).default([]),
 });
 export type BusinessOverviewResponse = z.infer<typeof BusinessOverviewResponse>;
 
@@ -190,3 +265,13 @@ export const RepayBusinessPaymentsResponse = z.strictObject({
   payments: z.array(BusinessPaymentDto),
 });
 export type RepayBusinessPaymentsResponse = z.infer<typeof RepayBusinessPaymentsResponse>;
+
+export const BusinessDateResponse = z.strictObject({ date: BusinessDateDto });
+export type BusinessDateResponse = z.infer<typeof BusinessDateResponse>;
+export const BusinessDateRemovedResponse = z.strictObject({ id: Uuid });
+export type BusinessDateRemovedResponse = z.infer<typeof BusinessDateRemovedResponse>;
+
+export const BusinessMoneyInResponse = z.strictObject({ moneyIn: BusinessMoneyInDto });
+export type BusinessMoneyInResponse = z.infer<typeof BusinessMoneyInResponse>;
+export const BusinessMoneyInRemovedResponse = z.strictObject({ id: Uuid });
+export type BusinessMoneyInRemovedResponse = z.infer<typeof BusinessMoneyInRemovedResponse>;

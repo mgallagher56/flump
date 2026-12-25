@@ -10,6 +10,13 @@ export const BUSINESS_INTENTS = [
   "update-payment",
   "delete-payment",
   "repay-payments",
+  "save-balance",
+  "add-date",
+  "update-date",
+  "delete-date",
+  "add-money-in",
+  "update-money-in",
+  "delete-money-in",
 ] as const;
 export type BusinessIntent = (typeof BUSINESS_INTENTS)[number];
 

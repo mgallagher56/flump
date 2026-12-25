@@ -76,7 +76,13 @@ const PAYMENTS = [
  * (4.60 + 108.00) x 12 + 103.40 = 1,454.60 a year, 121.22 a month.
  */
 export const ACME = {
-  business: { id: id(100), name: "Acme Ltd", createdAt: VERSION, updatedAt: VERSION },
+  business: {
+    id: id(100),
+    name: "Acme Ltd",
+    balance: null,
+    createdAt: VERSION,
+    updatedAt: VERSION,
+  },
   costs: [
     cost({ id: HOSTING, name: "Hosting", paidTo: "Railway", amount: 4.6, dueDate: "2026-12-03" }),
     cost({ id: id(2), name: "Software", amount: 180, dueDate: "2026-12-13", sharePercent: 60 }),
@@ -94,6 +100,8 @@ export const ACME = {
     cost({ id: id(6), name: "Old host", amount: 5, status: "ended", dueDate: "2026-06-01" }),
   ],
   payments: PAYMENTS,
+  dates: [],
+  moneyIn: [],
 } satisfies BusinessOverviewResponse;
 
 export const IDLE: SaveState = {

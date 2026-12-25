@@ -116,7 +116,7 @@ describe("Business", () => {
   });
 
   it("names the business the first time, with no version", async () => {
-    held = { business: null, costs: [], payments: [] };
+    held = { business: null, costs: [], payments: [], dates: [], moneyIn: [] };
     const { sent, user } = await show({
       "PUT /business": () => {
         held = { ...ACME, costs: [], payments: [] };

@@ -3070,6 +3070,66 @@ facts:
     verdict: holds
     note: "Owner, 22 Dec 2026: one a person. It owns its costs and payments, which carry no user_id (24 Dec 2026). Not the business name on invoices (invoicing_settings.business_name), which is for a sole trader."
 
+  - id: business-balance
+    name: What the company had in the bank on a day (amount, day)
+    area: business
+    source_of_truth:
+      {
+        ref: "businesses.balance_amount, balance_date",
+        path: apps/backend/src/entities/business.entity.ts,
+      }
+    writers:
+      - { surface: business, path: apps/backend/src/modules/business/business-money.service.ts }
+    readers:
+      - {
+          surface: business,
+          path: packages/finance-engine/src/business-money.ts,
+          note: "today's balance and the months it covers, worked out when shown and never stored",
+        }
+      - { surface: export, path: apps/backend/src/modules/business/user-data.ts }
+    verdict: holds
+    note: "Owner, 25 Dec 2026: typed, never read from a bank. Never read by net worth or breathing room. Rollout area `business`, off."
+
+  - id: business-dates
+    name: The company's deadlines (name, day, how often, day last done, notes)
+    area: business
+    source_of_truth:
+      {
+        ref: "business_dates.name, due_on, repeats, done_on, notes",
+        path: apps/backend/src/entities/business-date.entity.ts,
+      }
+    writers:
+      - { surface: business, path: apps/backend/src/modules/business/business-money.service.ts }
+    readers:
+      - {
+          surface: business,
+          path: packages/finance-engine/src/business-money.ts,
+          note: "which deadline is next, and the date to suggest after it, which the person agrees",
+        }
+      - { surface: export, path: apps/backend/src/modules/business/user-data.ts }
+    verdict: holds
+    note: "Owner, 25 Dec 2026: Flump never works out a legal deadline, because a wrong one could cost a penalty. Rollout area `business`, off."
+
+  - id: business-money-in
+    name: Money the company received (name, amount, day, kind, notes)
+    area: business
+    source_of_truth:
+      {
+        ref: "business_money_in.name, amount, received_on, kind, notes",
+        path: apps/backend/src/entities/business-money-in.entity.ts,
+      }
+    writers:
+      - { surface: business, path: apps/backend/src/modules/business/business-money.service.ts }
+    readers:
+      - {
+          surface: business,
+          path: packages/finance-engine/src/business-money.ts,
+          note: "what was earned each month, worked out when shown and never stored",
+        }
+      - { surface: export, path: apps/backend/src/modules/business/user-data.ts }
+    verdict: holds
+    note: "Owner, 25 Dec 2026: the company's money, never read by Budget, Income or Self Assessment. Rollout area `business`, off."
+
   - id: business-costs
     name: What the company pays for (name, who it is paid to, amount, price in another currency, how often, status, due date, business share, notes)
     area: business

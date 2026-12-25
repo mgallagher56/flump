@@ -283,6 +283,8 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "bank-oauth-state.entity.ts",
       "budget-entry.entity.ts",
       "business-cost.entity.ts",
+      "business-date.entity.ts",
+      "business-money-in.entity.ts",
       "business-payment.entity.ts",
       "business.entity.ts",
       "exchange-rate-day.entity.ts",

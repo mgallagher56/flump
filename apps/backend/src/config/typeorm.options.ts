@@ -9,6 +9,8 @@ import { BankConnection } from "../entities/bank-connection.entity";
 import { BankOAuthState } from "../entities/bank-oauth-state.entity";
 import { BudgetEntry } from "../entities/budget-entry.entity";
 import { BusinessCost } from "../entities/business-cost.entity";
+import { BusinessDate } from "../entities/business-date.entity";
+import { BusinessMoneyIn } from "../entities/business-money-in.entity";
 import { BusinessPayment } from "../entities/business-payment.entity";
 import { Business } from "../entities/business.entity";
 import { CheckInReminderConsent } from "../entities/check-in-reminder-consent.entity";
@@ -82,6 +84,8 @@ export const ENTITIES: Array<EntityClass> = [
   SplitActivity,
   Business,
   BusinessCost,
+  BusinessDate,
+  BusinessMoneyIn,
   BusinessPayment,
   SavedPlan,
   SplitLink,

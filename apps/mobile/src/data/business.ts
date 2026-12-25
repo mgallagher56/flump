@@ -9,9 +9,12 @@
 import { BackendError, isAreaClosed } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import {
+  BusinessBalance,
   BusinessCostDto,
   BusinessCostRemovedResponse,
+  BusinessDateDto,
   BusinessDto,
+  BusinessMoneyInDto,
   BusinessOverviewResponse,
   BusinessPaymentDto,
   BusinessPaymentResponse,
@@ -40,9 +43,14 @@ const Payment = BusinessPaymentDto.extend({
   original: BusinessPaymentDto.shape.original.unwrap().strip().nullable(),
 }).strip();
 const Overview = BusinessOverviewResponse.extend({
-  business: BusinessDto.strip().nullable(),
+  business: BusinessDto.extend({ balance: BusinessBalance.strip().nullable().default(null) })
+    .strip()
+    .nullable(),
   costs: Cost.array(),
   payments: Payment.array(),
+  // Empty from a backend that had none yet.
+  dates: BusinessDateDto.strip().array().default([]),
+  moneyIn: BusinessMoneyInDto.strip().array().default([]),
 }).strip();
 const Answer = BusinessCostRemovedResponse.partial().loose();
 /** What a payment's receipt is then saved with. */

@@ -10,15 +10,13 @@ import type { BusinessPageName } from "../BusinessView/BusinessView";
 
 /** One page of the business, on the data and saves its three routes share. */
 export const BusinessPage: FC<{ page: BusinessPageName }> = ({ page }) => {
-  const { business, costs, payments, today } = useLoaderData<typeof loadBusiness>();
+  const { today, ...overview } = useLoaderData<typeof loadBusiness>();
   const { save, state } = useIntentSave<BusinessIntent>(BUSINESS_SAVED, BUSINESS_RECEIPT_CHECK);
   return (
     <BusinessView
-      business={business}
-      costs={costs}
+      {...overview}
       currency={displayCurrency()}
       page={page}
-      payments={payments}
       save={save}
       state={state}
       today={today}

@@ -1,13 +1,20 @@
 import {
   BusinessCostRemovedResponse,
   BusinessCostResponse,
+  BusinessDateRemovedResponse,
+  BusinessDateResponse,
+  BusinessMoneyInRemovedResponse,
+  BusinessMoneyInResponse,
   BusinessOverviewResponse,
   BusinessPaymentRemovedResponse,
   BusinessPaymentResponse,
   BusinessResponse,
   RepayBusinessPaymentsRequest,
   RepayBusinessPaymentsResponse,
+  SaveBusinessBalanceRequest,
   SaveBusinessCostRequest,
+  SaveBusinessDateRequest,
+  SaveBusinessMoneyInRequest,
   SaveBusinessPaymentRequest,
   SaveBusinessRequest,
 } from "@flump/api-contract";
@@ -173,6 +180,72 @@ export async function businessAction(args: ActionFunctionArgs) {
           schema: RepayBusinessPaymentsResponse,
           method: "POST",
           body: payloadOf(RepayBusinessPaymentsRequest),
+        });
+        break;
+      }
+      case "save-balance": {
+        await backendFetch("/business/balance", {
+          accessToken,
+          schema: BusinessResponse,
+          method: "PUT",
+          body: payloadOf(SaveBusinessBalanceRequest),
+          ifMatch,
+        });
+        break;
+      }
+      case "add-date": {
+        await backendFetch("/business/dates", {
+          accessToken,
+          schema: BusinessDateResponse,
+          method: "POST",
+          body: payloadOf(SaveBusinessDateRequest),
+          idempotencyKey: key,
+        });
+        break;
+      }
+      case "update-date": {
+        await backendFetch(`/business/dates/${id}`, {
+          accessToken,
+          schema: BusinessDateResponse,
+          method: "PATCH",
+          body: payloadOf(SaveBusinessDateRequest),
+          ifMatch,
+        });
+        break;
+      }
+      case "delete-date": {
+        await backendFetch(`/business/dates/${id}`, {
+          accessToken,
+          schema: BusinessDateRemovedResponse,
+          method: "DELETE",
+        });
+        break;
+      }
+      case "add-money-in": {
+        await backendFetch("/business/money-in", {
+          accessToken,
+          schema: BusinessMoneyInResponse,
+          method: "POST",
+          body: payloadOf(SaveBusinessMoneyInRequest),
+          idempotencyKey: key,
+        });
+        break;
+      }
+      case "update-money-in": {
+        await backendFetch(`/business/money-in/${id}`, {
+          accessToken,
+          schema: BusinessMoneyInResponse,
+          method: "PATCH",
+          body: payloadOf(SaveBusinessMoneyInRequest),
+          ifMatch,
+        });
+        break;
+      }
+      case "delete-money-in": {
+        await backendFetch(`/business/money-in/${id}`, {
+          accessToken,
+          schema: BusinessMoneyInRemovedResponse,
+          method: "DELETE",
         });
         break;
       }

@@ -26,4 +26,6 @@ export const Payments: Story = {
   },
 };
 
-export const Empty: Story = { args: { business: null, costs: [], payments: [] } };
+export const Empty: Story = {
+  args: { business: null, costs: [], payments: [], dates: [], moneyIn: [] },
+};
