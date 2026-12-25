@@ -35,12 +35,13 @@ function Examples({ pages, signIn, onCreateAccount }: ExampleGateProps) {
     [open],
   );
   const leave = useCallback(() => setView(null), []);
+  const pick = useCallback(() => setView("picking"), []);
   const createAccount = useCallback(() => {
     setView(null);
     onCreateAccount();
   }, [onCreateAccount]);
   if (!app || !open || view === null || offered.length === 0) {
-    return signIn(offered.length > 0 ? () => setView("picking") : undefined);
+    return signIn(offered.length > 0 ? pick : undefined);
   }
   if (view === "picking") {
     return <ExamplePicker offered={offered} onPick={setView} onBack={leave} />;
@@ -53,6 +54,7 @@ function Examples({ pages, signIn, onCreateAccount }: ExampleGateProps) {
       first={view}
       onCreateAccount={createAccount}
       onLeave={leave}
+      onBack={pick}
     >
       {pages}
     </ExampleShell>
