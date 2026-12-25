@@ -8,6 +8,10 @@ import {
   contributionPotChange,
   contributionRateText,
   contributionSliderHelper,
+  ownContributionHelper,
+  ownMonthlyPaymentFor,
+  ownPensionZoneSummary,
+  ownTaxTrapContributionSentence,
   pensionDetailsSaveBody,
   pensionPagePots,
   pensionProfileFacts,
@@ -17,6 +21,7 @@ import {
   savedContributionFacts,
   savedPensionRate,
   selectContributionChange,
+  selectOwnContributionChange,
   selectPensionPage,
   selectPensionPageFromRows,
   selectPensionTaxTrap,
@@ -468,7 +473,9 @@ describe("the page", () => {
     expect(page.ratesNotSet).toBe(false);
     expect(page.isEmpty).toBe(false);
     expect(page.rulesLines[0]).toBe("At your saved figures, £14,272 a year is paid in.");
-    expect(page.taxTrap.analysis.contributionRequiredToEscapeGbp).toBe(7520);
+    // 112,000 less 4% (4,480) is 107,520, less the pots' 200 a month (2,400) is 105,120.
+    expect(page.taxTrap.analysis.contributionRequiredToEscapeGbp).toBe(5120);
+    expect(page.ownContribution).toBeNull();
     expect(page.ratesContext.ratesYear).toBe("2026/27");
   });
 
@@ -598,5 +605,147 @@ describe("the tax trap under Scottish bands", () => {
     expect(trapAt("SCOTLAND", dec2026).analysis).not.toEqual(trapAt("ENGLAND", dec2026).analysis);
     expect(trapAt("SCOTLAND", jun2027).analysis).toEqual(trapAt("ENGLAND", jun2027).analysis);
     expect(trapAt("SCOTLAND", jun2027).knownRegion).toBe("SCOTLAND");
+  });
+});
+
+const ABOVE_INCOME = "Payments above your income, with the top-up, are left out of this estimate.";
+
+/** The page for a self-employed person with one SIPP. */
+const pageFor = (
+  annualSalary: number | null,
+  monthlyContribution: number,
+  profile: Partial<Parameters<typeof selectPensionPage>[0]["profile"]> = {},
+) =>
+  selectPensionPage({
+    accounts: [{ id: "sipp", type: "Pension", balance: 30_000, monthlyContribution }],
+    details: [],
+    profile: { annualSalary, employmentType: "self-employed", taxRegion: "ENGLAND", ...profile },
+    today: TODAY,
+  });
+
+/**
+ * Self-employed people (decision 2026-12-24-pension-page-self-employed): only the payments on the
+ * pots count, a pot holds them with the provider's top-up, and what the person pays is that less
+ * basic rate (20%).
+ */
+describe("a self-employed person's page", () => {
+  it("counts the payments on the pots and asks for no rates", () => {
+    const page = pageFor(60_000, 250);
+    expect(page.monthlyTotal).toBe(250);
+    expect(page.annualPaidIn).toBe(3000);
+    expect(page.ratesNotSet).toBe(false);
+    expect(page.paysFromSalary).toBe(false);
+    // 250 with the top-up is 200 paid. The most is 60,000 / 12 = 5,000 with it, 4,000 paid.
+    expect(page.ownContribution).toEqual({ savedMonthly: 200, maxMonthly: 4000 });
+  });
+
+  it("leaves out rates saved in the profile", () => {
+    const page = pageFor(60_000, 250, { pensionPercent: 5, pensionEmployerPercent: 3 });
+    expect(page.monthlyTotal).toBe(250);
+    expect(page.paysFromSalary).toBe(false);
+  });
+
+  it("no payment on a pot: going in is not known, never £0 of rates to add", () => {
+    const page = pageFor(60_000, 0);
+    expect(page.monthlyTotal).toBeNull();
+    expect(page.ratesNotSet).toBe(false);
+    expect(page.ownContribution?.savedMonthly).toBe(0);
+  });
+
+  it("a saved amount above the annual allowance stays within reach of the input", () => {
+    expect(pageFor(200_000, 6250).ownContribution).toEqual({
+      savedMonthly: 5000,
+      maxMonthly: 5000,
+    });
+  });
+
+  it("the rules name the limit on tax relief and no employer", () => {
+    const lines = pageFor(60_000, 250).rulesLines;
+    expect(lines).toContain(
+      "Tax relief is given on pension payments up to your earnings for the year, or up to £3,600 if that is more. Both limits count the provider's top-up.",
+    );
+    expect(lines.join(" ")).not.toMatch(/employer/i);
+  });
+
+  it("£60,000, from £200 to £400 a month: £150 less take-home, £250 more into the pension", () => {
+    // Extra paid 200 x 12 = 2,400, or 3,000 with the top-up. The basic rate band grows by 3,000, so
+    // higher rate tax falls by 20% of it, 600: take-home -2,400 + 600 = -1,800 a year, -150 a month.
+    // Relief: 250 into the pension less 150 given up is 100.
+    const page = pageFor(60_000, 250);
+    const change = selectOwnContributionChange(page.takeHomeFacts, 200, 400, { now: TODAY });
+    expect(change.missing).toEqual([]);
+    expect(change.result?.before.takeHome).toBeCloseTo(44_311.4, 2);
+    expect(change.result?.after.takeHome).toBeCloseTo(42_511.4, 2);
+    expect(change.figures).toMatchObject({
+      method: "relief-at-source",
+      takeHomeMonthly: -150,
+      pensionMonthly: 250,
+      reliefMonthly: 100,
+    });
+    expect(change.notes).toEqual([]);
+    expect(change.cappedNote).toBeUndefined();
+  });
+
+  it("needs only the income, and says when payments above it are left out", () => {
+    const none = selectOwnContributionChange(pageFor(null, 250).takeHomeFacts, 200, 400, {
+      now: TODAY,
+    });
+    expect(none.missing).toEqual(["annualSalary"]);
+    expect(none.result).toBeNull();
+    // 2,000 a month is 30,000 a year with the top-up, above an income of 20,000: 16,000 paid counts.
+    const capped = selectOwnContributionChange(pageFor(20_000, 0).takeHomeFacts, 0, 2000, {
+      now: TODAY,
+    });
+    expect(capped.cappedNote).toBe(ABOVE_INCOME);
+    expect(capped.figures?.pensionMonthly).toBeCloseTo(20_000 / 12, 2);
+  });
+
+  it("a cut from above the income counts only the part below it", () => {
+    // 10,000 of income is 8,000 paid. 1,000 a month is 12,000 a year, so 8,000 counts; 500 a month
+    // is 6,000. The change is 2,000 paid (166.67 a month) and 2,500 with the top-up (208.33).
+    const { takeHomeFacts } = pageFor(10_000, 1250);
+    const cut = selectOwnContributionChange(takeHomeFacts, 1000, 500, { now: TODAY });
+    expect(cut.figures?.takeHomeMonthly).toBeCloseTo(166.67, 2);
+    expect(cut.figures?.pensionMonthly).toBeCloseTo(-208.33, 2);
+    expect(cut.cappedNote).toBe(ABOVE_INCOME);
+    // 800 a month is 9,600 a year, still above it: nothing that counts has changed, and it says why.
+    const above = selectOwnContributionChange(takeHomeFacts, 1000, 800, { now: TODAY });
+    expect(above.result).toBeNull();
+    expect(above.cappedNote).toBe(ABOVE_INCOME);
+  });
+
+  it("a rate saved in the profile does not count towards the £100,000 line", () => {
+    // Still 110,000 - 6,000 = 104,000, with 5% saved.
+    const page = pageFor(110_000, 500, { pensionPercent: 5 });
+    expect(page.taxTrap.analysis.contributionRequiredToEscapeGbp).toBe(4000);
+  });
+
+  it("£110,000 with £500 a month in the pots: £4,000 more brings it back to £100,000", () => {
+    // 110,000 - 6,000 = 104,000. 4,000 with the top-up is 3,200 paid, 266.67 a month, rounded up.
+    const page = pageFor(110_000, 500);
+    const required = page.taxTrap.analysis.contributionRequiredToEscapeGbp;
+    expect(required).toBe(4000);
+    expect(ownMonthlyPaymentFor(required, TODAY)).toBe(267);
+    expect(ownTaxTrapContributionSentence(required, pounds)).toBe(
+      "In this estimate, an extra £4,000 a year into your pension brings it back to that line. That counts the provider's top-up.",
+    );
+  });
+
+  it("puts the starting point, the illustration and the helper into words", () => {
+    expect(ownPensionZoneSummary(200, 200)).toBe(
+      "Starting from the £200 a month you pay in now before the top-up is added.",
+    );
+    // No payment on a pot is not known to be £0, so it is never said to be.
+    expect(ownPensionZoneSummary(0, 0)).toBe("Starting from no monthly payment set on your pots.");
+    expect(ownPensionZoneSummary(0, 400)).toBe("Your illustration: you pay in £400 a month.");
+    expect(ownPensionZoneSummary(200, 400)).toBe(
+      "Your illustration: you pay in £400 a month instead of £200.",
+    );
+    expect(ownContributionHelper(400, false, TODAY)).toBe(
+      "Before the provider's top-up. That makes £500 a month with it.",
+    );
+    expect(ownContributionHelper(400, true, TODAY)).toBe(
+      "Before the provider's top-up. That makes £500 a month with it. Edited. Not saved.",
+    );
   });
 });

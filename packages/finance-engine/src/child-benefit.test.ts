@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { payRiseExampleValues, payRiseTool } from "./calculator-tools-pay-rise.js";
 import {
   childBenefitRules,
+  childBenefitIncomeLeavesOutPension,
   childBenefitStartingIncome,
   MAX_CHILD_BENEFIT_CHILDREN,
   savedChildBenefitChildren,
@@ -157,7 +158,25 @@ describe("childBenefitStartingIncome", () => {
   it("is null when the saved facts cannot give one", () => {
     expect(childBenefitStartingIncome(facts({ annualSalary: null }), YEAR)).toBeNull();
     expect(childBenefitStartingIncome(facts({ pensionPercent: null }), YEAR)).toBeNull();
-    expect(childBenefitStartingIncome(facts({ employmentType: "self-employed" }), YEAR)).toBeNull();
+    expect(
+      childBenefitStartingIncome(
+        facts({ employmentType: "self-employed", annualSalary: null }),
+        YEAR,
+      ),
+    ).toBeNull();
+  });
+
+  it("is a self-employed person's saved income as it stands, and says pension is not off it", () => {
+    const selfEmployed = facts({ employmentType: "self-employed", pensionPercent: null });
+    expect(childBenefitStartingIncome(selfEmployed, YEAR)).toBe(70_000);
+    expect(childBenefitIncomeLeavesOutPension(selfEmployed)).toBe(true);
+    // An employed person's is worked out after their pension, and no income leaves nothing out.
+    expect(childBenefitIncomeLeavesOutPension(facts())).toBe(false);
+    expect(
+      childBenefitIncomeLeavesOutPension(
+        facts({ employmentType: "self-employed", annualSalary: null }),
+      ),
+    ).toBe(false);
   });
 
   it("is null for a Scottish taxpayer in a year whose Scottish rates are not published", () => {

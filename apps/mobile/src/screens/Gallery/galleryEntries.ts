@@ -345,6 +345,8 @@ import { orbGroupStates } from "../../components/OrbGroup/OrbGroup.states";
 import { ORB_GROUP_BOX } from "../../components/OrbGroup/OrbGroup.styles";
 import { OverTimeSection } from "../../components/OverTimeSection/OverTimeSection";
 import { overTimeSectionStates } from "../../components/OverTimeSection/OverTimeSection.states";
+import { OwnPensionDetails } from "../../components/OwnPensionDetails/OwnPensionDetails";
+import { ownPensionDetailsStates } from "../../components/OwnPensionDetails/OwnPensionDetails.states";
 import { PageGrid } from "../../components/PageGrid/PageGrid";
 import { pageGridStates } from "../../components/PageGrid/PageGrid.states";
 import { PageHelp } from "../../components/PageHelp/PageHelp";
@@ -1264,6 +1266,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("SavingsWhatIf", SavingsWhatIf, savingsWhatIfStates),
   entry("PotList", PotList, potListStates),
   entry("PensionDetails", PensionDetails, pensionDetailsStates),
+  entry("OwnPensionDetails", OwnPensionDetails, ownPensionDetailsStates),
   entry("PensionRules", PensionRules, pensionRulesStates),
   entry("ContributionWhatIf", ContributionWhatIf, contributionWhatIfStates),
   entryWithWide(

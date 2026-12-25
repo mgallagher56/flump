@@ -4,6 +4,10 @@ import {
   contributionInputError,
   editPot,
   inPots,
+  methodNote,
+  OWN_PENSION,
+  ownInputError,
+  ownPercentLeftOut,
   potMonthly,
   pounds,
   reliefSentence,
@@ -56,7 +60,27 @@ describe("the Pension page's words", () => {
 
   it("puts the relief, tax year and input error into words", () => {
     expect(reliefSentence(39)).toBe("Covered by tax and National Insurance relief: £39 a month.");
+    // The top-up is the relief when a self-employed person pays from their own bank account.
+    expect(reliefSentence(100, "relief-at-source")).toBe(
+      "Covered by the provider's top-up and any extra tax relief: £100 a month.",
+    );
     expect(asAtTaxYear("2026/27")).toBe("As at tax year 2026/27");
     expect(contributionInputError(60)).toBe("Enter a percentage from 0 to 60 in steps of 0.5.");
+    expect(ownInputError(4000)).toBe("Enter an amount from £0 to £4,000.");
+  });
+
+  it("says how a change is paid, one note for each way", () => {
+    expect(methodNote("assumed")).toBe(TAKE_HOME.methodAssumed);
+    expect(methodNote("net-pay")).toBe(TAKE_HOME.methodNetPay);
+    expect(methodNote("salary-sacrifice")).toBe(TAKE_HOME.methodSalarySacrifice);
+    expect(methodNote("relief-at-source")).toBe(OWN_PENSION.method);
+  });
+
+  it("tells a self-employed person what the page leaves out, and never names an employer", () => {
+    expect(ownPercentLeftOut(5)).toBe(
+      "The 5% contribution in your profile is left out here. It still counts in your take-home pay estimate.",
+    );
+    expect(OWN_PENSION.noIncome).toMatch(/^Add your income in /);
+    expect(Object.values(OWN_PENSION).join(" ")).not.toMatch(/employer|salary/i);
   });
 });

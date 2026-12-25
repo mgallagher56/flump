@@ -16,17 +16,17 @@ const draw = (props: ContributionWhatIfProps) =>
   );
 
 function StatefulContribution({
-  onPercentChange,
+  onContributionChange,
 }: {
-  onPercentChange: (percent: number | null, text: string) => void;
+  onContributionChange: (percent: number | null, text: string) => void;
 }) {
   const [percent, setPercent] = useState<number | null>(10);
   return (
     <ContributionWhatIf
       {...contributionWhatIfStates.raised}
-      percent={percent}
-      onPercentChange={(next, text) => {
-        onPercentChange(next, text);
+      contribution={percent}
+      onContributionChange={(next, text) => {
+        onContributionChange(next, text);
         setPercent(next);
       }}
     />
@@ -35,7 +35,7 @@ function StatefulContribution({
 
 const whatIfAt = (width: number | null) => (
   <AtPageWidth width={width}>
-    <StatefulContribution onPercentChange={() => undefined} />
+    <StatefulContribution onContributionChange={() => undefined} />
   </AtPageWidth>
 );
 
@@ -62,6 +62,17 @@ describe("ContributionWhatIf", () => {
     expect(textStyle(screen.getByText("-£58 a month").props.style).fontVariant).toEqual([
       "tabular-nums",
     ]);
+  });
+
+  it("self-employed: an amount in pounds, and the top-up named as the relief", async () => {
+    await draw(contributionWhatIfStates.ownPayments);
+    expect(screen.getByLabelText("You pay in each month")).toBeOnTheScreen();
+    // 2,400 more a year is 3,000 with the top-up; relief above the basic rate gives 600 back.
+    expect(screen.getByLabelText("Change in take-home pay, minus £150 a month")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Extra into your pension, plus £250 a month")).toBeOnTheScreen();
+    expect(
+      screen.getByText(/Covered by the provider's top-up and any extra tax relief: £100 a month\./),
+    ).toBeOnTheScreen();
   });
 
   it("Show details lists the parts that change, as web's table", async () => {
@@ -140,28 +151,30 @@ describe("ContributionWhatIf", () => {
   });
 
   it("the input passes what is typed up, with its helper and error", async () => {
-    const onPercentChange = jest.fn();
-    await draw({ ...contributionWhatIfStates.invalid, onPercentChange });
+    const onContributionChange = jest.fn();
+    await draw({ ...contributionWhatIfStates.invalid, onContributionChange });
     expect(screen.getByText("Enter a percentage from 0 to 40 in steps of 0.5.")).toBeOnTheScreen();
     expect(
       screen.getByText("Type a percentage of your salary. A ballpark figure is fine."),
     ).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByTestId("contribution-what-if-input"), "12.5");
-    expect(onPercentChange).toHaveBeenLastCalledWith(12.5, "12.5");
+    expect(onContributionChange).toHaveBeenLastCalledWith(12.5, "12.5");
   });
 
-  it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
-    const onPercentChange = jest.fn();
+  it("unreadable words show the field error and no outcome; blank stays blank", async () => {
+    const onContributionChange = jest.fn();
     await render(
       <ThemeProvider scheme="light">
-        <StatefulContribution onPercentChange={onPercentChange} />
+        <StatefulContribution onContributionChange={onContributionChange} />
       </ThemeProvider>,
     );
     const input = screen.getByTestId("contribution-what-if-input");
     expect(screen.getByText("-£58 a month")).toBeOnTheScreen();
     await fireEvent.changeText(input, "abc");
-    expect(onPercentChange).not.toHaveBeenCalled();
-    expect(screen.getByText("-£58 a month")).toBeOnTheScreen();
+    // Passed on as no figure, so the page works nothing out for words, and the words stay to mend.
+    expect(onContributionChange).toHaveBeenLastCalledWith(null, "abc");
+    expect(input).toHaveDisplayValue("abc");
+    expect(screen.queryByTestId("contribution-what-if-result")).toBeNull();
     expect(
       screen.getByText("Enter a percentage with up to 1 decimal place, such as 24.9."),
     ).toBeOnTheScreen();

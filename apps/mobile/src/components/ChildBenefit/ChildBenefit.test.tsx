@@ -67,6 +67,13 @@ describe("ChildBenefit", () => {
     expect(screen.getByTestId("child-benefit-notice")).toHaveTextContent(/^Unverified estimate\./);
   });
 
+  it("self-employed: says the starting income has no pension payments taken off", async () => {
+    await show({ ...childBenefitStates.withCharge, startsBeforePension: true });
+    expect(screen.getByTestId("child-benefit-income-note")).toHaveTextContent(
+      "This starts from your saved income before any pension payments. Take off what goes into your pension in a year and include the top-up. Add other taxable income, such as interest or rent.",
+    );
+  });
+
   it("leaves its notice to the page where the page has one, and carries web's stamp", async () => {
     await show({ ...childBenefitStates.withCharge, showNotice: false });
     expect(screen.getByTestId("child-benefit-rows")).toBeOnTheScreen();

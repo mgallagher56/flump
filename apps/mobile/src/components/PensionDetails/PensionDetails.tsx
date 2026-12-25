@@ -28,6 +28,7 @@ import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
 import { Toast } from "../Toast/Toast";
 import { createStyles } from "./PensionDetails.styles";
+import { PensionFact } from "./PensionFact";
 
 /** What a save came to: the profile save's own answer (`useSaveProfile`). */
 type PensionDetailsSaveResult = "saved" | "kept" | "failed" | "conflict";
@@ -59,32 +60,6 @@ export interface PensionDetailsProps {
   children?: ReactNode;
   /** Defaults to "pension-details". */
   testID?: string;
-}
-
-/** One fact, read as label and value together. */
-function Fact({
-  label,
-  value,
-  unset,
-  testID,
-}: {
-  label: string;
-  value: string;
-  unset: boolean;
-  testID: string;
-}) {
-  const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
-  return (
-    <View accessible accessibilityLabel={`${label}, ${value}`} style={styles.fact} testID={testID}>
-      <Text textStyle="label.md" color="secondary">
-        {label}
-      </Text>
-      <Text tabular color={unset ? "secondary" : "primary"}>
-        {value}
-      </Text>
-    </View>
-  );
 }
 
 /** A typed rate the profile cannot take: text that is not a figure, or above 100. */
@@ -405,25 +380,25 @@ export function PensionDetails({
                 />
               ) : null}
             </View>
-            <Fact
+            <PensionFact
               label={DETAILS.salary}
               value={hasSalary ? salaryYearly(annualSalary) : NOT_SET}
               unset={!hasSalary}
               testID={`${testID}-salary`}
             />
-            <Fact
+            <PensionFact
               label={DETAILS.youPay}
               value={rateText(employeePercent)}
               unset={employeePercent === null}
               testID={`${testID}-you-pay`}
             />
-            <Fact
+            <PensionFact
               label={DETAILS.employerPays}
               value={rateText(employerPercent)}
               unset={employerPercent === null}
               testID={`${testID}-employer-pays`}
             />
-            <Fact
+            <PensionFact
               label={DETAILS.method}
               value={method}
               unset={!methodSet}

@@ -1,5 +1,7 @@
 import { PENSION, RETIREMENT, TRAP } from "@flump/copy/pension";
 import {
+  ownMonthlyPaymentFor,
+  ownTaxTrapContributionSentence,
   pensionDetailsSaveBody,
   selectPensionPage,
   taxTrapContributionSentence,
@@ -15,6 +17,8 @@ import { AccountLineChart } from "~/components/charts/AccountLineChart/AccountLi
 import type { Account } from "~/containers/accounts/types";
 import { PageHelp } from "~/features/intro/components/PageHelp/PageHelp";
 import { AddPensionAccountDialog } from "~/features/pension/components/AddPensionAccountDialog/AddPensionAccountDialog";
+import { OwnContributionScenario } from "~/features/pension/components/OwnContributionScenario/OwnContributionScenario";
+import { OwnPensionDetails } from "~/features/pension/components/OwnPensionDetails/OwnPensionDetails";
 import { PensionAccountsList } from "~/features/pension/components/PensionAccountsList/PensionAccountsList";
 import {
   PENSION_SCENARIO_ZONE_ID,
@@ -85,7 +89,7 @@ const PensionContainer: FC = () => {
       }),
     [accounts, accountDetails, profile, userProfile, today],
   );
-  const { facts, takeHomeFacts, taxTrap } = page;
+  const { facts, takeHomeFacts, taxTrap, ownContribution } = page;
   const {
     annualSalary,
     hasSalary,
@@ -100,6 +104,11 @@ const PensionContainer: FC = () => {
   // Scenario input lives in memory only: no storage, no URL, no network. Seeded from saved data.
   const scenarioSeed = useMemo(() => ({ contributionPercent: employeePercent }), [employeePercent]);
   const scenario = useScenarioState(scenarioSeed);
+
+  // A self-employed person changes the pounds they pay in, not a rate (decision D-8-A).
+  const savedOwnMonthly = ownContribution?.savedMonthly ?? 0;
+  const ownSeed = useMemo(() => ({ monthly: savedOwnMonthly }), [savedOwnMonthly]);
+  const ownScenario = useScenarioState(ownSeed);
 
   // With a salary, the total needs both rates: one that is not set makes it unknown, never 0.
   const monthlyTotal = page.monthlyTotal;
@@ -139,11 +148,16 @@ const PensionContainer: FC = () => {
 
   // Seeds the zone's contribution input only. Nothing is saved (advice boundary R5).
   const handleModelTaxTrapContribution = (contributionReq: number) => {
-    const percent = trapContributionPercent(employeePercent, annualSalary, contributionReq);
-    if (percent === null) {
-      return;
+    if (ownContribution) {
+      const monthly = ownContribution.savedMonthly + ownMonthlyPaymentFor(contributionReq, today);
+      ownScenario.set("monthly", Math.min(monthly, ownContribution.maxMonthly));
+    } else {
+      const percent = trapContributionPercent(employeePercent, annualSalary, contributionReq);
+      if (percent === null) {
+        return;
+      }
+      scenario.set("contributionPercent", percent);
     }
-    scenario.set("contributionPercent", percent);
     setIsZoneOpen(true);
     setScrollToZone((n) => n + 1);
   };
@@ -163,7 +177,11 @@ const PensionContainer: FC = () => {
     },
   ];
   const dialog = (
-    <AddPensionAccountDialog isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} />
+    <AddPensionAccountDialog
+      isOpen={isAddModalOpen}
+      paysOwnPension={ownContribution !== null}
+      onClose={() => setIsAddModalOpen(false)}
+    />
   );
 
   // Nothing saved yet: the header and one prompt, with no strip, zone or drawer (E16 P12.2).
@@ -205,6 +223,7 @@ const PensionContainer: FC = () => {
       <PensionSummary
         includesPotPayments={page.includesPotPayments}
         monthlyTotal={monthlyTotal}
+        paysOwnPension={ownContribution !== null}
         potsCount={page.pots.length}
         ratesNotSet={page.ratesNotSet}
         totalValue={page.potsTotal}
@@ -216,37 +235,61 @@ const PensionContainer: FC = () => {
         <AccountLineChart domain="pension" id="pension-over-time" ranges={loaderData.balanceLine} />
       ) : null}
 
-      <PensionDetails
-        annualSalary={annualSalary}
-        employeePercent={savedEmployeePercent}
-        employerPercent={savedEmployerPercent}
-        hasSalary={hasSalary}
-        isEditing={isEditingDetails}
-        isSalarySacrifice={isSalarySacrifice}
-        isSalarySacrificeEmployerNi={isSalarySacrificeEmployerNi}
-        methodSet={methodSet}
-        onEditingChange={(editing) => {
-          if (!editing || !saidNotSaved()) {
-            setIsEditingDetails(editing);
-          }
-        }}
-        onSave={handleSaveDetails}
-        pageActions={pageActions}
-      >
-        <PensionAccountsList accounts={page.pots} paysFromSalary={page.paysFromSalary} />
-      </PensionDetails>
+      {ownContribution ? (
+        <OwnPensionDetails
+          income={hasSalary ? annualSalary : null}
+          pageActions={pageActions}
+          savedPercent={employeePercent}
+        >
+          <PensionAccountsList accounts={page.pots} paysFromSalary={page.paysFromSalary} />
+        </OwnPensionDetails>
+      ) : (
+        <PensionDetails
+          annualSalary={annualSalary}
+          employeePercent={savedEmployeePercent}
+          employerPercent={savedEmployerPercent}
+          hasSalary={hasSalary}
+          isEditing={isEditingDetails}
+          isSalarySacrifice={isSalarySacrifice}
+          isSalarySacrificeEmployerNi={isSalarySacrificeEmployerNi}
+          methodSet={methodSet}
+          onEditingChange={(editing) => {
+            if (!editing || !saidNotSaved()) {
+              setIsEditingDetails(editing);
+            }
+          }}
+          onSave={handleSaveDetails}
+          pageActions={pageActions}
+        >
+          <PensionAccountsList accounts={page.pots} paysFromSalary={page.paysFromSalary} />
+        </PensionDetails>
+      )}
 
-      <PensionContributionScenario
-        hasSalary={hasSalary}
-        open={isZoneOpen}
-        salary={annualSalary}
-        savedEmployeePercent={employeePercent}
-        scenario={scenario}
-        noticeAbove={Boolean(loaderData?.balanceLine?.year.ahead.length)}
-        showsOtherTaxFigure={showTrapNote}
-        takeHomeFacts={takeHomeFacts}
-        onOpenChange={setIsZoneOpen}
-      />
+      {ownContribution ? (
+        <OwnContributionScenario
+          hasIncome={hasSalary}
+          noticeAbove={Boolean(loaderData?.balanceLine?.year.ahead.length)}
+          open={isZoneOpen}
+          own={ownContribution}
+          scenario={ownScenario}
+          showsOtherTaxFigure={showTrapNote}
+          takeHomeFacts={takeHomeFacts}
+          today={today}
+          onOpenChange={setIsZoneOpen}
+        />
+      ) : (
+        <PensionContributionScenario
+          hasSalary={hasSalary}
+          open={isZoneOpen}
+          salary={annualSalary}
+          savedEmployeePercent={employeePercent}
+          scenario={scenario}
+          noticeAbove={Boolean(loaderData?.balanceLine?.year.ahead.length)}
+          showsOtherTaxFigure={showTrapNote}
+          takeHomeFacts={takeHomeFacts}
+          onOpenChange={setIsZoneOpen}
+        />
+      )}
 
       {/* Personal Allowance taper (E31, ruling 6): one factual line after the main content, and
           only when saved adjusted net income is in the engine's alert band. Never a banner or a
@@ -270,7 +313,7 @@ const PensionContainer: FC = () => {
           </p>
           {taxTrap.analysis.isInTaxTrap && (
             <p className={trapText}>
-              {taxTrapContributionSentence(
+              {(ownContribution ? ownTaxTrapContributionSentence : taxTrapContributionSentence)(
                 taxTrap.analysis.contributionRequiredToEscapeGbp,
                 formatCurrency,
               )}{" "}
@@ -294,6 +337,7 @@ const PensionContainer: FC = () => {
         isSalarySacrifice={isSalarySacrifice}
         methodSet={methodSet}
         passEmployerNi={isSalarySacrificeEmployerNi}
+        paysOwnPension={ownContribution !== null}
       />
 
       <p

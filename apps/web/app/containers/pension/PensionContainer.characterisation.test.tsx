@@ -262,8 +262,8 @@ describe("the first view", () => {
     // Pots 150,000.40 + 40,000 = 190,000.40, shown £190,000. Going in: 112,000 x 10% / 12 =
     // 933.33; the employer passes on 15% NI on the 4,480 sacrificed (112,000 x 4%) = 672 a year,
     // 56 a month; the current pot's 200 counts and the past pot's 75 does not: 1,189.33.
-    // A year: 1,189.33 x 12 = 14,272. Adjusted net income 112,000 - 4,480 = 107,520, so 7,520
-    // above 100,000.
+    // A year: 1,189.33 x 12 = 14,272. Adjusted net income 112,000 - 4,480 = 107,520, less the
+    // 2,400 a year paid into the current pot is 105,120: 5,120 above 100,000.
     expect(firstView(TAPER)).toEqual({
       hero: "Total in your pots£190,000In 2 pension pots",
       strip: ["Going in each month£1,189You, your employer and payments into your pots"],
@@ -276,7 +276,7 @@ describe("the first view", () => {
       ),
       zoneSummary:
         "Starting from your contribution of 4% of your £112,000 salary, about £373 a month.",
-      trap: "Your adjusted net income is above £100,000, where the Personal Allowance reduces.In this estimate, an extra contribution of £7,520 a year brings it back to that line. Model this contribution",
+      trap: "Your adjusted net income is above £100,000, where the Personal Allowance reduces.In this estimate, an extra contribution of £5,120 a year brings it back to that line. Model this contribution",
       empty: false,
     });
   });
@@ -461,12 +461,12 @@ describe("the contribution what-if", () => {
 
 describe("Model this contribution", () => {
   it("seeds the input with the rate that reaches £100,000, up to the next half step", () => {
-    // 4% + 7,520 / 112,000 x 100 = 4% + 6.714% = 10.714%, up to the half step: 11%.
+    // 4% + 5,120 / 112,000 x 100 = 4% + 4.571% = 8.571%, up to the half step: 9%.
     load(TAPER);
     render(<PensionContainer />);
     fireEvent.click(screen.getByRole("button", { name: "Model this contribution" }));
     expect(screen.getByRole<HTMLInputElement>("slider", { name: /Your contribution/ }).value).toBe(
-      "11",
+      "9",
     );
   });
 });

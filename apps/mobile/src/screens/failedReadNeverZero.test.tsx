@@ -303,6 +303,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onAddPot={noop}
         onEditPot={noop}
         onOpenRetirement={noop}
+        onOpenSelfAssessment={noop}
         now={NOW}
       />
     ),

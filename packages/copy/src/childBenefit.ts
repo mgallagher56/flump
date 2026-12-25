@@ -37,6 +37,9 @@ export const CHILD_BENEFIT = {
   /** Under the income while it still holds the figure Flump started it with. */
   incomeFromPay:
     "This starts from your saved salary, after pension contributions. Add other taxable income, such as interest or rent.",
+  /** The same for a self-employed person, whose pension payments are on their pots. */
+  incomeBeforePension:
+    "This starts from your saved income before any pension payments. Take off what goes into your pension in a year and include the top-up. Add other taxable income, such as interest or rent.",
   /**
    * The household comparison says the other member's saved income is higher (E34 C6). They need not
    * be the person's partner, and the answer can be 30 days old, so it says both.

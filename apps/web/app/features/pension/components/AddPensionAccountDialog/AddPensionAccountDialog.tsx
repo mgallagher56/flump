@@ -31,6 +31,8 @@ export interface AddPensionAccountDialogProps {
    * dialog. There is no default trigger: the page header owns "Add pension pot".
    */
   triggerButton?: ReactNode;
+  /** Self-employed: the monthly amount is not said to be on top of an employer's. */
+  paysOwnPension?: boolean;
 }
 
 const COMMON_PROVIDERS = [
@@ -48,10 +50,11 @@ const COMMON_PROVIDERS = [
 
 interface PotFormProps {
   onClose: () => void;
+  paysOwnPension: boolean;
 }
 
 /** Mounted only while the dialog is open, so the fields start empty each time. */
-const PotForm: FC<PotFormProps> = ({ onClose }) => {
+const PotForm: FC<PotFormProps> = ({ onClose, paysOwnPension }) => {
   const fetcher = useFetcher();
   // The dialog closes only once the save lands, so a refused save keeps what was typed.
   const saveOutcome = useFetcherOutcome(fetcher, { onSuccess: onClose });
@@ -163,7 +166,7 @@ const PotForm: FC<PotFormProps> = ({ onClose }) => {
       <FormField
         hint={
           isCurrent
-            ? "Paid into this pot on top of your workplace contributions from salary. Leave blank if there is none."
+            ? `${paysOwnPension ? "" : "Paid into this pot on top of any workplace contributions from salary. "}${fieldSet.monthlyContribution?.hint ?? ""}`
             : PAST_POT_MONTHLY
         }
         label={fieldSet.monthlyContribution?.label ?? "Extra paid in each month (optional)"}
@@ -198,6 +201,7 @@ export const AddPensionAccountDialog: FC<AddPensionAccountDialogProps> = ({
   isOpen,
   onClose,
   triggerButton,
+  paysOwnPension = false,
 }) => (
   <>
     {triggerButton}
@@ -211,7 +215,7 @@ export const AddPensionAccountDialog: FC<AddPensionAccountDialogProps> = ({
         }
       }}
     >
-      {isOpen && <PotForm onClose={onClose} />}
+      {isOpen && <PotForm paysOwnPension={paysOwnPension} onClose={onClose} />}
     </Dialog>
   </>
 );

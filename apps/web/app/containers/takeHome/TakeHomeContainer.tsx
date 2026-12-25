@@ -1,6 +1,7 @@
 import { usesUkRules } from "@flump/api-contract";
 import { PAY } from "@flump/copy/pay";
 import {
+  childBenefitIncomeLeavesOutPension,
   childBenefitStartingIncome,
   getUkCalendarDate,
   getUkTaxYearContext,
@@ -105,6 +106,7 @@ const ChildBenefitSection: FC<
       savedChildren={savedChildBenefitChildren(profile.childBenefitChildren)}
       showNotice={page.state.kind !== "workedOut"}
       startingIncome={startingIncome}
+      startsBeforePension={childBenefitIncomeLeavesOutPension(page.facts)}
       taxYear={taxYear}
       onSave={onSave}
     />

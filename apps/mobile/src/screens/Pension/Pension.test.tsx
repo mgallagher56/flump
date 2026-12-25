@@ -12,6 +12,7 @@ import {
   noSalaryHousehold,
   ownerPensionHousehold,
   pensionOnlyHousehold,
+  selfEmployedHousehold,
   taperHousehold,
   unansweredHousehold,
 } from "../../features/pension/pensionTestData";
@@ -55,6 +56,7 @@ async function pension(
     onAddPot: jest.fn(),
     onEditPot: jest.fn(),
     onOpenRetirement: jest.fn(),
+    onOpenSelfAssessment: jest.fn(),
   };
   const probe = pageActionsProbe();
   const client = testQueryClient();
@@ -232,14 +234,15 @@ describe("Pension", () => {
       expect(
         screen.getByLabelText("Old pot, Past pot with nothing going in, £40,000"),
       ).toBeOnTheScreen();
-      // Adjusted net income 112,000 - 4,480 = 107,520: 7,520 above the taper start.
+      // Adjusted net income 112,000 - 4,480 = 107,520, less the 2,400 a year paid into the
+      // current pot is 105,120: 5,120 above the taper start.
       expect(
         screen.getByText(
           "Your adjusted net income is above £100,000, where the Personal Allowance reduces.",
         ),
       ).toBeOnTheScreen();
       expect(screen.getByTestId("pension-trap-contribution")).toHaveTextContent(
-        "In this estimate, an extra contribution of £7,520 a year brings it back to that line.",
+        "In this estimate, an extra contribution of £5,120 a year brings it back to that line.",
       );
     });
   });
@@ -317,7 +320,7 @@ describe("Pension", () => {
       ).toBeOnTheScreen();
     });
 
-    it("half steps up to the engine's ceiling: 10.3 and 41 are refused, the last figure stays", async () => {
+    it("half steps up to the engine's ceiling: 10.3 and 41 are refused, with no outcome beside the error", async () => {
       await pension(fakeApi(routes(ownerPensionHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       await press("pension-what-if-zone-toggle");
@@ -326,8 +329,9 @@ describe("Pension", () => {
       expect(
         screen.getByText("Enter a percentage from 0 to 40 in steps of 0.5."),
       ).toBeOnTheScreen();
-      // The outcome stays at 10%.
-      expect(screen.getByLabelText("Change in take-home pay, minus £58 a month")).toBeOnTheScreen();
+      // No outcome or helper: 10% is not what the input holds.
+      expect(screen.queryByTestId("pension-what-if-result")).toBeNull();
+      expect(screen.queryByText(/Edited\. Not saved\./)).toBeNull();
       await typeContribution("41");
       expect(
         screen.getByText("Enter a percentage from 0 to 40 in steps of 0.5."),
@@ -339,14 +343,14 @@ describe("Pension", () => {
       expect(screen.queryByText(/in steps of 0.5/)).toBeNull();
     });
 
-    it("unreadable words keep the last readable figure and show the field error; blank stays blank", async () => {
+    it("unreadable words show the field error and no outcome; blank stays blank, at the saved rate", async () => {
       await pension(fakeApi(routes(ownerPensionHousehold())));
       await screen.findByLabelText(OWNER_HERO);
       await press("pension-what-if-zone-toggle");
       await typeContribution("10");
       expect(screen.getByLabelText("Change in take-home pay, minus £58 a month")).toBeOnTheScreen();
       await typeContribution("abc");
-      expect(screen.getByLabelText("Change in take-home pay, minus £58 a month")).toBeOnTheScreen();
+      expect(screen.queryByTestId("pension-what-if-result")).toBeNull();
       expect(
         screen.getByText("Enter a percentage with up to 1 decimal place, such as 24.9."),
       ).toBeOnTheScreen();
@@ -356,7 +360,7 @@ describe("Pension", () => {
       ).toBeNull();
       expect(screen.queryByText(/in steps of 0.5/)).toBeNull();
       expect(screen.getByTestId("pension-what-if-input")).toHaveDisplayValue("");
-      expect(screen.getByLabelText("Change in take-home pay, minus £58 a month")).toBeOnTheScreen();
+      expect(screen.getByTestId("pension-what-if-result-no-change")).toBeOnTheScreen();
     });
 
     it("a Scottish taxpayer in 2027/28: the refusal line in place of a figure", async () => {
@@ -368,6 +372,7 @@ describe("Pension", () => {
         onAddPot: jest.fn(),
         onEditPot: jest.fn(),
         onOpenRetirement: jest.fn(),
+        onOpenSelfAssessment: jest.fn(),
       };
       const { ui } = withApi(
         <ThemeProvider scheme="light">
@@ -389,14 +394,14 @@ describe("Pension", () => {
       expect(screen.queryByTestId("pension-what-if-result-take-home")).toBeNull();
     });
 
-    it("Model this contribution seeds 11% and opens the zone, saving nothing", async () => {
+    it("Model this contribution seeds 9% and opens the zone, saving nothing", async () => {
       const api = fakeApi(routes(taperHousehold()));
       await pension(api);
       await screen.findByTestId("pension-trap-model");
       const sent = api.calls.length;
       await press("pension-trap-model");
-      // 4% + 7,520 / 112,000 x 100 = 10.714%, up to the half step: 11%.
-      expect(screen.getByTestId("pension-what-if-input").props.value).toBe("11");
+      // 4% + 5,120 / 112,000 x 100 = 8.571%, up to the half step: 9%.
+      expect(screen.getByTestId("pension-what-if-input").props.value).toBe("9");
       expect(api.calls.length).toBe(sent);
       // A tax figure is shown beside the £100,000 line: the notice leads with Unverified estimate.
       // "Guidance, not advice" is above, under the balance line.
@@ -440,6 +445,107 @@ describe("Pension", () => {
       await user().press(screen.getByRole("link", { name: "Edit pay details" }));
       expect(props.onOpenPayDetails).toHaveBeenCalledTimes(1);
       expect(Linking.openURL).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("self-employed: payments into the person's own pots", () => {
+    it("the pots' payments go in, with nothing about an employer, a rate or a salary", async () => {
+      const props = await pension(fakeApi(routes(selfEmployedHousehold())));
+      expect(
+        await screen.findByLabelText("Going in each month, £250, Payments into your pots"),
+      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Income before tax, £60,000 a year")).toBeOnTheScreen();
+      expect(screen.queryByText(/employer|salary sacrifice/i)).toBeNull();
+      expect(screen.queryByTestId("pension-details")).toBeNull();
+      await user().press(screen.getByRole("link", { name: "Open Self Assessment" }));
+      expect(props.onOpenSelfAssessment).toHaveBeenCalledTimes(1);
+      await user().press(screen.getByRole("link", { name: "Edit your income" }));
+      expect(props.onOpenPayDetails).toHaveBeenCalledTimes(1);
+    });
+
+    it("£200 to £400 a month in pounds: £150 less take-home, £250 more into the pension", async () => {
+      const api = fakeApi(routes(selfEmployedHousehold()));
+      await pension(api);
+      await screen.findByTestId("pension-hero");
+      await press("pension-what-if-zone-toggle");
+      const sent = api.calls.length;
+      expect(screen.getByTestId("pension-what-if-input").props.value).toBe("200");
+      await typeContribution("400");
+      // 2,400 more a year is 3,000 with the top-up. Higher rate relief gives 600 back:
+      // -2,400 + 600 = -1,800 a year, -150 a month; the pension 3,000 / 12 = 250.
+      expect(
+        screen.getByLabelText("Change in take-home pay, minus £150 a month"),
+      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Extra into your pension, plus £250 a month")).toBeOnTheScreen();
+      expect(
+        screen.getByText(
+          /Covered by the provider's top-up and any extra tax relief: £100 a month\./,
+        ),
+      ).toBeOnTheScreen();
+      // The most is the £60,000 allowance a year with the top-up: 48,000 paid, 4,000 a month.
+      await typeContribution("4001");
+      expect(screen.getByText("Enter an amount from £0 to £4,000.")).toBeOnTheScreen();
+      expect(screen.queryByTestId("pension-what-if-result")).toBeNull();
+      expect(api.calls.length).toBe(sent);
+    });
+
+    it("5000 typed a digit at a time shows nothing for the 500 it passes through", async () => {
+      await pension(fakeApi(routes(selfEmployedHousehold())));
+      await screen.findByTestId("pension-hero");
+      await press("pension-what-if-zone-toggle");
+      for (const text of ["5", "50", "500"]) {
+        await typeContribution(text);
+      }
+      // 500 a month with the 20% top-up is 500 / 0.8 = 625.
+      expect(screen.getByText(/That makes £625 a month with it\./)).toBeOnTheScreen();
+      expect(screen.getByTestId("pension-what-if-result")).toBeOnTheScreen();
+      await typeContribution("5000");
+      expect(screen.getByText("Enter an amount from £0 to £4,000.")).toBeOnTheScreen();
+      expect(screen.queryByText(/That makes/)).toBeNull();
+      expect(screen.queryByTestId("pension-what-if-result")).toBeNull();
+      // Closed, the zone names the saved payment, not an illustration of 500.
+      await press("pension-what-if-zone-toggle");
+      expect(screen.queryByText(/Your illustration/)).toBeNull();
+      expect(screen.getByText(/Starting from the £200 a month/)).toBeOnTheScreen();
+    });
+
+    it("£110,000 with £500 a month: Model this contribution fills in £667", async () => {
+      await pension(fakeApi(routes(selfEmployedHousehold(110_000, 500))));
+      await screen.findByTestId("pension-trap-model");
+      expect(screen.getByTestId("pension-trap-contribution")).toHaveTextContent(
+        "In this estimate, an extra £4,000 a year into your pension brings it back to that line. That counts the provider's top-up.",
+      );
+      await press("pension-trap-model");
+      // 4,000 with the top-up is 3,200 paid, 267 a month, on top of the 400 paid now.
+      expect(screen.getByTestId("pension-what-if-input").props.value).toBe("667");
+    });
+
+    it("a change of employment type drops the typed figure: pounds are never read as a percentage", async () => {
+      const { queryClient } = await pension(fakeApi(routes(selfEmployedHousehold())));
+      await screen.findByTestId("pension-hero");
+      await press("pension-what-if-zone-toggle");
+      await typeContribution("30");
+      await act(async () => {
+        queryClient.setQueryData(queryKeys.userProfile(), (saved: object | undefined) => ({
+          ...saved,
+          employmentType: "employed",
+          pensionPercent: 5,
+        }));
+      });
+      await screen.findByTestId("pension-details");
+      await press("pension-what-if-zone-toggle");
+      expect(screen.getByTestId("pension-what-if-input").props.value).toBe("5");
+    });
+
+    it("no payment on a pot asks for one, and no income asks for the income", async () => {
+      const props = await pension(fakeApi(routes(selfEmployedHousehold(null, 0))));
+      expect(
+        await screen.findByText("Enter what goes into a pot each month to see it here"),
+      ).toBeOnTheScreen();
+      expect(screen.getByLabelText("Income before tax, Not set")).toBeOnTheScreen();
+      expect(screen.queryByTestId("pension-what-if-input")).toBeNull();
+      await press("pension-what-if-add-salary");
+      expect(props.onOpenPayDetails).toHaveBeenCalledTimes(1);
     });
   });
 

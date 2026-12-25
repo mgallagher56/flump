@@ -14,7 +14,7 @@ export const contributionInputMax = (savedPercent: number): number =>
   Math.max(MAX_CONTRIBUTION_PERCENT, savedPercent);
 
 /** Helper text under a what-if contribution input once it has been changed. */
-const CONTRIBUTION_EDITED_TEXT = "Edited. Not saved.";
+export const CONTRIBUTION_EDITED_TEXT = "Edited. Not saved.";
 
 let percentFormatter: Intl.NumberFormat | undefined;
 

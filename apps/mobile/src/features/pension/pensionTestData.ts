@@ -79,6 +79,17 @@ export function taperHousehold(): Household {
   );
 }
 
+/** A self-employed person paying into a SIPP: £250 a month with the top-up, so £200 paid. */
+export function selfEmployedHousehold(
+  annualSalary: number | null = 60_000,
+  monthlyContribution = 250,
+): Household {
+  return withProfile(
+    [{ name: "SIPP", type: "Pension", balance: 30_000, monthlyContribution, nov: 30_000 }],
+    { employmentType: "self-employed", annualSalary, taxRegion: "ENGLAND" },
+  );
+}
+
 /** Web's NEAR: £95,000 with no region saved, 0% and 3%, in the alert band below the taper. */
 export function nearTaperHousehold(): Household {
   return withProfile([{ name: "Pot", type: "Pension", balance: 1000, nov: 1000 }], {

@@ -184,6 +184,7 @@ export function PensionSectionPage() {
           onAddPot={() => PENSION_LINKS.addAccount(ADD_ACCOUNT_TYPE.pensionPot)}
           onEditPot={PENSION_LINKS.editAccount}
           onOpenRetirement={() => openPage("retirement")}
+          onOpenSelfAssessment={() => openPage("tax")}
         />
       </OfflineReading>
     </FocusedScreen>

@@ -24,6 +24,7 @@ export {
   type ChildBenefitEstimate,
   type ChildBenefitRules,
   childBenefitRules,
+  childBenefitIncomeLeavesOutPension,
   childBenefitStartingIncome,
   MAX_CHILD_BENEFIT_CHILDREN,
   savedChildBenefitChildren,
