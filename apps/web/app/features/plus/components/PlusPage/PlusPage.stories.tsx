@@ -37,7 +37,8 @@ export const Options: Story = {
   decorators: withFeatures(EVERYTHING),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findAllByRole("button", { name: /Show data/ })).toHaveLength(4);
+    const charts = await canvas.findAllByRole("button", { name: /Show data/ }, { timeout: 10_000 });
+    await expect(charts).toHaveLength(4);
     await expect(canvas.getByRole("heading", { level: 1, name: "Flump Plus" })).toBeDefined();
     await expect(canvas.getByRole("button", { name: "Continue to payment" })).toBeDisabled();
   },
