@@ -1,6 +1,7 @@
 import type { ViewAccessDto, ViewAccessFiguresDto } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import { UNVERIFIED_NOTICE } from "./estimateMissing.js";
+import { ratesNoticeSentence } from "./home.js";
 import {
   accessEnds,
   accessName,
@@ -219,7 +220,14 @@ const estimate = (
           taxYear: "2026/27",
           records: [],
           totals: [],
-          estimate: { bill: null, billDue: "2028-01-31", missing: [], notice: null, ...more },
+          estimate: {
+            bill: null,
+            billDue: "2028-01-31",
+            missing: [],
+            notice: null,
+            ratesNotice: null,
+            ...more,
+          },
         },
       ],
     },
@@ -376,6 +384,16 @@ describe("the figures in words", () => {
       lines: [{ amount: "£1,234", note: "Due by 31 January 2028" }],
       notes: [UNVERIFIED_NOTICE],
     });
+    const provisional = {
+      calendarYear: "2027/28",
+      ratesYear: "2027/28",
+      isFallback: false,
+      kind: "provisional",
+    } as const;
+    expect(estimate({ bill: 1234, ratesNotice: provisional })?.notes).toEqual([
+      UNVERIFIED_NOTICE,
+      ratesNoticeSentence(provisional),
+    ]);
     expect(estimate({ missing: ["annualSalary"] })?.notes[0]).toBe(
       "This person has not saved a salary, so there is no estimate.",
     );

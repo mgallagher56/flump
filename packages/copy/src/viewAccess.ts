@@ -582,7 +582,12 @@ function estimateSection(
         amount: formatCurrency(estimate.bill, currency),
       },
     ],
-    { notes: [known ? UNVERIFIED_NOTICE : reason] },
+    {
+      notes: [
+        known ? UNVERIFIED_NOTICE : reason,
+        ...(estimate.ratesNotice ? [ratesNoticeSentence(estimate.ratesNotice)] : []),
+      ],
+    },
   );
 }
 
@@ -630,7 +635,7 @@ export const viewedTaxYears = (
     ],
   }));
 
-/** The rates behind worked-out figures, when they are not this year's confirmed ones. */
+/** The rates behind worked-out pay, when they are not confirmed. Each tax estimate names its own. */
 export const viewedRatesNotice = ({
   ratesNotice,
 }: Pick<ViewAccessFiguresDto, "ratesNotice">): string | null =>
