@@ -178,8 +178,8 @@ export function BudgetDatesForm({
                   label={DATES.removeChange}
                   accessibilityLabel={DATES.inChange(index + 1, DATES.removeChange)}
                   variant="ghost"
+                  flush="start"
                   size="sm"
-                  style={styles.start}
                   testID={`${id}-remove`}
                   onPress={() => {
                     markEdited();

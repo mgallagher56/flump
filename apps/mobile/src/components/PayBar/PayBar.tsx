@@ -66,8 +66,23 @@ export function PayBar({
             ))}
           </View>
           <View style={styles.facts}>
-            {shares.map(({ part, amount, share, working }) => {
-              const row = (
+            {shares.map(({ part, amount, share, working }) => (
+              <FigureWorking
+                key={part}
+                working={working}
+                // The figures are read with the part's name, before the button between them.
+                end={
+                  <View {...SAID_BY_CHART} style={[styles.figures, large ? styles.under : null]}>
+                    <Text color="secondary" tabular>
+                      {share}
+                    </Text>
+                    <View style={large ? null : [styles.amount, { minWidth: amountWidth }]}>
+                      <Money value={amount} size="md" />
+                    </View>
+                  </View>
+                }
+                testID={`${testID}-${part}-working`}
+              >
                 <View
                   accessible
                   accessibilityLabel={`${PAY_PART_LABELS[part]}, ${formatWholePounds(amount)}, ${share}`}
@@ -77,32 +92,10 @@ export function PayBar({
                   <View
                     style={[styles.swatch, { backgroundColor: theme.colors[PART_COLOUR[part]] }]}
                   />
-                  <View style={styles.fact}>
-                    <Text>{PAY_PART_LABELS[part]}</Text>
-                    <View style={styles.figures}>
-                      <Text color="secondary" tabular>
-                        {share}
-                      </Text>
-                      <View style={large ? null : [styles.amount, { minWidth: amountWidth }]}>
-                        <Money value={amount} size="md" />
-                      </View>
-                    </View>
-                  </View>
+                  <Text style={styles.name}>{PAY_PART_LABELS[part]}</Text>
                 </View>
-              );
-              return working ? (
-                <FigureWorking
-                  fill
-                  key={part}
-                  working={working}
-                  testID={`${testID}-${part}-working`}
-                >
-                  {row}
-                </FigureWorking>
-              ) : (
-                <View key={part}>{row}</View>
-              );
-            })}
+              </FigureWorking>
+            ))}
           </View>
           {children}
         </View>

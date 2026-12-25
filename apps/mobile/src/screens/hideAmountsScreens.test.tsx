@@ -185,8 +185,9 @@ describe("hide amounts on Home and the Accounts list (E12 S18)", () => {
     // The total stays mounted so focus holds when Hide amounts is switched, but offers no working.
     expect(screen.queryByTestId("accounts-own-total-working-trigger")).toBeNull();
     expect(screen.queryByTestId("accounts-own-total-working-body")).toBeNull();
-    // The same mask for every figure, whatever its size.
-    const masks = screen.getAllByText(HIDE_AMOUNTS.mask);
+    // The same mask for every figure, whatever its size. A total with a working is read with its
+    // words, so a screen reader skips the figure itself.
+    const masks = screen.getAllByText(HIDE_AMOUNTS.mask, { includeHiddenElements: true });
     expect(masks.length).toBeGreaterThanOrEqual(10);
   });
 

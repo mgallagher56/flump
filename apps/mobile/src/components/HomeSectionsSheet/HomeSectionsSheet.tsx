@@ -114,9 +114,9 @@ export function HomeSectionsSheet({
       <Button
         label={HOME_SECTIONS.resetOrder}
         variant="ghost"
+        flush="start"
         size="sm"
         disabled={orderIsDefault}
-        style={styles.reset}
         testID="home-sections-reset"
         onPress={() => void sayOnce(onResetOrder(), HOME_SECTIONS.orderReset)}
       />

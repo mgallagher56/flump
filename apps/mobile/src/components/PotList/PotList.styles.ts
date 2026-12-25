@@ -7,4 +7,7 @@ export const VISIBLE_ROWS = 8;
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     base: { gap: theme.spacing["1"] },
+    // The card round the list has its own padding, and so has a row: without this the tile and the
+    // arrow sat in from the headings, words and Edit button around them.
+    row: { marginHorizontal: -theme.spacing["4"] },
   });

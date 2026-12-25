@@ -76,6 +76,16 @@ const wideWindow = () =>
     .spyOn(Dimensions, "get")
     .mockReturnValue({ width: 1376, height: 1032, scale: 2, fontScale: 1 });
 
+/** A bar with a menu button, and Back when given, over a wide page. */
+const incomeOnWidePage = (onBack?: () => void) => (
+  <ThemeProvider scheme="light">
+    <AppHeader title="Income" routeKey="accounts-1" onOpenMenu={() => {}} onBack={onBack} />
+    <Screen edges={[]} testID="page" column="wide">
+      <Text>Pay</Text>
+    </Screen>
+  </ThemeProvider>
+);
+
 /** The header over a wide page in a window this wide, with this left safe area. */
 const nearTheStep = async (window: number, insetLeft: number) => {
   jest
@@ -121,6 +131,7 @@ const drawInWindow = (
     </SafeAreaInsetsContext.Provider>,
   );
 const shellTop = () => viewStyle(screen.getByTestId("header-shell").props.style).paddingTop;
+const rowPadding = () => viewStyle(screen.getByTestId("header-bar").props.style).paddingLeft;
 const rowStart = () => viewStyle(screen.getByTestId("header-bar").props.style).marginLeft;
 
 const inBar = () => screen.getByTestId("header-bar-title", { includeHiddenElements: true });
@@ -857,6 +868,14 @@ describe("AppHeader", () => {
       expect(titleSide()).toBe(328);
     });
 
+    it("the name in the bar starts where the title did, on the page's column; after Back, beside it", async () => {
+      wideWindow();
+      await render(incomeOnWidePage());
+      expect(rowPadding()).toBe(88);
+      await screen.rerender(incomeOnWidePage(() => {}));
+      expect(rowPadding()).toBe(spacing["1"]);
+    });
+
     it("a sheet over the wide page leaves the title where the page puts it", async () => {
       wideWindow();
       await render(
@@ -895,6 +914,20 @@ describe("AppHeader", () => {
       await drawInWindow(withControls, { onBack: () => {} });
       expect(rowStart()).toBe(66);
       expect(shellTop()).toBeUndefined();
+    });
+
+    it.each([
+      // The page's one column starts (1376 - 720) / 2 = 328 in, and the row already starts 66 in.
+      [1376, 328 - 66],
+      // A narrow window's 16 gutter is behind the buttons: the name keeps that much past them.
+      [390, 16],
+    ])("in a window %s wide the name starts %s past them", async (width, padding) => {
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width, height: 1000, scale: 2, fontScale: 1 });
+      await drawInWindow(withControls, { onOpenMenu: () => {} });
+      expect(rowPadding()).toBe(padding);
+      jest.restoreAllMocks();
     });
 
     it("with no row of buttons the title starts under them", async () => {

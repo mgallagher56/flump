@@ -1,5 +1,5 @@
 import { dark, light } from "@flump/tokens/native";
-import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, StyleSheet } from "react-native";
 import { asElement, stringProp } from "../../testing/hostTree";
 import { onPlatform } from "../../testing/platformOs";
@@ -330,6 +330,54 @@ describe("InfoTip", () => {
       minHeight: 48,
     });
   });
+
+  it.each([true, false])(
+    "beside words the i is level with their middle, not at the top of the row (reachBack %s)",
+    async (reachBack) => {
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+      await render(
+        <ThemeProvider scheme="light">
+          <InfoTip term="Left" body="Take-home less essentials." reachBack={reachBack}>
+            <Text>Left each month</Text>
+          </InfoTip>
+        </ThemeProvider>,
+      );
+      expect(
+        viewStyle(screen.getByRole("button", { name: "About Left" }).props.style),
+      ).toMatchObject({ alignSelf: "center" });
+    },
+  );
+
+  it.each([
+    [1.4, "row", "auto"],
+    [1.5, "column", undefined],
+  ] as const)(
+    "at %sx text a figure at the end of the line sits in a %s with the words and their i",
+    async (textScale, direction, marginLeft) => {
+      jest
+        .spyOn(Dimensions, "get")
+        .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: textScale });
+      await render(
+        <ThemeProvider scheme="light">
+          <InfoTip term="Total" body="All of it." end={<Text>£20</Text>} testID="tip">
+            <Text>Total you own</Text>
+          </InfoTip>
+        </ThemeProvider>,
+      );
+      const end = screen.getByText("£20").parent;
+      expect(viewStyle(end?.props.style ?? {}).marginLeft).toBe(marginLeft);
+      expect(viewStyle(end?.parent?.props.style).flexDirection ?? "column").toBe(direction);
+      // Under the words, their row takes the column's width: a long label wraps in it, and the i stays in.
+      expect(viewStyle(screen.getByTestId("tip-row").parent?.props.style)).toMatchObject(
+        direction === "column" ? { alignSelf: "stretch" } : { flexShrink: 1 },
+      );
+      // The button is in the words' row, so it never comes after the figure.
+      expect(within(screen.getByTestId("tip-row")).getByRole("button")).toBeOnTheScreen();
+      expect(within(screen.getByTestId("tip-row")).queryByText("£20")).toBeNull();
+    },
+  );
 
   it("the label slot shrinks to its words rather than filling the row", async () => {
     await render(

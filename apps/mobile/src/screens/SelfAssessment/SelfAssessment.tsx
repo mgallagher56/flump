@@ -1105,6 +1105,7 @@ function WorkingsSheet({
             <Button
               label={WORKINGS.close}
               variant="ghost"
+              flush="wide"
               testID={`${testID}-close`}
               onPress={() => setOpen(false)}
             />

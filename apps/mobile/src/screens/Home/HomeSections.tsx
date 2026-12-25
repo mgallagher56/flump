@@ -48,7 +48,6 @@ import type { HomeTaxRecords } from "../../features/home/useHomeCards";
 import type { ProfileSaves } from "../../features/settings/useProfileSaves";
 import { isPageShown } from "../../navigation/pageSwitches";
 import { useAmountsHidden } from "../../theme/hideAmounts";
-import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { HomeCharts } from "./HomeCharts";
 import type { HomeChartsProps } from "./HomeCharts";
 
@@ -182,7 +181,6 @@ export function HomeSections({
   onAddAccount,
   onAddBudget,
 }: HomeSectionsProps) {
-  const theme = useTheme();
   const [choosing, setChoosing] = useState(false);
   const amountsHidden = useAmountsHidden();
   const order = resolveSectionOrder(
@@ -280,8 +278,8 @@ export function HomeSections({
         <Button
           label={HOME_SECTIONS.choose}
           variant="ghost"
+          flush="start"
           size="sm"
-          style={{ alignSelf: "flex-start", marginLeft: -theme.spacing["4"] }}
           testID="home-choose-sections"
           onPress={choose}
         />

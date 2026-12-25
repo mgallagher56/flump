@@ -191,6 +191,7 @@ export function BudgetEditor({
               label={addToLabel(section.category)}
               icon="plus"
               variant="ghost"
+              flush="wide"
               size="sm"
               testID={`${testID}-add-${section.category}`}
               onPress={() => onAdd(section.category)}
@@ -199,6 +200,7 @@ export function BudgetEditor({
               <Button
                 label={removeCategory(section.category)}
                 variant="ghost"
+                flush="wide"
                 size="sm"
                 pending={working === section.category}
                 disabled={working !== null && working !== section.category}

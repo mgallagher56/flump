@@ -128,6 +128,7 @@ export function DebtRowsEditor({ rows, onRowsChange, testID = "debt-rows" }: Deb
                 accessibilityLabel={editDebtLabel(n)}
                 accessibilityState={{ expanded: isOpen }}
                 variant="ghost"
+                flush="start"
                 size="sm"
                 testID={`${rowId}-edit`}
                 onPress={() => toggle(row.id)}

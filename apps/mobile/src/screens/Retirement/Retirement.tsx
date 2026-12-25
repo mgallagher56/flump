@@ -762,6 +762,7 @@ function Ready({
             <Button
               label={ZONE.updateDetails}
               variant="ghost"
+              flush="wide"
               size="sm"
               testID="retirement-update-details"
               onPress={() => (saidNotSaved() ? undefined : openDetails())}

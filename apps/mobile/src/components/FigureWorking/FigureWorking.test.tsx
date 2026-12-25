@@ -35,6 +35,17 @@ describe("FigureWorking", () => {
     expect(screen.queryByText("How this is worked out")).toBeNull();
   });
 
+  it("with no working, a line with a figure at its end keeps both and has no button", async () => {
+    await renderWorking({
+      working: null,
+      children: <Text>Take-home pay</Text>,
+      end: <Text>£2,625</Text>,
+    });
+    expect(screen.getByText("Take-home pay")).toBeOnTheScreen();
+    expect(screen.getByText("£2,625")).toBeOnTheScreen();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("withdrawn (offered off): no button or working, only the label", async () => {
     await renderWorking({
       ...figureWorkingStates.withdrawn,

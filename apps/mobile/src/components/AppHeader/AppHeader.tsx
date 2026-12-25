@@ -249,6 +249,15 @@ export function AppHeader({
           style={[
             styles.row,
             onBack ? styles.rowWithBack : null,
+            // With no Back button the name starts where the title under it did, on the page's column.
+            onBack
+              ? null
+              : {
+                  paddingLeft: Math.max(
+                    theme.spacing["page.gutter.sm"],
+                    side - windowControls.left,
+                  ),
+                },
             { marginLeft: windowControls.left },
           ]}
         >

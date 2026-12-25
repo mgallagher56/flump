@@ -450,8 +450,8 @@ export function RetirementPlanForm({
                   label={PLAN_DETAILS.removeSpendingStep}
                   accessibilityLabel={`${PLAN_DETAILS.removeSpendingStep} ${name.toLowerCase()}`}
                   variant="ghost"
+                  flush="start"
                   size="sm"
-                  style={styles.link}
                   testID={`${id}-remove`}
                   onPress={() =>
                     setStepsFromGoneButton(form.spendingSteps.filter((s) => s.key !== step.key))
@@ -593,8 +593,8 @@ export function RetirementPlanForm({
                   label={PLAN_DETAILS.removeSpendingStep}
                   accessibilityLabel={`${PLAN_DETAILS.removeSpendingStep} ${name.toLowerCase()}`}
                   variant="ghost"
+                  flush="start"
                   size="sm"
-                  style={styles.link}
                   testID={`${id}-remove`}
                   onPress={() =>
                     setPensionsFromGoneButton(

@@ -246,6 +246,7 @@ export function PlanAction<Pkg extends PlanPackage>({
       <Button
         label={PLAN_ACTION.restore}
         variant="ghost"
+        flush="wide"
         pending={store.busy && buying === null}
         disabled={store.busy && buying !== null}
         onPress={() => void restore()}

@@ -458,6 +458,7 @@ function PayExtra({
         <Button
           label={ZONE.updateDetails}
           variant="ghost"
+          flush="wide"
           size="sm"
           testID="debt-what-if-update-details"
           onPress={onUpdateDetails}

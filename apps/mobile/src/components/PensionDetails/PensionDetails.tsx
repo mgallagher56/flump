@@ -247,6 +247,7 @@ function DetailsForm({
         <Button
           label={DETAILS_FORM.cancel}
           variant="ghost"
+          flush="start"
           size="sm"
           disabled={saving}
           testID={`${testID}-form-cancel`}

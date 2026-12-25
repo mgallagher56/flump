@@ -350,6 +350,7 @@ function Menu({
       <Button
         label={PLAN_FORM.cancel}
         variant="ghost"
+        flush="wide"
         disabled={saving}
         testID="plan-manage-cancel"
         onPress={onClose}

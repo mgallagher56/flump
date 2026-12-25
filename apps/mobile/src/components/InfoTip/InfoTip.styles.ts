@@ -24,12 +24,24 @@ export const createStyles = (theme: Theme) =>
     },
     rowInRoom: { alignItems: "flex-end" },
     slotStacked: { alignSelf: "stretch" },
+    endBeside: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      columnGap: theme.spacing["3"],
+    },
+    // The column's width, so a long label wraps and keeps its "i" inside the card.
+    overEnd: { alignSelf: "stretch" },
+    besideEnd: { flexShrink: 1 },
+    // Still at the far edge when a long label sends it to a line of its own.
+    end: { marginLeft: "auto" },
+    endUnder: { alignItems: "flex-start", gap: theme.spacing["1"] },
     labelSlot: {
       flexShrink: 1,
       minWidth: 0,
     },
     fill: { flexGrow: 1 },
-    levelTrigger: { marginVertical: 0 },
+    levelTrigger: { alignSelf: "flex-start", marginVertical: 0 },
     // Beside a label the "i" takes only its glyph's width in the row, so a short label beside it
     // stays on one line in a half-width card; its 48 point target reaches back over the gap and
     // the label's end, the glyph drawn at the target's trailing edge.
@@ -40,6 +52,9 @@ export const createStyles = (theme: Theme) =>
       justifyContent: "center",
       borderRadius: theme.radii.control,
     },
+    // Level with the words beside it. The button's own `flex-start`, which keeps one on its own from
+    // stretching, put a 16 point glyph at the top of a 24 point line, 4 points above their middle.
+    triggerInRow: { alignSelf: "center" },
     panel: {
       alignSelf: "stretch",
       backgroundColor: theme.colors["surface.subtle"],

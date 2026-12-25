@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { Dimensions } from "react-native";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -71,5 +72,21 @@ describe("EmptyState", () => {
       alignSelf: "stretch",
       maxWidth: 720,
     });
+  });
+
+  it("with a picture on a tablet, is one centred column as wide as its button", async () => {
+    const window = { width: 1024, height: 768, scale: 2, fontScale: 1 };
+    const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);
+    await render(
+      <ThemeProvider scheme="light">
+        <EmptyState {...emptyStateStates.withPicture} testID="empty" />
+      </ThemeProvider>,
+    );
+    expect(viewStyle(screen.getByTestId("empty").props.style)).toMatchObject({
+      alignSelf: "center",
+      width: "100%",
+      maxWidth: 360,
+    });
+    dimensions.mockRestore();
   });
 });

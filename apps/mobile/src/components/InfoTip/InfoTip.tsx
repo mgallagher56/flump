@@ -41,6 +41,12 @@ export interface InfoTipProps {
   /** The label slot takes the row's width, the "i" at its end (a total row: words, then figure). */
   fill?: boolean;
   /**
+   * What sits at the far end of the label's row, past the "i": a total's figure. The "i" stays with
+   * the words it explains, so the figure ends on the same edge as the figures in the rows around it.
+   * From 150% text it goes under the label.
+   */
+  end?: ReactNode;
+  /**
    * Beside a label, the 48 point target reaches back over the label's end so the row keeps only
    * the glyph's width (a half-width KPI card). Off, it reaches forward into the row's free end
    * instead, and its pressed square never covers the words (a full-width hero). Defaults to on.
@@ -115,6 +121,7 @@ export function useInfoTip({
   content,
   stamp = false,
   fill = false,
+  end,
   reachBack = true,
   offered = true,
   corner,
@@ -158,6 +165,7 @@ export function useInfoTip({
       android_ripple={{ color: theme.colors["surface.subtle"] }}
       style={({ pressed }) => [
         styles.trigger,
+        children && !stacked ? styles.triggerInRow : null,
         children
           ? room
             ? triggerInRoom(theme, textScale, room)
@@ -190,7 +198,7 @@ export function useInfoTip({
     </Pressable>
   );
 
-  const row = children ? (
+  const labelled = children ? (
     <View
       style={stacked ? styles.rowStacked : [styles.row, room ? styles.rowInRoom : null]}
       testID={testID ? `${testID}-row` : undefined}
@@ -205,6 +213,18 @@ export function useInfoTip({
   ) : offered ? (
     trigger
   ) : null;
+
+  const row =
+    labelled && end ? (
+      <View style={textScale >= LARGE_TEXT_SCALE ? styles.endUnder : styles.endBeside}>
+        <View style={textScale >= LARGE_TEXT_SCALE ? styles.overEnd : styles.besideEnd}>
+          {labelled}
+        </View>
+        <View style={textScale >= LARGE_TEXT_SCALE ? null : styles.end}>{end}</View>
+      </View>
+    ) : (
+      labelled
+    );
 
   const panel = open ? (
     <InfoPanel
