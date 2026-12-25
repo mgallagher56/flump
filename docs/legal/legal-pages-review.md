@@ -406,6 +406,15 @@ The proof record for copy claims (owner, 24 December 2026, `docs/audit/plans/dec
 
 Signed by an independent Fable decider on 24 December 2026, signed with changes, which are applied verbatim. Not legal advice; Fable is not a solicitor.
 
+### Round 41: looking around with an example (cookies page 0.10)
+
+On the web, somebody with no account can look around Flump filled with example figures (`docs/audit/plans/decisions/2026-12-24-look-around-with-an-example.md`). The area is switched off. The cookies page must list its cookie before the area opens.
+
+- **Cookies page 0.10:** `flump_example`, under "Items Flump needs", because it only keeps a choice the visitor makes. It is a session cookie (no `Max-Age`), HttpOnly, and is cleared on leaving the example and on signing in (`exampleCookie.server.ts`).
+- **Nothing else changes:** the terms and the privacy notice stay as they are, because the cookie holds the example's name and nothing about the person.
+
+The owner approved the words of the item on 25 December 2026, from a card. An independent Fable decider signed the page the same day with one change, applied verbatim: the version at the top of the page moves to 0.10 too. A test now holds the top of the page to its newest change. If the release is later than 25 December 2026, the date moves in all three places. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

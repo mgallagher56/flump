@@ -28,7 +28,6 @@ const NOT_LISTED: Record<string, string> = {
   "wos-session": "the development name of the session cookie, and the old name that is cleared",
   flump_setup_checklist_dismissed: "no longer written or read, only removed on sign-out",
   flump_runway_calculator_settings: "no longer written, only removed",
-  flump_example: "set only while `exampleView` is open; the page must list it before that opens",
   flump_ai_set_up:
     "set only when set-up with an AI app is switched on (off until the owner opens it); listed here then",
 };
@@ -115,6 +114,14 @@ describe("CookiesPage", () => {
       "Related pages",
     ]);
     expectPageRules(main, { projectionNotices: 0 });
+  });
+
+  it("shows the version of the newest change at the top", () => {
+    renderPage();
+    const [newest] = within(screen.getByRole("region", { name: "Changes to this page" }))
+      .getAllByRole("listitem")
+      .map((line) => line.textContent ?? "");
+    expect(newest).toContain(`${screen.getByTestId("legal-version").textContent}: `);
   });
 
   it("lists every key the value map says the code writes, or names why it is left out", () => {
@@ -224,6 +231,11 @@ describe("CookiesPage", () => {
     const stored = NEEDED_ITEMS.find((i) => i.name === "umami.disabled");
     expect(stored?.purpose).toContain('"Don\'t count my visits"');
     expect(stored?.purpose).toContain('"Count my visits" in the Flump app');
+    expect(
+      screen.getByText(
+        "Version 0.10, 25 December 2026: adds the item that remembers which example you chose to look around with.",
+      ).tagName,
+    ).toBe("LI");
     expect(
       screen.getByText(
         "Version 0.9, 24 December 2026: adds the item that holds a link to join somebody's household.",

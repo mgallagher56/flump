@@ -83,6 +83,13 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
     lifetime: "1 hour, or until you accept or the link cannot be used, if that is sooner.",
   },
   {
+    name: "flump_example",
+    kind: "Cookie set by the Flump app",
+    purpose:
+      "Remembers which example you chose to look around with. It holds the example's name and nothing about you. Set only when you choose one. Scripts on the page cannot read it.",
+    lifetime: "Until you leave the example, sign in or close your browser.",
+  },
+  {
     name: THEME_STORAGE_KEY,
     kind: "Local storage on this site and in the Flump app",
     purpose: "Remembers that you chose the light or the dark theme. Set only when you choose one.",
@@ -307,6 +314,10 @@ export const CookiesPage: FC = () => (
     <LegalSection id="changes" title="Changes to this page">
       <p>When Flump starts or stops using an item, this page and its version change with it.</p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.10, 25 December 2026: adds the item that remembers which example you chose to
+          look around with.
+        </li>
         <li>
           Version 0.9, 24 December 2026: adds the item that holds a link to join somebody&apos;s
           household.
