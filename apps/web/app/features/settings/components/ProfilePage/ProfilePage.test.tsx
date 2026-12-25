@@ -1,6 +1,5 @@
 import { expectPageRules } from "@repo/ui/testing";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DEFAULT_PROFILE } from "~/hooks/useUserProfile";
 import { ProfilePage } from "./ProfilePage";
@@ -43,21 +42,5 @@ describe("<ProfilePage />", () => {
     ]);
     expect(document.getElementById("settings-age-and-pay")).not.toBeNull();
     expect(screen.getByTestId<HTMLInputElement>("first-name-input").value).toBe("Jane");
-  });
-
-  it("links to Settings beside the heading, in the app's router", async () => {
-    const router = createMemoryRouter(
-      [
-        { path: "/app/profile", element: <ProfilePage initialProfile={profile} /> },
-        { path: "/app/settings", element: <p>Settings page</p> },
-      ],
-      { initialEntries: ["/app/profile"] },
-    );
-    render(<RouterProvider router={router} />);
-    const link = screen.getByRole("link", { name: "Settings" });
-    expect(link.getAttribute("href")).toBe("/app/settings");
-    fireEvent.click(link);
-    await waitFor(() => expect(router.state.location.pathname).toBe("/app/settings"));
-    expect(screen.getByText("Settings page")).toBeDefined();
   });
 });

@@ -383,7 +383,7 @@ Signed in, the childcare calculator's button is "Add to budget", which opens a f
 Component: `learn._index.tsx` (`LearnIndex`). Status: Usable.
 
 Money guides: the twelve guides as equal tiles (`LEARN_INDEX_TITLE` "Money guides", `LearnGrid`; an odd last tile sits centred) and the guidance line.
-Linked from the account menu, the side menu and the All features grid (Tools and guides), the signed-in footer (from 768px, where UK rules apply), the signed-out footer and the marketing footer.
+Linked from the side menu and the All features grid (Tools and guides), the signed-in footer (from 768px, where UK rules apply), the signed-out footer and the marketing footer.
 
 #### `/learn/:slug`
 
@@ -399,7 +399,7 @@ Component: `learn.help.tsx` (`MoneyHelpPage`). Status: Usable.
 Where to get help with money: a fixed list of UK public bodies and charities that give free help, by topic (`MoneyHelpList`, words in `@flump/copy/moneyHelp`).
 Each entry links to its own site and says who runs it and which nations it covers.
 The same for every reader; it reads no figures and counts no presses (a visit is counted as on any other page).
-Linked from the account menu, the side menu and the All features grid (Tools and guides), the foot of every money guide, the signed-out footer and the marketing footer; the menu rows are hidden outside the UK.
+Linked from the side menu and the All features grid (Tools and guides), the foot of every money guide, the signed-out footer and the marketing footer; the menu rows are hidden outside the UK.
 The phone app has the same page under More (`flump://page/moneyHelp`).
 
 ### 3.3 Onboarding and Home dashboard
@@ -1201,7 +1201,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
   From 1024px every area is in the top bar, its pages are in a row of tabs under it, and an All features button opens the grid.
   The mobile app mirrors the same groups (section 4).
   `Mortgage estimates` is always on (`alwaysOn`), so Debt and borrowing is always in the navigation; it is a tile in the mobile app's More, and the tablet sidebar does not list it yet.
-  The account menu lists Profile, Settings, Connect AI, Calculators, Send feedback and Sign out.
+  The avatar links to Profile, and hovering it (or a first tap, the down arrow or Space) opens a menu of Profile, Settings and Sign out (owner, 25 December 2026). Profile and Settings share a row of tabs under the top bar at every width.
   `/app/invoicing` is under Income for people self-employed or with Self Assessment on, and Home's Log work opens its add form.
 - **Rollout flags (`root-features.server.ts`, `area-gate.server.ts`, `utils/rollout.ts`)**: The root loader reads `GET /features` (the areas open to this person, kept 30 s per session) as `features`.
   A page the person chose whose area is closed stays in the menus and the All features grid marked "Coming soon" (owner choice, 16 Dec 2026; hiding them is the fallback); the phone bar, quick actions, the Settings pickers and Home's sections show a page only when its area is open.

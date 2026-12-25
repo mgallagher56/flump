@@ -21,6 +21,7 @@ import {
   buildNavManifest,
   findActiveAreaKey,
   isUnder,
+  profileTabs,
   topBarItems,
 } from "~/components/navigation/buildNavManifest";
 import { renderHomeLogoLink } from "~/components/navigation/renderHomeLogoLink";
@@ -91,9 +92,13 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   const renderLink = useMemo(() => createRenderNavLink(), []);
   const areas = useMemo(() => topBarItems(items), [items]);
   const activeKey = findActiveAreaKey(items, pathname);
+  const ownTabs = useMemo(
+    () => (user && !example ? profileTabs(t, pathname) : undefined),
+    [user, example, t, pathname],
+  );
   const areaTabs = useMemo(
-    () => (switchedOffHere ? businessTabs(t) : areaTabsFor(t, items, pathname)),
-    [t, items, pathname, switchedOffHere],
+    () => ownTabs ?? (switchedOffHere ? businessTabs(t) : areaTabsFor(t, items, pathname)),
+    [ownTabs, t, items, pathname, switchedOffHere],
   );
   const linksRef = useRef<HTMLUListElement>(null);
   useSlidingMarker(linksRef, {
@@ -191,7 +196,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         <AreaTabs
           activeKey={areaTabs.items.find((page) => isUnder(pathname, page.href))?.key}
           // The side menu lists an area's pages itself, but not these.
-          className={switchedOffHere ? undefined : notBesideSideMenu()}
+          className={ownTabs || switchedOffHere ? undefined : notBesideSideMenu()}
           items={areaTabs.items}
           // A new area is a new row, so its line does not slide in from the last one's place.
           key={areaTabs.label}

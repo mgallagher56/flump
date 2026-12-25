@@ -96,9 +96,6 @@ export function exampleAccountRows(features: RolloutFeatures): Array<NavRouteIte
 /** The changes an AI app prepared, each waiting for a review. */
 export const IMPORTS_ROUTE = "/app/imports";
 
-/** What you use, a tab of Settings: which features show in the menu and on Home. */
-export const WHAT_YOU_USE_ROUTE = "/app/settings?tab=what-you-use";
-
 /** Your accounts: the balances every area draws on, reached from Home, the header and the drawer. */
 export const ACCOUNTS_ROUTE = "/app/accounts";
 /** The accounts list's action, which saves every account form: for areas that add in place. */

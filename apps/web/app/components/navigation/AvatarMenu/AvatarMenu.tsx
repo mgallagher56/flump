@@ -1,37 +1,11 @@
-import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
-import { MONEY_HELP_TITLE } from "@flump/copy/moneyHelpTitle";
-import {
-  Bot,
-  Calculator,
-  Inbox,
-  Landmark,
-  Lightbulb,
-  LogOut,
-  MessageSquare,
-  Settings,
-  SlidersHorizontal,
-  UserRound,
-} from "@flump/icons/web";
-import { FloatingPanel, focusWithoutJump, Icon, StatusBadge } from "@repo/ui";
+import { LogOut, Settings, UserRound } from "@flump/icons/web";
+import { FloatingPanel, focusWithoutJump, Icon } from "@repo/ui";
 import { ChevronDown } from "lucide-react";
-import { Suspense, useEffect, useId, useRef, useState } from "react";
-import type { FC, KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { FC, KeyboardEvent, MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Form, Link } from "react-router";
-import { LazySendFeedbackDialog } from "~/features/send-feedback/lazySendFeedbackDialog";
-import { useHydrated } from "~/hooks/useHydrated";
-import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
-import { useUkRules } from "~/hooks/useUkRules";
-import { useWaitingImports } from "~/hooks/useWaitingImports";
-import { isFeatureOn } from "~/utils/rollout";
-import ComingSoonTag from "../ComingSoonTag/ComingSoonTag";
-import {
-  CONNECT_AI_ROUTE,
-  IMPORTS_ROUTE,
-  PROFILE_ROUTE,
-  SETTINGS_ROUTE,
-  WHAT_YOU_USE_ROUTE,
-} from "../navConfig";
+import { PROFILE_ROUTE, SETTINGS_ROUTE } from "../navConfig";
 import UserAvatar from "../UserAvatar";
 import { container, divider, item, panel, srOnly, trigger } from "./AvatarMenu.styles";
 
@@ -39,35 +13,37 @@ interface AvatarMenuProps {
   user: unknown;
 }
 
+/** How long the menu waits after the mouse leaves, as the top bar's own hover menus do. */
+const CLOSE_DELAY_MS = 150;
+
 /**
- * Account menu (IA review T-IA-6): Profile, Settings, Add or remove features, Connect AI, Calculators, Money guides,
- * Where to get help with money, Send feedback and Sign out.
- * It replaces the bare avatar link so these destinations share one home, and it is where help and
- * contact live in the app (UX-GUIDELINES N8), since the app footer is a single line.
+ * The avatar in the top bar: a link to Profile, with a menu of Profile, Settings and Sign out
+ * (owner, 25 December 2026). The menu opens on hover, or with the down arrow or Space. A finger
+ * cannot hover, so the first tap opens the menu and a second one goes to Profile. Before the page's
+ * script runs it is a plain link.
  */
 const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
   const { t } = useTranslation();
-  const features = useRolloutFeatures();
-  const ukRules = useUkRules();
-  const waitingImports = useWaitingImports();
-  const [open, setOpen] = useState(false);
-  // "Send feedback" opens a dialog (spec 11 Dec 2026); it outlives the menu, which closes first.
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  // `hover` leaves the keyboard focus where it is; `press` moves it to the first item.
+  const [openBy, setOpenBy] = useState<"hover" | "press" | null>(null);
+  const open = openBy !== null;
   const rootRef = useRef<HTMLDivElement>(null);
   // State, not a ref: the panel mounts a render after `open`, and focus must wait for it.
   const [menuPanel, setMenuPanel] = useState<HTMLDivElement | null>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLAnchorElement>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const touched = useRef(false);
   const menuId = useId();
-  // Before hydration a click cannot open the menu, so the trigger says so instead of ignoring it.
-  const hydrated = useHydrated();
 
   const close = (restoreFocus: boolean) => {
-    setOpen(false);
+    setOpenBy(null);
     // Back to the trigger without scrolling the page to it (phone audit P12).
     if (restoreFocus && triggerRef.current) {
       focusWithoutJump(triggerRef.current);
     }
   };
+
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
 
   useEffect(() => {
     if (!open) {
@@ -75,18 +51,39 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
     }
     const onPointerDown = (event: PointerEvent) => {
       if (!(event.target instanceof Node) || !rootRef.current?.contains(event.target)) {
-        setOpen(false);
+        setOpenBy(null);
+      }
+    };
+    // A menu opened by hover has no focus inside it, so Escape is heard on the page (WCAG 1.4.13).
+    const onEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenBy(null);
       }
     };
     document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onEscape);
+    };
   }, [open]);
 
   useEffect(() => {
-    if (open) {
+    if (openBy === "press") {
       menuPanel?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     }
-  }, [open, menuPanel]);
+  }, [openBy, menuPanel]);
+
+  const onTriggerClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    const cannotHover = touched.current || window.matchMedia("(hover: none)").matches;
+    touched.current = false;
+    if (cannotHover && !open) {
+      event.preventDefault();
+      setOpenBy("press");
+      return;
+    }
+    close(false);
+  };
 
   const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
@@ -112,28 +109,55 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
   };
 
   return (
-    <div className={container()} ref={rootRef}>
-      <button
+    <div
+      className={container({ open })}
+      ref={rootRef}
+      // Mouse only: a tap also fires these, just before its click.
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "mouse") {
+          return;
+        }
+        clearTimeout(closeTimer.current);
+        setOpenBy((current) => current ?? "hover");
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "mouse") {
+          return;
+        }
+        clearTimeout(closeTimer.current);
+        closeTimer.current = setTimeout(() => {
+          // Someone using the keyboard inside the menu keeps it, wherever the mouse rests.
+          if (!rootRef.current?.querySelector('[role="menu"] :focus-visible')) {
+            setOpenBy(null);
+          }
+        }, CLOSE_DELAY_MS);
+      }}
+    >
+      <Link
         aria-controls={open ? menuId : undefined}
-        aria-disabled={hydrated ? undefined : true}
         aria-expanded={open}
         aria-haspopup="menu"
         className={trigger()}
         id="avatar-menu-trigger"
         ref={triggerRef}
-        type="button"
-        onClick={() => {
-          if (hydrated) {
-            setOpen((value) => !value);
+        to={PROFILE_ROUTE}
+        onClick={onTriggerClick}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === " ") {
+            event.preventDefault();
+            setOpenBy("press");
           }
+        }}
+        onPointerDown={(event) => {
+          touched.current = event.pointerType === "touch";
         }}
       >
         <span aria-hidden="true">
           <UserAvatar bordered size={26} user={user} />
         </span>
-        <span className={srOnly()}>{t("accountMenu", "Your account menu")}</span>
+        <span className={srOnly()}>{t("accountMenu", "Your profile and account menu")}</span>
         <Icon icon={ChevronDown} size="sm" />
-      </button>
+      </Link>
       <FloatingPanel
         className={panel()}
         id={menuId}
@@ -151,62 +175,6 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
           <Icon icon={Settings} size="sm" />
           {t("settings", "Settings")}
         </Link>
-        <Link
-          className={item()}
-          role="menuitem"
-          to={WHAT_YOU_USE_ROUTE}
-          onClick={() => close(false)}
-        >
-          <Icon icon={SlidersHorizontal} size="sm" />
-          {t("whatYouUse", "Add or remove features")}
-        </Link>
-        {/* An area not open yet (rollout flags) is listed marked "Coming soon", as in the drawer. */}
-        <Link className={item()} role="menuitem" to={CONNECT_AI_ROUTE} onClick={() => close(false)}>
-          <Icon icon={Bot} size="sm" />
-          {t("connectAi", "Connect AI")}
-          {isFeatureOn(features, "connectAi") ? null : <ComingSoonTag />}
-        </Link>
-        {waitingImports > 0 ? (
-          <Link className={item()} role="menuitem" to={IMPORTS_ROUTE} onClick={() => close(false)}>
-            <Icon icon={Inbox} size="sm" />
-            {WAITING_IMPORTS.menu}
-            <StatusBadge size="sm" variant="info">
-              {WAITING_IMPORTS.badge(waitingImports)}
-            </StatusBadge>
-          </Link>
-        ) : null}
-        {/* Calculators and the money guides are written for the UK, so only shown there. */}
-        {ukRules ? (
-          <>
-            <Link className={item()} role="menuitem" to="/tools" onClick={() => close(false)}>
-              <Icon icon={Calculator} size="sm" />
-              {t("calculators", "Calculators")}
-              {isFeatureOn(features, "calculators") ? null : <ComingSoonTag />}
-            </Link>
-            {/* The money guides: public reading, open to everyone, so no rollout flag. */}
-            <Link className={item()} role="menuitem" to="/learn" onClick={() => close(false)}>
-              <Icon icon={Lightbulb} size="sm" />
-              {t("moneyGuides", "Money guides")}
-            </Link>
-            <Link className={item()} role="menuitem" to="/learn/help" onClick={() => close(false)}>
-              <Icon icon={Landmark} size="sm" />
-              {t("moneyHelp", MONEY_HELP_TITLE)}
-            </Link>
-          </>
-        ) : null}
-        <button
-          aria-haspopup="dialog"
-          className={item()}
-          role="menuitem"
-          type="button"
-          onClick={() => {
-            close(false);
-            setFeedbackOpen(true);
-          }}
-        >
-          <Icon icon={MessageSquare} size="sm" />
-          {t("sendFeedback", "Send feedback")}
-        </button>
         <div aria-hidden="true" className={divider()} />
         <Form action="/logout" method="post">
           <button className={item()} role="menuitem" type="submit">
@@ -215,15 +183,6 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
           </button>
         </Form>
       </FloatingPanel>
-      {feedbackOpen ? (
-        <Suspense fallback={null}>
-          <LazySendFeedbackDialog
-            open
-            returnFocusTo={() => triggerRef.current}
-            onClose={() => setFeedbackOpen(false)}
-          />
-        </Suspense>
-      ) : null}
     </div>
   );
 };

@@ -22,7 +22,7 @@ await journey(
 
     await step("sign out from the account menu", async () => {
       await hydrated(page);
-      await page.getByRole("button", { name: "Account menu" }).first().click();
+      await page.getByRole("link", { name: "account menu" }).hover();
       await page.getByRole("menuitem", { name: "Sign out" }).click();
       await expect(page).toHaveURL(new RegExp(`^${MARKETING_URL}/?$`));
     });

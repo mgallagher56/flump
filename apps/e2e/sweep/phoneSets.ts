@@ -117,7 +117,7 @@ const ACCOUNT_OVERLAYS: Array<PhoneOverlay> = [
   { name: "dashboard-widgets", url: "/", open: button(/^Choose what shows here$/) },
   { name: "nav-drawer-more", url: "/", open: button(/^More pages/) },
   { name: "nav-drawer-topbar", url: "/", open: button(/navigation menu/i) },
-  { name: "account-menu", url: "/", open: button(/account menu/i) },
+  { name: "account-menu", url: "/", open: (p) => p.locator("#avatar-menu-trigger").tap() },
 ];
 
 const BUDGET_OVERLAYS: Array<PhoneOverlay> = [

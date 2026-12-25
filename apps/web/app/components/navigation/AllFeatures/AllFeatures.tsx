@@ -135,7 +135,7 @@ export const AllFeatures: FC<AllFeaturesProps> = ({ open, onOpenChange, returnFo
         <p className={featureLead()}>{navLabel(t, "allFeaturesLead")}</p>
         <div className={featureGroupList()}>
           {groups.map((group) => {
-            // Listed only while one waits, as in the account menu.
+            // Listed only while one waits.
             const withImports = group.key === "yourAccount" && waitingImports > 0;
             const wide = group.pages.length + (withImports ? 1 : 0) > 3;
             return (

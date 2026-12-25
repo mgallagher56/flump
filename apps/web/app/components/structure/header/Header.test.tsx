@@ -93,6 +93,29 @@ describe("<Header />", () => {
     expect(baseElement).toMatchSnapshot();
   });
 
+  test.each(["/app/profile", "/app/settings"])(
+    "%s has the Profile and Settings tabs under the bar, at every width",
+    (pathname) => {
+      mocks.pathname = pathname;
+      mocks.mockUseLoaderData.mockReturnValue({ user: mockUser });
+      customRender(<Header />);
+      const row = screen.getByRole("navigation", { name: "profile pages" });
+      expect(
+        within(row)
+          .getAllByRole("link")
+          .map((link) => link.getAttribute("href")),
+      ).toEqual(["/app/profile", "/app/settings"]);
+      expect(row.className).not.toContain("d_none");
+    },
+  );
+
+  test("a signed-out visitor has no Profile and Settings tabs", () => {
+    mocks.pathname = "/app/settings";
+    mocks.mockUseLoaderData.mockReturnValue({ user: undefined });
+    customRender(<Header />);
+    expect(screen.queryByRole("navigation", { name: "profile pages" })).toBeNull();
+  });
+
   test("primary nav is labelled", () => {
     mocks.mockUseLoaderData.mockReturnValue({ user: undefined });
     customRender(<Header />);

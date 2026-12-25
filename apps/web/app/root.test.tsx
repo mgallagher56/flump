@@ -130,7 +130,7 @@ describe("root ErrorBoundary", () => {
       ),
     );
     await screen.findByRole("heading", { name: "Pension is coming soon" });
-    expect(screen.getByRole("button", { name: "accountMenu" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "accountMenu" })).toBeDefined();
     expect(screen.queryByRole("link", { name: "logIn" })).toBeNull();
     // The person's own menu, not the default one.
     expect(primaryNavHrefs()).toContain("/app/budget");
@@ -184,7 +184,7 @@ describe("root ErrorBoundary", () => {
     await screen.findByRole("heading", { name: "We could not load this page" });
     expect(primaryNavHrefs()).toContain("/app/budget");
     expect(screen.queryByRole("link", { name: "logIn" })).toBeNull();
-    expect(screen.getByRole("button", { name: "accountMenu" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "accountMenu" })).toBeDefined();
   });
 
   it("keeps the signed-in shell when a later data request fails and takes the root data with it (P17)", async () => {
@@ -218,7 +218,7 @@ describe("root ErrorBoundary", () => {
     await screen.findByRole("heading", { name: "We could not reach Flump" });
     expect(primaryNavHrefs()).toContain("/app/budget");
     expect(screen.queryByRole("link", { name: "logIn" })).toBeNull();
-    expect(screen.getByRole("button", { name: "accountMenu" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "accountMenu" })).toBeDefined();
   });
 
   it("renders the unknown state for a plain Error without leaking its message", async () => {

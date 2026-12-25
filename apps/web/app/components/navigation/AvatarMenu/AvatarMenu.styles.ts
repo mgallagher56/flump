@@ -2,6 +2,20 @@ import { cva } from "@repo/ui/styled-system/css";
 
 export const container = cva({
   base: { position: "relative", display: "inline-flex", alignItems: "center" },
+  variants: {
+    // Bridges the gap down to the open menu, so a slow pointer crossing it stays on the avatar.
+    open: {
+      true: {
+        _after: {
+          content: '""',
+          position: "absolute",
+          top: "100%",
+          insetInline: "0",
+          height: "2",
+        },
+      },
+    },
+  },
 });
 
 export const trigger = cva({
@@ -16,24 +30,23 @@ export const trigger = cva({
     borderRadius: "full",
     borderWidth: "0",
     backgroundColor: "transparent",
-    cursor: "pointer",
     color: "text.secondary",
+    textDecoration: "none",
     _hover: { boxShadow: "xs" },
     _focusVisible: {
       outline: "2px solid",
       outlineColor: "border.focusRing",
       outlineOffset: "2px",
     },
-    // Before hydration: cannot open yet, so no hover lift and a progress cursor.
-    '&[aria-disabled="true"]': { cursor: "progress", _hover: { boxShadow: "none" } },
   },
 });
 
 export const panel = cva({
   base: {
     position: "absolute",
-    top: "calc(100% + 10px)",
+    top: "100%",
     right: "0",
+    mt: "2",
     minWidth: "220px",
     padding: "2",
     borderRadius: "xl",

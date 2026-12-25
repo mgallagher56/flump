@@ -13,6 +13,8 @@ import {
   filterNavRoutes,
   HOME_NAV_ROUTE,
   PHONE_TABS,
+  PROFILE_ROUTE,
+  SETTINGS_ROUTE,
   SIGNED_OUT_NAV_ROUTES,
 } from "./navConfig";
 import type { BottomBarTab, NavRouteItem } from "./navConfig";
@@ -172,6 +174,17 @@ export const businessTabs = (t: Translate): AreaTabsContent => ({
     href: route,
   })),
 });
+
+/** Profile and Settings, the row on both pages (owner, 25 December 2026); undefined elsewhere. */
+export const profileTabs = (t: Translate, pathname: string): AreaTabsContent | undefined => {
+  const items = [
+    { key: "profile", label: label(t, "profile"), href: PROFILE_ROUTE },
+    { key: "settings", label: label(t, "settings"), href: SETTINGS_ROUTE },
+  ];
+  return items.some((page) => isUnder(pathname, page.href))
+    ? { label: label(t, "profile"), items }
+    : undefined;
+};
 
 /** Key of the manifest entry (child first, then top level) that owns `pathname`. */
 export function findActiveNavKey(items: Array<AppNavItem>, pathname: string): string | undefined {
