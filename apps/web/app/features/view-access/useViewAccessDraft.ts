@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useHydrated } from "~/hooks/useHydrated";
 import { changeAccessPath } from "./viewAccess";
@@ -48,7 +48,7 @@ export function useViewAccessDraft({
   const mine = kept?.accessId === accessId ? kept : null;
   const follow =
     mine === null && kept?.accessId != null && accessIds.includes(kept.accessId) ? kept : null;
-  useEffect(() => {
+  const settle = useEffectEvent(() => {
     if (!hydrated) {
       return;
     }
@@ -62,6 +62,8 @@ export function useViewAccessDraft({
       // Reloading the page must not put the ticks back.
       void navigate(pathname, { replace: true, state: null });
     }
-  }, [follow, handedOn, hydrated, navigate, pathname, personMark]);
+  });
+  // Once, when they have been read: ticks kept later, on the way to signing in, are for after it.
+  useEffect(() => settle(), []);
   return mine;
 }

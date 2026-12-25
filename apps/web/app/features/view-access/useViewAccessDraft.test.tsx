@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -24,8 +24,8 @@ const Keyed = ({ accessId }: { accessId: string | null }) => (
 const makeRouter = (at = "/app/view-access/give") =>
   createMemoryRouter(
     [
-      { path: "/app/view-access/give", element: <Keyed accessId={null} /> },
-      { path: "/app/view-access/a1", element: <Keyed accessId="a1" /> },
+      { path: "/app/view-access/give", element: <Keyed accessId={null} key="give" /> },
+      { path: "/app/view-access/a1", element: <Keyed accessId="a1" key="a1" /> },
     ],
     { initialEntries: [at] },
   );
@@ -83,6 +83,13 @@ describe("useViewAccessDraft", () => {
     // Nor in the history entry, or reloading would tick them again.
     await waitFor(() => expect(router.state.location.state).toBeNull());
     expect(screen.getByText("a1: pay")).toBeTruthy();
+  });
+
+  it("leaves ticks kept while the page is open for the visit after signing in", async () => {
+    const router = open();
+    keep(null);
+    await act(() => router.navigate("/app/view-access/give?again"));
+    expect(stored()).toContain("mark-a");
   });
 
   it("stays on the give page, and drops the ticks, when that access is gone", () => {
