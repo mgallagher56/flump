@@ -71,6 +71,7 @@ export const WEB_RESET = {
   list: (ukRules: boolean): ReadonlyArray<string> => [
     "All accounts and their balance history",
     "All budget entries and recurring rules",
+    "All saved plans",
     ukRules ? "All income and cost records by tax year" : "All income and cost records",
     "Your property, salary and savings details",
   ],

@@ -2,6 +2,7 @@ import { etagFor } from "@flump/api-contract";
 import type { BudgetEntryListResponse } from "@flump/api-contract";
 import { EDITOR } from "@flump/copy/budget";
 import { HOUSEHOLD_SHARING } from "@flump/copy/household";
+import { PLAN_A_CHANGE } from "@flump/copy/planAChange";
 import {
   act,
   cleanup,
@@ -70,6 +71,7 @@ async function budget(
   const onAddSalary = jest.fn();
   const onOpenGuide = jest.fn();
   const onOpenYearPlan = jest.fn();
+  const onOpenPlans = jest.fn();
   const probe = pageActionsProbe();
   const { ui, queryClient } = withApi(
     <Budget
@@ -80,6 +82,7 @@ async function budget(
       onAddSalary={onAddSalary}
       onOpenGuide={onOpenGuide}
       onOpenYearPlan={onOpenYearPlan}
+      onOpenPlans={onOpenPlans}
       marketingOrigin="https://m.test.invalid"
       now={now}
       {...extra}
@@ -95,6 +98,7 @@ async function budget(
     onOpenAccounts,
     onOpenGuide,
     onOpenYearPlan,
+    onOpenPlans,
     onOpenMortgage,
     onOpenAccount,
     onAddSalary,
@@ -2335,6 +2339,7 @@ describe("Budget setup wizard (S15)", () => {
         onOpenAccount={jest.fn()}
         onAddSalary={jest.fn()}
         onOpenGuide={jest.fn()}
+        onOpenPlans={jest.fn()}
         marketingOrigin="https://m.test.invalid"
         now={NOW}
         openWizard
@@ -2359,6 +2364,7 @@ describe("Budget setup wizard (S15)", () => {
           onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
+          onOpenPlans={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
           openWizard
@@ -2386,6 +2392,7 @@ describe("Budget setup wizard (S15)", () => {
           onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
+          onOpenPlans={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
         />
@@ -2425,6 +2432,7 @@ describe("Budget setup wizard (S15)", () => {
         onOpenAccount={jest.fn()}
         onAddSalary={jest.fn()}
         onOpenGuide={jest.fn()}
+        onOpenPlans={jest.fn()}
         marketingOrigin="https://m.test.invalid"
         now={NOW}
         openWizard
@@ -2447,6 +2455,7 @@ describe("Budget setup wizard (S15)", () => {
           onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
+          onOpenPlans={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
           openWizard={false}
@@ -2464,6 +2473,7 @@ describe("Budget setup wizard (S15)", () => {
           onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
+          onOpenPlans={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
           openWizard
@@ -2602,6 +2612,7 @@ describe("the Add an expense quick action (?add=)", () => {
           onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
+          onOpenPlans={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
           addRequest={addRequest}
@@ -2628,6 +2639,7 @@ describe("the Add an expense quick action (?add=)", () => {
           onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
+          onOpenPlans={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
           addRequest="expense-1"
@@ -2657,6 +2669,7 @@ async function offlineBudget(api: Api, saved: ReadonlyArray<QueuedEdit> = []) {
           onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
+          onOpenPlans={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
         />
@@ -2688,6 +2701,7 @@ async function unreachableBudget(api: Api) {
         onOpenAccount={jest.fn()}
         onAddSalary={jest.fn()}
         onOpenGuide={jest.fn()}
+        onOpenPlans={jest.fn()}
         marketingOrigin="https://m.test.invalid"
         now={NOW}
       />
@@ -2919,6 +2933,36 @@ describe("the Year plan row", () => {
   });
 });
 
+describe("the Plan a change card", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("opens Plan a change once the area is open for the person", async () => {
+    const { onOpenPlans } = await budgetWithAreas(renterHousehold(), ["budget", "plans"]);
+    await user().press(
+      await screen.findByRole("link", {
+        name: `${PLAN_A_CHANGE.title}, ${PLAN_A_CHANGE.intro}`,
+      }),
+    );
+    expect(onOpenPlans).toHaveBeenCalledTimes(1);
+  });
+
+  it("is hidden while the area is closed, and while what is open is not known", async () => {
+    await budgetWithAreas(renterHousehold(), ["budget"]);
+    await screen.findByTestId("debt-help-link");
+    expect(screen.queryByTestId("budget-plan-a-change")).toBeNull();
+    await screen.unmount();
+    await budget(
+      fakeApi(routes(renterHousehold(), { "GET /features": () => fail("server", 500) })),
+    );
+    await screen.findByTestId("debt-help-link");
+    expect(screen.queryByTestId("budget-plan-a-change")).toBeNull();
+  });
+});
+
 describe("the Help with living costs note", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => {
@@ -3081,6 +3125,7 @@ describe("the shared budget: the Me / Household switch (E34 C5)", () => {
           onOpenAccount={jest.fn()}
           onAddSalary={jest.fn()}
           onOpenGuide={jest.fn()}
+          onOpenPlans={jest.fn()}
           marketingOrigin="https://m.test.invalid"
           now={NOW}
         />

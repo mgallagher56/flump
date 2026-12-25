@@ -15,6 +15,7 @@ import type { BillingQueryDb } from "./stripe.client";
 
 export const FREE_INVOICES_PER_MONTH = FREE_PLAN_LIMITS.invoicesPerMonth;
 export const FREE_RECEIPTS_PER_TAX_YEAR = FREE_PLAN_LIMITS.receiptsPerTaxYear;
+export const FREE_SAVED_PLANS = FREE_PLAN_LIMITS.savedPlans;
 /**
  * In-app AI questions a month: free plan, and Plus (also everyone while `plus` is not enforced).
  * From `@flump/business-details`, the one home the terms of use quote too.
@@ -46,10 +47,10 @@ const plusRequiredException = () =>
     message: "Flump Plus is needed for this feature.",
   });
 
-const planLimitReachedException = (limit: PlanLimitKind, message: string) =>
+const planLimitReachedException = (message: string, limit?: PlanLimitKind) =>
   new ForbiddenException({
     code: "plan_limit_reached",
-    limit,
+    ...(limit && { limit }),
     message,
   });
 
@@ -88,7 +89,7 @@ export class PlanService {
   async getEntitlement(
     userId: string,
     now: Date = new Date(),
-    manager?: EntityManager,
+    manager?: BillingQueryDb,
   ): Promise<EntitlementsResponse> {
     const db = manager ?? this.dataSource;
     const rows = parseRows(
@@ -168,6 +169,21 @@ export class PlanService {
     return entitlement.plus ? PLUS_AI_QUESTIONS_PER_MONTH : FREE_AI_QUESTIONS_PER_MONTH;
   }
 
+  async assertSavedPlansWithinLimit(
+    userId: string,
+    plansAfterSave: number,
+    manager: BillingQueryDb,
+  ): Promise<void> {
+    if (plansAfterSave <= FREE_SAVED_PLANS || !(await this.isPlusEnforcedFor(userId))) {
+      return;
+    }
+    if (!(await this.getEntitlement(userId, new Date(), manager)).plus) {
+      throw planLimitReachedException(
+        `Free plan limit reached: you can keep up to ${FREE_SAVED_PLANS} saved plan${FREE_SAVED_PLANS === 1 ? "" : "s"}.`,
+      );
+    }
+  }
+
   /**
    * Refuses with `403 plan_limit_reached` when `plus` is enforced for `userId`, they lack Plus,
    * and adding one more item would exceed the free allowance.
@@ -207,8 +223,8 @@ export class PlanService {
       );
       if ((row?.n ?? 0) + (options.adding ?? 1) > FREE_INVOICES_PER_MONTH) {
         throw planLimitReachedException(
-          "invoices_per_month",
           `Free plan limit reached: you can issue up to ${FREE_INVOICES_PER_MONTH} invoices each month.`,
+          "invoices_per_month",
         );
       }
       return;
@@ -256,8 +272,8 @@ export class PlanService {
     );
     if ((row?.n ?? 0) >= FREE_RECEIPTS_PER_TAX_YEAR) {
       throw planLimitReachedException(
-        "receipts_per_tax_year",
         `Free plan limit reached: you can attach up to ${FREE_RECEIPTS_PER_TAX_YEAR} receipts in a tax year.`,
+        "receipts_per_tax_year",
       );
     }
   }

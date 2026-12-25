@@ -206,6 +206,8 @@ const FINANCIAL_KEYS = [
   queryKeys.budgetEntries(),
   queryKeys.taxRecords(),
   queryKeys.retirementPlan(),
+  queryKeys.savedPlans(),
+  queryKeys.workLogs(),
 ];
 
 /**

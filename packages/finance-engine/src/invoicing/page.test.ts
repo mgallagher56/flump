@@ -12,7 +12,6 @@ import {
   workLogShownSelection,
   DEFAULT_INVOICE_PREFIX,
   INVOICING_FIELD_MESSAGES,
-  DEFAULT_PRINT_BUSINESS_NAME,
   DEFAULT_WORK_LOG_HOURS_TEXT,
   FALLBACK_WORK_LOG_HOURLY_RATE_TEXT,
   MAX_INVOICE_ENTRIES,
@@ -27,7 +26,6 @@ import {
   paidDateTaxYearLine,
   validatePaidDate,
   buildCreateWorkLogRequest,
-  buildInvoicePrintModel,
   buildInvoicesCsvExport,
   buildInvoicingKpiItems,
   buildUpdateInvoiceRequest,
@@ -39,13 +37,8 @@ import {
   formatWorkLogHours,
   invoiceCardActions,
   invoiceMetaParts,
-  invoicePdfFileName,
-  invoiceHasExtraDetail,
-  invoiceRateDisplay,
   invoicesCsvFileName,
   invoicingMoneyFractionDigits,
-  invoiceVatRateLabel,
-  formatInvoicePrintMoney,
   isValidOptionalVatRateText,
   isWorkLogEntryBilled,
   isWorkLogEntryLocked,
@@ -79,12 +72,22 @@ import {
   isWorkLogSelectionFull,
   toggleWorkLogSelection,
   workLogsCsvFileName,
+  invoiceVatRateLabel,
 } from "./page.js";
+
 import type {
   InvoicingPageInvoice,
   InvoicingPageSettings,
   InvoicingPageWorkLogEntry,
 } from "./page.js";
+import {
+  buildInvoicePrintModel,
+  DEFAULT_PRINT_BUSINESS_NAME,
+  invoicePdfFileName,
+  invoiceHasExtraDetail,
+  invoiceRateDisplay,
+  formatInvoicePrintMoney,
+} from "./print.js";
 
 const baseSettings: InvoicingPageSettings = {
   defaultHourlyRate: 80,

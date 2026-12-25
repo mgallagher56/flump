@@ -47,6 +47,7 @@ import { isLocalRow } from "./outbox";
 import { AppProfile } from "./profile";
 import { queryKeys } from "./queryKeys";
 import { AppRetirementPlan } from "./retirementPlan";
+import { KeptSavedPlans } from "./savedPlans";
 import { KeptSplitGroup, KeptSplitGroups } from "./splitCosts";
 
 /** Kept this long, then dropped (O4: "7 days"). */
@@ -84,6 +85,7 @@ export const CACHED_READS = {
   features: { key: queryKeys.features(), schema: FeatureListResponse, optional: true },
   // The Split costs groups (owner, 22 December 2026), read offline and added to there.
   splitGroups: { key: queryKeys.splitGroups(), schema: KeptSplitGroups, optional: true },
+  savedPlans: { key: queryKeys.savedPlans(), schema: KeptSavedPlans, optional: true },
 } satisfies Record<string, CachedRead>;
 
 /** One Split costs group's name in the file: there is a read for each group held. */

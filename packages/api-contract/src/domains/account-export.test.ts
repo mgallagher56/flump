@@ -463,6 +463,26 @@ const ROWS = {
     receiptData: "data:application/pdf;base64,AAAA",
     ...stamps,
   },
+  plans: {
+    id: id(51),
+    name: "Move to a smaller flat",
+    changes: [
+      {
+        id: id(52),
+        kind: "add",
+        name: "Removal van",
+        category: "other",
+        isIncome: false,
+        isEssential: false,
+        amount: 320.5,
+        frequency: "monthly",
+        startMonth: "2027-02",
+        endMonth: null,
+      },
+    ],
+    createdAt: AT,
+    updatedAt: AT,
+  },
 } satisfies {
   [Key in AccountExportKey]: z.infer<(typeof ACCOUNT_EXPORT_SECTIONS)[Key]>;
 };
@@ -663,6 +683,7 @@ const MORE_ROWS = {
     },
   ],
   businessPayments: [{ ...ROWS.businessPayments, id: id(50), notes: "Paid by card" }],
+  plans: [{ ...ROWS.plans, id: id(53), changes: [], updatedAt: LATER }],
 } satisfies {
   [Key in AccountExportKey]?: ReadonlyArray<z.infer<(typeof ACCOUNT_EXPORT_SECTIONS)[Key]>>;
 };
@@ -780,6 +801,7 @@ describe("an export written by an older backend", () => {
       businessCosts: [],
       newsEmails: null,
       businessPayments: [],
+      plans: [],
     });
   });
 

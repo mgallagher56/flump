@@ -5,6 +5,7 @@ import { AccountGoal } from "../entities/account-goal.entity";
 import { Account } from "../entities/account.entity";
 import { BudgetEntry } from "../entities/budget-entry.entity";
 import { McpToken } from "../entities/mcp-token.entity";
+import { SavedPlan } from "../entities/saved-plan.entity";
 import { decryptName, encryptName, NameCipherError } from "./name-cipher";
 import {
   decryptLoadedName,
@@ -81,6 +82,40 @@ describe("with the mode off", () => {
     const valuesOnly = account({ name: "Plain" });
     encryptUpdatedName(ACCOUNTS, valuesOnly, undefined);
     expect(valuesOnly.name).toBe("Plain");
+  });
+});
+
+const readPlan = (row: SavedPlan) => [
+  decryptName("plans", "name", ID, row.name, RING),
+  decryptName("plans", "changes", ID, row.changes, RING),
+];
+
+describe("a table with two protected columns", () => {
+  const PLANS: NameEntityMetadata = {
+    tableName: "plans",
+    findColumnWithDatabaseName: (name) => ({ propertyName: name }),
+  };
+  it("encrypts both under their own column, puts both back, and decrypts both", () => {
+    const row = Object.assign(new SavedPlan(), { id: ID, name: "Move", changes: "[]" });
+    encryptInsertedName(PLANS, row);
+    expect(readPlan(row)).toEqual(["Move", "[]"]);
+    expect(() => decryptName("plans", "changes", ID, row.name, RING)).toThrow(NameCipherError);
+    const stored = Object.assign(new SavedPlan(), row);
+    restorePlainName(row);
+    expect([row.name, row.changes]).toEqual(["Move", "[]"]);
+    decryptLoadedName(PLANS, stored);
+    expect([stored.name, stored.changes]).toEqual(["Move", "[]"]);
+    encryptUpdatedName(PLANS, stored, undefined);
+    expect(readPlan(stored)).toEqual(["Move", "[]"]);
+  });
+
+  it("refuses an update of either column with no row id", () => {
+    for (const values of [{ name: "Move" }, { changes: "[]" }]) {
+      const row = Object.assign(new SavedPlan(), values);
+      expect(() => encryptUpdatedName(PLANS, row, undefined)).toThrow(
+        `plans.${Object.keys(values)[0]} is updated without its row id`,
+      );
+    }
   });
 });
 
@@ -169,6 +204,8 @@ describe("encryptInsertedName (beforeInsert) and restorePlainName", () => {
     encryptInsertedName(BUDGET, budget);
     expect(budget.id).toBeUndefined();
     expect(budget.name).toBe("Rent");
+    encryptInsertedName(undefined, budget);
+    expect(budget.id).toBeUndefined();
     encryptInsertedName(ACCOUNTS, undefined);
     restorePlainName(undefined);
     expect(restorePlainName(account({ name: "untouched" }))).toBeUndefined();

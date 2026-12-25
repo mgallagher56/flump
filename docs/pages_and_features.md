@@ -44,6 +44,9 @@ Web application (apps/web)
 ├── /app/accounts/your-year         # Recorded balances one calendar year at a time (yourYear flag, off)
 ├── /app/budget                     # Budget overview, breathing room, housing cost link, categories, and setup wizard
 ├── /app/year-plan                  # The budget as twelve months side by side, and the year by group (yearPlan and moneyInOut flags, off)
+├── /app/plan-a-change              # Saved plans: changes tried on the budget beside your own figures (plans flag, off)
+├── /app/plan-a-change/new          # A new plan
+├── /app/plan-a-change/:plan        # One saved plan
 ├── /app/take-home                  # Income: UK take-home pay and a change in pay what-if (always on under Income)
 ├── /app/self-assessment            # Self Assessment overview, tax years, records by source, and tax bill estimate (opt-in)
 ├── /app/self-assessment/:source    # One income source's ledger (self-employed, rental, savings, paye)
@@ -528,6 +531,16 @@ Component: `YearPlanPage`. Closed until the `yearPlan` rollout flag is on; the w
 - **Money in and out** (`MoneyInOutSection`, behind the `moneyInOut` flag): the same twelve months added up by budget group, each opening to its entries, largest first.
 - A month with an entry that is not set reads "Not set", never £0. A past month shows the budget as it is now, and is left out of the estimate.
 
+#### `/app/plan-a-change`
+
+Component: `PlanList`. Closed until the `plans` rollout flag is on; the way in is **Plan a change** beside Budget in the menu. A plan holds the changes a person typed. It never changes the budget.
+
+- **Your plans**: each plan's name, its changes in words and when it was last edited. A plan can be renamed, copied and deleted.
+- **A plan** (`PlanEditor`, at `/new` and `/:plan`): up to 20 changes, from nine starters: a big cost, a spell of lower pay, new hours or a new job, if my income stopped, if a cost went up, moving home, and add, change or stop a line. "New hours or a new job" works take-home pay out from the saved pay. "Moving home" works out the tax on buying and a repayment mortgage. Neither keeps what was typed, only the lines it adds.
+- **The result**, worked out as the person types: "Your figures" beside "With this plan" for the next 12 months, then month by month for two years.
+- **Use in my budget** opens the normal Budget form, filled in and unsaved. Once it is saved, that change leaves the plan.
+- Trying a plan is free. The free plan keeps one saved plan, while the `plus` area is on.
+
 #### `/app/take-home`
 
 Component: `TakeHomeContainer`. Status: Usable.
@@ -960,6 +973,12 @@ Your year, as web's `/app/accounts/your-year` and closed by the same flag: **Cho
 Screen: `YearPlan`.
 
 Year plan and Money in and out, as web's `/app/year-plan` and closed by the same flags: the estimate, the start month, how yearly bills count, a row a month that opens to its entries, then the year by group. Opened from a row on the Budget tab, or from More. Offline it shows the saved figures and the start month cannot be changed. **Hide amounts** covers every figure and bar here.
+
+#### `/plan-a-change`
+
+Screens: `PlanAChange` and `PlanEditor`.
+
+As web's `/app/plan-a-change` and closed by the same flag. Opened from a row on the Budget tab, or from More. Offline, saved plans can be read and tried; saving, using and deleting need a connection. **Hide amounts** covers every figure here.
 
 #### `/page/tax`, `/self-assessment/:source`
 

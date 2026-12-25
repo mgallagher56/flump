@@ -8,6 +8,8 @@ describe("sidebarPlace", () => {
     ["/accounts/your-year", "accounts", false],
     ["/accounts/abc-123/edit", "accounts", false],
     ["/budget", "budget", true],
+    ["/plan-a-change", "plans", true],
+    ["/plan-a-change/new", "plans", false],
     ["/pay", "takeHome", true],
     ["/tax", "tax", true],
     ["/invoicing", "invoicing", true],

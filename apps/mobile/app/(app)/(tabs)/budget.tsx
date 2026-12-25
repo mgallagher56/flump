@@ -64,6 +64,7 @@ export default function BudgetTab() {
             onOpenYearPlan={() =>
               router.push({ pathname: "/page/[key]", params: { key: "yearPlan" } })
             }
+            onOpenPlans={() => router.push("/plan-a-change")}
             openWizard={setup === "common"}
             onWizardOpened={forgetSetup}
             addRequest={add}

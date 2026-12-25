@@ -107,6 +107,8 @@ export function sidebarPlace(pathname: string, opener?: unknown): SidebarPlace |
     // A group opened by its share link, which may not be one of theirs yet.
     case "split":
       return { key: "splitCosts", atRoot: false };
+    case "plan-a-change":
+      return { key: "plans", atRoot: parts.length === 1 };
     case "business":
       return { key: "business", atRoot: parts.length === 1 };
     case SIDEBAR_PROFILE_KEY:

@@ -1,0 +1,40 @@
+id: plan-a-change-plan
+app: web
+route: /app/plan-a-change/:plan
+title: Plan a change
+auth: required
+purpose: |-
+  One saved plan, or a new one at /app/plan-a-change/new, which is tried without saving anything.
+  Saving a new plan asks for a name; over the free number of plans the refusal shows by Save and what was typed stays.
+  Seven ways to start a change, a form for each, and the next two years with the plan beside the person's own figures, worked out as they type.
+  The result shows the next 12 months for both sides in the same order and words (left over, short months, set aside, savings balance, and breathing room, or how far savings go when the plan stops income), then both years month by month.
+  Every figure comes from the engine's comparePlan and planBreathingRoom.
+  "Use in my budget" opens the normal Budget entry form filled in and unsaved; its save takes the change out of the plan. A linked figure, a line that is gone and a line that would never count say so, with a link to where it is changed.
+  Closed until the plans rollout flag is on.
+route_file: apps/web/app/routes/app.plan-a-change.$plan.tsx
+
+sections:
+  - id: changes
+    component: apps/web/app/features/plans/components/PlanChangeList/PlanChangeList.tsx
+    facts_read:
+      - saved-plans
+      - budget-entries
+      - budget-entry-link-kind
+
+  - id: change-form
+    component: apps/web/app/features/plans/components/PlanChangeForm/PlanChangeForm.tsx
+    facts_read:
+      - budget-entries
+      - custom-budget-categories
+
+  - id: comparison
+    component: apps/web/app/features/plans/components/PlanResult/PlanResult.tsx
+    facts_read:
+      - budget-entries
+      - budget-entry-dates
+      - budget-entry-link-kind
+      - account-balance
+      - breathing-room-choices
+    figures_shown:
+      - left-over
+      - months-of-cover

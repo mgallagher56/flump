@@ -562,6 +562,7 @@ async function budgetPage(status: "restoredOffline" | "signedIn") {
                 onOpenAccount={jest.fn()}
                 onAddSalary={jest.fn()}
                 onOpenGuide={jest.fn()}
+                onOpenPlans={jest.fn()}
                 now={NOW}
               />
             </OfflineReading>
@@ -729,6 +730,7 @@ describe("the connection drops mid-session (E12 S7 follow-up)", () => {
                   onOpenAccount={jest.fn()}
                   onAddSalary={jest.fn()}
                   onOpenGuide={jest.fn()}
+                  onOpenPlans={jest.fn()}
                   now={NOW}
                 />
               </OfflineReading>

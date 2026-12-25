@@ -1,13 +1,13 @@
 # Advice boundary policy (E29-T1)
 
 > **APPROVED by the owner on 2026-11-13. Not legal advice.**
-> Version 1.0, 2026-11-13 (drafted by an agent as v0.1 on 2026-11-12). v1.2, 2026-12-21 ("Countries outside the UK"): agent-drafted, approved by the owner on 2026-12-21. v1.3, 2026-12-22 (Child Benefit, childcare help and statutory leave pay): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22. v1.5, 2026-12-22 (Help with living costs on Budget): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22. v1.6, 2026-12-22 (Where to get help with money): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22; v1.4 is set aside for the year plan's "Things you could try". A later solicitor view (E29b) may supersede this document.
+> Version 1.0, 2026-11-13 (drafted by an agent as v0.1 on 2026-11-12). v1.2, 2026-12-21 ("Countries outside the UK"): agent-drafted, approved by the owner on 2026-12-21. v1.3, 2026-12-22 (Child Benefit, childcare help and statutory leave pay): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22. v1.5, 2026-12-22 (Help with living costs on Budget): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22. v1.6, 2026-12-22 (Where to get help with money): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-22; v1.4 is set aside for the year plan's "Things you could try". v1.7, 2026-12-24 (Plan a change): agent-drafted, ruled by `fable-decider`, approved by the owner on 2026-12-24. A later solicitor view (E29b) may supersede this document.
 
 This is the single numbered rule set for how Flump words and presents anything that could be read as a personal recommendation. The advice-language guard (E29-T3), the MCP output policy (E29-T6), the E25 tax copy, the E26 tools and every copy review cite these rules by id (R1 to R8) instead of inventing ad-hoc wording.
 
 The rules are deliberately stricter than the likely legal line. Loosening a rule later is cheap. Walking back a shipped nudge is not.
 
-**Status of the rules.** The owner approved this policy on 2026-11-13 (v1.0) and the v1.1 amendment (budget ideas) on 2026-12-20 and the v1.2 amendment (countries outside the UK) on 2026-12-21 and the v1.3 amendment (Child Benefit, childcare help and statutory leave pay) and the v1.5 (Help with living costs on Budget) and v1.6 (Where to get help with money) amendments on 2026-12-22; sign-off is recorded in the table at the end. The rules are the working standard for agents. A solicitor view (E29b) may supersede them later.
+**Status of the rules.** The owner approved this policy on 2026-11-13 (v1.0) and the v1.1 amendment (budget ideas) on 2026-12-20 and the v1.2 amendment (countries outside the UK) on 2026-12-21 and the v1.3 amendment (Child Benefit, childcare help and statutory leave pay) and the v1.5 (Help with living costs on Budget) and v1.6 (Where to get help with money) amendments on 2026-12-22 and the v1.7 amendment (Plan a change) on 2026-12-24; sign-off is recorded in the table at the end. The rules are the working standard for agents. A solicitor view (E29b) may supersede them later.
 
 **Scope.** Every surface that shows a computed result or explanatory text to a user: `apps/web`, `apps/marketing`, `packages/ui`, `packages/finance-engine` (strings that flow into the UI, the context pack and MCP), `packages/mcp` (tool descriptions, prompts, results), the AI context pack, emails and any future agent. Tax-rule explanations are in scope for R2 and R6 treated here as in scope for wording, pending E29b, because the wording reaches the same reader.
 
@@ -156,6 +156,18 @@ This is decision E29 OD1, option A.
 | `apps/web/app/containers/pension/PensionContainer.tsx:455-457` button "Reclaim Allowance (SIPP £X) →" whose handler `handleOptimizeTaxTrap` (`:366-376`) calls `handleSyncContributions` and **saves a new contribution percentage** | Button "Model this contribution". It pre-fills the what-if with £X, and nothing is saved. A test asserts `handleSyncContributions` is not called. |
 | `PensionContainer.tsx:447-452` "Actionable optimisation: Increase pension contributions or make a SIPP contribution of £X to recover ..."                                                                                            | "Adjusted net income above £100,000 reduces the personal allowance. A contribution of £X would bring it to £100,000 in this estimate."            |
 
+**Plan a change (owner decision, 2026-12-24).** A saved plan may show the person's own figures beside the same figures with changes they typed: a big cost, lower pay, income that stops, a cost that goes up, and a line added, changed or stopped. A plan changes no saved budget line. "Use in my budget" opens the normal Budget form filled in and unsaved. The working conditions below were drafted by an agent and ruled by `fable-decider` on 24 December 2026. The owner approved them the same day (v1.7):
+
+- The savings balance shows on both sides, in the same words and order. It never shows below £0. No red, no warning, and none of "run out", "overdraft", "borrow", "only" or "low". Nothing says where extra money would come from.
+- "If my income stopped" fills nothing in. No "months of cover" or "runway", no breathing room figure, and no link to a help page.
+- "A spell of lower pay" starts empty and names no reason, such as leave, sickness or redundancy. It does not link to the leave pay estimate.
+- "A big cost" lists "In one go" first and "Some now and the rest monthly" second, with neither picked. Everything is typed. No interest, APR or fee, and none of "loan", "credit", "finance", "borrow", "interest-free" or "0%". A difference is a plain fact, never "cheaper", "better" or "costs you".
+- "If a cost went up" starts with the amount and the percentage both empty. No example figures and no inflation figure.
+- "Illustration" is the first label of every "With this plan" part, on reopened plans too. A list that shows a figure carries the guidance line as well.
+- The free limit line shows only when Save is pressed at the limit, by the Save button and outside the result.
+
+Linking a plan to the leave pay estimate, and naming benefits, sick pay or insurance in one, each need a new owner decision. "Things you could try" is not part of this amendment.
+
 ## R6. Required notices
 
 **Rule.** Each surface carries its notice, from one canonical source once `disclaimers.ts` exists (E29-T7). Until then use the existing wording.
@@ -253,6 +265,7 @@ Cases the rules do not settle on their own. Each was ruled on by a fable decider
 | 2026-12-22 | R3 (benefits)     | The 2026-12-21 guide ruling stands, with its quoted sentence replaced by "Flump can estimate Child Benefit from the number of children you enter. It does not check who can get any benefit.", because the owner's decision of 22 December allows that estimate. The sentence names no other estimate and need not change when one is added. The guide still gives no amounts, no income thresholds, no use of the reader's figures and no link to the estimate. Ruled by `fable-decider`. | Approved by the owner, 22 December 2026        |
 | 2026-12-22 | R3 (benefits), R4 | A fixed GOV.UK signpost may sit on the Budget page beside the person's own figures, under the conditions in "Help with living costs on Budget". Ruled by `fable-decider`.                                                                                                                                                                                                                                                                                                                  | Approved by the owner, 22 December 2026 (v1.5) |
 | 2026-12-22 | R3, R4            | One public page may name public bodies and registered charities, under the conditions in "Where to get help with money". This replaces "No charity, guidance service or firm is named" in the 2026-12-21 public bodies ruling for that page only. Ruled by `fable-decider`.                                                                                                                                                                                                                | Approved by the owner, 22 December 2026 (v1.6) |
+| 2026-12-24 | R1, R2, R5        | A plan may show the person's own figures beside the same figures with the changes they typed, under the conditions in "Plan a change". Ruled by `fable-decider`.                                                                                                                                                                                                                                                                                                                           | Approved by the owner, 24 December 2026 (v1.7) |
 
 ### In-app AI ideas questions (Fable ruling, 2026-12-20)
 
@@ -284,4 +297,5 @@ The owner chose "ideas questions only" for in-app AI questions on 2026-12-20. A 
 | Owner                    | Owner | 2026-12-22 | Approved v1.3 |
 | Owner                    | Owner | 2026-12-22 | Approved v1.5 |
 | Owner                    | Owner | 2026-12-22 | Approved v1.6 |
+| Owner                    | Owner | 2026-12-24 | Approved v1.7 |
 | Solicitor (E29b, launch) |       |            |               |

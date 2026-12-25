@@ -140,6 +140,9 @@ function MorePageBody({
   if (key === "splitCosts") {
     return <Redirect href="/split-costs" />;
   }
+  if (key === "plans") {
+    return <Redirect href="/plan-a-change" />;
+  }
   if (key === "business") {
     return <Redirect href="/business" />;
   }

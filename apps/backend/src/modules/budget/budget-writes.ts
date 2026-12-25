@@ -48,7 +48,7 @@ export interface BudgetWriteRepos {
   accounts: Repository<Account>;
 }
 
-const reposOf = (em: EntityManager): BudgetWriteRepos => ({
+export const budgetReposOf = (em: EntityManager): BudgetWriteRepos => ({
   entries: em.getRepository(BudgetEntry),
   accounts: em.getRepository(Account),
 });
@@ -538,7 +538,7 @@ export function createBudgetEntryIn(
   userId: string,
   body: CreateBudgetEntryRequest,
 ): Promise<BudgetEntry> {
-  return createBudgetEntryWith(reposOf(em), userId, body);
+  return createBudgetEntryWith(budgetReposOf(em), userId, body);
 }
 
 /** An update at `expected` only, inside the caller's transaction. */
@@ -551,7 +551,7 @@ export async function updateBudgetEntryIn(
   options?: BudgetUpdateOptions,
 ): Promise<BudgetEntry> {
   await claimBudgetEntry(em, userId, id, expected);
-  return writeBudgetEntryUpdate(reposOf(em), userId, id, body, options);
+  return writeBudgetEntryUpdate(budgetReposOf(em), userId, id, body, options);
 }
 
 /** Deletes the entry at `expected` only (412 otherwise) and returns it as it was. */

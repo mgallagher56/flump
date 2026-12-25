@@ -9,7 +9,7 @@ import { selectPayPage } from "@flump/finance-engine/pay";
 import { fireEvent, userEvent, within } from "@testing-library/react-native";
 import { router as appRouter, Stack } from "expo-router";
 import { act, renderRouter, screen, testRouter, waitFor } from "expo-router/testing-library";
-import { BackHandler, DeviceEventEmitter, Dimensions, Linking } from "react-native";
+import { Alert, BackHandler, DeviceEventEmitter, Dimensions, Linking } from "react-native";
 import TabsLayout from "../../app/(app)/(tabs)/_layout";
 import AccountsTab from "../../app/(app)/(tabs)/accounts";
 import BudgetTab from "../../app/(app)/(tabs)/budget";
@@ -36,6 +36,8 @@ import ImportsRoute from "../../app/(app)/imports/index";
 import LearnGuideRoute from "../../app/(app)/learn/[slug]";
 import OnboardingRoute from "../../app/(app)/onboarding";
 import MorePageRoute from "../../app/(app)/page/[key]";
+import PlanRoute from "../../app/(app)/plan-a-change/[id]";
+import PlanAChangeRoute from "../../app/(app)/plan-a-change/index";
 import ProfileRoute from "../../app/(app)/profile";
 import SelfAssessmentSourceRoute from "../../app/(app)/self-assessment/[source]";
 import SettingsChangeEmailRoute from "../../app/(app)/settings/change-email";
@@ -55,6 +57,7 @@ import { SessionProvider } from "../auth/SessionProvider";
 import type { AppSession } from "../auth/SessionProvider";
 import { Text } from "../components/Text/Text";
 import { signOutConfirmMessage } from "../copy/auth";
+import { DISCARD } from "../copy/forms";
 import type { ApiClient } from "../data/apiClient";
 import { ApiProvider } from "../data/ApiProvider";
 import { ACME } from "../data/businessTestData";
@@ -62,6 +65,7 @@ import { fail, fakeApi, fakePage, testQueryClient } from "../data/fakeApi";
 import type { FakeRoute } from "../data/fakeApi";
 import { onTheWire } from "../data/importsTestData";
 import { queryKeys } from "../data/queryKeys";
+import { PLAN_ID, savedPlan } from "../data/savedPlansTestData";
 import { renterHousehold } from "../features/budget/budgetTestData";
 import { household, routes } from "../features/check-in/checkInTestData";
 import { ownerHousehold } from "../features/mortgage/mortgageTestData";
@@ -70,6 +74,7 @@ import {
   ownerRetirementHousehold,
   retirementPlanDto,
 } from "../features/retirement/retirementTestData";
+import { answerAlert } from "../testing/answerAlert";
 import { savedFrom } from "../testing/bodies";
 import { fingerOn } from "../testing/drag";
 import { fakeWidgetFigures } from "../testing/fakeWidgetFigures";
@@ -206,6 +211,8 @@ async function openApp(
       "(app)/accounts/new": () => <Text>Add account stand-in</Text>,
       "(app)/accounts/[id]/edit": () => <Text>Edit account stand-in</Text>,
       "(app)/page/[key]": MorePageRoute,
+      "(app)/plan-a-change/index": PlanAChangeRoute,
+      "(app)/plan-a-change/[id]": PlanRoute,
       "(app)/profile": ProfileRoute,
       "(app)/calculators/[slug]": CalculatorRoute,
       "(app)/imports/index": ImportsRoute,
@@ -2868,5 +2875,68 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
       expect(router.getPathname()).toBe("/settings/delete-account");
       expect(appStack(router)).toEqual(["(tabs)", "settings/index", "settings/delete-account"]);
     });
+  });
+});
+
+const openPlans = (path: string, over: Record<string, FakeRoute> = {}) =>
+  openApp(path, { status: "signedIn" }, renterHousehold(), undefined, {
+    "GET /plans": () => ({ plans: [savedPlan()] }),
+    ...over,
+  });
+
+describe("Plan a change", () => {
+  let alert: jest.SpyInstance;
+  beforeEach(() => {
+    alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  });
+  afterEach(() => alert.mockRestore());
+
+  it.each(["/plan-a-change", `/plan-a-change/${PLAN_ID}`])(
+    "flump:/%s says it is coming soon while closed, and reads no plan",
+    async (path) => {
+      const { api } = await openPlans(path, { "GET /features": () => ({ features: ["budget"] }) });
+      expect(
+        await screen.findByRole("header", { name: "Plan a change is coming soon" }),
+      ).toBeOnTheScreen();
+      expect(api.calls.filter((call) => call.path === "/plans")).toEqual([]);
+    },
+  );
+
+  it("opens from its card on Budget", async () => {
+    const { router } = await openPlans("/budget");
+    await fireEvent.press(await screen.findByTestId("budget-plan-a-change"));
+    await waitFor(() => expect(router.getPathname()).toBe("/plan-a-change"));
+  });
+
+  it("opens a plan from the list, and Back leaves it without asking while nothing changed", async () => {
+    const { router } = await openPlans("/plan-a-change");
+    await fireEvent.press(await screen.findByTestId(`plan-${PLAN_ID}-open`));
+    expect(await screen.findByTestId("plan-comparison")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe(`/plan-a-change/${PLAN_ID}`);
+    await act(async () => appRouter.back());
+    await waitFor(() => expect(router.getPathname()).toBe("/plan-a-change"));
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it("asks before it leaves unsaved changes, stays on Keep editing and leaves on Discard", async () => {
+    const { router } = await openPlans("/plan-a-change");
+    await fireEvent.press(await screen.findByTestId("plans-new"));
+    await fireEvent.press(await screen.findByTestId("plan-add"));
+    await fireEvent.press(await screen.findByTestId("plan-starter-bigCost"));
+    await fireEvent.changeText(await screen.findByTestId("plan-change-form-name"), "Boiler");
+    await act(async () => appRouter.back());
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert).toHaveBeenLastCalledWith(
+      DISCARD.title,
+      DISCARD.message,
+      expect.anything(),
+      expect.anything(),
+    );
+    await answerAlert(alert, DISCARD.cancel);
+    expect(router.getPathname()).toBe("/plan-a-change/new");
+    expect(screen.getByTestId("plan-change-form-name").props.value).toBe("Boiler");
+    await act(async () => appRouter.back());
+    await answerAlert(alert, DISCARD.confirm);
+    await waitFor(() => expect(router.getPathname()).toBe("/plan-a-change"));
   });
 });

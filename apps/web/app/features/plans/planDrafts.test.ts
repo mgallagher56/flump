@@ -1,0 +1,154 @@
+import { PLAN_LINE_WORDS } from "@flump/copy/planAChange";
+import {
+  emptyPlanDraft,
+  PLAN_STARTERS,
+  planDraftChanges,
+  planDraftOf,
+} from "@flump/finance-engine/plans";
+import type { PlanChange } from "@flump/finance-engine/plans";
+import { describe, expect, it } from "vite-plus/test";
+import { planBasisFrom } from "./planBasis";
+import { lineFrequency, linesForStarter, planMonthOptions, samePlanChanges } from "./planDrafts";
+import {
+  BUDGET_ROWS,
+  CAR_CHANGE,
+  GYM,
+  PAY,
+  PAY_STOP,
+  PLAN_ROWS,
+  RENT_CHANGE,
+} from "./plans.fixtures";
+
+const THIS_MONTH = "2027-01";
+const { facts, pay } = planBasisFrom(PLAN_ROWS);
+
+describe("emptyPlanDraft", () => {
+  it.each(PLAN_STARTERS)("%s suggests no amount, month, line or way to pay", (starter) => {
+    const draft = emptyPlanDraft(starter, pay);
+    expect(draft.starter).toBe(starter);
+    const left = Object.entries(draft).filter(
+      ([key, value]) =>
+        ![
+          "starter",
+          "category",
+          "isIncome",
+          "isEssential",
+          "frequency",
+          "joint",
+          "worksOut",
+          "ukTax",
+        ].includes(key) &&
+        value !== null &&
+        value !== "" &&
+        !(starter === "costUp" && key === "by") &&
+        !(Array.isArray(value) && value.length === 0),
+    );
+    expect(left).toEqual([]);
+    expect(
+      planDraftChanges(draft, { thisMonth: THIS_MONTH, newId: () => "x", words: PLAN_LINE_WORDS }),
+    ).toBeNull();
+  });
+});
+
+describe("planDraftOf", () => {
+  const percent: PlanChange = { ...RENT_CHANGE, to: { percent: 5 }, toMonth: "2027-09" };
+  const weekly: PlanChange = {
+    ...CAR_CHANGE,
+    name: "Clubs",
+    isEssential: true,
+    frequency: "weekly",
+    endMonth: null,
+  };
+  it.each([
+    ["a cost paid once", CAR_CHANGE],
+    ["a weekly line", weekly],
+    ["a new amount", RENT_CHANGE],
+    ["a percentage", percent],
+    ["a stop", PAY_STOP],
+  ])("opens %s so that pressing Update changes nothing", (_name, change) => {
+    expect(
+      planDraftChanges(planDraftOf(change), {
+        thisMonth: THIS_MONTH,
+        newId: () => change.id,
+        words: PLAN_LINE_WORDS,
+      }),
+    ).toEqual([change]);
+  });
+});
+
+const names = (starter: Parameters<typeof linesForStarter>[1], lines = facts) =>
+  linesForStarter(lines, starter).map(({ name }) => name);
+
+describe("linesForStarter", () => {
+  it("offers money in for pay, costs for a rise, and every line to change or stop", () => {
+    expect(names("lowerPay")).toEqual(["Pay"]);
+    expect(names("incomeStopped")).toEqual(["Pay"]);
+    expect(names("costUp")).toEqual(["Rent", "Gym"]);
+    expect(names("changeLine")).toEqual(["Pay", "Rent", "Gym", "ISA"]);
+    expect(names("stopLine")).toEqual(["Pay", "Rent", "Gym", "ISA"]);
+  });
+
+  it("names a line within what a plan can hold", () => {
+    const lines = facts.lines.map((line, i) => ({
+      ...line,
+      name: i === 0 ? "a".repeat(130) : " ",
+    }));
+    expect(names("changeLine", { ...facts, lines })).toEqual([
+      "a".repeat(120),
+      "Housing",
+      "Expenses",
+      "Savings",
+    ]);
+  });
+
+  it("does not offer money that comes in once as pay", () => {
+    const lines = facts.lines.map((line) => ({ ...line, oneOff: line.isIncome }));
+    expect(names("lowerPay", { ...facts, lines })).toEqual([]);
+    expect(names("incomeStopped", { ...facts, lines })).toEqual(["Pay"]);
+  });
+
+  it("leaves out a line that has already ended", () => {
+    const ended = planBasisFrom({
+      ...PLAN_ROWS,
+      budgetEntries: BUDGET_ROWS.map((row) =>
+        row.id === GYM ? { ...row, endMonth: "2026-12" } : row,
+      ),
+    });
+    expect(names("costUp", ended.facts)).toEqual(["Rent"]);
+  });
+});
+
+describe("lineFrequency", () => {
+  it("is the line's own, and monthly for a line that is gone", () => {
+    const yearly = planBasisFrom({
+      ...PLAN_ROWS,
+      budgetEntries: BUDGET_ROWS.map((row) =>
+        row.id === GYM ? { ...row, frequency: "annual" } : row,
+      ),
+    });
+    expect(lineFrequency(yearly.facts, { entryId: GYM })).toBe("annual");
+    expect(lineFrequency(facts, { entryId: PAY })).toBe("monthly");
+    expect(lineFrequency(facts, { entryId: "gone" })).toBe("monthly");
+  });
+});
+
+describe("planMonthOptions", () => {
+  it("lists the 24 months a plan shows, and keeps a saved month outside them", () => {
+    const months = planMonthOptions(THIS_MONTH, "2027-05");
+    expect(months).toHaveLength(24);
+    expect(months[0]).toEqual({ value: "2027-01", label: "January 2027" });
+    expect(months.at(-1)?.value).toBe("2028-12");
+    expect(planMonthOptions(THIS_MONTH, "2026-11")[0]?.value).toBe("2026-11");
+    expect(planMonthOptions(THIS_MONTH, "2030-01").at(-1)?.value).toBe("2030-01");
+  });
+});
+
+describe("samePlanChanges", () => {
+  it("reads past the order the server sends fields in, not past a new figure", () => {
+    const { id, kind, name, ...rest } = CAR_CHANGE;
+    const reversed: PlanChange = { ...rest, name, kind, id };
+    expect(samePlanChanges([CAR_CHANGE], [reversed])).toBe(true);
+    expect(samePlanChanges([CAR_CHANGE], [{ ...CAR_CHANGE, name: "Van" }])).toBe(false);
+    expect(samePlanChanges([CAR_CHANGE, PAY_STOP], [PAY_STOP, CAR_CHANGE])).toBe(false);
+  });
+});

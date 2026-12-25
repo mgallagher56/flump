@@ -32,6 +32,7 @@ import type { Outbox } from "./outbox";
 import { useOutboxContext } from "./OutboxProvider";
 import { ifMatchFor } from "./profile";
 import { queryKeys } from "./queryKeys";
+import { readSavedPlansQuietly } from "./savedPlans";
 import { readSplitCostsQuietly } from "./splitCosts";
 
 /**
@@ -285,5 +286,6 @@ export function startQuietReads(
     // `prefetchQuery` never throws, and does nothing while a fresh plan is held or one is coming.
     void queryClient.prefetchQuery(planQuery(api()));
     void readSplitCostsQuietly(queryClient, api());
+    void readSavedPlansQuietly(queryClient, api());
   });
 }

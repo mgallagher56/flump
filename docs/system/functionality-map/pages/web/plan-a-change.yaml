@@ -1,0 +1,24 @@
+id: plan-a-change
+app: web
+route: /app/plan-a-change
+title: Plan a change
+auth: required
+purpose: |-
+  The person's saved plans: changes tried on the budget, which itself stays as it is.
+  Each plan shows its changes in words and when it was last edited, and opens in the plan editor.
+  "New plan" starts one, and each plan can be renamed, copied or deleted, a delete being asked about first.
+  With no budget it sends the person to Budget.
+  Over the free number of plans a copy is refused and nothing is saved.
+  Reached from Budget in the menu, and closed until the plans rollout flag is on.
+route_file: apps/web/app/routes/app.plan-a-change._index.tsx
+
+sections:
+  - id: plans
+    component: apps/web/app/features/plans/components/PlanList/PlanList.tsx
+    facts_read:
+      - saved-plans
+
+  - id: no-budget
+    component: apps/web/app/features/plans/components/PlanNoBudget/PlanNoBudget.tsx
+    facts_read:
+      - budget-entries

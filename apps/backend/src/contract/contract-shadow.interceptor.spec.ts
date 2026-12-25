@@ -493,6 +493,7 @@ describe("log volume limits", () => {
           "business",
           "exchange-rates",
           "app",
+          "plans",
         ]),
       );
       expect(resolveEnforcedGroups({ CONTRACT_ENFORCE_GROUPS: "all" })).toBe("all");

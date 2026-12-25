@@ -29,20 +29,21 @@ interface ProtectedColumn {
   property: string;
 }
 
-/** Plaintext of the protected column, kept while its ciphertext is written, then put back. */
-const pendingPlain = new WeakMap<ObjectLiteral, { property: string; plain: string }>();
+const pendingPlain = new WeakMap<ObjectLiteral, Map<string, string>>();
 
-function protectedColumn(metadata: NameEntityMetadata | undefined): ProtectedColumn | null {
+function protectedColumns(metadata: NameEntityMetadata | undefined): Array<ProtectedColumn> {
   if (!metadata) {
-    return null;
+    return [];
   }
   const table = metadata.tableName;
   if (!isNameTable(table)) {
-    return null;
+    return [];
   }
-  const column = NAME_COLUMNS[table];
-  const property = metadata.findColumnWithDatabaseName(column)?.propertyName ?? column;
-  return { table, column, property };
+  return NAME_COLUMNS[table].map((column) => ({
+    table,
+    column,
+    property: metadata.findColumnWithDatabaseName(column)?.propertyName ?? column,
+  }));
 }
 
 /** The string at `property`; anything else (absent, null, a number) is undefined. */
@@ -67,25 +68,21 @@ function encryptInPlace(row: ObjectLiteral, target: ProtectedColumn, id: string 
     return;
   }
   // writeName keeps "" and a value already encrypted for this row as they are.
-  pendingPlain.set(row, { property: target.property, plain: value });
+  const pending = pendingPlain.get(row) ?? new Map<string, string>();
+  pendingPlain.set(row, pending.set(target.property, value));
   row[target.property] = writeName(target.table, target.column, id, value);
 }
 
-/** afterLoad: decrypts the protected column in place. Throws on undecryptable ciphertext. */
 export function decryptLoadedName(
   metadata: NameEntityMetadata | undefined,
   entity: ObjectLiteral,
 ): void {
-  const target = protectedColumn(metadata);
-  if (!target) {
-    return;
+  for (const target of protectedColumns(metadata)) {
+    const value = textAt(entity, target.property);
+    if (value !== undefined) {
+      entity[target.property] = readName(target.table, target.column, idOf(entity), value);
+    }
   }
-  const value = textAt(entity, target.property);
-  if (value === undefined) {
-    return;
-  }
-  // readName returns the value unchanged when the mode is off.
-  entity[target.property] = readName(target.table, target.column, idOf(entity), value);
 }
 
 /** beforeInsert: gives the row its id first, then encrypts under it. */
@@ -93,14 +90,16 @@ export function encryptInsertedName(
   metadata: NameEntityMetadata | undefined,
   entity: ObjectLiteral | undefined,
 ): void {
-  const target = protectedColumn(metadata);
-  if (!target || !entity || nameEncryptionMode(process.env) === "off") {
+  const targets = protectedColumns(metadata);
+  if (targets.length === 0 || !entity || nameEncryptionMode(process.env) === "off") {
     return;
   }
   if (!idOf(entity)) {
     entity.id = randomUUID();
   }
-  encryptInPlace(entity, target, idOf(entity));
+  for (const target of targets) {
+    encryptInPlace(entity, target, idOf(entity));
+  }
 }
 
 /**
@@ -115,19 +114,20 @@ export function encryptUpdatedName(
   entity: ObjectLiteral | undefined,
   databaseEntity: ObjectLiteral | undefined,
 ): void {
-  const target = protectedColumn(metadata);
-  if (!target || !entity || nameEncryptionMode(process.env) === "off") {
+  if (!entity || nameEncryptionMode(process.env) === "off") {
     return;
   }
   const id = idOf(entity, databaseEntity);
-  const value = textAt(entity, target.property);
-  if (id === undefined && value !== undefined && value !== "") {
-    throw new NameCipherError(
-      "missing_id",
-      `${target.table}.${target.column} is updated without its row id; use save, or raw SQL with writeName.`,
-    );
+  for (const target of protectedColumns(metadata)) {
+    const value = textAt(entity, target.property);
+    if (id === undefined && value !== undefined && value !== "") {
+      throw new NameCipherError(
+        "missing_id",
+        `${target.table}.${target.column} is updated without its row id; use save, or raw SQL with writeName.`,
+      );
+    }
+    encryptInPlace(entity, target, id);
   }
-  encryptInPlace(entity, target, id);
 }
 
 /** afterInsert and afterUpdate: puts the plaintext back on the in-memory entity. */
@@ -137,7 +137,9 @@ export function restorePlainName(entity: ObjectLiteral | undefined): void {
   }
   const pending = pendingPlain.get(entity);
   if (pending) {
-    entity[pending.property] = pending.plain;
+    for (const [property, plain] of pending) {
+      entity[property] = plain;
+    }
     pendingPlain.delete(entity);
   }
 }

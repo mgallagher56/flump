@@ -11,6 +11,7 @@ import type { CacheFile } from "../data/cacheStore";
 import { testQueryClient } from "../data/fakeApi";
 import { CACHED_READS, createOfflineCache } from "../data/offlineCache";
 import { AppRetirementPlan } from "../data/retirementPlan";
+import { savedPlan } from "../data/savedPlansTestData";
 import { LISBON_SUMMARY } from "../data/splitCostsTestData";
 import type { TokenResult, WorkosClient } from "../data/workos";
 import { OFFLINE_CACHE_KEY } from "../device/storageKeys";
@@ -91,6 +92,7 @@ const ANSWERS: Record<keyof typeof CACHED_READS, unknown> = {
     },
   ],
   splitGroups: [LISBON_SUMMARY],
+  savedPlans: [savedPlan()],
 };
 
 /** Every read answered as a live fetch, while the session saves, then the save settles. */

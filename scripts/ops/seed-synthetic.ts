@@ -67,6 +67,7 @@ export const USER_DATA_TABLES = [
   // ON DELETE CASCADE).
   "budget_entry_share_backfill",
   "budget_entries",
+  "plans",
   "agent_audit_events",
   // In-app AI questions: saved answers and the usage log (user_id is a plain column, no foreign
   // key). Cleared so a persona starts with AI answers off and nothing asked.

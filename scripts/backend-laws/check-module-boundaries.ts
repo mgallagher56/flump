@@ -24,7 +24,8 @@ export const BACKEND_SRC = "apps/backend/src";
 /** Each domain module and the domain modules it may import. Keep it a DAG. */
 export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>> = {
   snapshots: [],
-  budget: [],
+  budget: ["plans"],
+  plans: [],
   tax: [],
   invoicing: ["tax"],
   // The caller's own WorkOS session (mobile sign-out, E12 S2b): identity is platform code.

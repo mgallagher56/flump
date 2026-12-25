@@ -3,6 +3,7 @@ import path from "node:path";
 import { inspect } from "node:util";
 import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { CAR_PLAN } from "~/features/plans/plans.fixtures";
 import { contractFetch } from "~/test/fixtures/contractResponses";
 
 /**
@@ -187,6 +188,7 @@ async function runLoader(
       feature: "accounts",
       source: "self-employed",
       group: "b0000000-0000-4000-8000-000000000001",
+      plan: CAR_PLAN.id,
       "*": "accounts",
     },
     context: new RouterContextProvider(),

@@ -67,8 +67,8 @@ export const BUSINESS_DETAILS: BusinessDetails = {
 };
 
 /**
- * The free plan's limits on invoices and receipts (owner, 11 December 2026); Flump Plus has none.
- * The backend
+ * The free plan's limits on invoices and receipts (owner, 11 December 2026) and on saved plans
+ * (owner, 22 December 2026); Flump Plus has none. The backend
  * enforces them (apps/backend/src/billing/plan.service.ts) and the web app and marketing site quote
  * them, all from here.
  */
@@ -77,6 +77,8 @@ export const FREE_PLAN_LIMITS = {
   invoicesPerMonth: 3,
   /** Receipts someone on the free plan can attach each UK tax year. */
   receiptsPerTaxYear: 20,
+  /** Saved "Plan a change" plans someone on the free plan can keep at a time. */
+  savedPlans: 1,
 } as const;
 
 /**

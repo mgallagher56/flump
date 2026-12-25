@@ -23,6 +23,17 @@
       "import": "./dist/budget-dates.js",
       "default": "./src/budget-dates.ts"
     },
+    "./plan-change": {
+      "types": "./dist/plan-change.d.ts",
+      "bun": "./src/plan-change.ts",
+      "import": "./dist/plan-change.js",
+      "default": "./src/plan-change.ts"
+    },
+    "./plans": {
+      "types": "./dist/plans-entry.d.ts",
+      "import": "./dist/plans-entry.js",
+      "default": "./src/plans-entry.ts"
+    },
     "./date-reminders": {
       "types": "./dist/date-reminders.d.ts",
       "bun": "./src/date-reminders.ts",

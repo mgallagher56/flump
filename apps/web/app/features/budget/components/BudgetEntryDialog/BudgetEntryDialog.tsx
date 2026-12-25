@@ -16,7 +16,7 @@ import {
   TextInput,
 } from "@repo/ui";
 import { useState } from "react";
-import type { FC, FormEvent } from "react";
+import type { FC, FormEvent, ReactNode } from "react";
 import type { BudgetEntry } from "~/types/budget";
 import { oneOf } from "~/utils/optionValue";
 import { useFormCheck } from "../../../../hooks/useFormCheck";
@@ -52,6 +52,11 @@ export interface BudgetEntryDialogProps {
   saving: boolean;
   /** One line above the fields, such as where the filled-in amount comes from. */
   note?: string;
+  asksFrequency?: boolean;
+  children?: (
+    values: EntryFormValues,
+    edit: (update: Partial<EntryFormValues>) => void,
+  ) => ReactNode;
   /** What went wrong with the last save; what was typed stays. */
   error?: string | null;
   onSave: (values: EntryFormValues) => void;
@@ -67,13 +72,16 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
   showContractDate,
   saving,
   note,
+  asksFrequency = true,
+  children,
   error = null,
   onSave,
   onClose,
 }) => {
   const [values, setValues] = useState<EntryFormValues>(initial);
+  const edit = (update: Partial<EntryFormValues>) => setValues((v) => ({ ...v, ...update }));
   const set = <K extends keyof EntryFormValues>(key: K, value: EntryFormValues[K]) =>
-    setValues((v) => ({ ...v, [key]: value }));
+    edit({ [key]: value });
 
   // Save stays on, as in every pop-up (RC-12): what is missing is said on press.
   const { formRef, check, shown } = useFormCheck();
@@ -131,26 +139,28 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
               />
             )}
           </FormField>
-          <FormField label={EDITOR.frequency}>
-            {(field) => (
-              <Select
-                {...controlProps(field)}
-                value={values.frequency}
-                onChange={(e) => {
-                  const frequency = oneOf(BUDGET_FREQUENCIES, e.target.value);
-                  if (frequency) {
-                    set("frequency", frequency);
-                  }
-                }}
-              >
-                {BUDGET_FREQUENCY_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </FormField>
+          {asksFrequency ? (
+            <FormField label={EDITOR.frequency}>
+              {(field) => (
+                <Select
+                  {...controlProps(field)}
+                  value={values.frequency}
+                  onChange={(e) => {
+                    const frequency = oneOf(BUDGET_FREQUENCIES, e.target.value);
+                    if (frequency) {
+                      set("frequency", frequency);
+                    }
+                  }}
+                >
+                  {BUDGET_FREQUENCY_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </FormField>
+          ) : null}
         </div>
         <FormField label="Notes (optional)">
           {(field) => (
@@ -175,6 +185,7 @@ export const BudgetEntryDialog: FC<BudgetEntryDialogProps> = ({
             )}
           </FormField>
         )}
+        {children?.(values, edit)}
         {!isIncome && (
           <Checkbox
             checked={values.isEssential}

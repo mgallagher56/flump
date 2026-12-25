@@ -25,6 +25,7 @@ import {
   Receipt,
   Scale,
   Settings,
+  SlidersHorizontal,
   TrendingDown,
   Users,
   Wallet,
@@ -156,6 +157,14 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
         icon: CalendarDays,
         switchKey: "budget",
         feature: "yearPlan",
+        onlyOnceOpen: true,
+      },
+      {
+        key: "plans",
+        route: "/app/plan-a-change",
+        icon: SlidersHorizontal,
+        feature: "plans",
+        switchKey: "budget",
         onlyOnceOpen: true,
       },
       {

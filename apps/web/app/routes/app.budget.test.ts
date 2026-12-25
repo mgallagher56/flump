@@ -41,12 +41,18 @@ const routeArgs = (url: string): LoaderFunctionArgs => {
 };
 vi.mock("~/containers/budget/BudgetContainer", () => ({ default: () => null }));
 
+const loadPlanUse = vi.fn<(args: LoaderFunctionArgs) => Promise<object | null>>();
+vi.mock("~/features/plans/plans.server", () => ({
+  loadPlanUse: (args: LoaderFunctionArgs) => loadPlanUse(args),
+}));
+
 import { loader } from "./app.budget";
 
 describe("app.budget loader", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     loadHouseholdBudget.mockResolvedValue(null);
+    loadPlanUse.mockResolvedValue(null);
     loadWorkspaceSnapshot.mockResolvedValue({
       accounts: [],
       accountDetails: [],
@@ -68,6 +74,7 @@ describe("app.budget loader", () => {
         "accounts",
         "budgetEntries",
         "householdBudget",
+        "planUse",
         "user",
         "userProfile",
       ].sort(),
@@ -75,6 +82,14 @@ describe("app.budget loader", () => {
     expect(payload).not.toHaveProperty("accessToken");
     expect(JSON.stringify(payload)).not.toContain("server-only-token");
     expect(loadWorkspaceSnapshot).toHaveBeenCalledWith(args, { includeBudget: true });
+  });
+
+  it("adds the change a plan sent here, read from the page's address", async () => {
+    const args = routeArgs("http://localhost/app/budget?plan=p&change=c");
+    const sent = { planId: "p", changeId: "c", change: null, failed: false };
+    loadPlanUse.mockResolvedValue(sent);
+    expect((await loader(args)).data.planUse).toBe(sent);
+    expect(loadPlanUse).toHaveBeenCalledWith(args);
   });
 
   it("adds the household budget for a member, and null for everyone else", async () => {

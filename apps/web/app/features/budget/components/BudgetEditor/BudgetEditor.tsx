@@ -20,7 +20,6 @@ import {
   budgetAmountInMonth,
   budgetAmountUpdate,
   budgetFrequencyChoice,
-  defaultIsEssential,
   INCOME_CATEGORY as INCOME,
   isBudgetAccountLink,
   isIncomeEntry,
@@ -52,6 +51,7 @@ import { useUkRules } from "~/hooks/useUkRules";
 import { getCategoryLabel } from "~/types/budget";
 import type { BudgetEntry } from "~/types/budget";
 import { optionValue } from "~/utils/optionValue";
+import { defaultEssential } from "../../defaultEssential";
 import { ESSENTIAL_SPENDING_HINT } from "../../essentialSpending";
 import { isNotSetEntry, linkedAccountFor, notSetActionFor } from "../../linkedEntries";
 import type { LinkableAccount } from "../../linkedEntries";
@@ -201,13 +201,6 @@ const useSeenJoint = (isJoint: boolean): boolean => {
 /** Savings rows offer Essential too, off by default (owner item 28); only money in has none. */
 const hasEssentialSwitch = (entry: Pick<BudgetEntry, "isIncome" | "category">) =>
   !isIncomeEntry(entry);
-
-/**
- * The add row's Essential default: spending is essential except everyday expenses, and savings
- * start off (owner item 28). Income is always counted, so it has no switch.
- */
-const defaultEssential = (category: string): boolean =>
-  category === INCOME ? true : category !== "expenses" && defaultIsEssential(category);
 
 /** A row's offer: its button text, an accessible name when the text is not enough, its action. */
 interface RowLinkOffer {

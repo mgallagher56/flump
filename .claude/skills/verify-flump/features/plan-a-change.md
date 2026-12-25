@@ -1,0 +1,35 @@
+# Plan a change
+
+A person tries changes to their budget and sees the next two years beside their own figures. A saved plan never changes the budget until they choose `Use in my budget` for one change and save it.
+
+## Sub-features
+
+- `pc-starters` nine ways to start: a big cost, lower pay, new hours or a new job, income stopped, a cost that went up, moving home, and adding, changing or stopping a line.
+- `pc-result` both sides worked out as the person types, before anything is saved.
+- `pc-save` one saved plan on the free plan, and more with Flump Plus.
+- `pc-use` one change opens in the Budget form, and leaves the plan once it is saved.
+
+## How to get to it (user POV)
+
+- In the menu open `Budget`, then `Plan a change`.
+- Open `/app/plan-a-change`.
+
+## Driving it with verify-flump
+
+Preconditions:
+
+- Start the run with `V up --admin`. Shipped journey: `V drive plan-a-change <run-id>`, with the homeowner persona. It switches on `Budget dates`, `Yearly and one-off bills`, `Plan a change` and `Flump Plus`.
+- `V drive plan-a-change-pay-and-home <run-id>` works out new hours and a bought home in one plan. It leaves `Flump Plus` off and can run again on the same run.
+- It needs a run with no saved plan. A second drive on the same run fails at the first step, so start a new run.
+
+- **Plan a big cost.** £6,000 in one go three months on takes left over from £1,620 to £4,380 short. The hand working is at the top of the journey.
+- **Add a dearer bill.** 10% more on Energy from next month takes it to £4,534 short.
+- **Save it.** The budget entries read back the same as before.
+- **Save a second plan.** The free limit shows by the button and the typed change stays.
+- **Use the cost.** The Budget form opens filled in. After Save the entry is a one-off due that month, and only that change has left the plan.
+
+## Gotchas
+
+- The free limit applies only while the `Flump Plus` area is on. With it off, a second plan saves.
+- After the first save, wait for the address to hold the plan's id before a reload.
+- `V seed` does not see a saved plan as a change, so it leaves the plan in place.

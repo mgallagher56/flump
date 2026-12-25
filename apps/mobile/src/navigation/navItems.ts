@@ -256,6 +256,14 @@ export const MORE_GROUPS = [
         onlyOnceOpen: true,
       },
       {
+        key: "plans",
+        label: "Plan a change",
+        icon: "sliders-horizontal",
+        webRoute: "/app/plan-a-change",
+        switchKey: "budget",
+        onlyOnceOpen: true,
+      },
+      {
         key: "splitCosts",
         label: "Group expenses",
         icon: "users",

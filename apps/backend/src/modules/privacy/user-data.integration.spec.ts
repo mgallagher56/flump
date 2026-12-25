@@ -49,6 +49,7 @@ import { PayHistoryEntry } from "../../entities/pay-history-entry.entity";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { ReceiptRead } from "../../entities/receipt-read.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
+import { SavedPlan } from "../../entities/saved-plan.entity";
 import { SnapshotCheckin } from "../../entities/snapshot-checkin.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
@@ -303,6 +304,22 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         clientName: null,
         hourlyRate: 75,
         workLogEntryId: workEntry.id,
+      }),
+    );
+    await m.save(
+      m.create(SavedPlan, {
+        userId,
+        name: `${label} plan`,
+        changes: JSON.stringify([
+          {
+            id: crypto.randomUUID(),
+            kind: "stop",
+            line: { link: "housing" },
+            lineName: `${label} rent`,
+            fromMonth: "2027-01",
+            toMonth: null,
+          },
+        ]),
       }),
     );
     const business = await m.save(m.create(Business, { userId, name: `${label} Ltd` }));
@@ -1697,7 +1714,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     // £15.33 a month, paid as $20 at 1.305 dollars to the pound, 60% for the business.
     expect(text).toMatch(/,A hosting,,15\.33,20,USD,1\.305,monthly,active,2026-05-03,60,/);
     expect(text).not.toContain(USER_B);
-    expect(text).not.toMatch(/\bB (saver|Bank|coffee|rent|desk|Claude|Ltd|hosting)\b/);
+    expect(text).not.toMatch(/\bB (saver|Bank|coffee|rent|desk|Claude|Ltd|hosting|plan)\b/);
     expect(text).not.toContain("SECRET");
   });
 
@@ -1708,10 +1725,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     try {
       await seed(USER_A, "A");
       const stored: Array<{ name: string }> = await ds.query(
-        `SELECT name FROM accounts WHERE user_id = $1 UNION ALL SELECT name FROM mcp_tokens WHERE user_id = $1`,
+        `SELECT name FROM accounts WHERE user_id = $1 UNION ALL SELECT name FROM mcp_tokens WHERE user_id = $1
+         UNION ALL SELECT name FROM plans WHERE user_id = $1 UNION ALL SELECT changes FROM plans WHERE user_id = $1`,
         [USER_A],
       );
-      expect(stored).toHaveLength(2);
+      expect(stored).toHaveLength(4);
       for (const row of stored) {
         expect(row.name).toMatch(/^v1:[0-9a-f]{24}:[0-9a-f]{32}:[0-9a-f]+$/);
       }
@@ -1719,6 +1737,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       const doc = AccountExportDocument.parse(JSON.parse(text));
       expect(doc.accounts[0]).toMatchObject({ name: "A saver" });
       expect(doc.mcpTokens[0]).toMatchObject({ name: "A Claude" });
+      expect(doc.plans).toMatchObject([
+        { name: "A plan", changes: [{ kind: "stop", lineName: "A rent", fromMonth: "2027-01" }] },
+      ]);
       expect(text).not.toMatch(/"v1:[0-9a-f]{24}:/);
     } finally {
       vi.unstubAllEnvs();
@@ -1922,6 +1943,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       business_costs: 0,
       business_payments: 0,
       businesses: 0,
+      plans: 0,
       pay_hours: 0,
       pay_history: 0,
       // A note sent about the app is not financial data: a reset keeps it.

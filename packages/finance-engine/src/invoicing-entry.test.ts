@@ -20,7 +20,7 @@ function reach(file: string, seen = new Set<string>()): Set<string> {
 }
 
 describe("the invoicing entry", () => {
-  it("reaches invoicing/index, invoicing/page and uk-tax-year-calendar but no vector, tax tables, take-home, health score or picture builder", () => {
+  it("reaches invoicing/index, invoicing/page, invoicing/print and uk-tax-year-calendar but no vector, tax tables, take-home, health score or picture builder", () => {
     const files = [...reach(resolve(__dirname, "invoicing-entry.ts"))];
     // The exact set, so a new heavy import fails here even if it is not on the list below.
     const relative = files.map((f) => f.slice(resolve(__dirname).length + 1)).sort();
@@ -28,6 +28,7 @@ describe("the invoicing entry", () => {
       "invoicing-entry.ts",
       "invoicing/index.ts",
       "invoicing/page.ts",
+      "invoicing/print.ts",
       "types.ts",
       "uk-tax-year-calendar.ts",
     ]);

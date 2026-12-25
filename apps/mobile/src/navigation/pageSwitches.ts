@@ -89,6 +89,7 @@ const OTHER_PAGE_AREA = new Map<string, FeatureKey>([
   ["imports", "connectAi"],
   ["yourYear", "yourYear"],
   ["yearPlan", "yearPlan"],
+  ["plans", "plans"],
   ["checkIn", "checkIn"],
 ]);
 

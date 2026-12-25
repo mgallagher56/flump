@@ -62,6 +62,7 @@ import {
   WORK_LOG_FORM,
   WORK_LOG_LIST,
 } from "@flump/copy/invoicing";
+import { LATE_PART } from "@flump/copy/latePart";
 import { selectPaidInvoiceBars } from "@flump/finance-engine/bar-history";
 import {
   buildCreateInvoiceRequest,
@@ -152,9 +153,13 @@ import { PlusPrompt } from "~/features/plus/components/PlusPrompt/PlusPrompt";
 import type { PlusPromptKind } from "~/features/plus/plusCopy";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { useAlertInView } from "~/hooks/useAlertInView";
+import { useLateComponent } from "~/hooks/useLateComponent";
 import { downloadCsv } from "~/utils/downloadCsv";
 import { oneOf } from "~/utils/optionValue";
-import { InvoicePrintDialog } from "../InvoicePrintDialog/InvoicePrintDialog";
+import {
+  fetchedInvoicePrintDialog,
+  fetchInvoicePrintDialog,
+} from "../InvoicePrintDialog/invoicePrintDialogFile";
 import { MarkPaidDialog } from "../MarkPaidDialog/MarkPaidDialog";
 import { WorkTimerCard } from "../WorkTimerCard/WorkTimerCard";
 import type { WorkTimerCardProps } from "../WorkTimerCard/WorkTimerCard";
@@ -415,6 +420,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   // The refusal from the last add, shown in the dialog until the next send or close.
   const [logWorkError, setLogWorkError] = useState<string | null>(null);
   const [printingInvoiceId, setPrintingInvoiceId] = useState<string | null>(null);
+  const [printAskedId, setPrintAskedId] = useState<string | null>(null);
+  const [printFailed, setPrintFailed] = useState(false);
+  const {
+    Late: PrintDialog,
+    open: openLatePrint,
+    isSlow: isPrintSlow,
+  } = useLateComponent(fetchedInvoicePrintDialog, fetchInvoicePrintDialog);
 
   // Work log add form state
   const initialWorkLogDefaults = defaultWorkLogFormValues(settings);
@@ -596,7 +608,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
   };
 
   const handleOpenPrintView = (invoiceId: string) => {
-    setPrintingInvoiceId(invoiceId);
+    setPrintAskedId(invoiceId);
+    setPrintFailed(false);
+    openLatePrint(
+      () => setPrintingInvoiceId(invoiceId),
+      () => setPrintFailed(true),
+    );
   };
 
   // The engine stops the selection at the contract's limit; a ticked entry can still be cleared.
@@ -2161,6 +2178,12 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
                       </Button>
                     ) : null}
                   </div>
+                  {printAskedId === invoice.id && isPrintSlow ? (
+                    <InlineAlert tone="info">{LATE_PART.opening}</InlineAlert>
+                  ) : null}
+                  {printAskedId === invoice.id && printFailed ? (
+                    <InlineAlert tone="danger">{LATE_PART.openFailed}</InlineAlert>
+                  ) : null}
                 </div>
               </article>
             );
@@ -2377,11 +2400,13 @@ export const InvoicingWorkspace: FC<InvoicingWorkspaceProps> = ({
 
   return (
     <PageBody>
-      <InvoicePrintDialog
-        invoice={printingInvoice}
-        settings={settings}
-        onClose={() => setPrintingInvoiceId(null)}
-      />
+      {PrintDialog ? (
+        <PrintDialog
+          invoice={printingInvoice}
+          settings={settings}
+          onClose={() => setPrintingInvoiceId(null)}
+        />
+      ) : null}
 
       <div className={workspaceStack()} id="invoicing-workspace" data-testid="invoicing-workspace">
         <PageHeader

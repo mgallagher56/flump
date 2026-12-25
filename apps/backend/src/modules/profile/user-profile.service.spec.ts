@@ -72,6 +72,7 @@ describe("UserProfileService (Deep Module)", () => {
   let mockBusinessRepo: DeleteRepo;
   let mockBusinessCostRepo: DeleteRepo;
   let mockBusinessPaymentRepo: DeleteRepo;
+  let mockSavedPlanRepo: DeleteRepo;
 
   /** The service over the current doubles; `seams` replaces the default revoker or erased check. */
   const build = (seams: { bankConsentRevoker?: object; accountDeletion?: object } = {}) =>
@@ -176,6 +177,9 @@ describe("UserProfileService (Deep Module)", () => {
     mockBusinessRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
     };
+    mockSavedPlanRepo = {
+      delete: vi.fn().mockResolvedValue({ affected: 1 }),
+    };
     mockBusinessPaymentRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 1 }),
     };
@@ -265,6 +269,9 @@ describe("UserProfileService (Deep Module)", () => {
             if (entityClass.name === "BusinessPayment") {
               return mockBusinessPaymentRepo;
             }
+            if (entityClass.name === "SavedPlan") {
+              return mockSavedPlanRepo;
+            }
             if (entityClass.name === "BusinessCost") {
               return mockBusinessCostRepo;
             }
@@ -324,6 +331,7 @@ describe("UserProfileService (Deep Module)", () => {
     const theirs = rowsOfUser({ businessColumn: "businessId" }, "user-123");
     expect(mockBusinessCostRepo.delete).toHaveBeenCalledWith(theirs);
     expect(mockBusinessPaymentRepo.delete).toHaveBeenCalledWith(theirs);
+    expect(mockSavedPlanRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
 
     expect(result.success).toBe(true);
     expect(result.profile.hasResetFinancialData).toBe(true);

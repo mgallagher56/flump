@@ -4,6 +4,7 @@
  * `backendFetch` / `apiFetch` answer with these, because the clients validate every body (BE-10).
  */
 import { ACME } from "../../features/business/business.fixtures";
+import { CAR_PLAN } from "../../features/plans/plans.fixtures";
 import {
   LISBON,
   LISBON_ACTIVITY,
@@ -424,6 +425,12 @@ export function contractBody(method: string, path: string) {
   }
   if (p === "/business") {
     return ACME;
+  }
+  if (p === "/plans") {
+    return m === "GET" ? { plans: [CAR_PLAN] } : { plan: CAR_PLAN };
+  }
+  if (/^\/plans\/[^/]+$/.test(p)) {
+    return m === "DELETE" ? { id: CAR_PLAN.id } : { plan: CAR_PLAN };
   }
   if (p === "/split-groups") {
     return { groups: [] };

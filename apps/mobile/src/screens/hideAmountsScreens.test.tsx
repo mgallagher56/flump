@@ -7,6 +7,7 @@ import { fakeApi, withApi } from "../data/fakeApi";
 import { HOMEOWNER, personaHousehold } from "../features/accounts/accountsTestData";
 import { household, NOW, routes } from "../features/check-in/checkInTestData";
 import type { BudgetSeed } from "../features/check-in/checkInTestData";
+import { everyString } from "../testing/everyString";
 import { numberProp } from "../testing/hostTree";
 import { HideAmountsChoiceContext } from "../theme/hideAmounts";
 import { AccountDetail } from "./AccountDetail/AccountDetail";
@@ -44,46 +45,6 @@ const ACCOUNTS_FIGURES = ["231,400", "427,000", "195,600", "186,000", "310,000",
 const choice = (on: boolean) => ({ on, setOn: jest.fn() });
 
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
-
-/** The props that carry what a screen reader hears. */
-interface SpokenProps {
-  accessibilityLabel?: unknown;
-  accessibilityHint?: unknown;
-  "aria-label"?: unknown;
-  accessibilityValue?: { text?: unknown };
-}
-
-/** Every string drawn or read out: text, labels, hints and values, hidden elements included. */
-function everyString(): Array<string> {
-  const found: Array<string> = [];
-  const walk = (node: unknown) => {
-    if (typeof node === "string") {
-      found.push(node);
-      return;
-    }
-    if (!node || typeof node !== "object") {
-      return;
-    }
-    if (Array.isArray(node)) {
-      node.forEach(walk);
-      return;
-    }
-    const { props, children } = node as { props?: SpokenProps; children?: unknown };
-    for (const value of [
-      props?.accessibilityLabel,
-      props?.accessibilityHint,
-      props?.["aria-label"],
-      props?.accessibilityValue?.text,
-    ]) {
-      if (typeof value === "string") {
-        found.push(value);
-      }
-    }
-    walk(children);
-  };
-  walk(screen.toJSON());
-  return found;
-}
 
 /** Strings that carry an amount: a pound sign before a digit, or one of the known figures. */
 function amountsIn(strings: ReadonlyArray<string>, figures: ReadonlyArray<string>) {

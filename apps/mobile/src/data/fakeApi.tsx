@@ -58,6 +58,7 @@ import {
   UpsertSnapshotRequest,
   VoidInvoiceRequest,
   SaveHomePairRequest,
+  SavePlanRequest,
 } from "@flump/api-contract";
 import type { QueryClient } from "@tanstack/react-query";
 import { cleanup } from "@testing-library/react-native";
@@ -126,6 +127,8 @@ const REQUEST_SCHEMAS: Readonly<Record<string, { safeParse(u: unknown): { succes
   "PUT /check-in-reminders": UpdateCheckInRemindersRequest,
   "PUT /news-emails": UpdateNewsEmailsRequest,
   "PUT /snapshots/:id": UpsertSnapshotRequest,
+  "POST /plans": SavePlanRequest,
+  "PUT /plans/:id": SavePlanRequest,
   "POST /tax-records": CreateTaxRecordRequest,
   "PATCH /tax-records/:id": UpdateTaxRecordRequest,
   "POST /tax-records/bulk": BulkCreateTaxRecordsRequest,

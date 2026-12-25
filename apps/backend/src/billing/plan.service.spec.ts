@@ -6,6 +6,7 @@ import {
   FREE_AI_QUESTIONS_PER_MONTH,
   FREE_INVOICES_PER_MONTH,
   FREE_RECEIPTS_PER_TAX_YEAR,
+  FREE_SAVED_PLANS,
   PlanService,
   PLUS_AI_QUESTIONS_PER_MONTH,
 } from "./plan.service";
@@ -43,6 +44,11 @@ function makeService(options: {
   };
   return { service: new PlanService({ query }, features), query, features };
 }
+
+const checkSavedPlans = (options: Parameters<typeof makeService>[0], plans: number) => {
+  const { service, query } = makeService(options);
+  return service.assertSavedPlansWithinLimit("user_1", plans, { query });
+};
 
 describe("PlanService", () => {
   const now = new Date("2026-07-10T10:00:00.000Z");
@@ -327,5 +333,27 @@ describe("PlanService", () => {
     await expect(
       service.assertWithinLimit("user_1", "invoices_per_month", { now }),
     ).resolves.toBeUndefined();
+  });
+
+  describe("saved plans", () => {
+    const until = new Date("2099-01-01T00:00:00.000Z");
+    const PAID = [
+      { source: "stripe", plan: "annual", status: "active", current_period_end: until },
+    ];
+
+    it("refuses a save that leaves more than one on the free plan, naming no limit kind", async () => {
+      expect(FREE_SAVED_PLANS).toBe(1);
+      await expect(checkSavedPlans({ plusFlagOn: true }, 1)).resolves.toBeUndefined();
+      const error = await caught(checkSavedPlans({ plusFlagOn: true }, 2), ForbiddenException);
+      expect(error.getResponse()).toEqual({
+        code: "plan_limit_reached",
+        message: "Free plan limit reached: you can keep up to 1 saved plan.",
+      });
+    });
+
+    it("refuses nobody with Plus, and nobody while Plus is not enforced", async () => {
+      await expect(checkSavedPlans({ plusFlagOn: true, grants: PAID }, 2)).resolves.toBeUndefined();
+      await expect(checkSavedPlans({ plusFlagOn: false }, 100)).resolves.toBeUndefined();
+    });
   });
 });

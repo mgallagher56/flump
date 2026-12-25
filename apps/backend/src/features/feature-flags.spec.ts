@@ -27,6 +27,7 @@ const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
   "moneyInOut",
   "overpayBesidePension",
   "parentalLeave",
+  "plans",
   "plus",
   "plusForTwo",
   "receiptReading",
@@ -86,6 +87,23 @@ describe("rollout flag rules", () => {
     expect(of("on", "on")).toBe("on");
     expect(of("on", "off")).toBe("off");
     expect(featuresOnFor(saved([["plusForTwo", "on"]]), true)).not.toContain("plusForTwo");
+  });
+
+  it("never opens saved plans to more people than budget dates", () => {
+    const of = (dates: FeatureState, plans: FeatureState) =>
+      effectiveStateOf(
+        "plans",
+        saved([
+          ["budgetDates", dates],
+          ["plans", plans],
+        ]),
+      );
+    expect(of("off", "on")).toBe("off");
+    expect(of("testers", "on")).toBe("testers");
+    expect(of("on", "testers")).toBe("testers");
+    expect(of("on", "on")).toBe("on");
+    expect(of("on", "off")).toBe("off");
+    expect(featuresOnFor(saved([["plans", "on"]]), true)).not.toContain("plans");
   });
 
   it("lists the areas on for a caller in FEATURE_KEYS order", () => {
