@@ -1,0 +1,16 @@
+id: view-join
+app: web
+route: /view/join
+title: Someone has shared their finances with you
+auth: public
+purpose: |-
+  Where a view-only link lands, once its token is in the flump_view_invite cookie set by /view/join/:token.
+  Says who may open it, that the giver sees the first and last day looked, that the figures are entered or estimated, and what Flump holds about whoever the link was made for.
+  It is read signed out too, with a way to sign in or make an account and come back. Nothing opens until a signed-in person presses the button.
+  Another address, a link that cannot be used, too many tries and an address that could not be checked each get their own words, and none names the giver or the right address.
+  Belongs to the rollout flag viewAccess.
+route_file: apps/web/app/routes/view.join._index.tsx
+
+sections:
+  - id: open-link
+    component: apps/web/app/features/view-access/components/ViewJoin/ViewJoin.tsx

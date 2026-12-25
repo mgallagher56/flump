@@ -1,0 +1,14 @@
+id: view-list
+app: web
+route: /view
+title: Everyone who shares with you
+auth: required
+purpose: |-
+  The people who let the signed-in person look at their finances, by first name, with the last day of each.
+  Opens one person's figures, or stops looking after a check. Says so when nobody shares.
+  Stays open while the viewAccess rollout flag is off, when it offers leaving and not looking.
+route_file: apps/web/app/routes/view._index.tsx
+
+sections:
+  - id: people
+    component: apps/web/app/features/view-access/components/ViewedList/ViewedList.tsx

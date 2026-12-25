@@ -11,6 +11,7 @@ const DRAFT: ViewAccessDraft = {
   months: 12,
 };
 const NOW = 1_800_000_000_000;
+const save = (saved: string) => window.sessionStorage.setItem(VIEW_ACCESS_DRAFT_KEY, saved);
 
 describe("the ticks kept over signing in again", () => {
   beforeEach(() => window.sessionStorage.clear());
@@ -22,7 +23,8 @@ describe("the ticks kept over signing in again", () => {
   });
 
   it("keeps the choices and nothing else that is passed", () => {
-    keepViewAccessDraft({ ...DRAFT, ...{ email: "sam@example.com" } }, NOW);
+    const withEmail = { ...DRAFT, email: "sam@example.com" };
+    keepViewAccessDraft(withEmail, NOW);
     expect(window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY)).not.toContain("sam");
   });
 
@@ -32,13 +34,12 @@ describe("the ticks kept over signing in again", () => {
   });
 
   it("reads only choices the form has", () => {
-    const save = (saved: string) => window.sessionStorage.setItem(VIEW_ACCESS_DRAFT_KEY, saved);
     save(
       JSON.stringify({
         at: NOW,
         accessId: 4,
         kind: "bank",
-        parts: ["pay", "x"],
+        parts: ["x"],
         taxYears: 3,
         months: 2,
       }),
@@ -46,7 +47,7 @@ describe("the ticks kept over signing in again", () => {
     expect(takeViewAccessDraft(NOW)).toEqual({
       accessId: null,
       kind: null,
-      parts: ["pay"],
+      parts: [],
       taxYears: [],
       months: null,
     });

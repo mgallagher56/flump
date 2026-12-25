@@ -20,6 +20,7 @@ import {
   viewAccessEnds,
   viewAccessToken,
 } from "~/features/view-access/viewAccess.server";
+import { useHydrated } from "~/hooks/useHydrated";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { throwRouteError } from "~/services/route-error.server";
 
@@ -65,7 +66,7 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
   defaultShouldRevalidate,
 }) => (formMethod === undefined ? defaultShouldRevalidate : false);
 
-export default function ChangeViewAccessRoute(): ReactElement {
+function ChangeViewAccess(): ReactElement {
   const { access, taxYears, ends } = useLoaderData<typeof loader>();
   const { profile } = useUserProfile();
   const draft = useViewAccessDraft(access.id);
@@ -77,7 +78,6 @@ export default function ChangeViewAccessRoute(): ReactElement {
       access={access}
       draft={draft}
       ends={ends}
-      key={`${access.id}-${draft ? "kept" : "new"}`}
       onPreview={(ticks) => preview.send(viewAccessBody(VIEW_ACCESS_INTENT.preview, { ...ticks }))}
       onSave={({ add, remove, months }) =>
         save.send(
@@ -101,6 +101,11 @@ export default function ChangeViewAccessRoute(): ReactElement {
       taxYears={taxYears}
     />
   );
+}
+
+/** Drawn again once in the browser, which may hold the ticks kept over "Sign in again". */
+export default function ChangeViewAccessRoute(): ReactElement {
+  return <ChangeViewAccess key={useHydrated() ? "browser" : "server"} />;
 }
 
 export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";

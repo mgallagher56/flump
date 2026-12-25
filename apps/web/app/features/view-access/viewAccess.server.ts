@@ -23,7 +23,7 @@ import { BackendError, isAreaClosed, isTermsNotAccepted } from "~/services/backe
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
 import { VIEW_JOIN_PATH } from "./viewAccess";
-import type { ViewAccessActionData, ViewAccessEnd, ViewAccessTicks } from "./viewAccess";
+import type { ViewAccessActionData, ViewAccessEnd } from "./viewAccess";
 
 const answer = (body: ViewAccessActionData, status = 200) =>
   data<ViewAccessActionData>(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -149,7 +149,7 @@ export async function giveAction(request: Request, accessToken: string, form: Fo
 
 /** Sends only what to add, what to remove and a new end, so another tab's change is kept. */
 export async function saveAction(accessToken: string, id: string, form: FormData) {
-  const side = (name: "add" | "remove"): Partial<Record<keyof ViewAccessTicks, unknown>> => ({
+  const side = (name: "add" | "remove") => ({
     parts: form.getAll(`${name}Parts`),
     taxYears: form.getAll(`${name}TaxYears`),
   });

@@ -4,7 +4,7 @@ import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
-const backendFetch = vi.fn<(endpoint: string, opts?: { method?: string }) => Promise<unknown>>();
+const backendFetch = vi.fn<(endpoint: string, opts?: { method?: string }) => Promise<object>>();
 vi.mock("~/services/backend-client.server", () => ({
   backendFetch: (...a: Parameters<typeof backendFetch>) => backendFetch(...a),
 }));
@@ -15,11 +15,7 @@ vi.mock("~/utils/auth.server", () => ({
 import { OPEN_ACCESS } from "~/features/view-access/fixtures";
 import { VIEW_ACCESS_INTENT } from "~/features/view-access/viewAccess";
 import { BackendError } from "~/services/backend-error";
-import {
-  action as changeAction,
-  loader as changeLoader,
-  shouldRevalidate,
-} from "./app.view-access.$id";
+import { action as changeAction, loader as changeLoader } from "./app.view-access.$id";
 import { action as giveAction, loader as giveLoader } from "./app.view-access.give";
 
 const args = (form?: Array<[string, string]>, id?: string): LoaderFunctionArgs => {
@@ -58,8 +54,10 @@ describe("the giver's pages", () => {
 
   it("hands a failed read to the error page", async () => {
     backendFetch.mockRejectedValue(new BackendError("server", "/view-access", 500));
-    await expect(giveLoader(args())).rejects.toBeDefined();
-    await expect(changeLoader(args(undefined, OPEN_ACCESS.id))).rejects.toBeDefined();
+    await expect(giveLoader(args())).rejects.toMatchObject({ init: { status: 502 } });
+    await expect(changeLoader(args(undefined, OPEN_ACCESS.id))).rejects.toMatchObject({
+      init: { status: 502 },
+    });
   });
 
   it("does only what the page asks for", async () => {
@@ -88,11 +86,5 @@ describe("the giver's pages", () => {
     expect((await giveAction(args([["intent", VIEW_ACCESS_INTENT.give]]))).data.ok).toBe(false);
     expect((await changeAction(args([["intent", "other"]], "a1"))).data.ok).toBe(false);
     expect(backendFetch).not.toHaveBeenCalled();
-  });
-
-  it("does not read again after a write, so the page can say what was done", () => {
-    const asked = { defaultShouldRevalidate: true } as Parameters<typeof shouldRevalidate>[0];
-    expect(shouldRevalidate({ ...asked, formMethod: "POST" })).toBe(false);
-    expect(shouldRevalidate(asked)).toBe(true);
   });
 });

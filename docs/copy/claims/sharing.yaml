@@ -267,3 +267,22 @@
   lines:
     - "Add costs with no signal"
     - "In the Flump app, a cost you add with no signal is kept on your phone and sent when you are back online."
+- id: view-only-access-stopping
+  fact: "The person who gave view-only access can stop it at once, whenever they like and with any sign-in."
+  proof:
+    - test: apps/backend/test/authz/authz.view-access.spec.ts
+      has: "stopping open access works at once, without a recent sign-in, and keeps the record"
+    - test: apps/web/app/features/view-access/components/ViewAccessSection/ViewAccessSection.test.tsx
+      has: "stops in one press, asks nothing, and says so once the row is gone"
+  lines:
+    - "You can stop it at any time in Settings."
+    - "That would leave them nothing to see. You can stop the access instead."
+- id: view-only-access-link
+  fact: "Flump sends the view-only link to nobody. The person who made it sends it."
+  proof:
+    - test: apps/web/app/features/view-access/components/ViewAccessLinkShown/ViewAccessLinkShown.test.tsx
+      has: "shows the link once, who it is for, for how long, and that they send it themselves"
+    - absent: apps/backend/src/modules/view-access
+      word: "mailer"
+  lines:
+    - "Send this link to them yourself. Flump does not send it."

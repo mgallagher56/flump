@@ -5,14 +5,13 @@ import { RouterContextProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
-const backendFetch = vi.fn<(endpoint: string, opts?: { body?: unknown }) => Promise<unknown>>();
+const backendFetch = vi.fn<(endpoint: string, opts?: { body?: unknown }) => Promise<object>>();
 vi.mock("~/services/backend-client.server", () => ({
   backendFetch: (...a: Parameters<typeof backendFetch>) => backendFetch(...a),
 }));
 let accessToken: string | null = "tok";
 vi.mock("~/utils/auth.server", () => ({
   getAuthSession: async () => ({
-    user: accessToken ? { id: "u2", email: "sam@example.com" } : null,
     accessToken,
   }),
 }));
@@ -108,6 +107,7 @@ describe("/view/join/<token>", () => {
 
 describe("/view/join", () => {
   it("shows the page without opening anything or asking the server about the link", async () => {
+    backendFetch.mockResolvedValueOnce({ email: "sam@example.com" });
     const answer = await joinLoader(args({ cookie: COOKIE }));
     expect(answer.data).toEqual({
       outcome: "ready",
@@ -116,7 +116,8 @@ describe("/view/join", () => {
       linkMark: MARK,
     });
     expect(headersOf(answer).get("Cache-Control")).toBe("no-store");
-    expect(backendFetch).not.toHaveBeenCalled();
+    // Only their own address was read.
+    expect(backendFetch.mock.calls.map(([endpoint]) => endpoint)).toEqual(["/user-profile/email"]);
   });
 
   it("is read signed out too", async () => {
@@ -161,7 +162,9 @@ describe("/view/join", () => {
 
   it("hands anything else to the error page", async () => {
     backendFetch.mockRejectedValueOnce(refusal(500));
-    await expect(openAction(args({ cookie: COOKIE, form: { link: MARK } }))).rejects.toBeDefined();
+    await expect(openAction(args({ cookie: COOKIE, form: { link: MARK } }))).rejects.toMatchObject({
+      init: { status: 400 },
+    });
   });
 });
 

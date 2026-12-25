@@ -43,6 +43,8 @@ excluded_routes:
     reason: Deployment health check resource route returning JSON status; no UI.
   - route_file: apps/web/app/routes/plus.join.$token.tsx
     reason: Pure redirect route storing the token of a link to a plan for two in an HttpOnly cookie and redirecting to /plus/join (behind the plusForTwo rollout flag).
+  - route_file: apps/web/app/routes/view.join.$token.tsx
+    reason: Pure redirect route storing the token of a view-only link in an HttpOnly cookie and redirecting to /view/join (behind the viewAccess rollout flag).
   - route_file: apps/web/app/routes/household.join.$token.tsx
     reason: Pure redirect route storing a household invitation token in an HttpOnly cookie and redirecting to /household/join (E34 C3, behind the household switch).
   - route_file: apps/web/app/routes/login._index.tsx

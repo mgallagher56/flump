@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 const backendFetch =
-  vi.fn<(endpoint: string, opts?: { method?: string; body?: unknown }) => Promise<unknown>>();
+  vi.fn<(endpoint: string, opts?: { method?: string; body?: unknown }) => Promise<object>>();
 vi.mock("~/services/backend-client.server", () => ({
   backendFetch: (...a: Parameters<typeof backendFetch>) => backendFetch(...a),
 }));
@@ -175,7 +175,7 @@ describe("looking and leaving", () => {
 
   it("does not take a failure for an ended access", async () => {
     backendFetch.mockRejectedValueOnce(refusal(500));
-    await expect(readViewed("tok", "a1")).rejects.toBeDefined();
+    await expect(readViewed("tok", "a1")).rejects.toMatchObject({ init: { status: 400 } });
   });
 
   it("leaves, and counts one already ended as left", async () => {

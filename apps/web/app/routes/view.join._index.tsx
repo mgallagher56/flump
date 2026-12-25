@@ -49,7 +49,7 @@ function outcomeFor(error: unknown): Exclude<ViewJoinOutcome, "ready"> {
  */
 export const loader = async (args: LoaderFunctionArgs) => {
   const { request } = args;
-  const { user, accessToken } = await getAuthSession(args, { ensureSignedIn: false });
+  const { accessToken } = await getAuthSession(args, { ensureSignedIn: false });
   const token = viewInviteCookie.read(request);
   const signedIn = Boolean(accessToken);
   if (!token) {
@@ -58,9 +58,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       { headers: NO_STORE },
     );
   }
-  const email = accessToken
-    ? user?.email || (await readAccountEmail(accessToken, request.signal))
-    : null;
+  const email = accessToken ? await readAccountEmail(accessToken, request.signal) : null;
   return data(
     { outcome: "ready" as const, signedIn, email, linkMark: markOf(token) },
     { headers: NO_STORE },

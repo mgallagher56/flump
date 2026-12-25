@@ -466,6 +466,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "split-costs",
       "take-home",
       "tax",
+      "view-access",
       "year-plan",
       "your-year",
     ]),

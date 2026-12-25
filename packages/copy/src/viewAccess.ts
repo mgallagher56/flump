@@ -63,9 +63,9 @@ export const seesList = ({
   parts,
   taxYears,
 }: Pick<ViewAccessDto, "parts" | "taxYears">): Array<string> => [
-  ...(["pay", "accounts", "budget"] as const)
-    .filter((part) => parts.includes(part))
-    .map((part) => VIEW_ACCESS_PART[part].label),
+  ...(["pay", "accounts", "budget"] as const).flatMap((part) =>
+    parts.includes(part) ? [VIEW_ACCESS_PART[part].label] : [],
+  ),
   ...[...taxYears].sort().reverse().map(taxYearTick),
 ];
 

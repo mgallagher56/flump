@@ -75,6 +75,13 @@ surfaces:
       path: apps/mobile/src/screens/YourYear/YourYear.tsx,
     }
   - {
+      id: view-only-page,
+      name: View only (somebody else's figures),
+      kind: page,
+      route: "/view/:id",
+      path: "apps/web/app/routes/view.$id.tsx",
+    }
+  - {
       id: clear-view,
       name: Clear view,
       kind: page,
@@ -4181,9 +4188,30 @@ figures:
           path: apps/web/app/features/clear-view/components/ClearViewPage/ClearViewPage.tsx,
         }
       - { surface: mobile-home, path: apps/mobile/src/screens/ClearView/ClearView.tsx }
+      - {
+          surface: view-only-page,
+          path: apps/web/app/features/view-access/components/ViewedFigures/ViewedFigures.tsx,
+          note: "the ticked parts only, read by the person who was given view-only access and by the giver before they give it",
+        }
     links: []
     verdict: holds
-    note: It works out no total of its own. Each comes from the picture Home reads (net worth, budget totals and the section cards), and the rows are split so that they add up to it. The money out total is Budget's going out and saved together, and the page says so. For view-only access (the viewAccess rollout switch, off) the server sends the ticked parts of the same answer, copied field by field (selectViewAccessFigures, packages/finance-engine/src/view-access.ts); no page shows them yet.
+    note: It works out no total of its own. Each comes from the picture Home reads (net worth, budget totals and the section cards), and the rows are split so that they add up to it. The money out total is Budget's going out and saved together, and the page says so. For view-only access (the viewAccess rollout switch, off) the server sends the ticked parts of the same answer, copied field by field (selectViewAccessFigures, packages/finance-engine/src/view-access.ts), and the viewer's page draws them.
+
+  - id: view-access-record-totals
+    name: Each source's income and costs for a tax year, on the page of somebody given view-only access
+    area: tax
+    computed_by:
+      { function: selectViewAccessFigures, path: packages/finance-engine/src/view-access.ts }
+    other_paths: []
+    inputs: [tax-records]
+    shown_on:
+      - {
+          surface: view-only-page,
+          path: apps/web/app/features/view-access/components/ViewedFigures/ViewedFigures.tsx,
+        }
+    links: []
+    verdict: holds
+    note: Added up on the server from each record's total for the year and rounded to the penny. Finance costs from earlier years and the person's own pension payments have totals of their own, because neither is a cost of the year. Rent and its costs are the whole amounts entered, before any share.
 
   - id: home-card-lines
     name: Each Home card's total by month, with an estimate for the next 12
@@ -6235,6 +6263,13 @@ browser_storage:
       note: "the signed-in person's id, so another account on the same tab starts afresh, the AI app picked for set-up from a file, whether they went past the page that says where the file goes, and whether the last step is still to do, until set-up from a file is left or the tab closes",
     }
   - {
+      key: flump_view_access_draft,
+      storage: sessionStorage,
+      user_data: false,
+      path: apps/web/app/features/view-access/viewAccessDraft.ts,
+      note: "what was ticked, who it is for and when it ends while somebody giving or changing view-only access signs in again, with the time it was kept and the id of the access being changed; never the email address typed; read once, removed as it is read, dropped after 15 minutes, on sign-out and when the tab closes",
+    }
+  - {
       key: flump-marketing-scroll,
       storage: sessionStorage,
       user_data: false,
@@ -6291,6 +6326,13 @@ browser_storage:
       user_data: false,
       path: apps/web/app/features/plus/plus-invite-cookie.server.ts,
       note: "the raw token of a link to somebody's Flump Plus for two, from /plus/join/<token> (behind the plusForTwo rollout flag), held until the person accepts on /plus/join; Path=/plus, HttpOnly, SameSite=Lax, Max-Age 3600; cleared on accepting or when the link cannot be used; only its SHA-256 hash is stored, in plus_invitations.token_hash",
+    }
+  - {
+      key: flump_view_invite,
+      storage: cookie,
+      user_data: false,
+      path: apps/web/app/features/view-access/view-invite-cookie.server.ts,
+      note: "the raw token of a view-only link, from /view/join/<token> (behind the viewAccess rollout flag), held until the person presses the button on /view/join; Path=/view/join, HttpOnly, SameSite=Lax, Max-Age 3600; cleared once it opens or cannot be used, and kept after a wrong address so that another can be tried; only its SHA-256 hash is stored, in view_access.token_hash",
     }
   - {
       key: flump_dev_session,

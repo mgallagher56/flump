@@ -66,10 +66,11 @@ export type ViewAccessState = ViewAccessListResponse | null;
 /** Whether a link can be opened, or why not. */
 export type ViewJoinOutcome = "ready" | ViewJoinProblem;
 
+const without = <T>(all: ReadonlyArray<T>, some: ReadonlyArray<T>) =>
+  all.filter((item) => !some.includes(item));
+
 /** What changed between an access and the ticks now, sent as only what to add and remove. */
 export function ticksChanged(from: ViewAccessTicks, to: ViewAccessTicks) {
-  const without = <T>(all: ReadonlyArray<T>, some: ReadonlyArray<T>) =>
-    all.filter((item) => !some.includes(item));
   return {
     add: {
       parts: without(to.parts, from.parts),

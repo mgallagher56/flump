@@ -16,6 +16,11 @@ function Loaded() {
   return <ViewAccessSection viewAccess={viewAccess} />;
 }
 
+const read = (rows: Array<ViewAccessDto> | null) => {
+  const viewAccess: ViewAccessListResponse | null = rows && { items: rows, taxYears: [] };
+  return { viewAccess };
+};
+
 /** The section on what Settings last read: `after` once something was sent. */
 const show = (
   items: Array<ViewAccessDto> | null,
@@ -23,11 +28,7 @@ const show = (
   answer?: (id: string) => ViewAccessActionData,
   after = items,
 ) => {
-  const sent: Array<Record<string, unknown>> = [];
-  const read = (rows: Array<ViewAccessDto> | null) => {
-    const viewAccess: ViewAccessListResponse | null = rows && { items: rows, taxYears: [] };
-    return { viewAccess };
-  };
+  const sent: Array<Array<FormDataEntryValue | null>> = [];
   const router = createMemoryRouter(
     [
       {
@@ -40,9 +41,9 @@ const show = (
           </RolloutFeaturesContext.Provider>
         ),
         action: async ({ request }: { request: Request }) => {
-          const form = Object.fromEntries(await request.formData());
-          sent.push(form);
-          return answer?.(String(form.id)) ?? null;
+          const form = await request.formData();
+          sent.push([form.get("intent"), form.get("id")]);
+          return answer?.(String(form.get("id"))) ?? null;
         },
       },
     ],
@@ -105,7 +106,7 @@ describe("<ViewAccessSection />", () => {
     const words = "Access for jo@example.org has stopped. The link no longer works.";
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain(words));
     expect(document.activeElement?.textContent).toContain(words);
-    expect(sent).toEqual([{ intent: "view-access-stop", id: WAITING_ACCESS.id }]);
+    expect(sent).toEqual([["view-access-stop", WAITING_ACCESS.id]]);
     expect(screen.getByText("Nobody can look at your finances.")).toBeTruthy();
   });
 

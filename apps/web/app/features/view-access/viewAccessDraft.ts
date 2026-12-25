@@ -1,4 +1,4 @@
-import { VIEW_ACCESS_KIND_LABEL, VIEW_ACCESS_PART } from "@flump/copy/viewAccess";
+import { ViewAccessDto, ViewAccessKind, ViewAccessMonths } from "@flump/api-contract";
 import { VIEW_ACCESS_DRAFT_KEY } from "~/utils/userStorage";
 import type { ViewAccessChoices } from "./viewAccess";
 
@@ -24,29 +24,34 @@ export function keepViewAccessDraft(draft: ViewAccessDraft, now = Date.now()): v
   }
 }
 
-const isOneOf = <K extends string>(names: Record<K, unknown>, value: unknown): value is K =>
-  typeof value === "string" && Object.hasOwn(names, value);
+/** The saved ticks, each read as the form's own choices or left out. */
+function draftFrom(saved: unknown, now: number): ViewAccessDraft | null {
+  if (
+    typeof saved !== "object" ||
+    saved === null ||
+    !("at" in saved && "accessId" in saved && "kind" in saved) ||
+    !("parts" in saved && "taxYears" in saved && "months" in saved) ||
+    typeof saved.at !== "number" ||
+    now - saved.at > DRAFT_MINUTES * 60_000
+  ) {
+    return null;
+  }
+  const { accessId, kind, parts, taxYears, months } = saved;
+  return {
+    accessId: typeof accessId === "string" ? accessId : null,
+    kind: ViewAccessKind.safeParse(kind).data ?? null,
+    parts: ViewAccessDto.shape.parts.safeParse(parts).data ?? [],
+    taxYears: ViewAccessDto.shape.taxYears.safeParse(taxYears).data ?? [],
+    months: ViewAccessMonths.safeParse(months).data ?? null,
+  };
+}
 
-const listOf = (value: unknown): Array<unknown> => (Array.isArray(value) ? value : []);
-
-/** The kept ticks, removed as they are read. */
+/** The kept ticks, removed as they are read. Null on the server, which has none. */
 export function takeViewAccessDraft(now = Date.now()): ViewAccessDraft | null {
   try {
     const saved = window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY);
     window.sessionStorage.removeItem(VIEW_ACCESS_DRAFT_KEY);
-    const draft: Partial<Record<string, unknown>> | null =
-      saved === null ? null : JSON.parse(saved);
-    if (typeof draft?.at !== "number" || now - draft.at > DRAFT_MINUTES * 60_000) {
-      return null;
-    }
-    const { accessId, kind, parts, taxYears, months } = draft;
-    return {
-      accessId: typeof accessId === "string" ? accessId : null,
-      kind: isOneOf(VIEW_ACCESS_KIND_LABEL, kind) ? kind : null,
-      parts: listOf(parts).filter((part) => isOneOf(VIEW_ACCESS_PART, part)),
-      taxYears: listOf(taxYears).filter((year) => typeof year === "string"),
-      months: months === 1 || months === 3 || months === 12 ? months : null,
-    };
+    return saved === null ? null : draftFrom(JSON.parse(saved), now);
   } catch {
     return null;
   }

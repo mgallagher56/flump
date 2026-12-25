@@ -121,7 +121,7 @@ describe("what the giver reads", () => {
   });
 
   it("names each end with its last day", () => {
-    expect([1, 3, 12].map((months) => monthsLabel(months as 1 | 3 | 12))).toEqual([
+    expect(([1, 3, 12] as const).map(monthsLabel)).toEqual([
       "In 1 month",
       "In 3 months",
       "In 12 months",
@@ -203,6 +203,28 @@ describe("what the viewer reads", () => {
     expect(figuresNote(null)).toContain("what this person entered");
   });
 });
+
+const keysWith = (breathingRoomMonths: number | null) =>
+  viewedFigures(figures({ budget: { ...BUDGET, breathingRoomMonths } }), ALEX).map(
+    ({ key }) => key,
+  );
+
+const estimate = (
+  more: Partial<NonNullable<ViewAccessFiguresDto["taxYears"][number]["estimate"]>>,
+) =>
+  viewedTaxYears(
+    {
+      taxYears: [
+        {
+          taxYear: "2026/27",
+          records: [],
+          totals: [],
+          estimate: { bill: null, billDue: "2028-01-31", missing: [], notice: null, ...more },
+        },
+      ],
+    },
+    NOBODY,
+  )[0]?.sections[0];
 
 describe("the figures in words", () => {
   it("shows nothing for parts that were not sent", () => {
@@ -298,12 +320,8 @@ describe("the figures in words", () => {
   });
 
   it("shows breathing room only when it was sent", () => {
-    const keys = (breathingRoomMonths: number | null) =>
-      viewedFigures(figures({ budget: { ...BUDGET, breathingRoomMonths } }), ALEX).map(
-        ({ key }) => key,
-      );
-    expect(keys(null)).toEqual(["month"]);
-    expect(keys(4.2)).toEqual(["month", "breathingRoom"]);
+    expect(keysWith(null)).toEqual(["month"]);
+    expect(keysWith(4.2)).toEqual(["month", "breathingRoom"]);
   });
 
   it("uses the giver's own currency", () => {
@@ -354,22 +372,6 @@ describe("the figures in words", () => {
   });
 
   it("gives the estimate its warning, or says why there is none", () => {
-    const estimate = (
-      more: Partial<NonNullable<ViewAccessFiguresDto["taxYears"][number]["estimate"]>>,
-    ) =>
-      viewedTaxYears(
-        {
-          taxYears: [
-            {
-              taxYear: "2026/27",
-              records: [],
-              totals: [],
-              estimate: { bill: null, billDue: "2028-01-31", missing: [], notice: null, ...more },
-            },
-          ],
-        },
-        NOBODY,
-      )[0]?.sections[0];
     expect(estimate({ bill: 1234 })).toMatchObject({
       lines: [{ amount: "£1,234", note: "Due by 31 January 2028" }],
       notes: [UNVERIFIED_NOTICE],

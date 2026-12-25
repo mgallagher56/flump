@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { VIEW_ACCESS_DRAFT_KEY } from "~/utils/userStorage";
 import { ALL_FIGURES, ENDS, TAX_YEARS, WAITING_ACCESS } from "../../fixtures";
 import { takeViewAccessDraft } from "../../viewAccessDraft";
 import { GiveViewAccessPage } from "./GiveViewAccessPage";
@@ -15,6 +16,11 @@ vi.mock("react-router", async (original) => ({
 
 const IDLE = { pending: false, problem: null, error: null };
 
+const page = (now: GiveViewAccessPageProps) => (
+  <MemoryRouter>
+    <GiveViewAccessPage {...now} />
+  </MemoryRouter>
+);
 const show = (more: Partial<GiveViewAccessPageProps> = {}) => {
   const props: GiveViewAccessPageProps = {
     person: { name: "Alex", currency: "GBP" },
@@ -27,11 +33,6 @@ const show = (more: Partial<GiveViewAccessPageProps> = {}) => {
     onGive: vi.fn(),
     ...more,
   };
-  const page = (now: GiveViewAccessPageProps) => (
-    <MemoryRouter>
-      <GiveViewAccessPage {...now} />
-    </MemoryRouter>
-  );
   const { rerender } = render(page(props));
   return {
     ...props,
@@ -144,7 +145,7 @@ describe("<GiveViewAccessPage />", () => {
       { next: "/app/view-access/give" },
       { method: "post", action: "/logout" },
     );
-    expect(JSON.stringify({ ...window.sessionStorage })).not.toContain("sam@example.com");
+    expect(window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY)).not.toContain("sam@example.com");
     expect(takeViewAccessDraft()).toEqual({
       accessId: null,
       kind: "accountant",

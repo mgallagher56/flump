@@ -1,0 +1,15 @@
+id: view-access-change
+app: web
+route: /app/view-access/:id
+title: Change view-only access
+auth: required
+purpose: |-
+  Change what one person can see, or until when, on the form that gave them access. The address cannot be changed.
+  Only what was added, what was taken away and a new end are sent. Showing more or a new end needs a recent sign-in, and showing less never does.
+  When nothing would be left to see it offers to stop the access instead.
+  Belongs to the rollout flag viewAccess.
+route_file: apps/web/app/routes/app.view-access.$id.tsx
+
+sections:
+  - id: change
+    component: apps/web/app/features/view-access/components/ChangeViewAccessPage/ChangeViewAccessPage.tsx
