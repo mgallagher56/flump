@@ -1,6 +1,6 @@
 import "reflect-metadata";
 import { randomBytes } from "node:crypto";
-import { legalPage } from "@flump/business-details";
+import { legalPage } from "@flump/business-details/legal-pages";
 import {
   BadGatewayException,
   BadRequestException,

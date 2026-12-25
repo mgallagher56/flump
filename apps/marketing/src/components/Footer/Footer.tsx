@@ -1,4 +1,4 @@
-import { BUSINESS_DETAILS, companyLine, LEGAL_PAGES } from "@flump/business-details";
+import { BUSINESS_DETAILS, companyLine, LEGAL_PAGE_LINKS } from "@flump/business-details";
 import { STORE_TRADEMARKS } from "@flump/copy/appStores";
 import { TAGLINE } from "@flump/copy/brand";
 import { MONEY_HELP_TITLE } from "@flump/copy/moneyHelpTitle";
@@ -102,7 +102,7 @@ export const Footer: FC = () => {
         },
         {
           heading: "Legal",
-          links: LEGAL_PAGES.map((page) => ({
+          links: LEGAL_PAGE_LINKS.map((page) => ({
             key: page.key,
             label: page.label,
             href: page.path,

@@ -1,4 +1,4 @@
-import { legalPage } from "@flump/business-details";
+import { legalPage } from "@flump/business-details/legal-pages";
 import { CALCULATORS } from "@flump/copy/calculators";
 import { SPLIT_COSTS_PAGE } from "@flump/copy/splitCosts";
 import { router, usePathname } from "expo-router";

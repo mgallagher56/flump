@@ -5,7 +5,7 @@ import {
   EntitlementsResponse,
   SendLegalNoticesResponse,
 } from "@flump/api-contract";
-import { legalPage } from "@flump/business-details";
+import { legalPage } from "@flump/business-details/legal-pages";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
 import { parseBody } from "../support/parse-body";

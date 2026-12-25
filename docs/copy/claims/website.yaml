@@ -310,7 +310,7 @@
 - id: accessibility-versions
   fact: "The accessibility statement carries the date of its newest version, and each version has a review on record."
   proof:
-    - code: packages/business-details/src/index.ts
+    - code: packages/business-details/src/legalPages.ts
       has: 'accessibility: [ { version: "0.2", updated: "24 December 2026"'
     - legal: docs/legal/legal-pages-review.md
       has: "accessibility statement 0.2"

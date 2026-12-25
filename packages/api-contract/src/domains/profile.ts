@@ -463,7 +463,7 @@ export const DeleteUserResponse = z.strictObject({
 });
 export type DeleteUserResponse = z.infer<typeof DeleteUserResponse>;
 
-/** A legal page version, as `LEGAL_PAGES` (`@flump/business-details`) numbers them: `0.1`. */
+/** A legal page version, as `LEGAL_PAGES` (`@flump/business-details/legal-pages`) numbers them: `0.1`. */
 export const LegalPageVersionNumber = z.string().regex(/^\d{1,4}\.\d{1,4}$/);
 
 /**

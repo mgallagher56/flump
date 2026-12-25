@@ -1,4 +1,4 @@
-import { legalPage } from "@flump/business-details";
+import { legalPage } from "@flump/business-details/legal-pages";
 import { SIGN_IN_CODE } from "@flump/copy/signIn";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions } from "react-native";

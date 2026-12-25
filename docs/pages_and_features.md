@@ -249,7 +249,7 @@ Component: `PrivacyPage`, `TermsPage`, `CookiesPage`, `AccessibilityPage` (`Lega
 
 The privacy notice, the terms of use for the test phase, every cookie and browser storage item with a switch for the optional ones, and the accessibility statement.
 Each ends with links to the other three.
-Paths and titles come from `LEGAL_PAGES` in `@flump/business-details`.
+Paths and titles come from `LEGAL_PAGE_LINKS` in `@flump/business-details`, and versions from `LEGAL_PAGES` in `@flump/business-details/legal-pages`.
 
 #### `*`
 

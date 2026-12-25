@@ -4,8 +4,8 @@ import type { LegalPageKey } from "./index.js";
  * The change in one line for each terms or privacy version whose change is more than a wording
  * fix, as the page's own version list words it (without the version and dates). The legal change
  * notice email quotes it, so add one here whenever a version is added to a page's `history` in
- * `LEGAL_PAGES`. A separate entry point, not part of `LEGAL_PAGES`, because the marketing site
- * bundles `LEGAL_PAGES` into every page and has no use for these lines (page weight).
+ * `LEGAL_PAGES`. A separate entry point, not part of `LEGAL_PAGES`, because the marketing site's
+ * legal pages load `LEGAL_PAGES` and have no use for these lines (page weight).
  */
 const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>> = {
   privacy: {

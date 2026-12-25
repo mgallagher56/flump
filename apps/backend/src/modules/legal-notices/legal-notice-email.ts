@@ -1,6 +1,5 @@
 import type { LegalNoticeDocument } from "@flump/api-contract";
-import { BUSINESS_DETAILS, legalPage, SITE_ORIGINS, ukDate } from "@flump/business-details";
-import type { LegalPageVersion } from "@flump/business-details";
+import { BUSINESS_DETAILS, legalPageLink, SITE_ORIGINS, ukDate } from "@flump/business-details";
 import { PRODUCT } from "@flump/product";
 import { serviceEmail } from "../../mail/email-layout";
 import { longUkDate } from "../../mail/uk-date-words";
@@ -35,11 +34,11 @@ const WORDS: Record<LegalNoticeDocument, { subject: string; name: string; disagr
  */
 export function legalNoticeEmail(
   document: LegalNoticeDocument,
-  version: LegalPageVersion & { summary: string },
+  version: { version: string; effectiveFrom: string; summary: string },
   now: Date,
 ): LegalNoticeEmail {
   const words = WORDS[document];
-  const page = legalPage(document);
+  const page = legalPageLink(document);
   const url = `${SITE_ORIGINS.marketing}${page.path}`;
   const date = longUkDate(version.effectiveFrom);
   const upcoming = version.effectiveFrom > ukDate(now);

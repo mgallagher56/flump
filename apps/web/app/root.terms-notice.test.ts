@@ -2,8 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
-vi.mock("@flump/business-details", async (orig) => ({
-  ...(await orig<typeof import("@flump/business-details")>()),
+vi.mock("@flump/business-details/legal-pages", async (orig) => ({
+  ...(await orig<typeof import("@flump/business-details/legal-pages")>()),
   // A terms version published and not yet in force.
   hasUpcomingAcceptanceChange: () => true,
 }));

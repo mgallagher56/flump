@@ -1,4 +1,4 @@
-import { legalPage } from "@flump/business-details";
+import { legalPage } from "@flump/business-details/legal-pages";
 import { Linking } from "react-native";
 import { sitePage } from "../../navigation/sitePage";
 import { Button } from "../Button/Button";

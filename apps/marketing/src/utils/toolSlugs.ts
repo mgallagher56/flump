@@ -1,4 +1,4 @@
-import { LEGAL_PAGES } from "@flump/business-details";
+import { LEGAL_PAGE_LINKS } from "@flump/business-details";
 import { FEATURE_LINKS, FEATURES_INDEX_LINK, MOBILE_APP_LINK } from "./featureLinks";
 import { FIGURES_PAGE } from "./figuresPage";
 import { openPages } from "./switchedPages";
@@ -17,7 +17,7 @@ export const STATIC_PATHS: ReadonlyArray<string> = [
   FIGURES_PAGE.path,
   MOBILE_APP_LINK.path,
   "/contact",
-  ...LEGAL_PAGES.map((page) => page.path),
+  ...LEGAL_PAGE_LINKS.map((page) => page.path),
 ];
 
 /** Every real page now: those that always show, then those whose rollout switch is on. */
