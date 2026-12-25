@@ -98,7 +98,7 @@ describe("WorkLogEntryForm", () => {
     const user = userEvent.setup();
 
     await user.clear(screen.getByTestId("work-log-entry-form-date-day"));
-    await user.type(screen.getByTestId("work-log-entry-form-client"), "c".repeat(201));
+    await user.paste(screen.getByTestId("work-log-entry-form-client"), "c".repeat(201));
     await user.clear(screen.getByTestId("work-log-entry-form-hours"));
     await user.type(screen.getByTestId("work-log-entry-form-hours"), "10000.01");
     await user.type(screen.getByTestId("work-log-entry-form-rate"), "50.125");
