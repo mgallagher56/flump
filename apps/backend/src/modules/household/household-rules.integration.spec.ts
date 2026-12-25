@@ -21,6 +21,7 @@ import { HouseholdInvitation } from "../../entities/household-invitation.entity"
 import { HouseholdMember } from "../../entities/household-member.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { FeatureStatesService } from "../../features/feature-states.service";
+import { encryptName } from "../../security/name-cipher";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { must } from "../../testing/must";
@@ -174,6 +175,24 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         sharedAccountIds: [theirs],
         pastBalancesAccountIds: [],
       });
+    });
+
+    it("shows a partner's encrypted first name decrypted, never the ciphertext (E36 H4)", async () => {
+      // Low entropy on purpose, built at runtime: a test key must not look like a real secret.
+      vi.stubEnv("NAME_ENCRYPTION_KEYS", "");
+      vi.stubEnv("NAME_ENCRYPTION_KEY", "n".repeat(40));
+      vi.stubEnv("NAME_ENCRYPTION_MODE", "write");
+      await profile(PERSON, { firstName: "Ada" });
+      // Written as the subscriber stores it: encrypted under the partner's own profile row.
+      const id = randomUUID();
+      const stored = encryptName("user_profiles", "first_name", id, " Grace ");
+      await ds.query(
+        `INSERT INTO "user_profiles" ("id", "user_id", "first_name") VALUES ($1, $2, $3)`,
+        [id, PARTNER, stored],
+      );
+      await joinUp();
+      expect(stored).toMatch(/^v1:[0-9a-f]{24}:[0-9a-f]{32}:[0-9a-f]+$/);
+      expect((await service.get(PERSON)).household?.withName).toBe("Grace");
     });
 
     it("a partner with no profile has no name", async () => {

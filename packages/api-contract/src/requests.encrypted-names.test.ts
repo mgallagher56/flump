@@ -7,6 +7,7 @@ import {
 } from "./domains/accounts.js";
 import { ImportAccount } from "./domains/imports.js";
 import { CreateMcpTokenRequest } from "./domains/mcp-tokens.js";
+import { UpdateProfileRequest } from "./domains/update-profile.js";
 import {
   ENCRYPTED_NAME_LOOKALIKE_MESSAGE,
   looksLikeEncryptedName,
@@ -85,6 +86,22 @@ describe("a typed name in the encrypted format is refused", () => {
       ENCRYPTED_NAME_LOOKALIKE_MESSAGE,
     );
     expect(CreateMcpTokenRequest.parse({ name: "Claude desktop" }).name).toBe("Claude desktop");
+  });
+
+  it("on a first or last name, which still accepts null, empty and ordinary text", () => {
+    expect(firstMessage(UpdateProfileRequest.safeParse({ firstName: LOOKALIKE }))).toBe(
+      ENCRYPTED_NAME_LOOKALIKE_MESSAGE,
+    );
+    expect(firstMessage(UpdateProfileRequest.safeParse({ lastName: ` ${LOOKALIKE} ` }))).toBe(
+      ENCRYPTED_NAME_LOOKALIKE_MESSAGE,
+    );
+    expect(UpdateProfileRequest.parse({ firstName: null, lastName: "" })).toEqual({
+      firstName: null,
+      lastName: "",
+    });
+    expect(
+      UpdateProfileRequest.parse({ firstName: "Ada", lastName: `v1:${IV}:${TAG}:AB` }),
+    ).toEqual({ firstName: "Ada", lastName: `v1:${IV}:${TAG}:AB` });
   });
 
   it("but keeps names that only resemble the format", () => {

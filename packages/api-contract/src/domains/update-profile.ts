@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { Money, MoneyNonNegative, PensionPercent, Percent, Uuid } from "../primitives.js";
+import {
+  ENCRYPTED_NAME_LOOKALIKE_MESSAGE,
+  looksLikeEncryptedName,
+  Money,
+  MoneyNonNegative,
+  PensionPercent,
+  Percent,
+  Uuid,
+} from "../primitives.js";
 import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "./budget.js";
 import { GoalOrder } from "./goal-order.js";
 import { DefaultHomeChartList, HomeChartList } from "./home-charts.js";
@@ -38,6 +46,14 @@ const AvatarUrl = z
   );
 
 const ShortText = z.string().trim().max(120);
+/**
+ * A first or last name: stored encrypted (E36 H4, owner 25 December 2026), so a typed name in the
+ * encrypted format is refused and no stored plaintext can look like ciphertext. Empty still clears.
+ */
+const PersonName = ShortText.refine(
+  (value) => !looksLikeEncryptedName(value),
+  ENCRYPTED_NAME_LOOKALIKE_MESSAGE,
+);
 const PageKeyList = z.array(z.string().min(1).max(64)).max(20);
 
 /**
@@ -95,8 +111,8 @@ const IntrosSeen = z
  * rejected (BE-09). Both `null` and absent are accepted on nullable columns.
  */
 export const UpdateProfileRequest = z.strictObject({
-  firstName: ShortText.nullish(),
-  lastName: ShortText.nullish(),
+  firstName: PersonName.nullish(),
+  lastName: PersonName.nullish(),
   avatarUrl: AvatarUrl.nullish(),
   /**
    * Follows the country (one currency per person): the server sets it from `country`, and refuses a

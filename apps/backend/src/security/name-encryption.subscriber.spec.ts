@@ -6,6 +6,7 @@ import { Account } from "../entities/account.entity";
 import { BudgetEntry } from "../entities/budget-entry.entity";
 import { McpToken } from "../entities/mcp-token.entity";
 import { SavedPlan } from "../entities/saved-plan.entity";
+import { UserProfile } from "../entities/user-profile.entity";
 import { decryptName, encryptName, NameCipherError } from "./name-cipher";
 import {
   decryptLoadedName,
@@ -50,6 +51,7 @@ interface LooseSubscriber {
 }
 
 const account = (fields: Partial<Account>) => Object.assign(new Account(), fields);
+const profile = (fields: Partial<UserProfile>) => Object.assign(new UserProfile(), fields);
 const token = (fields: Partial<McpToken>) => Object.assign(new McpToken(), fields);
 const goal = (fields: Partial<AccountGoal>, goalLabel: string | null) =>
   Object.assign(new AccountGoal(), fields, { goalLabel });
@@ -116,6 +118,61 @@ describe("a table with two protected columns", () => {
         `plans.${Object.keys(values)[0]} is updated without its row id`,
       );
     }
+  });
+});
+
+describe("a person's first and last name (user_profiles)", () => {
+  const PROFILES: NameEntityMetadata = {
+    tableName: "user_profiles",
+    findColumnWithDatabaseName: (name) =>
+      ({ first_name: { propertyName: "firstName" }, last_name: { propertyName: "lastName" } })[
+        name
+      ],
+  };
+  it("encrypts both names under the profile row and their own column, and leaves other fields", () => {
+    const row = profile({
+      userId: "user_1",
+      firstName: "Ada",
+      lastName: "Lovelace",
+      currency: "GBP",
+    });
+    encryptInsertedName(PROFILES, row);
+    expect(row.id).toMatch(UUID);
+    const id = row.id;
+    expect(decryptName("user_profiles", "first_name", id, row.firstName ?? "", RING)).toBe("Ada");
+    expect(decryptName("user_profiles", "last_name", id, row.lastName ?? "", RING)).toBe(
+      "Lovelace",
+    );
+    // Bound to its column: the first name does not decrypt as the last name.
+    expect(() => decryptName("user_profiles", "last_name", id, row.firstName ?? "", RING)).toThrow(
+      NameCipherError,
+    );
+    expect([row.userId, row.currency]).toEqual(["user_1", "GBP"]);
+    const stored = profile({ id, firstName: row.firstName, lastName: row.lastName });
+    restorePlainName(row);
+    expect([row.firstName, row.lastName]).toEqual(["Ada", "Lovelace"]);
+    decryptLoadedName(PROFILES, stored);
+    expect([stored.firstName, stored.lastName]).toEqual(["Ada", "Lovelace"]);
+  });
+
+  it("keeps null and empty names as they are", () => {
+    const row = profile({ id: ID, firstName: null, lastName: "" });
+    encryptInsertedName(PROFILES, row);
+    expect([row.firstName, row.lastName]).toEqual([null, ""]);
+  });
+
+  it("changes nothing with the mode off", () => {
+    vi.stubEnv("NAME_ENCRYPTION_MODE", "");
+    const row = profile({ firstName: "Ada", lastName: "Lovelace" });
+    encryptInsertedName(PROFILES, row);
+    expect(row.id).toBeUndefined();
+    expect([row.firstName, row.lastName]).toEqual(["Ada", "Lovelace"]);
+  });
+
+  it("refuses a values-only update of a name, which has no row id to bind it to", () => {
+    expect(() => encryptUpdatedName(PROFILES, profile({ lastName: "Byron" }), undefined)).toThrow(
+      "user_profiles.last_name is updated without its row id",
+    );
   });
 });
 

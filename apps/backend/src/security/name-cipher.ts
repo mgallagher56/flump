@@ -44,6 +44,9 @@ export const NAME_COLUMNS = {
   split_activity: ["what"],
   split_links: ["token"],
   plans: ["name", "changes"],
+  // A person's own first and last name (owner, 25 December 2026). Raw SQL readers (the household
+  // partner name) select the row id with the value and decrypt with readName.
+  user_profiles: ["first_name", "last_name"],
 } as const;
 
 export type NameTable = keyof typeof NAME_COLUMNS;
