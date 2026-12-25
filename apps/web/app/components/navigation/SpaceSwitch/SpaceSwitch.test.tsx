@@ -85,14 +85,21 @@ describe("SpaceSwitch", () => {
 });
 
 describe("the menus inside the business", () => {
-  const PAGES = ["/app/business", "/app/business/costs", "/app/business/payments"];
+  const PAGES = [
+    "/app/business",
+    "/app/business/costs",
+    "/app/business/payments",
+    "/app/business/money-in",
+    "/app/business/dates",
+  ];
 
   it("hold the business's pages, and mark the one that is open", () => {
     openAt("/app/business/costs", {}, true);
     const bar = screen.getByRole("navigation", { name: "Main navigation", hidden: true });
     const side = screen.getByRole("navigation", { name: "Main menu", hidden: true });
     const grid = screen.getByRole("dialog");
-    expect(hrefsIn(bar)).toEqual(PAGES);
+    // The bar has room for three. The rest are under its More.
+    expect(hrefsIn(bar)).toEqual(PAGES.slice(0, 3));
     expect(hrefsIn(side)).toEqual([...PAGES, "/app/settings", "/app/profile"]);
     const gridFooter = ["/app/settings?tab=security", "/app/settings?tab=data"];
     expect(hrefsIn(grid)).toEqual([...PAGES, ...gridFooter]);

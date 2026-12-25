@@ -4,6 +4,7 @@ import {
   businessMonths,
   businessMonthsCovered,
   groupBusinessDates,
+  keptDoneOn,
   suggestedNextBusinessDate,
 } from "./business-money.js";
 import type { BusinessDateInput } from "./business-money.js";
@@ -78,7 +79,27 @@ describe("businessMonthsCovered", () => {
     [-5, 1200, 0],
     [500, 0, null],
   ])("a balance of %s with costs of %s a year covers %s", (balance, aYear, months) => {
-    expect(businessMonthsCovered(balance, aYear)).toBe(months);
+    const cost = {
+      id: "a",
+      name: "Tools",
+      status: "active",
+      frequency: "yearly",
+      amount: aYear,
+    } as const;
+    expect(businessMonthsCovered(balance, aYear === 0 ? [] : [cost])).toBe(months);
+  });
+
+  it("counts a shared cost in full, as the whole bill leaves the bank", () => {
+    // 1,800 / 180 = 10. By the business's 60% alone it would say 16.6.
+    const cost = {
+      id: "a",
+      name: "Tools",
+      status: "active",
+      frequency: "monthly",
+      amount: 180,
+      sharePercent: 60,
+    } as const;
+    expect(businessMonthsCovered(1800, [cost])).toBe(10);
   });
 });
 
@@ -165,5 +186,21 @@ describe("groupBusinessDates", () => {
     expect(groups.passed.map((d) => d.id)).toEqual(["missed"]);
     expect(groups.ahead.map((d) => d.id)).toEqual(["today-a", "today-b", "later", "yearly"]);
     expect(groups.done.map((d) => d.id)).toEqual(["over-new", "over-old"]);
+  });
+});
+
+describe("keptDoneOn", () => {
+  it.each([
+    ["never", "never", "2026-12-01"],
+    ["monthly", "yearly", "2026-12-01"],
+    // It was about the last time round, so the next one is not over.
+    ["yearly", "never", null],
+    ["never", "yearly", null],
+  ] as const)("from %s to %s it is %s", (was, now, kept) => {
+    expect(keptDoneOn({ repeats: was }, now, "2026-12-01")).toBe(kept);
+  });
+
+  it("is never set on a new date", () => {
+    expect(keptDoneOn(null, "never", "2026-12-01")).toBeNull();
   });
 });

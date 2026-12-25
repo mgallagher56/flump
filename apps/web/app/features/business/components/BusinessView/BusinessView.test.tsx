@@ -70,11 +70,28 @@ describe("BusinessView", () => {
     expect(screen.queryByRole("list", { name: "All payments" })).toBeNull();
   });
 
+  it("shows on Home what is in the bank and how long the regular costs are covered", () => {
+    show("home");
+    expect(rowsOf("In the bank")).toEqual([
+      expect.stringMatching(/^Balance todayYou typed £1,000\.00 for 1 Dec 2026.*£1,700\.20/),
+      expect.stringMatching(/^Regular costs it covers.*8.7 months$/),
+    ]);
+    // The one that has passed comes first, and one that is done is not there.
+    expect(rowsOf("Dates")).toEqual([
+      expect.stringMatching(/^Company Tax ReturnWas due 20 Dec 2026, every year/),
+      expect.stringMatching(
+        /^Confirmation statementDue 4 Jan 2027, every year\. Last done 2 Jan 2026/,
+      ),
+    ]);
+  });
+
   it("heads each page with its own name, and only Home with the company's", () => {
     for (const [page, heading] of [
       ["home", "Acme Ltd"],
       ["costs", "Costs"],
       ["payments", "Payments"],
+      ["money-in", "Money in"],
+      ["dates", "Dates"],
     ] as const) {
       show(page);
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(heading);
@@ -84,7 +101,7 @@ describe("BusinessView", () => {
   });
 
   it("starts with a name on every page, then says where costs will go", () => {
-    for (const page of ["home", "costs", "payments"] as const) {
+    for (const page of ["home", "costs", "payments", "money-in", "dates"] as const) {
       show(page, { business: null, costs: [], payments: [], dates: [], moneyIn: [] });
       expect(screen.getByRole("heading", { level: 1, name: "Business" })).toBeDefined();
       expect(screen.getByRole("button", { name: "Name your business" })).toBeDefined();

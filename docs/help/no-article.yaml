@@ -3,3 +3,16 @@
 # sections belong in an article: add the part to that article's `parts` in packages/copy/src/help/.
 #
 #   web/accounts.header: The page's title and no more.
+web/business-dates.view: Only testers see Business. Its articles are written before it opens.
+web/business-dates.dates: Only testers see Business. Its articles are written before it opens.
+web/business-dates.date-rows: Only testers see Business. Its articles are written before it opens.
+web/business-dates.date-form: Only testers see Business. Its articles are written before it opens.
+web/business-dates.done-form: Only testers see Business. Its articles are written before it opens.
+web/business-money-in.view: Only testers see Business. Its articles are written before it opens.
+web/business-money-in.money-in: Only testers see Business. Its articles are written before it opens.
+web/business-money-in.money-in-form: Only testers see Business. Its articles are written before it opens.
+web/business.balance: Only testers see Business. Its articles are written before it opens.
+web/business.balance-form: Only testers see Business. Its articles are written before it opens.
+web/business.next-dates: Only testers see Business. Its articles are written before it opens.
+web/business.date-form: Only testers see Business. Its articles are written before it opens.
+web/business.done-form: Only testers see Business. Its articles are written before it opens.

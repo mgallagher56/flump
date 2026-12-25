@@ -157,7 +157,13 @@ describe("active keys", () => {
       enabledPages: [],
       business: true,
     });
-    expect(business.map((item) => item.label)).toEqual(["Home", "Costs", "Payments"]);
+    expect(business.map((item) => item.label)).toEqual([
+      "Home",
+      "Costs",
+      "Payments",
+      "Money in",
+      "Dates",
+    ]);
     expect(findActiveNavKey(business, "/app/business")).toBe("home");
     expect(findActiveNavKey(business, "/app/business/costs")).toBe("costs");
     expect(findActiveNavKey(business, "/app/business/payments")).toBe("payments");

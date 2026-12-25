@@ -221,6 +221,8 @@ describe("<Header />", () => {
       "/app/business",
       "/app/business/costs",
       "/app/business/payments",
+      "/app/business/money-in",
+      "/app/business/dates",
     ]);
     expect(show("/app/business", null)).toBeNull();
     expect(show("/app/budget", "Acme Ltd")).toBeNull();

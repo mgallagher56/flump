@@ -17,7 +17,12 @@ export const spaceSwitchLabel = (current: string) =>
   `${current}. Switch between personal and business`;
 
 /**
- * The add button's two entries inside the business. Kept here, not with the area's other words,
+ * The add button's entries inside the business. Kept here, not with the area's other words,
  * because the button is on every page and those words are not.
  */
-export const BUSINESS_ADD = { cost: "Add a cost", payment: "Add a payment" } as const;
+export const BUSINESS_ADD = {
+  cost: "Add a cost",
+  payment: "Add a payment",
+  moneyIn: "Add money in",
+  date: "Add a date",
+} as const;

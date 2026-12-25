@@ -1,5 +1,7 @@
 import type {
   BusinessCostDto,
+  BusinessDateDto,
+  BusinessMoneyInDto,
   BusinessOverviewResponse,
   BusinessPaymentDto,
 } from "@flump/api-contract";
@@ -71,15 +73,40 @@ const PAYMENTS = [
   }),
 ];
 
+const date = (change: Partial<BusinessDateDto> & { id: string; name: string }) => ({
+  dueOn: "2027-01-04",
+  repeats: "yearly" as const,
+  doneOn: null,
+  notes: null,
+  createdAt: "2026-12-20T10:00:00.000Z",
+  updatedAt: VERSION,
+  ...change,
+});
+const moneyIn = (change: Partial<BusinessMoneyInDto> & { id: string; name: string }) => ({
+  amount: 200.2,
+  receivedOn: "2026-12-10",
+  kind: "sales" as const,
+  notes: null,
+  createdAt: "2026-12-20T10:00:00.000Z",
+  updatedAt: VERSION,
+  ...change,
+});
+const STATEMENT = id(41);
+export const TAX_RETURN = id(42);
+export const SALES = id(51);
+
 /**
  * Active: hosting 4.60 a month, software 60% of 180.00 (108.00) a month, insurance 103.40 a year.
  * (4.60 + 108.00) x 12 + 103.40 = 1,454.60 a year, 121.22 a month.
+ * In the bank: 1,000.00 typed for 1 December, then 200.20 and 500.00 came in. No payment since came
+ * out of its bank, so 1,700.20. The whole bills are (4.60 + 180.00) x 12 + 103.40 = 2,318.60 a year,
+ * so it covers 1,700.20 x 12 / 2,318.60 = 8.79, shown as 8.7 months.
  */
 export const ACME = {
   business: {
     id: id(100),
     name: "Acme Ltd",
-    balance: null,
+    balance: { amount: 1000, date: "2026-12-01" },
     createdAt: VERSION,
     updatedAt: VERSION,
   },
@@ -100,8 +127,27 @@ export const ACME = {
     cost({ id: id(6), name: "Old host", amount: 5, status: "ended", dueDate: "2026-06-01" }),
   ],
   payments: PAYMENTS,
-  dates: [],
-  moneyIn: [],
+  dates: [
+    date({ id: TAX_RETURN, name: "Company Tax Return", dueOn: "2026-12-20" }),
+    date({ id: STATEMENT, name: "Confirmation statement", doneOn: "2026-01-02" }),
+    date({
+      id: id(43),
+      name: "Open a bank account",
+      dueOn: "2026-11-01",
+      repeats: "never",
+      doneOn: "2026-10-28",
+    }),
+  ],
+  moneyIn: [
+    moneyIn({
+      id: id(52),
+      name: "Start-up money",
+      amount: 500,
+      receivedOn: "2026-12-11",
+      kind: "owner",
+    }),
+    moneyIn({ id: SALES, name: "App sales" }),
+  ],
 } satisfies BusinessOverviewResponse;
 
 export const IDLE: SaveState = {

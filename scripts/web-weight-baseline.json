@@ -79,6 +79,18 @@
         "cssGzip": 41406
       }
     },
+    "routes/app.business_.dates": {
+      "baseline": {
+        "firstLoadJsGzip": 337700,
+        "cssGzip": 41406
+      }
+    },
+    "routes/app.business_.money-in": {
+      "baseline": {
+        "firstLoadJsGzip": 337700,
+        "cssGzip": 41406
+      }
+    },
     "routes/app.business_.payments": {
       "baseline": {
         "firstLoadJsGzip": 333724,

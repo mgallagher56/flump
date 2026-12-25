@@ -19,7 +19,7 @@ import { BUSINESS_ADD } from "./spaces.js";
 export const BUSINESS_PAGE = {
   title: "Business",
   description:
-    "What your company pays for. It is kept apart from your own money, so none of it counts in your budget, net worth or Self Assessment.",
+    "See what your company pays, what it earns and which dates it has to meet. It is kept apart from your own money, so none of it counts in your budget, net worth or Self Assessment.",
   emptyTitle: "Keep track of what your company costs",
   emptyDescription:
     "List what it pays for and see what that comes to in a month and a year. It stays apart from your own money.",
@@ -255,6 +255,13 @@ export const BUSINESS_SAVED = {
   "update-payment": "Payment saved",
   "delete-payment": "Payment deleted",
   "repay-payments": "Marked as paid back",
+  "save-balance": "Balance saved",
+  "add-date": "Date added",
+  "update-date": "Date saved",
+  "delete-date": "Date deleted",
+  "add-money-in": "Money in added",
+  "update-money-in": "Money in saved",
+  "delete-money-in": "Money in deleted",
 } as const;
 
 /** In place of the above when the payment was saved and something went wrong with its receipt. */

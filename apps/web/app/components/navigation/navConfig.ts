@@ -288,12 +288,16 @@ export const AUTH_NAV_ROUTES: Array<NavRouteItem> = [
 export const BUSINESS_ROUTE = "/app/business";
 export const BUSINESS_COSTS_ROUTE = `${BUSINESS_ROUTE}/costs`;
 export const BUSINESS_PAYMENTS_ROUTE = `${BUSINESS_ROUTE}/payments`;
+export const BUSINESS_MONEY_ROUTE = `${BUSINESS_ROUTE}/money-in`;
+export const BUSINESS_DATES_ROUTE = `${BUSINESS_ROUTE}/dates`;
 
 /** The business's whole menu, in place of the person's own (owner, 24 December 2026). */
 export const BUSINESS_NAV_ROUTES = [
   { key: "home", route: BUSINESS_ROUTE, icon: House },
   { key: "costs", route: BUSINESS_COSTS_ROUTE, icon: Briefcase },
   { key: "payments", route: BUSINESS_PAYMENTS_ROUTE, icon: Receipt },
+  { key: "moneyIn", route: BUSINESS_MONEY_ROUTE, icon: Coins },
+  { key: "dates", route: BUSINESS_DATES_ROUTE, icon: CalendarDays },
 ] as const satisfies ReadonlyArray<NavRouteItem & { route: string; icon: IconComponent }>;
 
 export interface NavRouteFacts {
@@ -447,8 +451,8 @@ export function bottomBarTabs(
   ];
 }
 
-/** The phone bar inside the business. */
-export const BUSINESS_BAR_TABS: ReadonlyArray<BottomBarTab> = BUSINESS_NAV_ROUTES.map(
+/** The phone bar inside the business. The rest is under More, and Home shows the next dates. */
+export const BUSINESS_BAR_TABS: ReadonlyArray<BottomBarTab> = BUSINESS_NAV_ROUTES.slice(0, 3).map(
   ({ key, route, icon }) => ({ key, labelKey: key, to: route, icon }),
 );
 
