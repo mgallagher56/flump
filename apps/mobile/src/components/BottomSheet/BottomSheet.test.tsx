@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Dimensions, StatusBar } from "react-native";
 import { DISCARD } from "../../copy/forms";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { SCREEN_READER_SETTLE_MS } from "../../navigation/useFocusAfterDraw";
 import { callProp } from "../../testing/hostTree";
 import { onPlatform } from "../../testing/platformOs";
 import { viewStyle } from "../../testing/styles";
@@ -27,6 +28,13 @@ const draw = (onClose: () => void) =>
   );
 
 /** The sheet at one of its steps. */
+/** Gives the sheet's list a room of 400, and 500 to show in it. */
+const measure = async () => {
+  const list = screen.getByTestId(`${bottomSheetStates.short.testID}-list`);
+  await fireEvent(list, "layout", { nativeEvent: { layout: { height: 400 } } });
+  await fireEvent(list, "contentSizeChange", 340, 500);
+};
+
 const sheet = (step: string) => (
   <ThemeProvider scheme="light">
     <BottomSheet {...bottomSheetStates.short} step={step} />
@@ -94,9 +102,7 @@ describe("BottomSheet", () => {
         </BottomSheet>
       </ThemeProvider>,
     );
-    const list = screen.getByTestId(`${bottomSheetStates.short.testID}-list`);
-    await fireEvent(list, "layout", { nativeEvent: { layout: { height: 400 } } });
-    await fireEvent(list, "contentSizeChange", 340, 500);
+    await measure();
     const drag = scroll as SheetScroll | null;
     await act(() => drag?.by(60));
     expect(drag?.at()).toBe(60);
@@ -117,8 +123,40 @@ describe("BottomSheet", () => {
     jest.mocked(focusScreenReader).mockClear();
     await screen.rerender(sheet("add"));
     expect(focusScreenReader).not.toHaveBeenCalled();
+    jest.useFakeTimers();
     await screen.rerender(sheet("edit"));
+    // iOS finds nothing to focus until the new step is on the screen.
+    expect(focusScreenReader).not.toHaveBeenCalled();
+    await act(() => jest.advanceTimersByTime(SCREEN_READER_SETTLE_MS));
+    jest.useRealTimers();
     expect(focusScreenReader).toHaveBeenCalledTimes(1);
+  });
+
+  it("a next step's list starts at its top, however far the last one was scrolled", async () => {
+    let scroll: SheetScroll | null = null;
+    const at = (step: string) => (
+      <ThemeProvider scheme="light">
+        <BottomSheet {...bottomSheetStates.short} step={step}>
+          <SheetScrollContext.Consumer>
+            {(value) => {
+              scroll = value;
+              return null;
+            }}
+          </SheetScrollContext.Consumer>
+        </BottomSheet>
+      </ThemeProvider>
+    );
+    await render(at("list"));
+    await measure();
+    const drag = scroll as SheetScroll | null;
+    await act(() => drag?.by(100));
+    expect(drag?.at()).toBe(100);
+    await screen.rerender(at("choices"));
+    await screen.rerender(at("list"));
+    await measure();
+    expect(drag?.at()).toBe(0);
+    await act(() => drag?.by(60));
+    expect(drag?.at()).toBe(60);
   });
 
   it("a form in it asks before a change is lost, and stays up for a tap outside", async () => {

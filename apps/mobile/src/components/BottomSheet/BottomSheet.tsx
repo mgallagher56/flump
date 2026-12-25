@@ -1,11 +1,12 @@
 import { HOME_SECTIONS } from "@flump/copy/homeCards";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
 import { Platform, ScrollView, StatusBar, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import type { IntroTile } from "../../illustrations/introVisuals";
+import { useFocusAfterDraw } from "../../navigation/useFocusAfterDraw";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -20,6 +21,8 @@ import type { SheetScroll } from "./sheetScroll";
 export interface BottomSheetProps {
   visible: boolean;
   title: string;
+  /** Read out in place of the title, for a step that also says what a press just did. */
+  spokenTitle?: string;
   onClose: () => void;
   /** iOS only: the sheet has left the screen. */
   onDismiss?: () => void;
@@ -44,6 +47,7 @@ export interface BottomSheetProps {
 export function BottomSheet({
   visible,
   title,
+  spokenTitle = title,
   onClose,
   onDismiss,
   closeLabel = HOME_SECTIONS.done,
@@ -60,18 +64,27 @@ export function BottomSheet({
   const motion = useMotionPreference();
   const android = Platform.OS === "android";
   const statusBar = android ? (StatusBar.currentHeight ?? 0) : 0;
-  const heading = useRef<ComponentRef<typeof View>>(null);
+  // A step's heading is at its top, so in view. It is new with the step, and iOS leaves the focus
+  // where it was when asked for a view it has not drawn yet.
+  const { target: heading, focusTarget } = useFocusAfterDraw<ComponentRef<typeof View>>({
+    alreadyShown: true,
+  });
   const read = useRef(step);
   useEffect(() => {
     if (visible && read.current !== step) {
-      focusScreenReader(heading.current);
+      focusTarget();
     }
     read.current = step;
-  }, [visible, step]);
+  }, [visible, step, focusTarget]);
   const list = useRef<ScrollViewInstance | null>(null);
   const [held, setHeld] = useState(false);
   // Where the list is scrolled and how far it can go, for a drag inside it (`SheetScroll`).
   const place = useRef({ at: 0, room: 0, content: 0 });
+  // Each step, and each opening, is a new list that starts at its top without a scroll to say so.
+  const setList = useCallback((view: ScrollViewInstance | null) => {
+    list.current = view;
+    place.current.at = 0;
+  }, []);
   const scroll = useMemo<SheetScroll>(
     () => ({
       hold: setHeld,
@@ -131,7 +144,7 @@ export function BottomSheet({
         >
           <ScrollView
             key={step}
-            ref={list}
+            ref={setList}
             style={styles.list}
             contentContainerStyle={styles.listContent}
             scrollEnabled={!held}
@@ -151,7 +164,7 @@ export function BottomSheet({
               ref={heading}
               accessible
               accessibilityRole="header"
-              accessibilityLabel={title}
+              accessibilityLabel={spokenTitle}
               style={tile ? styles.stamped : null}
             >
               {tile ? <IconTile name={tile.name} tone={tile.tone} growWithText={false} /> : null}

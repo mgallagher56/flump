@@ -1,5 +1,6 @@
 import { newHomeChart } from "@flump/api-contract";
 import { HOME_ARRANGE } from "@flump/copy/homeArrange";
+import { HOME_SECTIONS } from "@flump/copy/homeCards";
 import { HOME_CHART_EMPTY, HOME_CHARTS } from "@flump/copy/homeCharts";
 import { HOME_CHARTS_PLUS_NOTE } from "@flump/copy/plan";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
@@ -170,7 +171,11 @@ describe("the charts on Home", () => {
     );
     await press("home-item-take-off");
     expect(shown()).toEqual(["home-chart-blocks-options"]);
-    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenLastCalledWith(
+    // The heading that takes the focus says it: the move would cut an announcement short.
+    expect(screen.getByTestId("home-board-heading")).toHaveAccessibleName(
+      `${HOME_ARRANGE.taken("Pie")} ${HOME_SECTIONS.heading}`,
+    );
+    expect(AccessibilityInfo.announceForAccessibility).not.toHaveBeenCalledWith(
       HOME_ARRANGE.taken("Pie"),
     );
   });
@@ -321,6 +326,7 @@ describe("the charts on Home", () => {
     await options("pie");
     await press("home-item-take-off");
     expect(screen.getByTestId("home-board-error")).toHaveTextContent(HOME_ARRANGE.saveFailed);
+    expect(screen.getByTestId("home-board-heading")).toHaveAccessibleName(HOME_SECTIONS.heading);
     expect(shown()).toHaveLength(2);
   });
 
@@ -402,6 +408,9 @@ const listed = () =>
   screen
     .queryAllByTestId(/^arrange-[\w-]+-choose$/)
     .map(({ props }) => String(props.testID).slice("arrange-".length, -"-choose".length));
+/** The list's title, as it is read out once something was done. */
+const listTitle = (done: string) =>
+  screen.getByRole("header", { name: `${done} ${HOME_ARRANGE.start}` });
 const layOutRows = async () => {
   for (const [i, key] of listed().entries()) {
     await fireEvent(screen.getByTestId(`arrange-${key}`), "layout", {
@@ -493,12 +502,26 @@ describe("cards and charts in one order", () => {
     expect(screen.getByTestId(`home-card-account-${first?.id}`)).toBeOnTheScreen();
   });
 
+  it("back in the list, its heading says what was done to the card or chart", async () => {
+    await home(saved(CHOICES, true, OPEN));
+    await press("home-change-page");
+    jest.mocked(AccessibilityInfo.announceForAccessibility).mockClear();
+    await press("arrange-savings-choose");
+    await press("home-item-take-off");
+    expect(listTitle(HOME_ARRANGE.taken("Savings"))).toBeOnTheScreen();
+    await press("home-add-chart");
+    await press("add-chart-line");
+    await press("chart-editor-save");
+    expect(listTitle(HOME_ARRANGE.added("Line"))).toBeOnTheScreen();
+    expect(AccessibilityInfo.announceForAccessibility).not.toHaveBeenCalled();
+  });
+
   it("goes back to the default order, cards first", async () => {
     await home(saved(CHOICES, false, OPEN));
     await press("home-change-page");
     await press("home-reset-order");
     expect(listed()).toEqual(["savings", "budget", "leftOver", "chart-pie", "chart-blocks"]);
-    expect(screen.queryByTestId("home-reset-order")).toBeNull();
+    expect(screen.getByTestId("home-reset-order")).toBeDisabled();
   });
 
   it("a card whose figures cannot be read is left out, and Home says so", async () => {

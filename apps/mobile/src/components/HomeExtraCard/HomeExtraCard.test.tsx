@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { asElement } from "../../testing/hostTree";
+import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { HideAmountsContext } from "../../theme/hideAmounts";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -33,10 +35,20 @@ describe("HomeExtraCard", () => {
     expect(screen.queryByTestId("home-extra-card-progress")).toBeNull();
   });
 
+  it("its bar is a share of the card, so it follows the card to a new width", async () => {
+    await draw(states.progress);
+    const [track, done] = screen
+      .getByTestId("home-extra-card-progress", HIDDEN)
+      .children.map(asElement);
+    expect(viewStyle(track?.props.style)).toMatchObject({ left: 0, right: 0 });
+    expect(viewStyle(done?.props.style).width).toBe("25%");
+  });
+
   it("with amounts hidden, shows no amount in its figure, line, rows or drawing", async () => {
     await draw(states.rows, true);
     expect(screen.queryAllByText(/£\d|3 payments/, HIDDEN)).toHaveLength(0);
     expect(screen.queryAllByLabelText(/£\d/, HIDDEN)).toHaveLength(0);
+    expect(screen.getAllByText(states.rows.view.label, { exact: false })).toHaveLength(1);
     await screen.unmount();
     await draw(states.progress, true);
     expect(screen.queryByTestId("home-extra-card-progress", HIDDEN)).toBeNull();

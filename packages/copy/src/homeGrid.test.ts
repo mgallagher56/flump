@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { homeGridBands, homeGridSpans } from "./homeGrid";
-import type { HomeGridItem, HomeGridSpan } from "./homeGrid";
+import { homeGridBands, homeGridSpans } from "./homeGrid.js";
+import type { HomeGridItem, HomeGridSpan } from "./homeGrid.js";
 
 const card: HomeGridItem = { isChart: false, isWide: false };
 const wideCard: HomeGridItem = { isChart: false, isWide: true };

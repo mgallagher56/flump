@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { SCREEN_READER_SETTLE_MS } from "../../navigation/useFocusAfterDraw";
 import { fingerOn } from "../../testing/drag";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -112,10 +113,18 @@ describe("ArrangeList", () => {
     await draw(states.mixed);
     await fireEvent.press(screen.getByRole("button", { name: "Take Savings off Home" }));
     expect(focusScreenReader).not.toHaveBeenCalled();
+    jest.useFakeTimers();
     await screen.rerender(list({ ...states.mixed, items: states.mixed.items.slice(1) }));
+    await act(() => jest.advanceTimersByTime(SCREEN_READER_SETTLE_MS));
+    jest.useRealTimers();
     expect(focusScreenReader).toHaveBeenCalledTimes(1);
     const [[row] = []] = jest.mocked(focusScreenReader).mock.calls;
     expect(row).toMatchObject({ props: { testID: "arrange-billsAhead-choose" } });
+    // The row says it, as the move would cut an announcement short.
+    const place = "Bills ahead, 1 of 2";
+    const button = screen.getByRole("button", { name: `Savings is off Home. ${place}` });
+    await fireEvent.press(button);
+    expect(screen.getByRole("button", { name: place })).toBeOnTheScreen();
   });
 
   it("holds at 200% text", async () => {

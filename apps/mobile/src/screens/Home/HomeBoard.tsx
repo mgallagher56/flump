@@ -171,6 +171,10 @@ export function HomeBoard({
   const [step, setStep] = useState<Step>({ kind: "arrange", fromList: false });
   const [open, setOpen] = useState(false);
   const [failedIn, setFailedIn] = useState<"sheet" | "page" | null>(null);
+  // What was just done, read out by the heading that takes a screen reader's focus next: an
+  // announcement would be cut short by the move.
+  const [done, setDone] = useState<string | null>(null);
+  const withDone = (title: string) => (done === null ? title : `${done} ${title}`);
   // The step as it was opened, or null with the sheet closed: a save that ends late finds out here
   // whether its own step is still up.
   const view = useRef<Step | null>(null);
@@ -179,6 +183,7 @@ export function HomeBoard({
     setStep(next);
     setOpen(true);
     setFailedIn(null);
+    setDone(null);
   };
   /** Back to the list the step was opened from, or away. */
   const close = () => {
@@ -300,7 +305,12 @@ export function HomeBoard({
     reset.change.homeLayout?.map(({ key }) => key).join() === layout.map(({ key }) => key).join();
 
   /** Saves a change, then says what it did: a screen reader cannot see the cards move. */
-  const act = async (action: HomeAction, said?: string): Promise<boolean> => {
+  const act = async (
+    action: HomeAction,
+    said?: string,
+    /** What takes the focus next says it. */
+    saidElsewhere = false,
+  ): Promise<boolean> => {
     const made = view.current;
     setFailedIn(null);
     const result = homeActionResult(home, action);
@@ -326,18 +336,24 @@ export function HomeBoard({
       { online: true },
     );
     if (saved) {
-      AccessibilityInfo.announceForAccessibility(said ?? result.said);
+      if (!saidElsewhere || view.current !== made) {
+        AccessibilityInfo.announceForAccessibility(said ?? result.said);
+      }
     } else {
+      setDone(null);
       setFailedIn(made && view.current ? "sheet" : "page");
     }
     return saved && view.current === made;
   };
   const takeOff = (key: string) => {
-    toHeading.current = !view.current?.fromList && view.current?.kind !== "arrange";
-    if (view.current?.kind === "item") {
+    const fromRow = view.current?.kind === "arrange";
+    toHeading.current = !view.current?.fromList && !fromRow;
+    if (!fromRow) {
       close();
+      setDone(HOME_ARRANGE.taken(homeItemName(key, home)));
     }
-    void act({ type: "takeOff", key });
+    // In the list, the row that takes its place says it.
+    void act({ type: "takeOff", key }, undefined, !fromRow || drawn.length > 1);
   };
   const pickChart = (type: HomeChartType) => {
     if (canCustomise) {
@@ -349,14 +365,23 @@ export function HomeBoard({
       });
       return;
     }
+    const toList = view.current?.fromList === true;
     close();
-    void act({ type: "saveChart", chart: newHomeChart(type, type) });
+    if (toList) {
+      setDone(HOME_ARRANGE.added(HOME_CHART_NAMES[type].name));
+    }
+    void act({ type: "saveChart", chart: newHomeChart(type, type) }, undefined, toList);
   };
   const saveChart = async ({ chart, isNew }: Extract<Step, { kind: "edit" }>) => {
     const { name } = HOME_CHART_NAMES[chart.type];
+    const said = isNew ? HOME_ARRANGE.added(name) : HOME_CHARTS.changed(name);
+    const toList = view.current?.fromList === true;
     // False too once the person has moved on to another step: that one stays up.
-    if (await act({ type: "saveChart", chart }, isNew ? undefined : HOME_CHARTS.changed(name))) {
+    if (await act({ type: "saveChart", chart }, said, toList)) {
       close();
+      if (toList) {
+        setDone(said);
+      }
     }
   };
 
@@ -374,7 +399,7 @@ export function HomeBoard({
         ref={heading}
         accessible
         accessibilityRole="header"
-        accessibilityLabel={HOME_SECTIONS.heading}
+        accessibilityLabel={open ? HOME_SECTIONS.heading : withDone(HOME_SECTIONS.heading)}
         style={styles.heading}
         testID="home-board-heading"
       />
@@ -457,6 +482,7 @@ export function HomeBoard({
                   ? HOME_CHARTS.add
                   : HOME_CHART_NAMES[step.chart.type].name
         }
+        spokenTitle={step.kind === "arrange" ? withDone(HOME_ARRANGE.start) : undefined}
         notice={
           <SaveFailure
             message={failedIn === "sheet" ? failure : null}
@@ -529,14 +555,14 @@ export function HomeBoard({
                   onPress={() => show({ kind: "addChart", fromList: true })}
                 />
               ) : null}
-              {isDefaultOrder ? null : (
-                <Button
-                  label={HOME_ARRANGE.resetOrder}
-                  variant="ghost"
-                  testID="home-reset-order"
-                  onPress={() => void act({ type: "resetOrder" })}
-                />
-              )}
+              {/* Always drawn, so the sheet keeps its height when the order first changes. */}
+              <Button
+                label={HOME_ARRANGE.resetOrder}
+                variant="ghost"
+                disabled={isDefaultOrder}
+                testID="home-reset-order"
+                onPress={() => void act({ type: "resetOrder" })}
+              />
             </View>
           </>
         ) : step.kind === "item" && item ? (

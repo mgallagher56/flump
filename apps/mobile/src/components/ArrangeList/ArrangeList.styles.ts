@@ -17,6 +17,8 @@ export const createStyles = (theme: Theme) =>
       borderColor: theme.colors.primary,
       boxShadow: theme.shadows.overlay,
     },
+    handle: { alignSelf: "stretch" },
+    grip: { flexGrow: 1 },
     control: {
       alignSelf: "stretch",
       minWidth: theme.sizes["control.lg"],

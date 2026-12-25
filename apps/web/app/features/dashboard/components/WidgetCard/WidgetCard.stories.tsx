@@ -1,9 +1,9 @@
 import { HOME_SECTION_ORDER } from "@flump/api-contract";
 import { HOME_SECTION } from "@flump/copy/homeCards";
+import { homeGridSpans } from "@flump/copy/homeGrid";
 import { selectHomeCardLines } from "@flump/finance-engine";
 import type { FigureWorking } from "@flump/finance-engine";
 import { PiggyBank } from "@flump/icons/web";
-import { homeGridSpans } from "@repo/ui/home-grid";
 import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { Children, isValidElement } from "react";

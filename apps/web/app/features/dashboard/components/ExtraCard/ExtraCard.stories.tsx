@@ -1,4 +1,4 @@
-import { homeGridSpans } from "@repo/ui/home-grid";
+import { homeGridSpans } from "@flump/copy/homeGrid";
 import type { Meta, StoryObj } from "@storybook/react";
 import { EXTRA_CARD_VIEWS, extraCardView } from "../../homeExtraCardsTestData";
 import { boardGrid, boardRoom, boardSlot } from "../HomeBoard/HomeBoard.styles";

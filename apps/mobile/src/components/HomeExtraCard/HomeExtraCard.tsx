@@ -1,5 +1,4 @@
 import { UNVERIFIED_LEAD } from "@flump/copy/calculators";
-import { HOME_EXTRA_CARD } from "@flump/copy/homeExtraCards";
 import { HOME_LINE_BADGE } from "@flump/copy/homeLines";
 import { HERO } from "@flump/copy/selfAssessment";
 import { useMemo, useState } from "react";
@@ -15,13 +14,7 @@ import { HomeLineGraph } from "../HomeLineGraph/HomeLineGraph";
 import { TONE_INK } from "../IconTile/IconTile.styles";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { Text } from "../Text/Text";
-import {
-  BAR_HEIGHT,
-  createStyles,
-  LEAST_BAR,
-  MONTHS_HEIGHT,
-  REST_OPACITY,
-} from "./HomeExtraCard.styles";
+import { bar, createStyles, LEAST_BAR, MONTHS_HEIGHT, REST_OPACITY } from "./HomeExtraCard.styles";
 
 export interface HomeExtraCardProps {
   view: HomeExtraCardView;
@@ -39,20 +32,15 @@ export const NO_AMOUNTS: ReadonlySet<HomeExtraCardView["card"]> = new Set([
 
 type Drawing = NonNullable<HomeExtraCardView["drawing"]>;
 
-/** How far along something is. The figure and the line already say it, so it is not read out. */
+/**
+ * How far along something is. The figure and the line already say it, so it is not read out. Views,
+ * as a percentage in an Svg keeps its old length when the card changes width.
+ */
 function Progress({ value, ink }: { value: number; ink: string }) {
   return (
-    <View {...SAID_BY_CHART} testID="home-extra-card-progress">
-      <Svg width="100%" height={BAR_HEIGHT}>
-        <Rect
-          width="100%"
-          height={BAR_HEIGHT}
-          rx={BAR_HEIGHT / 2}
-          fill={ink}
-          fillOpacity={REST_OPACITY.bar}
-        />
-        <Rect width={`${value * 100}%`} height={BAR_HEIGHT} rx={BAR_HEIGHT / 2} fill={ink} />
-      </Svg>
+    <View {...SAID_BY_CHART} style={bar.base} testID="home-extra-card-progress">
+      <View style={[bar.track, { backgroundColor: ink }]} />
+      <View style={[bar.done, { width: `${value * 100}%`, backgroundColor: ink }]} />
     </View>
   );
 }
@@ -121,8 +109,8 @@ export function HomeExtraCard({ view, onOpen }: HomeExtraCardProps) {
           ? { label: HERO.estimateLabel, sentence: UNVERIFIED_LEAD }
           : undefined
       }
-      // The words name amounts too, so the card then only says what it is about.
-      line={hidden ? (card === "account" ? "" : HOME_EXTRA_CARD[card].description) : line}
+      // The words name amounts too, and the label already says what the figure is.
+      line={hidden ? "" : line}
       lineBadge={badge === "estimate" ? HOME_LINE_BADGE : undefined}
       link={{ label: link.label, onPress: onOpen }}
       testID={testID}

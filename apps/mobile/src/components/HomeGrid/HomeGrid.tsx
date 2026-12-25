@@ -1,4 +1,4 @@
-import { homeGridBands } from "@repo/ui/home-grid";
+import { homeGridBands } from "@flump/copy/homeGrid";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";

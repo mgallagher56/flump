@@ -102,4 +102,13 @@ describe("the FlumpDevice native module's sources", () => {
     );
     expect(read("ScreenReaderFocus.kt")).toContain("ACTION_ACCESSIBILITY_FOCUS");
   });
+
+  it("has the view round a drag handle on Android, as dragTouch.ts asks for it", () => {
+    const folder = "android/src/main/java/expo/modules/flumpdevice";
+    const read = (file: string) => readFileSync(join(moduleDir, folder, file), "utf8");
+    expect(read("FlumpDeviceModule.kt")).toMatch(
+      /Constant\("hasDragTouch"\) \{ true \}\s+View\(DragTouchView::class\)/,
+    );
+    expect(read("DragTouchView.kt")).toContain("requestDisallowInterceptTouchEvent(true)");
+  });
 });

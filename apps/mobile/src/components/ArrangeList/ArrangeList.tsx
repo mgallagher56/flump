@@ -1,8 +1,8 @@
 import { HOME_ARRANGE } from "@flump/copy/homeArrange";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Animated, Platform, View } from "react-native";
-import { focusScreenReader } from "../../device/focusScreenReader";
 import type { IconName } from "../../navigation/navItems";
+import { useFocusAfterDraw } from "../../navigation/useFocusAfterDraw";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { pressedStyle } from "../Button/Button.styles";
 import { SAID_BY_CHART } from "../ChartFigure/ChartFigure";
@@ -13,6 +13,7 @@ import { Pressable } from "../Pressable/Pressable";
 import type { PressableRef } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
 import { createStyles } from "./ArrangeList.styles";
+import { DragTouch } from "./dragTouch";
 import { useRowDrag } from "./useRowDrag";
 
 interface ArrangeItem {
@@ -30,6 +31,7 @@ export interface ArrangeListProps {
   onMove: (key: string, to: number) => void;
   /** Opens every choice for one: the same moves as buttons, its width, and taking it off. */
   onChoose: (key: string) => void;
+  /** The row that takes its place then says so. With none left, whoever draws the list does. */
   onTakeOff: (key: string) => void;
 }
 
@@ -40,22 +42,26 @@ export interface ArrangeListProps {
 export function ArrangeList({ items, onMove, onChoose, onTakeOff }: ArrangeListProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  // The one last taken off, until something else is done here.
+  const [taken, setTaken] = useState<{ key: string; name: string; place: number } | null>(null);
   const { lifted, drags } = useRowDrag({
     keys: items.map(({ key }) => key),
     gap: theme.spacing["2"],
-    onDrop: onMove,
+    onDrop: (key, to) => {
+      setTaken(null);
+      onMove(key, to);
+    },
   });
   // The button pressed goes with its row, so a screen reader moves to the row that takes its place.
-  const names = useRef(new Map<string, PressableRef>());
-  const takenOff = useRef<{ key: string; place: number } | null>(null);
+  // That row says what was taken off: an announcement would be cut short by the move.
+  const isGone = taken !== null && !items.some(({ key }) => key === taken.key);
+  const next = isGone ? items[Math.min(taken.place, items.length - 1)]?.key : undefined;
+  const { target, focusTarget } = useFocusAfterDraw<PressableRef>({ alreadyShown: true });
   useEffect(() => {
-    const gone = takenOff.current;
-    if (gone && !items.some(({ key }) => key === gone.key)) {
-      takenOff.current = null;
-      const next = items[Math.min(gone.place, items.length - 1)];
-      focusScreenReader(next && names.current.get(next.key));
+    if (next !== undefined) {
+      focusTarget();
     }
-  }, [items]);
+  }, [next, taken, focusTarget]);
   return (
     <View style={styles.base} testID="arrange-list">
       {items.map(({ key, name, icon, tone, canChange }, i) => {
@@ -74,32 +80,31 @@ export function ArrangeList({ items, onMove, onChoose, onTakeOff }: ArrangeListP
             }
           >
             {canChange ? (
-              <View
-                {...SAID_BY_CHART}
-                {...drags.handlersFor(key)}
-                style={styles.control}
-                testID={`${id}-handle`}
-              >
-                <Icon name="grip-vertical" size="md" color="secondary" />
-              </View>
+              <DragTouch style={styles.handle}>
+                <View
+                  {...SAID_BY_CHART}
+                  {...drags.handlersFor(key)}
+                  style={[styles.control, styles.grip]}
+                  testID={`${id}-handle`}
+                >
+                  <Icon name="grip-vertical" size="md" color="secondary" />
+                </View>
+              </DragTouch>
             ) : (
               <View style={styles.control} />
             )}
             <Pressable
-              ref={(view: PressableRef | null) => {
-                if (view) {
-                  names.current.set(key, view);
-                } else {
-                  names.current.delete(key);
-                }
-              }}
+              ref={key === next ? target : undefined}
               disabled={!canChange}
-              accessibilityLabel={HOME_ARRANGE.place(name, i + 1, items.length)}
+              accessibilityLabel={`${key === next && taken ? `${HOME_ARRANGE.taken(taken.name)} ` : ""}${HOME_ARRANGE.place(name, i + 1, items.length)}`}
               accessibilityHint={canChange ? HOME_ARRANGE.placeHint : undefined}
               android_ripple={{ color: theme.colors["surface.subtle"] }}
               style={({ pressed }) => [styles.name, pressedStyle(pressed, Platform.OS)]}
               testID={`${id}-choose`}
-              onPress={() => onChoose(key)}
+              onPress={() => {
+                setTaken(null);
+                onChoose(key);
+              }}
             >
               <IconTile name={icon} tone={tone} size={32} growWithText={false} />
               <Text textStyle="label.md" style={styles.words}>
@@ -113,7 +118,7 @@ export function ArrangeList({ items, onMove, onChoose, onTakeOff }: ArrangeListP
                 style={({ pressed }) => [styles.control, pressedStyle(pressed, Platform.OS)]}
                 testID={`${id}-take-off`}
                 onPress={() => {
-                  takenOff.current = { key, place: i };
+                  setTaken({ key, name, place: i });
                   onTakeOff(key);
                 }}
               >
