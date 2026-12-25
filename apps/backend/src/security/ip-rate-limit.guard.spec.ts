@@ -198,4 +198,27 @@ describe("IpRateLimitGuard", () => {
       Reflect.getMetadata(RATE_LIMIT_CLASS, StripeWebhookController.prototype.handleStripeWebhook),
     ).toBe("stripeWebhook");
   });
+
+  it("counts an IPv6 caller against its /64, then its /48 at ten times the limit", () => {
+    const { guard, hit } = make(true);
+    const req = { path: "/x", url: "/x", method: "GET", headers: {}, ip: "2001:db8:abcd:12::1" };
+    expect(guard.canActivate(makeHttpCtx(req))).toBe(true);
+    // 300 a minute for the /64, so 300 x 10 = 3,000 for the /48.
+    expect(hit.mock.calls).toEqual([
+      ["ip:2001:db8:abcd:12::/64", IP_RATE_LIMIT],
+      ["ip:2001:db8:abcd::/48", [{ limit: 3000, windowMs: 60_000 }]],
+    ]);
+  });
+
+  it("refuses an IPv6 caller whose /48 is spent, and does not count one whose /64 is", () => {
+    const { guard, hit } = make(true);
+    const req = { path: "/x", url: "/x", method: "GET", headers: {}, ip: "2001:db8:abcd:12::1" };
+    hit.mockReturnValueOnce({ allowed: true, retryAfterSeconds: 0 });
+    hit.mockReturnValueOnce({ allowed: false, retryAfterSeconds: 30 });
+    expect(() => guard.canActivate(makeHttpCtx(req))).toThrow(HttpException);
+    hit.mockClear();
+    hit.mockReturnValueOnce({ allowed: false, retryAfterSeconds: 30 });
+    expect(() => guard.canActivate(makeHttpCtx(req))).toThrow(HttpException);
+    expect(hit).toHaveBeenCalledTimes(1);
+  });
 });

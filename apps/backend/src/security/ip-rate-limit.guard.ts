@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { CanActivate, ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { clientKey } from "./client-key";
+import { addressLimits } from "./client-key";
 import {
   IP_OVERRIDE_RATE_LIMIT_CLASSES,
   IP_RATE_LIMIT,
@@ -63,18 +63,19 @@ export class IpRateLimitGuard implements CanActivate {
     }
 
     const ip = verifiedClientIp(req.headers, this.clientIpKey) ?? req.ip;
-    const addrKey = clientKey(ip);
     const rawClass: unknown = this.reflector.getAllAndOverride(RATE_LIMIT_CLASS, targets);
     const overrideClass = isIpOverrideRateLimitClass(rawClass) ? rawClass : null;
-    const bucketKey = overrideClass ? `ip:${addrKey}:${overrideClass}` : `ip:${addrKey}`;
-    const windows = overrideClass ? RATE_LIMIT_POLICIES[overrideClass] : IP_RATE_LIMIT;
-    const decision = this.store.hit(bucketKey, windows);
-    if (!decision.allowed) {
-      rejectRateLimited(
-        http.getResponse(),
-        decision,
-        `${req.method} ${req.route?.path ?? "unknown"}`,
-      );
+    const policy = overrideClass ? RATE_LIMIT_POLICIES[overrideClass] : IP_RATE_LIMIT;
+    for (const { address, windows } of addressLimits(ip, policy)) {
+      const bucketKey = overrideClass ? `ip:${address}:${overrideClass}` : `ip:${address}`;
+      const decision = this.store.hit(bucketKey, windows);
+      if (!decision.allowed) {
+        rejectRateLimited(
+          http.getResponse(),
+          decision,
+          `${req.method} ${req.route?.path ?? "unknown"}`,
+        );
+      }
     }
     return true;
   }

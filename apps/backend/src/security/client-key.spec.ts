@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { clientKey } from "./client-key";
+import { addressLimits, clientKey } from "./client-key";
 import {
   CLIENT_IP_HEADER,
   CLIENT_IP_SIG_HEADER,
@@ -118,6 +118,45 @@ describe("clientKey gives one key per address, however it is written", () => {
     expect(keys.size).toBe(1);
     const [only] = keys;
     expect(only).toBe("invalid");
+  });
+});
+
+describe("addressLimits", () => {
+  const windows = [
+    { limit: 5, windowMs: 60_000 },
+    { limit: 20, windowMs: 3_600_000 },
+  ];
+
+  it("holds an IPv6 address to its /64 and, ten times higher, to its /48", () => {
+    // 5 x 10 = 50 and 20 x 10 = 200; the /48 is the first three groups.
+    expect(addressLimits("2001:db8:abcd:12::1", windows)).toEqual([
+      { address: "2001:db8:abcd:12::/64", windows },
+      {
+        address: "2001:db8:abcd::/48",
+        windows: [
+          { limit: 50, windowMs: 60_000 },
+          { limit: 200, windowMs: 3_600_000 },
+        ],
+      },
+    ]);
+  });
+
+  it("gives two /64s of one /48 the same second bucket, and another /48 its own", () => {
+    const [, same] = addressLimits("2001:db8:abcd:ffff::9", windows);
+    const [, other] = addressLimits("2001:db8:abce:12::1", windows);
+    expect(same?.address).toBe("2001:db8:abcd::/48");
+    expect(other?.address).toBe("2001:db8:abce::/48");
+  });
+
+  it("holds every other caller to one bucket, at the limits given", () => {
+    for (const [ip, address] of [
+      ["203.0.113.9", "203.0.113.9"],
+      ["::ffff:203.0.113.9", "203.0.113.9"],
+      ["not an address", "invalid"],
+      [undefined, "unknown"],
+    ] as const) {
+      expect(addressLimits(ip, windows), String(ip)).toEqual([{ address, windows }]);
+    }
   });
 });
 

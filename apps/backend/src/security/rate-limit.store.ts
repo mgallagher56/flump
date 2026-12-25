@@ -62,7 +62,7 @@ export class RateLimitStore {
 
     let blocked: { window: RateLimitWindow; retryMs: number } | undefined;
     const current = windows.map((w) => {
-      const id = `${key}|${w.windowMs}`;
+      const id = this.bucketId(key, w, now);
       let bucket = this.buckets.get(id);
       if (!bucket || now >= bucket.resetAt) {
         bucket = { count: 0, resetAt: now + w.windowMs };
@@ -88,9 +88,6 @@ export class RateLimitStore {
     for (const { id, bucket, w } of current) {
       bucket.count++;
       remaining = Math.min(remaining, w.limit - bucket.count);
-      if (!this.buckets.has(id)) {
-        this.makeRoom(now);
-      }
       this.buckets.set(id, bucket);
     }
     return {
@@ -102,7 +99,7 @@ export class RateLimitStore {
 
   /** Reads one window without counting. */
   peek(key: string, window: RateLimitWindow, now = Date.now()): RateLimitDecision {
-    const bucket = this.buckets.get(`${key}|${window.windowMs}`);
+    const bucket = this.buckets.get(this.bucketId(key, window, now));
     if (!bucket || now >= bucket.resetAt || bucket.count < window.limit) {
       return { allowed: true, retryAfterSeconds: 0 };
     }
@@ -121,18 +118,16 @@ export class RateLimitStore {
     }
   }
 
-  /** Bounds memory: drop expired buckets, then the oldest-inserted ones, once at the cap. */
-  private makeRoom(now: number): void {
-    if (this.buckets.size < this.maxEntries) {
-      return;
+  /** Bounds memory: at the cap, once expired buckets are dropped, new keys share one per limit. */
+  private bucketId(key: string, window: RateLimitWindow, now: number): string {
+    const own = `${key}|${window.windowMs}`;
+    if (this.buckets.has(own) || this.buckets.size < this.maxEntries) {
+      return own;
     }
     this.sweep(now);
-    for (const id of this.buckets.keys()) {
-      if (this.buckets.size < this.maxEntries) {
-        break;
-      }
-      this.buckets.delete(id);
-    }
+    return this.buckets.size < this.maxEntries
+      ? own
+      : `overflow:${window.limit}|${window.windowMs}`;
   }
 
   sweep(now = Date.now()): void {

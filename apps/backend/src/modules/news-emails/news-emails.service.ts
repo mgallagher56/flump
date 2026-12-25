@@ -23,6 +23,7 @@ import { USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
 import type { UserIdentityAdapter } from "../../identity/identity.adapter";
 import { MAILER, MailError } from "../../mail/mailer";
 import type { Mailer } from "../../mail/mailer";
+import { addressLimits } from "../../security/client-key";
 import { newsAddressCode } from "../../security/keyed-ref";
 import type { RateLimitDecision, SharedRateLimitStore } from "../../security/rate-limit.store";
 import { SHARED_RATE_LIMIT_STORE } from "../../security/shared-rate-limit";
@@ -187,19 +188,18 @@ export class NewsEmailsService {
    * the list or has had its email today. Answers the limit's refusal for the caller's own internet
    * address, for the controller to turn into a 429.
    */
-  async requestFromSite(body: unknown, client: string): Promise<RateLimitDecision | null> {
+  async requestFromSite(body: unknown, ip: string | undefined): Promise<RateLimitDecision | null> {
     const { email, consentVersion } = parseOrThrow(RequestNewsEmailsRequest, body);
     const webOrigin = readWebOrigin(process.env);
     const open = (await this.openToEveryone()) && this.mailer.configured && webOrigin !== null;
     this.assertCanJoin(open, consentVersion);
 
     const { perClient, perClientDaily, perAddress, total } = SITE_REQUEST_LIMITS;
-    const byClient = await this.limits.hit(`news-confirm:client:${client}`, [
-      perClient,
-      perClientDaily,
-    ]);
-    if (!byClient.allowed) {
-      return byClient;
+    for (const { address, windows } of addressLimits(ip, [perClient, perClientDaily])) {
+      const byClient = await this.limits.hit(`news-confirm:client:${address}`, windows);
+      if (!byClient.allowed) {
+        return byClient;
+      }
     }
     // Before the address's own limit, so that a refusal here says nothing about the address.
     if (!(await this.limits.hit("news-confirm:total", [total])).allowed) {

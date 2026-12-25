@@ -11,7 +11,7 @@ import { safeErrorSummary } from "../../common/log-safe";
 import { isTurnstileTestSecret, signInConfig } from "../../config/sign-in.config";
 import type { SignInConfig } from "../../config/sign-in.config";
 import { reportException } from "../../observability/report";
-import { clientKey } from "../../security/client-key";
+import { addressLimits } from "../../security/client-key";
 import type { RateLimitWindow, SharedRateLimitStore } from "../../security/rate-limit.store";
 import { SHARED_RATE_LIMIT_STORE } from "../../security/shared-rate-limit";
 import { SignInCodesStore } from "./sign-in-codes.store";
@@ -209,15 +209,14 @@ export class SignInService {
     const secret = config.workosApiKey;
     const email = input.email.trim().toLowerCase();
     const mailbox = inboxOf(email);
-    const place = clientKey(input.caller.ip);
-    await this.count(`ip:${place}:ask`, LIMITS.askFromAddress);
+    await this.countAddress(input.caller.ip, "ask", LIMITS.askFromAddress);
     await this.requireHuman(config, input.humanCheck, input.caller.ip);
     const known = input.device ? openDevice(secret, input.device, email) : null;
     if (known) {
       await this.count(`device:${known}:send`, LIMITS.sendToEmail);
       await this.count(`email:${mailbox}:send-known`, LIMITS.sendToKnown);
     } else {
-      await this.count(`ip:${place}:send`, LIMITS.sendFromAddress);
+      await this.countAddress(input.caller.ip, "send", LIMITS.sendFromAddress);
       await this.count(`email:${mailbox}:send`, LIMITS.sendToEmail);
     }
     await this.watch("codes asked for", "all:send", LIMITS.sendTotal);
@@ -249,7 +248,7 @@ export class SignInService {
     if (!ticket) {
       throw refuse("code_refused");
     }
-    await this.count(`ip:${clientKey(input.caller.ip)}:check`, LIMITS.checkFromAddress);
+    await this.countAddress(input.caller.ip, "check", LIMITS.checkFromAddress);
     // Counted before the code is looked at, so tries sent all at once cannot slip past.
     await this.count(`ticket:${ticket.id}`, [TRIES]);
     const [addressKey, addressTries] = ticket.known
@@ -395,6 +394,16 @@ export class SignInService {
     const { allowed } = await this.guarded(this.limits.hit(this.key(name), windows));
     if (!allowed) {
       throw refuse("too_many");
+    }
+  }
+
+  private async countAddress(
+    ip: string,
+    step: "ask" | "send" | "check",
+    limits: ReadonlyArray<RateLimitWindow>,
+  ): Promise<void> {
+    for (const { address, windows } of addressLimits(ip, limits)) {
+      await this.count(`ip:${address}:${step}`, windows);
     }
   }
 

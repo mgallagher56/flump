@@ -16,7 +16,6 @@ import type { Request, Response } from "express";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { PublicWebhook } from "../../auth/public-webhook";
-import { clientKey } from "../../security/client-key";
 import { rejectRateLimited } from "../../security/rate-limit.http";
 import { resolveClientIpHmacKey, verifiedClientIp } from "../../security/signed-client-ip";
 import { NewsEmailsService } from "./news-emails.service";
@@ -60,8 +59,8 @@ export class NewsEmailsPublicController {
     @Res({ passthrough: true }) res: Response,
     @Body() body: unknown,
   ): Promise<void> {
-    const client = clientKey(verifiedClientIp(req.headers, this.clientIpKey) ?? req.ip);
-    const refused = await this.news.requestFromSite(body, client);
+    const ip = verifiedClientIp(req.headers, this.clientIpKey) ?? req.ip;
+    const refused = await this.news.requestFromSite(body, ip);
     if (refused) {
       rejectRateLimited(res, refused, "POST /news-emails/site-requests");
     }
