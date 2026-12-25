@@ -12,7 +12,7 @@ const KEY_SWATCHES = [
   },
   {
     token: "surface.hero",
-    note: "Headline block: solid mint in light, an edged card in dark",
+    note: "Headline block: solid mint in light, a deep teal card in dark",
     fill: css({ backgroundColor: "surface.hero" }),
   },
   {
@@ -22,7 +22,7 @@ const KEY_SWATCHES = [
   },
   {
     token: "text.heroFigure",
-    note: "Headline figure: dark ink in light, mint in dark",
+    note: "Headline figure: dark ink in light, off-white in dark",
     fill: css({ backgroundColor: "text.heroFigure" }),
   },
   {

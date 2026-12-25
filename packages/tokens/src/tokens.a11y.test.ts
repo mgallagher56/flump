@@ -434,13 +434,13 @@ describe("Home trend marks on the hero (app redesign W2)", () => {
     const ratios = HERO_INFO_TINT_PAIRS.flatMap((pair) =>
       pair.themes.map((theme) => [theme, Number(pairContrast(pair, theme).toFixed(2))]),
     );
-    // Working in contrast.ts (HERO_INFO_TINT_PAIRS): rest 9.69 light and 5.61 dark, hover (40%)
-    // 10.40 light and 3.81 dark.
+    // Working in contrast.ts (HERO_INFO_TINT_PAIRS): rest 9.69 light and 4.22 dark, hover (40%)
+    // 10.40 light and 3.08 dark.
     expect(ratios).toEqual([
       ["light", 9.69],
-      ["dark", 5.61],
+      ["dark", 4.22],
       ["light", 10.4],
-      ["dark", 3.81],
+      ["dark", 3.08],
     ]);
   });
 
@@ -451,11 +451,11 @@ describe("Home trend marks on the hero (app redesign W2)", () => {
     // Working in contrast.ts (TREND_MARK_PAIRS).
     expect(ratios).toEqual([
       ["light", 3.26],
-      ["dark", 5.88],
+      ["dark", 4.4],
       ["light", 3.15],
-      ["dark", 5.42],
+      ["dark", 4.04],
       ["light", 3.0],
-      ["dark", 4.35],
+      ["dark", 3.31],
     ]);
   });
 });
@@ -700,12 +700,11 @@ describe("Round 5 page surface separation", () => {
     }
   });
 
-  // In dark the hero is a card (as in the Midnight mock-up): its edge and its mint figure mark it.
-  it("the dark hero is a card whose figure is the mint (deltaE76 >= 20 from every page surface)", () => {
-    expect(resolveColor("surface.hero", "dark")).toBe(resolveColor("surface.card", "dark"));
-    expect(resolveColor("text.heroFigure", "dark")).toBe(colors.dark.primary.value);
+  // In dark the hero is marked by its fill, with one ink for its words and its figure.
+  it("the dark hero is a deep teal card (deltaE76 >= 20 from every page surface) with off-white ink", () => {
+    expect(resolveColor("text.heroFigure", "dark")).toBe(resolveColor("text.onHero", "dark"));
     for (const s of PAGE_SURFACES) {
-      expect(deltaE("text.heroFigure", `surface.${s}`, "dark"), `${s} dark`).toBeGreaterThanOrEqual(
+      expect(deltaE("surface.hero", `surface.${s}`, "dark"), `${s} dark`).toBeGreaterThanOrEqual(
         20,
       );
     }

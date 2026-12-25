@@ -1,7 +1,7 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
-/** Web's rule under a section header: 2px in `border.section`, 3:1 or more in both themes. */
+/** Web's rule under a section header: 2px in `border.section`, a quiet line in both themes. */
 const RULE_WIDTH = 2;
 
 const TEXT_MIN_WIDTH = 144;

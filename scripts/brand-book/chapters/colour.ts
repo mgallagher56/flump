@@ -135,7 +135,7 @@ export function renderColourChapter(tokens: BrandTokens): string {
             </div>
             <div class="canvas-panel-surface">
               <div class="hero-panel">
-                <span class="swatch-note" style="color:var(--color-text-on-hero)">Stepped charcoal card (${darkC["surface.hero"]})</span>
+                <span class="swatch-note" style="color:var(--color-text-on-hero)">Deep teal headline panel (${darkC["surface.hero"]})</span>
                 <p class="hero-figure">£21,000</p>
               </div>
               <div class="canvas-panel-cards">

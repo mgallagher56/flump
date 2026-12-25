@@ -32,8 +32,8 @@ const ZERO_STROKE = 1.5;
  * - Light `text.onHero` (#0f2a2a) at 0.6 over `surface.hero` (#6fd0ba): 3.26:1 plain; 3.15:1 over
  *   `material.grain.figure` (rgba(0,0,0,0.039)); 3.00:1 over worst corner (`gradients.hero`
  *   bottom-right 10% `primary` #0b6b5d + `material.grain.figure`).
- * - Dark `text.onHero` (#f1eee8) at 0.6 over `surface.hero` (#1d2128): 5.88:1 plain; 5.42:1 over
- *   `material.grain.figure` (rgba(248,252,250,0.047)); 4.36:1 over worst corner (`gradients.hero`
+ * - Dark `text.onHero` (#f1eee8) at 0.6 over `surface.hero` (#0c463d): 4.40:1 plain; 4.04:1 over
+ *   `material.grain.figure` (rgba(248,252,250,0.047)); 3.31:1 over worst corner (`gradients.hero`
  *   2% sheen + top-left 12% `primary` #6fd0ba + `material.grain.figure`).
  */
 const MARK_OPACITY = 0.6;

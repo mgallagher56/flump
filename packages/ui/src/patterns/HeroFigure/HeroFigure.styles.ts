@@ -24,7 +24,7 @@ const heroInfoButtons = {
   // The info button's glyph on a soft see-through tint, not the stamp's paper disc (owner
   // answer 5, 21 Dec 2026): the off-white at 28% over the hero, edged with the icon ink at
   // 25%, no shadow, in both themes. The glyph (text.onHero) on the tint is 9.7:1 in light
-  // and 5.6:1 in dark; on the 40% hover tint 10.4:1 and 3.8:1 (non-text needs 3:1). The
+  // and 4.2:1 in dark; on the 40% hover tint 10.4:1 and 3.1:1 (non-text needs 3:1). The
   // tint sits on the glyph, not the button, whose 44px touch box reaches over the label.
   _heroInfoStamp: {
     boxSizing: "content-box",
@@ -45,8 +45,8 @@ const heroInfoButtons = {
 
 /**
  * E16 P2: the page's one headline figure. `hero` is the single headline block per page
- * (`surface.hero`): solid mint with dark ink (`text.onHero`) in light, a card with an edge
- * (`border.hero`) and a mint figure (`text.heroFigure`) in dark, with no decoration. `plain` is the
+ * (`surface.hero`): solid mint with dark ink (`text.onHero`) in light, a deep teal
+ * card with an off-white figure (`text.heroFigure`) in dark, with no decoration. `plain` is the
  * fallback when the value is unknown: an ordinary card with a "Not set" prompt, never the hero.
  */
 export const heroFigure = sva({

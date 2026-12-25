@@ -3,8 +3,8 @@ import { sva } from "../../../styled-system/css";
 /**
  * E17 5A section header: tile, then the title over one line of description. The tile aligns to the
  * top so a description that wraps on a phone does not centre the tile against two lines. Midnight
- * and Mint: the header sits on a 2px rule in border.section (the dark ink in light, >= 3:1 in both
- * themes), so sections are clearly separated.
+ * and Mint: the header sits on a 2px rule in border.section, a quiet line
+ * in both themes: the tile, the title and the space above separate the sections.
  */
 export const sectionHeader = sva({
   slots: ["root", "body", "text", "titleRow", "description", "action"],

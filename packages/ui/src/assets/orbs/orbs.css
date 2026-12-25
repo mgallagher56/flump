@@ -1,29 +1,41 @@
 /*
  * The orb images (A4, G6; spec 4 and 5.5), one per tone and theme, from
- * apps/marketing/scripts/generate-app-orbs.ts. `OrbImage` draws `var(--orb-light)` and, in dark,
- * `var(--orb-dark)` as its background, so only the current theme's file is requested, and only by
- * an orb on the page; nothing is preloaded. Here rather than in the component's script, so the
- * URLs never ship in a page's first-load script (app redesign G11). Keyed with
- * `data-orb-emphasis`, which only OrbImage sets (the marketing site's glass orbs carry
- * `data-orb-tone` too). Bundlers hash the URLs, so the files are cached immutable; `?no-inline`
- * keeps Vite from turning them into `data:` URIs in the CSS.
+ * apps/marketing/scripts/generate-app-orbs.ts. Each tone has one variable, which the theme switches,
+ * so only the current theme's file is requested, and only by an orb on the page: `OrbImage`
+ * draws its tone's, and the bubbles behind the cards (OrbGroup.styles.ts) name theirs.
+ * Nothing is preloaded. Here rather than in the component's script, so the URLs never ship in a
+ * page's first-load script (app redesign G11). Keyed
+ * with `data-orb-emphasis`, which only OrbImage sets (the marketing site's glass orbs carry
+ * `data-orb-tone` too). Bundlers hash the URLs, so the files are cached
+ * immutable; `?no-inline` keeps Vite from turning them into `data:` URIs in the CSS.
  */
+:root {
+  --orb-teal: url("./teal-light.webp?no-inline");
+  --orb-sky: url("./sky-light.webp?no-inline");
+  --orb-violet: url("./violet-light.webp?no-inline");
+  --orb-rose: url("./rose-light.webp?no-inline");
+}
+
+.dark,
+[data-theme="dark"] {
+  --orb-teal: url("./teal-dark.webp?no-inline");
+  --orb-sky: url("./sky-dark.webp?no-inline");
+  --orb-violet: url("./violet-dark.webp?no-inline");
+  --orb-rose: url("./rose-dark.webp?no-inline");
+}
+
 [data-orb-emphasis][data-orb-tone="teal"] {
-  --orb-light: url("./teal-light.webp?no-inline");
-  --orb-dark: url("./teal-dark.webp?no-inline");
+  background-image: var(--orb-teal);
 }
 
 [data-orb-emphasis][data-orb-tone="sky"] {
-  --orb-light: url("./sky-light.webp?no-inline");
-  --orb-dark: url("./sky-dark.webp?no-inline");
+  background-image: var(--orb-sky);
 }
 
 [data-orb-emphasis][data-orb-tone="violet"] {
-  --orb-light: url("./violet-light.webp?no-inline");
-  --orb-dark: url("./violet-dark.webp?no-inline");
+  background-image: var(--orb-violet);
 }
 
 [data-orb-emphasis][data-orb-tone="rose"] {
-  --orb-light: url("./rose-light.webp?no-inline");
-  --orb-dark: url("./rose-dark.webp?no-inline");
+  background-image: var(--orb-rose);
 }

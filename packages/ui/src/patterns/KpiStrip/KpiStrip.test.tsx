@@ -48,6 +48,15 @@ describe("KpiStrip Pattern", () => {
     expect(container.firstElementChild?.className).toContain("grid-tc_");
   });
 
+  it("marks its row, which the page's background bubbles rest behind", () => {
+    const { container } = render(
+      <KpiStrip>
+        <KpiCard label="Saved" value={1} />
+      </KpiStrip>,
+    );
+    expect(container.querySelector("[data-card-row]")).not.toBeNull();
+  });
+
   it("renders every child even when there are more than four", () => {
     render(
       <KpiStrip columns={4}>

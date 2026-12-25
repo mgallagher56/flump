@@ -80,7 +80,8 @@ function useDriftClock(state: AmbientMotionState): Animated.Value {
 
 /**
  * The page title's orbs (A4, G6; web's `OrbGroup` and `OrbImage`, spec 4), top right beside the
- * title: a small group of three in a header, two larger ones on a page (`titleBubbles`), each W1's orb image for the area's tone and the theme. Decoration only:
+ * title: two that run past the page's edge (`titleBubbles`), or a small group of three without
+ * their slots, each W1's orb image for the area's tone and the theme. Decoration only:
  * no touches, hidden from screen readers, and gone under Reduce transparency, Increase contrast
  * and High contrast text, as the grain is (`usePlainSurfaces`). Nothing in Settings.
  *

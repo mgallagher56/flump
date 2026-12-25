@@ -3,6 +3,10 @@
 // (apps/marketing/src/motion/heroOrbs/heroOrbScene.ts: its material, rim, lights, RoomEnvironment
 // and ACES tone mapping) in headless Chromium, so the app shows the marketing orb with no three.js.
 //
+// Light orbs are the paler glass of the marketing site's background bubbles instead (`lightGlass`;
+// owner, 25 December 2026), so the app and the site show one glass. In dark that glass looks dull, so
+// dark keeps the three.js orb, and everything below about the scene is for dark only.
+//
 // Transparent background. Glass refracts what is behind it, so the picture is matted from three
 // renders over a flat, untonemapped backdrop (as the marketing scene's backdrop plane):
 //   black B, white W and the theme's canvas colour C.
@@ -36,7 +40,7 @@ import { colourReference } from "../../../scripts/lib/colourReference";
 const ROOT = resolve(import.meta.dir, "../../..");
 
 /** Raise this whenever a scene parameter below changes the pictures (camera, lights, material, size). */
-const ORB_SCENE_VERSION = 1;
+const ORB_SCENE_VERSION = 2;
 
 export const ORB_DIR = join(ROOT, "packages/ui/src/assets/orbs");
 export const ORB_MANIFEST = join(ORB_DIR, "manifest.json");
@@ -196,7 +200,7 @@ export function readWebpInfo(bytes: Uint8Array): WebpInfo | null {
 /**
  * The marketing hero scene, cut down to one still orb in the middle of a square frame: the same
  * long lens, backdrop plane, key light, tone-coloured point light, glass material and rim, with the
- * `sceneLook` values of apps/marketing/src/motion/journey/journeyFrame.ts for each theme. The orb's
+ * dark `sceneLook` values of apps/marketing/src/motion/journey/journeyFrame.ts. The orb's
  * disc is 1/1.4 of the frame, as the prototype's sprites. Rendered at twice the size and averaged
  * down. Changing anything here changes the pictures: raise ORB_SCENE_VERSION.
  */
@@ -265,23 +269,23 @@ light.position.set(-r * 1.6, r, -r * 1.4);
 scene.add(light);
 
 const white = new THREE.Color(1, 1, 1);
-function look(toneHex, dark) {
+function look(toneHex) {
   const tone = new THREE.Color(toneHex);
-  material.transmission = dark ? 0.88 : 0.94;
-  material.envMapIntensity = dark ? 1.05 : 0.75;
-  material.roughness = dark ? 0.05 : 0.04;
-  material.thickness = dark ? 0.9 : 0.8;
-  material.attenuationDistance = dark ? 0.8 : 1.6;
-  material.attenuationColor.copy(white).lerp(tone, dark ? 0.85 : 0.7);
-  material.color.copy(white).lerp(tone, dark ? 0.9 : 0.75);
+  material.transmission = 0.88;
+  material.envMapIntensity = 1.05;
+  material.roughness = 0.05;
+  material.thickness = 0.9;
+  material.attenuationDistance = 0.8;
+  material.attenuationColor.copy(white).lerp(tone, 0.85);
+  material.color.copy(white).lerp(tone, 0.9);
   material.emissive.copy(tone);
-  material.emissiveIntensity = dark ? 0.08 : 0;
+  material.emissiveIntensity = 0.08;
   rim.colour.copy(tone);
-  rim.strength.value = dark ? 1.2 : 0.8;
-  rim.glow.value = dark ? 0.06 : 0;
-  key.intensity = dark ? 1.3 : 1.8;
+  rim.strength.value = 1.2;
+  rim.glow.value = 0.06;
+  key.intensity = 1.3;
   light.color.copy(tone);
-  light.intensity = dark ? 10 : 8;
+  light.intensity = 10;
 }
 
 const gl = renderer.getContext();
@@ -293,8 +297,8 @@ function shot(backdropColour) {
   return px; // bottom row first
 }
 
-window.renderOrb = async ({ tone, canvas, dark, strength }) => {
-  look(tone, dark);
+window.renderOrb = async ({ tone, canvas }) => {
+  look(tone);
   const C = new THREE.Color(canvas);
   const B = shot(new THREE.Color(0, 0, 0));
   const W = shot(new THREE.Color(1, 1, 1));
@@ -313,11 +317,11 @@ window.renderOrb = async ({ tone, canvas, dark, strength }) => {
       let t = 1;
       for (let k = 0; k < 3; k++) t = Math.min(t, (W[i * 4 + k] - B[i * 4 + k]) / 255);
       t = Math.min(1, Math.max(0, t));
-      const a = (1 - t) * cover * strength;
+      const a = (1 - t) * cover;
       A[i] = a;
       for (let k = 0; k < 3; k++) {
         const p = R[i * 4 + k] / 255 - t * cc[k];
-        P[i * 3 + k] = Math.min(1 - t, Math.max(0, p)) * cover * strength;
+        P[i * 3 + k] = Math.min(1 - t, Math.max(0, p)) * cover;
       }
     }
   }
@@ -356,12 +360,46 @@ window.renderOrb = async ({ tone, canvas, dark, strength }) => {
 window.orbReady = true;
 `;
 
+/** Each tone's far side, the other half of its orb set, as BubbleField's `--bubble-far`. */
+const FAR_TONE: Record<AppOrbTone, AppOrbTone> = {
+  teal: "sky",
+  sky: "teal",
+  violet: "rose",
+  rose: "violet",
+};
+
+const mix = (colour: string, percent: number) =>
+  `color-mix(in oklab, ${colour} ${percent}%, transparent)`;
+
 /**
- * The light orbs' strength: the approved prototype's Mint frames are the scene's orb at 85.5% over
- * the canvas (a least-squares fit over all four tones gave 0.845 to 0.863), so the light images are
- * drawn at that strength to match them. Midnight's frames match the scene at full strength.
+ * The marketing site's still bubble (BubbleField.styles.ts `bubble`, the same five layers), at 90%:
+ * the highlight, the sheen, the glow near the edge, the far tone gathered low, and the body. Laid on
+ * the canvas colour, so the alpha is one flat step: a see-through gradient either banded or cost
+ * three times the bytes.
  */
-const LIGHT_STRENGTH = 0.855;
+const lightGlass = (tone: string, far: string, light: string, canvas: string) => {
+  return [
+    `radial-gradient(circle at 70% 26%, ${light} 0 3.5%, ${mix(light, 35)} 6%, transparent 11%)`,
+    `radial-gradient(ellipse 60% 44% at 46% 28%, ${mix(light, 46)}, transparent 72%)`,
+    `radial-gradient(circle at 50% 50%, transparent 0 60%, ${mix(light, 34)} 88%, ${mix(light, 12)} 100%)`,
+    `radial-gradient(circle at 56% 82%, ${mix(far, 32)}, transparent 48%)`,
+    `radial-gradient(circle at 46% 38%, ${mix(tone, 24)} 0, ${mix(tone, 42)} 66%, ${mix(tone, 64)} 100%)`,
+    canvas,
+  ].join(", ");
+};
+const LIGHT_OPACITY = 0.9;
+
+/** Colour quality: the light glass is all soft gradient, which shows blocks at the dark one's. */
+const COLOUR_QUALITY: Record<OrbTheme, string> = { light: "80", dark: "60" };
+
+/** One light orb as a PNG: its disc is 1/1.4 of the frame, as the dark orbs' is. */
+async function lightOrbPng(page: OrbPage, size: number, background: string): Promise<Buffer> {
+  await page.setViewportSize({ width: size, height: size });
+  await page.setContent(
+    `<style>html,body{margin:0;background:transparent}i{position:absolute;inset:${(1 - 1 / 1.4) * 50}%;border-radius:50%;opacity:${LIGHT_OPACITY};background:${background}}</style><i></i>`,
+  );
+  return page.screenshot({ omitBackground: true });
+}
 
 /**
  * cwebp settings: lossy colour and lossy alpha (the glass alpha is a smooth gradient that lossless
@@ -370,8 +408,6 @@ const LIGHT_STRENGTH = 0.855;
  */
 const CWEBP_ARGS = [
   "-quiet",
-  "-q",
-  "60",
   "-alpha_q",
   "50",
   "-alpha_filter",
@@ -402,6 +438,9 @@ interface OrbPage {
   on(event: "console", listener: (message: { type(): string; text(): string }) => void): void;
   route(url: string, handler: (route: OrbRoute) => Promise<void>): Promise<void>;
   goto(url: string): Promise<object | null>;
+  setViewportSize(size: { width: number; height: number }): Promise<void>;
+  setContent(html: string): Promise<void>;
+  screenshot(options: { omitBackground: boolean }): Promise<Buffer>;
   waitForFunction(expression: string, arg: null, options: { timeout: number }): Promise<object>;
   evaluate<A, R>(fn: (arg: A) => Promise<R>, arg: A): Promise<R>;
 }
@@ -475,22 +514,37 @@ async function generate(set: OrbSet) {
     mkdirSync(set.dir, { recursive: true });
     const work = mkdtempSync(join(tmpdir(), "app-orbs-"));
     const files: Record<string, number> = {};
+    const flat = await browser.newPage();
+    const offWhite = resolveColour(semanticTokens.colors.text.onContrast, "light");
+    const draw = async (tone: AppOrbTone, theme: OrbTheme) => {
+      const { [tone]: own, [FAR_TONE[tone]]: far } = inputs.tones;
+      if (theme === "light") {
+        return lightOrbPng(
+          flat,
+          set.size,
+          lightGlass(own.light, far.light, offWhite, inputs.canvas.light),
+        );
+      }
+      const base64 = await page.evaluate(
+        (arg) =>
+          (window as unknown as { renderOrb(a: typeof arg): Promise<string> }).renderOrb(arg),
+        { tone: own.dark, canvas: inputs.canvas.dark },
+      );
+      return Buffer.from(base64, "base64");
+    };
     for (const theme of ORB_THEMES) {
       for (const tone of set.tones) {
-        const base64 = await page.evaluate(
-          (arg) =>
-            (window as unknown as { renderOrb(a: typeof arg): Promise<string> }).renderOrb(arg),
-          {
-            tone: inputs.tones[tone][theme],
-            canvas: inputs.canvas[theme],
-            dark: theme === "dark",
-            strength: theme === "dark" ? 1 : LIGHT_STRENGTH,
-          },
-        );
         const name = orbFileName(tone, theme);
         const png = join(work, `${tone}-${theme}.png`);
-        writeFileSync(png, Buffer.from(base64, "base64"));
-        execFileSync(cwebp, [...CWEBP_ARGS, png, "-o", join(set.dir, name)]);
+        writeFileSync(png, await draw(tone, theme));
+        execFileSync(cwebp, [
+          "-q",
+          COLOUR_QUALITY[theme],
+          ...CWEBP_ARGS,
+          png,
+          "-o",
+          join(set.dir, name),
+        ]);
         const bytes = readFileSync(join(set.dir, name));
         files[name] = bytes.length;
       }
@@ -505,7 +559,7 @@ async function generate(set: OrbSet) {
       inputHash: orbInputHash(inputs),
       inputs,
       renderer: `Chromium ${browser.version()}, SwiftShader WebGL, three ${threeVersion}`,
-      encoder: `cwebp ${execFileSync(cwebp, ["-version"], { encoding: "utf8" }).trim().split("\n")[0]} ${CWEBP_ARGS.join(" ")}`,
+      encoder: `cwebp ${execFileSync(cwebp, ["-version"], { encoding: "utf8" }).trim().split("\n")[0]} -q ${COLOUR_QUALITY.light} light, ${COLOUR_QUALITY.dark} dark, ${CWEBP_ARGS.join(" ")}`,
       totalBytes: total,
       files,
     };

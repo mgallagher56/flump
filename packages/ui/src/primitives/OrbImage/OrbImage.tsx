@@ -12,7 +12,7 @@ export interface OrbImageProps {
   /** `full` (default), `quiet` (60%, never moves) or `still` (85%, the error card, never moves). */
   emphasis?: OrbEmphasis;
   className?: string;
-  /** The slot it fills in an `OrbGroup` ("1" to "4"). */
+  /** The slot it fills in an `OrbGroup` ("1" to "3"). */
   "data-orb"?: string;
 }
 

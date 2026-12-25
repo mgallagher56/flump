@@ -16,8 +16,8 @@ export interface PageTitleProps {
   title: string;
   /** The page's area, where its orbs are drawn in the title's top right corner. */
   orbArea?: OrbArea;
-  /** Larger orbs that run past the block to the edge of the page; without them, the small group. */
-  bubbles?: TitleBubbles;
+  /** Where the orbs sit, running past the block to the edge of the page (`titleBubbles`). */
+  bubbles: TitleBubbles;
   /**
    * A larger title under a band of still orbs (`OrbBand`), in place of the area's orbs. At large
    * text it is the ordinary title, with no orbs.
@@ -68,17 +68,11 @@ export function PageTitle({
     );
   }
   return (
-    <View
-      testID={testID}
-      style={[orbArea && !bubbles ? styles.withOrbs : null, style]}
-      onLayout={onLayout}
-    >
+    <View testID={testID} style={style} onLayout={onLayout}>
       <Text
         accessibilityRole="header"
         textStyle="pageTitle"
-        style={
-          orbArea ? [styles.besideOrbs, bubbles ? { paddingRight: bubbles.room } : null] : null
-        }
+        style={orbArea ? [styles.besideOrbs, { paddingRight: bubbles.room }] : null}
         testID="page-title"
       >
         {title}
@@ -87,7 +81,7 @@ export function PageTitle({
         <OrbGroup
           area={orbArea}
           outOfSight={outOfSight}
-          slots={bubbles?.slots}
+          slots={bubbles.slots}
           testID="header-orbs"
         />
       ) : null}

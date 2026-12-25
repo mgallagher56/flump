@@ -119,6 +119,7 @@ export const KpiStrip: FC<KpiStripProps> = ({
   return (
     <div
       className={cx(kpiStripGrid({ columns: resolvedColumns }), className)}
+      data-card-row=""
       data-kpi-strip="cards"
     >
       {content}

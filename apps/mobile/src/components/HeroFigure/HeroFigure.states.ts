@@ -49,6 +49,17 @@ export const heroFigureStates = {
     change: { direction: "up", text: "£320 since October", spoken: "up £320 since October" },
     children: createElement(NetWorthTrendBars, netWorthTrendBarsStates.sevenMonths),
   },
+  /** Home's hero: the pages net worth leads to, in its foot. */
+  withLinks: {
+    label: "Net worth",
+    value: 52_100,
+    change: { direction: "up", text: "£320 since October", spoken: "up £320 since October" },
+    children: createElement(NetWorthTrendBars, netWorthTrendBarsStates.sevenMonths),
+    links: [
+      { label: "Your accounts", onPress: () => {} },
+      { label: "See how it has changed", onPress: () => {} },
+    ],
+  },
   empty: {
     label: "Net worth",
     value: null,

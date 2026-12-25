@@ -26,7 +26,7 @@ export const kpiCardContainer = cva({
   variants: {
     /**
      * `hero`: the single headline block per page (`surface.hero`): solid mint with dark ink in
-     * light, a card with a visible edge and a mint figure in dark.
+     * light, a deep teal card with an off-white figure in dark.
      */
     tone: {
       default: {},

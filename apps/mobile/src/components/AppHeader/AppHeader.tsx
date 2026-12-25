@@ -16,10 +16,12 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { LARGE_TEXT_SCALE, useTextScale } from "../../theme/useTextScale";
 import { useWindowControlsRoom } from "../../theme/windowControls";
 import { Icon } from "../Icon/Icon";
+import { titleBubbles } from "../OrbCluster/pageBubbles";
 import { orbsFit, showsOrbs } from "../OrbGroup/OrbGroup.styles";
 import type { OrbArea } from "../OrbGroup/OrbGroup.styles";
 import { PageHelp } from "../PageHelp/PageHelp";
 import { PageTitle } from "../PageTitle/PageTitle";
+import { titleLineHeight } from "../PageTitle/PageTitle.styles";
 import { PauseMotionButton } from "../PauseMotionButton/PauseMotionButton";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
@@ -32,7 +34,7 @@ export interface AppHeaderProps {
   onOpenMenu?: () => void;
   /** A page stacked over the tabs: Back, at the start of the bar. */
   onBack?: () => void;
-  /** The screen's area: three orbs in its tones beside the title (web's `OrbGroup`). None in Settings. */
+  /** The screen's area: two bubbles in its tones beside the title. None in Settings. */
   orbArea?: OrbArea;
   /**
    * The route this header belongs to. Given (as the navigators do), the title and orbs move out of
@@ -300,6 +302,14 @@ export function AppHeader({
         <PageTitle
           title={title}
           orbArea={orbs}
+          // Whatever is under the header is not behind it, so they end inside the header.
+          bubbles={titleBubbles({
+            width,
+            side,
+            opensWithCard: false,
+            toWords:
+              titleLineHeight(theme, Math.min(textScale, 1)) + styles.titleBlock.marginBottom,
+          })}
           testID="header-title-block"
           style={[styles.titleBlock, hasButtons ? styles.titleBlockUnderButtons : null]}
         />

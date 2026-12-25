@@ -16,7 +16,7 @@ const at = (selector: string): SystemStyleObject => {
   }
   return style;
 };
-const slot = (n: number): SystemStyleObject => at(`[data-orb-group] > [data-orb="${n}"]`);
+const slot = (n: number): SystemStyleObject => at(`[data-orb="${n}"]`);
 
 /*
  * The header orbs drift only while the device allows motion, the person has not paused it, the
@@ -79,12 +79,12 @@ const groupOf = (container: HTMLElement) =>
 const stateOf = (container: HTMLElement) => groupOf(container).getAttribute("data-motion-state");
 
 describe("OrbGroup", () => {
-  it("is one aria-hidden ornament of four orbs with nothing focusable inside", () => {
+  it("is one aria-hidden ornament of three orbs with nothing focusable inside", () => {
     const { container } = render(<OrbGroup area="home" />);
     const group = groupOf(container);
     expect(group.getAttribute("aria-hidden")).toBe("true");
     const orbs = group.querySelectorAll("[data-orb]");
-    expect([...orbs].map((o) => o.getAttribute("data-orb"))).toEqual(["1", "2", "3", "4"]);
+    expect([...orbs].map((o) => o.getAttribute("data-orb"))).toEqual(["1", "2", "3"]);
     expect(group.querySelectorAll("a, button, input, select, textarea, [tabindex]")).toHaveLength(
       0,
     );
@@ -92,18 +92,18 @@ describe("OrbGroup", () => {
   });
 
   it.each([
-    ["home", ["sky", "violet", "teal", "rose"]],
-    ["settings", ["sky", "violet", "teal", "rose"]],
-    ["other", ["sky", "violet", "teal", "rose"]],
-    ["onboarding", ["sky", "violet", "teal", "rose"]],
-    ["accounts", ["teal", "sky", "violet", "sky"]],
-    ["budget", ["rose", "sky", "teal", "violet"]],
-    ["pay", ["rose", "sky", "teal", "violet"]],
-    ["debt", ["violet", "teal", "sky", "teal"]],
-    ["mortgage", ["teal", "sky", "violet", "teal"]],
-    ["savings", ["teal", "sky", "violet", "teal"]],
-    ["pension", ["sky", "violet", "teal", "sky"]],
-  ] as const)("gives %s its own four images (spec 4)", (area, tones) => {
+    ["home", ["sky", "violet", "teal"]],
+    ["settings", ["sky", "violet", "teal"]],
+    ["other", ["sky", "violet", "teal"]],
+    ["onboarding", ["sky", "violet", "teal"]],
+    ["accounts", ["teal", "sky", "violet"]],
+    ["budget", ["rose", "sky", "teal"]],
+    ["pay", ["rose", "sky", "teal"]],
+    ["debt", ["violet", "teal", "sky"]],
+    ["mortgage", ["teal", "sky", "violet"]],
+    ["savings", ["teal", "sky", "violet"]],
+    ["pension", ["sky", "violet", "teal"]],
+  ] as const)("gives %s its own three images (spec 4)", (area, tones) => {
     expect(ORB_TONES_BY_AREA[area as OrbArea]).toEqual(tones);
     const { container } = render(<OrbGroup area={area} />);
     const shown = [...groupOf(container).querySelectorAll("[data-orb]")].map((o) =>
@@ -163,34 +163,41 @@ describe("OrbGroup", () => {
     expect(stateOf(container)).toBe("running");
   });
 
-  it("animates transform and translate only, and asks for will-change only while running", () => {
-    const { container } = render(<OrbGroup area="accounts" />);
-    expect(groupOf(container).querySelector('[data-orb="1"]')).not.toBeNull();
+  it("animates transform and translate only, held while paused and absent while still", () => {
     const drift = at("[data-orb]")._motionSafe;
-    const still = "html:not([data-motion=reduce])";
-    const running = `${still} [data-motion-state=running] > &`;
-    const paused = `${still} [data-motion-state=paused] > &`;
-    // will-change sits under the running state alone, never on the orb itself.
-    expect(drift?.[running]).toEqual({ willChange: "transform, translate" });
+    const notChosenStill = "html:not([data-motion=reduce])";
     // Across and up-or-down a quarter cycle apart, so each orb circles and never stops.
-    const both = drift?.[`${running}, ${paused}`];
-    expect(both?.animationName).toBe("drift, driftCross");
-    expect(both?.animationDelay).toBe(
-      "calc(token(durations.drift) * var(--orb-phase, 0) * -1), calc(token(durations.drift) * (var(--orb-phase, 0) + 0.25) * -1)",
-    );
+    expect(drift?.[`${notChosenStill} :not([data-motion-state=still]) > &`]).toEqual({
+      animation:
+        "drift token(durations.drift) token(easings.drift) infinite both, driftCross token(durations.drift) token(easings.drift) infinite both",
+      animationDelay:
+        "calc(token(durations.drift) * var(--orb-phase, 0)), calc(token(durations.drift) * (var(--orb-phase, 0) - 0.25))",
+    });
+    // As specific as the rule above and after it, or its shorthand would set the drift going again.
+    const paused = `${notChosenStill} [data-motion-state=paused] > &`;
     expect(drift?.[paused]).toEqual({ animationPlayState: "paused" });
+    expect(Object.keys(drift ?? {}).at(-1)).toBe(paused);
     // No blur and no blend mode on any orb (performance limits).
     expect(JSON.stringify(orbGroupGlobalCss)).not.toMatch(/filter|blend|will-change/i);
   });
 
-  it("phases each orb apart as a share of the drift token, and hides the fourth under 48rem", () => {
-    const { container } = render(<OrbGroup area="home" />);
-    expect(groupOf(container).querySelector('[data-orb="4"]')).not.toBeNull();
+  it("phases each orb apart as a share of the drift token", () => {
     expect(slot(1)["--orb-phase"]).toBeUndefined();
-    // 1.2s, 2.1s and 0.6s into a 16s cycle (spec 5.2).
-    expect(slot(2)["--orb-phase"]).toBe("0.075");
-    expect(slot(3)["--orb-phase"]).toBe("0.13125");
-    expect(slot(4)["--orb-phase"]).toBe("0.0375");
-    expect(slot(4).display).toEqual({ base: "none", md: "block" });
+    // 1.2s and 2.1s into a 16s cycle (spec 5.2).
+    expect(slot(2)["--orb-phase"]).toBe("-0.075");
+    expect(slot(3)["--orb-phase"]).toBe("-0.13125");
+  });
+
+  it("the bubbles behind the cards show on screen only, never in print or forced colours", () => {
+    const bubbles = Object.entries(css).filter(([selector]) => /::(before|after)/.test(selector));
+    expect(bubbles).toHaveLength(3);
+    for (const [, style] of bubbles) {
+      expect(Object.keys(style ?? {})).toHaveLength(1);
+      expect(Object.keys(style ?? {})[0]).toMatch(/^@media screen and \(forced-colors: none\)/);
+    }
+  });
+
+  it("a debt card's bubbles are never rose (A4)", () => {
+    expect(at("[data-section-card=debt]")).toEqual({ "--orb-rose": "var(--orb-violet)" });
   });
 });

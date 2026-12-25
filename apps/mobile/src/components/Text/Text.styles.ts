@@ -13,7 +13,7 @@ const TEXT_COLORS = {
   muted: "text.muted",
   onContrast: "text.onContrast",
   onHero: "text.onHero",
-  /** The hero's figure (web's `text.heroFigure`): the dark ink on the light mint, mint in Midnight. */
+  /** The hero's figure (web's `text.heroFigure`): the dark ink on the light mint, off-white in Midnight. */
   heroFigure: "text.heroFigure",
   /** Secondary text on a grained card (W1 spec 6, ruling 5): lifted in Midnight. */
   onCardSecondary: "text.onCard.secondary",

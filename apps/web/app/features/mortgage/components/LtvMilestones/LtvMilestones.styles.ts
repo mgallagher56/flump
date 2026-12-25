@@ -50,7 +50,7 @@ export const tierGrid = cva({
     margin: 0,
     padding: 0,
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))",
+    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))",
     columnGap: "6",
     rowGap: "3",
   },

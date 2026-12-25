@@ -77,7 +77,6 @@ export const colors = {
     border: { value: "#303740" }, // Midnight #2c323b, one step up so a card edge reads at 1.3:1
     borderSubtle: { value: "#242931" },
     borderStrong: { value: "#7a8390" }, // a control boundary, 3:1 on every dark surface
-    borderHero: { value: "#3a424e" }, // the dark hero card edge (1.8:1 on the canvas)
     borderInput: { value: "#737c88" },
     contrast: { value: "#0f1216" },
     textPrimary: { value: "#f1eee8" },
@@ -277,8 +276,8 @@ export const semanticTokens = {
       // text.onContrast.
       contrast: { value: { base: "{colors.mint.800}", _dark: "{colors.dark.contrast}" } },
       // The headline block, one per page. Light: solid mint with dark ink (text.onHero). Dark: a
-      // card with an edge (border.hero) and a mint figure (text.heroFigure), as in Midnight.
-      hero: { value: { base: "{colors.mint.400}", _dark: "{colors.dark.surface}" } },
+      // deep teal card with an edge (border.hero) and off-white ink (owner, 25 Dec 2026).
+      hero: { value: { base: "{colors.mint.400}", _dark: "#0c463d" } },
       // The check-in's net worth card (W4; coordinator sign-off, 3 Dec 2026): solid mint in light,
       // the raised overlay step in Midnight. text.primary and text.secondary clear 4.5:1 on it in
       // both themes (MINT_CARD_PAIRS in contrast.ts).
@@ -337,8 +336,9 @@ export const semanticTokens = {
       onContrast: { value: { base: "{colors.mint.950}", _dark: "{colors.mint.950}" } },
       // Text on surface.hero: dark ink on the light mint block, light text on the dark hero card.
       onHero: { value: { base: "{colors.mint.900}", _dark: "{colors.dark.textPrimary}" } },
-      // The headline figure on surface.hero: dark ink in light, mint in dark.
-      heroFigure: { value: { base: "{colors.mint.900}", _dark: "{colors.dark.primary}" } },
+      // The headline figure on surface.hero: dark ink in light, off-white in dark, where mint on the
+      // teal card is only 5:1.
+      heroFigure: { value: { base: "{colors.mint.900}", _dark: "{colors.dark.textPrimary}" } },
       // Secondary text on a grained card (G3; STYLE-GUIDE 2.4, 2.5). Light: text.secondary. Midnight:
       // text.secondary moved 45% towards text.primary in oklab, stored resolved, so the smallest
       // secondary text on a card clears 5:1 over the grain's worst pixel (tokens.a11y.test.ts).
@@ -354,10 +354,12 @@ export const semanticTokens = {
       strong: { value: { base: "{colors.mint.300}", _dark: "{colors.dark.borderStrong}" } },
       input: { value: { base: "{colors.mint.500}", _dark: "{colors.dark.borderInput}" } },
       focusRing: { value: { base: "{colors.teal.600}", _dark: "{colors.dark.primary}" } },
-      // The edge of surface.hero: the fill itself in light, a visible edge on the dark hero card.
-      hero: { value: { base: "{colors.mint.400}", _dark: "{colors.dark.borderHero}" } },
-      // Section titles in the app sit on this rule so sections are clearly separated.
-      section: { value: { base: "{colors.mint.900}", _dark: "{colors.dark.borderInput}" } },
+      // The edge of surface.hero: the fill itself in light, a visible edge on the dark hero
+      // card (3.6:1 on the canvas).
+      hero: { value: { base: "{colors.mint.400}", _dark: "#2b7d70" } },
+      // The quiet line under a section title: the title separates the section, so the line is
+      // decoration and stays as soft as a card's edge, 1.8:1 on the dark canvas (owner, 25 Dec 2026).
+      section: { value: { base: "{colors.mint.250}", _dark: "#3a424e" } },
     },
 
     // 5. Unified Financial & System Status. Positive is a yellower leaf green (hue ~90) so it never

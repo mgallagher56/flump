@@ -255,7 +255,7 @@ describe("Card grain (G1; app redesign 2.1)", () => {
     });
     expect(
       appLookRule(
-        `${CARD}:where([data-grain][data-material="plain"]):where([data-elevation="resting"]`,
+        `${CARD}:where([data-grain]:not([data-material="paper"])):where([data-elevation="resting"]`,
       ),
     ).toEqual({ "box-shadow": "var(--shadows-depth)" });
     expect(appLookRule(`${CARD}:where([data-grain][data-radius="card"]) {`)).toEqual({

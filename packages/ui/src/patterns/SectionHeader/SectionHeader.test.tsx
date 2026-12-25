@@ -24,7 +24,7 @@ describe("SectionHeader", () => {
     expect(tile?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("sits on the dark section rule (border.section) so sections are clearly separated", () => {
+  it("sits on the section rule (border.section)", () => {
     const { container } = render(<SectionHeader icon={PiggyBank} title="Breathing room" />);
     const root = domAs(container.firstElementChild, HTMLElement);
     expect(root.className).toContain("border.section");

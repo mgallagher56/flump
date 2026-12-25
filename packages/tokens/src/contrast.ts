@@ -16,7 +16,7 @@ export interface Pair {
   fg: string;
   bg: string;
   themes: Array<Theme>;
-  min: 5 | 4.5 | 3 | 1.5;
+  min: 5 | 4.5 | 3 | 1.5 | 1.3;
   role: Role;
   /**
    * Surface (or bottom-up stack of translucent layers) that an rgba bg (or fg) is composited
@@ -445,17 +445,16 @@ export const ROW_HOVER_PAIRS: Array<Pair> = ROW_HOVER_GROUNDS.flatMap((under): A
  * The corner light is `color-mix(in oklab, X n%, transparent)`: X itself at alpha n, which the
  * browser composites over the hero in sRGB like any rgba layer, and a radial gradient is at full
  * strength at its centre, the corner. Worst corner, per theme (dark marks on a mint fill in light,
- * light marks on a dark card in Midnight; working at 0.6, sRGB blend then WCAG luminance):
+ * light marks on a teal card in Midnight; working at 0.6, sRGB blend then WCAG luminance):
  * - Light: the far corner, `primary` (#0b6b5d) at 10%, darkens the mint under the dark marks:
  *   hero + corner + grain is (97.1,190.2,169.8), L 0.4235; the mark (47.8,101.3,93.1), L 0.1078;
  *   (0.4235+0.05)/(0.1078+0.05) = 3.00:1. This row is what caps the light figure grain's strength
  *   (scripts/generate-grain-tiles.ts, lightGrainCeiling). The lit corner, `surface.card` at 30%,
  *   lightens it instead, so it is not the worst.
  * - Dark: the lit corner, `primary` (#6fd0ba) at 12% then the card sheen (`text.onContrast`
- *   #f8fcfa) at 2% at its start, lightens the card under the light marks: hero + corner + sheen +
- *   grain is (52.7,67.1,70.2), L 0.0522; the mark (165.7,169.6,167.3), L 0.3948;
- *   (0.3948+0.05)/(0.0522+0.05) = 4.35:1. The far corner is the plain hero, row (b).
- * Plain hero: 3.26:1 light, 5.88:1 dark; with grain: 3.15:1 light, 5.42:1 dark.
+ *   #f8fcfa) at 2% at its start, lightens the teal card (#0c463d) under the light marks: 3.31:1.
+ *   The far corner is the plain hero, row (b).
+ * Plain hero: 3.26:1 light, 4.40:1 dark; with grain: 3.15:1 light, 4.04:1 dark.
  */
 const TREND_MARK_OPACITY = 0.6;
 // Each ground is a bottom-up stack whose top layer is the pair's bg. `under` is always an array
@@ -497,9 +496,9 @@ export const TREND_MARK_PAIRS: Array<Pair> = TREND_MARK_GROUNDS.map(
  * Non-text, so 3:1 (SC 1.4.11). Working (sRGB blend, then WCAG luminance):
  * - Light, rest: hero #6fd0ba (111,208,186) with 28% of (248,252,250) is (149.4,220.3,203.9),
  *   L 0.6212; the glyph #0f2a2a, L 0.0193; (0.6212+0.05)/(0.0193+0.05) = 9.69:1.
- * - Dark, rest: hero #1d2128 (29,33,40) with 28% of (248,252,250) is (90.3,94.3,98.8), L 0.1115;
- *   the glyph #f1eee8, L 0.8568; (0.8568+0.05)/(0.1115+0.05) = 5.61:1.
- * - Dark, hover at 40%: (116.6,120.6,124.0), L 0.1879; (0.8568+0.05)/(0.1879+0.05) = 3.81:1.
+ * - Dark, rest: hero #0c463d (12,70,61) with 28% of (248,252,250) is (78.1,121.0,113.9), L 0.1647;
+ *   the glyph #f1eee8, L 0.8568; (0.8568+0.05)/(0.1647+0.05) = 4.22:1.
+ * - Dark, hover at 40%: (106.4,142.8,136.6), L 0.2447; (0.8568+0.05)/(0.2447+0.05) = 3.08:1.
  *   Light, hover: 10.40:1.
  */
 export const HERO_INFO_TINT_PAIRS: Array<Pair> = [0.28, 0.4].map((alpha): Pair => ({
@@ -526,19 +525,19 @@ export const PASSING_PAIRS: Array<Pair> = [
   { fg: "text.onContrast", bg: "surface.contrast", themes: BOTH, min: 4.5, role: "text" },
   // Round 5: the deep-teal hero block carries text.onContrast, and stays a visible block on every
   // page surface (graphic, 1.4.11 does not apply to a fill, but 3:1 keeps it unmistakable).
-  // Midnight and Mint: the hero is solid mint with dark ink in light and a card with a mint figure
-  // in dark. text.onHero and text.heroFigure carry it; the hero focus outline is text.onHero.
+  // Midnight and Mint: the hero is solid mint with dark ink in light and a deep teal card with
+  // off-white ink in dark (owner, 25 Dec 2026). text.onHero and text.heroFigure carry it; the hero focus outline is text.onHero.
   { fg: "text.onHero", bg: "surface.hero", themes: BOTH, min: 4.5, role: "text" },
   { fg: "text.heroFigure", bg: "surface.hero", themes: BOTH, min: 4.5, role: "text" },
   { fg: "text.onHero", bg: "surface.hero", themes: BOTH, min: 3, role: "ui" },
   { fg: "border.focusRing", bg: "surface.hero", themes: BOTH, min: 3, role: "ui" },
   // The hero stays a visible block on every page surface: the mint fill in light, its edge
-  // (border.hero) in dark, where the block is a card as in the Midnight mock-up.
+  // (border.hero) in dark.
   ...["surface.canvas", "surface.card"].flatMap((bg): Array<Pair> => [
     { fg: "surface.hero", bg, themes: ["light"], min: 1.5, role: "graphic" },
     { fg: "border.hero", bg, themes: ["dark"], min: 1.5, role: "graphic" },
   ]),
-  // The dark accent (primary DEFAULT, mint) is a text colour on the dark hero card too.
+  // The dark accent (primary DEFAULT, mint) is a text colour on the dark hero card too (5.9:1).
   { fg: "primary", bg: "surface.hero", themes: ["dark"], min: 4.5, role: "text" },
   // Guard change (coordinator sign-off, 24 Nov 2026): the dark hero card edge also reads on the
   // sunken band, in case the hero ever sits there.
@@ -555,13 +554,14 @@ export const PASSING_PAIRS: Array<Pair> = [
     min: 3,
     role: "graphic",
   })),
-  // Section titles sit on border.section: a 3:1 rule on the canvas and the card.
+  // The line under a section title is decoration beside the title (owner, 25 Dec 2026; SC 1.4.11
+  // does not apply): it keeps a card hairline's 1.3:1, so it is still seen.
   ...["surface.canvas", "surface.card"].map((bg): Pair => ({
     fg: "border.section",
     bg,
     themes: BOTH,
-    min: 3,
-    role: "ui",
+    min: 1.3,
+    role: "graphic",
   })),
   // Link hover (primary.emphasis) stays a text colour on the page surfaces.
   ...["surface.canvas", "surface.card"].map((bg): Pair => ({

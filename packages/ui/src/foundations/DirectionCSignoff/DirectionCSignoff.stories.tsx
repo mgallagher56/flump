@@ -51,7 +51,7 @@ const play: Story["play"] = async ({ canvasElement }) => {
   await expect(within(hero).getByText("Sample data")).toBeVisible();
 
   // Hero figure and label must be legible on the hero (WCAG AA, 4.5:1): dark ink on solid mint in
-  // light, a mint figure on the Midnight card in dark.
+  // light, an off-white figure on deep teal in dark.
   const heroBg = getComputedStyle(hero).backgroundColor;
   await expect(contrast(getComputedStyle(figure).color, heroBg)).toBeGreaterThanOrEqual(4.5);
   const label = within(hero).getByRole("heading", { name: "Net worth" });

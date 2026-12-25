@@ -35,10 +35,12 @@ describe("PageTitle", () => {
     );
     expect(screen.getByRole("header", { name: "Accounts" })).toBeOnTheScreen();
     expect(orbs()).toBeTruthy();
-    expect(viewStyle(screen.getByTestId("page-title-block").props.style).minHeight).toBe(40);
+    expect(textStyle(screen.getByTestId("page-title").props.style).paddingRight).toBe(
+      pageTitleStates.withOrbs.bubbles.room,
+    );
   });
 
-  it("leaves a g's bottom room inside the clip, growing with the text", async () => {
+  it("leaves a g's bottom room, growing with the text", async () => {
     expect(await roomBelow(1.5)).toBe(6);
     expect(await roomBelow(2)).toBe(8);
   });

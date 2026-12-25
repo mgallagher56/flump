@@ -11,8 +11,8 @@
  * visually hidden (a deviation from the prototype, which moves the groups into the menu there).
  *
  * It hides itself before script runs wherever no orb would move: under the device's reduced
- * motion, and on a page with no orb group (Settings, a page with no page header). Neither ever
- * changes after hydration, so the top bar never shifts.
+ * motion, on a page with no orb group (Settings, a page with no page header), and from 48rem on a
+ * page whose orbs rest behind its first card (`panda.config.ts` joins the two).
  *
  * Global CSS keyed on the button's `data-pause-motion`, added by the web app's Panda config, so no
  * style object ships in any page's script (app redesign G11). A caller's class still outranks it.

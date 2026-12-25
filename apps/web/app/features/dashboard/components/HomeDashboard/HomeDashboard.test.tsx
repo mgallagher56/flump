@@ -737,6 +737,10 @@ describe("HomeDashboard", () => {
       throw new Error("No grid after the net worth card");
     }
     expect(grid.querySelector("[data-section-card]")).not.toBeNull();
+    // The page's background bubbles rest behind this row.
+    expect(
+      grid.closest("[data-card-row=tall]") ?? grid.querySelector("[data-card-row=tall]"),
+    ).not.toBeNull();
     expect(grid.className).toContain("grid-tc_repeat(2,_minmax(0,_1fr))");
     // "Choose what shows here" sits at the end of the cards, with its words at every width.
     const button = within(sections).getByRole("button", { name: "Choose what shows here" });

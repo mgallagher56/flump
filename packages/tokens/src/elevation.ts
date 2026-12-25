@@ -81,10 +81,10 @@ export const elevationShadows = {
   // at 0.8 in light and 0.1 in dark, scaled per control as the prototype scales it. These have
   // their own rules in tokens.foundations.test.ts (MEDIUM_DEPTH_KEYS): Midnight depth here is a
   // real drop shadow under the lit edge, not the E15 hairline ring.
-  /** Figure and control cards, and KPI cards: lit top edge, contact shadow, soft lift. */
+  /** Figure and control cards, and KPI cards: lit top edge, contact shadow, clear lift (owner, 25 Dec 2026). */
   depth: {
     value: {
-      base: `${lit(0.8)}, 0 1px 2px 0 ${INK_LIGHT}, 0.06), 0 6px 16px -8px ${INK_LIGHT}, 0.14)`,
+      base: `${lit(0.8)}, 0 2px 4px 0 ${INK_LIGHT}, 0.07), 0 20px 36px -14px ${INK_LIGHT}, 0.26)`,
       _dark: `${lit(0.1)}, 0 1px 2px 0 ${INK_DARK}, 0.3), 0 8px 20px -10px ${INK_DARK}, 0.55)`,
     },
   },
