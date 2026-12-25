@@ -39,3 +39,28 @@ export const Details: Story = {
 };
 
 export const DetailsDark: Story = { ...Details, globals: { theme: "dark" } };
+
+/**
+ * Text at 200% on the narrowest phone, as a browser's own setting does it: nothing is cut off. The
+ * switch is fixed to the window, and a transform makes the 320px box stand in for it.
+ */
+export const LargeText: Story = {
+  play: async ({ canvasElement }) => {
+    const root = canvasElement.ownerDocument.documentElement;
+    root.style.fontSize = "200%";
+    try {
+      canvasElement.style.width = "320px";
+      canvasElement.style.transform = "translateX(0)";
+      const box = canvasElement.getBoundingClientRect();
+      for (const control of within(canvasElement).getAllByRole("button")) {
+        const { left, right } = control.getBoundingClientRect();
+        await expect(left).toBeGreaterThanOrEqual(box.left);
+        await expect(right).toBeLessThanOrEqual(box.right);
+      }
+    } finally {
+      root.style.fontSize = "";
+      canvasElement.style.width = "";
+      canvasElement.style.transform = "";
+    }
+  },
+};

@@ -5,7 +5,7 @@ title: Connect AI
 auth: public
 purpose: |-
   Connect AI on a page of its own, for somebody looking around with an example, where Settings is closed. It has a row in the menus.
-  It carries a "Flump Plus" tag, with no price, while the `plus` area is open to everyone. Every switch and button opens "This is an example".
+  It carries a "Flump Plus" tag, with no price, while the `plus` area is open to everyone. Every switch, and every button that would save, opens "This is an example". The set-up steps' copy buttons and outside links work as they do in Settings.
   Anybody signed in is sent to the Connect AI tab in Settings.
 route_file: apps/web/app/routes/app.connect-ai.tsx
 

@@ -9,3 +9,8 @@ export const wideOnly = cva({ base: { display: "none", _navRoomy: { display: "fl
 
 /** The row of an area's pages goes where the side menu shows, which lists them already. */
 export const notBesideSideMenu = cva({ base: { _navSide: { display: "none" } } });
+
+/** Holds the example bar's place, in its colour, for the moment before the bar itself arrives. */
+export const exampleBarComing = cva({
+  base: { minHeight: "3.25rem", backgroundColor: "text.primary" },
+});

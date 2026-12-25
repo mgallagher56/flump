@@ -11,7 +11,7 @@ describe("calls that carry a session's token", () => {
   const senders = globSync("**/*.{ts,tsx}", { cwd: APP })
     .filter((file) => !/\.(test|spec|stories)\./.test(file) && !NOT_A_BACKEND_CALL.has(file))
     .map((file) => ({ file, source: readFileSync(join(APP, file), "utf8") }))
-    .filter(({ source }) => source.includes("Bearer ${"));
+    .filter(({ source }) => source.includes("Bearer ${") || source.includes("authHeader("));
 
   it("finds the ones there are", () => {
     expect(senders.map(({ file }) => file).sort()).toEqual([

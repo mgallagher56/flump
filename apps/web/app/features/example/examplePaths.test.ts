@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import { exampleReturnPath, isClosedInExample, opensInExample } from "./examplePaths";
 
+const ACCOUNT = "/app/accounts/e0000000-0000-4000-8000-020000000001";
+
 describe("the pages an example opens", () => {
   it.each([
     "/",
@@ -9,7 +11,7 @@ describe("the pages an example opens", () => {
     "/app/budget",
     "/app/budget/",
     "/app/accounts/history",
-    "/app/accounts/e0000000-0000-4000-8000-020000000001",
+    ACCOUNT,
     "/app/connect-ai",
     "/tools",
     "/learn/a-guide",
@@ -26,7 +28,9 @@ describe("the pages an example opens", () => {
     "/app/onboarding",
     "/app/imports",
     "/app/budgets",
-    "/app/accounts/one/two",
+    "/app/accounts/your-year",
+    "/app/accounts/1b4e28ba-2fa1-41d2-883f-0016d3cca427",
+    `${ACCOUNT}/edit`,
     "/app//budget",
   ])("closes %s", (path) => {
     expect(opensInExample(path)).toBe(false);
@@ -49,8 +53,8 @@ describe("exampleReturnPath", () => {
   });
 
   it("goes to Accounts from one account, which the next example does not have", () => {
-    expect(exampleReturnPath("/app/accounts/one?tab=goal")).toBe("/app/accounts");
-    expect(exampleReturnPath("/app/accounts/one/")).toBe("/app/accounts");
+    expect(exampleReturnPath(`${ACCOUNT}?tab=goal`)).toBe("/app/accounts");
+    expect(exampleReturnPath(`${ACCOUNT}/`)).toBe("/app/accounts");
   });
 
   it.each([

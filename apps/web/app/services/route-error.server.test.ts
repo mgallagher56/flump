@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { BackendError } from "./backend-error";
 import type { BackendErrorKind, RouteErrorPayload } from "./backend-error";
 import { actionErrorResponse, throwRouteError } from "./route-error.server";
+import { registerStandInSessions } from "./standInSession.server";
 
 type ThrownRouteError = { data: RouteErrorPayload; init: { status: number } };
 
@@ -161,6 +162,21 @@ describe("terms not accepted (terms acceptance)", () => {
   it("sends an action's refusal to the terms page, not 'no permission'", () => {
     const thrown = thrownResponse(() => actionErrorResponse(refusal()));
     expect(thrown.headers.get("Location")).toBe("/terms-acceptance");
+  });
+
+  it("says a save the example refused was not saved, in the example's own words", () => {
+    registerStandInSessions({
+      sessionFor: async () => null,
+      endingCookie: () => null,
+      fetchFor: () => null,
+      rootDataFor: async () => null,
+      refusalOf: () => "Not saved.",
+    });
+    const refused = new BackendError("forbidden", "/accounts", 403);
+    expect(actionErrorResponse(refused)).toMatchObject({
+      data: { success: false, error: "Not saved." },
+      init: { status: 403 },
+    });
   });
 
   it("keeps any other 403 an error", () => {

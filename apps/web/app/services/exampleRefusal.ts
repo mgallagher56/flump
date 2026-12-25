@@ -7,14 +7,21 @@ export const isExampleReadOnly = (error: unknown): boolean =>
   error instanceof BackendError && error.code === EXAMPLE_READ_ONLY;
 
 let listener: (() => void) | null = null;
+/** Something was pressed before the example's layer had loaded: it says so as it arrives. */
+let missed = false;
 
 /** Set by the example's own layer, which says that nothing is saved. */
 export function onExampleRefusal(listen: (() => void) | null): void {
   listener = listen;
+  if (listen && missed) {
+    missed = false;
+    listen();
+  }
 }
 
-/** Opens "This is an example". Nothing listens outside an example, so there it does nothing. */
+/** Opens "This is an example". Only called in one. */
 export function sayNotSaved(): void {
+  missed = listener === null;
   listener?.();
 }
 

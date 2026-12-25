@@ -1,8 +1,11 @@
+import { EXAMPLE_ID_START } from "@flump/example/ids";
+
 /** Pages that only show things, and the example's own notice. */
 const OPEN_PAGES: ReadonlySet<string> = new Set([
   "/",
   "/app",
   "/app/accounts",
+  "/app/accounts/history",
   "/app/budget",
   "/app/connect-ai",
   "/app/debt",
@@ -20,14 +23,13 @@ const OPEN_SECTIONS = ["/tools", "/learn"];
 /** The browser's own reads and saves. The example answers the reads and refuses the saves. */
 const API = "/api/";
 const ACCOUNT = "/app/accounts/";
-const HISTORY = `${ACCOUNT}history`;
 
 const withoutEndSlash = (pathname: string): string =>
   pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
 
-/** A page of one account (or the net worth history), and nothing below it. */
+/** The page of one of an example's own accounts, and nothing below it. */
 const isAccountPage = (path: string): boolean =>
-  path.startsWith(ACCOUNT) && !path.slice(ACCOUNT.length).includes("/");
+  path.startsWith(`${ACCOUNT}${EXAMPLE_ID_START}`) && !path.slice(ACCOUNT.length).includes("/");
 
 /** The page to choose an example on, whose action also switches and leaves. */
 export const EXAMPLE_PATH = "/example";
@@ -65,5 +67,5 @@ export function exampleReturnPath(value: unknown): string {
   }
   // One account belongs to one example.
   const path = withoutEndSlash(pathname);
-  return isAccountPage(path) && path !== HISTORY ? "/app/accounts" : `${pathname}${search}`;
+  return isAccountPage(path) ? "/app/accounts" : `${pathname}${search}`;
 }

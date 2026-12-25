@@ -16,8 +16,8 @@ vi.mock("@workos-inc/authkit-react-router", () => ({
   saveSession,
 }));
 vi.mock("~/utils/auth.server", () => ({ ensureSessionStorage: vi.fn() }));
-const offeredExamples = vi.hoisted(() => vi.fn<() => Promise<Array<string>>>(async () => []));
-vi.mock("~/features/example/exampleSession.server", () => ({ offeredExamples }));
+const hasExamplesNow = vi.hoisted(() => vi.fn<() => Promise<boolean>>(async () => false));
+vi.mock("~/features/example/exampleSession.server", () => ({ hasExamplesNow }));
 
 import { RouterContextProvider } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
@@ -117,7 +117,7 @@ describe("Flump's own sign-in page", () => {
 
   it("offers a look around only while there is an example to show", async () => {
     expect(await hasExamples()).toBe(false);
-    offeredExamples.mockResolvedValueOnce(["renting"]);
+    hasExamplesNow.mockResolvedValueOnce(true);
     expect(await hasExamples()).toBe(true);
   });
 

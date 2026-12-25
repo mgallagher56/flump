@@ -24,6 +24,14 @@ describe("featureGroups", () => {
     expect(new Set(pages.map(({ route }) => route)).size).toBe(pages.length);
   });
 
+  it("has no Profile or Settings in an example, only Connect AI while it is open", () => {
+    const open = featureGroups(ALL, { features: ["connectAi"], isExample: true });
+    expect(groupOf(open, "yourAccount")).toEqual(["connectAi"]);
+    expect(groupOf(featureGroups(ALL, { features: [], isExample: true }), "yourAccount")).toBe(
+      undefined,
+    );
+  });
+
   it("leaves out a page the person has switched off, and keeps the rest", () => {
     expect(keysOf(featureGroups(ALL))).toContain("mortgage");
     const fewer = keysOf(featureGroups(["budget"]));

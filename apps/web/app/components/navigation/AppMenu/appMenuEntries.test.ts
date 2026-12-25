@@ -1,4 +1,5 @@
 // @vitest-environment node
+import type { FeatureKey } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import { MENU_FOOTER_ROUTES } from "../navConfig";
 import { appMenuEntries, currentMenuRow, isCurrentMenuItem } from "./appMenuEntries";
@@ -8,6 +9,9 @@ const shape = (entries: ReturnType<typeof appMenuEntries>) =>
   entries.map(({ key, children }) =>
     children ? `${key}(${children.map((page) => page.key).join(",")})` : key,
   );
+
+const lastInExample = (features: Array<FeatureKey>) =>
+  appMenuEntries({ enabledPages: [], features, isExample: true }).at(-1);
 
 describe("appMenuEntries", () => {
   it("lists Home, the areas, Accounts, Tools and guides, then Settings", () => {
@@ -21,6 +25,18 @@ describe("appMenuEntries", () => {
       "toolsAndGuides(tools,learn,moneyHelp)",
       "settings",
     ]);
+  });
+
+  it("ends with Connect AI in place of Settings in an example, tagged while Plus is open", () => {
+    expect(lastInExample(["connectAi", "plus"])).toMatchObject({
+      route: "/app/connect-ai",
+      plusTag: true,
+    });
+    expect(lastInExample(["connectAi"])).toMatchObject({
+      route: "/app/connect-ai",
+      plusTag: false,
+    });
+    expect(lastInExample([])?.key).toBe("toolsAndGuides");
   });
 
   it("marks rows whose area is not open yet; the guides are open to everyone", () => {

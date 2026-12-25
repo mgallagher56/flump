@@ -44,3 +44,23 @@ export const Phone: Story = {
     await expect(bar.clientHeight).toBeLessThanOrEqual(52);
   },
 };
+
+/** Text at 200% on the narrowest phone, as a browser's own setting does it: nothing is cut off. */
+export const LargeText: Story = {
+  play: async ({ canvasElement }) => {
+    const root = canvasElement.ownerDocument.documentElement;
+    root.style.fontSize = "200%";
+    try {
+      canvasElement.style.width = "320px";
+      const box = canvasElement.getBoundingClientRect();
+      for (const control of within(canvasElement).getAllByRole("link")) {
+        const { left, right } = control.getBoundingClientRect();
+        await expect(left).toBeGreaterThanOrEqual(box.left);
+        await expect(right).toBeLessThanOrEqual(box.right);
+      }
+    } finally {
+      root.style.fontSize = "";
+      canvasElement.style.width = "";
+    }
+  },
+};

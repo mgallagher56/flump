@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { SAVINGS_RANGES } from "~/components/charts/AccountLineChart/__fixtures__/accountLineChart";
 import type { AccountLineChartRanges } from "~/components/charts/AccountLineChart/AccountLineChart";
 import type { UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";
+import { expectNotSaved, InExample } from "~/testUtils/inExample";
 
 const mockSubmit = vi.hoisted(() => vi.fn());
 const mockUpdateProfile = vi
@@ -349,6 +350,12 @@ describe("PensionContainer", () => {
       ),
     );
     restore();
+  });
+
+  it("in an example says nothing is saved, and opens no form", () => {
+    render(<PensionContainer />, { wrapper: InExample });
+    expectNotSaved(screen.getByRole("button", { name: "Edit salary and contributions" }));
+    expect(screen.queryByRole("button", { name: /Save details/i })).toBeNull();
   });
 
   it("editing only the salary never saves the guessed contribution method", async () => {

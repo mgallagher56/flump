@@ -10,7 +10,7 @@ import {
   useNavigation,
 } from "react-router";
 import { EXAMPLE_PATH } from "~/features/example/examplePaths";
-import { offeredExamples } from "~/features/example/exampleSession.server";
+import { hasExamplesNow } from "~/features/example/exampleSession.server";
 import { FOCUSED_SHELL_HANDLE } from "~/features/onboarding/focusedShell";
 import { HUMAN_CHECK_FIELD } from "~/features/sign-in/components/HumanCheck/HumanCheck";
 import { SignInCard } from "~/features/sign-in/components/SignInCard/SignInCard";
@@ -52,7 +52,7 @@ export const loader = async ({ request, url, context }: LoaderFunctionArgs) => {
       sentAt: step?.expires ?? null,
       isSentAgain: step?.isSentAgain ?? false,
       returnTo,
-      hasExamples: (await offeredExamples()).length > 0,
+      hasExamples: await hasExamplesNow(),
       siteKey: process.env.TURNSTILE_SITE_KEY ?? "",
     },
     { headers: NO_STORE },

@@ -8,7 +8,7 @@ import { applyRefreshedCookies } from "~/security/session-cookies.server";
 import { handleApiProxy } from "~/services/api-proxy.server";
 import { backendFetch, backendFetchBytes } from "~/services/backend-client.server";
 import { getAuthSession } from "~/utils/auth.server";
-import { forgetOpenAreas } from "./exampleSession.server";
+import { forgetOpenAreas, hasExamplesNow, offeredExamples } from "./exampleSession.server";
 
 const authkit = vi.hoisted(() => ({ loader: vi.fn() }));
 vi.mock("@workos-inc/authkit-react-router", () => ({ authkitLoader: authkit.loader }));
@@ -144,4 +144,36 @@ describe("a session made of example figures", () => {
       expect(network).toEqual([]);
     },
   );
+});
+
+describe("asking which areas are open", () => {
+  it("shares one read between everybody asking at once, and keeps an empty answer briefly", async () => {
+    areas = [];
+    expect(await Promise.all([offeredExamples(), offeredExamples()])).toEqual([[], []]);
+    expect(await offeredExamples()).toEqual([]);
+    expect(network).toEqual([PUBLIC_LIST]);
+  });
+
+  it("asks again five seconds after an empty answer, so an example opens soon after the switch", async () => {
+    vi.useFakeTimers();
+    areas = [];
+    await offeredExamples();
+    areas = ["exampleView", ...NEEDED];
+    vi.advanceTimersByTime(4999);
+    expect(await offeredExamples()).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(await offeredExamples()).toEqual(["renting"]);
+    vi.useRealTimers();
+  });
+
+  it("never holds up the sign-in page for a list that does not come", async () => {
+    expect(await hasExamplesNow()).toBe(true);
+    forgetOpenAreas();
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", () => Promise.withResolvers<Response>().promise);
+    const mention = hasExamplesNow();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(await mention).toBe(false);
+    vi.useRealTimers();
+  });
 });

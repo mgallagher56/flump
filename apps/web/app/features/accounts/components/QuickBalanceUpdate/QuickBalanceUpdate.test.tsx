@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { FC } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
+import { expectNotSaved, InExample } from "~/testUtils/inExample";
 import { QuickBalanceUpdate } from "./QuickBalanceUpdate";
 import type { QuickBalanceUpdateProps } from "./QuickBalanceUpdate";
 
@@ -58,6 +59,12 @@ describe("<QuickBalanceUpdate />", () => {
     expect((field() as HTMLInputElement).selectionStart).toBe(0);
     expect((field() as HTMLInputElement).selectionEnd).toBe(3);
     expect(screen.getByRole("form", { name: "New balance, Holiday fund" })).toBeDefined();
+  });
+
+  it("in an example says nothing is saved, and opens no form", () => {
+    render(<Harness />, { wrapper: InExample });
+    expectNotSaved(screen.getByRole("button", { name: "Update balance" }));
+    expect(screen.queryByRole("textbox", { name: "New balance" })).toBeNull();
   });
 
   it("saves the typed figure on Enter, closes and gives focus back to the button", async () => {

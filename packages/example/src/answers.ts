@@ -34,6 +34,7 @@ import {
   getUkCalendarDate,
   takeHomeTaxYearOn,
 } from "@flump/finance-engine";
+import { EXAMPLE_ID_START } from "./ids.js";
 import {
   EXAMPLE_PEOPLE,
   exampleAccounts,
@@ -73,7 +74,7 @@ function idsOf(id: ExampleId): () => string {
   let count = 0;
   return () => {
     count += 1;
-    return `e0000000-0000-4000-8000-${String(person).padStart(2, "0")}${String(count).padStart(10, "0")}`;
+    return `${EXAMPLE_ID_START}${String(person).padStart(2, "0")}${String(count).padStart(10, "0")}`;
   };
 }
 

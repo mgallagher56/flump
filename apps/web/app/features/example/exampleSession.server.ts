@@ -18,22 +18,38 @@ import { opensInExample } from "./examplePaths";
 const TOKEN_PREFIX = "example-figures:";
 
 const OPEN_AREAS_TTL_MS = 30_000;
-let kept: { at: number; areas: ReadonlyArray<FeatureKey> } | null = null;
+/** None is also the answer when they cannot be read, so it is asked again sooner. */
+const NONE_OPEN_TTL_MS = 5000;
+let kept: { until: number; areas: ReadonlyArray<FeatureKey> } | null = null;
+/** The read under way, which everybody asking meanwhile shares. */
+let reading: Promise<ReadonlyArray<FeatureKey>> | null = null;
 
 /** Forgets the kept list (tests). */
 export function forgetOpenAreas(): void {
   kept = null;
+  reading = null;
 }
 
 /** The areas open to everyone, kept as long as a person's own are: a page asks many times. */
 async function openAreas(): Promise<ReadonlyArray<FeatureKey>> {
-  if (kept && Date.now() - kept.at < OPEN_AREAS_TTL_MS) {
+  if (kept && Date.now() < kept.until) {
     return kept.areas;
   }
-  const areas = await loadPublicFeatures();
-  // None is also the answer when they cannot be read, so it is asked again.
-  kept = areas.length > 0 ? { at: Date.now(), areas } : null;
-  return areas;
+  reading ??= readOpenAreas();
+  return reading;
+}
+
+async function readOpenAreas(): Promise<ReadonlyArray<FeatureKey>> {
+  try {
+    const areas = await loadPublicFeatures();
+    kept = {
+      until: Date.now() + (areas.length > 0 ? OPEN_AREAS_TTL_MS : NONE_OPEN_TTL_MS),
+      areas,
+    };
+    return areas;
+  } finally {
+    reading = null;
+  }
 }
 
 /** The example a session's token names, or null for a real session's. */
@@ -45,6 +61,17 @@ function exampleOfToken(accessToken: string | null | undefined): ExampleId | nul
 export async function offeredExamples(): Promise<ReadonlyArray<ExampleId>> {
   const open = await openAreas();
   return open.includes("exampleView") ? examplesOffered(open) : [];
+}
+
+/** How long another page waits to know whether to mention the examples. */
+const MENTION_WAIT_MS = 300;
+
+/** Whether to mention the examples on a page about something else, which never waits long for it. */
+export async function hasExamplesNow(): Promise<boolean> {
+  const tooSlow = new Promise<ReadonlyArray<ExampleId>>((resolve) => {
+    setTimeout(() => resolve([]), MENTION_WAIT_MS);
+  });
+  return (await Promise.race([offeredExamples(), tooSlow])).length > 0;
 }
 
 /** The example chosen, or null when there is none or it is not offered now. */

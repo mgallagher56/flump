@@ -36,7 +36,7 @@ import { useThemeContext } from "~/ThemeContext";
 import { areaFor, hasOrbs } from "~/utils/areaFor";
 import { isFeatureOn } from "~/utils/rollout";
 
-import { compactOnly, notBesideSideMenu, wideOnly } from "./Header.styles";
+import { compactOnly, notBesideSideMenu, wideOnly, exampleBarComing } from "./Header.styles";
 import PauseMotionButton from "./PauseMotionButton/PauseMotionButton";
 
 // Closed until a menu button opens them, so their code stays out of every page's first load
@@ -120,7 +120,7 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
       <TopBar
         banner={
           example ? (
-            <Suspense fallback={null}>
+            <Suspense fallback={<div className={exampleBarComing()} />}>
               <LazyExampleBar />
             </Suspense>
           ) : undefined

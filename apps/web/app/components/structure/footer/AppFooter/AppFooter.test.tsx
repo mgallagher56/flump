@@ -33,6 +33,14 @@ const at = (show: string) =>
   APP_FOOTER_LINKS.filter((link) => (link.show ?? "always") !== show).map((l) => l.label);
 
 describe("AppFooter", () => {
+  it("has no settings and no feedback in an example", () => {
+    const links = appFooterLinks(["calculators"], true, true);
+    expect(links.map(({ label }) => label)).toEqual(expect.arrayContaining(["Calculators"]));
+    expect(links.filter(({ href }) => href.startsWith("/app/"))).toEqual([]);
+    expect(links.filter(({ label }) => label === "Send feedback")).toEqual([]);
+    expect(appFooterLinks(["calculators"], true).length).toBeGreaterThan(links.length);
+  });
+
   it("is one line: the logo, the footer links and the company name", () => {
     render(<AppFooter />);
     expect(screen.getByRole("link", { name: "Flump home" }).getAttribute("href")).toBe("/");

@@ -21,6 +21,9 @@ export const switchLayer = cva({
 export const switchTrack = cva({
   base: {
     display: "flex",
+    // Enlarged text on a phone: one example under the other, none off the edge.
+    flexWrap: "wrap",
+    justifyContent: "center",
     gap: "1",
     padding: "1",
     maxWidth: "100%",

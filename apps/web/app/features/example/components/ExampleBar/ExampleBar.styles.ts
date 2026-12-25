@@ -11,6 +11,8 @@ export const exampleBarInner = cva({
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
+    // The button drops below the words when text is enlarged on a phone.
+    flexWrap: "wrap",
     // Close at the sides on a phone, so the words keep to two lines on the narrowest (320px).
     gap: "2",
     minHeight: "3.25rem",
@@ -22,7 +24,13 @@ export const exampleBarInner = cva({
 });
 
 export const exampleBarWords = cva({
-  base: { display: "flex", flexWrap: "wrap", columnGap: "3", textStyle: "body.sm" },
+  base: {
+    display: "flex",
+    flex: "1 1 8rem",
+    flexWrap: "wrap",
+    columnGap: "3",
+    textStyle: "body.sm",
+  },
 });
 
 export const exampleBarTitle = cva({ base: { fontWeight: "semibold" } });

@@ -41,7 +41,11 @@ import Header from "./components/structure/header/Header";
 import { ResponsiveProvider } from "./context/ResponsiveContext";
 import { exampleGateMiddleware } from "./features/example/exampleGate.server";
 import { exampleShown } from "./features/example/exampleSession.server";
-import { ExampleStandIn, LazyExampleLayer } from "./features/example/lazyExample";
+import {
+  ExampleStandIn,
+  LazyExampleLayer,
+  useExamplePartsEarly,
+} from "./features/example/lazyExample";
 import { RouteErrorBoundary } from "./features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
 import { useIsFocusedShell } from "./features/onboarding/focusedShell";
 import { useCountPageViews } from "./hooks/useCountPageViews";
@@ -290,7 +294,9 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
   // A new page starts with focus on <main>; <ScrollRestoration> below puts it at the top.
   useRouteFocus();
   const mainRef = useRef<HTMLElement>(null);
-  usePageArrival(mainRef, useMatches().at(-1)?.id);
+  const routeId = useMatches().at(-1)?.id;
+  usePageArrival(mainRef, routeId);
+  useExamplePartsEarly(routeId);
   // Back and Forward keep the saved place while a page that sizes itself late (charts) grows.
   useScrollRestoreAfterGrowth();
   // The page's area: its header orbs' images (A4), and `data-area` for area styling. Settings and
