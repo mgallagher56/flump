@@ -1,5 +1,26 @@
 # Changelog
 
+## [3.3.0](https://github.com/mgallagher56/flump/compare/flump/backend-v3.2.0...flump/backend-v3.3.0) (2026-12-25)
+
+
+### Features ✨
+
+* **accounts:** ask if the money in a new account is new ([#1728](https://github.com/mgallagher56/flump/issues/1728)) ([f50c856](https://github.com/mgallagher56/flump/commit/f50c8565bc9611696ad56f5c590d5b902be35451))
+* **budget:** plan a change and see it beside your own figures ([#1721](https://github.com/mgallagher56/flump/issues/1721)) ([d2e3526](https://github.com/mgallagher56/flump/commit/d2e3526fe622187243fe007df3c5b8c417befa4d))
+* **budget:** plan next year in Plan a change ([#1739](https://github.com/mgallagher56/flump/issues/1739)) ([c074ab1](https://github.com/mgallagher56/flump/commit/c074ab11b6f74259999eff151070e128ae67cd0d))
+* **business:** records belong to the business, not to a person ([#1713](https://github.com/mgallagher56/flump/issues/1713)) ([7c73ac8](https://github.com/mgallagher56/flump/commit/7c73ac803415fe5b064e833dcde4b1258056d543))
+* **mobile:** charts on Home to add, change and order, switched off ([#1735](https://github.com/mgallagher56/flump/issues/1735)) ([2629609](https://github.com/mgallagher56/flump/commit/26296091e35c21830322dbabb83658eb618c3639))
+* **mobile:** look around with an example before making an account ([#1709](https://github.com/mgallagher56/flump/issues/1709)) ([f5189fa](https://github.com/mgallagher56/flump/commit/f5189fa683ba567f11281ff5a08ca07f3b92c5c5))
+* **onboarding:** set up with an AI app, off until it is opened ([#1743](https://github.com/mgallagher56/flump/issues/1743)) ([4d94f4b](https://github.com/mgallagher56/flump/commit/4d94f4b3234d21360c64cbc0952b7e33221a2e78))
+* **planning:** line up goals and debts in the person's own order ([#1731](https://github.com/mgallagher56/flump/issues/1731)) ([6eb3ab2](https://github.com/mgallagher56/flump/commit/6eb3ab2ba9826a970aa13ccf3bec7a814cb666d5))
+* **tax:** let the tax pot include payments on account ([#1738](https://github.com/mgallagher56/flump/issues/1738)) ([b9cc5de](https://github.com/mgallagher56/flump/commit/b9cc5de4e00c60b77bcafb591bc1f6c64075078e))
+* **tax:** record pension payments and take their relief off the bill ([#1741](https://github.com/mgallagher56/flump/issues/1741)) ([e9f6209](https://github.com/mgallagher56/flump/commit/e9f62093f1ea10d4c1eb4a50eb3a463d1be9f75a))
+
+
+### Tests 🧪
+
+* **backend:** count the database tests in the mutation run ([#1712](https://github.com/mgallagher56/flump/issues/1712)) ([2130339](https://github.com/mgallagher56/flump/commit/2130339f1d685e5983a361f86b1965885809737f))
+
 ## [3.2.0](https://github.com/mgallagher56/flump/compare/flump/backend-v3.1.0...flump/backend-v3.2.0) (2026-12-24)
 
 
