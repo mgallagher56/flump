@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { FLUMP_SWITCHES } from "../product/feature-flags";
 import { caught } from "../testing/caught";
 import { FeatureAdminService } from "./feature-admin.service";
 import { FeatureStatesService } from "./feature-states.service";
@@ -43,9 +44,9 @@ function serviceWith(answer: (sql: string) => Promise<Array<unknown>>) {
   const dataSource = new DataSource({ type: "postgres" });
   const query = vi.fn(async (sql: string, _params?: unknown) => answer(sql));
   vi.spyOn(dataSource, "query").mockImplementation(query);
-  const states = new FeatureStatesService(dataSource);
+  const states = new FeatureStatesService(dataSource, FLUMP_SWITCHES);
   const forget = vi.spyOn(states, "forget");
-  return { service: new TestService(dataSource, states), query, forget };
+  return { service: new TestService(dataSource, states, FLUMP_SWITCHES), query, forget };
 }
 
 const validReview = {

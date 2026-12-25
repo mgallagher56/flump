@@ -56,7 +56,6 @@ import {
   PublicFeatureListResponse,
   SetFeatureStateRequest,
 } from "./domains/features.js";
-import type { FeatureKey } from "./domains/features.js";
 import {
   CreateFeedbackRequest,
   CreateFeedbackResponse,
@@ -231,7 +230,6 @@ import {
   ViewedAccessResponse,
 } from "./domains/view-access.js";
 import { pageQuery } from "./pagination.js";
-import type { PageKind } from "./pagination.js";
 import { Uuid } from "./primitives.js";
 import {
   AcceptTermsResponse,
@@ -308,82 +306,8 @@ import {
   WorkTimerResponse,
   WorkspaceResponse,
 } from "./responses.js";
-
-export type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
-
-export type SuccessStatus = 200 | 201 | 204;
-
-/** The success status of a route: its `status`, else 200. */
-export const successStatusOf = (route: RouteDefinition): SuccessStatus => route.status ?? 200;
-
-export interface RouteDefinition {
-  /** Stable id, `<domain>.<operation>`. Used as the key in logs and tests. */
-  readonly id: string;
-  readonly method: HttpMethod;
-  /** Nest path template without a leading slash, for example `accounts/:id`. */
-  readonly path: string;
-  /**
-   * `user`: WorkOS JWT guard. `public`: no auth. `pat`: the MCP transport's own authentication (a
-   * personal access token, or an OAuth access token while OAuth is on).
-   */
-  readonly auth: "user" | "public" | "pat";
-  /** `user`: rows are filtered by the caller's id. `none`: no per-user data. */
-  readonly ownership: "user" | "none";
-  readonly params?: z.ZodType;
-  readonly query?: z.ZodType;
-  readonly body?: z.ZodType;
-  /**
-   * A body of raw bytes instead of JSON (a receipt upload): the content types it takes and the
-   * largest size. Never set together with `body`.
-   */
-  readonly rawBody?: { readonly contentTypes: ReadonlyArray<string>; readonly maxBytes: number };
-  /**
-   * The 2xx JSON body after serialisation (dates as ISO strings, decimals as numbers). Strict
-   * objects, so a field the backend starts returning is a violation until the contract lists it.
-   * Absent only for routes in NON_JSON_RESPONSE_ROUTES and for 204 routes, which have no body.
-   */
-  readonly response?: z.ZodType;
-  /**
-   * The success status (BE-09, M-API5). Default 200. Creates are 201; a delete with no body is
-   * 204. The controller's `@HttpCode` must match (test/contract/http-status.spec.ts).
-   */
-  readonly status?: SuccessStatus;
-  /**
-   * A POST that answers 200 because it saves rows, but adds one when the body names none (the
-   * combined home form). It takes an `Idempotency-Key` as a 201 create does, so a retry after a
-   * lost answer never adds the row twice.
-   */
-  readonly mayCreate?: true;
-  /** Request-schema group, for promoting groups to enforcement one at a time later. */
-  readonly group: ContractGroup;
-  /** Deprecated alias of another route id (kept for old clients). */
-  readonly aliasOf?: string;
-  /**
-   * A paginated list (BE-09, M-API1): the query takes `limit` and `cursor` sized by
-   * `PAGE_LIMITS[page]`, and the response carries the next cursor in `X-Next-Cursor`.
-   */
-  readonly page?: PageKind;
-  /**
-   * Resource versioning (BE-09, M7): `read` answers with an `ETag`; `conditional` also accepts
-   * `If-Match` and answers 412 `precondition_failed` when the resource has changed since.
-   */
-  readonly etag?: "read" | "conditional";
-  /**
-   * The rollout flag (`domains/features.ts`) this route belongs to. While the area is off for the
-   * caller, the backend answers 404 `feature_disabled` before the handler runs. Only an area's own
-   * writes and its area-only reads carry one. Reads other pages build the picture from (the
-   * workspace, budget and tax record lists, goals, check-ins, the retirement plan) and routes that
-   * serve every area carry none, so switching one area off never breaks another. Bank sync,
-   * household, Connect AI and imports also keep their older switch as a ceiling: the area is on
-   * only when both allow it (apps/backend/src/features/env-ceilings.ts). Ways out stay open
-   * while a flag is off, like disconnecting a bank or revoking a token: leaving a household,
-   * cancelling an invitation and changing what you share carry no flag (HOUSEHOLD_ENABLED still
-   * covers them), nor does leaving a Split costs group,
-   * nor leaving or closing the second place on a Flump Plus plan for two, nor seeing, stopping or
-   * leaving view-only access.
-   */
-  readonly feature?: FeatureKey;
-}
+import { successStatusOf } from "./route-definition.js";
+import type { BaseRoute } from "./route-definition.js";
 
 /**
  * Create routes that take no `Idempotency-Key` header, each with its reason. Shrink-only.
@@ -411,7 +335,7 @@ export const IDEMPOTENCY_EXCLUDED_ROUTES = [
  * Whether a route accepts the `Idempotency-Key` header: every POST that adds rows, which is each
  * 201 create not excluded above and each route that says it `mayCreate`.
  */
-export const isIdempotentRoute = (route: RouteDefinition): boolean =>
+export const isIdempotentRoute = (route: BaseRoute): boolean =>
   route.method === "POST" &&
   (successStatusOf(route) === 201 || route.mayCreate === true) &&
   !(IDEMPOTENCY_EXCLUDED_ROUTES as ReadonlyArray<string>).includes(route.id);
@@ -438,9 +362,6 @@ export const UNCONDITIONAL_UPDATE_ROUTES = [
   "viewAccess.update",
 ] as const;
 
-/** Whether a route accepts `If-Match` and answers 412 when the resource has changed since. */
-export const isConditionalRoute = (route: RouteDefinition): boolean => route.etag === "conditional";
-
 export const CONTRACT_GROUPS = [
   "accounts",
   "budget",
@@ -463,6 +384,20 @@ export const CONTRACT_GROUPS = [
   "app",
 ] as const;
 export type ContractGroup = (typeof CONTRACT_GROUPS)[number];
+
+/**
+ * One of Flump's routes. Which carry a rollout flag (`feature`): only an area's own
+ * writes and its area-only reads. Reads other pages build the picture from (the
+ * workspace, budget and tax record lists, goals, check-ins, the retirement plan) and routes that
+ * serve every area carry none, so switching one area off never breaks another. Bank sync,
+ * household, Connect AI and imports also keep their older switch as a ceiling: the area is on
+ * only when both allow it (apps/backend/src/product/env-ceilings.ts). Ways out stay open
+ * while a flag is off, like disconnecting a bank or revoking a token: leaving a household,
+ * cancelling an invitation and changing what you share carry no flag (HOUSEHOLD_ENABLED still
+ * covers them), nor does leaving a Split costs group, nor leaving or closing the second place on a
+ * Flump Plus plan for two, nor seeing, stopping or leaving view-only access.
+ */
+export type RouteDefinition = BaseRoute<ContractGroup>;
 
 export const defineRoute = <const R extends RouteDefinition>(route: R): R => route;
 

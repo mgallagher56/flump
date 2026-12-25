@@ -1,5 +1,4 @@
 import {
-  allRoutes,
   ETAG_HEADER,
   IDEMPOTENT_REPLAYED_HEADER,
   NEXT_CURSOR_HEADER,
@@ -10,6 +9,7 @@ import {
   REVENUECAT_WEBHOOK_MAX_BYTES,
   STRIPE_WEBHOOK_MAX_BYTES,
 } from "@flump/api-contract";
+import type { BaseRoute } from "@flump/api-contract";
 import type { INestApplication } from "@nestjs/common";
 import { json, raw, Router } from "express";
 import helmet from "helmet";
@@ -80,9 +80,9 @@ const RECEIPT_BODY_TYPES: ReadonlyArray<ReadonlyArray<string>> = [
  * path as the routes themselves are. On any other route the file would reach a check that expects
  * JSON fields and takes each byte for one: 4 MB held the whole server for over 10 seconds.
  */
-function receiptBody(): Router {
+function receiptBody(routes: ReadonlyArray<BaseRoute>): Router {
   const router = Router();
-  for (const { method, path, rawBody } of allRoutes) {
+  for (const { method, path, rawBody } of routes) {
     const types = RECEIPT_BODY_TYPES.find((list) => list === rawBody?.contentTypes);
     if (!types) {
       continue;
@@ -114,11 +114,13 @@ const CORS_EXPOSED_HEADERS: ReadonlyArray<string> = [
 /**
  * CORS, security headers, body limits and proxy trust for the JSON API.
  * The Nest app must be created with `bodyParser: false`: the parsers below
- * replace the default one (receipt files first, for their larger limit).
+ * replace the default one (receipt files first, for their larger limit). `routes` is the
+ * product's API, which says where a receipt is sent.
  */
 export function applySecurity(
   app: INestApplication,
   env: Record<string, string | undefined>,
+  routes: ReadonlyArray<BaseRoute>,
 ): void {
   const origins = resolveCorsOrigins(env);
   const trustProxyHops = resolveTrustProxyHops(env);
@@ -147,7 +149,7 @@ export function applySecurity(
       xPoweredBy: false,
     }),
   );
-  app.use(receiptBody());
+  app.use(receiptBody(routes));
   // Stripe signature verification requires the exact raw bytes on this path only.
   app.use(STRIPE_WEBHOOK_PATH, raw({ type: "application/json", limit: STRIPE_WEBHOOK_RAW_LIMIT }));
   // The RevenueCat webhook body is parsed only after its Authorization header is checked.

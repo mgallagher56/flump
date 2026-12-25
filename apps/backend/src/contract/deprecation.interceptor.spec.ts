@@ -1,32 +1,31 @@
 import { allRoutes } from "@flump/api-contract";
+import type { BaseRoute } from "@flump/api-contract";
 import { of } from "rxjs";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { FLUMP_ROUTES } from "../product/api-routes";
 import { DeprecationInterceptor, successorPath } from "./deprecation.interceptor";
+import type { RouteTable } from "./route-table";
 
 // BE-16 removed the last two aliases (audit L11), so the manifest has none. The mechanism stays
 // for the next deprecation (docs/api/versioning.md) and is tested here with a stand-in alias.
-vi.mock("@flump/api-contract", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@flump/api-contract")>();
-  const refresh = actual.allRoutes.find((r) => r.id === "bankConnections.refresh");
-  if (!refresh) {
-    throw new Error("missing route");
-  }
-  const routes = [
-    ...actual.allRoutes,
-    {
-      ...refresh,
-      id: "test.alias",
-      path: "bank-connections/:id/sync",
-      aliasOf: "bankConnections.refresh",
-    },
-  ];
-  return {
-    ...actual,
-    allRoutes: routes,
-    findRoute: (method: string, path: string) =>
-      routes.find((r) => r.method === method && r.path === path),
-  };
-});
+const refresh = allRoutes.find((r) => r.id === "bankConnections.refresh");
+if (!refresh) {
+  throw new Error("missing route");
+}
+const withAlias: ReadonlyArray<BaseRoute> = [
+  ...allRoutes,
+  {
+    ...refresh,
+    id: "test.alias",
+    path: "bank-connections/:id/sync",
+    aliasOf: "bankConnections.refresh",
+  },
+];
+const ROUTES: RouteTable = {
+  ...FLUMP_ROUTES,
+  all: withAlias,
+  find: (method, path) => withAlias.find((r) => r.method === method && r.path === path),
+};
 
 const ID = "6f1c1f3e-9d6e-4c0e-9f43-0a1b2c3d4e5f";
 
@@ -38,7 +37,7 @@ const run = (req: Record<string, unknown>) => {
     getType: () => "http",
     switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }),
   };
-  new DeprecationInterceptor().intercept(context as never, next);
+  new DeprecationInterceptor(ROUTES).intercept(context as never, next);
   return { headers, next };
 };
 
@@ -110,7 +109,7 @@ describe("DeprecationInterceptor", () => {
       getType: () => "rpc",
       switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }),
     };
-    new DeprecationInterceptor().intercept(context as never, next);
+    new DeprecationInterceptor(ROUTES).intercept(context as never, next);
     expect(headers).toEqual({});
     expect(next.handle).toHaveBeenCalledOnce();
   });

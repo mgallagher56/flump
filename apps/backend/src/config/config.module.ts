@@ -6,6 +6,8 @@ import {
   resolveBankingKeyring,
 } from "@flump/banking/server";
 import { Global, Logger, Module } from "@nestjs/common";
+import { API_ROUTES } from "../contract/route-table";
+import type { RouteTable } from "../contract/route-table";
 import { readClientPolicy } from "./client-policy.config";
 import { assertContractModeForEnv } from "./contract-mode.config";
 import { resolveDbConfig } from "./db.config";
@@ -29,11 +31,12 @@ export interface BootConfig {
     {
       // Computed once; throws at boot (before listening) on invalid config.
       provide: BOOT_CONFIG,
-      useFactory: (): BootConfig => {
+      inject: [API_ROUTES],
+      useFactory: (routes: RouteTable): BootConfig => {
         const db = resolveDbConfig(process.env);
         resolveBankingKey(process.env);
         resolveBankingKeyring(process.env);
-        assertContractModeForEnv(process.env);
+        assertContractModeForEnv(process.env, routes.groups);
         const logger = new Logger("AppConfigModule");
         // E3 D-11: a working key that is not 32 generated random bytes is warned about, never
         // refused, so a key that boots today keeps booting. Variable and version only.

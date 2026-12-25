@@ -1,16 +1,11 @@
-import {
-  FEATURE_KEYS,
-  featureAllowedInCountry,
-  UK_ONLY_FEATURES,
-  usesUkRules,
-} from "@flump/api-contract";
+import { featureAllowedInCountry, UK_ONLY_FEATURES, usesUkRules } from "@flump/api-contract";
 import type { FeatureKey, FeatureState } from "@flump/api-contract";
-import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
+import { Inject, Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { isBetaAdmin } from "../auth/beta-access";
-import { envAllows, envAllowsEveryone } from "./env-ceilings";
-import { effectiveStateOf, featuresOnFor } from "./feature-flags";
 import { areaIsOn, readCountry, readFeatureStates } from "./feature-reads";
+import { effectiveStateOf, featuresOnFor, SWITCHES } from "./switches";
+import type { Switches } from "./switches";
 
 /**
  * How long a read of `feature_states` is reused. The table is a handful of rows the owner changes
@@ -24,8 +19,8 @@ const COUNTRY_CACHE_LIMIT = 10_000;
 
 /**
  * The rollout flags (owner choice 12 Dec 2026). Reads the states the owner set, falls back to
- * FEATURE_DEFAULTS, and answers which areas are on for a caller. Testers are the beta admins
- * (`BETA_ADMIN_USER_IDS`); no user id is stored for this.
+ * the product's defaults (Switches), and answers which areas are on for a caller. Testers are the
+ * beta admins (`BETA_ADMIN_USER_IDS`); no user id is stored for this.
  */
 @Injectable()
 export class FeatureStatesService {
@@ -34,7 +29,10 @@ export class FeatureStatesService {
   private loading: Promise<ReadonlyMap<FeatureKey, FeatureState>> | null = null;
   private readonly countries = new Map<string, { at: number; country: string }>();
 
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    @Inject(SWITCHES) private readonly switches: Switches,
+  ) {}
 
   /** Milliseconds now; a seam for the cache tests. */
   protected now(): number {
@@ -48,13 +46,17 @@ export class FeatureStatesService {
   }
 
   /**
-   * The areas on for this caller, in `FEATURE_KEYS` order: the flag allows it, so does the area's
-   * older switch, if it has one (env-ceilings.ts), and so does the caller's country (an area built
-   * on UK rules is closed outside the UK, UK_ONLY_FEATURES).
+   * The areas on for this caller, in the order of the product's list: the flag allows it, so does
+   * the area's older switch, if it has one (Switches.envAllows), and so does the caller's country (an
+   * area built on UK rules is closed outside the UK, UK_ONLY_FEATURES).
    */
   async enabledFor(userId: string): Promise<Array<FeatureKey>> {
-    const flagged = featuresOnFor(await this.saved(), isBetaAdmin(process.env, userId));
-    const allowed = flagged.filter((key) => envAllows(key, process.env, userId));
+    const flagged = featuresOnFor(
+      this.switches,
+      await this.saved(),
+      isBetaAdmin(process.env, userId),
+    );
+    const allowed = flagged.filter((key) => this.switches.envAllows(key, process.env, userId));
     if (!allowed.some((key) => UK_ONLY_FEATURES.includes(key))) {
       return allowed;
     }
@@ -64,7 +66,7 @@ export class FeatureStatesService {
 
   /** Whether one area is on for this caller, by the same three rules as `enabledFor`. */
   async isEnabled(key: FeatureKey, userId: string): Promise<boolean> {
-    return areaIsOn(key, userId, await this.saved(), () => this.countryOf(userId));
+    return areaIsOn(this.switches, key, userId, await this.saved(), () => this.countryOf(userId));
   }
 
   /** Whether Flump's UK rules apply to this caller, from the same read of their country. */
@@ -73,13 +75,15 @@ export class FeatureStatesService {
   }
 
   /**
-   * The areas on for everyone, in `FEATURE_KEYS` order (GET /features/public, no caller): the flag
-   * is `on`, not `testers`, and the older switch is open to all, not only to an allow-list.
+   * The areas on for everyone, in the order of the product's list (GET /features/public, no
+   * caller): the flag is `on`, not `testers`, and the older switch is open to all, not only to an allow-list.
    */
   async onForEveryone(): Promise<Array<FeatureKey>> {
     const saved = await this.saved();
-    return FEATURE_KEYS.filter(
-      (key) => effectiveStateOf(key, saved) === "on" && envAllowsEveryone(key, process.env),
+    return this.switches.keys.filter(
+      (key) =>
+        effectiveStateOf(this.switches, key, saved) === "on" &&
+        this.switches.envAllowsEveryone(key, process.env),
     );
   }
 

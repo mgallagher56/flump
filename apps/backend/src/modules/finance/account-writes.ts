@@ -38,6 +38,7 @@ import { isAreaOnIn } from "../../features/feature-reads";
 import { londonDate } from "../snapshots/london-date";
 import { debtBecomesAsset, resignHistoryForType, storedBalance } from "../snapshots/stored-balance";
 import { lockUserGoals } from "./goal-writes";
+import { MORTGAGE_AREA } from "./mortgage-area";
 import { writeStudentLoanPlanToProfile } from "./student-loan-plan-profile";
 
 /**
@@ -531,7 +532,7 @@ export async function accountCurrency(
 async function assertMayAddMortgage(accounts: Repository<Account>, userId: string): Promise<void> {
   if (
     typeof accounts.manager?.query === "function" &&
-    !(await isAreaOnIn(accounts.manager, "mortgage", userId))
+    !(await isAreaOnIn(accounts.manager, MORTGAGE_AREA, "mortgage", userId))
   ) {
     throw featureDisabledException();
   }

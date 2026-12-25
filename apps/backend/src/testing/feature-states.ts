@@ -1,8 +1,9 @@
 import { FEATURE_KEYS } from "@flump/api-contract";
 import type { FeatureKey } from "@flump/api-contract";
 import { DataSource } from "typeorm";
-import { envAllows } from "../features/env-ceilings";
 import { FeatureStatesService } from "../features/feature-states.service";
+import { envAllows } from "../product/env-ceilings";
+import { FLUMP_SWITCHES } from "../product/feature-flags";
 
 /**
  * Rollout flags for specs that build a service by hand: every area's flag is on, or only those
@@ -10,7 +11,7 @@ import { FeatureStatesService } from "../features/feature-states.service";
  */
 export class FakeFeatureStates extends FeatureStatesService {
   constructor(private readonly off: ReadonlySet<FeatureKey> = new Set()) {
-    super(new DataSource({ type: "postgres" }));
+    super(new DataSource({ type: "postgres" }), FLUMP_SWITCHES);
   }
   override async isEnabled(key: FeatureKey, userId: string): Promise<boolean> {
     return !this.off.has(key) && envAllows(key, process.env, userId);

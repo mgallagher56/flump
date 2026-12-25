@@ -18,6 +18,7 @@ import { applySecurity } from "../../src/config/security.config";
 import { AiDataAccess } from "../../src/entities/ai-data-access.entity";
 import { McpService } from "../../src/modules/agent/mcp.service";
 import { requestContextMiddleware } from "../../src/observability/request-context.middleware";
+import { FLUMP_ROUTES } from "../../src/product/api-routes";
 import {
   InMemoryReceiptObjectStore,
   RECEIPT_OBJECT_STORE,
@@ -192,13 +193,17 @@ export async function bootAuthzHarness(options: HarnessOptions = {}): Promise<Au
   const app = moduleRef.createNestApplication({ bodyParser: false });
   if (options.likeMain) {
     app.use(requestContextMiddleware);
-    applySecurity(app, {
-      NODE_ENV: process.env.NODE_ENV,
-      CORS_ALLOWED_ORIGINS: process.env.CORS_ALLOWED_ORIGINS,
-      TRUST_PROXY_HOPS: process.env.TRUST_PROXY_HOPS,
-    });
+    applySecurity(
+      app,
+      {
+        NODE_ENV: process.env.NODE_ENV,
+        CORS_ALLOWED_ORIGINS: process.env.CORS_ALLOWED_ORIGINS,
+        TRUST_PROXY_HOPS: process.env.TRUST_PROXY_HOPS,
+      },
+      FLUMP_ROUTES.all,
+    );
   } else {
-    applySecurity(app, { NODE_ENV: process.env.NODE_ENV });
+    applySecurity(app, { NODE_ENV: process.env.NODE_ENV }, FLUMP_ROUTES.all);
   }
   await app.init();
   await seedTermsAcceptance(app.get(DataSource), HARNESS_USERS);

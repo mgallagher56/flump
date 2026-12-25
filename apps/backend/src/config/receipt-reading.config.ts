@@ -4,7 +4,7 @@ type Env = Record<string, string | undefined>;
 
 /**
  * The server switch for reading receipts with AI, a ceiling over the `receiptReading` rollout flag
- * (features/env-ceilings.ts). On only when RECEIPT_READING_ENABLED is exactly `true` (trimmed, any
+ * (product/env-ceilings.ts). On only when RECEIPT_READING_ENABLED is exactly `true` (trimmed, any
  * case) and an ANTHROPIC_API_KEY is set. Its own switch, not ASK_ENABLED: this sends a person's
  * receipt files to the provider, which AI questions never do.
  */

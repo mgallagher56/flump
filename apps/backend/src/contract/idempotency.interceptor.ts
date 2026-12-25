@@ -1,17 +1,15 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
 import {
-  findRoute,
   IDEMPOTENCY_KEY_TTL_HOURS,
   IDEMPOTENT_REPLAYED_HEADER,
   IdempotencyKey as IdempotencyKeyHeader,
-  isIdempotentRoute,
   successStatusOf,
 } from "@flump/api-contract";
-import type { RouteDefinition } from "@flump/api-contract";
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   Logger,
   UnprocessableEntityException,
@@ -23,6 +21,8 @@ import type { Observable } from "rxjs";
 import type { DataSource } from "typeorm";
 import { z } from "zod";
 import { parseRows } from "../common/parse-rows";
+import { API_ROUTES, matchedRoute } from "./route-table";
+import type { RouteTable } from "./route-table";
 
 /**
  * `Idempotency-Key` on create POSTs (BE-09, audit M7). A client that retries a create with the
@@ -129,7 +129,10 @@ const headerValue = (req: RequestLike): string | undefined => {
 export class IdempotencyInterceptor implements NestInterceptor {
   private readonly logger = new Logger("Idempotency");
 
-  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+  constructor(
+    @InjectDataSource() private readonly dataSource: DataSource,
+    @Inject(API_ROUTES) private readonly routes: RouteTable,
+  ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (context.getType() !== "http") {
@@ -141,9 +144,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
     if (key === undefined) {
       return next.handle();
     }
-    const route = this.routeOf(req);
+    const route = matchedRoute(this.routes, req);
     const userId = typeof req.user?.id === "string" ? req.user.id : undefined;
-    if (!route || !isIdempotentRoute(route) || !userId) {
+    if (!route || !this.routes.isIdempotent(route) || !userId) {
       return next.handle();
     }
     if (!IdempotencyKeyHeader.safeParse(key).success) {
@@ -185,14 +188,6 @@ export class IdempotencyInterceptor implements NestInterceptor {
         );
       }),
     );
-  }
-
-  private routeOf(req: RequestLike): RouteDefinition | undefined {
-    const path = typeof req.route?.path === "string" ? req.route.path.replace(/^\//, "") : null;
-    if (path === null || !req.method) {
-      return undefined;
-    }
-    return findRoute(req.method.toUpperCase(), path);
   }
 
   /**

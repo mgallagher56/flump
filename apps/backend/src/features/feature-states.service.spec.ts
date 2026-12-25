@@ -2,6 +2,7 @@ import { UK_ONLY_FEATURES } from "@flump/api-contract";
 import { Logger, ServiceUnavailableException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { FLUMP_SWITCHES } from "../product/feature-flags";
 import { caught } from "../testing/caught";
 import { FEATURE_STATES_TTL_MS, FeatureStatesService } from "./feature-states.service";
 
@@ -43,7 +44,11 @@ function serviceWith(
   countries?: () => Promise<CountryRows>,
 ) {
   const { dataSource, spy, countrySpy } = dataSourceWith(query, countries);
-  return { service: new TestService(dataSource), query: spy, countryQuery: countrySpy };
+  return {
+    service: new TestService(dataSource, FLUMP_SWITCHES),
+    query: spy,
+    countryQuery: countrySpy,
+  };
 }
 
 describe("FeatureStatesService", () => {
@@ -170,7 +175,7 @@ describe("FeatureStatesService", () => {
 
   it("reuses a read on the real clock too", async () => {
     const { dataSource, spy: query } = dataSourceWith(async () => []);
-    const service = new FeatureStatesService(dataSource);
+    const service = new FeatureStatesService(dataSource, FLUMP_SWITCHES);
     await service.isEnabled("budget", MEMBER);
     await service.isEnabled("budget", MEMBER);
     expect(query).toHaveBeenCalledTimes(1);

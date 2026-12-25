@@ -4,6 +4,7 @@ import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { applySecurity } from "../config/security.config";
+import { FLUMP_ROUTES } from "../product/api-routes";
 import { createAppLogger } from "./logger";
 import { runWithRequestContext } from "./request-context";
 import { requestContextMiddleware } from "./request-context.middleware";
@@ -69,7 +70,7 @@ describe("request id over HTTP (M14)", () => {
       logger: createAppLogger({ LOG_FORMAT: "json" }),
     });
     app.use(requestContextMiddleware);
-    applySecurity(app, { NODE_ENV: "test" });
+    applySecurity(app, { NODE_ENV: "test" }, FLUMP_ROUTES.all);
     await app.init();
   });
 

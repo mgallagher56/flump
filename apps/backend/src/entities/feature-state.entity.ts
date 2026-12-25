@@ -3,7 +3,7 @@ import { Check, Column, Entity, PrimaryColumn } from "typeorm";
 
 /**
  * The rollout state the owner set for one area of Flump (FeatureStates1797200000000). An area with
- * no row takes its default from `features/feature-flags.ts`. No user id: testers are the beta
+ * no row takes its default from `product/feature-flags.ts`. No user id: testers are the beta
  * admins (`BETA_ADMIN_USER_IDS`). Read through FeatureStatesService, which reuses one read for 30
  * seconds.
  */

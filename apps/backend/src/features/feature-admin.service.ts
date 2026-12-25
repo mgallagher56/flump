@@ -1,6 +1,5 @@
 import {
   AddFeatureReviewRequest,
-  FEATURE_KEYS,
   FeatureReviewStep,
   FeatureState,
   isFeatureKey,
@@ -16,13 +15,14 @@ import type {
   ValidationIssue,
 } from "@flump/api-contract";
 import { getUkCalendarDate } from "@flump/format";
-import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { z } from "zod";
 import { parseRows } from "../common/parse-rows";
 import { preconditionFailed } from "../contract/etag";
-import { FEATURE_DEFAULTS } from "./feature-flags";
 import { FeatureStatesService } from "./feature-states.service";
+import { defaultStateOf, SWITCHES } from "./switches";
+import type { Switches } from "./switches";
 
 const featureNotFound = () => new NotFoundException("Feature not found.");
 const reviewNotFound = () => new NotFoundException("Review not found.");
@@ -84,14 +84,16 @@ function toReviewDto(row: ReviewRow): FeatureReviewDto {
 }
 
 function toFeatureDto(
+  switches: Switches,
   key: FeatureKey,
   saved: StateRow | undefined,
   reviews: ReadonlyArray<FeatureReviewDto>,
 ): AdminFeatureDto {
+  const defaultState = defaultStateOf(switches, key);
   return {
     key,
-    state: saved?.state ?? FEATURE_DEFAULTS[key],
-    defaultState: FEATURE_DEFAULTS[key],
+    state: saved?.state ?? defaultState,
+    defaultState,
     saved: saved !== undefined,
     updatedAt: saved ? saved.updated_at.toISOString() : null,
     reviews: [...reviews],
@@ -120,6 +122,7 @@ export class FeatureAdminService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly states: FeatureStatesService,
+    @Inject(SWITCHES) private readonly switches: Switches,
   ) {}
 
   /** Now; a seam for the date tests. */
@@ -127,7 +130,7 @@ export class FeatureAdminService {
     return new Date();
   }
 
-  /** Every area in `FEATURE_KEYS` order, read fresh (not from the 30 second cache). */
+  /** Every area in the order of the product's list, read fresh (not from the 30 second cache). */
   async list(): Promise<AdminFeatureListResponse> {
     const stateRows = parseRows(
       "features.admin.states",
@@ -148,8 +151,8 @@ export class FeatureAdminService {
       reviews.set(row.feature_key, [...(reviews.get(row.feature_key) ?? []), toReviewDto(row)]);
     }
     return {
-      features: FEATURE_KEYS.map((key) =>
-        toFeatureDto(key, saved.get(key), reviews.get(key) ?? []),
+      features: this.switches.keys.map((key) =>
+        toFeatureDto(this.switches, key, saved.get(key), reviews.get(key) ?? []),
       ),
     };
   }
@@ -198,7 +201,7 @@ export class FeatureAdminService {
         [key],
       ),
     );
-    return toFeatureDto(key, row, reviews.map(toReviewDto));
+    return toFeatureDto(this.switches, key, row, reviews.map(toReviewDto));
   }
 
   /** Records one review step. `checkedOn` may not be after today's UK date. */

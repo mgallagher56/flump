@@ -4,6 +4,7 @@ import { DataSource } from "typeorm";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { AuthGuard } from "../auth/auth.guard";
 import { BetaAdminGuard } from "../beta/beta-admin.guard";
+import { FLUMP_SWITCHES } from "../product/feature-flags";
 import { FeatureStatesService } from "./feature-states.service";
 import { FeaturesAdminController } from "./features-admin.controller";
 import { FeaturesPublicController, PUBLIC_FEATURES_MAX_AGE_SECONDS } from "./features.controller";
@@ -25,7 +26,7 @@ describe("features controllers", () => {
 
   it("the public list needs no sign-in, is cacheable and lists area keys only", async () => {
     expect(guardsOf(FeaturesPublicController)).toEqual([]);
-    const states = new FeatureStatesService(new DataSource({ type: "postgres" }));
+    const states = new FeatureStatesService(new DataSource({ type: "postgres" }), FLUMP_SWITCHES);
     vi.spyOn(states, "onForEveryone").mockResolvedValue(["pay", "budget"]);
     const setHeader = vi.fn();
     const body = await new FeaturesPublicController(states).list(

@@ -4,6 +4,8 @@ import { ExecutionContextHost } from "@nestjs/core/helpers/execution-context-hos
 import { firstValueFrom, of } from "rxjs";
 import { DataSource } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { FLUMP_ROUTES } from "../product/api-routes";
+import { FLUMP_SWITCHES } from "../product/feature-flags";
 import { caught } from "../testing/caught";
 import { FeatureGateInterceptor } from "./feature-gate.interceptor";
 import { FeatureStatesService } from "./feature-states.service";
@@ -12,7 +14,7 @@ import { FeatureStatesService } from "./feature-states.service";
 class StubStates extends FeatureStatesService {
   readonly asked: Array<[FeatureKey, string]> = [];
   constructor(private readonly on: boolean) {
-    super(new DataSource({ type: "postgres" }));
+    super(new DataSource({ type: "postgres" }), FLUMP_SWITCHES);
   }
   override async isEnabled(key: FeatureKey, userId: string): Promise<boolean> {
     this.asked.push([key, userId]);
@@ -22,7 +24,7 @@ class StubStates extends FeatureStatesService {
 
 function gateWith(on: boolean) {
   const states = new StubStates(on);
-  return { gate: new FeatureGateInterceptor(states), states };
+  return { gate: new FeatureGateInterceptor(states, FLUMP_ROUTES), states };
 }
 
 interface FakeRequest {

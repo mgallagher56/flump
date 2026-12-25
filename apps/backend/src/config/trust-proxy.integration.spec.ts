@@ -3,6 +3,7 @@ import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
+import { FLUMP_ROUTES } from "../product/api-routes";
 import { clientKey } from "../security/client-key";
 import { applySecurity } from "./security.config";
 
@@ -30,7 +31,7 @@ describe("trust proxy in production: edge and direct private calls", () => {
       controllers: [IpProbeController],
     }).compile();
     app = moduleRef.createNestApplication({ bodyParser: false, logger: false });
-    applySecurity(app, { NODE_ENV: "production" });
+    applySecurity(app, { NODE_ENV: "production" }, FLUMP_ROUTES.all);
     await app.listen(0);
     base = new URL(`http://127.0.0.1:${new URL(await app.getUrl()).port}/ip`);
   });

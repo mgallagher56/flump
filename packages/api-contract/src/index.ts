@@ -52,6 +52,7 @@ export * from "./domains/workspace.js";
 export * from "./errors.js";
 export * from "./http-headers.js";
 export * from "./manifest.js";
+export * from "./route-definition.js";
 export * from "./openapi.js";
 export * from "./pagination.js";
 export * from "./primitives.js";

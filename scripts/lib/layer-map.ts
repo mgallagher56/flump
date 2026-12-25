@@ -54,7 +54,6 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "auth",
       "beta",
       "billing",
-      "changes",
       "common",
       "config",
       "contract",
@@ -268,6 +267,8 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
     ]),
   ],
   money: [
+    // The changes an AI app or an import may ask for, all of money records, and the area of each.
+    ...under(BACKEND, ["changes", "features/change-kind-areas.ts"]),
     ...under(`${BACKEND}/entities`, [
       "account-detail.entity.ts",
       "account-goal.entity.ts",
@@ -362,7 +363,6 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "config/household-gate.ts",
       "config/typeorm.options.ts",
       "entities",
-      "features/mcp-tool-areas.ts",
       "integrity/view-access-address.ts",
       // The purge as a command: it brings the product's policies and database together.
       "jobs/retention-purge.ts",

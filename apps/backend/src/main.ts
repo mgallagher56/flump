@@ -9,6 +9,7 @@ import { applySecurity } from "./config/security.config";
 import { crash, installCrashHandlers } from "./observability/crash-policy";
 import { createAppLogger } from "./observability/logger";
 import { requestContextMiddleware } from "./observability/request-context.middleware";
+import { FLUMP_ROUTES } from "./product/api-routes";
 
 // Built from the raw environment so a config failure can still be logged (scrubbed) before exit.
 const logger = createAppLogger(process.env);
@@ -29,11 +30,15 @@ async function bootstrap() {
   // Trust proxy is 1 hop in production: a private-network caller inside the Railway project can
   // set X-Forwarded-For, so the browser's address comes only from the signed client IP header
   // (see resolveTrustProxyHops). A new service proxying user traffic would reopen IP spoofing.
-  applySecurity(app, {
-    NODE_ENV: env.NODE_ENV,
-    CORS_ALLOWED_ORIGINS: env.CORS_ALLOWED_ORIGINS,
-    TRUST_PROXY_HOPS: env.TRUST_PROXY_HOPS?.toString(),
-  });
+  applySecurity(
+    app,
+    {
+      NODE_ENV: env.NODE_ENV,
+      CORS_ALLOWED_ORIGINS: env.CORS_ALLOWED_ORIGINS,
+      TRUST_PROXY_HOPS: env.TRUST_PROXY_HOPS?.toString(),
+    },
+    FLUMP_ROUTES.all,
+  );
   // Close the TypeORM pool (and other providers) on SIGTERM/SIGINT.
   app.enableShutdownHooks();
   // No host: Node then listens on `::`, dual stack (IPv4 arrives as ::ffff:a.b.c.d), or on

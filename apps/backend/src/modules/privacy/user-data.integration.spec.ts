@@ -59,6 +59,7 @@ import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { WorkTimer } from "../../entities/work-timer.entity";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
+import { FLUMP_SWITCHES } from "../../product/feature-flags";
 import { FLUMP_USER_DATA } from "../../product/flump-user-data";
 import {
   CASCADE_ONLY_TABLES,
@@ -2262,7 +2263,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         ds,
         deletion,
         Object.create(null),
-        new FeatureStatesService(ds),
+        new FeatureStatesService(ds, FLUMP_SWITCHES),
       );
       inviter = `user_hh_inviter_${randomBytes(6).toString("hex")}`;
       joiner = `user_hh_joiner_${randomBytes(6).toString("hex")}`;

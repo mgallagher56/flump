@@ -15,6 +15,8 @@ import { Account } from "../entities/account.entity";
 import { BankConnection } from "../entities/bank-connection.entity";
 import { Transaction } from "../entities/transaction.entity";
 import { UserProfile } from "../entities/user-profile.entity";
+import { SwitchesModule } from "../features/switches";
+import { FLUMP_SWITCHES } from "../product/feature-flags";
 import { FLUMP_USER_DATA } from "../product/flump-user-data";
 import { assertSafeTestDatabase } from "../testing/assertSafeTestDatabase";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../testing/change-handlers";
@@ -217,11 +219,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("each domain module b
   ];
 
   it.each(cases)("%s", async (_name, domainModule, resolves, platform = []) => {
-    // Only the platform pieces every module may assume: config, auth and the database.
+    // Only the platform pieces every module may assume: config, auth, the switches and the database.
     const moduleRef = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({ isGlobal: true }),
         AuthModule,
+        SwitchesModule.forRoot(FLUMP_SWITCHES),
         TypeOrmModule.forRoot({
           ...typeOrmOptionsFromEnv(process.env),
           // No schema work: the boot only needs a connection.

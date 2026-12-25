@@ -5,9 +5,11 @@ import { APP_INTERCEPTOR } from "@nestjs/core";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { FLUMP_ROUTES } from "../product/api-routes";
 import { RateLimit } from "../security";
 import { SecurityModule } from "../security/security.module";
 import { ContractShadowInterceptor, REFUSED_BODY_LIMIT } from "./contract-shadow.interceptor";
+import { ApiRoutesModule } from "./route-table";
 
 @Injectable()
 class HeaderAuthGuard implements CanActivate {
@@ -45,7 +47,7 @@ describe("refused bodies", () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [SecurityModule],
+      imports: [SecurityModule, ApiRoutesModule.forRoot(FLUMP_ROUTES)],
       controllers: [ProbeController],
       providers: [{ provide: APP_INTERCEPTOR, useClass: ContractShadowInterceptor }],
     }).compile();

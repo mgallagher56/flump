@@ -1,9 +1,10 @@
-import { allRoutes, findRoute } from "@flump/api-contract";
-import type { RouteDefinition } from "@flump/api-contract";
-import { Injectable } from "@nestjs/common";
+import type { BaseRoute } from "@flump/api-contract";
+import { Inject, Injectable } from "@nestjs/common";
 import type { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/common";
 import type { Observable } from "rxjs";
 import { API_VERSION_PREFIX, setDeprecationHeaders } from "../config/v1-alias.middleware";
+import { API_ROUTES, matchedRoute } from "./route-table";
+import type { RouteTable } from "./route-table";
 
 interface RequestLike {
   method?: string;
@@ -12,7 +13,7 @@ interface RequestLike {
 }
 
 /** The /v1 URL of `route` with the request's path params filled in (encoded). */
-export function successorPath(route: RouteDefinition, params: Record<string, string> = {}): string {
+export function successorPath(route: BaseRoute, params: Record<string, string> = {}): string {
   const path = route.path.replaceAll(/:([A-Za-z0-9_]+)/g, (_, name: string) =>
     encodeURIComponent(String(params[name] ?? `:${name}`)),
   );
@@ -26,6 +27,8 @@ export function successorPath(route: RouteDefinition, params: Record<string, str
  */
 @Injectable()
 export class DeprecationInterceptor implements NestInterceptor {
+  constructor(@Inject(API_ROUTES) private readonly routes: RouteTable) {}
+
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (context.getType() !== "http") {
       return next.handle();
@@ -33,9 +36,10 @@ export class DeprecationInterceptor implements NestInterceptor {
     try {
       const http = context.switchToHttp();
       const req = http.getRequest<RequestLike>();
-      const path = typeof req.route?.path === "string" ? req.route.path.replace(/^\//, "") : null;
-      const route = path !== null && req.method ? findRoute(req.method.toUpperCase(), path) : null;
-      const successor = route?.aliasOf ? allRoutes.find((r) => r.id === route.aliasOf) : undefined;
+      const route = matchedRoute(this.routes, req);
+      const successor = route?.aliasOf
+        ? this.routes.all.find((r) => r.id === route.aliasOf)
+        : undefined;
       if (successor) {
         setDeprecationHeaders(http.getResponse(), successorPath(successor, req.params));
       }

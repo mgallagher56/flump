@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { z } from "zod";
-import {
-  allRoutes,
-  CONTRACT_GROUPS,
-  findRoute,
-  NON_JSON_RESPONSE_ROUTES,
-  successStatusOf,
-} from "./manifest.js";
+import { allRoutes, CONTRACT_GROUPS, findRoute, NON_JSON_RESPONSE_ROUTES } from "./manifest.js";
+import { successStatusOf } from "./route-definition.js";
 import { checkAgainst } from "./validate.js";
 
 describe("route manifest", () => {

@@ -53,8 +53,8 @@ describe("files that many pull requests edit", () => {
   test.each([
     ["packages/api-contract/src/domains/features.ts", "export const FEATURE_KEYS = ["],
     ["packages/api-contract/src/domains/features.ts", "export const FEATURE_NAME:"],
-    ["apps/backend/src/features/feature-flags.ts", "export const FEATURE_DEFAULTS:"],
-    ["apps/backend/src/features/feature-flags.spec.ts", "const OFF_BY_DEFAULT:"],
+    ["apps/backend/src/product/feature-flags.ts", "export const FEATURE_DEFAULTS:"],
+    ["apps/backend/src/product/feature-flags.spec.ts", "const OFF_BY_DEFAULT:"],
     ["apps/backend/test/authz/authz.features.spec.ts", "const CLOSED_HERE:"],
   ])("the rollout areas in %s, %s are in alphabetical order", (path, start) => {
     const keys = areaKeys(read(path), start);
