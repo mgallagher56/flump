@@ -16,3 +16,5 @@
 - A changed page `purpose` counts as a change to all its sections, because the purpose is where the map says how the page is used.
 - Sections that had no article on 25 December 2026 are listed in the generated `help.md` and do not fail. New ones do.
 - Bold words in a step are looked for in the strings of that app, with comments, screen reader names and test ids left out. This proves the words are in the app, and not that they are on the page the step names. A person or a reviewer reads that.
+- Pictures are taken from the real app by the `help-pictures` journey, which uses each article's pages and controls in order, so a button that has gone or been renamed stops it. It does not prove every word of a step. It uses the end-to-end tests' made-up homeowner, not the example people, because in an example nothing can be saved and a bar covers the page.
+- Each picture shows the whole width of the page with one part marked, in light and dark. `check-help-articles` refuses a missing picture, and one that no step shows.

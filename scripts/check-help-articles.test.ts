@@ -14,6 +14,7 @@ import {
   linkProblems,
   mapParts,
   parseLeftOut,
+  pictureProblems,
   renderHelpView,
   staleLeftOut,
   staleProblems,
@@ -146,6 +147,38 @@ describe("labelProblems", () => {
   test("checks the labels in an answer too", () => {
     const questions = [{ question: "Again?", answer: "Select **Reopen**." }];
     expect(check('f("Close")', { questions })[0]).toContain('"Reopen"');
+  });
+});
+
+const pictured = (step: number) => [
+  article({
+    web: {
+      open: { label: "Open", path: "/app/accounts" },
+      steps: ["Select **Close**."],
+      pictures: { [step]: "The page, with Close marked." },
+    },
+  }),
+];
+
+describe("pictureProblems", () => {
+  test("a step with both of its pictures is fine", () => {
+    expect(
+      pictureProblems(pictured(1), ["close-it-web-1-light.webp", "close-it-web-1-dark.webp"]),
+    ).toEqual([]);
+  });
+
+  test("a missing picture and one no step shows are both named", () => {
+    const problems = pictureProblems(pictured(1), ["close-it-web-1-light.webp", "old.webp"]);
+    expect(problems.map((problem) => problem.article)).toEqual(["close-it", "old.webp"]);
+    expect(problems[0]?.message).toContain("close-it-web-1-dark.webp is missing");
+  });
+
+  test("a picture for a step that is gone is refused", () => {
+    expect(
+      messages(
+        pictureProblems(pictured(2), ["close-it-web-2-light.webp", "close-it-web-2-dark.webp"]),
+      ),
+    ).toEqual(["web: there is a picture for step 2, which does not exist"]);
   });
 });
 

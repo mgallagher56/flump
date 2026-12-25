@@ -12,7 +12,7 @@ export const START_ARTICLES = [
     phone: {
       open: { label: "Open Flump", path: "/onboarding" },
       steps: [
-        "Sign in, then pick what you would like Flump to help with. Select **Skip** to leave it for now.",
+        "Sign in and select **Get started**. Pick what you would like Flump to help with, look through the example pages and select **Start setting up**. Select **Skip** to miss them out.",
         "Under **Your pay**, add **Yearly salary before tax** and choose where you pay tax. Then select **Next**.",
         "Add your housing costs and select **Next**, then do the same for your savings and debts. Select **Skip this step** to leave either one out.",
         "Check your figures, then select **Finish and open Home**.",
@@ -21,11 +21,15 @@ export const START_ARTICLES = [
     web: {
       open: { label: "Open Flump", path: "/app/onboarding" },
       steps: [
-        "Sign in, then pick what you would like Flump to help with. Select **Skip** to leave it for now.",
+        "Sign in and select **Get started**. Pick what you would like Flump to help with, look through the example pages and select **Start setting up**. Select **Skip** to miss them out.",
         "Under **Income**, add **Yearly salary before tax** and choose where you pay tax. Then select **Next**.",
         "Add your housing costs and select **Next**, then do the same for your savings and debts. Select **Skip this step** to leave either one out.",
         "Check your figures, then select **Finish and open Home**.",
       ],
+      pictures: {
+        2: "The salary box is marked on the Income step of set-up.",
+        4: "The Finish and open Home button is marked at the end of set-up.",
+      },
     },
     questions: [
       {
@@ -77,6 +81,10 @@ export const START_ARTICLES = [
         "Select **What you use**.",
         "Turn each feature on or off. Your choice is saved straight away.",
       ],
+      pictures: {
+        1: "Settings is marked in the menu under your initials.",
+        3: "The Self Assessment switch is marked on the What you use page.",
+      },
     },
     questions: [
       {

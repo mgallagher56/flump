@@ -28,6 +28,10 @@ export const ACCOUNTS_ARTICLES = [
         "Leave **I already had this money before this month** on, unless the money is new. For a debt or a home, the switch asks if you already owed or owned it.",
         "Select **Add account**.",
       ],
+      pictures: {
+        1: "The Add account button is marked on the Accounts page.",
+        4: "The switch about earlier months is marked on the Add account form.",
+      },
     },
     questions: [
       {
@@ -69,6 +73,10 @@ export const ACCOUNTS_ARTICLES = [
         "Carry on through your accounts. Each one saves as you go.",
         "When every account is done, read **What changed**, then select **Done**.",
       ],
+      pictures: {
+        1: "The Start monthly check-in button is marked on Home.",
+        2: "The Update button is marked beside a new balance in the check-in.",
+      },
     },
     questions: [
       {
@@ -119,6 +127,10 @@ export const ACCOUNTS_ARTICLES = [
         "Select **Close account**.",
         "Read what changes, then select **Close account** again.",
       ],
+      pictures: {
+        2: "The Close account button is marked at the end of the account's page.",
+        3: "The Close account button is marked on the question about closing the account.",
+      },
     },
     questions: [
       {

@@ -22,6 +22,9 @@ export const YOU_ARTICLES = [
         "Select your picture or initials at the top, then **Settings**. Open **Data**.",
         "Select **Download spreadsheet** for a spreadsheet, or **Download your data** for one full file.",
       ],
+      pictures: {
+        2: "The Download spreadsheet button is marked on the Data page in Settings.",
+      },
     },
     questions: [
       {
@@ -60,6 +63,10 @@ export const YOU_ARTICLES = [
         "Type your **New email address** and select **Send code**.",
         "Enter the **Code from the email** and select **Change email**.",
       ],
+      pictures: {
+        2: "The Change email button is marked on the Profile page.",
+        3: "The Send code button is marked on the Change your email form.",
+      },
     },
     questions: [
       {
@@ -132,6 +139,10 @@ export const YOU_ARTICLES = [
         "Select **Delete account** and read what is deleted.",
         "Type **DELETE**, then select **Delete my account**.",
       ],
+      pictures: {
+        3: "The Delete account button is marked on the Data page in Settings.",
+        4: "The Delete my account button is marked on the last check before deleting.",
+      },
     },
     questions: [
       {

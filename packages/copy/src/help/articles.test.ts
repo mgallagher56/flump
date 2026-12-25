@@ -7,7 +7,9 @@ import { HELP_ARTICLES, openHelpArticles } from "./articles.js";
 const linesOf = (article: HelpArticle): Array<string> => [
   article.title,
   article.answer,
-  ...[article.phone, article.web].flatMap((way) => (way ? [way.open.label, ...way.steps] : [])),
+  ...[article.phone, article.web].flatMap((way) =>
+    way ? [way.open.label, ...way.steps, ...Object.values(way.pictures ?? {})] : [],
+  ),
   ...(article.questions ?? []).flatMap((q) => [q.question, q.answer]),
 ];
 

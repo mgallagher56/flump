@@ -43,6 +43,7 @@ Update the page file (or `excluded_routes` in `index.yaml`) when a route is adde
 
 Each help article in `packages/copy/src/help/` lists the sections it explains in `parts`, such as `web/accounts.closed-accounts`. `scripts/check-help-articles.ts`, in `check:laws`, uses that link:
 
-- **You changed a section or its page's `purpose`, `route` or facts:** read the articles it names and correct them. If one is still right, add `Help-checked: <article id>` to a commit message.
+- **You changed a section or its page's `purpose`, `route` or facts:** read the articles it names and correct them. Retake their pictures too. If the article and its pictures are still right, add `Help-checked: <article id>` to a commit message.
+- **The website looks different on a page with help pictures:** run `verify-flump up`, then `verify-flump drive help-pictures` on that fresh run. It uses each article's pages and controls in order and writes the pictures to `apps/marketing/public/help-pictures/`. Look at them and commit only the ones a reader would see a difference in, because each stays in the repo's history. To add a picture, give the step's number and what it shows in the article's `pictures`, and take it in the journey.
 - **You added a section to a signed-in page:** add it to an article's `parts`, or to `docs/help/no-article.yaml` with the reason it needs none.
 - **You renamed a button or heading:** the check fails when no screen of that app holds the words an article shows in bold.

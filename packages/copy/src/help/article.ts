@@ -27,7 +27,16 @@ export type HelpTopicKey = (typeof HELP_TOPICS)[number]["key"];
 export interface HelpWay {
   readonly open: { readonly label: string; readonly path: string };
   readonly steps: ReadonlyArray<string>;
+  /** What the picture under a step shows, by the step's number. */
+  readonly pictures?: Readonly<Record<number, string>>;
 }
+
+/** The step's picture on the site, without its theme and file type: "add-a-bill-web-2". */
+export const helpPictureName = (
+  article: Pick<HelpArticle, "id">,
+  app: "phone" | "web",
+  step: number,
+): string => `${article.id}-${app}-${step}`;
 
 export interface HelpQuestion {
   readonly question: string;

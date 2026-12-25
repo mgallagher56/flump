@@ -1,3 +1,4 @@
+import { helpPictureName } from "../../packages/copy/src/help/article";
 import type { HelpArticle, HelpWay } from "../../packages/copy/src/help/article";
 import { shows } from "./app-words";
 import type { AppWords } from "./app-words";
@@ -93,6 +94,42 @@ export function linkProblems(
   return problems;
 }
 
+export function pictureProblems(
+  articles: ReadonlyArray<HelpArticle>,
+  files: ReadonlyArray<string>,
+): Array<HelpProblem> {
+  const there = new Set(files);
+  const wanted = new Set<string>();
+  const problems: Array<HelpProblem> = [];
+  for (const article of articles) {
+    for (const [app, way] of waysOf(article)) {
+      for (const step of Object.keys(way.pictures ?? {}).map(Number)) {
+        if (way.steps[step - 1] === undefined) {
+          problems.push({
+            article: article.id,
+            message: `${app}: there is a picture for step ${step}, which does not exist`,
+          });
+        }
+        for (const theme of ["light", "dark"]) {
+          const file = `${helpPictureName(article, app, step)}-${theme}.webp`;
+          wanted.add(file);
+          if (!there.has(file)) {
+            problems.push({
+              article: article.id,
+              message: `${file} is missing: take it with the help-pictures journey`,
+            });
+          }
+        }
+      }
+    }
+  }
+  const unused = files.filter((file) => !wanted.has(file));
+  return [
+    ...problems,
+    ...unused.map((file) => ({ article: file, message: "no step shows this picture: delete it" })),
+  ];
+}
+
 const labelsIn = (text: string): Array<string> =>
   [...text.matchAll(/\*\*(.+?)\*\*/g)].flatMap((match) => match[1] ?? []);
 
@@ -150,7 +187,7 @@ export function staleProblems(input: {
       : [
           {
             article: article.id,
-            message: `${changed.join(", ")} changed on this branch: correct the article, or if it is still right add this line to a commit message: Help-checked: ${article.id}`,
+            message: `${changed.join(", ")} changed on this branch: correct the article and retake its pictures, or if both are still right add this line to a commit message: Help-checked: ${article.id}`,
           },
         ];
   });
