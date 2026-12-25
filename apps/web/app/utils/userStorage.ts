@@ -18,6 +18,9 @@ export const AI_SET_UP_VISIT_KEY = "flump_ai_set_up";
 /** The ticks of view-only access being given, kept over "Sign in again" (`viewAccessDraft.ts`). */
 export const VIEW_ACCESS_DRAFT_KEY = "flump_view_access_draft";
 
+/** As long as a sign-in counts as recent: after that the ticks are from another time. */
+export const VIEW_ACCESS_DRAFT_MS = 15 * 60_000;
+
 /** Removes everything the app keeps in this browser about the signed-in user (E19 A6). */
 export function clearUserStorage(): void {
   if (typeof window === "undefined") {
@@ -35,6 +38,48 @@ export function clearUserStorage(): void {
     }
   }
   clearOnboardingSeed();
+}
+
+/** When a draft was kept, or 0 for anything that does not say. */
+const keptAt = (saved: string): number => {
+  try {
+    const draft: unknown = JSON.parse(saved);
+    return typeof draft === "object" &&
+      draft !== null &&
+      "at" in draft &&
+      typeof draft.at === "number"
+      ? draft.at
+      : 0;
+  } catch {
+    return 0;
+  }
+};
+
+/**
+ * Removes the kept ticks once they are 15 minutes old, on any page: the cookies page promises it.
+ * Keeping them always leads to a new page load, so what is there now is all there is to watch.
+ * Returns the cleanup function.
+ */
+export function watchViewAccessDraft(): () => void {
+  let timer: number | undefined;
+  const check = () => {
+    try {
+      const saved = window.sessionStorage.getItem(VIEW_ACCESS_DRAFT_KEY);
+      if (saved === null) {
+        return;
+      }
+      const left = keptAt(saved) + VIEW_ACCESS_DRAFT_MS - Date.now();
+      if (left < 0) {
+        window.sessionStorage.removeItem(VIEW_ACCESS_DRAFT_KEY);
+      } else {
+        timer = window.setTimeout(check, left + 1);
+      }
+    } catch {
+      // Storage blocked: nothing was kept.
+    }
+  };
+  check();
+  return () => window.clearTimeout(timer);
 }
 
 /**

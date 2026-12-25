@@ -104,7 +104,7 @@ import { getAuthSession } from "./utils/auth.server";
 import { isMobileRequest } from "./utils/isMobileRequest";
 import type { RolloutFeatures } from "./utils/rollout";
 import { SHARE_IMAGE, shareMetaTags } from "./utils/shareMeta";
-import { watchLogoutForms } from "./utils/userStorage";
+import { watchLogoutForms, watchViewAccessDraft } from "./utils/userStorage";
 
 /**
  * The web app's look (app redesign W1): `data-look="app"` on <html> turns on the shared components'
@@ -335,6 +335,7 @@ function AppShell({ user, focused = false, plain = false, children }: AppShellPr
   // Sign-out wipes this browser's per-user storage (E19 A6); covers every form posting to /logout,
   // here so that it also covers the error pages, which have the same account menu.
   useEffect(() => watchLogoutForms(), []);
+  useEffect(() => watchViewAccessDraft(), []);
   // A new page starts with focus on <main>; <ScrollRestoration> below puts it at the top.
   useRouteFocus();
   const mainRef = useRef<HTMLElement>(null);
