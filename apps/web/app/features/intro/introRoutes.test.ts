@@ -72,6 +72,15 @@ describe("homeRedirectFor", () => {
     expect(read).not.toHaveBeenCalled();
   });
 
+  it("goes to Clear view when it is chosen and open", async () => {
+    const chosen = { onboardingCompleted: true, clearView: true };
+    expect(await homeRedirectFor(chosen, () => Promise.resolve(["clearView"]))).toBe(
+      "/app/clear-view",
+    );
+    expect(await homeRedirectFor(chosen, () => Promise.resolve([]))).toBeNull();
+    expect(await homeRedirectFor(chosen, () => Promise.resolve(null))).toBeNull();
+  });
+
   it("opens Home with an area on that needs no figures, only while that area is open", async () => {
     expect(await homeRedirectFor(groups, open)).toBeNull();
     expect(await homeRedirectFor(groups, () => Promise.resolve(["debt"]))).toBe("/app/onboarding");

@@ -32,6 +32,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   ask: "off",
   breathingRoomTarget: "off",
   business: "off",
+  clearView: "off",
   dateReminders: "off",
   driveReceipts: "off",
   exampleView: "off",

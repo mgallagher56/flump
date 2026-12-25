@@ -195,6 +195,7 @@ function toContractProfile(p: PersonaFixture) {
     goalOrder: null,
     homeDefaultCharts: null,
     homeCharts: null,
+    clearView: false,
     hasResetFinancialData: false,
     onboardingCompleted: true,
     taxRegion: f.taxRegion,

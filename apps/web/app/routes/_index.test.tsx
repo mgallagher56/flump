@@ -9,6 +9,7 @@ import type { LoaderFunctionArgs } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { loadHomeApps } from "~/features/ai-connections/waitingApps.server";
 import { loadWorkspacePicture } from "~/services/backend-client.server";
+import { loadRootFeatures } from "~/services/root-features.server";
 import { loader } from "./_index";
 
 vi.mock("react-router", async (importOriginal) => {
@@ -43,6 +44,10 @@ vi.mock("~/services/backend-client.server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("~/services/backend-client.server")>();
   return { ...actual, loadWorkspacePicture: vi.fn(actual.loadWorkspacePicture) };
 });
+
+vi.mock("~/services/root-features.server", () => ({
+  loadRootFeatures: vi.fn().mockResolvedValue(null),
+}));
 
 vi.mock("~/features/ai-connections/waitingApps.server", () => ({
   loadHomeApps: vi.fn().mockResolvedValue({ waiting: [], hasApproved: false, features: null }),
@@ -133,6 +138,14 @@ describe("_index route", () => {
     expect(data.user.email).toBe("real@example.com");
     expect(JSON.stringify(data)).not.toContain("demo@flump.app");
     expect(data).not.toHaveProperty("isDemo");
+  });
+
+  it("gives way to Clear view when it is chosen and open", async () => {
+    vi.mocked(loadRootFeatures).mockResolvedValueOnce(["clearView"]);
+    const chosen = { onboardingCompleted: true, clearView: true };
+    expect(location(await at({ accessToken: "token-clear", userProfile: chosen }))).toBe(
+      "/app/clear-view",
+    );
   });
 
   it("opens set-up until it is finished or left with Save and exit", async () => {

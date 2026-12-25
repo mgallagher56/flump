@@ -904,6 +904,15 @@ describe("UserProfileService (Deep Module)", () => {
     });
   });
 
+  it("saves the choice of Clear view, leaves it alone when absent and starts with it off", async () => {
+    mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });
+    expect((await service.getProfile("user-123")).clearView).toBe(false);
+    expect((await service.updateProfile("user-123", { clearView: true })).clearView).toBe(true);
+    const untouched = await service.updateProfile("user-123", { employmentType: "employed" });
+    expect(untouched.clearView).toBe(true);
+    expect((await service.updateProfile("user-123", { clearView: false })).clearView).toBe(false);
+  });
+
   describe("the year plan's start month", () => {
     it("saves it, leaves it alone when absent, clears it with null and starts as null", async () => {
       mockUserProfileRepo.findOne.mockResolvedValue({ id: "profile-1", userId: "user-123" });

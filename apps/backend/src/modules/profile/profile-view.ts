@@ -312,6 +312,7 @@ export function formatProfileRow(profile: UserProfile) {
     goalOrder: profile.goalOrder ?? null,
     homeDefaultCharts: Array.isArray(profile.homeDefaultCharts) ? profile.homeDefaultCharts : null,
     homeCharts: Array.isArray(profile.homeCharts) ? profile.homeCharts : null,
+    clearView: profile.clearView ?? false,
     studentLoanPlans: profile.studentLoanPlans ?? null,
     housingStatus: profile.housingStatus ?? null,
     monthlyHousingCost: profile.monthlyHousingCost ?? null,
@@ -519,5 +520,6 @@ export const PROFILE_UPDATE_DEFAULTS = (userId: string): Partial<UserProfile> =>
   netWorthCountsProperty: true,
   netWorthCountsStudentLoan: false,
   netWorthCountsPension: false,
+  clearView: false,
   partnerMode: false,
 });

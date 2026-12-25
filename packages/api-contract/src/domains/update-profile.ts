@@ -224,6 +224,8 @@ export const UpdateProfileRequest = z.strictObject({
   homeDefaultCharts: DefaultHomeChartList.nullish(),
   /** Home: the person's own charts, in order (null = the default ones). Part of Flump Plus. */
   homeCharts: HomeChartList.nullish(),
+  /** Show Clear view, plain lists on one page, in place of Home. False is Full view. */
+  clearView: z.boolean().optional(),
   /** The intro for new users: the tour and the section intros the person has seen. */
   introsSeen: IntrosSeen.optional(),
   /** "Your year": the parts the person hid (null or [] = none). */
@@ -327,6 +329,7 @@ const REFUSED_PROFILE_FIELDS = {
   quickActions: refused,
   homeDefaultCharts: refused,
   homeCharts: refused,
+  clearView: refused,
   introsSeen: refused,
   yourYearHidden: refused,
   // The pay history is not shown to AI, so an agent cannot date a change of pay in it either.

@@ -31,6 +31,7 @@ describe("areaOfPath", () => {
     ["/app/plan-a-change/new", "plans"],
     ["/app/plan-a-change/abc", "plans"],
     ["/app/business", "business"],
+    ["/app/clear-view", "clearView"],
     ["/tools/stamp-duty", "calculators"],
     ["/household/join", "household"],
     ["/plus/join", "plusForTwo"],

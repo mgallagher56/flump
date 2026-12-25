@@ -47,7 +47,7 @@ import {
   useExamplePartsEarly,
 } from "./features/example/lazyExample";
 import { RouteErrorBoundary } from "./features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
-import { useIsFocusedShell } from "./features/onboarding/focusedShell";
+import { useIsFocusedShell, useIsPlainShell } from "./features/onboarding/focusedShell";
 import { useCountPageViews } from "./hooks/useCountPageViews";
 import { ExampleContext, useExample } from "./hooks/useExample";
 import { useHydrated } from "./hooks/useHydrated";
@@ -304,6 +304,8 @@ interface AppShellProps {
   user: unknown;
   /** A focused flow (onboarding) draws its own header, so the shell leaves out the app nav. */
   focused?: boolean;
+  /** A focused page with nothing drawn behind it. */
+  plain?: boolean;
   children: ReactNode;
 }
 
@@ -311,7 +313,7 @@ interface AppShellProps {
  * The app chrome shared by every page and by the root error boundary, so error and 404 pages keep
  * the normal header (signed in or out) and, on a phone, the bottom bar.
  */
-function AppShell({ user, focused = false, children }: AppShellProps) {
+function AppShell({ user, focused = false, plain = false, children }: AppShellProps) {
   // Signed in and not in a focused flow: the phone bar, the tablet side menu and the footer show.
   const hasAppNav = Boolean(user) && !focused;
   const hydrated = useHydrated();
@@ -353,6 +355,7 @@ function AppShell({ user, focused = false, children }: AppShellProps) {
         data-area={area}
         className={cx(
           focused &&
+            !plain &&
             css({
               // A focused flow's wash is painted here, edge to edge: the page sits inside the
               // padded <main> below, so a wash on the page itself stopped short of the top and left.
@@ -476,6 +479,7 @@ export default function App() {
   const nonce = useNonce();
   const { theme, preference, setPreference, toggleTheme } = useThemePreference();
   const focused = useIsFocusedShell();
+  const plain = useIsPlainShell();
 
   // Counting visits: the first view and each move to another page (only when the tracker is on).
   useCountPageViews();
@@ -535,10 +539,10 @@ export default function App() {
             <ResponsiveProvider serverIsMobile={isMobileClient}>
               <WaitingImportsContext.Provider value={waitingImports ?? 0}>
                 <ExampleContext.Provider value={example}>
-                  <AppShell key={currency} focused={focused} user={user}>
+                  <AppShell key={currency} focused={focused} plain={plain} user={user}>
                     <RouteOutlet />
                     {/* Below the page, never above its h1 (UX-GUIDELINES E8). */}
-                    {termsUpcoming && !focused ? (
+                    {termsUpcoming && (!focused || plain) ? (
                       <Suspense fallback={null}>
                         <TermsChangeNotice
                           {...termsUpcoming}

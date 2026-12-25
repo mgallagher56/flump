@@ -264,7 +264,7 @@ export function renderMotionChapter(tokens: BrandTokens): string {
         ${renderScreenPair({
           baseName: "marketing-feature-budget",
           title: "Marketing scenes versus quiet app pages",
-          copy: "The web and mobile apps keep their own brief, quiet transitions; 3D scenes and heavy marketing motion never reach the apps.",
+          copy: "The web and mobile apps keep their own brief, quiet transitions; 3D scenes and heavy marketing motion never reach the apps. Clear view is the quietest page of all, with main figures and lists in plain type and no bubbles, cards or charts. It prints in dark ink on white in either theme.",
           desktopAlt:
             "Budget and breathing room marketing page at 1280px showing glass orbs and sample monthly card",
           phoneAlt: "Budget and breathing room marketing page at 375px phone width",
