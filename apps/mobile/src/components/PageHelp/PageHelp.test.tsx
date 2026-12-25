@@ -107,6 +107,21 @@ describe("PageHelp", () => {
     dimensions.mockRestore();
   });
 
+  it.each([
+    [1080, 810],
+    [744, 1133],
+  ])("on a tablet %i by %i it is a card as tall as the help", async (width, height) => {
+    const dimensions = jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width, height, scale: 2, fontScale: 1 });
+    await openHelp(pageHelpStates.home);
+    const sheet = screen.getByTestId("page-help-sheet", HIDDEN);
+    expect(sheet.props.presentationStyle).not.toBe("pageSheet");
+    expect(sheet.props.transparent).toBe(true);
+    expect(viewStyle(screen.getByTestId("page-help-home").props.style).flex).toBeUndefined();
+    dimensions.mockRestore();
+  });
+
   it("names a section page's section beside its stamp, and Home's has no name", async () => {
     await openHelp(pageHelpStates.tax);
     expect(screen.getByText(SECTION_SWITCH_COPY.tax.label)).toBeOnTheScreen();
