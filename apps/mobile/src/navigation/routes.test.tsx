@@ -276,6 +276,8 @@ async function includeChildBenefit() {
 /** The business's name as the switch draws it, or null. */
 const drawnName = () => within(screen.getByTestId("space-switch")).queryByText(ACME.business.name);
 
+const NO_BUSINESS = { ...ACME, business: null };
+
 const MENU_PARTS = new Set([
   "sidebar-space",
   "sidebar-add",
@@ -2778,12 +2780,14 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
   });
 
   it.each([
-    ["Home, with a business", "/", ACME, "sidebar-group-budget"],
-    ["Home, with none set up", "/", { ...ACME, business: null }, "sidebar-group-budget"],
-    ["the business's pages", "/business", ACME, "sidebar-row-costs"],
+    ["Home, with a business", "/", ACME, "sidebar-group-budget", ["space", "add"]],
+    ["Home, with none set up", "/", NO_BUSINESS, "sidebar-group-budget", ["add"]],
+    ["the business's pages", "/business", ACME, "sidebar-row-costs", ["space", "add"]],
+    // Nothing can be added there until there is a business.
+    ["the business's page, with none set up", "/business", NO_BUSINESS, "sidebar-group-budget", []],
   ])(
     "draws nothing that would move until the business is read: %s",
-    async (_name, path, answer, row) => {
+    async (_name, path, answer, row, over) => {
       const business = held({ ...answer });
       data.profile.enabledPages = ["budget", "business"];
       await openApp(path, { status: "signedIn" }, data, undefined, {
@@ -2803,8 +2807,7 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
       await screen.findByTestId(row);
       // The switch, Add and Home come with the rows.
       expect(menuParts()).toEqual([
-        ...(answer.business ? ["sidebar-space"] : []),
-        "sidebar-add",
+        ...over.map((part) => `sidebar-${part}`),
         "sidebar-row-home",
         "sidebar-row-settings",
       ]);
@@ -2878,6 +2881,50 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(menuParts()).toEqual([]);
     await act(async () => business.release());
     expect(await screen.findByTestId("space-switch")).toBeOnTheScreen();
+  });
+
+  it("waits a second at most for a business that does not answer, then adds the switch", async () => {
+    data.profile.enabledPages = ["budget", "business"];
+    const business = held({ ...ACME });
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /business": business.route,
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    await waitFor(() =>
+      expect(current.queryClient.getQueryState(queryKeys.business())?.fetchStatus).toBe("fetching"),
+    );
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(500);
+    });
+    expect(menuParts()).toEqual([]);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(600);
+    });
+    expect(menuParts()).toEqual(["sidebar-add", "sidebar-row-home", "sidebar-row-settings"]);
+    expect(screen.getByTestId("sidebar-group-budget")).toBeOnTheScreen();
+    await act(async () => business.release());
+    expect(await screen.findByTestId("space-switch")).toBeOnTheScreen();
+  });
+
+  it("waits a second at most for a profile that does not answer, then draws Home and Settings", async () => {
+    const profile = held({ ...data.profile });
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /user-profile": profile.route,
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(500);
+    });
+    expect(menuParts()).toEqual([]);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(600);
+    });
+    expect(screen.getByTestId("sidebar-row-home")).toBeOnTheScreen();
+    expect(screen.getByTestId("sidebar-row-settings")).toBeOnTheScreen();
+    // Which pages are on is not known, so none is guessed.
+    expect(screen.queryByTestId("sidebar-group-budget")).toBeNull();
+    await act(async () => profile.release());
+    expect(await screen.findByTestId("sidebar-group-budget")).toBeOnTheScreen();
   });
 
   it("draws the pages after the first failed try at the business, not after its retries", async () => {

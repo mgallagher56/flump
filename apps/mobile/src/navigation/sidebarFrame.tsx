@@ -84,7 +84,7 @@ function SidebarNav({
 }) {
   const shell = useShell();
   const example = useExample();
-  const { profile, features } = usePhoneTabs();
+  const { profile, features, waiting: pagesUnknown } = usePhoneTabs();
   const imports = useWaitingImports({ features, online: shown && !shell.offline });
   const openFromSidebar = useOpenFromSidebar();
   const openQuickAction = useOpenQuickAction();
@@ -105,8 +105,10 @@ function SidebarNav({
   // As the tab bar, no pages until the profile says which are on, so the defaults never flash.
   const entries = useMemo(
     () =>
-      waiting ? NONE : moreEntries(enabledPages, { selfEmployed, features, country, hasBusiness }),
-    [waiting, enabledPages, selfEmployed, features, country, hasBusiness],
+      waiting || pagesUnknown
+        ? NONE
+        : moreEntries(enabledPages, { selfEmployed, features, country, hasBusiness }),
+    [waiting, pagesUnknown, enabledPages, selfEmployed, features, country, hasBusiness],
   );
   const footerPages = useMemo(
     () => [

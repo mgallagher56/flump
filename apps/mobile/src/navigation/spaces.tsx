@@ -1,5 +1,5 @@
 import { router, usePathname, useSegments } from "expo-router";
-import { createContext, useCallback, useContext, useMemo } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { SpaceSwitch } from "../components/SpaceSwitch/SpaceSwitch";
 import type { Space } from "../components/SpaceSwitch/SpaceSwitch";
@@ -15,8 +15,9 @@ interface BusinessSpace {
   waiting: boolean;
   /**
    * The pages, or for someone with Business on the business, are being read with no answer yet.
-   * False once a try fails, during its retries. One value from one render: a reader that asked for
-   * the pages itself could see them known before this says the business is being read.
+   * False once a try fails, during its retries, or takes `MENU_WAIT_MS`. One value from one render:
+   * a reader that asked for the pages itself could see them known before this says the business is
+   * being read.
    */
   menuWaiting: boolean;
 }
@@ -32,6 +33,26 @@ const BusinessSpaceContext = createContext<BusinessSpace>({
   menuWaiting: false,
 });
 
+/**
+ * The longest the menu waits for each of its two reads, the pages and then the business. A read can
+ * hang for 15 seconds before it fails, and without its rows the menu goes nowhere: past this, rows
+ * that may move once are better than none.
+ */
+const MENU_WAIT_MS = 1000;
+
+/** Whether a wait has gone on for `MENU_WAIT_MS`. Stays true: the menu waits only as it opens. */
+function useWaitedLong(waiting: boolean): boolean {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    if (!waiting) {
+      return;
+    }
+    const timer = setTimeout(() => setLong(true), MENU_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+  return long;
+}
+
 /** Inside the session gate. Asks for the business only for a person who has it on. */
 export function SpacesProvider({ children }: { children: ReactNode }) {
   const { offline } = useShell();
@@ -46,7 +67,10 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
   });
   const businessName = on ? (data?.business?.name ?? null) : null;
   // Not its retries: they can take most of a minute.
-  const menuWaiting = tabsWaiting || (!offline && on && isLoading && failureCount === 0);
+  const businessWaiting = !offline && on && isLoading && failureCount === 0;
+  const tabsLate = useWaitedLong(tabsWaiting);
+  const businessLate = useWaitedLong(businessWaiting);
+  const menuWaiting = (tabsWaiting && !tabsLate) || (businessWaiting && !businessLate);
   const waiting = !offline && (flags.waiting || profile.isLoading || (on && isLoading));
   const space = useMemo(
     () => ({ businessName, waiting, menuWaiting }),
