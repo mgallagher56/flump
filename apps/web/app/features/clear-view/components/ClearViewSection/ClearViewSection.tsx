@@ -42,6 +42,8 @@ export interface ClearViewSectionProps {
   title: string;
   /** `h3` for a section inside another. */
   as?: "h2" | "h3";
+  /** The id of the heading above it, read out first where two sections share a title. */
+  within?: string | undefined;
   /** Beside the heading: the way to change the figures. */
   action?: ReactNode;
   /** Given the heading's id, to name the lists in the section. */
@@ -52,12 +54,13 @@ export interface ClearViewSectionProps {
 export const ClearViewSection: FC<ClearViewSectionProps> = ({
   title,
   as = "h2",
+  within,
   action,
   children,
 }) => {
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className={section()}>
+    <section aria-labelledby={within ? `${within} ${headingId}` : headingId} className={section()}>
       <div className={sectionHead()}>
         <Heading as={as} id={headingId} size="md">
           {title}

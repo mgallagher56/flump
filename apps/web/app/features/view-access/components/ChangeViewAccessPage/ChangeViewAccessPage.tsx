@@ -21,7 +21,7 @@ import { ViewAccessPreview } from "../ViewAccessPreview/ViewAccessPreview";
 import { focused } from "../ViewAccessPreview/ViewAccessPreview.styles";
 
 /** Only what to add, what to remove and a new end, so another tab's change is never undone. */
-export type ViewAccessChange = ReturnType<typeof ticksChanged> & Pick<ViewAccessChoices, "months">;
+type ViewAccessChange = ReturnType<typeof ticksChanged> & Pick<ViewAccessChoices, "months">;
 
 export interface ChangeViewAccessPageProps {
   person: { name: string | null; currency: string };

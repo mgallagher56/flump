@@ -37,11 +37,18 @@ export interface ViewedFiguresProps {
   titleAs?: "h1" | "h2";
 }
 
+/** Names each year's sections apart: two years can both have "Self-employed income". */
+const yearId = (taxYear: string) => `viewed-tax-year-${taxYear.replace("/", "-")}`;
+
 /** One heading, its rows, the total from the server, and any words about them. */
-const Section: FC<{ section: ViewedSection; as?: "h2" | "h3" }> = ({ section, as = "h2" }) => {
+const Section: FC<{ section: ViewedSection; as?: "h2" | "h3"; within?: string }> = ({
+  section,
+  as = "h2",
+  within,
+}) => {
   const Subheading = as === "h2" ? "h3" : "h4";
   return (
-    <ClearViewSection as={as} title={section.title}>
+    <ClearViewSection as={as} title={section.title} within={within}>
       {(headingId) => (
         <>
           {section.lines.length > 0 ? (
@@ -108,12 +115,12 @@ export const ViewedFigures: FC<ViewedFiguresProps> = ({
       ) : null}
       {viewedTaxYears(figures, whom).map((year) => (
         <div className={taxYear()} key={year.taxYear}>
-          <Heading as="h2" size="lg" tabular>
+          <Heading as="h2" id={yearId(year.taxYear)} size="lg" tabular>
             {year.title}
           </Heading>
           <div className={sectionGrid()}>
             {year.sections.map((section) => (
-              <Section as="h3" key={section.key} section={section} />
+              <Section as="h3" key={section.key} section={section} within={yearId(year.taxYear)} />
             ))}
           </div>
         </div>

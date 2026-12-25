@@ -39,6 +39,14 @@ describe("<ViewedFigures />", () => {
     expect(within(costs).getAllByRole("listitem").at(-1)?.textContent).toBe("Total £236.19");
   });
 
+  it("names the same section of two tax years apart", () => {
+    show();
+    for (const year of ["2026/27", "2025/26"]) {
+      const name = `Tax year ${year} Self-employed income`;
+      expect(screen.getByRole("region", { name })).toBeTruthy();
+    }
+  });
+
   it("says nothing about parts that were not ticked, only whom to ask", () => {
     const { container } = show(TAX_ONLY_FIGURES);
     expect(container.textContent).toContain("Ask Alex if you need more.");
