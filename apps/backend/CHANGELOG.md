@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.6.0](https://github.com/mgallagher56/flump/compare/flump/backend-v3.5.0...flump/backend-v3.6.0) (2026-12-25)
+
+
+### Features ✨
+
+* **backend:** drop the retired profile display name and second income columns ([0e7caa2](https://github.com/mgallagher56/flump/commit/0e7caa24b01296cb303efc25718cfe566a4c276d))
+* **legal:** cover set-up with an AI app in the privacy notice and cookies page ([#1774](https://github.com/mgallagher56/flump/issues/1774)) ([864aa08](https://github.com/mgallagher56/flump/commit/864aa082412d7a888d5caf5eff177339d52a86f4))
+
+
+### Documentation 📙
+
+* **legal:** the household partner name is the first name only (fallback went in PR 1757) ([476b9f9](https://github.com/mgallagher56/flump/commit/476b9f9cede85b689031498f9296bfd625fdaf3c))
+
 ## [3.5.0](https://github.com/mgallagher56/flump/compare/flump/backend-v3.4.0...flump/backend-v3.5.0) (2026-12-25)
 
 

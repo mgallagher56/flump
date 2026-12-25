@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.6.0](https://github.com/mgallagher56/flump/compare/flump/web-v2.5.0...flump/web-v2.6.0) (2026-12-25)
+
+
+### Features ✨
+
+* **legal:** cover set-up with an AI app in the privacy notice and cookies page ([#1774](https://github.com/mgallagher56/flump/issues/1774)) ([864aa08](https://github.com/mgallagher56/flump/commit/864aa082412d7a888d5caf5eff177339d52a86f4))
+* **ui:** redraw the look of the web app and the phone ([#1775](https://github.com/mgallagher56/flump/issues/1775)) ([a6c640c](https://github.com/mgallagher56/flump/commit/a6c640ce894afc1085b950d7800d27c1b35e1b3e))
+* **web:** redesign the Flump Plus page ([#1770](https://github.com/mgallagher56/flump/issues/1770)) ([ee63b52](https://github.com/mgallagher56/flump/commit/ee63b5229ebe575ca3251ce74cd81ee93a742466))
+* **web:** show one side menu icon a category and centre narrow pages ([#1766](https://github.com/mgallagher56/flump/issues/1766)) ([e6d9f5e](https://github.com/mgallagher56/flump/commit/e6d9f5e22dd4290b11839206197c13893dda9547))
+
+
+### Performance ⚡️
+
+* **web:** make room in the stylesheet every page loads ([#1771](https://github.com/mgallagher56/flump/issues/1771)) ([075d540](https://github.com/mgallagher56/flump/commit/075d54097c9ba03096c3bd1aa2e39d45b7642668))
+
 ## [2.5.0](https://github.com/mgallagher56/flump/compare/flump/web-v2.4.0...flump/web-v2.5.0) (2026-12-25)
 
 

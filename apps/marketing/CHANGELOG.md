@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.5.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v3.4.0...flump/marketing-v3.5.0) (2026-12-25)
+
+
+### Features ✨
+
+* **legal:** cover set-up with an AI app in the privacy notice and cookies page ([#1774](https://github.com/mgallagher56/flump/issues/1774)) ([864aa08](https://github.com/mgallagher56/flump/commit/864aa082412d7a888d5caf5eff177339d52a86f4))
+* **marketing:** list the year plan features once they are open ([#1773](https://github.com/mgallagher56/flump/issues/1773)) ([41e8e4b](https://github.com/mgallagher56/flump/commit/41e8e4bc3cf06b9c764ba9317025a4a9fc4ebeb3))
+* **ui:** redraw the look of the web app and the phone ([#1775](https://github.com/mgallagher56/flump/issues/1775)) ([a6c640c](https://github.com/mgallagher56/flump/commit/a6c640ce894afc1085b950d7800d27c1b35e1b3e))
+
 ## [3.4.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v3.3.0...flump/marketing-v3.4.0) (2026-12-25)
 
 
