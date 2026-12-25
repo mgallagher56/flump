@@ -24,5 +24,13 @@ export const createStyles = (theme: Theme) =>
       justifyContent: "center",
     },
     link: { marginBottom: -theme.spacing["3"] },
+    line: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      columnGap: theme.spacing["2"],
+      rowGap: theme.spacing["1"],
+    },
+    lineText: { flexShrink: 1 },
     graph: { paddingTop: GRAPH_ABOVE },
   });

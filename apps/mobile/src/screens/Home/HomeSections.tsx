@@ -22,14 +22,21 @@ import {
   taxCardWords,
 } from "@flump/copy/homeCards";
 import type { HomeCardKey, HomeCardLink, HomeCardWords } from "@flump/copy/homeCards";
+import {
+  HOME_LINE_BADGE,
+  HOME_LINE_PROMPTS,
+  homeLineWords,
+  withLineNotes,
+} from "@flump/copy/homeLines";
 import { HERO } from "@flump/copy/selfAssessment";
-import type { HomeCards } from "@flump/finance-engine/home-cards";
+import type { HomeCardLines, HomeCards } from "@flump/finance-engine/home-cards";
 import { useState } from "react";
 import { Button } from "../../components/Button/Button";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HomeCard } from "../../components/HomeCard/HomeCard";
 import type { HomeCardProps } from "../../components/HomeCard/HomeCard";
+import { HomeLineGraph } from "../../components/HomeLineGraph/HomeLineGraph";
 import { HomeSectionsSheet } from "../../components/HomeSectionsSheet/HomeSectionsSheet";
 import { PageGrid } from "../../components/PageGrid/PageGrid";
 import { ProjectionNotice } from "../../components/ProjectionNotice/ProjectionNotice";
@@ -109,9 +116,44 @@ function cardParts(key: HomeCardKey, cards: HomeCards, amountsHidden: boolean): 
   }
 }
 
+const drawsLine = (key: HomeCardKey): key is keyof HomeCardLines =>
+  key !== "budget" && key !== "tax";
+
+const hasPrompt = (key: HomeCardKey): key is keyof typeof HOME_LINE_PROMPTS =>
+  key in HOME_LINE_PROMPTS;
+
+function withGraph(
+  key: HomeCardKey,
+  parts: CardParts,
+  lines: HomeCardLines | null,
+): CardParts & Pick<HomeCardProps, "lineBadge" | "children"> {
+  if (!lines || parts.figure === null) {
+    return parts;
+  }
+  const line = drawsLine(key) ? lines[key] : null;
+  if (!line || !drawsLine(key)) {
+    return hasPrompt(key) ? { ...parts, line: HOME_LINE_PROMPTS[key] } : parts;
+  }
+  const words = homeLineWords(key, line);
+  return {
+    ...parts,
+    working: parts.working ? withLineNotes(parts.working, words.notes) : null,
+    ...(words.estimate ? { line: words.estimate, lineBadge: HOME_LINE_BADGE } : null),
+    children: (
+      <HomeLineGraph
+        line={line}
+        words={words}
+        tone={CARD_LOOK[key].tone}
+        testID={`home-card-${key}-graph`}
+      />
+    ),
+  };
+}
+
 export interface HomeSectionsProps {
   cards: HomeCards;
   taxRecords: HomeTaxRecords;
+  lines: HomeCardLines | null;
   profile: AppProfile;
   saves: ProfileSaves;
   features: RolloutFeatures;
@@ -125,6 +167,7 @@ export interface HomeSectionsProps {
 export function HomeSections({
   cards,
   taxRecords,
+  lines,
   profile,
   saves,
   features,
@@ -158,7 +201,9 @@ export function HomeSections({
   const saveOrder = (next: ReadonlyArray<HomeSectionKey>) =>
     save({ dashboardWidgetOrder: isDefaultSectionOrder(next) ? [] : [...next] });
 
+  const shownLines = amountsHidden ? null : lines;
   const showsEstimate =
+    shown.some((key) => drawsLine(key) && Boolean(shownLines?.[key]?.estimate)) ||
     (shown.includes("tax") && cards.tax.due !== null) ||
     (shown.includes("debt") && cards.debt.debtFreeDate !== null);
   const choose = () => setChoosing(true);
@@ -168,7 +213,11 @@ export function HomeSections({
       {shown.length > 0 ? (
         <PageGrid pairFrom={PAIR_FROM} testID="home-sections">
           {shown.map((key) => {
-            const { link, ...parts } = cardParts(key, cards, amountsHidden);
+            const { link, ...parts } = withGraph(
+              key,
+              cardParts(key, cards, amountsHidden),
+              shownLines,
+            );
             return (
               <HomeCard
                 key={key}

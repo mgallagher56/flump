@@ -195,6 +195,8 @@ import { HomeCard } from "../../components/HomeCard/HomeCard";
 import { homeCardStates } from "../../components/HomeCard/HomeCard.states";
 import { HomeEquityLine } from "../../components/HomeEquityLine/HomeEquityLine";
 import { homeEquityLineStates } from "../../components/HomeEquityLine/HomeEquityLine.states";
+import { HomeLineGraph } from "../../components/HomeLineGraph/HomeLineGraph";
+import { homeLineGraphStates } from "../../components/HomeLineGraph/HomeLineGraph.states";
 import { HomeSectionsSheet } from "../../components/HomeSectionsSheet/HomeSectionsSheet";
 import type { HomeSectionsSheetProps } from "../../components/HomeSectionsSheet/HomeSectionsSheet";
 import { homeSectionsSheetStates } from "../../components/HomeSectionsSheet/HomeSectionsSheet.states";
@@ -1014,6 +1016,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("TokenGradient", TokenGradientPreview, tokenGradientStates),
   entryWithWide("HeroFigure", HeroFigure, heroFigureStates, heroFigureWideStates),
   entry("HomeCard", HomeCard, homeCardStates),
+  entry("HomeLineGraph", HomeLineGraph, homeLineGraphStates),
   entry("HomeSectionsSheet", HomeSectionsSheetPreview, homeSectionsSheetStates),
   entry("BottomSheet", BottomSheetPreview, bottomSheetStates),
   entry("NetWorthSwitches", NetWorthSwitches, netWorthSwitchesStates),

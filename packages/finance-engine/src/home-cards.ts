@@ -4,6 +4,7 @@ import { budgetRefusalNotice, ratesContextOn } from "./home-strip.js";
 import { buildFinancialPicture, financialPictureInputFromRows } from "./picture/build.js";
 import type { FinancialPicture, FinancialPictureRows } from "./picture/build.js";
 import { isRecordActiveInTaxYear } from "./tax-calculator.js";
+import type { DebtItem } from "./types.js";
 import { getUkCalendarDate, getUkTaxYearForDate } from "./uk-tax-year-calendar.js";
 import type { UkTaxYearContext } from "./uk-tax-year-calendar.js";
 
@@ -21,6 +22,8 @@ export interface HomeDebtCard {
   aprUnknown: boolean;
   debtFreeDate: string | null;
   assumesRevertRate: boolean;
+  /** The debts behind the date; empty without one. */
+  debts: ReadonlyArray<DebtItem>;
   working: FigureWorking | null;
 }
 
@@ -79,6 +82,7 @@ function debtCard({ debtSummary }: FinancialPicture): HomeDebtCard {
     aprUnknown: hasData && debtSummary.debts.some((debt) => debt.aprKnown === false),
     debtFreeDate,
     assumesRevertRate: debtFreeDate !== null && (debtSummary?.promoRevertAssumed.length ?? 0) > 0,
+    debts: debtFreeDate === null ? [] : (debtSummary?.debts ?? []),
     working: debtFreeDate === null ? null : (debtSummary?.workings.debtFreeDate ?? null),
   };
 }

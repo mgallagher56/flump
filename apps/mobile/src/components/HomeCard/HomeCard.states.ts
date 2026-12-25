@@ -1,6 +1,10 @@
 import { UNVERIFIED_LEAD } from "@flump/copy/calculators";
 import { HOME_CARD, balanceCardWords, budgetCardWords, taxCardWords } from "@flump/copy/homeCards";
+import { HOME_LINE_BADGE } from "@flump/copy/homeLines";
 import { HERO } from "@flump/copy/selfAssessment";
+import { createElement } from "react";
+import { HomeLineGraph } from "../HomeLineGraph/HomeLineGraph";
+import { homeLineGraphStates } from "../HomeLineGraph/HomeLineGraph.states";
 import type { HomeCardProps } from "./HomeCard";
 
 const words = ({ line, link }: ReturnType<typeof budgetCardWords>) => ({
@@ -27,6 +31,17 @@ export const homeCardStates = {
       resultLabel: "savings and investments",
     },
     testID: "home-card-savings",
+  },
+  graph: {
+    ...HOME_CARD.debt,
+    line: "£16,048 left in Dec 2027",
+    lineBadge: HOME_LINE_BADGE,
+    link: { label: "Open cards and loans", onPress: () => undefined },
+    icon: "credit-card",
+    tone: "apricot",
+    figure: "January 2030",
+    children: createElement(HomeLineGraph, homeLineGraphStates.newDebt),
+    testID: "home-card-graph",
   },
   estimate: {
     ...HOME_CARD.tax,

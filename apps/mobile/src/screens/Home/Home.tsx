@@ -50,6 +50,7 @@ import { useMcpConnections } from "../../features/ai-connections/useMcpConnectio
 import { checkInRow } from "../../features/check-in/checkInFlow";
 import { londonToday } from "../../features/check-in/useCheckInData";
 import type { CheckInDataState } from "../../features/check-in/useCheckInData";
+import { useHomeCardLines } from "../../features/home/useHomeCardLines";
 import { useHomeCards } from "../../features/home/useHomeCards";
 import { useHomeData } from "../../features/home/useHomeData";
 import type { HomeDataState } from "../../features/home/useHomeData";
@@ -236,6 +237,7 @@ function HomeBody({
   const profile = useProfile({ enabled: !offline }).data;
   const saves = useProfileSaves();
   const { cards, taxRecords } = useHomeCards(home, offline);
+  const lines = useHomeCardLines(home, checkIn, cards);
   // Links lead only to areas open to this person (rollout flags), as on web's Home.
   const { features, unread: featuresUnread } = useFeaturesRead({ enabled: !offline });
   const imports = useWaitingImports({ features, online: !offline, early: true });
@@ -341,6 +343,7 @@ function HomeBody({
           <HomeSections
             cards={cards}
             taxRecords={taxRecords}
+            lines={lines}
             profile={profile ?? {}}
             saves={saves}
             features={features}

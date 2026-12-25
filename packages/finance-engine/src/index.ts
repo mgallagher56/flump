@@ -44,6 +44,7 @@ export * from "./figure-working.js";
 export * from "./forecast.js";
 export * from "./health-score.js";
 export * from "./home-card-lines.js";
+export * from "./home-card-lines-rows.js";
 export * from "./home-equity.js";
 export * from "./home-form.js";
 export * from "./home-form-save.js";
