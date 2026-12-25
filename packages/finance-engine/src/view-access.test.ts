@@ -240,7 +240,7 @@ describe("selectViewAccessFigures", () => {
         const ticked =
           part === "tax"
             ? choice.taxYears.length > 0
-            : (choice.parts as Array<string>).includes(part);
+            : choice.parts.some((chosen) => chosen === part);
         if (!ticked) {
           expect(figures(choice, rows), part).toEqual(sent);
         }

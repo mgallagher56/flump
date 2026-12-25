@@ -271,6 +271,9 @@ const voidedLinesColumn = (ds: DataSource) =>
      WHERE table_name = 'invoices' AND column_name = 'voided_lines'`,
   );
 
+/** A row of `view_accesses` as the insert sends it: text, dates and lists of text. */
+type ViewAccessColumns = Readonly<Record<string, string | ReadonlyArray<string> | null>>;
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Postgres)", () => {
   let ds: DataSource;
 
@@ -6783,9 +6786,19 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
     });
   });
 
+  const addAccess = (row: ViewAccessColumns) => {
+    const columns = Object.keys(row);
+    return ds.query(
+      `INSERT INTO "view_accesses" (${columns.map((c) => `"${c}"`).join(", ")})
+       VALUES (${columns.map((_c, i) => `$${i + 1}`).join(", ")})`,
+      Object.values(row),
+    );
+  };
+  const emptyAccesses = () => ds.query(`DELETE FROM "view_accesses"`);
+
   describe("AddViewAccess1798810000000 (view-only access, 25 Dec 2026)", () => {
     const NAME = "AddViewAccess1798810000000";
-    const WAITING = {
+    const WAITING: ViewAccessColumns = {
       giver_user_id: "user_giver",
       email: "priya@example.co.uk",
       kind: "accountant",
@@ -6795,14 +6808,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       token_hash: "hash-1",
       link_expires_at: "2027-01-01T00:00:00Z",
     };
-    const OPEN = { ...WAITING, link_expires_at: null, viewer_user_id: "user_viewer" };
-    const add = (row: Record<string, unknown>) => {
-      const columns = Object.keys(row);
-      return ds.query(
-        `INSERT INTO "view_accesses" (${columns.map((c) => `"${c}"`).join(", ")})
-         VALUES (${columns.map((_c, i) => `$${i + 1}`).join(", ")})`,
-        Object.values(row),
-      );
+    const OPEN: ViewAccessColumns = {
+      ...WAITING,
+      link_expires_at: null,
+      viewer_user_id: "user_viewer",
     };
 
     it.each([
@@ -6822,18 +6831,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       ],
     ])("refuses %s", async (_name, row, check) => {
       await resetToMigrated(ds);
-      await expect(add(row)).rejects.toThrow(`CHK_view_accesses_${check}`);
+      await expect(addAccess(row)).rejects.toThrow(`CHK_view_accesses_${check}`);
     });
 
     it("holds a waiting, an open and an ended access, one to a link", async () => {
       await resetToMigrated(ds);
-      await add(WAITING);
-      await expect(add(OPEN)).rejects.toThrow(/UQ_view_accesses_token_hash/);
-      await add({ ...OPEN, token_hash: "hash-2" });
+      await addAccess(WAITING);
+      await expect(addAccess(OPEN)).rejects.toThrow(/UQ_view_accesses_token_hash/);
+      await addAccess({ ...OPEN, token_hash: "hash-2" });
       // Any number may have no link: the viewers of these deleted their accounts.
       const ended = { ...OPEN, viewer_user_id: null, email: null, token_hash: null };
-      await add({ ...ended, ended_on: "2026-12-26" });
-      await add({ ...ended, ended_on: "2026-12-27" });
+      await addAccess({ ...ended, ended_on: "2026-12-26" });
+      await addAccess({ ...ended, ended_on: "2026-12-27" });
       expect(await ds.query(`SELECT count(*)::int AS n FROM "view_accesses"`)).toEqual([{ n: 4 }]);
       await emptyAccesses();
     });
@@ -6848,7 +6857,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       expect(await applied()).toContain(NAME);
 
       await resetToMigrated(ds);
-      await add(WAITING);
+      await addAccess(WAITING);
       await expect(undoThrough(NAME)).rejects.toThrow(VIEW_ACCESS_DOWN_REFUSAL);
       await emptyAccesses();
     });
@@ -6864,8 +6873,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await ds.runMigrations();
       await expect(runUpInTransaction(new AddViewAccess1798810000000())).resolves.toBe(undefined);
     });
-
-    const emptyAccesses = () => ds.query(`DELETE FROM "view_accesses"`);
   });
 
   describe("AddHouseholdIncomeComparison1797990000000 (E34 C6, Child Benefit charge for two)", () => {

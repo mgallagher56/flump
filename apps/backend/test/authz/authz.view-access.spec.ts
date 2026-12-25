@@ -27,6 +27,7 @@ import {
   USER_IDENTITY_ADAPTER,
 } from "../../src/identity/identity.adapter";
 import { AccountDeletionService } from "../../src/modules/privacy/account-deletion.service";
+import { lockUserData } from "../../src/modules/privacy/user-data-lock";
 import { ViewAccessFigures } from "../../src/modules/view-access/view-access-figures";
 import { ViewAccessService } from "../../src/modules/view-access/view-access.service";
 import { ViewedAccessService } from "../../src/modules/view-access/viewed-access.service";
@@ -66,6 +67,7 @@ const ROUTES = {
   leave: ["post", "/viewed-access/:id/leave"],
 } as const satisfies Record<string, readonly [HttpMethod, string]>;
 type RouteName = keyof typeof ROUTES;
+const isRouteName = (name: string): name is RouteName => name in ROUTES;
 const VIEWER_ROUTES: ReadonlySet<RouteName> = new Set(["viewed", "open", "look", "leave"]);
 
 const EVERYTHING = {
@@ -78,6 +80,8 @@ const BY_DEFAULT: GiveViewAccessRequest = {
   months: 3,
   ...EVERYTHING,
 };
+
+const at = (iso: string) => new Date(iso);
 
 /** WorkOS, with an outage that only the address check meets. */
 class IdentityWithOutage extends InMemoryIdentityAdapter {
@@ -162,6 +166,31 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
     ).flatMap(({ action, targetId, metadata }) =>
       action.startsWith("view_access.") ? [{ action, targetId, metadata }] : [],
     );
+
+  // `tokens.stale` is B, signed in an hour ago, so here B gives and C views.
+  const givenByB = async () => {
+    const tax = h.dataSource.getRepository(TaxRecord);
+    await tax.update({ name: "Walrus Ltd" }, { userId: USER_B });
+    const { access } = await give(
+      { email: EMAIL_C, parts: ["pay", "budget"], taxYears: ["2024/25"] },
+      h.tokens.b,
+    );
+    return access.id;
+  };
+
+  const openAs = (token: string, link: string) => run("open", token, { body: { token: link } });
+
+  const giving = () => h.app.get(ViewAccessService);
+  const viewing = () => h.app.get(ViewedAccessService);
+  const setUp = async (now: Date, months: 1 | 3 | 12) => {
+    const { token } = await giving().give(USER_A, { ...BY_DEFAULT, months }, now);
+    return (await viewing().open(USER_B, token, now)).id;
+  };
+
+  const erase = (token: string) =>
+    h.call("delete", "/user-profile", token, { confirmation: "DELETE" });
+  const reset = (token: string) =>
+    h.call("post", "/user-profile/reset-financial-data", token, { confirmation: "RESET" });
 
   /**
    * A's saved rows. Worked by hand:
@@ -272,7 +301,7 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
       expect(minted.status).toBe(201);
       const aiToken = parseBody(CreateMcpTokenResponse, minted.body).rawToken;
       const id = await shared();
-      for (const route of Object.keys(ROUTES) as Array<RouteName>) {
+      for (const route of Object.keys(ROUTES).filter(isRouteName)) {
         for (const token of [undefined, h.tokens.expired, h.tokens.dev, aiToken]) {
           expect((await run(route, token, { id })).status, route).toBe(401);
         }
@@ -306,7 +335,7 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
       const id = await shared();
       const before = await rowOf(id);
       const answers = async (token: string, at: string) => {
-        const seen = [];
+        const seen: Array<{ route: RouteName; status: number; body: object }> = [];
         for (const [route, body] of [
           ["look", undefined],
           ["update", { ...EVERYTHING }],
@@ -315,14 +344,14 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
         ] as const) {
           const res = await run(route, token, { id: at, body });
           const { requestId: _requestId, ...rest } = res.body;
-          seen.push([route, res.status, rest]);
+          seen.push({ route, status: res.status, body: rest });
         }
         return seen;
       };
       // C, a stranger to both.
       const stranger = await answers(c, id);
       expect(stranger).toEqual(await answers(c, MISSING_ID));
-      expect(stranger.map(([, status]) => status)).toEqual([404, 404, 200, 200]);
+      expect(stranger.map(({ status }) => status)).toEqual([404, 404, 200, 200]);
       // The giver is not a viewer, and the viewer is not the giver.
       expect((await run("look", h.tokens.a, { id })).status).toBe(404);
       await run("leave", h.tokens.a, { id, body: {} });
@@ -386,7 +415,7 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
         run("give", h.tokens.a, { body: BY_DEFAULT }),
         run("give", h.tokens.a, { body: BY_DEFAULT }),
       ]);
-      expect(last.map((r) => r.status).sort()).toEqual([201, 409]);
+      expect(last.map((r) => r.status).sort((x, y) => x - y)).toEqual([201, 409]);
       await refused(run("give", h.tokens.a, { body: BY_DEFAULT }), 409, "too_many_open");
       // Stopping one makes room, and a link that ran out does not count.
       const { items } = await given();
@@ -402,17 +431,6 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
   });
 
   describe("changing", () => {
-    // `tokens.stale` is B, signed in an hour ago, so here B gives and C views.
-    const givenByB = async () => {
-      const tax = h.dataSource.getRepository(TaxRecord);
-      await tax.update({ name: "Walrus Ltd" }, { userId: USER_B });
-      const { access } = await give(
-        { email: EMAIL_C, parts: ["pay", "budget"], taxYears: ["2024/25"] },
-        h.tokens.b,
-      );
-      return access.id;
-    };
-
     it("showing less never needs a recent sign-in; showing more or a new end does", async () => {
       const id = await givenByB();
       const change = (body: object) => run("update", h.tokens.stale, { id, body });
@@ -462,8 +480,6 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
   });
 
   describe("opening", () => {
-    const openAs = (token: string, link: string) => run("open", token, { body: { token: link } });
-
     it("only the confirmed address the giver typed opens it, and a wrong one does not use it up", async () => {
       const { access, token } = await give();
       const wrong = await openAs(c, token);
@@ -531,7 +547,7 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
       identity.emails.set(USER_C, EMAIL_B);
       const second = await give();
       const race = await Promise.all([openAs(h.tokens.b, second.token), openAs(c, second.token)]);
-      expect(race.map((r) => r.status).sort()).toEqual([200, 410]);
+      expect(race.map((r) => r.status).sort((x, y) => x - y)).toEqual([200, 410]);
     });
 
     it("five tries an hour, then no more", async () => {
@@ -624,25 +640,13 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
     it("reads nothing about the giver but their profile, accounts, budget and tax records", async () => {
       const id = await shared();
       const read = new Set<string>();
-      const { logger } = h.dataSource;
-      h.dataSource.logger = {
-        ...Object.fromEntries(
-          ["logQueryError", "logQuerySlow", "logSchemaBuild", "logMigration", "log"].map((name) => [
-            name,
-            () => undefined,
-          ]),
-        ),
-        logQuery: (sql: string) => {
-          for (const [, table] of sql.matchAll(/(?:FROM|JOIN|UPDATE|INTO) "(\w+)"/g)) {
-            read.add(String(table));
-          }
-        },
-      } as typeof logger;
-      try {
-        await h.app.get(ViewedAccessService).look(USER_B, id);
-      } finally {
-        h.dataSource.logger = logger;
-      }
+      const spy = vi.spyOn(h.dataSource.logger, "logQuery").mockImplementation((sql) => {
+        for (const [, table] of sql.matchAll(/(?:FROM|JOIN|UPDATE|INTO) "(\w+)"/g)) {
+          read.add(String(table));
+        }
+      });
+      await h.app.get(ViewedAccessService).look(USER_B, id);
+      spy.mockRestore();
       expect([...read].sort()).toEqual([
         "account_details",
         "accounts",
@@ -677,14 +681,6 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
   });
 
   describe("days", () => {
-    const at = (iso: string) => new Date(iso);
-    const giving = () => h.app.get(ViewAccessService);
-    const viewing = () => h.app.get(ViewedAccessService);
-    const setUp = async (now: Date, months: 1 | 3 | 12) => {
-      const { token } = await giving().give(USER_A, { ...BY_DEFAULT, months }, now);
-      return (await viewing().open(USER_B, token, now)).id;
-    };
-
     it("ends when its last day ends in the UK, summer time included", async () => {
       // 23:30 UTC on 30 June is 00:30 on 1 July in the UK, so a month later is 1 August.
       const id = await setUp(at("2027-06-30T23:30:00Z"), 1);
@@ -709,11 +705,9 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
       for (const when of ["2027-01-02T09:00:00Z", "2027-01-02T18:00:00Z", "2027-01-05T08:00:00Z"]) {
         await viewing().look(USER_B, id, at(when));
       }
-      expect(await rowOf(id)).toEqual({
-        ...opened,
-        firstLookedOn: "2027-01-02",
-        lastLookedOn: "2027-01-05",
-      });
+      expect(await rowOf(id)).toEqual(
+        Object.assign(opened, { firstLookedOn: "2027-01-02", lastLookedOn: "2027-01-05" }),
+      );
       const { items } = await giving().list(USER_A, at("2027-01-05T09:00:00Z"));
       expect(items[0]).toMatchObject({ firstLookedOn: "2027-01-02", lastLookedOn: "2027-01-05" });
     });
@@ -810,11 +804,6 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
   });
 
   describe("deleting, resetting and exporting", () => {
-    const erase = (token: string) =>
-      h.call("delete", "/user-profile", token, { confirmation: "DELETE" });
-    const reset = (token: string) =>
-      h.call("post", "/user-profile/reset-financial-data", token, { confirmation: "RESET" });
-
     it("deleting the giver takes everything they gave, and only that", async () => {
       const id = await shared();
       await give({ email: EMAIL_C });
@@ -830,13 +819,14 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
       const before = await rowOf(id);
       expect((await erase(h.tokens.b)).status).toBe(200);
       const after = await rowOf(id);
-      expect(after).toEqual({
-        ...before,
-        email: null,
-        viewerUserId: null,
-        tokenHash: null,
-        endedOn: before.lastLookedOn,
-      });
+      expect(after).toEqual(
+        Object.assign(before, {
+          email: null,
+          viewerUserId: null,
+          tokenHash: null,
+          endedOn: before.lastLookedOn,
+        }),
+      );
       expect((await given()).items[0]).toMatchObject({ id, email: null, status: "ended" });
     });
 
@@ -860,6 +850,41 @@ describe.skipIf(dbMode === "skip")("authz: view-only access (real Postgres)", ()
         } else {
           expect(left.map((r) => r.id)).toEqual([access.id]);
         }
+      },
+    );
+
+    it.each([
+      ["viewer", USER_B],
+      ["giver", USER_A],
+    ])(
+      "an open that meets the %s's deletion half way waits for it, then is refused",
+      async (_who, person) => {
+        const { token: link } = await give();
+        const lookup = h.app.get(AccountDeletionService).erasedLookup(person);
+        const hash = "subjectHash" in lookup ? lookup.subjectHash : "";
+        let opening: Promise<unknown> = Promise.resolve();
+        await h.dataSource.transaction(async (m) => {
+          // A deletion as far as its last step, with the row still there: only the lock and the
+          // check of the deletion record stand between the link and a deleted person.
+          await lockUserData(m, person);
+          await m.query(
+            `INSERT INTO "account_deletion_tombstones" ("subject_hash", "deleted_at", "expires_at")
+             VALUES ($1, now(), now() + interval '1 day')`,
+            [hash],
+          );
+          opening = expect(h.app.get(ViewedAccessService).open(USER_B, link)).rejects.toMatchObject(
+            { status: 410 },
+          );
+          await vi.waitFor(async () => {
+            const waiting = await h.dataSource.query(
+              `SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted
+                 AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
+            );
+            expect(waiting).toHaveLength(1);
+          }, 4000);
+        });
+        await opening;
+        expect((await rows()).map((r) => r.viewerUserId)).toEqual([null]);
       },
     );
 
