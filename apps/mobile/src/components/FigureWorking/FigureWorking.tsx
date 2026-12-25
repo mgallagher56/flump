@@ -21,11 +21,13 @@ import { createStyles } from "./FigureWorking.styles";
 
 export interface FigureWorkingProps {
   /** The engine's working for the figure on this line, built by the same call as the figure. */
-  working: FigureWorkingModel;
+  working: FigureWorkingModel | null | undefined;
   /** The figure's label, drawn beside the button; the panel opens full width under both. */
   children?: ReactNode;
   /** The label slot takes the row's width (a total row), as `InfoTip`'s `fill`. */
   fill?: boolean;
+  /** The figure at the far end of the line, past the button, as `InfoTip`'s. */
+  end?: ReactNode;
   /** Whether the button's target reaches back over the label, as `InfoTip`'s. Defaults to on. */
   reachBack?: boolean;
   /** Off, the button is left out and the label stays mounted where it was, as `InfoTip`'s. */
@@ -151,6 +153,8 @@ export function workingTip(
   };
 }
 
+const NO_WORKING = { term: "", body: "" };
+
 /**
  * An explained figure's button (W5, G15; web's `FigureWorking`): a small stamp "i" beside the
  * figure's label, named for its figure ("How left over each month is worked out"), that opens
@@ -162,22 +166,25 @@ export function FigureWorking({
   working,
   children,
   fill,
+  end,
   reachBack,
   offered,
   stamp = true,
   testID,
 }: FigureWorkingProps) {
-  const tip = workingTip(working);
-  if (!tip) {
+  const tip = workingTip(working ?? null);
+  if (!tip && !end) {
     return children ?? null;
   }
   return (
     <InfoTip
-      {...tip}
+      {...(tip ?? NO_WORKING)}
       stamp={stamp}
       fill={fill}
+      end={end}
       reachBack={reachBack}
-      offered={offered}
+      // With no working the line keeps its figure at the end, and has no button.
+      offered={tip ? offered : false}
       testID={testID}
     >
       {children}

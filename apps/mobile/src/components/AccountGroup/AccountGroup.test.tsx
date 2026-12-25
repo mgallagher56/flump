@@ -123,6 +123,17 @@ describe("AccountGroup", () => {
     expect(StyleSheet.flatten(kids[1]?.props.style)).toMatchObject({ borderTopWidth: 1 });
   });
 
+  it("the total's button follows its words, so the figure ends on the rows' edge", async () => {
+    await render(hideable(false));
+    const words = screen.getByTestId("g-total-working-row");
+    expect(within(words).getByRole("button", { name: /worked out/ })).toBeOnTheScreen();
+    expect(within(words).queryByText("£11,000", { includeHiddenElements: true })).toBeNull();
+    // Drawn once, and read once: with the words.
+    const figure = screen.getByText("£11,000", { includeHiddenElements: true });
+    expect(figure).toBeTruthy();
+    expect(screen.queryByText("£11,000")).toBeNull();
+  });
+
   it("switching Hide amounts keeps the total line mounted and withdraws its working", async () => {
     await render(hideable(false));
     const total = screen.getByTestId("g-total");

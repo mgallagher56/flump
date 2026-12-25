@@ -90,6 +90,7 @@ export function HouseholdMatch({
           label={open}
           accessibilityLabel={`${open}, ${accountName}`}
           variant="ghost"
+          flush="wide"
           pending={saving}
           testID="check-in-match-open"
           onPress={() => setChoosing(true)}

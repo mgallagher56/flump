@@ -28,14 +28,9 @@ export const createStyles = (theme: Theme) =>
     facts: { gap: theme.spacing["3"] },
     row: { flexDirection: "row", alignItems: "center", gap: theme.spacing["3"] },
     swatch: { width: SWATCH, height: SWATCH, borderRadius: theme.radii.sm },
-    fact: {
-      flex: 1,
-      flexDirection: "row",
-      flexWrap: "wrap",
-      alignItems: "center",
-      justifyContent: "space-between",
-      columnGap: theme.spacing["3"],
-    },
+    name: { flexShrink: 1 },
+    // Large text: under the part's name, not under its swatch.
+    under: { paddingLeft: SWATCH + theme.spacing["3"] },
     amount: { alignItems: "flex-end" },
     figures: { flexDirection: "row", alignItems: "center", gap: theme.spacing["3"] },
   });

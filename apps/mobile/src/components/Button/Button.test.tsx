@@ -370,6 +370,48 @@ describe("Button", () => {
     dimensions.mockRestore();
   });
 
+  it.each([
+    ["start", 390, true],
+    ["start", 1024, true],
+    ["wide", 390, false],
+    ["wide", 1024, true],
+  ] as const)(
+    "flush %s in a window %s wide: the words of a button with no edge start on the column's: %s",
+    async (flush, width, pulled) => {
+      const window = { width, height: 768, scale: 2, fontScale: 1 };
+      const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);
+      await render(
+        <ThemeProvider scheme="light">
+          <Button label="Add income" variant="ghost" size="sm" flush={flush} />
+        </ThemeProvider>,
+      );
+      const { alignSelf, marginLeft = 0, paddingHorizontal, borderWidth } = boxOf("Add income");
+      expect(alignSelf).toBe(pulled ? "flex-start" : undefined);
+      expect(Number(marginLeft) + Number(paddingHorizontal) + Number(borderWidth)).toBe(
+        pulled ? 0 : 17.5,
+      );
+      // Words that wrap start each line there too.
+      expect(textStyle(screen.getByText("Add income").props.style).textAlign).toBe(
+        pulled ? "left" : "center",
+      );
+      dimensions.mockRestore();
+    },
+  );
+
+  it("flush wide leaves a button that fills its narrow column centred", async () => {
+    const window = { width: 1024, height: 768, scale: 2, fontScale: 1 };
+    const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);
+    await render(
+      <ThemeProvider scheme="light">
+        <ButtonsFillContext value>
+          <Button label="Close" variant="ghost" flush="wide" />
+        </ButtonsFillContext>
+      </ThemeProvider>,
+    );
+    expect(boxOf("Close").marginLeft).toBeUndefined();
+    dimensions.mockRestore();
+  });
+
   it("fills a column that is narrow already, on a tablet too", async () => {
     const window = { width: 1024, height: 768, scale: 2, fontScale: 1 };
     const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);

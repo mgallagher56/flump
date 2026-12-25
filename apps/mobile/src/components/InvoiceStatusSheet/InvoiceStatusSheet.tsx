@@ -81,6 +81,7 @@ export function InvoiceStatusSheet({
         <Button
           label={invoiceStatusToggle(changes.length, all)}
           variant="ghost"
+          flush="wide"
           testID={`${testID}-toggle`}
           onPress={() => setAll(!all)}
         />

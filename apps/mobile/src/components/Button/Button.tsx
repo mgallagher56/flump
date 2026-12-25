@@ -15,6 +15,7 @@ import {
   buttonMaxWidth,
   createStyles,
   DASHED_WHEN_DISABLED,
+  flushStart,
   ICON_COLOUR,
   pressedColours,
   pressedStyle,
@@ -45,6 +46,13 @@ export interface ButtonProps extends Omit<
   /** A picture before the words, such as a company's mark. Decorative: the words are the name. */
   leading?: ReactNode;
   trailing?: ReactNode;
+  /**
+   * For a `ghost` button at the start of its row or column. Its own side padding cannot be seen, so
+   * its words sat in from the edge everything else starts on; this hugs the words and pulls the
+   * padding back. `wide` does so only where the button stops short of its column (`buttonMaxWidth`,
+   * a tablet's page), and leaves it filling the column, its words centred, on a phone.
+   */
+  flush?: "start" | "wide";
   /** Layout only (margins, alignment). Colours and sizes come from the variant. */
   style?: StyleProp<ViewStyle>;
 }
@@ -68,6 +76,7 @@ export function Button({
   icon,
   leading,
   trailing,
+  flush,
   style,
   ...props
 }: ButtonProps) {
@@ -77,6 +86,7 @@ export function Button({
   const fills = useContext(ButtonsFillContext);
   // A link is words, not a bar: it keeps its column's width to wrap in.
   const maxWidth = variant === "link" || fills ? undefined : widest;
+  const pulledBack = flush === "start" || (flush === "wide" && maxWidth !== undefined);
   const colours = VARIANT_COLOURS[variant];
   const quiet = variant === "ghost" || variant === "link";
   const dashed = disabled && DASHED_WHEN_DISABLED.has(variant);
@@ -102,6 +112,7 @@ export function Button({
       style={[
         styles.label,
         { color: pressed ? pressedLabel : labelColour },
+        pulledBack ? styles.flushLabel : null,
         variant === "link" ? styles.linkLabel : null,
         size === "inline" ? styles.inlineLabel : null,
       ]}
@@ -139,6 +150,7 @@ export function Button({
         disabled ? styles.disabled : null,
         disabled && quiet ? styles.disabledQuiet : null,
         dashed ? styles.disabledDashed : null,
+        pulledBack ? flushStart(theme, size) : null,
         pressedStyle(pressed, Platform.OS),
         style,
       ]}

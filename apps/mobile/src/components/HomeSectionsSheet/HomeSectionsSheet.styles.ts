@@ -15,5 +15,4 @@ export const createStyles = (theme: Theme) =>
       borderRadius: theme.radii.control,
     },
     inert: { opacity: 0.4 },
-    reset: { alignSelf: "flex-start", marginLeft: -theme.spacing["4"] },
   });

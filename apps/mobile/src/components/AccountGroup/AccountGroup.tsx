@@ -8,6 +8,7 @@ import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { Card } from "../Card/Card";
+import { SAID_BY_CHART } from "../ChartFigure/ChartFigure";
 import { FigureWorking } from "../FigureWorking/FigureWorking";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { formatWholePounds, Money } from "../Money/Money";
@@ -19,7 +20,7 @@ import { createStyles } from "./AccountGroup.styles";
 interface AccountGroupTotal {
   label: string;
   value: number;
-  /** The engine's working for the total (W5): its button at the end of the total's line. */
+  /** The engine's working for the total (W5): its button follows the total's words. */
   working?: FigureWorkingModel | null;
 }
 
@@ -86,15 +87,28 @@ export function AccountGroup({
               <View style={styles.totalWithWorking}>
                 <FigureWorking
                   working={total.working}
-                  fill
                   offered={!hidden}
+                  // The figure is read with its label, before the button between them.
+                  end={
+                    <View {...SAID_BY_CHART}>
+                      <Money value={total.value} size="md" />
+                    </View>
+                  }
                   testID={testID ? `${testID}-total-working` : undefined}
                 >
-                  <TotalLine total={total} styles={styles} testID={testID} />
+                  <View
+                    accessible
+                    accessibilityLabel={spokenTotal(total, hidden)}
+                    testID={testID ? `${testID}-total` : undefined}
+                  >
+                    <Text textStyle="label.md" wholeWords>
+                      {total.label}
+                    </Text>
+                  </View>
                 </FigureWorking>
               </View>
             ) : (
-              <TotalLine total={total} styles={styles} testID={testID} framed />
+              <TotalLine total={total} styles={styles} testID={testID} />
             )
           ) : null}
         </View>
@@ -108,28 +122,27 @@ export function AccountGroup({
   );
 }
 
-/** The total, one element ("Total you own, £427,000"). */
+/** What a screen reader hears for the total: "Total you own, £427,000". */
+const spokenTotal = ({ label, value }: AccountGroupTotal, hidden: boolean): string =>
+  `${label}, ${hidden ? HIDE_AMOUNTS.spoken : formatWholePounds(value).replace(/^-/, "minus ")}`;
+
+/** The total with no working, one element ("Total you own, £427,000"). */
 function TotalLine({
   total,
   styles,
   testID,
-  framed = false,
 }: {
   total: AccountGroupTotal;
   styles: ReturnType<typeof createStyles>;
   testID?: string;
-  /** Carries the row's padding and rule itself (no working's row around it). */
-  framed?: boolean;
 }) {
-  const spokenTotal = useAmountsHidden()
-    ? HIDE_AMOUNTS.spoken
-    : formatWholePounds(total.value).replace(/^-/, "minus ");
+  const hidden = useAmountsHidden();
   const stacked = useLargeText();
   return (
     <View
       accessible
-      accessibilityLabel={`${total.label}, ${spokenTotal}`}
-      style={[stacked ? styles.totalStacked : styles.totalLine, framed ? styles.total : null]}
+      accessibilityLabel={spokenTotal(total, hidden)}
+      style={[stacked ? styles.totalStacked : styles.totalLine, styles.total]}
       testID={testID ? `${testID}-total` : undefined}
     >
       <Text textStyle="label.md" wholeWords style={stacked ? null : styles.totalLabel}>

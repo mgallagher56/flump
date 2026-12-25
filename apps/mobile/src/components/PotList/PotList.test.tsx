@@ -1,6 +1,6 @@
 import { light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { textStyle } from "../../testing/styles";
+import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { PotList } from "./PotList";
@@ -77,6 +77,14 @@ describe("PotList", () => {
     expect(screen.getAllByRole("link")).toHaveLength(8);
     await userEvent.setup().press(screen.getByText("Show all pots"));
     expect(screen.getAllByRole("link")).toHaveLength(10);
+  });
+
+  it("a pot's row starts on the card's own padding, not that and its own", async () => {
+    await draw(potListStates.owner);
+    const row = screen.getByTestId("pot-list-row-workplace");
+    const own = viewStyle(row.props.style).paddingHorizontal;
+    expect(own).toBe(16);
+    expect(viewStyle(row.parent?.props.style).marginHorizontal).toBe(-16);
   });
 
   it("no pots draws nothing", async () => {

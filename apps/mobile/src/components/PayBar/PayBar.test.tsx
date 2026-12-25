@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { render, screen, within } from "@testing-library/react-native";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -38,6 +38,19 @@ describe("PayBar", () => {
     expect(room("£350")).toBe(room("£2,625"));
   });
 
+  it("a part's button follows its name, so every figure ends on one edge", async () => {
+    await render(
+      <ThemeProvider scheme="light">
+        <PayBar {...payBarStates.threeParts} />
+      </ThemeProvider>,
+    );
+    const words = screen.getByTestId("pay-bar-pension-working-row");
+    expect(within(words).queryByText("£350", { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByText("£350", { includeHiddenElements: true })).toBeTruthy();
+    // Read once, with the name.
+    expect(screen.queryByText("£350")).toBeNull();
+  });
+
   it("lets each amount take its own width at 200% text, clear of the button beside it", async () => {
     await render(
       <ThemeProvider scheme="light" textScale={2}>
@@ -45,6 +58,9 @@ describe("PayBar", () => {
       </ThemeProvider>,
     );
     expect(room("£2,625")).toBeUndefined();
+    // Under the name, past the 12 point swatch and the 12 point gap.
+    const share = screen.getByText("75%", { includeHiddenElements: true });
+    expect(viewStyle(share.parent?.props.style).paddingLeft).toBe(24);
   });
 
   it("holds at 200% text", async () => {

@@ -141,6 +141,19 @@ export function buttonMaxWidth(windowWidth: number, textScale: number): number |
     : undefined;
 }
 
+/** Each size's side padding. */
+const SIDE_PADDING = { sm: "4", md: "6", lg: "8", inline: "0" } as const satisfies Record<
+  ButtonSize,
+  keyof Theme["spacing"]
+>;
+
+/** A button with no visible edge, its words on the edge of its column (`flush`). */
+export const flushStart = (theme: Theme, size: ButtonSize) =>
+  ({
+    alignSelf: "flex-start",
+    marginLeft: -(theme.spacing[SIDE_PADDING[size]] + CONTROL_BORDER_WIDTH),
+  }) as const;
+
 /** How far a pressed button dims on iOS. */
 export const IOS_PRESSED_OPACITY = 0.7;
 
@@ -185,17 +198,17 @@ export const createStyles = (theme: Theme) => {
       // of the background, so it stays. iOS has no ripple, and clipping there would cut the shadow.
       ...(Platform.OS === "android" ? { overflow: "hidden" as const } : null),
     },
-    sm: { paddingHorizontal: theme.spacing["4"] },
-    md: { paddingHorizontal: theme.spacing["6"] },
+    sm: { paddingHorizontal: theme.spacing[SIDE_PADDING.sm] },
+    md: { paddingHorizontal: theme.spacing[SIDE_PADDING.md] },
     // The web lg is 56 high: one control height and one spacing step.
     lg: {
-      paddingHorizontal: theme.spacing["8"],
+      paddingHorizontal: theme.spacing[SIDE_PADDING.lg],
       minHeight: theme.sizes["control.lg"] + theme.spacing["2"],
     },
     // On the text edge, in line with everything above and below it: no padding or edge beside the
     // words.
     link: { paddingHorizontal: theme.spacing["0"], borderWidth: 0, alignSelf: "flex-start" },
-    inline: { paddingHorizontal: theme.spacing["0"] },
+    inline: { paddingHorizontal: theme.spacing[SIDE_PADDING.inline] },
     // The redesign's medium depth (spec 2.5): the filled primary's lit edge and drop, and the
     // outline and secondary buttons' lit edge (web's app-look.css gives both the outline shadow).
     primaryShadow: { boxShadow: theme.shadows.buttonPrimary },
@@ -213,6 +226,8 @@ export const createStyles = (theme: Theme) => {
       borderColor: theme.colors["border.strong"],
     },
     label: { flexShrink: 1, fontWeight: "700", textAlign: "center" },
+    // Every line of a pulled back button's words starts on the edge, not only the longest (200% text).
+    flushLabel: { textAlign: "left" },
     // A link's words line up on the left when they wrap, as the links listed beside it (200% text).
     linkLabel: { textDecorationLine: "underline", textAlign: "left" },
     // Web's inline link keeps the running text's weight.

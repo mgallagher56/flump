@@ -81,11 +81,12 @@ export function SetupChecklist({
     setHiddenNow(true);
     onDismiss();
   };
-  const hideButton = (
+  const hideButton = (flush?: "start" | "wide") => (
     <Button
       label={CHECKLIST.hideShort}
       accessibilityLabel={CHECKLIST.hide}
       variant="ghost"
+      flush={flush}
       size="sm"
       disabled={offline}
       testID={`${testID}-hide`}
@@ -110,7 +111,7 @@ export function SetupChecklist({
             <Text color="secondary">{CHECKLIST.finishedBody}</Text>
           </View>
         </View>
-        {hideButton}
+        {hideButton("wide")}
       </Card>
     );
   }
@@ -158,7 +159,7 @@ export function SetupChecklist({
             onPress={() => onOpenStep(next.key)}
           />
         ) : null}
-        {hideButton}
+        {hideButton(!expanded && next ? undefined : "start")}
       </View>
       {expanded ? (
         <View style={styles.list} testID={`${testID}-list`}>

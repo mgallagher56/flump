@@ -2,6 +2,7 @@ import { SCENARIO } from "@flump/copy/budget";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useTextScale } from "../../theme/useTextScale";
 import { DisclosurePill } from "../DisclosurePill/DisclosurePill";
 import { Icon } from "../Icon/Icon";
 import { Text } from "../Text/Text";
@@ -34,7 +35,10 @@ export function ProjectionNotice({
   testID = "projection-notice",
 }: ProjectionNoticeProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const wordsLine = theme.textStyles["body.sm"].lineHeight * useTextScale();
+  // Without a lead the pill shares the first line and is the taller of the two.
+  const firstLine = lead ? wordsLine : Math.max(wordsLine, theme.spacing["6"]);
+  const styles = useMemo(() => createStyles(theme, firstLine), [theme, firstLine]);
   const [open, setOpen] = useState(false);
   if (leadOnly) {
     return lead ? (
@@ -49,7 +53,9 @@ export function ProjectionNotice({
     // Not `accessible` as a whole: that would make VoiceOver read the note as one element and
     // leave "About these estimates" unreachable. The words and the button are separate stops.
     <View style={styles.base} testID={testID}>
-      <Icon name="info" size="sm" stamp="small" />
+      <View style={styles.icon} testID={`${testID}-icon`}>
+        <Icon name="info" size="sm" stamp="small" />
+      </View>
       <View style={styles.text}>
         <View style={styles.line}>
           <Text textStyle="body.sm" color="secondary" style={styles.words}>

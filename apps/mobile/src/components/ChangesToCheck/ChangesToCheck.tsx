@@ -138,6 +138,7 @@ function ChangesBanner({ items, framed, testID }: Required<ChangesToCheckProps>)
             <Button
               label={OFFLINE_EDITS.closeCheck}
               variant="ghost"
+              flush="wide"
               testID={`${testID}-close`}
               onPress={() => setOpen(false)}
             />

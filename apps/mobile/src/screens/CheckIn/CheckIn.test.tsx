@@ -26,6 +26,7 @@ import {
 } from "../../testing/motion";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
 import { onPlatform } from "../../testing/platformOs";
+import { viewStyle } from "../../testing/styles";
 import { MotionProvider } from "../../theme/MotionProvider/MotionProvider";
 import { CheckIn } from "./CheckIn";
 
@@ -84,6 +85,8 @@ const travel = () => transformNow("check-in-arrival", "translateX");
 const line = () => transformNow("check-in-line-fill", "scaleX");
 const pressById = (testID: string) => act(async () => fireEvent.press(screen.getByTestId(testID)));
 const letItMove = () => act(async () => jest.advanceTimersByTime(400));
+
+const pulledBack = (id: string) => viewStyle(screen.getByTestId(id).props.style).marginLeft;
 
 describe("CheckIn motion", () => {
   let timing: ReturnType<typeof animateOnJsDriver>;
@@ -1195,8 +1198,11 @@ describe("CheckIn when another device saved the same month (24 December 2026)", 
     await openKeeping(server.api, { offline: false });
     const user = userEvent.setup();
     const savings = server.h.idOf("Easy access savings");
+    // Whichever button is first in the row starts on the card's edge: 24 and its 1.5 edge back.
+    expect(pulledBack("check-in-next")).toBe(-25.5);
     await user.press(screen.getByTestId("check-in-next"));
     await user.press(screen.getByTestId("check-in-change"));
+    expect(pulledBack("check-in-back")).toBe(-25.5);
     await user.type(screen.getByTestId("check-in-input"), "9000");
     await user.press(screen.getByTestId("check-in-back"));
     server.changeElsewhere(1500);

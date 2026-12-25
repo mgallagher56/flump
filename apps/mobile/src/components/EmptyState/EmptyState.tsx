@@ -1,8 +1,10 @@
 import { useMemo } from "react";
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useTextScale } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
+import { buttonMaxWidth } from "../Button/Button.styles";
 import type { IconProps } from "../Icon/Icon";
 import { Text } from "../Text/Text";
 import { createStyles } from "./EmptyState.styles";
@@ -46,9 +48,10 @@ export function EmptyState({
   testID,
 }: EmptyStateProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const buttonMax = buttonMaxWidth(useWindowDimensions().width, useTextScale());
+  const styles = useMemo(() => createStyles(theme, buttonMax), [theme, buttonMax]);
   return (
-    <View style={styles.base} testID={testID}>
+    <View style={[styles.base, illustration ? styles.pictured : null]} testID={testID}>
       {illustration ? (
         <View
           style={styles.illustration}

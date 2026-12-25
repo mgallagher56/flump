@@ -44,18 +44,19 @@ export function PotList({ pots, paysFromSalary, onEdit, testID = "pot-list" }: P
   }
   const showBalances = pots.length > 1;
   const row = (pot: PotListRow) => (
-    <AccountRow
-      key={pot.id}
-      name={pot.name}
-      typeLine={potMonthly(pot, paysFromSalary)}
-      balance={pot.balance}
-      showBalance={showBalances}
-      tile={{ name: "coins", tone: "sky" }}
-      onPress={onEdit ? () => onEdit(pot.id) : undefined}
-      // Read out as "Edit Workplace pension": the row opens the edit form here; web's opens the account's page.
-      accessibilityHint={onEdit ? editPot(pot.name) : undefined}
-      testID={`${testID}-row-${pot.id}`}
-    />
+    <View key={pot.id} style={styles.row}>
+      <AccountRow
+        name={pot.name}
+        typeLine={potMonthly(pot, paysFromSalary)}
+        balance={pot.balance}
+        showBalance={showBalances}
+        tile={{ name: "coins", tone: "sky" }}
+        onPress={onEdit ? () => onEdit(pot.id) : undefined}
+        // Read out as "Edit Workplace pension": the row opens the edit form here; web's opens the account's page.
+        accessibilityHint={onEdit ? editPot(pot.name) : undefined}
+        testID={`${testID}-row-${pot.id}`}
+      />
+    </View>
   );
   const rest = pots.slice(VISIBLE_ROWS);
   return (

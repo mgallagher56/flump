@@ -452,6 +452,7 @@ function Editor({
         <Button
           label={PLAN_FORM.cancel}
           variant="ghost"
+          flush="wide"
           testID="plan-starters-cancel"
           onPress={closeStep}
         />

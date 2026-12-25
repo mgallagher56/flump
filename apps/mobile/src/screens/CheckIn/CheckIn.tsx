@@ -349,6 +349,7 @@ function Cards({
           <Button
             label={CHECK_IN.back}
             variant="ghost"
+            flush="start"
             testID="check-in-back"
             onPress={() => flow.setIndex(index - 1)}
           />
@@ -357,6 +358,7 @@ function Cards({
           <Button
             label={CHECK_IN.next}
             variant="ghost"
+            flush={position > 1 ? undefined : "start"}
             testID="check-in-next"
             onPress={() => flow.setIndex(next)}
           />

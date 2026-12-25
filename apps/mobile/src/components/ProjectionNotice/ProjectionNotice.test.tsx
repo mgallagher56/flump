@@ -1,5 +1,6 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent } from "@testing-library/react-native";
+import { Dimensions } from "react-native";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -85,5 +86,24 @@ describe("ProjectionNotice", () => {
 
   it.each(Object.entries(projectionNoticeStates))("%s holds at 200%% text", async (_n, props) => {
     await expectHoldsAtDoubleText(<ProjectionNotice {...props} />);
+  });
+
+  it.each([
+    // The pill is 24 tall beside words of 21; a lead's first line holds words alone.
+    ["the short line", undefined, 24],
+    ["a lead", "Unverified estimate.", 21],
+  ])("centres its icon on the first line of %s", async (_name, lead, height) => {
+    const window = { width: 390, height: 844, scale: 3, fontScale: 1 };
+    const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);
+    await render(
+      <ThemeProvider scheme="light">
+        <ProjectionNotice lead={lead} />
+      </ThemeProvider>,
+    );
+    expect(viewStyle(screen.getByTestId("projection-notice-icon").props.style)).toMatchObject({
+      height,
+      justifyContent: "center",
+    });
+    dimensions.mockRestore();
   });
 });

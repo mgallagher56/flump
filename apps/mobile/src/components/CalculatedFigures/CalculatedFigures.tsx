@@ -53,11 +53,12 @@ export function CalculatedFigures({
   if (offers.length === 0 && rateDatesOnly.length === 0) {
     return null;
   }
-  const rateDates = (target: RateDatesTarget) => (
+  const rateDates = (target: RateDatesTarget, flush?: "start") => (
     <Button
       label={rateDatesLabel(target)}
       accessibilityLabel={forAccount(rateDatesLabel(target), target.accountName)}
       variant="ghost"
+      flush={flush}
       size="sm"
       disabled={adding !== null}
       testID={`${testID}-${target.accountId}-rate-dates`}
@@ -148,7 +149,7 @@ export function CalculatedFigures({
             <Text textStyle="body.sm" color="secondary" tabular>
               {rateDatesOnlyLine(target.reason, taxYear)}
             </Text>
-            <View style={styles.actions}>{rateDates(target)}</View>
+            <View style={styles.actions}>{rateDates(target, "start")}</View>
           </>,
         ),
       )}

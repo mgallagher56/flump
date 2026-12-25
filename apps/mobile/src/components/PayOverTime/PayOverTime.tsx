@@ -256,6 +256,7 @@ export function PayOverTime({
                         label={PAY_HISTORY.edit}
                         accessibilityLabel={editPayLabel(row)}
                         variant="ghost"
+                        flush={stacked ? "start" : undefined}
                         size="sm"
                         testID={`${testID}-edit-${row.id}`}
                         onPress={() => open(row)}
