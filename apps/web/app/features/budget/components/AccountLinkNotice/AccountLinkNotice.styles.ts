@@ -38,17 +38,14 @@ export const accountLinkNotice = sva({
     entry: { margin: "0", fontWeight: "semibold", color: "text.primary" },
     text: { margin: "0" },
     amount: { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
-    // 12px, stacked or not: at 8px the second button sat cramped under the first.
+    // 16px: the quieter button is `flush`, so in a row its unseen edge meets the first one's.
     actions: {
       display: "flex",
-      flexDirection: { base: "column", md: "row", _besideMenu: "column" },
-      alignItems: { base: "flex-start", md: "center", _besideMenu: "flex-start" },
-      gap: "3",
+      flexWrap: { base: "wrap", md: "nowrap", _besideMenu: "wrap" },
+      alignItems: "center",
+      gap: "4",
     },
-    // Its words on the slip's edge, as Button's `flush`: the start when stacked, else the end.
     keepButton: {
-      marginInlineStart: { base: "-4", md: "0", _besideMenu: "-4" },
-      marginInlineEnd: { md: "-4", _besideMenu: "0" },
       "&[data-variant='ghost']": {
         color: "primary",
         _enabled: {

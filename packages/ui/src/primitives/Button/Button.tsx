@@ -64,7 +64,10 @@ const ButtonBase = ({
   const isSaved = saved === true;
   const classes = cx(
     square && size !== "icon"
-      ? css(buttonRecipe.raw({ variant, size }), iconButtonRecipe.raw({ size, flush }))
+      ? css(
+          buttonRecipe.raw({ variant, size }),
+          iconButtonRecipe.raw({ size, flush: flush === "end" ? flush : undefined }),
+        )
       : buttonRecipe({ variant, size, flush }),
     className,
   );
@@ -155,7 +158,9 @@ const ButtonBase = ({
  */
 export const Button = (props: ButtonProps) => <ButtonBase {...props} />;
 
-export type IconButtonProps = Omit<ButtonProps, "asChild" | "size" | "aria-label"> & {
+export type IconButtonProps = Omit<ButtonProps, "asChild" | "size" | "aria-label" | "flush"> & {
+  /** At the end of a row: its glyph, not its unseen edge, lines up with the row's end. */
+  flush?: "end";
   /** Required accessible name, used as `aria-label`. */
   label: string;
   size?: "sm" | "md" | "lg";

@@ -11,9 +11,8 @@ export const exportMessage = cva({
  */
 export const exportButtons = cva({
   base: {
-    display: "flex",
+    display: { base: "grid", sm: "inline-flex" },
     flexWrap: "wrap",
     gap: "3",
-    "& > button": { flexGrow: { base: "1", sm: "0" } },
   },
 });

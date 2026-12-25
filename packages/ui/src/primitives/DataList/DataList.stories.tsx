@@ -128,6 +128,9 @@ export const InteractiveShowAll: Story = {
   },
 };
 
+/** The same insets for a list in a card's full width whose rows open nothing. */
+export const InsetShowAll: Story = { ...InteractiveShowAll, args: { inset: true } };
+
 export const ShowAllWithPointer: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

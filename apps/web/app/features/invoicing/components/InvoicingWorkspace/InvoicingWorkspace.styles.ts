@@ -394,13 +394,12 @@ export const emptyBox = cva({
 /** The buttons at the head of a section: they wrap under the title on a narrow screen. */
 export const sectionActions = cva({
   base: {
-    display: "flex",
+    // One column under the title on a phone, so stacked buttons end on one edge.
+    display: { base: "grid", sm: "inline-flex" },
+    width: { base: "100%", sm: "auto" },
     flexWrap: "wrap",
     alignItems: "center",
     gap: "2",
-    // On a phone each line of buttons fills the card, so stacked ones end on one edge.
-    width: { base: "100%", sm: "auto" },
-    "& > button": { flexGrow: { base: "1", sm: "0" } },
   },
 });
 

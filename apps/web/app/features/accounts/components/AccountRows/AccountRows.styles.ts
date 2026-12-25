@@ -9,12 +9,6 @@ export const listInCard = cva({
     "& > ul > li": {
       alignItems: "center",
       minHeight: "72px",
-      paddingInline: { base: "4", md: "density.cardPad" },
-    },
-    // "Show all" keeps the same inset, also under rows that open nothing.
-    "& > div": {
-      paddingInline: { base: "4", md: "density.cardPad" },
-      paddingBlockEnd: { base: "4", md: "density.cardPad" },
     },
   },
 });

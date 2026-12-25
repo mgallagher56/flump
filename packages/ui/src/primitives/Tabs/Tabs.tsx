@@ -262,6 +262,7 @@ const TabsRoot: FC<TabsProps> = ({
     }
   }, [items.length]);
 
+  const three = items.length === 3;
   return (
     <PanelRegistryContext.Provider value={registry}>
       <RadixTabs.Root
@@ -271,11 +272,15 @@ const TabsRoot: FC<TabsProps> = ({
         onValueChange={onValueChange}
       >
         <div className={tabsScroller()} data-tabs-scroller="" ref={scrollerRef}>
-          <RadixTabs.List aria-label={ariaLabel} className={cx(tabsList({ size }))} ref={listRef}>
+          <RadixTabs.List
+            aria-label={ariaLabel}
+            className={cx(tabsList({ size, three }))}
+            ref={listRef}
+          >
             {items.map((item) => (
               <RadixTabs.Trigger
                 key={item.value}
-                className={cx(tabTrigger({ size }))}
+                className={cx(tabTrigger({ size, three }))}
                 disabled={item.disabled}
                 value={item.value}
                 onBlur={clearPointerFocus}

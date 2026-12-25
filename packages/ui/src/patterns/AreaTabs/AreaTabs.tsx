@@ -72,8 +72,8 @@ export const AreaTabs: FC<AreaTabsProps> = ({
   }
   return (
     <nav aria-label={label} className={cx(areaTabsRoot(), className)} data-area-tabs="">
-      <div className={areaTabsInner({ narrow })}>
-        <div className={areaTabsScroller()} ref={scrollerRef}>
+      <div className={areaTabsInner()}>
+        <div className={areaTabsScroller({ narrow })} ref={scrollerRef}>
           <ul className={areaTabsList()} ref={listRef}>
             {items.map((item) => (
               <li className={areaTabsItem()} key={item.key}>

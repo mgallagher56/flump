@@ -215,6 +215,29 @@ export const ItemCountsDark: Story = {
   globals: { ...ItemCounts.globals, theme: "dark" },
 };
 
+/** Three tabs at 200% text on a phone scroll in their row, on a track that runs under all of them. */
+export const ThreeLargeText: Story = {
+  globals: { viewport: { value: "mobile1" } },
+  render: () => <ControlledTabs items={SETS[1]?.items ?? []} label="Three tools" size="md" />,
+  tags: ["!visual"],
+  beforeEach: () => {
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    root.style.fontSize = "200%";
+    return () => {
+      root.style.fontSize = before;
+    };
+  },
+  play: async ({ canvasElement }) => {
+    const list = within(canvasElement).getByRole("tablist");
+    const last = defined(within(list).getAllByRole("tab").at(-1));
+    await expect(last.getBoundingClientRect().right).toBeLessThanOrEqual(
+      list.getBoundingClientRect().right,
+    );
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  },
+};
+
 const flexRow = css({ display: "flex", alignItems: "center", width: "100%" });
 
 /** In a flex row, where a child gets only the width it asks for, the tabs can be seen and pressed. */

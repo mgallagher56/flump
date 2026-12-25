@@ -1,5 +1,8 @@
 import { cva } from "../../../styled-system/css";
 
+/** The padding of a card, kept by rows that run to its edges; 16px on a phone. */
+const CARD_INSET = { base: "4", md: "density.cardPad" };
+
 export const dataListRecipe = cva({
   base: {
     listStyle: "none",
@@ -29,6 +32,8 @@ export const dataListRow = cva({
     },
   },
   variants: {
+    /** A row in a list that runs to its card's edges, whether or not it opens anything. */
+    inset: { true: { paddingInline: CARD_INSET } },
     /** Rows that end in a button: the label and the figure share one centre line. */
     centred: { true: { alignItems: "center" } },
     /**
@@ -56,7 +61,7 @@ export const dataListRow = cva({
       true: {
         position: "relative",
         isolation: "isolate",
-        paddingInline: { base: "4", md: "density.cardPad" },
+        paddingInline: CARD_INSET,
         cursor: "pointer",
         _before: {
           content: '""',
@@ -161,13 +166,8 @@ export const dataListChevron = cva({
 export const dataListFooter = cva({
   base: { display: "flex", paddingBlockStart: "12px" },
   variants: {
-    /** The list runs to its card's edges, so the button keeps the card's padding itself. */
-    interactive: {
-      true: {
-        paddingInline: { base: "4", md: "density.cardPad" },
-        paddingBlockEnd: { base: "4", md: "density.cardPad" },
-      },
-    },
+    /** The list runs to its card's edges, so the button keeps the rows' side padding. */
+    inset: { true: { paddingInline: CARD_INSET, paddingBlockEnd: "12px" } },
   },
 });
 

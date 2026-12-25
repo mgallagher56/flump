@@ -24,8 +24,8 @@ export const projectionNoticeIcon = cva({
   base: {
     flexShrink: 0,
     display: "inline-flex",
-    // Within a pixel of the first line's middle, both with the 24px pill on it and with words alone.
-    marginTop: "3px",
+    // The middle of a first line that holds the 24px pill, and 1.5px under that of words alone.
+    marginTop: "1",
     color: "text.muted",
   },
 });
@@ -46,8 +46,6 @@ export const projectionNoticeToggle = cva({
     gap: "1",
     verticalAlign: "middle",
     minHeight: "6",
-    // No margin: it would make this line taller than the 24px that the icon is set for.
-    marginBlock: "0",
     paddingBlock: "0",
     paddingInlineStart: "2.5",
     paddingInlineEnd: "1.5",

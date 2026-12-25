@@ -64,6 +64,8 @@ export interface DataListProps {
    * `dataListRowLink` and `data-focus-managed`; it covers the row and draws the ring.
    */
   interactive?: boolean;
+  /** The list runs to its card's edges (`padding="none"`), whether or not its rows open. */
+  inset?: boolean;
   /**
    * Centre each row's figure on its label. Use it where rows end in a button, which is taller than
    * a line of text, so the figure would otherwise sit below the label.
@@ -83,6 +85,7 @@ export const DataList: FC<DataListProps> = ({
   labelledBy,
   defaultExpanded = false,
   interactive = false,
+  inset = false,
   centred = false,
   className,
 }) => {
@@ -133,7 +136,12 @@ export const DataList: FC<DataListProps> = ({
           const isFirstRevealed = index === cap && overflowing;
           return (
             <li
-              className={dataListRow({ centred, interactive, total: item.total || undefined })}
+              className={dataListRow({
+                centred,
+                inset,
+                interactive,
+                total: item.total || undefined,
+              })}
               // A row that opens something is one of the user's own things, budgeted per row (P1.4).
               data-list-row={interactive ? "" : undefined}
               key={item.id}
@@ -172,7 +180,7 @@ export const DataList: FC<DataListProps> = ({
         })}
       </ul>
       {overflowing && !expanded ? (
-        <div className={dataListFooter({ interactive })}>
+        <div className={dataListFooter({ inset: inset || interactive })}>
           <Button onClick={showAll} size="md" variant="secondary">
             <span>
               Show all <span className={cx(dataListCount())}>{countFormat.format(total)}</span>{" "}

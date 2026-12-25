@@ -28,10 +28,6 @@ export const areaTabsInner = cva({
     marginInline: "auto",
     paddingInline: { base: "page.gutter.sm", md: "page.gutter.md", lg: "page.gutter.lg" },
   },
-  variants: {
-    // Over a page that keeps to one narrower column (`sizes.5xl`, Settings), with its gutters.
-    narrow: { true: { maxWidth: "calc(token(sizes.5xl) + 2 * token(spacing.page.gutter.lg))" } },
-  },
 });
 
 /**
@@ -56,6 +52,8 @@ export const areaTabsScroller = cva({
     "&[data-overflow-start]": { "--area-tabs-fade-start": "token(spacing.8, 2rem)" },
     "&[data-overflow-end]": { "--area-tabs-fade-end": "token(spacing.8, 2rem)" },
   },
+  // Over a page that keeps to one narrower column (Settings).
+  variants: { narrow: { true: { maxWidth: "5xl", marginInline: "auto" } } },
 });
 
 export const areaTabsList = cva({

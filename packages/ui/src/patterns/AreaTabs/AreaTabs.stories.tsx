@@ -60,12 +60,9 @@ export const Narrow: Story = {
   play: async (context) => {
     await play(context);
     const row = within(context.canvasElement).getByRole("navigation", { name: "Income pages" });
-    const column = domAs(row.firstElementChild, HTMLElement);
-    const gutters =
-      Number.parseFloat(getComputedStyle(column).paddingLeft) +
-      Number.parseFloat(getComputedStyle(column).paddingRight);
-    // 1,024px is the page column (`sizes.5xl`); the 1px allows for rounding.
-    await expect(column.getBoundingClientRect().width - gutters).toBeLessThanOrEqual(1025);
+    const column = domAs(row.querySelector("ul")?.parentElement, HTMLElement);
+    // The page column (`sizes.5xl`).
+    await expect(column.getBoundingClientRect().width).toBeLessThanOrEqual(1024);
   },
 };
 

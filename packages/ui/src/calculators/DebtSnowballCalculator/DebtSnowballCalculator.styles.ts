@@ -103,9 +103,6 @@ export const debtRowActions = cva({
     flexWrap: "wrap",
     gap: "1",
     justifySelf: { base: "start", sm: "end" },
-    // The outer button's hidden side padding, so its word sits on the column's edge.
-    marginInlineStart: { base: "-4", sm: "0" },
-    marginInlineEnd: { base: "0", sm: "-4" },
     gridColumn: { base: "1 / -1", sm: "2" },
     gridRow: { base: "2", sm: "1" },
   },

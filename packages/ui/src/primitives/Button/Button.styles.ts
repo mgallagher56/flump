@@ -153,9 +153,14 @@ export const buttonRecipe = cva({
     },
     /**
      * For a small `ghost` button on the start or end edge of what it sits in: takes back its side
-     * padding, which shows no edge, so its words line up with their neighbours and not 16px in.
+     * padding, which shows no edge, so its words line up with their neighbours and not 16px in. `both` is
+     * for one that may stand on either edge.
      */
-    flush: { start: { marginInlineStart: "-4" }, end: { marginInlineEnd: "-4" } },
+    flush: {
+      start: { marginInlineStart: "-4" },
+      end: { marginInlineEnd: "-4" },
+      both: { marginInlineStart: "-4", marginInlineEnd: "-4" },
+    },
   },
   compoundVariants: [
     // The inline link never takes a control height or padding, whatever the size.
@@ -181,7 +186,7 @@ export const iconButtonRecipe = cva({
       lg: { w: "14", h: "14" },
     },
     // The room between a small button's edge and its glyph.
-    flush: { start: { marginInlineStart: "-3" }, end: { marginInlineEnd: "-3" } },
+    flush: { end: { marginInlineEnd: "-3" } },
   },
   defaultVariants: { size: "md" },
 });

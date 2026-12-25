@@ -376,6 +376,7 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
                     aria-controls={panelId}
                     aria-expanded={open}
                     aria-label={DEBT_SNOWBALL_COPY.editLabel(n)}
+                    flush={showRowActions && debts.length > 1 ? "start" : "both"}
                     size="sm"
                     variant="ghost"
                     onClick={() => toggleRow(row.id)}
@@ -386,6 +387,7 @@ export const DebtSnowballCalculator: FC<DebtSnowballCalculatorProps> = ({
                 {showRowActions && debts.length > 1 ? (
                   <Button
                     aria-label={DEBT_SNOWBALL_COPY.removeLabel(n)}
+                    flush="end"
                     size="sm"
                     variant="ghost"
                     onClick={() => removeDebt(row.id)}
