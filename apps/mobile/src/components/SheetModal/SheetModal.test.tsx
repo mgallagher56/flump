@@ -11,7 +11,7 @@ import {
 } from "@testing-library/react-native";
 import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
-import { Platform, View } from "react-native";
+import { Platform, StatusBar, View } from "react-native";
 import { callProp, propHandler } from "../../testing/hostTree";
 import { onPlatform } from "../../testing/platformOs";
 import { pageLayoutFor, PageLayoutContext, usePageLayout } from "../../theme/pageColumn";
@@ -597,5 +597,48 @@ describe("the only Modal is SheetWindow", () => {
       usesNativeModal(readFileSync(f, "utf8")) ? [relative(appRoot, f)] : [],
     );
     expect(offenders).toEqual(["src/components/SheetModal/SheetWindow.tsx"]);
+  });
+});
+
+/** What the sheet asks for on top of the page's own colour, if anything. */
+const iconsAsked = async (props: Partial<SheetModalProps>, theme: "light" | "dark" = "light") => {
+  const push = jest.spyOn(StatusBar, "pushStackEntry");
+  const pop = jest.spyOn(StatusBar, "popStackEntry");
+  const sheet = (visible: boolean) => (
+    <ThemeProvider scheme={theme}>
+      <SheetModal visible={visible} onRequestClose={jest.fn()} {...props}>
+        <Text>Help</Text>
+      </SheetModal>
+    </ThemeProvider>
+  );
+  const view = await render(sheet(false));
+  expect(push).not.toHaveBeenCalled();
+  await view.rerender(sheet(true));
+  const styles = push.mock.calls.map(([entry]) => entry.barStyle);
+  await view.rerender(sheet(false));
+  // Given back as it closes, so the page's own colour returns.
+  expect(pop).toHaveBeenCalledTimes(styles.length);
+  push.mockRestore();
+  pop.mockRestore();
+  return styles;
+};
+
+describe("the clock and signal icons over a sheet", () => {
+  it("are the theme's own on Android where the sheet covers the top", async () => {
+    await onPlatform("android", async () => {
+      expect(await iconsAsked({ presentationStyle: "pageSheet" })).toEqual(["dark-content"]);
+      expect(await iconsAsked({ presentationStyle: "pageSheet" }, "dark")).toEqual([
+        "light-content",
+      ]);
+    });
+  });
+
+  it("stay the page's where its top still shows, and on iOS", async () => {
+    await onPlatform("android", async () => {
+      expect(await iconsAsked({ transparent: true })).toEqual([]);
+    });
+    await onPlatform("ios", async () => {
+      expect(await iconsAsked({ presentationStyle: "pageSheet" })).toEqual([]);
+    });
   });
 });
