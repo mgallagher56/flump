@@ -15,6 +15,7 @@ import { HomeSecurity } from "../../components/HomeSecurity/HomeSecurity";
 import { HomeStopControl } from "../../components/HomeStopControl/HomeStopControl";
 import { MarketingPageShell } from "../../components/MarketingPageShell/MarketingPageShell";
 import { PageMeta } from "../../components/PageMeta/PageMeta";
+import { isExampleOpen } from "../../utils/openAreas";
 import { mainContent, pairBands } from "./HomePage.styles";
 import { useMeasuredBands } from "./useMeasuredBands";
 
@@ -54,7 +55,12 @@ export const HomePage: FC = () => {
 
       <Header />
 
-      <main className={mainContent()} id="main" ref={mainRef} tabIndex={-1}>
+      <main
+        className={mainContent({ example: isExampleOpen() })}
+        id="main"
+        ref={mainRef}
+        tabIndex={-1}
+      >
         <HomeHero />
         <HomeFeatures />
         <HomeJourney />

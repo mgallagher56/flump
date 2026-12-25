@@ -35,3 +35,20 @@ export const Dark: Story = {
   parameters: { backgrounds: { default: "dark" } },
   play: assertClose,
 };
+
+/** Once people can look around with an example: both buttons and the line under them. */
+export const WithExample: Story = {
+  beforeEach: () => {
+    Object.assign(globalThis, {
+      __FLUMP_OPEN_AREAS__: ["exampleView", "budget", "savings", "accountsList"],
+    });
+    return () => {
+      Object.assign(globalThis, { __FLUMP_OPEN_AREAS__: null });
+    };
+  },
+  play: async (context) => {
+    await assertClose(context);
+    const canvas = within(context.canvasElement);
+    await expect(canvas.getByRole("link", { name: "Look around with an example" })).toBeVisible();
+  },
+};

@@ -1,12 +1,22 @@
+import { EXAMPLE_ENTRY } from "@flump/copy/example";
 import { Button, Card, marketingMs } from "@repo/ui";
 import { useRef } from "react";
 import type { FC, ReactNode } from "react";
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
-import { SIGN_UP_LABEL, SIGN_UP_LINE, signUpHref } from "../../utils/site";
+import { isExampleOpen } from "../../utils/openAreas";
+import { exampleHref, SIGN_UP_LABEL, SIGN_UP_LINE, signUpHref } from "../../utils/site";
 import { CloseStack, STACK_SCATTER } from "../CloseStack/CloseStack";
 import { MarketingBand } from "../MarketingBand/MarketingBand";
-import { closeCard, closeGlass, closePicture, closeText, closeTitle } from "./HomeClose.styles";
+import {
+  closeActions,
+  closeCard,
+  closeGlass,
+  closeNote,
+  closePicture,
+  closeText,
+  closeTitle,
+} from "./HomeClose.styles";
 
 const TITLE_ID = "home-cta-title";
 
@@ -58,7 +68,8 @@ export interface HomeCloseProps {
 /**
  * The home page's close (ROLLOUT-PLAN M1, from prototype 11): calm, on the canvas band as the
  * prototype's, with no dark band. Prototype 10's gathered stack of the hero's pieces (owner,
- * 28 Nov 2026), the question, one line and "Get started" (owner, 23 Dec 2026).
+ * 28 Nov 2026), the question, one line and "Get started" (owner, 23 Dec 2026). While it is
+ * open to everyone, "Look around with an example" sits beside it (owner, 24 Dec 2026).
  */
 export const HomeClose: FC<HomeCloseProps> = ({ picture = <CloseStack /> }) => {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -88,9 +99,17 @@ export const HomeClose: FC<HomeCloseProps> = ({ picture = <CloseStack /> }) => {
               Ready to see where you stand?
             </h2>
             <p className={closeText}>{SIGN_UP_LINE}</p>
-            <Button asChild size="lg" variant="primary">
-              <a href={signUpHref()}>{SIGN_UP_LABEL}</a>
-            </Button>
+            <div className={closeActions}>
+              <Button asChild size="lg" variant="primary">
+                <a href={signUpHref()}>{SIGN_UP_LABEL}</a>
+              </Button>
+              {isExampleOpen() && (
+                <Button asChild size="lg" variant="secondary">
+                  <a href={exampleHref()}>{EXAMPLE_ENTRY.button}</a>
+                </Button>
+              )}
+            </div>
+            {isExampleOpen() && <p className={closeNote}>{EXAMPLE_ENTRY.note}</p>}
           </div>
         </Card>
       </div>

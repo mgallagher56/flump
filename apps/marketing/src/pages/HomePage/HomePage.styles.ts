@@ -135,6 +135,27 @@ export const mainContent = cva({
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 474px" },
     },
   },
+  variants: {
+    // The close with "Look around with an example" too: a line of words under one row of buttons,
+    // +37 from 768, and a second row on a phone, +126 (measured with reduced motion, 25 Dec 2026).
+    example: {
+      true: {
+        "& > #get-started": {
+          "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 567px" },
+          "@media (min-width: 48rem) and (max-width: 59.99rem)": {
+            containIntrinsicSize: "auto 462px",
+          },
+          "@media (min-width: 60rem) and (max-width: 63.99rem)": {
+            containIntrinsicSize: "auto 472px",
+          },
+          "@media (min-width: 64rem) and (max-width: 89.99rem)": {
+            containIntrinsicSize: "auto 501px",
+          },
+          "@media (min-width: 90rem)": { containIntrinsicSize: "auto 511px" },
+        },
+      },
+    },
+  },
 });
 
 /**

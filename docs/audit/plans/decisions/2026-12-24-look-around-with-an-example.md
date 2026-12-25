@@ -16,6 +16,7 @@ The owner asked whether people should be able to preview the web and phone apps 
 - The server answers from the built-in figures. It gives the visitor a stand-in session only on listed pages (`examplePaths.ts`), so a new page is closed in an example until it is listed.
 - Connect AI has a page of its own at `/app/connect-ai`, because Settings is closed. The account picture is hidden, and "Leave the example" is in the menus and goes to the marketing site.
 - The way in on Flump's own sign-in page is a quiet link under the other choices.
+- The marketing site's second button is beside "Get started" in the card that closes the home page. The hero keeps one button, because its dashboard has to start high enough on a phone. The button shows once `exampleView` and the areas Renting needs are open to everyone.
 
 **Before `exampleView` is opened** the cookies page must list `flump_example`, and its entry in `NOT_LISTED` (`CookiesPage.test.tsx`) must go. That is legal text, so it needs the usual sign-off.
 

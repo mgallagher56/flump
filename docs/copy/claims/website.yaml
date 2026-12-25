@@ -345,3 +345,15 @@
     - "Guidance, not advice"
     - "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them."
     - "(not yet confirmed)"
+- id: look-around-with-an-example
+  fact: "Anybody can look around the web app filled with made-up figures without an account, once that is open to everyone."
+  proof:
+    - test: apps/web/app/routes/example.test.ts
+      has: "keeps the choice in a cookie script cannot read, and opens Home"
+    - test: apps/web/app/features/example/exampleSession.server.test.ts
+      has: "reads %s's figures and asks the backend for nothing else"
+    - test: apps/marketing/src/utils/openAreas.test.ts
+      has: "is open only while the view is, with the areas the web app needs to offer an example"
+  lines:
+    - "Look around with an example"
+    - "No account needed. See the app filled in with example figures."

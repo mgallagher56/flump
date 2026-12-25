@@ -40,6 +40,7 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@flump/example": "workspace:*",
     "@pandacss/dev": "2.7.0",
     "@pandacss/preset-base": "2.7.0",
     "@pandacss/preset-panda": "2.7.0",
