@@ -56,7 +56,9 @@ describe("AccessibilityPage", () => {
       .getAllByRole("listitem")
       .map((li) => li.textContent);
     expect(points).toHaveLength(6);
-    expect(points[0]).toMatch(/^tested Flump with screen readers/);
+    expect(points[0]).toMatch(
+      /^tested Flump with a screen reader, except TalkBack on some screens/,
+    );
     expect(points[2]).toBe("tested Flump with disabled people");
   });
 

@@ -33,7 +33,7 @@ type Story = StoryObj<typeof ForTwoPage>;
 const assertPage: Story["play"] = async ({ canvasElement }) => {
   const canvas = within(canvasElement);
   await expect(canvas.getByRole("heading", { level: 1, name: "A budget for two" })).toBeVisible();
-  await expect(canvas.getByText("How much you earn")).toBeVisible();
+  await expect(canvas.getByText("The amount you earn")).toBeVisible();
 };
 
 export const Light: Story = { globals: { theme: "light" }, play: assertPage };

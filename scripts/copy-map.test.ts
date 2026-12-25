@@ -259,7 +259,7 @@ describe("copyMapCsv", () => {
     );
     const line = copyMapCsv(map).split("\n")[1];
     expect(line).toBe(
-      `Web app,Not on a mapped page,,,"'=SUM(A1) ""quoted"", then more",1,apps/web/app/a.tsx,1,A`,
+      `Web app,Not on a mapped page,,,"'=SUM(A1) ""quoted"", then more",1,apps/web/app/a.tsx,1,A,,`,
     );
   });
 });

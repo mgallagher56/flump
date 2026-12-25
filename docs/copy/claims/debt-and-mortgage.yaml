@@ -1,0 +1,209 @@
+# Debts and mortgages. How to add to this file: docs/copy/COPY-GUIDE.md, section 7.4.
+- id: debt-list
+  fact: "Cards, loans and overdrafts are listed with their balances and rates, an estimated debt-free date and the end of any 0% deal."
+  proof:
+    - test: apps/web/app/containers/debt/DebtContainer.test.tsx
+      has: "shows the saved total as the hero and the debt-free date as the first KPI, an estimate"
+    - test: apps/web/app/containers/debt/DebtContainer.test.tsx
+      has: "adds a debt with its rate, minimum, credit limit and 0% end date"
+    - test: packages/finance-engine/src/debt-page.test.ts
+      has: "lists current accounts below zero with their limit, at the user's share"
+  lines:
+    - "What you owe and when it could be paid off"
+    - "See an estimate of when your cards and loans could be paid off. You can also see when a 0% deal ends."
+    - "See an estimate of when your debts could be paid off, when a 0% deal ends, and what a mortgage overpayment would do."
+    - "You add your figures once. Flump shows your net worth, what is left over each month, your income, your savings and what you owe."
+    - "List every debt with its rate"
+    - "List your credit cards, loans and overdrafts with their balances and rates."
+    - "See an estimate of your debt-free date and when any 0% deal ends."
+    - "Add what you owe to compare payment strategies and see an estimate of when it could be paid off."
+- id: payoff-order
+  fact: "A person can try an extra payment, and compare paying the highest rate first with the smallest balance first, with the interest for each."
+  proof:
+    - test: apps/web/app/containers/debt/DebtContainer.test.tsx
+      has: "starts on highest rate first, and the payoff order changes the illustration"
+    - test: packages/finance-engine/src/debt-payoff.behaviour.test.ts
+      has: "avalanche sends the extra budget to the highest APR and stops when it is spent"
+    - test: packages/finance-engine/src/debt-payoff.behaviour.test.ts
+      has: "snowball clears the smallest balance with the extra and rolls the rest on"
+  lines:
+    - "Compare paying the highest rate first with the smallest balance first."
+    - "Highest rate first puts any extra on the debt with the highest interest rate."
+    - "Smallest balance first puts any extra on the debt with the smallest balance."
+    - "Compare payment strategies for your debts"
+    - "Model paying a bit extra each month."
+    - "Compare payment strategies, such as paying the highest rate first or the smallest balance first, and the interest for each."
+    - "Add what you owe to compare payment strategies and see an estimate of when it could be paid off."
+- id: payoff-goal
+  fact: "A card, loan or mortgage can have a month to be paid off by."
+  proof:
+    - test: packages/finance-engine/src/debt-payoff-goal.test.ts
+      has: "takes cards, loans and mortgages, and no other type"
+  lines:
+    - "Choose a month to have a card or loan paid off by"
+    - "Pick a month to finish by"
+- id: debt-calculators
+  fact: "Flump estimates a 0% balance transfer, an arranged overdraft, a car finance final payment and a student loan, with the UK student loan plans."
+  proof:
+    - test: apps/web/app/features/debt/components/UkDebtInstrumentsCard/UkDebtInstrumentsCard.test.tsx
+      has: "exposes four tabs and switches panels (arrow keys are covered by the Tabs primitive)"
+    - test: apps/web/app/features/debt/components/UkDebtInstrumentsCard/UkDebtInstrumentsCard.test.tsx
+      has: "calculates the overdraft cost from the balance and EAR, with no unbacked market rate"
+    - test: apps/web/app/features/debt/components/UkDebtInstrumentsCard/UkDebtInstrumentsCard.test.tsx
+      has: "states the final payment result as a fact"
+    - test: apps/web/app/features/debt/components/UkDebtInstrumentsCard/UkDebtInstrumentsCard.test.tsx
+      has: "switches student loan plan and shows the repayment taken from pay"
+  lines:
+    - "Calculators for 0% deals, overdrafts, car finance and student loans"
+    - "See estimates for 0% deals, overdrafts, car finance and student loans"
+    - "Estimates for a 0% balance transfer, an arranged overdraft, a car finance final payment and a student loan."
+    - "The student loan estimate uses the UK plans."
+- id: mortgage-details
+  fact: "The Mortgage page shows the balance, payment, rate, years left and the repayment schedule."
+  proof:
+    - test: apps/web/app/containers/mortgage/MortgageContainer.test.tsx
+      has: "balance and rate: two plain figures, one prompt, no Not set and no scenario zone"
+    - test: apps/web/app/features/mortgage/components/MortgageRecordedHistory/MortgageRecordedHistory.test.tsx
+      has: "shows the schedule difference, equity and savings for the latest month"
+    - test: packages/finance-engine/src/amortised-balance.test.ts
+      has: "compounds month by month, the same step the amortisation uses"
+  lines:
+    - "Your repayment schedule and an estimate of what an overpayment would do."
+    - "Track your balance, rate and repayment schedule"
+    - "See your remaining balance, monthly payment, rate and years left."
+    - "The repayment schedule shows how the balance falls over time."
+- id: mortgage-overpayment
+  fact: "A person can model an overpayment and see the interest and time it could save. No saved figure changes."
+  proof:
+    - test: apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.test.tsx
+      has: "£200 extra: sooner, the interest saved as a rounded estimate and the payment with it"
+    - test: apps/web/app/containers/mortgage/MortgageContainer.test.tsx
+      has: "changing any scenario input leaves the hero, strip and details unchanged"
+  lines:
+    - "Your repayment schedule and an estimate of what an overpayment would do."
+    - "See an estimate of when your debts could be paid off, when a 0% deal ends, and what a mortgage overpayment would do."
+    - "Find out what paying extra could save"
+    - "Model an overpayment and see an estimate of the interest and time it could save."
+    - "It is an illustration and changes none of your saved figures."
+    - "See an estimate of what an overpayment would do to your mortgage."
+- id: fixed-rate-ending
+  fact: "Flump estimates the mortgage payment when the fixed rate ends, at a rate the person can move up or down."
+  proof:
+    - test: apps/web/app/containers/mortgage/MortgageContainer.test.tsx
+      has: "the rate change tool uses the fix date, and the zone has one Starting figures drawer"
+    - test: apps/mobile/src/components/MortgageWhatIf/MortgageWhatIf.test.tsx
+      has: "Rate change: the payment now and 1 point either way, from the fixed rate's end"
+  lines:
+    - "An estimate of your mortgage payment when its fixed rate ends"
+    - "See an estimate of your payment afterwards"
+    - "See an estimate of your monthly payment when your fixed rate ends."
+    - "Try a higher or lower rate to see the difference."
+- id: overpay-or-isa
+  fact: "The interest an overpayment could save can be compared with the same money growing in an ISA, at a rate the person chooses."
+  proof:
+    - test: apps/web/app/features/mortgage/components/OverpayVsSaveCompare/OverpayVsSaveCompare.test.tsx
+      has: "allows changing savings rate slider and tax wrapper select"
+    - test: apps/web/app/features/mortgage/components/OverpayVsSaveCompare/OverpayVsSaveCompare.test.tsx
+      has: "shows both totals in one order and names no winner, whichever is larger"
+  lines:
+    - "See the interest an overpayment could save beside what the same money could grow to in an ISA, at a rate you choose."
+    - "Compare an overpayment with saving in an ISA"
+    - "Compare the interest an overpayment could save with what the same money could grow to in an ISA."
+    - "You choose the ISA rate."
+- id: loan-to-value
+  fact: "Loan to value is shown against common bands, with how much less a person would need to owe to reach each."
+  proof:
+    - test: apps/web/app/features/mortgage/components/LtvMilestones/LtvMilestones.test.tsx
+      has: "states each band as a fact, with no locks, colours or pricing claims"
+    - test: apps/web/app/features/mortgage/components/LtvMilestones/LtvMilestones.test.tsx
+      has: "collapses bands the LTV is already within into one row, and shows a part share"
+  lines:
+    - "Check your mortgage against your home's value"
+    - "Loan to value (LTV) is your mortgage as a share of your home's value."
+    - "Flump shows your LTV against common bands, and how much less you would need to owe to reach each."
+- id: buy-to-let
+  fact: "A buy-to-let mortgage sits beside the home one, and its yield uses the rent in Self Assessment."
+  proof:
+    - test: apps/web/app/containers/mortgage/MortgageContainer.test.tsx
+      has: "tabs under the h1 when the user has both, and buy to let reads its accounts"
+    - test: apps/web/app/containers/mortgage/MortgageContainer.test.tsx
+      has: "each rental property's gross yield reads the rent linked to it in Self Assessment (L22)"
+  lines:
+    - "Keep a rental mortgage beside your own and see its yield"
+    - "Keep a buy-to-let mortgage beside your own home's."
+    - "See its yield, using the rent from your Self Assessment records."
+- id: mortgage-estimates
+  fact: "Flump shows what is left before housing, then estimates loan sizes from a payment or an income multiple, and Stamp Duty."
+  proof:
+    - test: apps/web/app/containers/mortgage/MortgageEstimatesContainer.outcomes.test.tsx
+      has: "shows what is left before housing and each figure it comes from"
+    - test: apps/web/app/containers/mortgage/MortgageEstimatesContainer.outcomes.test.tsx
+      has: "works out a loan from the payment, term, deposit and buying costs typed"
+    - test: apps/web/app/containers/mortgage/MortgageEstimatesContainer.outcomes.test.tsx
+      has: "works out a range from both incomes, both multiples, the deposit and buying costs typed"
+    - test: apps/web/app/containers/mortgage/MortgageEstimatesContainer.outcomes.test.tsx
+      has: "estimates stamp duty on the price the income range comes to"
+  lines:
+    - "Work out estimated loan sizes from your figures"
+    - "Your saved pay and budget show what is left each month before housing."
+    - "Then see estimated loan sizes from a monthly payment or an income multiple, and an estimate of Stamp Duty."
+- id: website-debt-calculator
+  fact: "The debt calculator on the website works out both payoff orders from the same payments, moving each cleared payment to the next debt."
+  proof:
+    - test: packages/ui/src/calculators/DebtSnowballCalculator/DebtSnowballCalculator.test.tsx
+      has: "shows the debt-free date and both methods' totals from the default example"
+    - test: packages/ui/src/calculators/DebtSnowballCalculator/DebtSnowballCalculator.test.tsx
+      has: "says when both methods finish in the same month"
+    - test: packages/ui/src/calculators/DebtSnowballCalculator/DebtSnowballCalculator.test.tsx
+      has: "says plainly when the payments would not pay off the debts"
+    - test: packages/ui/src/calculators/DebtSnowballCalculator/DebtSnowballCalculator.test.tsx
+      has: "says there is no balance to repay when every balance is zero"
+    - test: packages/finance-engine/src/debt-payoff.behaviour.test.ts
+      has: "snowball clears the smallest balance with the extra and rolls the rest on"
+  lines:
+    - "Compare the estimated debt-free date and total interest when the extra payment goes to the highest rate first (avalanche) or the smallest balance first (snowball)."
+    - "Paid on top of every minimum payment."
+    - "The same with either method."
+    - "The debts are not paid off at these payments."
+    - "There is no debt balance to pay off."
+    - "No interest, as there is no balance."
+    - "Both methods pay every minimum and put the extra payment on one debt at a time. Highest rate first puts it on the debt with the highest interest rate; smallest balance first puts it on the smallest balance. When a debt is paid off, its payment moves to the next one."
+    - "This estimate assumes you pay each minimum and move a cleared debt's payment to the next."
+- id: website-overpay-calculator
+  fact: "The overpay or ISA calculator on the website compares the same monthly amount both ways over the years left, and lists what it leaves out."
+  proof:
+    - test: packages/ui/src/calculators/MortgageVsIsaCalculator/MortgageVsIsaCalculator.test.tsx
+      has: "leads with the difference between the two options, then each option, for the defaults"
+    - test: packages/ui/src/calculators/MortgageVsIsaCalculator/MortgageVsIsaCalculator.test.tsx
+      has: "says once, in the headline subtext, that ISA growth can be negative"
+    - test: packages/ui/src/calculators/MortgageVsIsaCalculator/MortgageVsIsaCalculator.test.tsx
+      has: "uses the years left the user sets under Mortgage term and ISA growth (default 20)"
+    - test: packages/ui/src/calculators/MortgageVsIsaCalculator/MortgageVsIsaCalculator.test.tsx
+      has: "says the mortgage is paid off sooner only when something is overpaid"
+  lines:
+    - "Compare the interest saved by overpaying with what the same money might earn in an ISA."
+    - "The same amount each month is either overpaid or paid into an ISA over the years left. ISA growth is not fixed and can be negative."
+    - "Paid off sooner, if the rate stays the same."
+    - "On top of the money paid in, at the growth rate you entered."
+    - "Overpaying pays the mortgage off {…} sooner, if the rate stays the same."
+    - "Both are compared over the years left that you set. This does not count investing the mortgage payment once the mortgage is paid off early, charges, or early repayment limits on your mortgage."
+    - "Illustration: overpaying would save an estimated {…} in interest. The ISA would grow by an estimated {…}."
+- id: moneyhelper
+  fact: "MoneyHelper gives free help with debts and pensions, and the government backs it."
+  proof:
+    - outside: https://www.moneyhelper.org.uk/en
+      checked: "2026-12-24"
+  lines:
+    - "Free debt help is available from"
+    - "MoneyHelper offers free guidance on pensions, backed by the government."
+- id: website-payoff-chart
+  fact: "The chart of paying £50 more a month keeps each rate and payment the same until the debts are cleared."
+  proof:
+    - test: apps/marketing/src/utils/areaChartsExample.test.ts
+      has: "draws the engine's balances for both payments, and the months they end"
+    - test: apps/marketing/src/utils/areaChartsExample.test.ts
+      has: "works out each payment as the app's paid-off-by month does"
+  lines:
+    - "These are estimates. They assume the rates and payments stay the same."
+    - "What is owed from November 2026: paid off in {…} at {…} a month, or in {…} at {…} a month"
+    - "What a {…} card at {…}% would take each month"

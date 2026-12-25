@@ -1,0 +1,285 @@
+# Take-home pay, Self Assessment and invoices. How to add to this file: docs/copy/COPY-GUIDE.md, section 7.4.
+- id: take-home-pay
+  fact: "Flump estimates take-home pay after Income Tax, National Insurance, pension and student loan, under UK rules."
+  proof:
+    - test: apps/web/app/containers/takeHome/TakeHomeContainer.test.tsx
+      has: "the hero is the take-home estimate, tagged Estimated inside the hero"
+    - test: apps/web/app/containers/takeHome/TakeHomeContainer.test.tsx
+      has: "names each pay part once, in the bar's key"
+    - test: packages/finance-engine/src/uk-take-home.assumptions.test.ts
+      has: "charges 9% over the lowest threshold in total, whatever order the plans come in"
+    - test: packages/finance-engine/src/uk-take-home.assumptions.test.ts
+      has: "offers only the plans the year lists"
+    - code: packages/finance-engine/src/tax-rules.ts
+      has: "plan5?: UKStudentLoanPlan;"
+  lines:
+    - "Flump is built for UK personal finance. It covers Income Tax bands, National Insurance, student loan plans 1, 2, 4, 5 and Postgraduate, pension contributions and salary sacrifice. It also shows the thresholds where take-home pay changes. It works the same whether you rent or pay a mortgage."
+    - "Student loan plans and pension, including salary sacrifice"
+    - "See your take-home pay, estimate how a change would affect it and use other income tools like Self Assessment."
+    - "Your pay after Income Tax, National Insurance, pension and student loan."
+    - "See your take-home pay under UK rules and how much of a pay rise you would keep. Self-employed or letting property: see an estimate of your tax bill."
+    - "See an estimate of your take-home pay"
+    - "Enter your salary to see an estimate of your take-home pay under UK rules."
+    - "It shows Income Tax, National Insurance, pension and student loan line by line."
+    - "See an estimate of your pay after tax."
+    - "See what is remaining after tax"
+- id: scottish-income-tax
+  fact: "Take-home pay uses the Scottish Income Tax bands for people who live in Scotland."
+  proof:
+    - test: packages/finance-engine/src/worked-examples.test.ts
+      has: "the same salary in England and in Scotland"
+    - test: apps/web/app/containers/tax/TaxSourceContainer.test.tsx
+      has: "folds the Scottish bands note into the page's one notice for a Scottish taxpayer"
+  lines:
+    - "Scottish Income Tax rates"
+    - "Scotland sets its own Income Tax rates on pay. National Insurance is the same in both."
+- id: website-take-home
+  fact: "Take-home figures a visitor sees on the website home page use the rates outside Scotland, with no pension or student loan."
+  proof:
+    - test: apps/marketing/src/components/HomeWhereYouStand/whereYouStand.test.ts
+      has: "works take-home pay out from the salary as the app does, with no pension or student loan"
+    - test: packages/finance-engine/src/worked-examples.test.ts
+      has: "a pay rise with a Plan 2 student loan"
+  lines:
+    - "Estimated take-home pay. Add what goes out to see what is left over."
+    - "Estimated take-home pay of {…} less what goes out."
+    - "Take-home pay uses"
+    - "rates outside Scotland, with no pension or student loan."
+- id: hourly-pay
+  fact: "Pay can be saved by the hour or as a yearly salary."
+  proof:
+    - test: apps/backend/src/modules/profile/pay-history-rules.spec.ts
+      has: "is the rate for hourly pay, never the salary the logged hours set"
+    - test: apps/backend/src/modules/imports/imports-changes-hours-goals.integration.spec.ts
+      has: "saves a profile edit to hourly pay before the hours, and undoes both"
+  lines:
+    - "Paid by the hour or a yearly salary"
+- id: pay-rise
+  fact: "A person can model a pay rise and see how much of it they would take home. It does not change their saved salary."
+  proof:
+    - test: apps/web/app/containers/takeHome/TakeHomeContainer.test.tsx
+      has: "keeps the saved breakdown outside the scenario zone, which holds the one what-if"
+    - test: packages/finance-engine/src/calculator-tools-pay-rise.test.ts
+      has: "works out the next £1,000 at the example pay"
+    - test: apps/marketing/src/components/PayRiseTeaser/PayRiseTeaser.test.tsx
+      has: "updates the estimate when the rise changes and explains the taper if reached"
+  lines:
+    - "Move the sliders to see an estimate of how much of a rise reaches your pay after Income Tax and National Insurance."
+    - "See your take-home pay, estimate how a change would affect it and use other income tools like Self Assessment."
+    - "See how much of a pay rise you would keep."
+    - "See your take-home pay under UK rules and how much of a pay rise you would keep. Self-employed or letting property: see an estimate of your tax bill."
+    - "Work out how much of a pay rise you would keep"
+    - "Model a pay rise to see how much more you would take home each month."
+    - "It is an illustration and does not change your saved salary."
+    - "See an estimate of how much of a {…} pay rise would reach your take-home pay."
+- id: personal-allowance-taper
+  fact: "Above £100,000 the Personal Allowance falls by £1 for every £2 of income, so less of each extra pound is kept."
+  proof:
+    - test: apps/marketing/src/components/PayRiseTeaser/PayRiseTeaser.test.tsx
+      has: "flags the taper band only when the visitor's own figures reach it"
+    - test: packages/finance-engine/src/calculator-tools-pay-rise.test.ts
+      has: "shows pence when the next £1,000 crosses the allowance"
+    - outside: https://www.gov.uk/income-tax-rates/income-over-100000
+      checked: "2026-12-24"
+  lines:
+    - "Flump is built for UK personal finance. It covers Income Tax bands, National Insurance, student loan plans 1, 2, 4, 5 and Postgraduate, pension contributions and salary sacrifice. It also shows the thresholds where take-home pay changes. It works the same whether you rent or pay a mortgage."
+    - ", the Personal Allowance reduces by"
+    - "of income. Less of each extra pound reaches take-home pay in that band."
+- id: self-assessment-estimate
+  fact: "Self Assessment keeps income and costs by tax year and estimates the tax bill. It is off until switched on."
+  proof:
+    - test: apps/web/app/containers/tax/TaxContainer.test.tsx
+      has: "leads with the h1, year control, one hero and a strip of three KPIs"
+    - test: apps/web/app/containers/tax/TaxContainer.test.tsx
+      has: "treats an unset module list as not opted in"
+    - test: apps/web/app/containers/tax/TaxContainer.test.tsx
+      has: "files a record dated 1 April under the tax year ending that 5 April"
+  lines:
+    - "The Self Assessment page shows your income and costs for each tax year and an estimate of your tax bill."
+    - "See your take-home pay, estimate how a change would affect it and use other income tools like Self Assessment."
+    - "Records by tax year and an estimate of your bill, if you are self-employed or let property. Flump does not file anything with HMRC."
+    - "See your take-home pay under UK rules and how much of a pay rise you would keep. Self-employed or letting property: see an estimate of your tax bill."
+    - "See an estimate of your tax bill"
+    - "For self-employment, letting property or other income outside PAYE."
+    - "Keep income and costs for each tax year and see an estimate of your tax bill. Flump does not file anything with HMRC."
+    - "Log your hours, make your invoices and see an estimate of your tax bill."
+    - "Flump estimates your tax bill for the year from your records."
+- id: nothing-to-hmrc
+  fact: "Flump sends nothing to HMRC and files no return."
+  proof:
+    - test: apps/mobile/src/components/MtdNotice/MtdNotice.test.tsx
+      has: "the general line: web's two sentences and the GOV.UK check link, no details"
+    - absent: apps/backend/src
+      word: "api.service.hmrc.gov.uk"
+    - absent: apps/web/app
+      word: "api.service.hmrc.gov.uk"
+  lines:
+    - "Records by tax year and an estimate of your bill, if you are self-employed or let property. Flump does not file anything with HMRC."
+    - "Keep income and costs for each tax year and see an estimate of your tax bill. Flump does not file anything with HMRC."
+    - "Flump does not send anything to HMRC."
+    - "Flump does not send anything to HMRC and is not compatible software for this."
+- id: income-sources
+  fact: "Self-employment, rental, savings and PAYE income each have their own records. Rental records take a share of a property and mortgage interest."
+  proof:
+    - test: apps/web/app/containers/tax/TaxSourceContainer.test.tsx
+      has: "lists only this source's records"
+    - test: apps/web/app/containers/tax/TaxSourceContainer.test.tsx
+      has: "offers mortgage interest on the rental page and savings interest on the savings page only"
+    - test: apps/web/app/containers/tax/TaxSourceContainer.test.tsx
+      has: "uses the rental property's share from Accounts for the property allowance"
+  lines:
+    - "Keep each kind of income in its own records"
+    - "Self-employment, rental, savings and PAYE income each have their own records."
+    - "Rental records can include your share of a property and your mortgage interest."
+- id: receipts-with-records
+  fact: "A photo or PDF of a receipt can be attached to a tax record and opened again from it."
+  proof:
+    - test: apps/web/app/containers/tax/receipt-file.test.ts
+      has: "sends a PDF as it is, up to and including 4 MiB, and refuses one byte more"
+    - test: apps/web/app/containers/tax/receipt-file.test.ts
+      has: "draws an image again as a JPEG at 2,000 px, named .jpg, and closes it"
+    - test: apps/web/app/containers/tax/TaxContainer.test.tsx
+      has: "views the receipt through the receipt route, never an inline data URL"
+  lines:
+    - "Receipts kept with each record"
+    - "Attach each receipt to its record"
+    - "Attach a photo or PDF of a receipt to the record it belongs to."
+    - "Open it again from the same record when you need it."
+- id: payments-on-account
+  fact: "Flump estimates payments on account beside the tax bill."
+  proof:
+    - test: apps/web/app/features/tax/components/PaymentsOnAccountCard/PaymentsOnAccountCard.test.tsx
+      has: "starts on payments on account, marked expected, when the bill is £1,000 or more"
+    - test: packages/finance-engine/src/section24.test.ts
+      has: "calculates 31 Jan and 31 July Payments on Account liabilities for tax bills >= £1,000"
+  lines:
+    - "Payments on account"
+    - "See an estimate of your advance tax payments"
+    - "Payments on account are advance payments towards next year's tax bill."
+    - "Flump shows an estimate of them beside your tax bill."
+- id: compare-tax-years
+  fact: "A tax year can be compared with another, and recurring records copied into a new year."
+  proof:
+    - code: apps/web/app/containers/tax/TaxContainer.tsx
+      has: "<TaxYearComparison"
+    - test: apps/web/app/containers/tax/TaxContainer.test.tsx
+      has: "copies last year from the same menu"
+    - test: apps/web/app/containers/tax/TaxContainer.test.tsx
+      has: "shifts dates, names, and applies amount overrides when copying records"
+  lines:
+    - "Compare one tax year with another"
+    - "See this tax year's figures beside last year's."
+    - "Copy recurring records into a new tax year instead of typing them again."
+    - "See each tax year side by side. You can copy regular income and expenses from an earlier one."
+- id: work-log
+  fact: "Work can be logged by client, date, hours and rate, or timed. It sits with the Income pages by its own switch, which is on to begin with for people who are self-employed."
+  proof:
+    - test: apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.test.tsx
+      has: "submits a new work log entry with pre-filled default hourly rate and live line amount"
+    - test: apps/mobile/src/components/WorkTimerCard/WorkTimerCard.test.tsx
+      has: "starts a new task with the saved default rate, sending no start time for now"
+    - test: apps/mobile/src/screens/Invoicing/Invoicing.test.tsx
+      has: "stops a running timer: the time is saved, said once, and the timer and work log read again"
+    - test: apps/web/app/components/navigation/navConfig.test.ts
+      has: "shows Work log and invoicing under Pay by the invoicing switch alone (owner, 16 Dec 2026), keeping Pay as a group when Self Assessment is off"
+  lines:
+    - "Log your hours, or run a timer while you work"
+    - "Add each piece of work with its client, date, hours and rate, or start a timer and save the time."
+    - "Find it with the Income pages. It is on from the start if you are mainly self-employed, and you can switch it on in Settings."
+    - "Log your hours, make your invoices and see an estimate of your tax bill."
+    - "Run it while you work and save the time to your work log."
+    - "Type them in or run the timer while you work."
+- id: invoices
+  fact: "Logged work can be turned into a numbered invoice, with a number of the person's own, and printed or saved as a PDF."
+  proof:
+    - test: apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.test.tsx
+      has: "builds a draft invoice from selected unbilled entries with optional user-entered VAT rate"
+    - test: apps/web/app/features/invoicing/components/InvoicePrintDialog/InvoicePrintDialog.test.tsx
+      has: "shows the invoice as it prints, without the extra detail at first"
+    - test: apps/mobile/src/data/invoicePdfDevice.test.tsx
+      has: "prints A4, moves the file into exports, shares it as a PDF and deletes both files"
+  lines:
+    - "Turn logged work into numbered invoices"
+    - "Pick the work to bill and use your own invoice number."
+    - "Print the invoice or save it as a PDF."
+    - "Log your hours, make your invoices and see an estimate of your tax bill."
+    - "Turn logged hours into an invoice and share it as a PDF."
+    - "Use your own number. Print it or save it as a PDF."
+- id: issued-invoices
+  fact: "An issued invoice is fixed until it is a draft again, and Flump never sends an invoice to a client."
+  proof:
+    - test: apps/marketing/src/utils/featureIndex.test.ts
+      has: "lists the work log and invoices, and never says Flump sends an invoice"
+    - absent: apps/backend/src/modules/invoicing
+      word: "mailer"
+  lines:
+    - "An issued invoice cannot be edited unless you restore it to draft. Flump does not send it to your client."
+- id: child-benefit-kept
+  fact: "Flump estimates the Child Benefit kept after the tax charge, which starts above £60,000 and takes all of it at £80,000. It does not check who can get Child Benefit."
+  proof:
+    - test: apps/marketing/src/utils/areaChartsExample.test.ts
+      has: "draws the Child Benefit kept at each income"
+    - code: packages/copy/src/childBenefit.ts
+      has: "Flump does not check whether you can get Child Benefit."
+    - outside: https://www.gov.uk/child-benefit-tax-charge
+      checked: "2026-12-24"
+  lines:
+    - "Child Benefit kept after the charge"
+    - "Child Benefit kept in a year: £2,382 up to an income of £60,000, then less for each £200 more, and £0 at £80,000"
+    - "£2,382 kept up to £60,000"
+    - "These are estimates for a year. Flump does not check who can get Child Benefit."
+- id: invoice-income
+  fact: "Marking an invoice as paid can add its income to Self Assessment in the same step."
+  proof:
+    - test: apps/backend/src/modules/invoicing/invoicing.service.spec.ts
+      has: "marks paid and adds to Self Assessment in one step when asked"
+  lines:
+    - "Add the income to your Self Assessment records in the same step."
+- id: receipt-photo
+  fact: "The phone app takes a photo of a receipt and keeps it with the record."
+  proof:
+    - test: apps/mobile/src/components/ReceiptSourceSheet/ReceiptSourceSheet.test.tsx
+      has: "offers the camera, the photos and the files under its title, with one Cancel"
+    - test: apps/mobile/src/components/ReceiptField/ReceiptField.test.tsx
+      has: "opens only the stored receipt, not one just chosen"
+  lines:
+    - "Take a photo of a receipt and keep it with the cost."
+- id: receipt-reading
+  fact: "Reading a receipt with AI is off until the person turns it on. It then sends the photo to an outside service on a press, and fills in the form for them to save."
+  proof:
+    - test: apps/web/app/features/tax/components/ReceiptReader/ReceiptReader.test.tsx
+      has: "reads the receipt on a press only, and says what the form filled in"
+    - test: apps/web/app/features/tax/components/ReceiptReader/ReceiptReader.test.tsx
+      has: "asks first, sends nothing on Not now, and reads once turned on"
+    - test: apps/web/app/features/settings/components/ReceiptReadingSetting/ReceiptReadingSetting.test.tsx
+      has: "says what is sent and who to before it is turned on"
+  lines:
+    - "Fill in from receipt"
+    - "AI reads the photo and you check the record before saving. This is optional. If you turn it on, the photo is sent to an outside AI service to be read."
+- id: tax-pot
+  fact: "The tax pot counts one chosen account towards the estimated bill and spreads the rest over the months left. The monthly amount leaves out payments on account."
+  proof:
+    - test: packages/finance-engine/src/tax-pot.test.ts
+      has: "counts the pot towards the earliest bill first and spreads the rest over the months left"
+    - test: packages/finance-engine/src/tax-pot.test.ts
+      has: "states payments on account and never adds them to a bill or the monthly amount"
+    - test: apps/marketing/src/utils/selfEmployedExample.test.ts
+      has: "counts the account, then spreads the rest of the bill to the month it is due"
+  lines:
+    - "An estimate that counts one account you choose"
+    - "Tax pot: {…} a month would reach the bill"
+    - "HMRC may also ask for payments on account. The monthly amount does not include them."
+- id: company-costs
+  fact: "The Business page keeps what a company pays for, with a receipt on each payment and what it owes the person back. It is a record, not the company's accounts."
+  proof:
+    - test: packages/finance-engine/src/business-costs.test.ts
+      has: "owes the owner only for what they paid and have not had back"
+    - test: apps/web/app/features/business/components/BusinessView/BusinessView.test.tsx
+      has: "lists what is active, soonest first, with the business's share of each"
+    - test: apps/web/app/features/business/components/BusinessPaymentDialog/BusinessPaymentDialog.test.tsx
+      has: "fills in the form from the cost, and sends it with its receipt"
+    - code: packages/copy/src/business.ts
+      has: "This is your own record, not the company's accounts."
+  lines:
+    - "Keep track of what it pays for and what it owes you. Each payment can have its receipt."
+    - "This is your own record, not the company's accounts."

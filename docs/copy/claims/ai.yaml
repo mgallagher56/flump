@@ -1,0 +1,211 @@
+# Connect AI and imports. How to add to this file: docs/copy/COPY-GUIDE.md, section 7.4.
+- id: connect-ai
+  fact: "A person can connect an AI assistant that answers questions from the figures saved in Flump."
+  proof:
+    - test: packages/mcp/src/auth/scopes.test.ts
+      has: "scope tables match the real server surface exactly"
+    - decision: docs/audit/plans/decisions/2026-12-24-marketing-site-worded-as-launched.md
+      has: "The five areas and Connect AI always show, with no tag."
+  lines:
+    - "Yes. Connect AI lets Claude, ChatGPT or another AI assistant answer questions from the figures you have saved."
+    - "Connect AI: ask Claude, ChatGPT or another AI assistant about the figures you have saved"
+    - "answers questions from the figures you have saved."
+    - "Use your own words to ask about the figures you have saved."
+    - "Use your own AI assistant with your saved figures"
+    - "Use Claude, ChatGPT or another AI assistant with the figures you keep in Flump."
+    - "Use your own AI assistant with your Flump figures. Ask questions, set Flump up from your spreadsheet and keep your work records up to date."
+    - "Every Flump feature is listed by area: accounts, budget, income, savings and retirement, debt and borrowing, and Connect AI."
+    - "Ask about your saved figures in your own words"
+    - "Connect Claude, ChatGPT or another AI assistant and ask about your figures in your own words."
+- id: ai-proposes-only
+  fact: "An AI app can only propose changes, once allowed to. Nothing is saved until the person ticks it and saves it."
+  proof:
+    - test: packages/mcp/src/prompts/import-prompts.test.ts
+      has: "set-up only proposes: nothing is saved until the user saves it in Flump"
+    - test: apps/backend/src/modules/imports/imports-changes-profile.integration.spec.ts
+      has: "commits the profile edit alone when the account edit is not ticked"
+    - test: apps/backend/src/modules/agent/mcp-token.service.pat.spec.ts
+      has: "is off by default: read only"
+    - test: apps/web/app/features/imports/components/ImportReviewPage/ImportReviewPage.test.tsx
+      has: "shows the staged import with flagged rows unticked and nothing written"
+    - test: apps/mobile/src/screens/ImportReview/ImportReview.test.tsx
+      has: "asks about the invoices to issue or mark as paid, then the deletes, and sends both flags"
+  lines:
+    - "An AI app you approve can propose changes. Nothing is saved until you check the changes and save them in Flump."
+    - "Bring in the figures from the spreadsheet you already use. There is no need to type them in. Your AI assistant reads it and proposes everything, then you check and save it in Flump."
+    - "Nothing is saved until you check it and save it in Flump."
+    - "Check suggested changes before anything is saved"
+    - "If you allow it, an assistant can suggest balances and changes to your records. This is off by default."
+    - "Nothing is saved until you tick the changes you want and save them, and you can undo saved changes for 30 days."
+    - "{…} for {…}{…}. Nothing is saved until you confirm."
+    - "Balances and other changes prepared for you to review, for example by an AI assistant. Nothing is saved until you review the changes and save them. Anything you do not save is cleared after 7 days."
+    - "{…} prepared for {…}. Nothing is saved until you confirm."
+    - 'It can then read the data sets you share under "What AI can use" and propose changes to them. Nothing it proposes is saved until you review and save it in Flump. You can disconnect it here at any time.'
+    - 'It can then read what you share under "What AI can use": {…}. It can also propose changes, and nothing it proposes is saved until you review and save it in Flump. You can disconnect it here at any time.'
+    - "Nothing changes until you say so"
+    - "Nothing is saved yet."
+    - "{…}. Nothing is saved until you confirm."
+    - "You check it in Flump on your phone or the website."
+- id: ai-set-up-and-records
+  fact: "An AI app can propose accounts, balances and a budget from a spreadsheet, and work log entries and draft invoices from a description."
+  proof:
+    - test: apps/backend/src/modules/imports/imports-changes-invoices.integration.spec.ts
+      has: "numbers drafts in the order sent, whichever of them names work logged in the review"
+    - code: packages/mcp/src/prompts/import-prompts.ts
+      has: "Help me set up Flump from my own spreadsheet of past finances"
+  lines:
+    - "Bring in the figures from the spreadsheet you already use. There is no need to type them in. Your AI assistant reads it and proposes everything, then you check and save it in Flump."
+    - "Describe your work, hours and clients in your own words. Your AI assistant turns them into work log entries and draft invoices for you to check."
+    - "Use your own AI assistant with your Flump figures. Ask questions, set Flump up from your spreadsheet and keep your work records up to date."
+- id: staged-changes-expire
+  fact: "Proposed changes that are not saved are cleared after 7 days."
+  proof:
+    - test: apps/backend/test/authz/authz.imports.spec.ts
+      has: "expires staged batches after 7 days: status expired, no commit, no append, cap freed"
+  lines:
+    - "Balances and other changes prepared for you to review, for example by an AI assistant. Nothing is saved until you review the changes and save them. Anything you do not save is cleared after 7 days."
+- id: undo-for-30-days
+  fact: "Saved changes can be undone for 30 days. An invoice that has changed since is kept."
+  proof:
+    - test: apps/backend/src/modules/imports/imports-changes.integration.spec.ts
+      has: "allows the undo until the last millisecond of day 30 and refuses it from then"
+    - test: apps/backend/src/modules/imports/imports-changes-invoices.integration.spec.ts
+      has: "undoes each action: the new draft goes without giving its number back, the deleted one returns with its number and free entries"
+  lines:
+    - "Nothing is saved until you tick the changes you want and save them, and you can undo saved changes for 30 days."
+    - "You can undo the whole change for 30 days after you save it."
+    - "You can undo this for 30 days. Undo cannot recall invoices already printed or sent."
+    - "You can undo this for 30 days. An invoice that has changed since is kept as it is."
+- id: ai-data-off-by-default
+  fact: "AI apps get no data set until the person shares it, and names and details stay hidden until turned on."
+  proof:
+    - test: apps/backend/src/modules/ai-data-access/ai-data-access.service.integration.spec.ts
+      has: "reads a person who never chose as nothing shared, details hidden, version 0"
+    - test: apps/mobile/src/components/AiDataAccessSection/AiDataAccessSection.test.tsx
+      has: "asks before showing names and details, and keeps them hidden on Keep them hidden"
+  lines:
+    - "You choose what AI can use. Each area stays off until you share it."
+    - "Names and details stay hidden unless you turn them on."
+    - "Approve it in Flump. It reads nothing until you do."
+    - 'It can then read the data sets you share under "What AI can use" and propose changes to them. Nothing it proposes is saved until you review and save it in Flump. You can disconnect it here at any time.'
+    - 'It can then read what you share under "What AI can use": {…}. It can also propose changes, and nothing it proposes is saved until you review and save it in Flump. You can disconnect it here at any time.'
+- id: ai-never-gets
+  fact: "Connected AI apps never get notes, receipts, or client email and postal addresses."
+  proof:
+    - test: apps/backend/test/authz/authz.mcp.spec.ts
+      has: "getInvoices returns the caller's invoices and entries only, never client email, address or notes"
+    - test: apps/backend/src/modules/agent/agent-data.service.spec.ts
+      has: "drops budget and tax notes at the source, whatever the personal details setting"
+    - test: apps/backend/src/modules/agent/agent-data.service.spec.ts
+      has: "has no receipt* key in the provider output"
+  lines:
+    - "Connected AI apps never get your notes, receipts or client contact details."
+    - "This never shares client email or postal addresses, your notes or your receipts."
+- id: ai-neutral-labels
+  fact: "By default accounts get simple labels, well-known bank names and account numbers are removed, and the person's name and email are not sent."
+  proof:
+    - test: packages/finance-engine/src/anonymise.test.ts
+      has: "replaces every listed institution, case-insensitively"
+    - test: packages/finance-engine/src/anonymise.test.ts
+      has: "redacts sort codes and long digit runs"
+    - test: apps/backend/src/modules/agent/mcp-input.spec.ts
+      has: "anonymised: no name, note or user id; the figures and ids stay"
+    - test: apps/backend/src/modules/agent/mcp-input.spec.ts
+      has: "describes the token and never names its owner"
+  lines:
+    - "By default, before an AI assistant reads your figures, Flump gives your accounts simple labels and removes well-known bank names and account numbers. The name and email address on your Flump account are not sent."
+- id: ai-disconnect
+  fact: "An AI app can be disconnected at any time, and it is refused from then on."
+  proof:
+    - test: apps/backend/src/modules/agent/mcp-oauth-connection.service.integration.spec.ts
+      has: "refuses a revoked connection while AuthKit still issues its tokens, as genuine"
+  lines:
+    - "You can disconnect an AI app at any time."
+    - 'It can then read the data sets you share under "What AI can use" and propose changes to them. Nothing it proposes is saved until you review and save it in Flump. You can disconnect it here at any time.'
+    - 'It can then read what you share under "What AI can use": {…}. It can also propose changes, and nothing it proposes is saved until you review and save it in Flump. You can disconnect it here at any time.'
+- id: ai-figures-from-flump
+  fact: "Tax and debt figures come from the same calculation code as the Flump app, not from the AI model."
+  proof:
+    - code: packages/mcp/package.json
+      has: '"@flump/finance-engine"'
+    - code: scripts/check-one-tax-engine.ts
+      has: '"packages/mcp/src"'
+  lines:
+    - "Tax and debt figures are worked out by Flump, not by the AI model."
+    - "Your AI app reads your figures through Flump's tools, which use the same calculation code as the Flump app."
+    - "Tax and debt figures are calculated by Flump, not by the AI model."
+- id: ai-sign-in
+  fact: "AI apps connect over MCP and sign in with the Flump account. The person approves each one in Flump, and Flump has steps for each app it names."
+  proof:
+    - test: apps/backend/src/modules/agent/mcp-oauth-connection-rules.integration.spec.ts
+      has: "tells a waiting and a disconnected connection what to do next"
+    - code: packages/copy/src/aiAppSetup.ts
+      has: 'name: "Gemini"'
+    - code: packages/copy/src/aiAppSetup.ts
+      has: 'name: "Codex and the ChatGPT desktop app"'
+    - outside: https://modelcontextprotocol.io/
+      checked: "2026-12-24"
+  lines:
+    - "Choose your AI app in Flump and follow its steps to add Flump to it."
+    - "Sign in with your Flump account when the app asks."
+    - "Approve it in Flump. It reads nothing until you do."
+    - "Connect AI uses the Model Context Protocol (MCP), an open standard that AI apps use to connect to other services."
+    - "Your AI app connects when you sign in with your Flump account (OAuth). Flump has steps for Claude, ChatGPT, Codex, Gemini and other apps that support this. Some apps limit it to certain plans or countries."
+- id: ai-app-plans
+  fact: "Claude lets free accounts add one connector of their own."
+  proof:
+    - code: packages/copy/src/aiAppSetup.ts
+      has: "The free plan allows one added connector."
+  lines:
+    - "Your AI app connects when you sign in with your Flump account (OAuth). Flump has steps for Claude, ChatGPT, Codex, Gemini and other apps that support this. Some apps limit it to certain plans or countries."
+    - "Works on every plan. The free plan allows one added connector. On a Team or Enterprise plan, an owner adds it first."
+- id: ai-limits
+  fact: "Each AI connection can make 60 tool calls a minute and 300 an hour."
+  proof:
+    - code: packages/mcp/src/transports/http.ts
+      has: "new McpRateLimiter(60, 300"
+    - test: packages/copy/src/connectAi.test.ts
+      has: "states the request limit"
+  lines:
+    - "Each connection can make 60 tool calls a minute and 300 an hour."
+- id: ai-no-payments
+  fact: "None of the AI tools makes a payment."
+  proof:
+    - test: packages/mcp/src/auth/scopes.test.ts
+      has: "advertises no scope beyond offline_access, so no scope can claim more than reading"
+    - legal: packages/copy/src/legalTerms.ts
+      has: "Flump never holds or moves money."
+    - test: packages/mcp/src/auth/scopes.test.ts
+      has: "scope tables match the real server surface exactly"
+  lines:
+    - "Flump's AI tools have no payment feature."
+- id: ai-summary
+  fact: "A summary of the figures can be copied in Flump for an AI assistant that cannot connect."
+  proof:
+    - test: apps/mobile/src/screens/ConnectAi/ConnectAi.test.tsx
+      has: "copies an anonymised summary by default, respects the switch, and handles export failures"
+  lines:
+    - "Copy a summary of your figures in Flump."
+- id: in-app-ai-questions
+  fact: "A question asked on a page sends rounded figures and Flump's own labels to Anthropic, which does not train on them and deletes them within 30 days."
+  proof:
+    - test: apps/backend/src/modules/ask/eval/ask-eval.spec.ts
+      has: "sends the lender-named line under a neutral label"
+    - test: apps/mobile/src/components/AskAnswer/AskAnswer.test.tsx
+      has: "what was sent lists the rounded figures, once each, never the labels, when opened"
+    - legal: docs/legal/dpia-ask.md
+      has: "deleted within 30 days by default under Anthropic's commercial terms; not used for training"
+    - test: packages/api-contract/src/domains/ask.test.ts
+      has: "takes a preset question id and nothing else"
+  lines:
+    - "The figures on this page, rounded, and Flump's own labels. Never your name, account names, notes or anything you typed."
+    - "Anthropic, which runs Claude, in the US. Not used to train AI. Deleted within 30 days, unless the law or Anthropic's safety rules need it kept longer."
+- id: in-app-ai-limits
+  fact: "AI answers have a monthly limit, which is lower on the free plan."
+  proof:
+    - test: apps/backend/src/modules/ask/ask.service.spec.ts
+      has: "answers limit_reached with next month's first day once the allowance is used"
+    - test: apps/backend/src/modules/ask/ask.store.integration.spec.ts
+      has: "refuses the reservation at the monthly limit, and not one before"
+  lines:
+    - "Up to {…} AI answers a month. On the free plan you get {…}."

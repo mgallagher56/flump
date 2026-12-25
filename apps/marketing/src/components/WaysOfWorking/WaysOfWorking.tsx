@@ -88,7 +88,7 @@ const CHECK_IN: PhoneFeature = {
 
 const REMINDER: PhoneFeature = {
   name: "Reminders",
-  text: "Get a reminder before a date you have saved.",
+  text: "Get a reminder before a fixed rate or 0% deal ends.",
   icon: BellRing,
   picture: <Figure note={EXAMPLE_REMINDER.what} value={EXAMPLE_REMINDER.date} />,
 };

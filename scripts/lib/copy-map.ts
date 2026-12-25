@@ -424,7 +424,7 @@ export function reach(
 }
 
 /** The node a string sits in: the innermost top-level declaration around its line, else the file. */
-function nodeOfString(file: string, info: ModuleInfo | undefined, line: number): string {
+export function nodeOfString(file: string, info: ModuleInfo | undefined, line: number): string {
   const d = (info?.decls ?? [])
     .filter((x) => x.start <= line && line <= x.end && x.name !== "default")
     .sort((a, b) => a.end - a.start - (b.end - b.start))[0];
@@ -455,7 +455,8 @@ export interface CopyMap {
   files: Array<string>;
   pages: Array<{ key: string; surface: CopySurface; route: string; title: string }>;
   /** Distinct texts; `uses` index into `occurrences`. */
-  texts: Array<{ text: string; uses: Array<number> }>;
+  texts: Array<{ text: string; uses: Array<number>; claims?: Array<number> }>;
+  claims?: Array<{ fact: string; proof: Array<string> }>;
   occurrences: Array<{
     text: number;
     file: number;
@@ -634,11 +635,24 @@ function csvCell(v: string | number): string {
 /** One row per string use and place, for a spreadsheet. */
 export function copyMapCsv(map: CopyMap): string {
   const rows = [
-    ["Surface", "Page", "Route", "Section", "Text", "Used in places", "File", "Line", "Name"],
+    [
+      "Surface",
+      "Page",
+      "Route",
+      "Section",
+      "Text",
+      "Used in places",
+      "File",
+      "Line",
+      "Name",
+      "Claim",
+      "Proof",
+    ],
   ];
   for (const o of map.occurrences) {
     const text = map.texts[o.text]?.text ?? "";
     const uses = map.texts[o.text]?.uses.length ?? 0;
+    const claims = (map.texts[o.text]?.claims ?? []).flatMap((c) => map.claims?.[c] ?? []);
     const file = map.files[o.file] ?? "";
     const places = o.places.length ? o.places : [[-1, ""] as [number, string]];
     for (const [p, section] of places) {
@@ -653,6 +667,8 @@ export function copyMapCsv(map: CopyMap): string {
         file,
         String(o.line),
         o.name,
+        claims.map(({ fact }) => fact).join("\n"),
+        claims.flatMap(({ proof }) => proof).join("\n"),
       ]);
     }
   }

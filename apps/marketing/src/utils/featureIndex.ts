@@ -159,7 +159,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
       {
         id: "account-goals",
         name: "Account goals",
-        line: "Set a target for any account",
+        line: "Set a target for your savings",
         detail: [
           "Set a savings target or another goal on an account and see how far along it is.",
           "Update a balance in a moment from the account's own page.",
@@ -223,7 +223,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         line: "Find out how long your savings would cover the essentials",
         detail: [
           "Breathing room is how long your savings would cover the essentials.",
-          "It divides the cash you can get at quickly by your essential spending each month.",
+          "It divides your current accounts, savings and investments by your essential spending each month.",
         ],
         app: { page: "budget", section: "breathing-room" },
         more: areaLink("budget", "see-it"),
@@ -379,7 +379,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         line: "Log your hours, or run a timer while you work",
         detail: [
           "Add each piece of work with its client, date, hours and rate, or start a timer and save the time.",
-          "Find it with the Income pages if you are mainly self-employed or use Self Assessment.",
+          "Find it with the Income pages. It is on from the start if you are mainly self-employed, and you can switch it on in Settings.",
         ],
         app: { page: "invoicing", section: "work-log-panel" },
         more: { href: `${SELF_EMPLOYED.path}#how`, page: SELF_EMPLOYED.name },
@@ -420,7 +420,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         line: "Track an estimate of the ISA allowance you have used",
         detail: [
           "See an estimate of how much of this tax year's ISA allowance you have used.",
-          "It counts your saved monthly amount into each ISA for every month since 6 April.",
+          "It counts your saved monthly amount into each adult ISA for every month since 6 April. Lump sums are not counted.",
         ],
         app: { page: "savings", section: "hero-and-kpis" },
         more: areaLink("savings-and-pension", "more-detail"),
@@ -525,7 +525,7 @@ export const FEATURE_GROUPS: ReadonlyArray<FeatureGroup> = [
         line: "See estimates for 0% deals, overdrafts, car finance and student loans",
         detail: [
           "Estimates for a 0% balance transfer, an arranged overdraft, a car finance final payment and a student loan.",
-          "Each uses UK rules.",
+          "The student loan estimate uses the UK plans.",
         ],
         app: { page: "debt", section: "uk-debt-calculators" },
         more: areaLink("debt-and-borrowing", "what-you-see"),

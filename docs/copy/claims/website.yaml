@@ -1,0 +1,347 @@
+# The website, the phone app and how Flump is checked. How to add to this file: docs/copy/COPY-GUIDE.md, section 7.4.
+- id: uk-rules
+  fact: "Flump covers UK Income Tax, National Insurance, student loan plans 1, 2, 4, 5 and Postgraduate, and pension contributions with salary sacrifice."
+  proof:
+    - code: packages/finance-engine/src/tax-rules.ts
+      has: "postgrad: UKStudentLoanPlan;"
+    - test: packages/finance-engine/src/calculator-tools-pay-rise.test.ts
+      has: "reads and joins plans in plan order, dropping anything else"
+    - test: packages/finance-engine/src/uk-take-home.assumptions.test.ts
+      has: "keeps an employee's salary sacrifice as salary sacrifice"
+  lines:
+    - "{…}. A UK planner for your monthly picture, housing costs, debts and pension."
+    - "Flump is built for UK personal finance. It covers Income Tax bands, National Insurance, student loan plans 1, 2, 4, 5 and Postgraduate, pension contributions and salary sacrifice. It also shows the thresholds where take-home pay changes. It works the same whether you rent or pay a mortgage."
+    - "{…}. Keep your accounts, budget, income, savings, pension and debts in one place. Flump works from figures you type in and follows UK rules."
+- id: phone-app-stores
+  fact: "The phone app is for Android and iOS and is not in the stores yet. Flump works in a phone's browser until then."
+  proof:
+    - test: apps/marketing/src/pages/MobileAppPage/MobileAppPage.test.tsx
+      has: "claims no store release and no download, and keeps the page rules"
+    - decision: docs/audit/plans/decisions/2026-12-24-marketing-site-worded-as-launched.md
+      has: "because the phone app is not in the stores yet."
+  lines:
+    - "Flump works in your phone's web browser in the meantime."
+    - "Coming soon to Android and iOS"
+    - "Less fog, wherever you go. The Flump app is coming soon to Android and iOS."
+    - "Flump mobile app for Android and iOS | Flump"
+    - "The Flump app is coming soon to Android and iOS. It has the same figures as the website, Hide amounts and App lock. Everyday changes are kept when you are offline."
+- id: phone-same-account
+  fact: "The phone app and the website read and save the same account."
+  proof:
+    - test: apps/mobile/src/data/outbox.test.ts
+      has: "a balance changed offline shows in the accounts and goes with If-Match; months are read again"
+  lines:
+    - "Your accounts stay up to date on your phone and the website, so your figures are with you wherever you are."
+    - "The Flump app is coming soon to Android and iOS. It has the same figures as the website, Hide amounts and App lock. Everyday changes are kept when you are offline."
+- id: phone-offline
+  fact: "Without a connection the phone still shows saved figures, and balances, check-ins and budget entries wait and are sent later."
+  proof:
+    - test: apps/mobile/src/auth/offlineWipe.test.ts
+      has: "keeps the saved figures and shows them, since the session is only offline"
+    - test: apps/mobile/src/data/outbox.test.ts
+      has: "a balance changed offline shows in the accounts and goes with If-Match; months are read again"
+    - test: apps/mobile/src/data/outbox.test.ts
+      has: "shows at once in the month's figures, the balances and the check-in months"
+    - test: apps/mobile/src/data/OutboxProvider.test.tsx
+      has: "a read Flump answers sends what waits after Flump could not be reached"
+  lines:
+    - "Offline, your figures stay readable, and everyday changes such as balances, check-ins and budget entries are kept and sent once you are back online."
+    - "The Flump app is coming soon to Android and iOS. It has the same figures as the website, Hide amounts and App lock. Everyday changes are kept when you are offline."
+- id: theme
+  fact: "Flump has a light and a dark theme or follows the device, with the switch in the header."
+  proof:
+    - test: apps/web/app/components/structure/header/Header.test.tsx
+      has: "the top bar carries the one-button theme switch"
+    - test: packages/ui/src/hooks/useThemePreference.test.ts
+      has: "initializes with dark mode if system prefers dark and no localStorage"
+    - test: apps/marketing/src/components/Header/Header.test.tsx
+      has: "renders two top links (a Features menu and Pricing), 'Sign in' as the only action, Reduce motion and the theme toggle when no session"
+  lines:
+    - "use Flump in a light theme, a dark theme or your system's high contrast colours"
+    - "Choose a light or a dark look"
+    - "Use Flump in a light or a dark theme, or let it follow your device."
+    - "The switch is in the header, here and in the app."
+- id: rules-from-official-sources
+  fact: "Tax rules come from official sources, each kept with a link to its source."
+  proof:
+    - test: packages/finance-engine/src/test-vectors/uk-retirement.vectors.test.ts
+      has: "every vector cites gov.uk, gov.scot or legislation.gov.uk and a read date"
+    - code: packages/finance-engine/src/uk-rule-sources.ts
+      has: "https://www.parliament.scot/"
+  lines:
+    - "We start from official sources, such as GOV.UK, the Scottish Parliament and the law itself. We keep a link to the source with the rule."
+    - "Where Flump's rules come from, how its figures are tested, and six worked examples for pay, tax, Child Benefit and retirement."
+    - "Flump's tax and pay figures come from fixed rules, researched from official sources and tested on every change."
+- id: figures-tested
+  fact: "Tests compare Flump with answers worked out by hand from the published rates, on every change to how a figure is worked out."
+  proof:
+    - test: packages/finance-engine/src/worked-examples.test.ts
+      has: "worked examples: the engine gives every published figure"
+    - code: .github/workflows/ci-pipeline.yml
+      has: "test:coverage"
+  lines:
+    - "We take example people and work out each answer step by step from the published rates."
+    - "Flump has to give the same answers, to the penny. The tests run again on every change to how it works out a figure."
+    - "Our tests compare Flump with the published rates. No accountant or tax adviser has checked or signed off the tax figures yet, so they carry this label."
+    - "These people are invented. Their figures use the rates for the 2026 to 2027 tax year. Our tests check that Flump gives the same figures. Flump does not check whether anyone qualifies for Child Benefit."
+    - "Flump's tax and pay figures come from fixed rules, researched from official sources and tested on every change."
+- id: not-signed-off
+  fact: "No accountant or tax adviser has signed off the tax figures, and they say so."
+  proof:
+    - test: apps/marketing/src/pages/FiguresPage/FiguresPage.test.tsx
+      has: "never claims a person has signed the figures off, and says nothing of how Flump is built"
+    - test: apps/marketing/src/pages/FiguresPage/FiguresPage.test.tsx
+      has: "leads the notice under the examples with the unverified estimate line"
+  lines:
+    - "Our tests compare Flump with the published rates. No accountant or tax adviser has checked or signed off the tax figures yet, so they carry this label."
+- id: govuk-calculators
+  fact: "GOV.UK has calculators for Income Tax and the Child Benefit charge, which work a little differently from Flump."
+  proof:
+    - outside: https://www.gov.uk/estimate-income-tax
+      checked: "2026-12-24"
+    - outside: https://www.gov.uk/child-benefit-tax-calculator
+      checked: "2026-12-24"
+  lines:
+    - "You can put the same pay into the GOV.UK calculators. Small differences can happen. One reason is that payroll works out tax through the year and Flump works on the whole year."
+- id: tax-years-covered
+  fact: "Flump has rates from April 2020, one National Insurance rate for each year, and announced rates for 2027 to 2028 without Scottish ones."
+  proof:
+    - code: packages/finance-engine/src/tax-rules.ts
+      has: '"2020/21"'
+    - test: apps/web/app/containers/tax/TaxContainer.test.tsx
+      has: "says 2027/28 rates are provisional when that year is chosen"
+    - test: apps/web/app/containers/tax/TaxContainer.test.tsx
+      has: "shows the refusal line, not a bill or a crash, for a Scottish taxpayer in 2027/28"
+    - test: packages/finance-engine/src/tax-rules.published-tables.test.ts
+      has: "holds the published Class 2 weekly rate and small profits threshold up to 2023/24"
+  lines:
+    - "Flump has rates for each tax year from April 2020 to April 2027. For the years before 2026 to 2027, some rates are not yet confirmed against an official page for that year."
+    - "National Insurance rates changed part way through the 2022 to 2023 and 2023 to 2024 tax years. Flump uses one rate for each whole year, so its figure can differ from payslips."
+    - "For the 2027 to 2028 tax year it uses rates that have been announced but may still change. It has no Scottish Income Tax rates for that year yet."
+- id: what-tax-leaves-out
+  fact: "Flump works out no Marriage Allowance, Blind Person's Allowance, Capital Gains Tax or tax code change."
+  proof:
+    - absent: packages/finance-engine/src/uk-take-home.ts
+      word: "marriage"
+    - absent: packages/finance-engine/src/uk-take-home.ts
+      word: "taxCode"
+    - absent: packages/finance-engine/src/uk-tax-year.ts
+      word: "marriage"
+    - absent: packages/finance-engine/src/uk-tax-year.ts
+      word: "blind"
+    - absent: packages/finance-engine/src/uk-tax-year.ts
+      word: "capitalGains"
+  lines:
+    - "Flump does not work out some things, such as Marriage Allowance, Blind Person's Allowance, Capital Gains Tax or changes to your tax code. If one of these applies to you, your tax can differ from Flump's estimate."
+- id: assumptions-shown
+  fact: "Growth, interest and inflation are assumptions, and an estimate shows the ones it used."
+  proof:
+    - test: apps/web/app/features/savings/components/SavingsForecast/SavingsForecast.test.tsx
+      has: "leads with a range a point either side of the rate, and says what it assumes"
+    - test: apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.test.tsx
+      has: "labels the growth cases with the saved rates, not fixed figures"
+  lines:
+    - "Growth, interest and inflation in later years are assumptions, not rules. Flump shows the ones it used with the estimate."
+    - "In today's money. Assumes"
+    - "% inflation a year."
+- id: corrections
+  fact: "A corrected figure is listed on the page with its date. None is yet."
+  proof:
+    - test: apps/marketing/src/pages/FiguresPage/FiguresPage.test.tsx
+      has: "goes from the rule to the examples, what is covered, then corrections, with one notice"
+  lines:
+    - "If we find a mistake in how Flump works out a figure, we fix it and list it here with the date. This list started on 22 December 2026. Nothing is on it yet."
+- id: example-pay-rise
+  fact: "Worked example: a pay rise with a Plan 2 student loan."
+  proof:
+    - test: packages/finance-engine/src/worked-examples.test.ts
+      has: "a pay rise with a Plan 2 student loan"
+  lines:
+    - "{…} more pay is {…} more take-home pay a year"
+    - "Priya lives in England and repays a Plan 2 student loan. Priya's pay goes from {…} to {…} a year, with nothing paid into a pension."
+    - "Priya already earns more than the amount where each of the three starts, so each one applies to all the extra pay."
+- id: example-small-business
+  fact: "Worked example: a job with a small business beside it."
+  proof:
+    - test: packages/finance-engine/src/worked-examples.test.ts
+      has: "a job with a small business beside it"
+  lines:
+    - "{…} profit means a tax bill of {…}"
+    - "Tom lives in England and earns {…} from a job. A small business brings in {…}, with {…} of costs."
+    - "The job has already used the tax-free Personal Allowance, so all the profit is taxed."
+    - "Class 4 National Insurance starts at {…} of profit, so none is due."
+    - "If this is Tom's first bill, {…} is due by {…}. That is the bill plus {…} towards the next one. Another {…} is due by {…}."
+- id: example-landlord
+  fact: "Worked example: a landlord with a mortgage."
+  proof:
+    - test: packages/finance-engine/src/worked-examples.test.ts
+      has: "a landlord with a mortgage"
+    - outside: https://www.gov.uk/guidance/changes-to-tax-relief-for-residential-landlords-how-its-worked-out-including-case-studies
+      checked: "2026-12-24"
+  lines:
+    - "{…} of rent leaves {…} after costs, interest and tax"
+    - "Sana lives in England and earns {…} from a job. A flat Sana lets out brings in {…} a year, with {…} of costs and {…} of mortgage interest."
+    - "Mortgage interest does not come off the profit. In this example, {…}% of it comes off the tax instead."
+    - "The relief is smaller when the profit or taxable income is less than the interest."
+    - "The job and the rent together go over {…}, so part of the profit is taxed at {…}%."
+- id: example-child-benefit
+  fact: "Worked example: the Child Benefit charge for a couple."
+  proof:
+    - test: packages/finance-engine/src/worked-examples.test.ts
+      has: "the Child Benefit charge for a couple"
+    - outside: https://www.gov.uk/child-benefit-tax-charge
+      checked: "2026-12-24"
+  lines:
+    - "{…} of Child Benefit, less a {…} tax charge"
+    - "Sam and Jo have two children. Sam earns {…} and gets the Child Benefit. Jo, Sam's partner, earns {…}."
+    - "The charge is 1% of the Child Benefit for every {…} of income over {…}. It is worked out in whole pounds, rounded down. Jo pays it, as the partner with the higher income."
+    - "Child Benefit is counted by the Mondays in the tax year. The {…} has {…}."
+- id: example-stopping-work
+  fact: "Worked example: stopping work before the State Pension starts."
+  proof:
+    - test: packages/finance-engine/src/worked-examples.test.ts
+      has: "stopping work at 60, before and after the State Pension starts"
+  lines:
+    - "{…} a year after tax, then {…} once the State Pension starts"
+    - "Helen lives in England, stops work at {…} and takes {…} a year from a pension. Helen's State Pension age is {…}, and this example uses the full new State Pension."
+    - "This example takes a quarter of each withdrawal tax-free. Taking the tax-free part in one go is taxed differently."
+    - "Both columns use the rates for the {…}. Income Tax starts after the tax-free Personal Allowance."
+    - "This shows the tax for one year in each period. It does not show how long the pension money lasts."
+- id: example-scotland
+  fact: "Worked example: the same pay in England and Scotland."
+  proof:
+    - test: packages/finance-engine/src/worked-examples.test.ts
+      has: "the same salary in England and in Scotland"
+  lines:
+    - "{…} is {…} take-home pay in England and {…} in Scotland"
+    - "Two people each earn {…} a year, with no student loan and nothing paid into a pension. One lives in England and one in Scotland."
+    - "Scotland sets its own Income Tax rates on pay. National Insurance is the same in both."
+- id: accessibility-aim
+  fact: "Flump is built to WCAG 2.2 level AA. It has had no independent audit and claims no conformance."
+  proof:
+    - test: apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.test.tsx
+      has: "names the target and claims no conformance"
+  lines:
+    - "We want everyone to be able to use Flump. We build this site and the Flump app to the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA."
+    - "Flump has not had an independent accessibility audit. So we do not claim that it fully meets the standard, and parts of it may not."
+- id: accessibility-page-checks
+  fact: "The main pages are checked against WCAG 2.2 A and AA in light and dark at two widths and in forced colours at one, with a keyboard walk of 25 stops and a check at 320 pixels."
+  proof:
+    - code: apps/e2e/a11y/checks.ts
+      has: '["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]'
+    - code: apps/e2e/a11y/checks.ts
+      has: "runFocusWalk"
+    - code: apps/e2e/a11y/projects.ts
+      has: "320-reflow"
+    - code: apps/e2e/a11y/checks.ts
+      has: "MAX_TAB_STOPS = 25"
+    - code: apps/e2e/a11y/projects.ts
+      has: "1280-forced-colours"
+    - code: .github/workflows/a11y-gate.yml
+      has: 'cron: "41 3 * * *"'
+  lines:
+    - "use Flump with a keyboard, with a visible marker on the item in focus"
+    - "skip straight to the main content of a page"
+    - "use Flump in a light theme, a dark theme or your system's high contrast colours"
+    - "zoom in, or use a screen 320 pixels wide, without scrolling sideways"
+    - "Automated checks run on Flump as it changes:"
+    - "of this site and the signed-in app are checked against the WCAG 2.2 level A and AA rules that software can test. They are checked at phone and desktop widths in light and dark, and at desktop width in forced colours."
+    - "a keyboard walk of the first 25 stops checks that focus is visible and not hidden behind a fixed bar. It checks that the skip link comes first. A 320 pixel check looks for sideways scrolling."
+- id: accessibility-component-checks
+  fact: "Every component is checked for accessibility faults in the light and the dark theme, and a fault stops the change."
+  proof:
+    - code: .github/required-checks.json
+      has: "Storybook a11y (light)"
+    - code: .github/required-checks.json
+      has: "Storybook a11y (dark)"
+    - code: packages/ui/src/foundations/ColorPalette/ColorPalette.stories.tsx
+      has: "E8 waiver: color-contrast"
+    - code: apps/web/app/components/accounts/AccountDetails/AccountDetails.stories.tsx
+      has: "E8 waiver: color-contrast"
+  lines:
+    - "Automated checks run on Flump as it changes:"
+    - "Every building block in our component library,"
+    - "such as a button, a form field or a chart, is checked for accessibility faults. Each is checked in the light and the dark theme. A fault stops the change. Two of them skip the colour contrast check for now."
+- id: accessibility-known-failures
+  fact: "The list of known failures is empty, and a new one is a warning, not a stop."
+  proof:
+    - code: apps/e2e/a11y/baseline.json
+      has: '"routes": {}'
+    - test: scripts/a11y-gate.test.ts
+      has: "the workflow is advisory and pins third-party actions to a commit"
+  lines:
+    - "On the date of this statement, our list of known failures from the page checks is empty. The page checks warn us about a new failure but do not stop a change."
+- id: reduced-motion
+  fact: "Most movement stops when the device's reduced motion setting is on."
+  proof:
+    - test: apps/e2e/tests/marketing-home.spec.ts
+      has: "with reduced motion loads no motion library and is still and complete"
+  lines:
+    - "turn off most movement with your device's reduced motion setting"
+- id: accessibility-not-tested
+  fact: "What has not been tested is listed."
+  proof:
+    - test: apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.test.tsx
+      has: "lists what has not been tested, including screen readers and disabled people"
+    - legal: docs/legal/legal-pages-review.md
+      has: "TalkBack on a Pixel 8 emulator with Android 17"
+  lines:
+    - "Automated checks find only some accessibility problems. We have not yet:"
+    - "tested Flump with a screen reader, except TalkBack on some screens of the Android phone app"
+    - "tested Flump with voice control or switch devices"
+    - "tested Flump with disabled people"
+    - "checked every chart for a text alternative that gives the same information"
+    - "checked invoices that you print or save as a PDF"
+    - "checked every setup step and dialog with the page checks, which cover main pages only"
+    - "Version 0.2, 24 December 2026: automated checks run as Flump changes, but not all of them on every change. One screen reader, TalkBack, has been tried on some Android phone app screens, on a simulated phone."
+- id: reasonable-adjustments
+  fact: "Under the Equality Act 2010 a business makes reasonable adjustments, and the EASS helpline advises on discrimination."
+  proof:
+    - test: apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.test.tsx
+      has: "gives one way to report a problem and names the duty to adjust"
+    - outside: https://www.gov.uk/rights-disabled-person
+      checked: "2026-12-24"
+    - outside: https://www.gov.uk/equality-advisory-support-service
+      checked: "2026-12-24"
+  lines:
+    - "If you need information from Flump in a different format, ask at the same address. Under the Equality Act 2010 we must make reasonable adjustments for disabled people, and we do not charge for them."
+    - "If you are not happy with our answer, the equality helpline known as"
+    - "gives advice on discrimination."
+- id: accessibility-versions
+  fact: "The accessibility statement carries the date of its newest version, and each version has a review on record."
+  proof:
+    - code: packages/business-details/src/index.ts
+      has: 'accessibility: [ { version: "0.2", updated: "24 December 2026"'
+    - legal: docs/legal/legal-pages-review.md
+      has: "accessibility statement 0.2"
+  lines:
+    - "This statement was written from the checks that ran on its version date. We update it when the testing changes or when we learn of a problem."
+- id: feature-list-complete
+  fact: "The features page lists every signed-in page, or a test says why it does not."
+  proof:
+    - test: apps/marketing/src/utils/featureIndex.test.ts
+      has: "lists every signed-in page, or says why not, so a new page fails here until it is added"
+  lines:
+    - "All Flump features on one page"
+    - "Everything in Flump"
+    - "Everything Flump does"
+- id: phone-app-stores-soon
+  fact: "The phone app is in neither store yet."
+  proof:
+    - test: apps/marketing/src/pages/MobileAppPage/MobileAppPage.test.tsx
+      has: "claims no store release and no download, and keeps the page rules"
+  lines:
+    - "Coming soon to both stores."
+- id: estimates-not-advice
+  fact: "Flump gives estimates from the figures entered, not advice, and its tax figures have not been signed off."
+  proof:
+    - decision: docs/copy/COPY-GUIDE.md
+      has: "`PROJECTION_NOTICE_TEXT`"
+    - test: apps/marketing/src/pages/FiguresPage/FiguresPage.test.tsx
+      has: "never claims a person has signed the figures off, and says nothing of how Flump is built"
+  lines:
+    - "Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice."
+    - "Guidance, not advice."
+    - "Guidance, not advice"
+    - "Unverified estimate. These tax figures have not yet been checked and signed off. Check them with HMRC before you rely on them."
+    - "(not yet confirmed)"

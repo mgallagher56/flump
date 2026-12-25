@@ -1,0 +1,181 @@
+# Accounts, net worth and the monthly check-in. How to add to this file: docs/copy/COPY-GUIDE.md, section 7.4.
+- id: net-worth
+  fact: "Flump adds up what a person owns, takes away what they owe, and shows the result as net worth at the top of Home."
+  proof:
+    - test: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.test.tsx
+      has: "shows net worth once, in the hero, with one delta"
+    - test: packages/finance-engine/src/picture/joint-picture.test.ts
+      has: "counts net worth at the person's share of each joint account"
+    - test: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.test.tsx
+      has: "draws section cards, each with one link"
+  lines:
+    - "Enter a few ballpark figures: your salary, rent or mortgage, bills, savings, pension and any debts. Flump shows your net worth, what is left over each month and your breathing room straight away. You can add detail whenever you want."
+    - "What you own less what you owe."
+    - "Flump brings it all together: net worth, left over each month, breathing room and what you owe."
+    - "Every account and your net worth"
+    - "See your savings, pensions, cards and loans in one list with your net worth."
+    - "Accounts and net worth | Flump"
+    - "List every account to see your net worth. A short monthly check-in shows how it changes. You type the figures in; no bank login is needed."
+    - "You add your figures once. Flump shows your net worth, what is left over each month, your income, your savings and what you owe."
+    - "See your net worth and your main figures on one page"
+    - "Your net worth is at the top, with a card for areas such as budget, savings and debts underneath."
+    - "See what you own minus what you owe"
+    - "Flump adds up what you own and takes away what you owe."
+    - "The result is your net worth, shown at the top of your Home page."
+    - "See all your accounts together and what they add up to."
+- id: account-types
+  fact: "A person can add current accounts, savings, pensions, property, cards and loans by hand."
+  proof:
+    - code: packages/api-contract/src/domains/accounts.ts
+      has: '"Student Loan"'
+    - test: apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.fieldSet.test.tsx
+      has: "a property asks whether it is the home or a rental, and a loan asks its kind"
+  lines:
+    - "See your savings, pensions, cards and loans in one list with your net worth."
+    - "List every account to see your net worth. A short monthly check-in shows how it changes. You type the figures in; no bank login is needed."
+    - "List what you own and what you owe"
+    - "Add current accounts, savings, pensions, property, cards and loans, each with its balance."
+- id: monthly-check-in
+  fact: "A monthly check-in asks for new balances, then sums up the month. The person chooses the day it is due, and Home says when it is."
+  proof:
+    - test: apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.test.tsx
+      has: "keeps every balance in one save, says how many, and shows the summary"
+    - test: apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.test.tsx
+      has: "offers the 1st to the 31st and shows the 1st when no day is chosen"
+    - test: apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.test.tsx
+      has: "waits for the saved check-in day, and shows at once if last month was missed"
+    - test: apps/web/app/features/snapshot/components/CheckInSummary/CheckInSummary.test.tsx
+      has: "states it is saved, what changed and net worth against last month"
+  lines:
+    - "Check in once a month"
+    - "A short check-in asks for the new balances, and the history page shows how they have changed."
+    - "A short check-in each month keeps your figures current and shows how they change."
+    - "List every account to see your net worth. A short monthly check-in shows how it changes. You type the figures in; no bank login is needed."
+    - "It also shows when your monthly check-in is due."
+    - "Update your balances once a month"
+    - "Once a month, a short check-in asks for each account's new balance."
+    - "Afterwards you see a brief summary of the month. You choose the day it is due."
+    - "Update your balances once a month."
+- id: net-worth-history
+  fact: "The history page charts net worth over the recorded months, lists the change in each account, and lets a person add earlier months."
+  proof:
+    - test: apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.test.tsx
+      has: "leads with the change since the first month, worded the same up or down"
+    - test: apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.test.tsx
+      has: "with three or more months, shows net worth and its change, the chart with its summary and the tables"
+    - test: apps/web/app/features/snapshot/components/SnapshotHistoryPage/SnapshotHistoryPage.test.tsx
+      has: "opens back-fill from Add earlier months"
+  lines:
+    - "A short check-in asks for the new balances, and the history page shows how they have changed."
+    - "A short check-in each month keeps your figures current and shows how they change."
+    - "Changes by account"
+    - "Track how your net worth changes each month"
+    - "A chart of your net worth across the months you have checked in."
+    - "See which accounts changed and by how much. You can add earlier months too."
+- id: account-goals
+  fact: "A savings or investment account can have a goal, and its page shows the progress. No other account type can."
+  proof:
+    - test: packages/finance-engine/src/savings-goals.test.ts
+      has: "lets savings and investment accounts take a new goal and no other type"
+    - test: apps/web/app/features/savings/components/GoalCard/GoalCard.test.tsx
+      has: "shows progress, the estimate, the date set and savings with the goal spent"
+    - test: apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.outcomes.test.tsx
+      has: "saves a new goal on this account and says so"
+  lines:
+    - "Set a target for your savings"
+    - "Set a savings target or another goal on an account and see how far along it is."
+- id: quick-balance-update
+  fact: "A balance can be changed from the account's own page."
+  proof:
+    - test: apps/web/app/containers/accounts/accountDetailContainer/AccountDetailContainer.test.tsx
+      has: "posts the new balance to the route's update action, with no dialog"
+  lines:
+    - "Update a balance in a moment from the account's own page."
+- id: joint-accounts
+  fact: "With Partner mode on, an account or bill can be marked joint, and every total counts the share the person enters."
+  proof:
+    - test: packages/finance-engine/src/picture/joint-picture.test.ts
+      has: "counts net worth at the person's share of each joint account"
+    - test: apps/web/app/features/accounts/accountFormSave.characterisation.test.tsx
+      has: "a joint add in Partner mode sends the share with the ownership"
+    - test: apps/web/app/features/settings/components/WhatYouUseTab/WhatYouUseTab.test.tsx
+      has: "Partner mode saves its own field"
+    - test: apps/web/app/containers/budget/BudgetContainer.test.tsx
+      has: "counts a joint account at the user's share once in the runway (JO-2)"
+    - test: apps/web/app/features/mortgage/components/MortgageRecordedHistory/MortgageRecordedHistory.test.tsx
+      has: "on a joint mortgage labels the whole loan and your share, and says so"
+  lines:
+    - "Only your share of a joint account counts towards your net worth."
+    - "Mark accounts and bills as joint with a partner, and Flump counts your share."
+    - "Your share of a joint account"
+    - "Count only your share of a joint account"
+    - "Switch on Partner mode under What you use in Settings. Then mark an account as joint and enter your share."
+    - "Your net worth then counts your share, and the account page shows the whole value too."
+- id: what-counts-in-net-worth
+  fact: "A person chooses whether property, pensions and student loans count towards net worth. Pensions do not until switched on."
+  proof:
+    - test: apps/web/app/features/settings/components/NetWorthChoices/NetWorthChoices.test.tsx
+      has: "switching pensions on saves that one field"
+    - test: apps/web/app/features/settings/components/NetWorthChoices/NetWorthChoices.test.tsx
+      has: "switching property off saves that one field"
+    - test: apps/web/app/features/settings/components/NetWorthChoices/NetWorthChoices.test.tsx
+      has: "switching the student loan on saves that one field"
+    - test: packages/finance-engine/src/net-worth-basis.test.ts
+      has: "is today's behaviour when the profile or a field is missing"
+  lines:
+    - "Choose whether your home, pension and student loan count"
+    - "Count your pensions, your student loan and property you own minus its mortgage, or leave any of them out."
+    - "Pensions are left out until you turn them on."
+    - "Change it in Settings, and every page follows."
+    - "You choose what counts"
+- id: set-up-steps
+  fact: "Set-up has four steps, and a person can leave it and come back."
+  proof:
+    - code: packages/finance-engine/src/onboarding-steps.ts
+      has: '["income", "housing", "savings", "review"]'
+    - test: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.test.tsx
+      has: "leads back to set-up in place of the check-in and the checklist until it is finished"
+  lines:
+    - "Add your figures in four short steps"
+    - "Enter your income, housing, savings and any debts in four steps. Ballpark figures are enough."
+    - "You can save and come back to it later."
+- id: choose-home-sections
+  fact: "A person chooses which sections Home shows and their order, and can turn areas off and on in Settings."
+  proof:
+    - test: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.test.tsx
+      has: "hides a section through Choose what shows here and writes only dashboardWidgets"
+    - test: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.test.tsx
+      has: "moves a section from the chooser and writes only dashboardWidgetOrder"
+    - test: apps/web/app/features/settings/components/WhatYouUseTab/WhatYouUseTab.test.tsx
+      has: "switched off, it says what is kept, until another switch changes"
+  lines:
+    - "Choose and order the sections you see"
+    - "Turn areas you do not use off in Settings, and back on at any time."
+    - "Pick the sections for your Home page and put them in the order you want."
+- id: five-areas
+  fact: "Flump has five areas: accounts, budget, income, savings and retirement, and debt and borrowing. Each can be used alone."
+  proof:
+    - decision: docs/audit/plans/decisions/2026-12-24-marketing-site-worded-as-launched.md
+      has: "The five areas and Connect AI always show, with no tag."
+    - test: apps/marketing/src/pages/PricingPage/PricingPage.test.tsx
+      has: "lists the five areas by the app's names, claims only shipped features and promises no bank feed"
+    - test: apps/web/app/features/settings/components/WhatYouUseTab/WhatYouUseTab.test.tsx
+      has: "leaves out switches whose area is closed or not for the country, and a group with none"
+  lines:
+    - "Use one area or all five. Together they make one picture of your money."
+    - "{…}. A UK planner for your monthly picture, housing costs, debts and pension."
+    - "The app has five areas and Connect AI. Use one area or all five."
+    - "Accounts, budget, income, savings, pension and debts in one place."
+    - "Go through the five areas in the order money moves."
+    - "{…}. Keep your accounts, budget, income, savings, pension and debts in one place. Flump works from figures you type in and follows UK rules."
+    - "All five areas of the Flump app: accounts, budget, income, savings and retirement, and debt and borrowing"
+    - "Flump is free to use, with accounts, budget, income, savings and retirement, and debt and borrowing in one place."
+    - "You add your figures once. Flump shows your net worth, what is left over each month, your income, your savings and what you owe."
+    - "Every Flump feature is listed by area: accounts, budget, income, savings and retirement, debt and borrowing, and Connect AI."
+- id: your-year
+  fact: "Your year shows how net worth changed over a year between the months with recorded balances."
+  proof:
+    - test: apps/web/app/features/your-year/components/YourYearPage/YourYearPage.test.tsx
+      has: "shows the change over the year between its recorded months, and every part"
+  lines:
+    - "Net worth from your recorded balances"

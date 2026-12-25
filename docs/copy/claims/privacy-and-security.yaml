@@ -1,0 +1,328 @@
+# Privacy, security and your data. How to add to this file: docs/copy/COPY-GUIDE.md, section 7.4.
+- id: no-bank-login
+  fact: "Figures are typed in. Flump does not connect to a bank, so no bank login is needed."
+  proof:
+    - test: apps/backend/src/config/bank-connections.access.spec.ts
+      has: "is off in production by default"
+    - test: apps/marketing/src/pages/SecurityPage/SecurityPage.test.tsx
+      has: "claims only the protections built today, in plain words, and states data download, deletion and email rules"
+  lines:
+    - "No. You type in your own figures. Ballpark figures are enough to start in each area: accounts, budget, income, savings and retirement, and debt and borrowing."
+    - "Type in ballpark figures for what comes in, what goes out, what you own and what you owe. You do not need to log in to a bank."
+    - "You type in your own figures, so no bank login is needed. Flump has no feature to make payments or move money."
+    - "{…}. Keep your accounts, budget, income, savings, pension and debts in one place. Flump works from figures you type in and follows UK rules."
+    - "You type in your own figures. No bank login is needed"
+    - "You type in your own figures. Flump does not currently connect to your bank, so no bank login is needed, and it has no feature to make payments or move money."
+    - "What Flump does with your money and your figures today: no bank login, no payments, how your data is kept safe, and how to report a security issue."
+    - "List every account to see your net worth. A short monthly check-in shows how it changes. You type the figures in; no bank login is needed."
+    - "You type the figures in yourself, so no bank login is needed."
+- id: no-payments
+  fact: "Flump has no feature that makes a payment or moves money."
+  proof:
+    - absent: apps/backend/src/modules/banking/providers
+      word: "payment"
+    - code: apps/backend/src/modules/banking/providers/open-banking-standard.provider.ts
+      has: 'scope: "openid accounts"'
+    - legal: packages/copy/src/legalTerms.ts
+      has: "Flump never holds or moves money."
+  lines:
+    - "You type in your own figures, so no bank login is needed. Flump has no feature to make payments or move money."
+    - "You type in your own figures. Flump does not currently connect to your bank, so no bank login is needed, and it has no feature to make payments or move money."
+    - "What Flump does with your money and your figures today: no bank login, no payments, how your data is kept safe, and how to report a security issue."
+    - "What Flump can and cannot do with your money and your figures."
+    - "Flump keeps a record only. It does not move any money."
+- id: sign-in-by-workos
+  fact: "Sign-in is run by WorkOS. Flump never sees or stores a password."
+  proof:
+    - test: apps/backend/src/modules/sign-in/sign-in.spec.ts
+      has: "goes to WorkOS alone, whatever host the settings name"
+    - absent: apps/backend/src/modules/sign-in
+      word: "password"
+    - code: apps/backend/src/modules/profile/user-profile.service.ts
+      has: "Triggers a WorkOS password reset"
+  lines:
+    - "Sign-in pages are run by our sign-in provider, WorkOS. We do not control them and have not tested them."
+    - "Sign-in is handled by WorkOS, a specialist sign-in service, so Flump does not see or store your password."
+- id: password-emails
+  fact: "Flump's own emails ask for nothing secret. A code or a password link is only sent when somebody asks for one."
+  proof:
+    - code: apps/backend/src/modules/profile/email-changed-email.ts
+      has: "We never ask for a password or a code by email."
+    - absent: apps/backend/src/mail
+      word: "password"
+    - absent: apps/backend/src/modules/news-emails
+      word: "password"
+    - absent: apps/backend/src/modules/check-in-reminders
+      word: "password"
+    - absent: apps/backend/src/modules/legal-notices
+      word: "password"
+    - code: packages/copy/src/signIn.ts
+      has: "Never share it with anyone."
+  lines:
+    - "Flump never asks for a password, code or bank login by email."
+    - "If {…} can sign in to Flump, a 6-digit code is on its way. It works for 10 minutes, {…} only. Never share it with anyone."
+- id: sign-in-codes
+  fact: "A sign-in code has 6 digits, works for 10 minutes and works in one browser only."
+  proof:
+    - test: apps/backend/src/modules/sign-in/sign-in.spec.ts
+      has: "refuses the right code with another ticket for the same address, unseen by WorkOS"
+    - test: apps/backend/src/modules/sign-in/sign-in.spec.ts
+      has: "takes a right code once, even sent many times at once"
+  lines:
+    - "If {…} can sign in to Flump, a 6-digit code is on its way. It works for 10 minutes, {…} only. Never share it with anyone."
+- id: encrypted-database-connection
+  fact: "The server connects to its database over an encrypted connection."
+  proof:
+    - test: apps/backend/src/config/db.config.spec.ts
+      has: "returns verifying TLS and runs migrations for a remote URL"
+  lines:
+    - "Flump's server connects to its database over an encrypted connection, and receipt images you keep with your records are encrypted before they are stored."
+- id: encrypted-receipts
+  fact: "Receipt images are encrypted before they are stored, and production does not start without the key."
+  proof:
+    - test: packages/banking/src/server/crypto.test.ts
+      has: "requires RECEIPT_ENCRYPTION_KEY in production and on Railway"
+    - test: apps/backend/src/config/env.schema.spec.ts
+      has: "requires the receipt encryption key in production, by the SEC-A rule"
+  lines:
+    - "Flump's server connects to its database over an encrypted connection, and receipt images you keep with your records are encrypted before they are stored."
+- id: phone-encryption-and-lock
+  fact: "Saved figures on the phone are encrypted, App lock is always on, and amounts can be hidden on Home and Accounts."
+  proof:
+    - test: apps/mobile/src/data/cacheStore.test.ts
+      has: "is encrypted at rest: no figure or name is in the file"
+    - test: apps/mobile/src/auth/deviceLock.test.ts
+      has: "is covered until the phone answers, then locked, always"
+    - test: apps/mobile/src/auth/hideAmounts.test.ts
+      has: "turning it on hides at once, then stores on; off removes the flag"
+    - test: apps/mobile/src/screens/hideAmountsScreens.test.tsx
+      has: "hide amounts on Home and the Accounts list (E12 S18)"
+  lines:
+    - "On your phone, saved figures are encrypted, and you can lock the app and hide amounts."
+    - "When someone can see your screen, Hide amounts covers every figure on Home and the Accounts list."
+    - "App lock is always on: Flump asks for your phone's own lock, such as a fingerprint, face or passcode, when you open it."
+    - "The Flump app is coming soon to Android and iOS. It has the same figures as the website, Hide amounts and App lock. Everyday changes are kept when you are offline."
+- id: home-screen-widgets
+  fact: "Home screen widgets keep their figures outside the encrypted storage. They are closed, and the page about them says so."
+  proof:
+    - legal: docs/legal/data-map.md
+      has: "Home screen widgets (rollout area `homeWidget`, off"
+    - test: apps/mobile/src/widgets/useHomeWidgetSync.test.tsx
+      has: "shows none while the rollout switch is off"
+  lines:
+    - "Anyone who can see your phone's home screen can read these figures without opening Flump. Your phone keeps them outside Flump's encrypted storage, and they may be in your phone's backups."
+    - "Shows the name of the client you are timing. Anyone who sees your home screen can read it, and your phone keeps it outside Flump's encrypted storage."
+- id: rate-limits-and-headers
+  fact: "Sensitive actions are rate limited, and pages are served with strict browser security settings."
+  proof:
+    - test: apps/backend/test/authz/rate-limit.spec.ts
+      has: "rate limit classes on real controllers"
+    - test: apps/e2e/tests/security-headers.spec.ts
+      has: "document responses carry the security headers"
+    - test: apps/marketing/server/security.test.ts
+      has: "production script-src is 'self' plus the nonce only"
+  lines:
+    - "Flump limits repeated attempts at sensitive actions and uses strict browser security settings against common web attacks."
+- id: no-trackers
+  fact: "Flump uses no advertising or tracking tools, and error reports leave out personal details."
+  proof:
+    - legal: docs/legal/data-map.md
+      has: "no other company's trackers were found"
+    - legal: packages/copy/src/legalPrivacy.ts
+      has: "Flump uses no advertising or tracking tools"
+    - test: apps/backend/test/observability/sentry-envelope.spec.ts
+      has: "delivers the exception without sentinels, body, headers, query, cookies or user"
+    - test: apps/web/app/observability/sentry.client.test.ts
+      has: "withholds exception messages before sending"
+    - test: apps/web/app/observability/sentry.server.test.ts
+      has: "replaces every exception value, the message and the logentry"
+  lines:
+    - "Flump uses no advertising or tracking tools, and its error reports are set up to leave out personal details."
+- id: visit-counts
+  fact: "Visits are counted without cookies and never with a figure, and a person can switch it off. A browser that asks not to be tracked is not counted."
+  proof:
+    - test: apps/marketing/src/components/VisitCountToggle/VisitCountToggle.test.tsx
+      has: "is not pressed by default, says visits are counted and stores nothing"
+    - test: apps/marketing/src/utils/visitCounting.test.ts
+      has: "sends nothing under Global Privacy Control"
+    - test: apps/marketing/src/components/VisitCountToggle/VisitCountToggle.test.tsx
+      has: "says when the browser's own setting already stops counting"
+    - test: apps/marketing/src/utils/visitCounting.test.ts
+      has: "sends nothing but page views and events (no identify, error or performance)"
+    - test: apps/mobile/src/data/visitCounting.test.ts
+      has: "sends no id, screen size, cache token or anything beyond the fixed fields"
+    - test: apps/mobile/src/data/visitCounting.test.ts
+      has: "sends nothing while the person has switched counting off, from that moment"
+    - test: apps/web/app/hooks/useCountPageViews.test.tsx
+      has: "sends the first view and each move to another path through the hook: ids masked, title blank"
+    - legal: docs/legal/data-map.md
+      has: "Visit counts (Umami, self-hosted"
+  lines:
+    - "Your visits to this site are counted, without cookies."
+    - "Your visits to this site are not counted in this browser."
+    - "Your browser asks sites not to track you, so your visits are not counted."
+    - "Flump counts which pages are used, without cookies, and never sends your figures. This choice is for this phone only."
+    - "Flump counts which pages are used, without cookies, and never sends your figures. This choice is for this iPad only."
+    - "Flump counts which pages are used, without cookies, and never sends your figures. This choice is for this device only."
+    - "Flump counts which pages are used, without cookies, and never sends your figures. This choice is for this browser only."
+- id: download-data
+  fact: "All saved data can be downloaded from Settings as one file, or as a spreadsheet without the receipt files. It is free."
+  proof:
+    - test: apps/backend/test/authz/authz.user-profile.spec.ts
+      has: "GET /user-profile/export: each caller downloads only their own data, as an uncached attachment"
+    - test: apps/backend/src/modules/privacy/account-export.service.spec.ts
+      has: "the whole spreadsheet names a receipt but never holds the file"
+    - test: apps/backend/src/modules/privacy/account-export.service.spec.ts
+      has: "streams every ACCOUNT_EXPORT_SECTIONS table when section is omitted"
+    - test: apps/backend/src/modules/privacy/export-section-kind.spec.ts
+      has: "classifies every registry section and every export section, and nothing else"
+    - absent: apps/backend/src/modules/privacy
+      word: "PlanService"
+    - test: apps/web/app/features/settings/components/DataTab/DataTab.test.tsx
+      has: "offers a data download and account deletion alongside the data deletion"
+  lines:
+    - "You can download a copy of your saved figures from Settings at any time."
+    - "Download your data as one file, or as a spreadsheet"
+    - "Download everything you have saved in Flump as one file, or as a spreadsheet without your receipt files."
+    - "You can do this from Settings at any time."
+    - "Everything else in Flump stays free. Exporting and deleting your data is always free."
+- id: delete-figures
+  fact: "All saved figures can be deleted while the login stays. It cannot be undone."
+  proof:
+    - test: apps/web/app/features/settings/components/DataTab/DataTab.test.tsx
+      has: "requires typing RESET to confirm"
+    - test: apps/web/app/features/settings/components/DataTab/DataTab.test.tsx
+      has: "does nothing until the reset is confirmed"
+  lines:
+    - "Delete your figures and keep your login"
+    - "Delete all your saved figures and start again with an empty account."
+    - "Your login stays. This cannot be undone."
+- id: delete-account
+  fact: "An account and its data can be deleted from Settings, Data, by typing DELETE, or by emailing from the account's address."
+  proof:
+    - test: apps/backend/src/modules/privacy/account-deletion.service.spec.ts
+      has: "deletes every registry table in order, then the login, and logs counts only"
+    - test: apps/backend/src/modules/privacy/tombstone-key.spec.ts
+      has: "is 24 months after the deletion"
+    - test: apps/web/app/features/settings/components/DeleteAccountSection/DeleteAccountSection.test.tsx
+      has: "explains what is removed and keeps the delete button disabled until DELETE is typed"
+    - test: apps/marketing/src/pages/ContactPage/ContactPage.test.tsx
+      has: "says how to delete an account, what goes and what stays, at the address the stores link to"
+  lines:
+    - "You can delete your account yourself, in the app or on the web."
+    - "Open Data, then select"
+    - "Type DELETE to confirm."
+    - "lists anything else that is kept, and for how long."
+    - "from the address you use for Flump and ask us to delete your account."
+    - "You can delete your account and saved data from Settings."
+    - "Close your account and delete your saved data"
+    - "Delete your account and your saved data from Settings."
+    - "This cannot be undone."
+    - "Everything else in Flump stays free. Exporting and deleting your data is always free."
+- id: website-example-stays-put
+  fact: "Figures typed on the website are not saved or sent."
+  proof:
+    - test: apps/marketing/src/components/HomeRoughFigures/HomeRoughFigures.test.tsx
+      has: "says nothing is saved or sent, and serves the example's figures in the HTML (MK1)"
+    - absent: apps/marketing/src/components/HomeWhereYouStand
+      word: "fetch("
+    - absent: apps/marketing/src/components/HomeRoughFigures
+      word: "fetch("
+  lines:
+    - "Change the example figures below to your own ballpark figures. Nothing is saved or sent."
+    - "Nothing you enter here is saved. The starting figures are examples."
+- id: feedback-stays-private
+  fact: "Only the owner sees feedback and the rollout page. An issue made from feedback never has the note or its sender."
+  proof:
+    - test: apps/backend/src/beta/beta-admin.guard.spec.ts
+      has: "answers anyone else, or every caller with no admins set, as an unknown route"
+    - test: apps/web/app/features/send-feedback/githubIssue.test.ts
+      has: "carries only the title and body: no sender, source or version"
+  lines:
+    - "Only you see this. Read the feedback people send and switch areas on in stages."
+    - "Choose who can use each area of Flump: nobody, testers or everyone. Only you see this page."
+    - "Notes people sent with Send feedback. Only you see this page."
+- id: email-choices
+  fact: "Reminder and news emails are asked for, carry no figures and can be stopped from each email or in Settings."
+  proof:
+    - test: apps/backend/src/modules/check-in-reminders/check-in-reminder-email.spec.ts
+      has: "carries no figures and no judging words"
+    - test: apps/backend/src/modules/check-in-reminders/check-in-reminder.sender.integration.spec.ts
+      has: "skips who is not due: day still ahead, check-in finished, opted in today, opted out"
+    - test: apps/backend/src/modules/check-in-reminders/check-in-reminder-email.spec.ts
+      has: "sets the RFC 8058 one-click headers to the same unsubscribe URL"
+    - test: apps/backend/src/modules/news-emails/news-frame.spec.ts
+      has: "carries Resend's unsubscribe placeholder unescaped, in the words and in the page"
+    - test: apps/backend/test/authz/authz.news-emails.spec.ts
+      has: "shows in Settings, and leaving there stops the emails"
+  lines:
+    - "Select the button to get emails about new features, releases and offers from Flump. You can stop them at any time, from a link in each one."
+    - "One email a month, on or after your check-in day, if you have not done that month's check-in yet. The email has no figures in it. You can stop them at any time."
+    - "Optional. You can stop these emails at any time, from a link in each one or in Settings."
+    - "You can stop these emails at any time, from a link in each one. Our privacy notice says how we use your email address."
+- id: date-reminders
+  fact: "A phone reminder names a kind of date and the date only."
+  proof:
+    - test: packages/copy/src/dateReminders.test.ts
+      has: "names the kind of date and the date"
+    - test: apps/mobile/src/device/dateReminders.test.ts
+      has: "is 9am on the phone's clock, on the reminder's day"
+    - test: apps/mobile/src/device/dateReminders.test.ts
+      has: "schedules only the kinds turned on, naming the date and opening its page"
+    - test: packages/finance-engine/src/date-reminders.test.ts
+      has: "lists fixed rate end dates after today, soonest first, each date once"
+    - test: packages/finance-engine/src/date-reminders.test.ts
+      has: "lists cards' 0% end dates, and no date left behind on another type of account"
+  lines:
+    - "Choose the dates to be reminded of. Each reminder comes once, at 9am or later, if {…} is switched on at 9am. It names the kind of date and the date, never an account, a lender or an amount, and can show on a locked screen."
+    - "Get a reminder before a fixed rate or 0% deal ends."
+- id: child-benefit-answers
+  fact: "The number of children is saved only on Save. Names, ages and a partner's income are never saved."
+  proof:
+    - test: apps/web/app/containers/takeHome/TakeHomeContainer.test.tsx
+      has: "saves the number of children and nothing else"
+    - test: apps/mobile/src/components/ChildBenefit/ChildBenefit.test.tsx
+      has: "saves the number on Save only, then says so"
+  lines:
+    - "Flump saves this number only when you choose Save, and never names or ages."
+    - "Use the higher of yours and your partner's after pension contributions. Flump does not save it."
+- id: security-reports
+  fact: "Security reports go to one address. Flump runs no paid bug bounty."
+  proof:
+    - test: apps/marketing/src/pages/SecurityPage/SecurityPage.test.tsx
+      has: "shows the security contact as one line with the address as a link"
+    - test: apps/marketing/src/pages/SecurityPage/SecurityPage.test.tsx
+      has: "does not offer an enquiry form that cannot send"
+  lines:
+    - "We do not run a paid bug bounty."
+- id: scam-refunds
+  fact: "Since 7 October 2024 banks refund most losses from bank transfer scams between UK accounts, up to £85,000, claimed within 13 months."
+  proof:
+    - outside: https://www.psr.org.uk/information-for-consumers/app-fraud-reimbursement-protections
+      checked: "2026-12-24"
+  lines:
+    - "Since October 2024, banks usually refund losses of up to £85,000 from bank transfer scams between UK accounts. Claims go through your own bank within 13 months of the last payment."
+- id: account-deletion-details
+  fact: "Deleting an account removes the profile, accounts, records, AI connections and sign-in for good, and keeps one record without personal details for 24 months."
+  proof:
+    - test: apps/backend/src/modules/privacy/account-deletion.service.spec.ts
+      has: "deletes every registry table in order, then the login, and logs counts only"
+    - test: apps/web/app/features/settings/account.server.test.ts
+      has: "on deleted, clears the session cookies and reloads the signed-out page"
+    - test: apps/backend/src/modules/privacy/tombstone-key.spec.ts
+      has: "is 24 months after the deletion"
+    - test: apps/backend/src/modules/privacy/tombstone-key.spec.ts
+      has: "is a stable 64-character hex HMAC that depends on the key and never contains the id"
+    - legal: packages/copy/src/legalPrivacy.ts
+      has: "When you delete your account:"
+  lines:
+    - "This deletes your Flump account and all your data. To keep a copy, download your data first."
+    - "This deletes the following for good:"
+    - "Your profile and settings"
+    - "Your accounts and their balance history"
+    - "Your budget, savings and tax records"
+    - "Your budget, savings and other records"
+    - "Your check-ins and any imports not yet finished"
+    - "Your AI connections and their activity log"
+    - "We keep a short record that an account was deleted, with no personal details, for 24 months."
+    - "This cannot be undone. You are signed out straight away."

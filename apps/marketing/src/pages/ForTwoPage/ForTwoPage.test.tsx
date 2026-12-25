@@ -97,9 +97,12 @@ describe("ForTwoPage", () => {
       "Your share of its monthly amount",
       "Whether it is joint",
       "A shared account's name, type and monthly balances",
+      "Your first name",
+      "A retirement estimate if you share one",
+      "Who earns more if you both switch that on",
     ]);
     expect(itemsOf("What stays with you")).toEqual([
-      "How much you earn",
+      "The amount you earn",
       "Costs and accounts you have not shared",
       "Your notes",
       "What you have left over",

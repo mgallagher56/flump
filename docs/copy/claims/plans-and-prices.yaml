@@ -1,0 +1,119 @@
+# Prices, plans and refunds. How to add to this file: docs/copy/COPY-GUIDE.md, section 7.4.
+- id: free-to-use
+  fact: "Flump is free to use, with limits only on invoices and receipts, until Flump Plus opens and beside it afterwards."
+  proof:
+    - test: apps/marketing/src/pages/PricingPage/PricingPage.test.tsx
+      has: "states one pricing position: Flump is free to use, with no beta, price or paid plan"
+    - test: apps/marketing/src/utils/pricing.test.ts
+      has: "states the free plan's limits from business details"
+    - test: apps/marketing/src/components/HomeFAQ/HomeFAQ.test.tsx
+      has: "names no price and no paid plan until Flump Plus is open"
+  lines:
+    - "Free to use"
+    - "Yes. Flump is free to use, with up to {…}. Flump Plus costs {…} and has no limit on them."
+    - "Yes. Flump is free to use."
+    - "Flump is free to use."
+    - "Flump is free to use. Flump Plus adds more."
+    - "Flump is free to use. Flump Plus costs {…}."
+    - "Flump is free to use, with accounts, budget, income, savings and retirement, and debt and borrowing in one place."
+    - "Everything else in Flump stays free. Exporting and deleting your data is always free."
+- id: free-calculators
+  fact: "The calculators need no account and are free while the code has no way to charge for them."
+  proof:
+    - test: apps/mobile/src/navigation/signedOutCalculators.test.tsx
+      has: "opens the signed-out calculators list from SignIn with all eleven tools and returns to SignIn"
+  lines:
+    - "Use a range of UK finance calculators without signing up."
+    - "UK money calculators, free during the beta"
+    - "Free during the beta for UK debt, mortgages, student loans and tax. No account needed."
+- id: free-plan-limits
+  fact: "The free plan issues 3 invoices a month and attaches 20 receipts a tax year. Flump Plus has no limit on either."
+  proof:
+    - code: packages/business-details/src/index.ts
+      has: "invoicesPerMonth: 3"
+    - code: packages/business-details/src/index.ts
+      has: "receiptsPerTaxYear: 20"
+    - test: apps/backend/src/modules/invoicing/invoicing.service.spec.ts
+      has: "Flump Plus monthly issue limit"
+    - test: apps/backend/src/modules/tax/tax.service.spec.ts
+      has: "refuses uploadReceipt before storing an object when receipts_per_tax_year limit is hit"
+    - test: apps/backend/src/modules/imports/imports-changes-invoice-status.integration.spec.ts
+      has: "on the free plan, which issues 3 invoices a month"
+  lines:
+    - "Yes. Flump is free to use, with up to {…}. Flump Plus costs {…} and has no limit on them."
+    - "No limit on invoices or receipts"
+    - "{…} invoices a month and {…} receipts a tax year"
+    - "No monthly limit on issuing invoices. On the free plan you can issue"
+    - "No yearly limit on tax receipts. On the free plan you can attach"
+    - "You have issued {…} invoices this month, the most on the free plan. Flump Plus has no limit."
+    - "Nothing was saved. The drafts you ticked to issue would pass the free plan's limit for this month. Untick some of them. Flump Plus has no limit."
+    - "No monthly limit on issuing invoices. On the free plan you can issue {…} a month."
+    - "No yearly limit on tax receipts. On the free plan you can attach {…} each tax year."
+    - "We saved the record without the receipt. You have attached {…} receipts this tax year, the most on the free plan. Flump Plus has no limit."
+- id: plus-includes-connect-ai
+  fact: "Connect AI is part of Flump Plus once both are open."
+  proof:
+    - test: apps/marketing/src/pages/AiConnectionPage/AiConnectionPage.test.tsx
+      has: "says Connect AI is part of Flump Plus, with a link to pricing, when both are open"
+    - decision: docs/audit/plans/decisions/2026-12-24-marketing-site-worded-as-launched.md
+      has: "Connect AI is called part of Flump Plus only when both are open to everyone."
+  lines:
+    - "It is part of Flump Plus."
+    - "Connect AI is part of Flump Plus."
+    - "Connect AI: ask Claude, ChatGPT or another AI assistant about the figures you have saved"
+    - "Part of Flump Plus."
+- id: plus-prices
+  fact: "The prices shown are the ones Stripe charges, read from one place."
+  proof:
+    - code: packages/business-details/src/index.ts
+      has: "flump_plus_monthly"
+    - test: apps/web/app/features/plus/plusPlans.test.ts
+      has: "the plan for two costs £7.49 a month or £64.99 a year, as its signed terms say"
+    - test: apps/marketing/src/pages/PricingPage/PricingPage.test.tsx
+      has: "lists Plus's two prices, its terms in brief and where to upgrade, with no buy button"
+  lines:
+    - "Yes. Flump is free to use, with up to {…}. Flump Plus costs {…} and has no limit on them."
+    - "Flump is free to use. Flump Plus costs {…}."
+- id: plus-renewal-and-refund
+  fact: "Flump Plus renews until cancelled, can be cancelled online, and is refunded in full within 14 days of the first payment or of a move to the plan for two."
+  proof:
+    - legal: packages/copy/src/legalTerms.ts
+      has: "You can change your mind within 14 days of your first payment and get a full refund."
+    - legal: packages/copy/src/legalTerms.ts
+      has: "You can change your mind within 14 days of moving and get a full refund of what you paid to move."
+    - test: apps/web/app/features/plus/plusKeyTerms.test.ts
+      has: "signed wording for the plan for two (an independent decider, 22 December 2026)"
+    - test: apps/web/app/features/plus/components/PlanSection/PlanSection.test.tsx
+      has: "on a Stripe plan, shows the London date it is paid until and opens the portal"
+  lines:
+    - "Monthly and annual renew until you cancel, and you can cancel online at any time. You can change your mind within 14 days of your first payment and get a full refund."
+    - "If you move from a plan for one to a plan for two, you can change your mind within 14 days of moving and get a full refund of what you paid to move."
+    - "Flump Plus monthly. {…}, paid today and then every month. It renews until you cancel. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on until the end of the month you have paid for. You can change your mind within 14 days of your first payment and get a full refund. To ask, use Send feedback in the menu."
+    - "Flump Plus annual. {…}, paid today and then every year. It renews until you cancel. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on until the end of the year you have paid for. You can change your mind within 14 days of your first payment and get a full refund. To ask, use Send feedback in the menu."
+    - "Flump Plus for two, monthly. {…}, paid today and then every month. It covers you and one other person, on their own Flump account. You pay for both. It renews until you cancel. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on for both of you until the end of the month you have paid for. You can change your mind within 14 days of your first payment and get a full refund. Plus then ends for both of you. To ask, use Send feedback in the menu."
+    - "Flump Plus for two, annual. {…}, paid today and then every year. It covers you and one other person, on their own Flump account. You pay for both. It renews until you cancel. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on for both of you until the end of the year you have paid for. You can change your mind within 14 days of your first payment and get a full refund. Plus then ends for both of you. To ask, use Send feedback in the menu."
+    - "Flump Plus for two, monthly. {…} in place of your plan for one. Today you pay the difference in price for the rest of the month you have already paid for. Stripe's page shows the exact amount before you confirm. Your payment date stays the same, and from then you pay {…} every month. It covers you and one other person, on their own Flump account. You pay for both. It renews until you cancel. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on for both of you until the end of the month you have paid for. You can change your mind within 14 days of moving and get a full refund of what you pay today. You then go back to your plan for one, and Plus from your plan ends for the other person. To ask, use Send feedback in the menu."
+    - "Flump Plus for two, annual. {…} in place of your plan for one. If you pay yearly now, your payment date stays the same. If you pay monthly now, your year starts today and your next payment is a year from today. Today you pay for the plan for two up to that date, less the unused part of what you have already paid for your plan for one. Stripe's page shows the exact amount before you confirm. After that you pay {…} every year. It covers you and one other person, on their own Flump account. You pay for both. It renews until you cancel. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on for both of you until the end of the year you have paid for. You can change your mind within 14 days of moving and get a full refund of what you pay today. You then go back to your plan for one, and Plus from your plan ends for the other person. To ask, use Send feedback in the menu."
+- id: plus-in-the-stores
+  fact: "A plan bought in an app store is paid, cancelled and refunded by the store's rules."
+  proof:
+    - legal: packages/copy/src/legalTerms.ts
+      has: "their terms and refund routes apply to what you buy there."
+  lines:
+    - "Your plan renews every month or every year until you cancel, and {…} takes each payment. You can cancel at any time in {…}. Plus then stays on until the end of the time you have paid for. Refunds follow {…}'s rules."
+- id: upgrade-in-settings
+  fact: "Flump Plus is bought in the web app, in Settings under Your plan."
+  proof:
+    - test: apps/marketing/src/pages/PricingPage/PricingPage.test.tsx
+      has: "lists Plus's two prices, its terms in brief and where to upgrade, with no buy button"
+    - test: apps/web/app/features/settings/components/PlanTab/PlanTab.test.tsx
+      has: "shows a plan for two under the plan, with the way to leave it"
+  lines:
+    - "You can upgrade in the Flump web app, in Settings under Your plan."
+- id: store-plans-cancelled-there
+  fact: "A plan bought in an app store is cancelled in that store. Flump cannot cancel it."
+  proof:
+    - legal: packages/copy/src/legalTerms.ts
+      has: "their terms and refund routes apply to what you buy there."
+  lines:
+    - "If you bought Flump Plus in the App Store or Google Play, cancel it there too. Deleting your account does not cancel it."

@@ -404,7 +404,10 @@ const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageV
     { version: "0.2", updated: "28 November 2026", effectiveFrom: "2026-11-28" },
     { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
   ],
-  accessibility: [{ version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" }],
+  accessibility: [
+    { version: "0.2", updated: "24 December 2026", effectiveFrom: "2026-12-24" },
+    { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
+  ],
 };
 
 /** Each legal page with its versions, in `LEGAL_PAGE_LINKS` order. */

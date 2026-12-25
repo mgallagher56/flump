@@ -24,16 +24,19 @@ import { beside, mainContent, pair, text, total, wideLeft } from "./ForTwoPage.s
 /** The hero's orbs, biggest first. */
 const HERO_TONES: HeroOrbTones = ["teal", "sky", "violet", "rose"];
 
-/** What the other person gets from `GET /household/budget` and `GET /household/view`. */
+/** What the other person gets from the `GET /household` routes. */
 const OTHER_PERSON_SEES = [
   "A shared cost's name and category",
   "Your share of its monthly amount",
   "Whether it is joint",
   "A shared account's name, type and monthly balances",
+  "Your first name",
+  "A retirement estimate if you share one",
+  "Who earns more if you both switch that on",
 ];
 
 const STAYS_WITH_YOU = [
-  "How much you earn",
+  "The amount you earn",
   "Costs and accounts you have not shared",
   "Your notes",
   "What you have left over",

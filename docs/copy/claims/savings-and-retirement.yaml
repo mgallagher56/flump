@@ -1,0 +1,141 @@
+# Savings, pensions and retirement. How to add to this file: docs/copy/COPY-GUIDE.md, section 7.4.
+- id: savings-accounts
+  fact: "Each savings account shows its balance, its rate and an estimate of the interest over the next 12 months."
+  proof:
+    - test: apps/web/app/containers/savings/SavingsContainer.test.tsx
+      has: "shows the h1, one hero and up to 3 real KPIs, and keeps the page rules"
+    - test: packages/finance-engine/src/savings-page.forecast.test.ts
+      has: "grows at the AER, the same basis as the interest headline"
+  lines:
+    - "Keep your savings, pension and retirement plan beside the rest of your figures."
+    - "Each savings account with its rate (AER) and an estimate of how it could grow."
+    - "See your savings accounts with their rates and an estimate of growth beside your pension pots. Compare a retirement estimate with a target you set."
+    - "Check each account's balance, rate and interest"
+    - "Each savings account with its balance and interest rate (AER)."
+    - "See an estimate of the interest over the next 12 months."
+- id: isa-allowance
+  fact: "Flump estimates how much of the ISA allowance is used from the monthly amount saved into each ISA since 6 April."
+  proof:
+    - test: apps/web/app/features/savings/components/SavingsAccountsList/isaAllowance.utils.test.ts
+      has: "estimates use from the monthly amount into adult ISAs, capped at the allowance"
+    - test: apps/web/app/containers/savings/SavingsContainer.test.tsx
+      has: "shows the ISA allowance used that the loader sends"
+  lines:
+    - "How much of this tax year's ISA allowance you have used"
+    - "Track an estimate of the ISA allowance you have used"
+    - "See an estimate of how much of this tax year's ISA allowance you have used."
+    - "It counts your saved monthly amount into each adult ISA for every month since 6 April. Lump sums are not counted."
+- id: savings-growth
+  fact: "Flump estimates how savings could grow at their rates and lets a person try another monthly amount, with the assumptions shown."
+  proof:
+    - test: apps/web/app/features/savings/components/SavingsForecast/SavingsForecast.test.tsx
+      has: "leads with a range a point either side of the rate, and says what it assumes"
+    - test: apps/web/app/containers/savings/SavingsContainer.test.tsx
+      has: "moving the forecast inputs never changes the hero, the KPIs or saved data"
+  lines:
+    - "Each savings account with its rate (AER) and an estimate of how it could grow."
+    - "See your savings accounts with their rates and an estimate of growth beside your pension pots. Compare a retirement estimate with a target you set."
+    - "See an estimate of how your savings could grow"
+    - "See an estimate of how your savings could grow at their rates."
+    - "Model a different monthly amount. It is an illustration, and the assumptions are shown."
+- id: time-to-a-target
+  fact: "Flump estimates when savings could reach a target, and the date moves with the monthly amount."
+  proof:
+    - test: apps/web/app/features/savings/components/DepositTimeline/DepositTimeline.test.tsx
+      has: "shows one result card with one row and one sentence, and updates as a slider moves"
+    - test: apps/web/app/features/savings/components/DepositTimeline/DepositTimeline.test.tsx
+      has: "names the month a target is met in en-GB"
+  lines:
+    - "A deposit timeline"
+    - "Find out when your savings could reach a target"
+    - "Enter a target such as a deposit to see an estimate of when your savings could reach it."
+    - "Change the monthly amount to see how the date moves."
+- id: investment-returns
+  fact: "Flump estimates an investment's return from the balances recorded each month, less what was paid in, on the account's page."
+  proof:
+    - test: apps/web/app/components/accounts/AccountDetails/AccountDetails.test.tsx
+      has: "shows for an investment account, with its assumed return as a separate line"
+    - test: apps/web/app/components/accounts/AccountDetails/AccountDetails.test.tsx
+      has: "estimated return from recorded balances"
+  lines:
+    - "See an estimate of what your investments returned"
+    - "Flump estimates what your investments returned from the balances you record each month."
+    - "It allows for what you pay in, and shows on each investment account's own page."
+- id: pension-pots
+  fact: "Pension pots are listed with their values and what the person and their employer pay in each month."
+  proof:
+    - test: apps/web/app/containers/pension/PensionContainer.test.tsx
+      has: "filled: the details card holds salary, both contributions and method, then the pots"
+    - test: apps/web/app/containers/pension/PensionContainer.test.tsx
+      has: "totals what goes in each month, counting direct payments only from current pots"
+  lines:
+    - "Keep your savings, pension and retirement plan beside the rest of your figures."
+    - "Your pension pots and what you and your employer pay in."
+    - "See your savings accounts with their rates and an estimate of growth beside your pension pots. Compare a retirement estimate with a target you set."
+    - "Keep your pots and what goes into them in one place"
+    - "Add your pension pots with their values."
+    - "See what you and your employer pay in each month."
+- id: pension-take-home
+  fact: "A person can try a different pension contribution, with or without salary sacrifice, and see the change in take-home pay. Nothing is saved."
+  proof:
+    - test: apps/web/app/features/pension/components/PensionTakeHomeEffect/PensionTakeHomeEffect.test.tsx
+      has: "shows the engine's monthly take-home change as the one outcome figure"
+    - test: apps/web/app/features/pension/components/PensionTakeHomeEffect/PensionTakeHomeEffect.test.tsx
+      has: "uses net pay when the saved contribution is not salary sacrifice"
+  lines:
+    - "Student loan plans and pension, including salary sacrifice"
+    - "Work out what a change would do to your take-home pay"
+    - "Model a change to what you pay into your pension, including salary sacrifice."
+    - "See what it would do to your take-home pay. Nothing is saved."
+- id: retirement-estimate
+  fact: "The retirement plan estimates yearly income before tax in today's prices, against a target, at three growth rates, with assumptions the person can change."
+  proof:
+    - test: apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.test.tsx
+      has: "shows the estimated income from the retirement age, rounded, with the target as the one subline figure"
+    - test: apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.test.tsx
+      has: "labels the growth cases with the saved rates, not fixed figures"
+    - test: apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.test.tsx
+      has: "saves the counted accounts, growth band and budget target through the save path"
+    - test: packages/finance-engine/src/retirement-input.plan.test.ts
+      has: "passes the saved inflation, cash rate, rent growth and housing override through"
+  lines:
+    - "A retirement plan compares an estimate of your yearly income with a target you set."
+    - "Keep your savings, pension and retirement plan beside the rest of your figures."
+    - "See your retirement plan at lower, middle and higher growth with the assumptions behind it."
+    - "See your savings accounts with their rates and an estimate of growth beside your pension pots. Compare a retirement estimate with a target you set."
+    - "Set a target and see an estimate of your yearly income in retirement before tax and in today's prices. You can change the assumptions. It is an estimate, not a prediction."
+    - "Plan with an estimate of your income in retirement"
+    - "Set your own target and see an estimate of your yearly retirement income in today's prices."
+    - "The assumptions are listed, and you can change them."
+- id: student-loan-extra-payments
+  fact: "The Student Loans Company does not refund extra repayments."
+  proof:
+    - outside: https://www.gov.uk/repaying-your-student-loan/make-extra-repayments
+      checked: "2026-12-24"
+  lines:
+    - "No. The Student Loans Company does not refund extra payments. Repayments taken from pay carry on as before until the loan is cleared or written off."
+- id: website-savings-sample
+  fact: "What goes into a sample pension is worked out from the salary and the contribution rates."
+  proof:
+    - test: packages/ui/src/patterns/SavingsPensionPreview/SavingsPensionPreview.test.tsx
+      has: "shows the homeowner's savings, pension pot and contributions"
+    - test: packages/ui/src/patterns/SavingsPensionPreview/SavingsPensionPreview.test.tsx
+      has: "names every payment as not set when there is no salary"
+  lines:
+    - "Estimated from the salary and contribution rates saved."
+- id: tax-allowances
+  fact: "Flump works out how much of the ISA, savings and dividend allowances the saved figures use in a tax year."
+  proof:
+    - test: apps/web/app/features/savings/components/TaxAllowances/TaxAllowances.test.tsx
+      has: "starts open with one row an allowance, each with its figure and reason"
+    - test: apps/marketing/src/utils/areaChartsExample.test.ts
+      has: "measures against the tax year's own allowances"
+  lines:
+    - "How much of each your saved figures use in 2026/27"
+- id: spending-by-age
+  fact: "A retirement plan can hold yearly spending that changes at an age."
+  proof:
+    - test: apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.test.tsx
+      has: "shows the first year, then the change, on the page and in the what-if"
+  lines:
+    - "Spending that changes with age"

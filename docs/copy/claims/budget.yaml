@@ -1,0 +1,127 @@
+# Budget and breathing room. How to add to this file: docs/copy/COPY-GUIDE.md, section 7.4.
+- id: left-over
+  fact: "Flump takes regular spending from income and shows what is left over each month, or how much a person is short."
+  proof:
+    - test: apps/web/app/containers/budget/BudgetContainer.test.tsx
+      has: "with a budget: Edit budget, the hero and 2 KPIs first, one list, one zone with the notice"
+    - test: apps/web/app/containers/budget/BudgetContainer.test.tsx
+      has: "is the same for a budget with money left, a short one and none, above the debt line"
+    - test: apps/web/app/containers/budget/BudgetContainer.test.tsx
+      has: "with take-home pay unknown, left over starts from the typed income line"
+  lines:
+    - "Enter a few ballpark figures: your salary, rent or mortgage, bills, savings, pension and any debts. Flump shows your net worth, what is left over each month and your breathing room straight away. You can add detail whenever you want."
+    - "Estimated take-home pay of {…} less what goes out."
+    - "Take-home pay less what goes out."
+    - "Flump brings it all together: net worth, left over each month, breathing room and what you owe."
+    - "What is left over each month"
+    - "Add your income and regular spending. Rent and mortgage payments count the same way."
+    - "See what is left over each month and how long your savings would cover the essentials, whether you rent or pay a mortgage."
+    - "You add your figures once. Flump shows your net worth, what is left over each month, your income, your savings and what you owe."
+    - "List what comes in and what goes out"
+    - "List your income and your regular spending by category, such as housing and bills."
+    - "See what is left over each month, or how much you are short"
+    - "Flump takes your spending from your income."
+    - "It shows what is left over each month, or how much you are short."
+    - "Add your income and regular spending to see what is left over each month and how long your savings would cover the essentials."
+- id: rent-and-mortgage-alike
+  fact: "Rent and mortgage payments are counted the same way."
+  proof:
+    - test: apps/web/app/containers/budget/BudgetContainer.test.tsx
+      has: "lists the saved rent in Housing through the rent row linked to it"
+    - test: apps/web/app/containers/budget/BudgetContainer.test.tsx
+      has: "owners with a mortgage: the housing row is a link to the mortgage page"
+    - test: apps/e2e/tests/links/renter-L14-rent-reaches-budget.spec.ts
+      has: "L14 a rent change reaches the linked housing line, Budget and Dashboard"
+  lines:
+    - "Flump is built for UK personal finance. It covers Income Tax bands, National Insurance, student loan plans 1, 2, 4, 5 and Postgraduate, pension contributions and salary sacrifice. It also shows the thresholds where take-home pay changes. It works the same whether you rent or pay a mortgage."
+    - "Add your income and regular spending. Rent and mortgage payments count the same way."
+    - "See what is left over each month and how long your savings would cover the essentials, whether you rent or pay a mortgage."
+    - "Rent and mortgage payments are counted the same way. Ballpark figures are enough to start."
+- id: breathing-room
+  fact: "Breathing room divides current accounts, savings and investments by essential spending each month."
+  proof:
+    - test: apps/web/app/features/budget/components/RunwayCalculator/RunwayCalculator.test.tsx
+      has: "starts from the saved figure: current, savings and investments over essentials"
+    - test: apps/web/app/containers/budget/BudgetContainer.test.tsx
+      has: "an Essential switch flipped in Edit budget saves and changes breathing room"
+  lines:
+    - "Enter a few ballpark figures: your salary, rent or mortgage, bills, savings, pension and any debts. Flump shows your net worth, what is left over each month and your breathing room straight away. You can add detail whenever you want."
+    - "In Flump you can mark which bills are essential, so breathing room counts only those. Add that detail whenever you like."
+    - "Flump brings it all together: net worth, left over each month, breathing room and what you owe."
+    - "How many months your savings would cover the essentials."
+    - "Budget and breathing room | Flump"
+    - "See what is left over each month and how long your savings would cover the essentials, whether you rent or pay a mortgage."
+    - "Find out how long your savings would cover the essentials"
+    - "Breathing room is how long your savings would cover the essentials."
+    - "It divides your current accounts, savings and investments by your essential spending each month."
+    - "Add your income and regular spending to see what is left over each month and how long your savings would cover the essentials."
+- id: website-breathing-room
+  fact: "The figures a visitor types on the website give breathing room over everything that goes out."
+  proof:
+    - test: apps/marketing/src/components/HomeWhereYouStand/whereYouStand.test.ts
+      has: "uses the engine's one breathing room ratio over everything that goes out"
+    - test: apps/marketing/src/components/HomeWhereYouStand/whereYouStand.test.ts
+      has: "works the example out as the app would: £22,000, £493 left over, about 3 months"
+  lines:
+    - "How long your cash and savings would cover what goes out."
+    - "Flump shows you these three figures, worked out from the ones you typed."
+- id: essential-and-flexible
+  fact: "Each spending line can be marked as essential or flexible, and only the essential ones count towards breathing room."
+  proof:
+    - test: apps/web/app/containers/budget/BudgetContainer.test.tsx
+      has: "an Essential switch flipped in Edit budget saves and changes breathing room"
+    - test: apps/web/app/containers/budget/BudgetContainer.test.tsx
+      has: "the take-home line saved before an income entry is named, filed and counted as essential"
+  lines:
+    - "In Flump you can mark which bills are essential, so breathing room counts only those. Add that detail whenever you like."
+    - "Split spending into essential and flexible"
+    - "Mark which costs are essential"
+    - "Tag each spending line as essential or flexible."
+    - "Breathing room uses the essential lines only."
+- id: income-stopping
+  fact: "A person can model their income stopping, and it changes nothing they have saved."
+  proof:
+    - test: apps/web/app/features/budget/components/RunwayCalculator/RunwayCalculator.test.tsx
+      has: "keeps no income in the estimate: other income lines are not counted"
+    - test: apps/web/app/features/budget/components/RunwayCalculator/RunwayCalculator.test.tsx
+      has: "scenario changes save nothing and send no request"
+  lines:
+    - "See an illustration of your income stopping"
+    - "Check how long your savings would last"
+    - "Model a pause in your income and see how long your savings would last."
+    - "It is an illustration only and changes none of your saved figures."
+- id: enter-once
+  fact: "Budget lines linked to pay, housing or savings follow the saved figure."
+  proof:
+    - test: apps/backend/src/modules/budget/budget.controller.spec.ts
+      has: "creates a line linked to a saved fact, storing no amount, and refuses a second"
+    - test: apps/e2e/tests/links/renter-L14-rent-reaches-budget.spec.ts
+      has: "L14 a rent change reaches the linked housing line, Budget and Dashboard"
+    - test: apps/web/app/containers/takeHome/TakeHomeContainer.test.tsx
+      has: "follows the loader when it brings a new saved salary, as after saving pay elsewhere"
+  lines:
+    - "Link your housing cost to your saved details"
+    - "Change your pay or housing in one place and your budget follows"
+    - "Your take-home pay, housing cost and savings payments feed your budget from where you saved them."
+    - "Change one and your budget follows."
+- id: website-samples
+  fact: "The sample pictures on the website work out their figures the way the app does, from example households."
+  proof:
+    - test: packages/ui/src/patterns/DashboardPreview/DashboardPreview.test.tsx
+      has: "renders the renter's figures, each once"
+    - test: packages/ui/src/patterns/BreathingRoomPreview/BreathingRoomPreview.test.tsx
+      has: "models a change to savings and resets to the saved figures"
+  lines:
+    - "How long your savings would cover the essentials."
+    - "What comes in each month minus what goes out."
+    - "Unverified estimate. These figures model a change against example household data."
+- id: months-ahead
+  fact: "Costs can start and end in a month, and Flump shows what is left over in the next 12 months in which something changes."
+  proof:
+    - test: packages/finance-engine/src/budget-dates.figures.test.ts
+      has: "lists the next 12 months in which something changes, with what is left over then"
+    - test: apps/marketing/src/utils/areaChartsExample.test.ts
+      has: "works each month out from the costs that count in it"
+  lines:
+    - "The months ahead"
+    - "What you have left over as costs start and end"

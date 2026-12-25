@@ -15,7 +15,7 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 | Privacy notice | `/privacy` | `packages/copy/src/legalPrivacy.ts` | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22); 0.13 approved (rounds 23, 25, 26) |
 | Terms of use | `/terms` | `packages/copy/src/legalTerms.ts` | 0.1 approved on the second look; 0.2 awaits a decider (round 14); 0.5 approved with changes (round 22) |
 | Cookies and browser storage | `/cookies` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx` | Approved on the first look; 0.5 approved with changes (rounds 17, 18) |
-| Accessibility statement | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | Approved on the second look |
+| Accessibility statement | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | 0.1 approved on the second look; 0.2 in round 40 |
 
 The words of the privacy notice and the terms live once, in `packages/copy`: the website draws them, and the phone app reads them from the backend (`GET /user-profile/legal-documents/:document`), so an installed app always shows the newest text.
 
@@ -394,6 +394,17 @@ Lines that read as clipped notes are now whole sentences. They go out in the ver
 - **Cookies page 0.9:** the kind of each item loses a comma, the new `flump_household_invite` included, and four lifetimes are whole sentences.
 
 An independent Fable decider checked on 24 December 2026 that each line keeps its meaning and that nobody needs an email about it. The owner approved the lines the same day at 9:38 PM ("Approve all of it"). Not legal advice; Fable is not a solicitor.
+
+### Round 40: what the accessibility checks cover (accessibility statement 0.2)
+
+The proof record for copy claims (owner, 24 December 2026, `docs/audit/plans/decisions/2026-12-24-proof-for-copy-claims.md`) found two lines in 0.1 that no longer held.
+
+- **"Automated checks run on every change to Flump"** is now "Automated checks run on Flump as it changes". The component checks run on every pull request that can change what a component shows. The page checks (`.github/workflows/a11y-gate.yml`) run when a pull request opens and once a day, and not for changes to the phone app or the docs alone.
+- **"We have not yet tested Flump with screen readers"** now makes one exception. Some phone screens have been tried: TalkBack on a Pixel 8 emulator with Android 17 (PRs 1501 and 1544: Reset, the menu, a picker, Retirement, fields, sections, switches and tick boxes). Not tried: a real phone, VoiceOver, NVDA, JAWS, and any screen of the website or the web app.
+- **Three lines the decider made exact:** forced colours are checked at desktop width only; the keyboard walk covers the first 25 stops (`MAX_TAB_STOPS`); two stories (`ColorPalette`, `AccountDetails`) skip the colour contrast rule. When a waiver goes, so does that sentence.
+- **Date:** it applies from the day it was written, as it asks nobody to do anything.
+
+Signed by an independent Fable decider on 24 December 2026, signed with changes, which are applied verbatim. Not legal advice; Fable is not a solicitor.
 
 ## Judgement calls the reviewer made
 
