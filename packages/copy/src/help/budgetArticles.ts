@@ -33,7 +33,7 @@ export const BUDGET_ARTICLES = [
       {
         question: "My budget is empty. Where do I start?",
         answer:
-          "Open Budget and select **Add common budget items**. Once you have saved some, Edit budget appears.",
+          "Open Budget, select **Add common budget items** and tick what you pay for. Once you have added some, Edit budget appears.",
       },
       {
         question: "Can I add my own category?",
