@@ -39,6 +39,7 @@ import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { assertRecentLogin } from "../../auth/recent-login";
 import { AllowWithoutTerms } from "../../auth/terms-acceptance";
 import { PlanService } from "../../billing/plan.service";
+import { safeErrorSummary } from "../../common/log-safe";
 import { expectedVersion, setEtag } from "../../contract/etag";
 import { featureDisabledException } from "../../features/feature-gate.interceptor";
 import { FeatureStatesService } from "../../features/feature-states.service";
