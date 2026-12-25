@@ -2,6 +2,8 @@ import { YEAR_PLAN, yearStartOptions } from "@flump/copy/yearPlan";
 import type { YearPlanBills } from "@flump/finance-engine";
 import { Button, controlProps, FormField, SegmentedControl, Select } from "@repo/ui";
 import type { FC } from "react";
+import { Link } from "react-router";
+import { NEXT_YEAR_PATH } from "~/features/plans/plans";
 import { controls, controlsHint, controlsRow, startField } from "./YearPlanControls.styles";
 
 export interface YearPlanControlsProps {
@@ -12,6 +14,7 @@ export interface YearPlanControlsProps {
   bills: YearPlanBills;
   onBillsChange: (bills: YearPlanBills) => void;
   ukRules: boolean;
+  showsNextYear?: boolean;
 }
 
 const NEXT_TWELVE = "next";
@@ -24,6 +27,7 @@ export const YearPlanControls: FC<YearPlanControlsProps> = ({
   bills,
   onBillsChange,
   ukRules,
+  showsNextYear = false,
 }) => (
   <div className={controls()}>
     <div className={controlsRow()}>
@@ -61,6 +65,13 @@ export const YearPlanControls: FC<YearPlanControlsProps> = ({
       >
         {yearsAhead === 0 ? YEAR_PLAN.yearAfter : YEAR_PLAN.yearBefore}
       </Button>
+      {showsNextYear ? (
+        <Button asChild variant="secondary">
+          <Link id="year-plan-next-year" to={NEXT_YEAR_PATH}>
+            {YEAR_PLAN.planNextYear}
+          </Link>
+        </Button>
+      ) : null}
     </div>
     <p className={controlsHint()} id="year-plan-bills-why">
       {bills === "landing" ? YEAR_PLAN.landingWhy : YEAR_PLAN.spreadWhy}

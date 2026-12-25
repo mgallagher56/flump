@@ -526,7 +526,7 @@ Component: `BudgetContainer`. Status: Usable.
 
 Component: `YearPlanPage`. Closed until the `yearPlan` rollout flag is on; the way in is **Year plan** beside Budget in the menu.
 
-- **When your year starts** (the next 12 months, or any month from January, saved on the profile), **The year after**, and **Yearly bills**: in the month they land, or spread over the year as Budget counts them.
+- **When your year starts** (the next 12 months, or any month from January, saved on the profile), **The year after**, **Plan next year** (behind the `nextYearPlan` flag, opens that form in Plan a change), and **Yearly bills**: in the month they land, or spread over the year as Budget counts them.
 - **Where the year could end**: what the savings entries would set aside from next month, marked as an estimate. What would be left over is a separate figure beside it.
 - **Month by month**: money in, going out, saved and left over, twelve columns on a wide page and a row a month on a narrow one. A month opens to its entries; a short one says where the difference could come from.
 - **Money in and out** (`MoneyInOutSection`, behind the `moneyInOut` flag): the same twelve months added up by budget group, each opening to its entries, largest first.
@@ -540,6 +540,7 @@ Component: `PlanList`. Closed until the `plans` rollout flag is on; the way in i
 
 - **Your plans**: each plan's name, its changes in words and when it was last edited. A plan can be renamed, copied and deleted.
 - **A plan** (`PlanEditor`, at `/new` and `/:plan`): up to 20 changes, from eleven starters: a big cost, a spell of lower pay, new hours or a new job, going self-employed, if my income stopped, if a cost went up, moving home, having a child, and add, change or stop a line. "New hours or a new job" works take-home pay out from the saved pay. "Moving home" works out the tax on buying and a repayment mortgage. "Having a child" works out leave pay for one or both parents and Child Benefit, and takes childcare and one-off costs as typed. "Going self-employed" (UK only) works out Income Tax and National Insurance on what is left after costs, the amount to set aside each month and the January and July payments. None of the four keeps what was typed, only the lines it adds.
+- **Plan next year** (`PlanNextYear`, behind the `nextYearPlan` flag): the first starter, also opened by `?start=next-year` from the Year plan. One form goes through the budget for the year after this one: what comes in, rent or mortgage, a percentage on the bills and expenses the person ticks, renewals and one-off costs. Everything starts the same and no figure is suggested. It shows the year's totals beside the budget's own.
 - **One of the "Things you could try"** (`?try=` on a new plan, from the Year plan): the form is open with nothing picked, and says what the change does to the next 12 months. Without Flump Plus one note says so and the rest of the plan works as before.
 - **The result**, worked out as the person types: "Your figures" beside "With this plan" for the next 12 months, then month by month for two years.
 - **Use in my budget** opens the normal Budget form, filled in and unsaved. Once it is saved, that change leaves the plan.
@@ -983,7 +984,7 @@ Year plan and Money in and out, as web's `/app/year-plan` and closed by the same
 
 Screens: `PlanAChange` and `PlanEditor`.
 
-As web's `/app/plan-a-change` and closed by the same flag. Opened from a row on the Budget tab, or from More. Offline, saved plans can be read and tried; saving, using and deleting need a connection. "Your next few years" is last, as on web; offline it says that savings goals did not load. **Hide amounts** covers every figure here.
+As web's `/app/plan-a-change` and closed by the same flag. Opened from a row on the Budget tab, or from More. "Plan next year" is the first way to start while the `nextYearPlan` flag is on, and the Year plan opens it too. Offline, saved plans can be read and tried; saving, using and deleting need a connection. "Your next few years" is last, as on web; offline it says that savings goals did not load. **Hide amounts** covers every figure here.
 
 #### `/page/tax`, `/self-assessment/:source`
 

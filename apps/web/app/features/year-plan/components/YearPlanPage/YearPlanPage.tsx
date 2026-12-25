@@ -42,6 +42,7 @@ export interface YearPlanPageProps {
   yearStart: YearStart;
   ukRules: boolean;
   showsMoneyInOut: boolean;
+  showsNextYear?: boolean;
   goals?: { facts: GoalOrderFacts | null; order: GoalOrderSaves; onRetry: () => void };
   children?: ReactNode;
 }
@@ -93,6 +94,7 @@ export const YearPlanPage: FC<YearPlanPageProps> = ({
   yearStart,
   ukRules,
   showsMoneyInOut,
+  showsNextYear,
   goals,
   children,
 }) => {
@@ -145,6 +147,7 @@ export const YearPlanPage: FC<YearPlanPageProps> = ({
           setMoved(true);
           setYearsAhead(next);
         }}
+        showsNextYear={showsNextYear}
         startMonth={yearStart.month}
         ukRules={ukRules}
         yearsAhead={yearsAhead}

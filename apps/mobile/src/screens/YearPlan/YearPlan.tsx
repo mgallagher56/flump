@@ -72,6 +72,7 @@ export interface YearPlanProps {
   marketingOrigin: string;
   onOpenBudget: () => void;
   onOpenTry: (option: PlanTry) => void;
+  onOpenNextYear: () => void;
   onOpenSavings: () => void;
   onOpenDebt: () => void;
   offline?: boolean;
@@ -84,6 +85,7 @@ export function YearPlan({
   marketingOrigin,
   onOpenBudget,
   onOpenTry,
+  onOpenNextYear,
   onOpenSavings,
   onOpenDebt,
   offline = false,
@@ -129,6 +131,7 @@ export function YearPlan({
           onOpenSavings={onOpenSavings}
           onOpenDebt={onOpenDebt}
           onOpenTry={onOpenTry}
+          onOpenNextYear={onOpenNextYear}
           showRequest={goalsWanted ? "goals-in-order" : undefined}
           onShowAt={(y) => {
             scroll.current?.scrollTo({ y, animated: false });
@@ -145,6 +148,7 @@ function Body({
   offline,
   onOpenBudget,
   onOpenTry,
+  onOpenNextYear,
   onOpenSavings,
   onOpenDebt,
   showRequest,
@@ -154,6 +158,7 @@ function Body({
   offline: boolean;
   onOpenBudget: () => void;
   onOpenTry: (option: PlanTry) => void;
+  onOpenNextYear: () => void;
   onOpenSavings: () => void;
   onOpenDebt: () => void;
   showRequest?: string;
@@ -210,6 +215,7 @@ function Body({
       onOpenSavings={onOpenSavings}
       onOpenDebt={onOpenDebt}
       onOpenTry={onOpenTry}
+      onOpenNextYear={onOpenNextYear}
       showRequest={showRequest}
       onShowAt={onShowAt}
     />
@@ -225,6 +231,7 @@ function Ready({
   onOpenSavings,
   onOpenDebt,
   onOpenTry,
+  onOpenNextYear,
   showRequest,
   onShowAt,
 }: {
@@ -234,6 +241,7 @@ function Ready({
   onOpenSavings: () => void;
   onOpenDebt: () => void;
   onOpenTry: (option: PlanTry) => void;
+  onOpenNextYear: () => void;
   showRequest?: string;
   onShowAt: (y: number) => void;
 }) {
@@ -305,6 +313,15 @@ function Ready({
           onPress={moveYear}
           testID="year-plan-years-ahead"
         />
+        {features?.includes("nextYearPlan") ? (
+          <Button
+            label={YEAR_PLAN.planNextYear}
+            variant="outline"
+            style={styles.yearsAhead}
+            onPress={onOpenNextYear}
+            testID="year-plan-next-year"
+          />
+        ) : null}
       </View>
       <SectionHeader
         title={YEAR_PLAN.monthsTitle}

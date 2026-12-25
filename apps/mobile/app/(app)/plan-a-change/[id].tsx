@@ -18,7 +18,15 @@ export default function PlanRoute() {
   const shell = useShell();
   const openPage = useOpenPage();
   const openTab = useOpenTab();
-  const { id = "", try: asked } = useLocalSearchParams<{ id: string; try?: string }>();
+  const {
+    id = "",
+    try: asked,
+    start,
+  } = useLocalSearchParams<{
+    id: string;
+    try?: string;
+    start?: string;
+  }>();
   const [unsaved, setUnsaved] = useState(false);
   const Reading = id === "new" ? OfflineReading : SavedPlansReading;
   return (
@@ -31,6 +39,7 @@ export default function PlanRoute() {
             key={id}
             id={id === "new" ? null : id}
             tryOption={PLAN_TRIES.find((option) => option === asked) ?? null}
+            asksNextYear={id === "new" && start === "next-year"}
             offline={shell.offline}
             onSignOut={shell.signOut}
             marketingOrigin={shell.marketingOrigin}

@@ -191,6 +191,12 @@ function MorePageBody({
                 params: { id: "new", try: option },
               })
             }
+            onOpenNextYear={() =>
+              router.push({
+                pathname: "/plan-a-change/[id]",
+                params: { id: "new", start: "next-year" },
+              })
+            }
             onOpenSavings={() => openTab("/savings")}
             onOpenDebt={() => openTab("/debt")}
             showGoals={show === GOALS_IN_ORDER_SHOWN}

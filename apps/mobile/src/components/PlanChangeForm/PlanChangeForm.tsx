@@ -13,10 +13,12 @@ import {
   withPayLine,
 } from "@flump/finance-engine/plans";
 import type {
+  NextYearTotals,
   PayPage,
   PlanChange,
   PlanDraftField,
   PlanFrequency,
+  PlanSides,
   PlanStarterDraft,
   TryDraft,
 } from "@flump/finance-engine/plans";
@@ -39,6 +41,7 @@ import { PlanMoneyField } from "../PlanMoneyField/PlanMoneyField";
 import type { PlanFieldForm, PlanMoneyName } from "../PlanMoneyField/PlanMoneyField";
 import { PlanMoveHome } from "../PlanMoveHome/PlanMoveHome";
 import { PlanNewPay } from "../PlanNewPay/PlanNewPay";
+import { PlanNextYear } from "../PlanNextYear/PlanNextYear";
 import { PlanSelfEmployed } from "../PlanSelfEmployed/PlanSelfEmployed";
 import { PlanTryResult } from "../PlanTryResult/PlanTryResult";
 import { SelectField } from "../SelectField/SelectField";
@@ -57,6 +60,7 @@ export interface PlanChangeFormProps {
   pay: PayPage;
   hasNotice?: boolean;
   tryWords?: ReadonlyArray<string>;
+  nextYear?: PlanSides<NextYearTotals> | null;
   onOpenRetirement?: () => void;
   onOpenChildcare?: () => void;
   editing?: PlanChange | null;
@@ -87,11 +91,12 @@ interface Form
     > {
   hasNotice: boolean;
   tryWords: ReadonlyArray<string>;
+  nextYear: PlanSides<NextYearTotals> | null;
 }
 
 type DatedDraft = Exclude<
   PlanStarterDraft,
-  { starter: "bigCost" | "selfEmployed" | "moveHome" | "haveChild" | "tryOne" }
+  { starter: "bigCost" | "selfEmployed" | "moveHome" | "haveChild" | "tryOne" | "nextYear" }
 >;
 
 const INCOME = "income";
@@ -105,6 +110,7 @@ export function PlanChangeForm({
   pay,
   hasNotice = false,
   tryWords = [],
+  nextYear = null,
   onOpenRetirement,
   onOpenChildcare,
   editing = null,
@@ -133,6 +139,7 @@ export function PlanChangeForm({
     pay,
     hasNotice,
     tryWords,
+    nextYear,
     onOpenRetirement,
     onOpenChildcare,
     errorOf: (field) =>
@@ -198,6 +205,16 @@ function Questions({ draft, form }: { draft: PlanStarterDraft; form: Form }) {
       return <HaveChild draft={draft} form={form} />;
     case "tryOne":
       return <TryOne draft={draft} form={form} />;
+    case "nextYear":
+      return (
+        <PlanNextYear
+          draft={draft}
+          totals={form.nextYear}
+          hasChanges={form.hasNotice}
+          form={form}
+          onDraft={form.onChange}
+        />
+      );
     case "incomeStopped":
       return <IncomeStopped draft={draft} form={form} />;
     case "costUp":

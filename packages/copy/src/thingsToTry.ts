@@ -1,7 +1,7 @@
 import type { PlanStarterDraft, PlanTry, TryFigure, TryResult } from "@flump/finance-engine/plans";
 import { formatCurrency } from "@flump/format";
 import { budgetMonthLabel } from "./budget.js";
-import { PLAN_STARTER_DETAIL, PLAN_STARTER_NAME } from "./planAChange.js";
+import { PLAN_NEXT_YEAR_FORM, PLAN_STARTER_DETAIL, PLAN_STARTER_NAME } from "./planAChange.js";
 import { NO_YEAR_TOTAL } from "./yearPlanShared.js";
 
 const pounds = (value: number) => formatCurrency(Math.abs(value));
@@ -40,7 +40,9 @@ export const TRY_DETAIL: Readonly<Record<PlanTry, string>> = {
 export const planFormWords = (draft: PlanStarterDraft): { name: string; detail: string } =>
   draft.starter === "tryOne"
     ? { name: TRY_NAME[draft.option], detail: TRY_DETAIL[draft.option] }
-    : { name: PLAN_STARTER_NAME[draft.starter], detail: PLAN_STARTER_DETAIL[draft.starter] };
+    : draft.starter === "nextYear"
+      ? PLAN_NEXT_YEAR_FORM
+      : { name: PLAN_STARTER_NAME[draft.starter], detail: PLAN_STARTER_DETAIL[draft.starter] };
 
 function besideYours(yours: number, withPlan: number): string {
   const difference = withPlan - yours;

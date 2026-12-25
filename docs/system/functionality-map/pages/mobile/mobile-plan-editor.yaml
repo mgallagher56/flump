@@ -7,6 +7,7 @@ purpose: |-
   One plan, new (id "new") or saved: its changes, seven ways to start one, a form for each, and the next two years with the plan beside the person's own figures, worked out as they type.
   The result shows the next 12 months for both sides in the same order and words (left over, short months, set aside, savings balance, and breathing room, or how far savings go when the plan stops income), then both years month by month.
   Opened from "Things you could try" on the Year plan, it starts with that one form, empty; without Flump Plus one note takes its place.
+  "Plan next year", behind the nextYearPlan flag, goes through the budget for the year after this one in one form, with nothing filled in, and shows that year's totals beside the budget's own.
   Every figure comes from the engine's comparePlan and planBreathingRoom.
   "Use in my budget" opens the normal entry form filled in and unsaved; its save takes the change out of the plan.
   A linked figure, a line that is gone and a line that would never count say so, with a link to where it is changed.
@@ -31,6 +32,15 @@ sections:
     facts_read:
       - budget-entries
       - custom-budget-categories
+
+  - id: next-year
+    component: apps/mobile/src/components/PlanNextYear/PlanNextYear.tsx
+    facts_read:
+      - budget-entries
+      - budget-entry-dates
+      - year-plan-start
+    figures_shown:
+      - year-plan-months
 
   - id: one-to-try
     component: apps/mobile/src/components/PlanTryResult/PlanTryResult.tsx

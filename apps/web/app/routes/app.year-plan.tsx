@@ -68,6 +68,7 @@ export default function YearPlanRoute(): ReactElement {
           : undefined
       }
       showsMoneyInOut={features?.includes("moneyInOut") === true}
+      showsNextYear={features?.includes("nextYearPlan") === true}
       ukRules={useUkRules()}
       yearStart={useYearStart()}
     >

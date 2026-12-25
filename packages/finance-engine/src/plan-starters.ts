@@ -11,6 +11,8 @@ import { moveHomeChanges, moveHomeProblems } from "./plan-move-home.js";
 import type { MoveHomeDraft, MoveHomeField, MoveHomeWords } from "./plan-move-home.js";
 import { newPayProblems } from "./plan-new-pay.js";
 import type { NewPayDraft, NewPayField } from "./plan-new-pay.js";
+import { nextYearChanges, nextYearFields } from "./plan-next-year.js";
+import type { NextYearDraft, NextYearField, NextYearWords } from "./plan-next-year.js";
 import { selfEmployedChanges, selfEmployedProblems } from "./plan-self-employed.js";
 import type {
   SelfEmployedDraft,
@@ -26,6 +28,7 @@ export type PlanStarterDraft =
   | MoveHomeDraft
   | HaveChildDraft
   | TryDraft
+  | NextYearDraft
   | {
       starter: "bigCost";
       name: string;
@@ -75,6 +78,7 @@ export type PlanDraftField =
   | MoveHomeField
   | HaveChildField
   | TryField
+  | NextYearField
   | "name"
   | "way"
   | "monthly"
@@ -82,7 +86,8 @@ export type PlanDraftField =
   | "value"
   | "to";
 
-export interface PlanDraftWords extends MoveHomeWords, HaveChildWords, SelfEmployedWords, TryWords {
+export interface PlanDraftWords
+  extends MoveHomeWords, HaveChildWords, SelfEmployedWords, TryWords, NextYearWords {
   /** The names of lines a starter adds: the plan and the budget show them. */
   firstPayment: (name: string) => string;
   monthlyPayments: (name: string) => string;
@@ -121,6 +126,9 @@ export function planDraftProblems(
   }
   if (draft.starter === "tryOne") {
     return tryProblems(draft, inPlan);
+  }
+  if (draft.starter === "nextYear") {
+    return nextYearFields(draft);
   }
   if (draft.starter === "bigCost") {
     check("name", draft.name.trim() !== "");
@@ -192,6 +200,9 @@ export function planDraftChanges(
   }
   if (draft.starter === "tryOne") {
     return tryChanges(draft, thisMonth, newId, words);
+  }
+  if (draft.starter === "nextYear") {
+    return nextYearChanges(draft, newId, words);
   }
   if (draft.starter === "bigCost") {
     const { month, amount, monthly, payments } = draft;

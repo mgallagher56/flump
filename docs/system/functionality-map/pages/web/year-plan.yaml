@@ -6,7 +6,7 @@ auth: required
 purpose: |-
   See the saved budget as twelve months side by side: money in, going out, saved and left over for each, with yearly and one-off bills in the month they land.
   Say where the year could end: what the savings entries would set aside, marked as an estimate, and what would be left over, as a separate figure.
-  Choose the month the year starts, saved on the profile and shared by web and phone, and look at the year after.
+  Choose the month the year starts, saved on the profile and shared by web and phone, and look at the year after. "Plan next year", behind the nextYearPlan flag, opens that form in a new plan.
   Money in and out, under the months, adds the same twelve months up by budget group.
   Goals in order lines up savings goals and debts in the person's own order and shows the month each could be done. Moving one tries an order beside the saved one, and only "Keep this order" saves it (Flump Plus).
   Things you could try, last on the page while the plans flag is on, is the same five rows for everyone with no figure on a row; each opens a new plan with one empty form, for Flump Plus.

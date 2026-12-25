@@ -11,6 +11,8 @@ import {
   planLineRef,
 } from "@flump/finance-engine/plans";
 import type {
+  NextYearDraft,
+  NextYearProblem,
   PickedLine,
   PlanChange,
   PlanDraftField,
@@ -80,6 +82,19 @@ export function planMonthOptions(thisMonth: string, saved: string | null) {
     months.sort();
   }
   return months.map((value) => ({ value, label: budgetMonthLabel(value) }));
+}
+
+export const planMonthsBetween = (from: string, to: string) =>
+  planMonthOptions(from, null).filter(({ value }) => value <= to);
+
+export function nextYearFieldId(
+  { rows }: Pick<NextYearDraft, "rows">,
+  { part, key, field }: NextYearProblem,
+): string {
+  const place =
+    part === "line" ? key : `group-${rows.groups.findIndex(({ category }) => category === key)}`;
+  const answerToChange = field === "noLine" ? "from" : field;
+  return `plan-next-${place}-${answerToChange}`;
 }
 
 export const planChangesOf = ({ changes }: Pick<PlanDto, "changes">): Array<PlanChange> => changes;

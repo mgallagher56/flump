@@ -40,6 +40,7 @@ export const FEATURE_DEFAULTS: Readonly<Record<FeatureKey, FeatureState>> = {
   homeWidget: "off",
   mailingList: "off",
   moneyInOut: "off",
+  nextYearPlan: "off",
   overpayBesidePension: "off",
   parentalLeave: "off",
   plans: "off",
@@ -68,6 +69,7 @@ export function stateOf(
 
 /** An area that is part of another one: never open to more people than the area it belongs to. */
 const PART_OF: Partial<Record<FeatureKey, FeatureKey>> = {
+  nextYearPlan: "plans",
   plans: "budgetDates",
   plusForTwo: "plus",
 };
@@ -84,7 +86,7 @@ export function effectiveStateOf(
   if (!whole) {
     return own;
   }
-  const outer = stateOf(whole, saved);
+  const outer = effectiveStateOf(whole, saved);
   return OPENNESS[outer] < OPENNESS[own] ? outer : own;
 }
 

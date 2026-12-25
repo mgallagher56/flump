@@ -1,6 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { expect, it, vi } from "vite-plus/test";
+
+vi.mock("react-router", async () => await vi.importActual("react-router"));
+
 import { YearPlanControls } from "./YearPlanControls";
 import type { YearPlanControlsProps } from "./YearPlanControls";
 
@@ -15,7 +19,11 @@ const show = (over: Partial<YearPlanControlsProps> = {}) => {
     ukRules: true,
     ...over,
   } satisfies YearPlanControlsProps;
-  render(<YearPlanControls {...props} />);
+  render(
+    <MemoryRouter>
+      <YearPlanControls {...props} />
+    </MemoryRouter>,
+  );
   return props;
 };
 
@@ -38,4 +46,13 @@ it("explains the way bills are counted, and hands on a change", async () => {
 it("names the UK tax year only under UK rules", () => {
   show({ ukRules: false });
   expect(screen.queryByRole("option", { name: /tax year/ })).toBeNull();
+});
+
+it("links to Plan next year only while it is on", () => {
+  show();
+  expect(screen.queryByRole("link")).toBeNull();
+  show({ showsNextYear: true });
+  expect(screen.getByRole("link", { name: "Plan next year" }).getAttribute("href")).toBe(
+    "/app/plan-a-change/new?start=next-year",
+  );
 });

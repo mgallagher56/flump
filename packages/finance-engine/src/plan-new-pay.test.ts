@@ -75,6 +75,7 @@ describe("new hours or a new job", () => {
           ...SELF_EMPLOYED_WORDS,
           ...CHILD_WORDS,
           extraMoney: "Extra money",
+          lineName: ({ name }) => name,
         },
       }),
     ).toEqual([

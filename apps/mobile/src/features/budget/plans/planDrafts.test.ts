@@ -1,6 +1,6 @@
 import { emptyPlanDraft, planDraftOf, planFormProblems } from "@flump/finance-engine/plans";
 import type { PlanChange, YearPlanFacts } from "@flump/finance-engine/plans";
-import { draftChanges, planLineChoices } from "./planDrafts";
+import { draftChanges, planLineChoices, withSentLines } from "./planDrafts";
 
 const THIS_MONTH = "2026-11";
 const ID = "77777777-7777-4777-8777-777777777731";
@@ -51,6 +51,13 @@ const saved: ReadonlyArray<[string, PlanChange]> = [
 const never = () => {
   throw new Error("an edited change keeps its id");
 };
+
+it("leaves lines not sent yet out of Plan next year", () => {
+  const line = { category: "bills", name: "Energy", amount: 90, frequency: "monthly" };
+  const sent = { ...line, id: ID, isIncome: false, isEssential: true };
+  const facts = { thisMonth: THIS_MONTH, savings: null, lines: [sent, { ...sent, id: "local-1" }] };
+  expect(withSentLines(facts).lines).toEqual([sent]);
+});
 
 describe("a saved change opened to edit", () => {
   it.each(saved)("comes back the same when nothing is typed: %s", (_name, change) => {

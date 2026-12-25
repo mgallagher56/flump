@@ -68,6 +68,7 @@ const TypedForm: FC<Watch & { start: PlanStarterDraft }> = ({ start, onLatest, .
       facts={facts}
       accounts={PLAN_ROWS.accounts}
       hasNotice={false}
+      nextYear={null}
       tried={null}
       pay={pay}
       editing={null}

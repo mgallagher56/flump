@@ -19,7 +19,14 @@ import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 import { londonNoon, planBasisFrom } from "./planBasis";
 import type { PlanRows } from "./planBasis";
 import { planChangesOf } from "./planDrafts";
-import { NEW_PLAN, PLAN_CHANGE_PARAM, PLAN_INTENTS, PLAN_PARAM, TRY_PARAM } from "./plans";
+import {
+  NEW_PLAN,
+  PLAN_CHANGE_PARAM,
+  PLAN_INTENTS,
+  PLAN_PARAM,
+  startsNextYear,
+  TRY_PARAM,
+} from "./plans";
 import type { PlanUseRequest } from "./plans";
 
 async function tokenOf(args: LoaderFunctionArgs | ActionFunctionArgs): Promise<string> {
@@ -102,7 +109,8 @@ export async function loadPlan(args: LoaderFunctionArgs) {
   if (!plan && args.params.plan !== NEW_PLAN) {
     throwRouteError(new BackendError("not-found", "/plans", 404));
   }
-  return { plan, planCount: plans.length, rows, tryOption, hasPlus };
+  const asksNextYear = args.params.plan === NEW_PLAN && startsNextYear(args.url.searchParams);
+  return { plan, planCount: plans.length, rows, tryOption, asksNextYear, hasPlus };
 }
 
 async function hasPlusFor(args: LoaderFunctionArgs): Promise<boolean> {

@@ -911,7 +911,12 @@ export interface BudgetPageRows {
   accounts?: ReadonlyArray<RawAccount> | null;
   details?: ReadonlyArray<RawAccountDetail> | null;
   budgetEntries?: ReadonlyArray<BudgetRowLike | null | undefined> | null;
-  profile?: (Partial<UserProfileData> & { customBudgetCategories?: unknown }) | null;
+  profile?:
+    | (Partial<UserProfileData> & {
+        customBudgetCategories?: unknown;
+        yearStartMonth?: number | null;
+      })
+    | null;
   /** The date the take-home's tax year is read from. */
   today: Date;
 }

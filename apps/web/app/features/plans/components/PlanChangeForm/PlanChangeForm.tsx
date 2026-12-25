@@ -10,10 +10,13 @@ import {
   MAX_PLAN_PERCENT,
   planFormProblems,
   withPayLine,
+  nextYearProblems,
   isJointPlanLine,
 } from "@flump/finance-engine/plans";
 import type {
   TryResult,
+  NextYearTotals,
+  PlanSides,
   PayPage,
   PickedLine,
   PlanChange,
@@ -50,6 +53,7 @@ import {
   linesForTry,
   planFieldId,
   planFocusId,
+  nextYearFieldId,
   planMonthOptions,
 } from "../../planDrafts";
 import { PlanFrequencyField } from "../PlanField/PlanField";
@@ -57,6 +61,7 @@ import { PlanHaveChild } from "../PlanHaveChild/PlanHaveChild";
 import { PlanLineChoices } from "../PlanLineChoices/PlanLineChoices";
 import { PlanMoveHome } from "../PlanMoveHome/PlanMoveHome";
 import { PlanNewPay } from "../PlanNewPay/PlanNewPay";
+import { PlanNextYear } from "../PlanNextYear/PlanNextYear";
 import { PlanSelfEmployed } from "../PlanSelfEmployed/PlanSelfEmployed";
 import { PlanTryOne } from "../PlanTryOne/PlanTryOne";
 import { changeForm, totalHint, totalLine } from "./PlanChangeForm.styles";
@@ -74,6 +79,7 @@ export interface PlanChangeFormProps {
   hasRoom: boolean;
   hasNotice: boolean;
   tried: TryResult | null;
+  nextYear: PlanSides<NextYearTotals> | null;
   onDraft: (draft: PlanStarterDraft) => void;
   onSubmit: () => void;
   onCancel: () => void;
@@ -89,6 +95,7 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
   hasRoom,
   hasNotice,
   tried,
+  nextYear,
   onDraft,
   onSubmit,
   onCancel,
@@ -116,10 +123,14 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
     event.preventDefault();
     setSent(true);
     const [first] = problems;
+    const [answer] = draft.starter === "nextYear" ? nextYearProblems(draft) : [];
     if (first) {
       (
-        document.getElementById(planFocusId(first)) ??
-        document.getElementById("plan-change-heading")
+        document.getElementById(
+          answer && draft.starter === "nextYear"
+            ? nextYearFieldId(draft, answer)
+            : planFocusId(first),
+        ) ?? document.getElementById("plan-change-heading")
       )?.focus();
     } else if (hasRoom) {
       onSubmit();
@@ -185,7 +196,7 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
   const months = (
     shown: Exclude<
       PlanStarterDraft,
-      { starter: "bigCost" | "selfEmployed" | "moveHome" | "haveChild" | "tryOne" }
+      { starter: "bigCost" | "selfEmployed" | "moveHome" | "haveChild" | "tryOne" | "nextYear" }
     >,
     hasEnd = true,
   ): ReactNode => (
@@ -366,6 +377,16 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
             pay={pay}
             thisMonth={facts.thisMonth}
             wrong={wrong}
+            onDraft={onDraft}
+          />
+        );
+      case "nextYear":
+        return (
+          <PlanNextYear
+            draft={draft}
+            hasChanges={hasNotice}
+            sent={sent}
+            totals={nextYear}
             onDraft={onDraft}
           />
         );
@@ -577,6 +598,9 @@ export const PlanChangeForm: FC<PlanChangeFormProps> = ({
       <p className={totalHint()}>{title.detail}</p>
       {needsIncome ? <InlineAlert tone="info">{COPY.noIncomeLines}</InlineAlert> : null}
       {fields()}
+      {draft.starter === "nextYear" && wrong[0] ? (
+        <InlineAlert tone="info">{PLAN_FORM_PROBLEM[wrong[0]]}</InlineAlert>
+      ) : null}
       {sent && problems.length === 0 && !hasRoom ? (
         <InlineAlert tone="info">{planFullWords(draft.starter)}</InlineAlert>
       ) : null}

@@ -20,6 +20,7 @@ async function open({
   const api = fakeApi(routes(h, { ...OPEN, ...overrides }));
   const onOpenBudget = jest.fn();
   const onOpenTry = jest.fn();
+  const onOpenNextYear = jest.fn();
   const { ui } = withApi(
     <HideAmountsChoiceContext.Provider value={{ on: hide, setOn: jest.fn() }}>
       <YearPlan
@@ -27,6 +28,7 @@ async function open({
         showGoals={showGoals}
         onOpenBudget={onOpenBudget}
         onOpenTry={onOpenTry}
+        onOpenNextYear={onOpenNextYear}
         onOpenSavings={jest.fn()}
         onOpenDebt={jest.fn()}
         onSignOut={jest.fn()}
@@ -37,7 +39,7 @@ async function open({
     api.client,
   );
   await render(ui);
-  return { api, onOpenBudget, onOpenTry };
+  return { api, onOpenBudget, onOpenTry, onOpenNextYear };
 }
 
 describe("YearPlan", () => {
@@ -229,6 +231,7 @@ describe("YearPlan", () => {
       <YearPlan
         onOpenBudget={jest.fn()}
         onOpenTry={jest.fn()}
+        onOpenNextYear={jest.fn()}
         onOpenSavings={jest.fn()}
         onOpenDebt={jest.fn()}
         onSignOut={jest.fn()}
@@ -237,5 +240,17 @@ describe("YearPlan", () => {
       />,
       { readyTestID: "money-in-out" },
     );
+  });
+
+  it("opens Plan next year only while it is on", async () => {
+    await open();
+    await screen.findByTestId("money-in-out");
+    expect(screen.queryByTestId("year-plan-next-year")).not.toBeOnTheScreen();
+    await screen.unmount();
+    const { onOpenNextYear } = await open({
+      overrides: { "GET /features": () => ({ features: ["yearPlan", "plans", "nextYearPlan"] }) },
+    });
+    await fireEvent.press(await screen.findByTestId("year-plan-next-year"));
+    expect(onOpenNextYear).toHaveBeenCalledTimes(1);
   });
 });

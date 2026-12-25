@@ -7,6 +7,7 @@ export * from "./plan-drafts.js";
 export * from "./plan-have-child.js";
 export * from "./plan-move-home.js";
 export * from "./plan-new-pay.js";
+export * from "./plan-next-year.js";
 export * from "./plan-self-employed.js";
 export * from "./plan-starter-names.js";
 export * from "./plan-starters.js";

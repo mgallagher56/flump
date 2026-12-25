@@ -241,7 +241,9 @@ export const PLAN_HAVE_CHILD = {
 
 /** What to say when a finished form does not fit. Some forms make many changes at once. */
 export const planFullWords = (starter: PlanStarterDraft["starter"]): string =>
-  starter === "haveChild" || starter === "selfEmployed" ? PLAN_HAVE_CHILD.full : PLAN_A_CHANGE.full;
+  starter === "haveChild" || starter === "selfEmployed" || starter === "nextYear"
+    ? PLAN_HAVE_CHILD.full
+    : PLAN_A_CHANGE.full;
 
 const PAY_PROBLEM = {
   Salary: "Enter the pay before tax.",
@@ -322,6 +324,8 @@ const SELF_EMPLOYED_PROBLEM: Readonly<Record<Exclude<SelfEmployedField, "from">,
 };
 
 export const PLAN_FORM_PROBLEM: Readonly<Record<PlanDraftField, string>> = {
+  nextYear: "Finish the answers marked above.",
+  nextYearNothing: "Change at least one thing for next year.",
   ...HAVE_CHILD_PROBLEM,
   ...SELF_EMPLOYED_PROBLEM,
   name: PLAN_A_CHANGE.nameProblem,

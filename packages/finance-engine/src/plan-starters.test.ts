@@ -28,6 +28,7 @@ function changesOf(draft: PlanStarterDraft) {
       ...SELF_EMPLOYED_WORDS,
       ...CHILD_WORDS,
       extraMoney: "Extra money",
+      lineName: ({ name }) => name,
     },
   });
 }

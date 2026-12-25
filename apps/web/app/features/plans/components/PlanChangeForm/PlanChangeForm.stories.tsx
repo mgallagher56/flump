@@ -1,12 +1,18 @@
-import { emptyPlanDraft, planDraftOnSaved, withChildLeaveType } from "@flump/finance-engine/plans";
+import {
+  emptyNextYearDraft,
+  emptyPlanDraft,
+  planDraftOnSaved,
+  withChildLeaveType,
+} from "@flump/finance-engine/plans";
 import type { PlanStarterDraft } from "@flump/finance-engine/plans";
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import type { ComponentProps } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
+import type { BudgetEntry } from "~/types/budget";
 import { planBasisFrom } from "../../planBasis";
 
-import { PAY, PLAN_ROWS, RENT, RENT_CHANGE } from "../../plans.fixtures";
+import { BUDGET_ROWS, GYM, PAY, PLAN_ROWS, RENT, RENT_CHANGE } from "../../plans.fixtures";
 import { PlanChangeForm } from "./PlanChangeForm";
 
 const { facts, pay } = planBasisFrom({
@@ -44,6 +50,7 @@ const meta: Meta<typeof PlanChangeForm> = {
     hasNotice: false,
     categories: ["housing", "bills", "expenses", "children"],
     hasRoom: true,
+    nextYear: null,
     onDraft: fn(),
     onSubmit: fn(),
     onCancel: fn(),
@@ -142,6 +149,56 @@ export const SelfEmployedMonths: Story = {
     draft: work.starter === "selfEmployed" ? { ...work, month: "2027-02", by: "months" } : work,
   },
 };
+
+const added = (over: Partial<BudgetEntry>) =>
+  BUDGET_ROWS.filter(({ id }) => id === GYM).map((row) => ({ ...row, ...over }));
+const { facts: yearFacts } = planBasisFrom({
+  ...PLAN_ROWS,
+  budgetEntries: [
+    ...BUDGET_ROWS,
+    ...added({
+      id: "00000000-0000-4000-8000-000000000041",
+      name: "Car insurance",
+      category: "bills",
+      amount: 600,
+      frequency: "annual",
+      dueMonths: [3],
+    }),
+    ...added({
+      id: "00000000-0000-4000-8000-000000000042",
+      name: "Nursery",
+      category: "children",
+      amount: 300,
+      endMonth: "2028-08",
+    }),
+  ],
+});
+const nextYear = emptyNextYearDraft(yearFacts, null);
+
+export const NextYear: Story = {
+  tags: ["visual"],
+  args: {
+    facts: yearFacts,
+    draft: {
+      ...nextYear,
+      changed: { [PAY]: { amount: 2500, from: "2028-04" } },
+      rises: { expenses: { percent: 5, from: "2028-04", picked: [GYM] } },
+    },
+    hasNotice: true,
+    nextYear: {
+      yours: { income: 28_800, goingOut: 25_800, saved: 2400, leftOver: 600, shortMonths: 1 },
+      withPlan: {
+        income: 29_700,
+        goingOut: 25_822.5,
+        saved: 2400,
+        leftOver: 1477.5,
+        shortMonths: 1,
+      },
+    },
+  },
+};
+
+export const NextYearStart: Story = { args: { facts: yearFacts, draft: nextYear } };
 
 const child = emptyPlanDraft("haveChild", pay);
 

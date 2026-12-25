@@ -1,5 +1,8 @@
 import {
+  emptyNextYearDraft,
   emptyPlanDraft,
+  nextYearTotals,
+  planChangesSoFar,
   planDraftOf,
   planDraftOnSaved,
   planFormChanges,
@@ -12,4 +15,7 @@ export const planForm = {
   editing: planDraftOf,
   onSaved: planDraftOnSaved,
   changes: planFormChanges,
+  soFar: planChangesSoFar,
+  nextYear: emptyNextYearDraft,
+  yearTotals: nextYearTotals,
 };
