@@ -20,6 +20,7 @@ export const createStyles = (theme: Theme, textScale: number) =>
     // Close to half the row: enough for a six figure amount beside a first name.
     input: { width: "45%" },
     figureWithPercentage: { alignItems: "flex-end" },
+    heldFigure: { opacity: 0 },
     widestFigure: { height: 0, opacity: 0 },
     percentage: { width: theme.spacing["32"] },
     inputStacked: { alignSelf: "stretch" },

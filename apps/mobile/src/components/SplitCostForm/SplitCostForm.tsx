@@ -18,6 +18,7 @@ import { percentageSplit, splitCost, typePercentage } from "@flump/finance-engin
 import type { SplitMethod, SplitPersonInput } from "@flump/finance-engine/split-costs";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { View } from "react-native";
+import type { TextStyle } from "react-native";
 import { OFFLINE_EDITS, SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText, useTextScale } from "../../theme/useTextScale";
@@ -267,21 +268,25 @@ export function SplitCostForm({
           {money(part)}
         </Text>
       );
+    const hiddenAmount = (style: TextStyle) => (
+      <Text
+        tabular
+        style={style}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        {money(amount ?? 0)}
+      </Text>
+    );
+    const figureOrItsPlace = figure ?? hiddenAmount(styles.heldFigure);
     return method === "shares" ? (
       <>
         {stacked ? (
-          figure
+          figureOrItsPlace
         ) : (
           <View style={styles.figureWithPercentage}>
-            <Text
-              tabular
-              style={styles.widestFigure}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              {money(amount ?? 0)}
-            </Text>
-            {figure}
+            {hiddenAmount(styles.widestFigure)}
+            {figureOrItsPlace}
           </View>
         )}
         <View style={stacked ? styles.inputStacked : styles.percentage}>

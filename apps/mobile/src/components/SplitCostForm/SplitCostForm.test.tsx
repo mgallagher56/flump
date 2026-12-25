@@ -58,12 +58,16 @@ const nothing = () => undefined;
 const percentages = (...ids: Array<string>) =>
   ids.map((id) => String(screen.getByTestId(f(`percentage-${id}`)).props.value));
 
-const atNormalText = () =>
-  jest
-    .spyOn(Dimensions, "get")
-    .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+const atTextScale = (fontScale: number) =>
+  jest.spyOn(Dimensions, "get").mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
 const nameStyle = () => viewStyle(screen.getByTestId(f(`person-${SAM}`)).parent?.props.style);
-const heldPlaces = () => screen.getAllByText("£90.00", { includeHiddenElements: true }).length;
+const hiddenAmounts = () =>
+  screen
+    .queryAllByText("£90.00", { includeHiddenElements: true })
+    .map((line) => textStyle(line.props.style))
+    .filter((style) => style.opacity === 0);
+const heldLines = () => hiddenAmounts().filter((style) => style.height !== 0).length;
+const heldWidths = () => hiddenAmounts().filter((style) => style.height === 0).length;
 
 describe("SplitCostForm", () => {
   it("needs an amount and a name: paid by the reader, today, split equally between everyone", async () => {
@@ -139,7 +143,7 @@ describe("SplitCostForm", () => {
   });
 
   it("keeps the % beside its number up to the text size where the rows stack", async () => {
-    const phone = atNormalText();
+    const phone = atTextScale(1);
     await show(splitCostFormStates.percentages);
     phone.mockRestore();
     const input = screen.getByTestId(f(`percentage-${SAM}`));
@@ -156,20 +160,29 @@ describe("SplitCostForm", () => {
     expect(nameStyle().minWidth).toBe(136);
   });
 
-  it("holds the figures' place while the percentages do not make 100, so no row moves", async () => {
-    const phone = atNormalText();
-    const { user } = await show(splitCostFormStates.percentages);
-    const before = heldPlaces();
-    await user.clear(screen.getByTestId(f(`percentage-${SAM}`)));
-    await user.type(screen.getByTestId(f(`percentage-${SAM}`)), "0");
-    phone.mockRestore();
-    expect(figures()).toEqual([null, null, null]);
-    expect(before).toBeGreaterThan(0);
-    expect(heldPlaces()).toBe(before);
-  });
+  it.each([
+    ["normal", 1, 3],
+    ["large", 2, 0],
+  ])(
+    "holds each figure's line at %s text while the percentages do not make 100, so no row moves",
+    async (_name, fontScale, widths) => {
+      const phone = atTextScale(fontScale);
+      const { user } = await show(splitCostFormStates.percentages);
+      expect(heldLines()).toBe(0);
+      expect(heldWidths()).toBe(widths);
+      await user.clear(screen.getByTestId(f(`percentage-${SAM}`)));
+      expect(heldLines()).toBe(3);
+      await user.type(screen.getByTestId(f(`percentage-${SAM}`)), "0");
+      phone.mockRestore();
+      expect(figures()).toEqual([null, null, null]);
+      expect(heldLines()).toBe(3);
+      expect(heldWidths()).toBe(widths);
+      expect(screen.queryAllByText("£90.00")).toHaveLength(0);
+    },
+  );
 
   it("leaves the names in an equal split without a least width", async () => {
-    const phone = atNormalText();
+    const phone = atTextScale(1);
     await show();
     phone.mockRestore();
     expect(nameStyle().minWidth).toBeUndefined();
