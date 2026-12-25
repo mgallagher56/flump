@@ -999,7 +999,7 @@ Opened from Mortgage, Savings and its tile in More.
 
 Screen: `ConnectAi`.
 
-Connect AI, in the same three steps as web: What AI can use (one switch, with the detail in a sheet), `AiAppSetup` (pick an AI app for its own steps), and Connected apps. The steps, connected apps and the summary open and close. Then any tokens made before 24 December 2026, to disconnect them, the Imports section, first on the screen (once an app is approved or while an import waits; it opens the phone's own list), and copying a summary for an AI assistant.
+Connect AI, in the same three steps as web: What AI can use (one switch, with the detail in a sheet), `AiAppSetup` (pick an AI app for its own steps), and Connected apps. The steps, connected apps and the summary open and close. While an app waits, its approval request (`WaitingAppRequest`) heads the screen. Then any tokens made before 24 December 2026, to disconnect them, the Imports section, first on the screen (once an app is approved or while an import waits; it opens the phone's own list), and copying a summary for an AI assistant.
 Never cached offline.
 
 #### `/feedback`

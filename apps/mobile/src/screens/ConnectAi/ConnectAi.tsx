@@ -29,6 +29,7 @@ import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { Switch } from "../../components/Switch/Switch";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
+import { WaitingAppRequest } from "../../components/WaitingAppRequest/WaitingAppRequest";
 import { CHECK_IN } from "../../copy/checkIn";
 import { isFeatureOn, useFeaturesRead } from "../../data/features";
 import { useWaitingImports } from "../../data/imports";
@@ -69,7 +70,7 @@ interface ToastState {
 }
 
 /**
- * Connect AI screen (E12 S16, plan 9.10j), as web's tab: Imports first, once a connection may propose
+ * Connect AI screen (E12 S16, plan 9.10j), as web's tab: any approval request, then Imports, once a connection may propose
  * changes or an import waits, then connecting an AI app as three steps in page order (owner, 24
  * December 2026): what AI can use, adding Flump in the AI app, and approving the app here. Then any
  * tokens made earlier and copying a summary for any AI assistant. Never wrapped in
@@ -99,6 +100,7 @@ export function ConnectAi({
     imports.waiting > 0 ? WAITING_IMPORTS.line(imports.waiting) : IMPORTS_SECTION.description;
   const scroll = useRef<ScrollViewInstance>(null);
   const dataAccessY = useRef(0);
+  const connectedAppsY = useRef(0);
   const motion = useMotionPreference();
   const glide = !motion.system && !motion.chosen;
   const skeleton = useDelayedLoading(data.loading && data.tokens === null);
@@ -195,8 +197,11 @@ export function ConnectAi({
   // Unknown until read (or when the read failed): the server then decides (409).
   const needsData = access?.dataSets.length === 0;
   const showPersonalDetails = access?.showPersonalDetails ?? false;
+  const sharedNames = access?.dataSets.map((set) => AI_DATA_SET_NAME[set]);
   const scrollToDataAccess = () =>
     scroll.current?.scrollTo({ y: dataAccessY.current, animated: glide });
+  const scrollToConnectedApps = () =>
+    scroll.current?.scrollTo({ y: connectedAppsY.current, animated: glide });
   // An approved app stages imports as a token with staging does. The section waits while Imports is
   // not open to this person, as on web.
   const canStage =
@@ -257,6 +262,16 @@ export function ConnectAi({
       {plusTagged ? (
         <StatusBadge label={PLAN.plusName} tone="info" testID="connect-ai-plus" />
       ) : null}
+      <WaitingAppRequest
+        apps={connectedApps.apps}
+        needsData={needsData}
+        sharedNames={sharedNames}
+        sharesDetails={showPersonalDetails}
+        onApprove={connectedApps.approve}
+        onGoToDataAccess={scrollToDataAccess}
+        onGoToApps={scrollToConnectedApps}
+        onNotify={notify}
+      />
       {canStage || imports.waiting > 0 ? (
         <View style={styles.section} testID="connect-ai-imports">
           <CollapsibleSection
@@ -319,9 +334,12 @@ export function ConnectAi({
         onDisconnect={connectedApps.disconnect}
         error={connectedApps.error}
         needsData={needsData}
-        sharedNames={access?.dataSets.map((set) => AI_DATA_SET_NAME[set])}
+        sharedNames={sharedNames}
         step={AI_APP_SETUP.stepLabel(3)}
         onGoToDataAccess={scrollToDataAccess}
+        onLayout={(event) => {
+          connectedAppsY.current = event.nativeEvent.layout.y;
+        }}
         onNotify={notify}
       />
 

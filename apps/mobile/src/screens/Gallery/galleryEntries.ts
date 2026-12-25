@@ -539,6 +539,8 @@ import { VisitCountSetting } from "../../components/VisitCountSetting/VisitCount
 import { visitCountSettingStates } from "../../components/VisitCountSetting/VisitCountSetting.states";
 import { WaitingAppCard } from "../../components/WaitingAppCard/WaitingAppCard";
 import { waitingAppCardStates } from "../../components/WaitingAppCard/WaitingAppCard.states";
+import { WaitingAppRequest } from "../../components/WaitingAppRequest/WaitingAppRequest";
+import { waitingAppRequestStates } from "../../components/WaitingAppRequest/WaitingAppRequest.states";
 import { WarningSheet } from "../../components/WarningSheet/WarningSheet";
 import type { WarningSheetProps } from "../../components/WarningSheet/WarningSheet";
 import { warningSheetStates } from "../../components/WarningSheet/WarningSheet.states";
@@ -1215,6 +1217,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("McpTokenList", McpTokenList, mcpTokenListStates),
   entry("AiAppSetup", AiAppSetup, aiAppSetupStates),
   entry("WaitingAppCard", WaitingAppCard, waitingAppCardStates),
+  entry("WaitingAppRequest", WaitingAppRequest, waitingAppRequestStates),
   entry("DrawIn", DrawInPreview, drawInStates),
   entry("SwipeRow", SwipeRow, swipeRowStates),
   entry("FillBar", FillBar, fillBarStates),

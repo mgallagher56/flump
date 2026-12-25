@@ -196,6 +196,25 @@ describe("<ConnectAiTab />", () => {
     expect(screen.getByTestId("settings-imports-link")).toBeDefined();
   });
 
+  it("opens with the request of an app that waits, above everything else, until it is approved", () => {
+    connected.apps = [app({ status: "pending" })];
+    const { rerender } = render(
+      <WaitingImportsContext.Provider value={1}>
+        <ConnectAiTab />
+      </WaitingImportsContext.Provider>,
+    );
+    expect(screen.getByTestId("settings-connect-ai-tab").firstElementChild?.id).toBe(
+      "waiting-app-request",
+    );
+    connected.apps = [app()];
+    rerender(
+      <WaitingImportsContext.Provider value={1}>
+        <ConnectAiTab />
+      </WaitingImportsContext.Provider>,
+    );
+    expect(screen.queryByTestId("waiting-app-request")).toBeNull();
+  });
+
   it("connects Connected apps to its API, holding back Approve while nothing is shared", () => {
     connected.apps = [app({ status: "pending" })];
     dataAccess.access = { ...SHARING, dataSets: [] };

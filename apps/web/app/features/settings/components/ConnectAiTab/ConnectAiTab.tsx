@@ -16,6 +16,7 @@ import {
   McpConnectionCard,
   STAGE_SCOPE,
 } from "~/features/ai-connections/components/McpConnectionCard/McpConnectionCard";
+import { WaitingAppRequest } from "~/features/ai-connections/components/WaitingAppRequest/WaitingAppRequest";
 import { useAiDataAccess } from "~/features/ai-connections/useAiDataAccess";
 import { useMcpConnections } from "~/features/ai-connections/useMcpConnections";
 import { useMcpTokens } from "~/features/ai-connections/useMcpTokens";
@@ -34,7 +35,7 @@ export interface ConnectAiTabProps {
 }
 
 /**
- * Connect AI (Settings): Imports first, once a connection may propose changes or an import waits.
+ * Connect AI (Settings): the request of an app that waits for approval, then Imports, once a connection may propose changes or an import waits.
  * Then connecting an AI app as three steps in page order (owner, 24 December 2026): what AI can use,
  * adding Flump in the AI app, and approving the app here. Then any tokens made before apps connected
  * by signing in only, and the summary export. Every section but What AI can use, which holds the one
@@ -70,7 +71,7 @@ const Step: FC<{ n: 1 | 2 | 3 }> = ({ n }) => (
   </StatusBadge>
 );
 
-/** The open tab: the Imports link, the three set-up steps, then saved tokens and the summary. */
+/** The open tab: any approval request, the Imports link, the three set-up steps, then saved tokens and the summary. */
 const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
   const mcp = useMcpTokens();
   const connected = useMcpConnections({ messages: CONNECTED_APPS });
@@ -79,6 +80,9 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
   // A set whose area is not open to this person is not offered, as a closed area's pages are hidden.
   const offeredSets = offeredAiDataSets((area) => isFeatureOn(features, area));
   const access = dataAccess.access;
+  const sharedNames = access?.dataSets.map((set) => AI_DATA_SET_NAME[set]);
+  // Unknown until read (or when the read failed): the server then decides (409).
+  const sharesData = access ? access.dataSets.length > 0 : undefined;
   // Null until the apps are read or the person presses it: then it stays as it is, so approving an
   // app does not close the steps above and move the page.
   const [setupOpen, setSetupOpen] = useState<boolean | null>(null);
@@ -102,6 +106,14 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
       id="settings-connect-ai-tab"
       data-testid="settings-connect-ai-tab"
     >
+      <WaitingAppRequest
+        apps={connected.apps}
+        sharedNames={sharedNames}
+        sharesData={sharesData}
+        sharesDetails={access?.showPersonalDetails}
+        onApprove={connected.approve}
+      />
+
       {showsImports ? (
         <CollapsibleSection
           defaultOpen
@@ -152,8 +164,8 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
       <McpConnectedAppsCard
         apps={connected.apps}
         loadFailed={connected.loadFailed}
-        sharedNames={access?.dataSets.map((set) => AI_DATA_SET_NAME[set])}
-        sharesData={access ? access.dataSets.length > 0 : undefined}
+        sharedNames={sharedNames}
+        sharesData={sharesData}
         onApprove={connected.approve}
         onDisconnect={connected.disconnect}
         onReload={connected.reload}
@@ -169,8 +181,7 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
         onReloadTokens={mcp.reload}
         onRevokeToken={mcp.revoke}
         tokensFailed={mcp.loadFailed}
-        // Unknown until read (or when the read failed): the server then decides (409).
-        sharesData={access ? access.dataSets.length > 0 : undefined}
+        sharesData={sharesData}
         showPersonalDetails={access?.showPersonalDetails ?? false}
       />
     </div>

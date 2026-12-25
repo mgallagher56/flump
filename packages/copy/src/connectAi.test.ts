@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   AI_CONNECTIONS,
+  approveAppMessage,
+  CONNECTED_APPS,
   connectedAppApproveTitle,
   connectedAppDisconnectTitle,
   formatConnectedAppTime,
@@ -36,6 +38,13 @@ describe("the Connect AI words", () => {
     );
     expect(WAITING_APP.many(2)).toBe(
       "2 AI apps are waiting for your approval. They can read nothing until then.",
+    );
+  });
+
+  it("says in the approve step what is shared, and names and details only while they are", () => {
+    expect(approveAppMessage()).toBe(CONNECTED_APPS.approveMessage);
+    expect(approveAppMessage(["Budget", "Income"], true)).toBe(
+      `${CONNECTED_APPS.approveReads(["Budget", "Income"])} ${CONNECTED_APPS.approveDetails}`,
     );
   });
 

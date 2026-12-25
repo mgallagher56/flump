@@ -1,12 +1,15 @@
 import {
+  approveAppMessage,
   CONNECTED_APPS,
   connectedAppApproveTitle,
   connectedAppDisconnectTitle,
+  connectedAppName,
   formatConnectedAppTime,
   GO_TO_DATA_ACCESS,
 } from "@flump/copy/connectAi";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
+import type { LayoutChangeEvent } from "react-native";
 import type { McpConnection } from "../../data/mcpConnections";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -46,11 +49,10 @@ export interface McpConnectedAppsProps {
   onGoToDataAccess: () => void;
   /** Called with a toast line after an action succeeds. */
   onNotify: (message: string) => void;
+  /** Where the section sits, so the request above can scroll to it. */
+  onLayout?: (event: LayoutChangeEvent) => void;
   testID?: string;
 }
-
-const appName = (app: Pick<McpConnectedApp, "clientName">) =>
-  app.clientName ?? CONNECTED_APPS.unnamed;
 
 const STATUS_LABEL = {
   pending: CONNECTED_APPS.pending,
@@ -77,6 +79,7 @@ export function McpConnectedApps({
   step,
   onGoToDataAccess,
   onNotify,
+  onLayout,
   testID = "connected-apps-card",
 }: McpConnectedAppsProps) {
   const theme = useTheme();
@@ -92,7 +95,7 @@ export function McpConnectedApps({
   };
 
   return (
-    <View style={styles.section} testID={testID}>
+    <View style={styles.section} testID={testID} onLayout={onLayout}>
       <CollapsibleSection
         defaultOpen
         title={step ? `${step}: ${CONNECTED_APPS.title}` : CONNECTED_APPS.title}
@@ -144,7 +147,7 @@ export function McpConnectedApps({
               testID="connected-apps-list"
             >
               {apps.map((app) => {
-                const name = appName(app);
+                const name = connectedAppName(app.clientName);
                 return (
                   <View key={app.id} style={styles.row} testID={`connected-app-${app.id}`}>
                     <View style={styles.header}>
@@ -197,15 +200,8 @@ export function McpConnectedApps({
 
       <ConfirmDialog
         visible={approveTarget !== null}
-        title={connectedAppApproveTitle(
-          approveTarget ? appName(approveTarget) : CONNECTED_APPS.unnamed,
-        )}
-        message={[
-          sharedNames?.length
-            ? CONNECTED_APPS.approveReads(sharedNames)
-            : CONNECTED_APPS.approveMessage,
-          ...(sharesDetails ? [CONNECTED_APPS.approveDetails] : []),
-        ].join(" ")}
+        title={connectedAppApproveTitle(connectedAppName(approveTarget?.clientName ?? null))}
+        message={approveAppMessage(sharedNames, sharesDetails)}
         confirmLabel={CONNECTED_APPS.approveConfirm}
         tone="default"
         onConfirm={() => {
@@ -220,9 +216,7 @@ export function McpConnectedApps({
 
       <ConfirmDialog
         visible={disconnectTarget !== null}
-        title={connectedAppDisconnectTitle(
-          disconnectTarget ? appName(disconnectTarget) : CONNECTED_APPS.unnamed,
-        )}
+        title={connectedAppDisconnectTitle(connectedAppName(disconnectTarget?.clientName ?? null))}
         message={CONNECTED_APPS.disconnectMessage}
         confirmLabel={CONNECTED_APPS.disconnect}
         tone="destructive"
