@@ -56,6 +56,11 @@ beforeEach(() => {
   backendFetch.mockResolvedValue({ plans: [CAR_PLAN, PAY_PLAN] });
 });
 
+const asking = (search: string, plan = "new") => {
+  const page = args(plan);
+  return loadPlan({ ...page, url: new URL(`/app/plan-a-change/${plan}${search}`, page.url) });
+};
+
 describe("the plan loaders", () => {
   it("reads the plans and the rows they are set beside", async () => {
     const { plans, rows } = await loadPlans(args());
@@ -74,6 +79,26 @@ describe("the plan loaders", () => {
 
   it("opens a new plan with nothing in it", async () => {
     await expect(loadPlan(args("new"))).resolves.toMatchObject({ plan: null, planCount: 2 });
+  });
+
+  it("reads Flump Plus only for a form it opens by name", async () => {
+    const plus = (answer: () => Promise<object>) =>
+      backendFetch.mockImplementation((path) =>
+        path === "/me/entitlements" ? answer() : Promise.resolve({ plans: [CAR_PLAN] }),
+      );
+    plus(async () => ({ plus: false }));
+    await expect(asking("?try=pause")).resolves.toMatchObject({
+      tryOption: "pause",
+      hasPlus: false,
+    });
+    plus(async () => ({ plus: true }));
+    await expect(asking("?try=pause")).resolves.toMatchObject({ hasPlus: true });
+    plus(() => Promise.reject(new BackendError("unavailable", "/me/entitlements", 503)));
+    await expect(asking("?try=pause")).resolves.toMatchObject({ hasPlus: true });
+    backendFetch.mockClear();
+    await expect(asking("?try=other")).resolves.toMatchObject({ tryOption: null });
+    await expect(asking("?try=pause", PLAN_ID)).resolves.toMatchObject({ tryOption: null });
+    expect(backendFetch.mock.calls.map(([path]) => path)).toEqual(["/plans", "/plans"]);
   });
 
   it("answers a plan that is not there as a missing page", async () => {

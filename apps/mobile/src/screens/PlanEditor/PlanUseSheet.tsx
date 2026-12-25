@@ -29,7 +29,7 @@ export interface UsedChange {
   changeId: string;
   use: PlanFormUse;
   values: EntryValues;
-  fromPlan: { planId: string; changeId: string } | undefined;
+  fromPlan: { planId: string; changeId: string };
 }
 
 export interface PlanUseSheetProps {
@@ -114,9 +114,8 @@ function UseForm({
   const [error, setError] = useState<string | null>(null);
 
   const send = async (values: ValidEntryValues): Promise<PlanBudgetResult> => {
-    const plan = fromPlan && { fromPlan };
     if (use.kind === "add") {
-      const entry = { ...newEntryRequest(values), ...plan };
+      const entry = { ...newEntryRequest(values), fromPlan };
       return add(entry, addKey(entry));
     }
     const row = saved.get(use.entryId);
@@ -126,7 +125,7 @@ function UseForm({
     const changes = changedEntryRequest(row, values);
     const repeating = lineNowRepeating({ ...row, isIncome: row.isIncome === true }, changes);
     const unkept = repeating && (await keepLinkedLine(repeating));
-    return unkept ?? writes.update(use.entryId, { ...changes, ...plan });
+    return unkept ?? writes.update(use.entryId, { ...changes, fromPlan });
   };
   const save = async (values: ValidEntryValues) => {
     onSaving(true);

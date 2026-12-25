@@ -8,6 +8,7 @@ The Year plan page shows the saved budget as twelve months, with yearly and one-
 - `yp-start` the start month is saved on the profile and is still chosen after a reload.
 - `yp-bills` yearly bills land in their month, or spread over the year.
 - `yp-ending` what would be set aside, marked as an estimate, and what would be left over, apart.
+- `yp-try` "Things you could try", last on the page while `Plan a change` is on. See `plan-a-change.md`.
 - `yp-in-out` money in and out for the same twelve months, by group.
 
 ## How to get to it (user POV)

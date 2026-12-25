@@ -16,8 +16,15 @@ export const action = plansAction;
 export const shouldRevalidate = revalidateOnConflict;
 
 export default function PlanRoute(): ReactElement {
-  const { plan, planCount, rows } = useLoaderData<typeof loader>();
-  return <PlanEditor key={plan?.id ?? NEW_PLAN} plan={plan} planCount={planCount} rows={rows} />;
+  const { plan, tryOption, ...page } = useLoaderData<typeof loader>();
+  return (
+    <PlanEditor
+      key={plan?.id ?? `${NEW_PLAN}-${tryOption}`}
+      plan={plan}
+      tryOption={tryOption}
+      {...page}
+    />
+  );
 }
 
 export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";

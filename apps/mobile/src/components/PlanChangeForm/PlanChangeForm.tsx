@@ -6,17 +6,23 @@ import {
   PLAN_FORM_PROBLEM,
   PLAN_HAVE_CHILD,
   PLAN_MOVE_HOME,
-  PLAN_STARTER_NAME,
 } from "@flump/copy/planAChange";
+import { planFormWords, THINGS_TO_TRY } from "@flump/copy/thingsToTry";
 import { MAX_BUDGET_NAME_LENGTH } from "@flump/finance-engine/budget-dates";
-import { bigCostTotal, planFormProblems, withPayLine } from "@flump/finance-engine/plans";
+import {
+  asksTryAmount,
+  bigCostTotal,
+  needsTryEnd,
+  planFormProblems,
+  withPayLine,
+} from "@flump/finance-engine/plans";
 import type {
   PayPage,
   PlanChange,
   PlanDraftField,
   PlanFrequency,
-  PlanStarter,
   PlanStarterDraft,
+  TryDraft,
 } from "@flump/finance-engine/plans";
 import { useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -37,6 +43,7 @@ import { PlanMoneyField } from "../PlanMoneyField/PlanMoneyField";
 import type { PlanFieldForm, PlanMoneyName } from "../PlanMoneyField/PlanMoneyField";
 import { PlanMoveHome } from "../PlanMoveHome/PlanMoveHome";
 import { PlanNewPay } from "../PlanNewPay/PlanNewPay";
+import { PlanTryResult } from "../PlanTryResult/PlanTryResult";
 import { SelectField } from "../SelectField/SelectField";
 import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
@@ -52,6 +59,7 @@ export interface PlanChangeFormProps {
   thisMonth: string;
   pay: PayPage;
   hasNotice?: boolean;
+  tryWords?: ReadonlyArray<string>;
   onOpenRetirement?: () => void;
   onOpenChildcare?: () => void;
   editing?: PlanChange | null;
@@ -62,7 +70,7 @@ export interface PlanChangeFormProps {
   testID?: string;
 }
 
-interface PartProps<S extends PlanStarter> {
+interface PartProps<S extends PlanStarterDraft["starter"]> {
   draft: Extract<PlanStarterDraft, { starter: S }>;
   form: Form;
 }
@@ -81,9 +89,13 @@ interface Form
       | "onOpenChildcare"
     > {
   hasNotice: boolean;
+  tryWords: ReadonlyArray<string>;
 }
 
-type DatedDraft = Exclude<PlanStarterDraft, { starter: "bigCost" | "moveHome" | "haveChild" }>;
+type DatedDraft = Exclude<
+  PlanStarterDraft,
+  { starter: "bigCost" | "moveHome" | "haveChild" | "tryOne" }
+>;
 
 const INCOME = "income";
 
@@ -95,6 +107,7 @@ export function PlanChangeForm({
   thisMonth,
   pay,
   hasNotice = false,
+  tryWords = [],
   onOpenRetirement,
   onOpenChildcare,
   editing = null,
@@ -122,6 +135,7 @@ export function PlanChangeForm({
     thisMonth,
     pay,
     hasNotice,
+    tryWords,
     onOpenRetirement,
     onOpenChildcare,
     errorOf: (field) =>
@@ -142,7 +156,7 @@ export function PlanChangeForm({
   return (
     <View style={styles.base} testID={testID}>
       <Text accessibilityRole="header" textStyle="heading.md">
-        {PLAN_STARTER_NAME[draft.starter]}
+        {planFormWords(draft).name}
       </Text>
       {tried && wrong ? (
         <InlineAlert haptic={false} message={FIX_FIELDS} testID={`${testID}-fix`} />
@@ -156,11 +170,13 @@ export function PlanChangeForm({
         />
       ) : null}
       <View style={styles.actions}>
-        <Button
-          label={editing ? PLAN_FORM.update : PLAN_FORM.add}
-          testID={`${testID}-submit`}
-          onPress={submit}
-        />
+        {draft.starter === "tryOne" && hasNothingToTry(draft, lines) ? null : (
+          <Button
+            label={editing ? PLAN_FORM.update : PLAN_FORM.add}
+            testID={`${testID}-submit`}
+            onPress={submit}
+          />
+        )}
         <Button
           label={PLAN_FORM.cancel}
           variant="ghost"
@@ -184,6 +200,8 @@ function Questions({ draft, form }: { draft: PlanStarterDraft; form: Form }) {
       return <MoveHome draft={draft} form={form} />;
     case "haveChild":
       return <HaveChild draft={draft} form={form} />;
+    case "tryOne":
+      return <TryOne draft={draft} form={form} />;
     case "incomeStopped":
       return <IncomeStopped draft={draft} form={form} />;
     case "costUp":
@@ -344,6 +362,87 @@ function HaveChild({ draft, form }: PartProps<"haveChild">) {
       onDraft={onChange}
       onOpenChildcare={onOpenChildcare}
     />
+  );
+}
+
+const TRY_AMOUNT = {
+  newAmount: PLAN_FORM.newAmount,
+  setAside: THINGS_TO_TRY.setAside,
+  extraMoney: THINGS_TO_TRY.extra,
+  pause: "",
+  moveOneOff: "",
+} as const;
+
+const linesToTry = ({ option }: TryDraft, { tries }: PlanLineChoices) => tries[option] ?? [];
+const hasNothingToTry = (draft: TryDraft, lines: PlanLineChoices): boolean =>
+  draft.option !== "extraMoney" && linesToTry(draft, lines).length === 0;
+
+function TryOne({ draft, form }: PartProps<"tryOne">) {
+  const { lines, tryWords, testID, onChange } = form;
+  const { option } = draft;
+  const offered = linesToTry(draft, lines);
+  if (hasNothingToTry(draft, lines)) {
+    return (
+      <Text color="secondary" testID={`${testID}-no-line`}>
+        {THINGS_TO_TRY.noLine}
+      </Text>
+    );
+  }
+  const moves = option === "moveOneOff";
+  return (
+    <>
+      {option === "extraMoney" ? null : (
+        <LineField
+          label={option === "setAside" ? THINGS_TO_TRY.savingsLine : THINGS_TO_TRY.cost}
+          choices={offered}
+          draft={draft}
+          form={form}
+          onPick={(line) =>
+            onChange({
+              ...draft,
+              line,
+              frequency:
+                option === "newAmount" ? (line?.frequency ?? draft.frequency) : draft.frequency,
+            })
+          }
+        />
+      )}
+      {asksTryAmount(option) ? (
+        <PlanMoneyField
+          label={TRY_AMOUNT[option]}
+          hint={isJoint(lines, draft.line) ? PLAN_FORM.wholeAmount : undefined}
+          field="amount"
+          value={draft.amount}
+          form={form}
+          onChange={(amount) => onChange({ ...draft, amount })}
+        />
+      ) : null}
+      {option === "newAmount" ? (
+        <Frequency
+          value={draft.frequency}
+          form={form}
+          onChange={(frequency) => onChange({ ...draft, frequency })}
+        />
+      ) : null}
+      <MonthField
+        label={moves ? THINGS_TO_TRY.newMonth : PLAN_FORM.from}
+        field="from"
+        value={draft.from}
+        form={form}
+        onChange={(from) => onChange({ ...draft, from })}
+      />
+      {moves ? null : (
+        <MonthField
+          label={PLAN_FORM.until}
+          field="to"
+          value={draft.to}
+          emptyLabel={needsTryEnd(option) ? undefined : PLAN_FORM.forGood}
+          form={form}
+          onChange={(to) => onChange({ ...draft, to })}
+        />
+      )}
+      <PlanTryResult words={tryWords} />
+    </>
   );
 }
 
@@ -552,7 +651,7 @@ function StopLine({ draft, form }: PartProps<"stopLine">) {
   );
 }
 
-type LineDraft = Extract<DatedDraft, { line: unknown }>;
+type LineDraft = Extract<DatedDraft, { line: unknown }> | TryDraft;
 type PickedChoice = Pick<PlanLineChoice, "ref" | "name"> & Partial<PlanLineChoice>;
 
 const keyOf = ({ line }: LineDraft): string => (line ? planLineKey(line.ref) : "");
@@ -610,20 +709,22 @@ function PayLine({
 }
 
 function LineField({
+  label = PLAN_FORM.line,
   choices,
   draft,
   form,
   onPick,
 }: {
+  label?: string;
   choices: ReadonlyArray<PlanLineChoice>;
   draft: LineDraft;
   form: Form;
   onPick: (line: PickedChoice | null) => void;
 }) {
   return (
-    <FormField label={PLAN_FORM.line} error={form.errorOf("line")}>
+    <FormField label={label} error={form.errorOf("line")}>
       <SelectField
-        label={PLAN_FORM.line}
+        label={label}
         options={[
           { value: "", label: PLAN_FORM_PROBLEM.line },
           ...withPicked(choices, draft.line).map(({ key, name }) => ({ value: key, label: name })),

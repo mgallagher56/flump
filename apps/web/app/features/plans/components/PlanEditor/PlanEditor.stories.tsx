@@ -43,7 +43,7 @@ const InRouter: FC<EditorProps> = (props) => (
 const meta: Meta<typeof PlanEditor> = {
   title: "3. Patterns/Plan a change/PlanEditor",
   component: PlanEditor,
-  args: { plan: CAR_PLAN, planCount: 3, rows: PLAN_ROWS },
+  args: { plan: CAR_PLAN, planCount: 3, rows: PLAN_ROWS, tryOption: null, hasPlus: true },
   render: (args) => <InRouter {...args} />,
 };
 
@@ -55,6 +55,14 @@ export const Saved: Story = { tags: ["visual"] };
 export const SavedDark: Story = { globals: { theme: "dark" } };
 
 export const New: Story = { args: { plan: null } };
+
+export const TryOne: Story = {
+  args: { plan: null, tryOption: "newAmount" },
+};
+
+export const TryOneNeedsPlus: Story = {
+  args: { plan: null, tryOption: "newAmount", hasPlus: false },
+};
 
 export const NoBudget: Story = { args: { plan: null, rows: EMPTY_ROWS } };
 

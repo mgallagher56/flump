@@ -8,6 +8,7 @@ purpose: |-
   Say where the year could end: what the savings entries would set aside, marked as an estimate, and what would be left over, as a separate figure.
   Choose the month the year starts, saved on the profile and shared by web and phone, and look at the year after.
   Money in and out, under the months, adds the same twelve months up by budget group.
+  Things you could try, last on the page while the plans flag is on, is the same five rows for everyone with no figure on a row; each opens a new plan with one empty form, for Flump Plus.
   Saved data only: nothing here changes the budget, and nothing is recorded month by month, so a past month shows the budget as it is now.
   It differs from the Budget tab, which is one usual month and where entries are changed.
   Reached from a row on the Budget tab and from More, and closed until the yearPlan rollout flag is on; Money in and out has its own, moneyInOut.
@@ -37,3 +38,6 @@ sections:
       - budget-entries
     figures_shown:
       - money-in-and-out
+
+  - id: things-to-try
+    component: apps/mobile/src/components/ThingsToTry/ThingsToTry.tsx

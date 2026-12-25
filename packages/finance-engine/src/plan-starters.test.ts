@@ -25,6 +25,7 @@ function changesOf(draft: PlanStarterDraft) {
       stillIn: "Money still coming in",
       ...MOVE_WORDS,
       ...CHILD_WORDS,
+      extraMoney: "Extra money",
     },
   });
 }

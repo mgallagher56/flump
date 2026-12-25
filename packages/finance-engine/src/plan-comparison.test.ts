@@ -118,7 +118,6 @@ describe("comparePlan", () => {
       [0, 2000],
       [1200, 2400],
     ]);
-    // A new yearly amount still lands in January.
     expect(
       setAside({ ...monthly, toMonth: null, to: { amount: 1500, frequency: "annual" } }),
     ).toEqual([

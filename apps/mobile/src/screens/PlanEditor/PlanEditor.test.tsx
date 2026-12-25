@@ -1,5 +1,6 @@
 import type { PlanChange, PlanDto } from "@flump/api-contract";
 import { ZONE } from "@flump/copy/pay";
+import { TRY_PLUS_NOTE } from "@flump/copy/plan";
 import {
   PLAN_A_CHANGE,
   PLAN_FORM_PROBLEM,
@@ -7,7 +8,9 @@ import {
   PLAN_STARTER_NAME,
   PLAN_USE,
 } from "@flump/copy/planAChange";
+import { THINGS_TO_TRY } from "@flump/copy/thingsToTry";
 import { PLAN_STARTERS } from "@flump/finance-engine/plans";
+import type { PlanTry } from "@flump/finance-engine/plans";
 import { act, cleanup, render, screen, userEvent, within } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { PLANS_PHONE } from "../../copy/plans";
@@ -18,7 +21,7 @@ import { PLAN_ID, savedPlan, SOFA } from "../../data/savedPlansTestData";
 import { renterHousehold } from "../../features/budget/budgetTestData";
 import { NOW, routes } from "../../features/check-in/checkInTestData";
 import type { Household } from "../../features/check-in/checkInTestData";
-import { bodyField, savedFrom } from "../../testing/bodies";
+import { savedFrom } from "../../testing/bodies";
 import { everyString } from "../../testing/everyString";
 import { stringProp } from "../../testing/hostTree";
 import { memoryOutboxDevice } from "../../testing/outboxDevice";
@@ -70,7 +73,7 @@ function apiWith(
   return fakeApi(routes(h, { "GET /plans": () => ({ plans }), ...over }));
 }
 
-function page(id: string | null, offline = false) {
+function page(id: string | null, offline = false, tryOption: PlanTry | null = null) {
   const links = {
     onSignOut: jest.fn(),
     onOpenBudget: jest.fn(),
@@ -86,6 +89,7 @@ function page(id: string | null, offline = false) {
     <PlanEditor
       {...links}
       id={id}
+      tryOption={tryOption}
       offline={offline}
       marketingOrigin="https://m.test.invalid"
       now={NOW}
@@ -140,6 +144,68 @@ afterEach(async () => {
   jest.runOnlyPendingTimers();
   jest.useRealTimers();
   jest.restoreAllMocks();
+});
+
+const openTry = async (option: PlanTry, plus: boolean | null, h = renterHousehold()) => {
+  const api = apiWith(h, [], {
+    "GET /features": () => ({ features: ["plans", "plus"] }),
+    "GET /me/entitlements": () =>
+      plus === null ? fail("server", 500) : { plus, until: null, source: null },
+  });
+  await render(withApi(page(null, false, option).element, api.client).ui);
+  await settle();
+  await settle();
+  return api;
+};
+
+describe("a new plan opened from things you could try", () => {
+  it("opens the one form empty, and says what the finished form does", async () => {
+    const h = renterHousehold();
+    await openTry("newAmount", true, h);
+    expect(screen.getByLabelText(new RegExp(THINGS_TO_TRY.cost))).toBeOnTheScreen();
+    expect(valueOf("plan-change-form-amount")).toBe("");
+    await pick("line", rowId(h, "Eating out"));
+    await type("plan-change-form-amount", "0");
+    expect(screen.queryByTestId("plan-try-result")).toBeNull();
+    await pick("from-month", "03");
+    expect(
+      within(screen.getByTestId("plan-try-result")).getByText(
+        /^With this change, £[\d,]+ is left over in the next 12 months\. That is £[\d,]+ more than your figures\.$/,
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows the one Flump Plus note without Plus, beside every other change", async () => {
+    await openTry("pause", false);
+    expect(screen.getByText(TRY_PLUS_NOTE)).toBeOnTheScreen();
+    expect(screen.queryByTestId("plan-change-form")).toBeNull();
+    expect(screen.getByTestId("plan-add")).toBeOnTheScreen();
+  });
+
+  it("keeps what was typed when the connection drops and comes back", async () => {
+    const api = apiWith(renterHousehold(), [], {
+      "GET /features": () => new Promise(() => {}),
+    });
+    const { ui, queryClient } = withApi(page(null, true, "extraMoney").element, api.client);
+    await render(ui);
+    await settle();
+    await type("plan-change-form-amount", "250");
+    const online = page(null, false, "extraMoney").element;
+    await screen.rerender(withApi(online, api.client, queryClient).ui);
+    await settle();
+    expect(valueOf("plan-change-form-amount")).toBe("250");
+  });
+
+  it("opens the form when Flump Plus could not be read", async () => {
+    await openTry("pause", null);
+    expect(screen.getByTestId("plan-change-form")).toBeOnTheScreen();
+  });
+
+  it("says plainly that no line fits, with nothing to add", async () => {
+    await openTry("moveOneOff", true);
+    expect(screen.getByText(THINGS_TO_TRY.noLine)).toBeOnTheScreen();
+    expect(screen.queryByTestId("plan-change-form-submit")).toBeNull();
+  });
 });
 
 describe("a new plan", () => {
@@ -474,20 +540,21 @@ describe("Use in my budget", () => {
     expect(screen.queryByText(PLAN_USE.used)).not.toBeOnTheScreen();
   });
 
-  it("names no plan for a change that is not saved in one", async () => {
-    const h = renterHousehold();
-    const api = apiWith(h, [], { "POST /budget-entries": added(h) });
-    await show(api, null);
+  it("asks for the plan to be saved first, for a new change and an edited one", async () => {
+    await show(apiWith(renterHousehold(), []), null);
     await addBoiler();
     await press("plan-change-form-submit");
-    await user().press(
-      screen.getByRole("button", { name: "Use in my budget: Boiler: £3,000 in March 2027" }),
-    );
-    await settle();
-    await press("plan-use-form-save");
-    const [sent] = ofMethod(api, "POST");
-    expect(bodyField(sent?.body, "name")).toBe("Boiler");
-    expect(sent?.body).not.toHaveProperty("fromPlan");
+    expect(screen.getByText(PLAN_USE.saveFirst)).toBeOnTheScreen();
+    expect(screen.queryByText(PLAN_USE.use)).not.toBeOnTheScreen();
+    await cleanup();
+
+    await show(apiWith(renterHousehold()));
+    expect(screen.getByText(PLAN_USE.use)).toBeOnTheScreen();
+    await press(onRow("edit"));
+    await type("plan-change-form-amount", "950");
+    await press("plan-change-form-submit");
+    expect(screen.getByText(PLAN_USE.saveFirst)).toBeOnTheScreen();
+    expect(screen.queryByText(PLAN_USE.use)).not.toBeOnTheScreen();
   });
 
   it("is never kept to send later: a connection lost with the form open sends and saves nothing", async () => {

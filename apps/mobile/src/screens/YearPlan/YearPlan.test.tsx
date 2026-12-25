@@ -13,11 +13,13 @@ const OPEN = { "GET /features": () => ({ features: ["yearPlan", "moneyInOut"] })
 async function open({ h = renterHousehold(), overrides = {}, offline = false, hide = false } = {}) {
   const api = fakeApi(routes(h, { ...OPEN, ...overrides }));
   const onOpenBudget = jest.fn();
+  const onOpenTry = jest.fn();
   const { ui } = withApi(
     <HideAmountsChoiceContext.Provider value={{ on: hide, setOn: jest.fn() }}>
       <YearPlan
         offline={offline}
         onOpenBudget={onOpenBudget}
+        onOpenTry={onOpenTry}
         onSignOut={jest.fn()}
         marketingOrigin="https://m.test.invalid"
         now={NOW}
@@ -26,7 +28,7 @@ async function open({ h = renterHousehold(), overrides = {}, offline = false, hi
     api.client,
   );
   await render(ui);
-  return { api, onOpenBudget };
+  return { api, onOpenBudget, onOpenTry };
 }
 
 describe("YearPlan", () => {
@@ -92,6 +94,20 @@ describe("YearPlan", () => {
     expect(screen.queryByTestId("money-in-out")).toBeNull();
   });
 
+  it("offers things to try only while plans are open, last on the page", async () => {
+    await open();
+    await screen.findByTestId("money-in-out");
+    expect(screen.queryByTestId("things-to-try")).toBeNull();
+    await screen.unmount();
+    const { onOpenTry } = await open({
+      overrides: { "GET /features": () => ({ features: ["yearPlan", "plans"] }) },
+    });
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .press(await screen.findByTestId("try-pause"));
+    expect(onOpenTry).toHaveBeenCalledWith("pause");
+  });
+
   it("draws no amount where amounts are hidden", async () => {
     await open({ hide: true });
     await screen.findByTestId("money-in-out");
@@ -115,6 +131,7 @@ describe("YearPlan", () => {
       fakeApi(routes(renterHousehold(), OPEN)),
       <YearPlan
         onOpenBudget={jest.fn()}
+        onOpenTry={jest.fn()}
         onSignOut={jest.fn()}
         marketingOrigin="https://m.test.invalid"
         now={NOW}

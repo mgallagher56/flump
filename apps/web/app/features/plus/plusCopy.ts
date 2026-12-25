@@ -1,8 +1,14 @@
-import { receiptPlusNote } from "@flump/copy/plan";
+import { receiptPlusNote, TRY_PLUS_NOTE } from "@flump/copy/plan";
 import { FREE_INVOICES_PER_MONTH, FREE_RECEIPTS_PER_TAX_YEAR } from "./plusPlans";
 
 /** Where Plus can be hit while using Flump: a Plus feature or a free-plan limit. */
-export const PLUS_PROMPT_KINDS = ["bankSync", "connectAi", "invoices", "receipts"] as const;
+export const PLUS_PROMPT_KINDS = [
+  "bankSync",
+  "connectAi",
+  "invoices",
+  "receipts",
+  "tryOne",
+] as const;
 export type PlusPromptKind = (typeof PLUS_PROMPT_KINDS)[number];
 
 /** The short, factual note shown where Plus is needed. Never an error, never pressure. */
@@ -11,6 +17,7 @@ export const PLUS_PROMPT_MESSAGE: Readonly<Record<PlusPromptKind, string>> = {
   connectAi: "Connecting an AI assistant is part of Flump Plus.",
   invoices: `You have issued ${FREE_INVOICES_PER_MONTH} invoices this month, the most on the free plan. Flump Plus has no limit.`,
   receipts: receiptPlusNote(FREE_RECEIPTS_PER_TAX_YEAR),
+  tryOne: TRY_PLUS_NOTE,
 };
 
 /** The link every prompt carries to the Plus page. */

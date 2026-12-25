@@ -25,7 +25,7 @@ import {
   VisuallyHidden,
 } from "@repo/ui";
 import { useMemo, useState } from "react";
-import type { FC } from "react";
+import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import type { YearStart } from "../../useYearStart";
 import { MoneyInOutSection } from "../MoneyInOutSection/MoneyInOutSection";
@@ -40,6 +40,7 @@ export interface YearPlanPageProps {
   yearStart: YearStart;
   ukRules: boolean;
   showsMoneyInOut: boolean;
+  children?: ReactNode;
 }
 
 const Ending: FC<{ plan: YearPlan; hasSavings: boolean }> = ({ plan, hasSavings }) => {
@@ -89,6 +90,7 @@ export const YearPlanPage: FC<YearPlanPageProps> = ({
   yearStart,
   ukRules,
   showsMoneyInOut,
+  children,
 }) => {
   const [yearsAhead, setYearsAhead] = useState<0 | 1>(0);
   const [moved, setMoved] = useState(false);
@@ -160,6 +162,7 @@ export const YearPlanPage: FC<YearPlanPageProps> = ({
         />
       </PageSection>
       {showsMoneyInOut ? <MoneyInOutSection plan={plan} /> : null}
+      {children}
     </PageBody>
   );
 };

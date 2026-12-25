@@ -1,3 +1,4 @@
+import type { BudgetEntryItem } from "./ai-context-pack.js";
 import type { BudgetMonth } from "./budget-dates.js";
 import type { PayPage } from "./pay-page.js";
 import type { PlanChange, PlanLineRef } from "./plan-change.js";
@@ -13,6 +14,7 @@ import type {
   PlanStarter,
   PlanStarterDraft,
 } from "./plan-starters.js";
+import { tryDraftOnSaved } from "./plan-try.js";
 
 type OwnedLine = PlanBudgetLine & { ownership?: string | null };
 
@@ -120,8 +122,11 @@ export const isJointPlanLine = (
 export const planDraftOnSaved = (
   draft: PlanStarterDraft,
   pay: PayPage,
-  lines: ReadonlyArray<OwnedLine>,
+  lines: ReadonlyArray<BudgetEntryItem>,
 ): PlanStarterDraft => {
+  if (draft.starter === "tryOne") {
+    return tryDraftOnSaved(draft, lines);
+  }
   if (draft.starter === "newPay") {
     return withNewPay(pay, { ...draft, joint: isJointPlanLine(lines, draft.line?.ref) });
   }

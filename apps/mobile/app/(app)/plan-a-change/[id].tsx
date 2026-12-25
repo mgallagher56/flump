@@ -1,4 +1,5 @@
 import { PLAN_A_CHANGE } from "@flump/copy/planAChange";
+import { PLAN_TRIES } from "@flump/finance-engine/plans";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { AreaGate } from "../../../src/navigation/areaGate";
@@ -17,7 +18,7 @@ export default function PlanRoute() {
   const shell = useShell();
   const openPage = useOpenPage();
   const openTab = useOpenTab();
-  const { id = "" } = useLocalSearchParams<{ id: string }>();
+  const { id = "", try: asked } = useLocalSearchParams<{ id: string; try?: string }>();
   const [unsaved, setUnsaved] = useState(false);
   const Reading = id === "new" ? OfflineReading : SavedPlansReading;
   return (
@@ -29,6 +30,7 @@ export default function PlanRoute() {
           <PlanEditor
             key={id}
             id={id === "new" ? null : id}
+            tryOption={PLAN_TRIES.find((option) => option === asked) ?? null}
             offline={shell.offline}
             onSignOut={shell.signOut}
             marketingOrigin={shell.marketingOrigin}

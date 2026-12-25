@@ -4,6 +4,7 @@ import { categoryLabel } from "@flump/copy/budgetShared";
 import { isSavingsCategory } from "@flump/finance-engine";
 import { addBudgetMonths, isBudgetMonth } from "@flump/finance-engine/budget-dates";
 import {
+  fitsTry,
   isHomeLine,
   PLAN_MONTHS_AHEAD,
   planLineFor,
@@ -15,6 +16,7 @@ import type {
   PlanDraftField,
   PlanLineRef,
   PlanStarter,
+  PlanTry,
   YearPlanFacts,
 } from "@flump/finance-engine/plans";
 
@@ -22,20 +24,24 @@ const LONGEST_LINE_NAME = 120;
 
 type LineStarter = Exclude<PlanStarter, "bigCost" | "addLine" | "haveChild">;
 
-export function linesForStarter(
+export function linesForStarter(facts: YearPlanFacts, starter: LineStarter): Array<PickedLine> {
+  return pickedLines(facts, (line) =>
+    starter === "moveHome"
+      ? isHomeLine(line)
+      : starter === "lowerPay" || starter === "newPay" || starter === "incomeStopped"
+        ? line.isIncome && !(starter !== "incomeStopped" && line.oneOff)
+        : starter !== "costUp" || (!line.isIncome && !isSavingsCategory(line.category)),
+  );
+}
+
+function pickedLines(
   { lines, thisMonth }: YearPlanFacts,
-  starter: LineStarter,
+  fits: (line: YearPlanFacts["lines"][number]) => boolean,
 ): Array<PickedLine> {
   return lines.flatMap((line) => {
     const ref = planLineRef(line);
     const ended = line.endMonth != null && line.endMonth < thisMonth;
-    const fits =
-      starter === "moveHome"
-        ? isHomeLine(line)
-        : starter === "lowerPay" || starter === "newPay" || starter === "incomeStopped"
-          ? line.isIncome && !(starter !== "incomeStopped" && line.oneOff)
-          : starter !== "costUp" || (!line.isIncome && !isSavingsCategory(line.category));
-    return ref && !ended && fits
+    return ref && !ended && fits(line)
       ? [
           {
             ref,
@@ -44,6 +50,14 @@ export function linesForStarter(
         ]
       : [];
   });
+}
+
+export function linesForTry(
+  facts: YearPlanFacts,
+  accounts: Parameters<typeof fitsTry>[2],
+  option: PlanTry,
+): Array<PickedLine> {
+  return pickedLines(facts, (line) => fitsTry(line, option, accounts));
 }
 
 export const lineKey = (ref: PlanLineRef): string => ref.link ?? ref.entryId;

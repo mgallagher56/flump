@@ -1,7 +1,8 @@
 import { YEAR_PLAN } from "@flump/copy/yearPlan";
 import { yearPlanFactsFromRows } from "@flump/finance-engine";
 import type { BudgetPageRows, YearPlanFacts } from "@flump/finance-engine";
-import type { ReactElement } from "react";
+import { lazy, Suspense } from "react";
+import type { FC, ReactElement } from "react";
 import { data, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { YearPlanPage } from "~/features/year-plan/components/YearPlanPage/YearPlanPage";
@@ -9,6 +10,14 @@ import { useYearStart } from "~/features/year-plan/useYearStart";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
 import { loadWorkspaceSnapshot } from "~/services/backend-client.server";
+
+const nothing = { default: () => null };
+const ThingsToTry = lazy<FC>(() =>
+  import("~/features/plans/components/ThingsToTry/ThingsToTry").then(
+    (module) => ({ default: module.ThingsToTry }),
+    () => nothing,
+  ),
+);
 
 export const meta: MetaFunction = () => [{ title: `${YEAR_PLAN.title} | Flump` }];
 
@@ -32,13 +41,20 @@ function factsOf(rows: {
 
 export default function YearPlanRoute(): ReactElement {
   const { facts } = useLoaderData<typeof loader>();
+  const features = useRolloutFeatures();
   return (
     <YearPlanPage
       facts={facts}
-      showsMoneyInOut={useRolloutFeatures()?.includes("moneyInOut") === true}
+      showsMoneyInOut={features?.includes("moneyInOut") === true}
       ukRules={useUkRules()}
       yearStart={useYearStart()}
-    />
+    >
+      {features?.includes("plans") ? (
+        <Suspense fallback={null}>
+          <ThingsToTry />
+        </Suspense>
+      ) : null}
+    </YearPlanPage>
   );
 }
 

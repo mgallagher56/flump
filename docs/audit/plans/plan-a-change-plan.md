@@ -106,6 +106,27 @@ Conditions, ruled by `fable-decider` on 24 December 2026. The owner approved the
 9. "A spell of lower pay" and "New hours or a new job" do not link to it.
 10. Outside the UK no UK rule, benefit or type of leave shows. Pay and money for children are typed.
 
+## Things you could try
+
+The Year plan ends with one fixed list of five options, for Flump Plus. Each opens a new plan with one empty form. The person picks a line of their own and types the change, and the form says what the next 12 months look like with it. Adding it to the plan makes the same kinds of change as every other form, so the server does not change.
+
+- **Words.** The list, the forms and the results are in `packages/copy/src/thingsToTry.ts`.
+- **Sums.** `packages/finance-engine/src/plan-try.ts` picks the lines that fit and compares the year with and without the change.
+- **Flump Plus.** Without Plus the form does not open, and one note says it is part of Plus. The rest of the plan works as before. If Flump cannot find out whether the person has Plus, the form opens.
+
+The conditions were ruled by `fable-decider` on 24 December 2026, and the owner approved them on 25 December 2026 with all five options. They are in the advice policy as v1.4:
+
+1. Every person sees the same section, last on the Year plan. The rows, their order and their words are the same, and no row shows a figure.
+2. Nothing is ranked, sorted, picked or filled in. Pickers follow the budget's own order, and nothing refers to the largest line.
+3. The cost pickers leave out Essential, debt and savings lines, lines filled in from a debt account or home details, and names with a listed word.
+4. The savings picker shows the person's own savings lines. It leaves out names with a listed word and lines paying into an ISA, a pension or an investment account.
+5. A form with no fitting line says "No line in your budget fits this." The row on the Year plan stays the same.
+6. The result is labelled "Illustration" and uses the fixed sentences. It never says "save", and set aside and left over are never merged.
+7. A change to the amount set aside shows left over as well. A short side is stated plainly, with no difference, colour or judgement word.
+8. Nothing saves by itself. The only way into the budget is "Use in my budget", from a saved plan.
+9. It is never pushed. There is no notification, badge, email or check-in link, and presses on a row are not counted.
+10. The Flump Plus line and note are the same for everyone. They show no figure and never say that Plus saves money.
+
 ## Before the switch opens
 
 - The pricing page, the Plus page and the terms list saved plans, with the usual sign-off on the terms.

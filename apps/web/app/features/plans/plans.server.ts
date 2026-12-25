@@ -4,8 +4,10 @@ import {
   PlanResponse,
   SavePlanRequest,
 } from "@flump/api-contract";
+import { PLAN_TRIES } from "@flump/finance-engine/plans";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { data } from "react-router";
+import { readEntitlements } from "~/features/plus/plus.server";
 import { isPlusRefusal } from "~/features/plus/plusPrompt";
 import { londonDate } from "~/features/snapshot/snapshotModel";
 import { backendFetch, loadWorkspaceSnapshot } from "~/services/backend-client.server";
@@ -15,7 +17,7 @@ import { actionErrorResponse, throwRouteError } from "~/services/route-error.ser
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
 import type { PlanRows } from "./planBasis";
 import { planChangesOf } from "./planDrafts";
-import { NEW_PLAN, PLAN_CHANGE_PARAM, PLAN_INTENTS, PLAN_PARAM } from "./plans";
+import { NEW_PLAN, PLAN_CHANGE_PARAM, PLAN_INTENTS, PLAN_PARAM, TRY_PARAM } from "./plans";
 import type { PlanUseRequest } from "./plans";
 
 async function tokenOf(args: LoaderFunctionArgs | ActionFunctionArgs): Promise<string> {
@@ -56,12 +58,26 @@ export async function loadPlans(args: LoaderFunctionArgs) {
 }
 
 export async function loadPlan(args: LoaderFunctionArgs) {
-  const { plans, rows } = await loadPlans(args);
+  const asked = args.url.searchParams.get(TRY_PARAM);
+  const tryOption =
+    args.params.plan === NEW_PLAN ? (PLAN_TRIES.find((option) => option === asked) ?? null) : null;
+  const [{ plans, rows }, hasPlus] = await Promise.all([
+    loadPlans(args),
+    tryOption !== null && hasPlusFor(args),
+  ]);
   const plan = plans.find(({ id }) => id === args.params.plan) ?? null;
   if (!plan && args.params.plan !== NEW_PLAN) {
     throwRouteError(new BackendError("not-found", "/plans", 404));
   }
-  return { plan, planCount: plans.length, rows };
+  return { plan, planCount: plans.length, rows, tryOption, hasPlus };
+}
+
+async function hasPlusFor(args: LoaderFunctionArgs): Promise<boolean> {
+  try {
+    return (await readEntitlements(await tokenOf(args), args.request.signal)).plus;
+  } catch {
+    return true;
+  }
 }
 
 export async function loadPlanUse(args: LoaderFunctionArgs): Promise<PlanUseRequest | null> {

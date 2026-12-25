@@ -9,6 +9,7 @@ import type {
 } from "@flump/finance-engine/budget";
 import { formatCurrency, formatMonthYear } from "@flump/format";
 import { budgetMonthLabel } from "./budget.js";
+import { NO_YEAR_TOTAL } from "./yearPlanShared.js";
 
 export const YEAR_PLAN = {
   title: "Year plan",
@@ -39,7 +40,7 @@ export const YEAR_PLAN = {
   thisMonthKey: "The underlined month is this month.",
   pastKey: "Grey months have gone by and show your budget as it is now.",
   poundsKey: "Shown to the nearest pound. Open a month for the pence.",
-  noIncome: "There is no money in on your budget, so what is left over is not known.",
+  noIncome: NO_YEAR_TOTAL.noIncome,
   noLines: "Nothing in your budget counts in this month.",
   shortFrom: "Where the difference could come from",
   linked:
@@ -196,7 +197,7 @@ export function shortMonthsNeed(needed: number | null, hasSavings: boolean, digi
 export function notSetText(names: ReadonlyArray<string>): string {
   const [first, ...rest] = names;
   if (first === undefined) {
-    return "Part of your budget is not set, so there is no total for the year.";
+    return NO_YEAR_TOTAL.notSet;
   }
   const last = rest.pop();
   const list = last === undefined ? first : `${[first, ...rest].join(", ")} and ${last}`;

@@ -1,5 +1,7 @@
 import type { PlanDto } from "@flump/api-contract";
 import { SavePlanRequest } from "@flump/api-contract";
+import { LATE_PART } from "@flump/copy/latePart";
+import { TRY_PLUS_NOTE } from "@flump/copy/plan";
 import {
   PLAN_A_CHANGE,
   PLAN_FORM,
@@ -7,6 +9,7 @@ import {
   PLAN_RESULT,
   PLAN_USE,
 } from "@flump/copy/planAChange";
+import { THINGS_TO_TRY, TRY_NAME } from "@flump/copy/thingsToTry";
 import type { PlanChange } from "@flump/finance-engine/plans";
 import { ToastProvider } from "@repo/ui";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -17,6 +20,14 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { LEAVE_STEPS_COPY } from "~/features/budget/components/LeaveBudgetStepsDialog/LeaveBudgetStepsDialog";
 
+const formFile = vi.hoisted(() => ({
+  fetch: vi.fn<() => Promise<PlanChangeFormComponent>>(),
+  fetched: vi.fn<() => PlanChangeFormComponent | null>(),
+}));
+vi.mock("./components/PlanChangeForm/planChangeFormFile", () => ({
+  fetchPlanChangeForm: formFile.fetch,
+  fetchedPlanChangeForm: formFile.fetched,
+}));
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 interface Sent {
   intent: string | undefined;
@@ -29,14 +40,17 @@ const server = vi.hoisted(() => ({
   plans: vi.fn<() => Array<{ id: string }>>(),
   rows: vi.fn<() => object>(),
   act: vi.fn<(sent: Sent) => object>(),
+  hasPlus: vi.fn<() => boolean>(),
 }));
 vi.mock("./plans.server", () => ({
   loadPlans: async () => ({ plans: server.plans(), rows: server.rows() }),
-  loadPlan: async ({ params }: LoaderFunctionArgs) => {
+  loadPlan: async ({ params, request }: LoaderFunctionArgs) => {
     const plans = server.plans();
     return {
       plan: plans.find(({ id }) => id === params.plan) ?? null,
       planCount: plans.length,
+      tryOption: new URL(request.url).searchParams.get("try"),
+      hasPlus: server.hasPlus(),
       rows: server.rows(),
     };
   },
@@ -64,6 +78,8 @@ import PlansRoute, {
   shouldRevalidate as listShouldRevalidate,
 } from "~/routes/app.plan-a-change._index";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
+import { PlanChangeForm } from "./components/PlanChangeForm/PlanChangeForm";
+import type { PlanChangeFormComponent } from "./components/PlanChangeForm/planChangeFormFile";
 import { PlanEditor } from "./components/PlanEditor/PlanEditor";
 import {
   BUDGET_ROWS,
@@ -99,9 +115,12 @@ const answers = (sent: Sent): { success: true; plan?: PlanDto } => {
 const refused = (body: object, status: number) => data({ success: false, ...body }, { status });
 
 beforeEach(() => {
+  formFile.fetch.mockReset().mockResolvedValue(PlanChangeForm);
+  formFile.fetched.mockReset().mockReturnValue(null);
   plans = [CAR_PLAN, PAY_PLAN];
   server.plans.mockImplementation(() => plans);
   server.rows.mockReturnValue(PLAN_ROWS);
+  server.hasPlus.mockReturnValue(true);
   server.act.mockReset();
   server.act.mockImplementation(answers);
 });
@@ -153,6 +172,8 @@ const SavedPayChanges = () => {
       <PlanEditor
         plan={null}
         planCount={0}
+        hasPlus
+        tryOption={null}
         rows={{ ...PLAN_ROWS, userProfile: { ...PROFILE, annualSalary } }}
       />
     </>
@@ -182,6 +203,74 @@ const saveIt = async (user: User, name: string) => {
   await user.click(press("Add to plan"));
   await nameIt(user, name);
 };
+
+const openTry = (option: string) => open(`/app/plan-a-change/new?try=${option}`, "New plan");
+
+describe("a new plan opened from things you could try", () => {
+  it("opens the one form empty, and says what the finished form does", async () => {
+    const user = await openTry("newAmount");
+    const form = within(await screen.findByTestId("plan-change-form"));
+    expect(form.getByRole("heading", { name: TRY_NAME.newAmount })).toBeDefined();
+    const line = form.getByRole<HTMLSelectElement>("combobox", { name: THINGS_TO_TRY.cost });
+    expect(line.value).toBe("");
+    expect([...line.options].map(({ text }) => text)).toEqual(["Choose a line", "Gym"]);
+    await user.selectOptions(line, "Gym");
+    await user.type(form.getByRole("textbox", { name: PLAN_FORM.newAmount }), "20");
+    expect(screen.getByTestId("plan-try-result").textContent).toBe("");
+    await user.selectOptions(form.getByRole("combobox", { name: /^From/ }), "2027-03");
+    // 300 left over x 12 = 3,600. 30 less for the 10 months from March = 300 more.
+    expect(screen.getByTestId("plan-try-result").textContent).toBe(
+      "IllustrationWith this change, £3,900 is left over in the next 12 months. That is £300 more than your figures.",
+    );
+    expect(server.act).not.toHaveBeenCalled();
+    await user.click(press("Add to plan"));
+    expect(screen.queryByTestId("plan-try-result")).toBeNull();
+    expect(screen.getByText(/£20 a month from March 2027/)).toBeDefined();
+  });
+
+  it("can be tried again when the form could not be fetched", async () => {
+    formFile.fetch.mockRejectedValue(new Error("offline"));
+    formFile.fetched.mockReturnValue(null);
+    const user = await openTry("newAmount");
+    expect(await screen.findByText(LATE_PART.openFailed)).toBeDefined();
+    formFile.fetch.mockResolvedValue(PlanChangeForm);
+    await user.click(press(LATE_PART.tryAgain));
+    expect(await screen.findByRole("heading", { name: TRY_NAME.newAmount })).toBeDefined();
+    expect(screen.queryByText(LATE_PART.openFailed)).toBeNull();
+  });
+
+  it("does not offer to reopen a change that was removed after its form failed", async () => {
+    formFile.fetch.mockRejectedValue(new Error("offline"));
+    const user = await open(`/app/plan-a-change/${CAR_PLAN.id}`, CAR_PLAN.name);
+    const [edit] = screen.getAllByRole("button", { name: /^Edit / });
+    const [remove] = screen.getAllByRole("button", { name: /^Remove / });
+    await user.click(edit ?? document.body);
+    expect(await screen.findByText(LATE_PART.openFailed)).toBeDefined();
+    await user.click(remove ?? document.body);
+    expect(screen.queryByText(LATE_PART.openFailed)).toBeNull();
+  });
+
+  it("says plainly that no line fits, with nothing to add", async () => {
+    await openTry("moveOneOff");
+    expect(await screen.findByText(THINGS_TO_TRY.noLine)).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Add to plan" })).toBeNull();
+    expect(press("Cancel")).toBeDefined();
+  });
+
+  it("shows the one Flump Plus note without Plus, beside every other change", async () => {
+    server.hasPlus.mockReturnValue(false);
+    await openTry("pause");
+    expect(screen.getByTestId("plus-prompt").textContent).toContain(TRY_PLUS_NOTE);
+    expect(screen.queryByTestId("plan-change-form")).toBeNull();
+    expect(screen.getByTestId("plan-starter-stopLine")).toBeDefined();
+  });
+
+  it("shows no Flump Plus note on a plain new plan", async () => {
+    server.hasPlus.mockReturnValue(false);
+    await openNew();
+    expect(screen.queryByTestId("plus-prompt")).toBeNull();
+  });
+});
 
 describe("a new plan", () => {
   it("works new pay out again when the saved pay changes while the form is open", async () => {
