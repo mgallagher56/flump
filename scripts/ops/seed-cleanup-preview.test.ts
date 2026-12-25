@@ -149,7 +149,7 @@ describe.skipIf(!DB_TESTS_ENABLED)("seed-cleanup-preview (real Postgres)", () =>
           (
             await client.query<{ n: unknown }>(
               `SELECT (SELECT count(*)::int FROM accounts WHERE name = $1) + (SELECT count(*) FROM budget_entries WHERE name = $1)
-             + (SELECT count(*) FROM user_profiles WHERE display_name = $1) + (SELECT count(*) FROM mcp_tokens WHERE name = $1)
+             + (SELECT count(*) FROM user_profiles WHERE first_name = $1) + (SELECT count(*) FROM mcp_tokens WHERE name = $1)
              + (SELECT count(*) FROM bank_connections WHERE institution_name = $1) AS n`,
               [SENTINEL_NAME],
             )

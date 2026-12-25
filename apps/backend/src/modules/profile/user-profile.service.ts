@@ -156,7 +156,6 @@ export class UserProfileService implements ProfileLifecycle {
   async getProfile(userId: string, email?: string): Promise<ProfileView> {
     const profile = await this.findOrCreateProfile(userId, {
       userId,
-      displayName: null,
       firstName: null,
       lastName: null,
       avatarUrl: null,
@@ -165,7 +164,6 @@ export class UserProfileService implements ProfileLifecycle {
       employmentType: null,
       annualSalary: null,
       monthlyTakeHome: null,
-      hasSecondIncome: false,
       secondIncomeMonthly: null,
       hasRentalIncome: false,
       rentalIncomeMonthly: null,
@@ -424,13 +422,11 @@ export class UserProfileService implements ProfileLifecycle {
   ): Promise<ProfileView> {
     await this.findOrCreateProfile(userId, {
       userId,
-      displayName: null,
       currency: "GBP",
       country: "GB",
       employmentType: null,
       annualSalary: null,
       monthlyTakeHome: null,
-      hasSecondIncome: false,
       secondIncomeMonthly: null,
       hasRentalIncome: false,
       rentalIncomeMonthly: null,

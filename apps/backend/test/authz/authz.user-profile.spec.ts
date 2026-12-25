@@ -393,11 +393,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     }
   });
 
-  it("PATCH /user-profile: displayName and hasSecondIncome are refused now the one-release grace is over, and GET carries neither (system audit slice 9 part three)", async () => {
-    await profiles().update(
-      { userId: USER_A },
-      { displayName: "Stored Name", hasSecondIncome: true },
-    );
+  it("PATCH /user-profile: displayName and hasSecondIncome are refused, and GET carries neither (system audit slice 9: both columns dropped)", async () => {
     const before = await profiles().findOneByOrFail({ userId: USER_A });
     const res = await h.call("patch", "/user-profile", h.tokens.a, {
       displayName: "Changed Name",
@@ -415,13 +411,11 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     // Refused whole: nothing in the request is saved.
     const after = await profiles().findOneByOrFail({ userId: USER_A });
     expect(after.annualSalary).toBe(before.annualSalary);
-    expect(after.displayName).toBe("Stored Name");
-    expect(after.hasSecondIncome).toBe(true);
     const got = await h.call("get", "/user-profile", h.tokens.a);
     expect(got.status).toBe(200);
     expect(got.body).not.toHaveProperty("displayName");
     expect(got.body).not.toHaveProperty("hasSecondIncome");
-    expect(got.text).not.toContain("Stored Name");
+    expect(got.text).not.toContain("Changed Name");
   });
 
   it("PATCH /user-profile/checklist: steps are per user, probe body rejected", async () => {

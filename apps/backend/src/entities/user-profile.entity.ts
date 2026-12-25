@@ -45,9 +45,6 @@ export class UserProfile {
   @Column({ name: "user_id", unique: true })
   userId: string;
 
-  @Column({ name: "display_name", type: "varchar", nullable: true })
-  displayName: string | null;
-
   @Column({ name: "first_name", type: "varchar", nullable: true })
   firstName: string | null;
 
@@ -146,9 +143,6 @@ export class UserProfile {
     transformer: numericTransformer,
   })
   monthlyTakeHome: number | null;
-
-  @Column({ name: "has_second_income", default: false })
-  hasSecondIncome: boolean;
 
   @Column({
     name: "second_income_monthly",

@@ -37,7 +37,6 @@ const TextList = z.array(z.string()).nullable();
 /** `profile`: the settings and facts the person entered (one row, or null if never created). */
 export const AccountExportProfile = z.strictObject({
   id: Uuid,
-  displayName: NullableText,
   firstName: NullableText,
   lastName: NullableText,
   avatarUrl: NullableText,
@@ -53,7 +52,6 @@ export const AccountExportProfile = z.strictObject({
   loggedHoursAWeek: NullableNumber.default(null),
   payDayAmount: NullableNumber.default(null),
   monthlyTakeHome: NullableNumber,
-  hasSecondIncome: z.boolean(),
   secondIncomeMonthly: NullableNumber,
   hasRentalIncome: z.boolean(),
   rentalIncomeMonthly: NullableNumber,

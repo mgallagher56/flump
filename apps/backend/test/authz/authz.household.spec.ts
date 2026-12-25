@@ -866,26 +866,27 @@ describe.skipIf(dbMode === "skip")("authz: households (real Postgres)", () => {
       });
     });
 
-    it("withName is the other person's first name, else display name, else null, and nothing else", async () => {
+    it("withName is the other person's first name, trimmed, else null, and nothing else", async () => {
       const profiles = h.dataSource.getRepository(UserProfile);
       await profiles.save(
         profiles.create({
           userId: USER_A,
           firstName: "Ada",
-          displayName: "Ada L",
+          lastName: "Lovelace",
           annualSalary: 48_123,
         }),
       );
-      await profiles.save(profiles.create({ userId: USER_B, firstName: "  ", displayName: "Bo" }));
+      await profiles.save(profiles.create({ userId: USER_B, firstName: " Bo " }));
       await joinAandB();
       const a = await getHousehold(h.tokens.a);
       const b = await getHousehold(h.tokens.b);
       expect(a.household.withName).toBe("Bo");
       expect(b.household.withName).toBe("Ada");
-      // Nothing else of the other person: not their id, salary or display name.
-      expect(JSON.stringify(b)).not.toMatch(/user_A|48123|Ada L/);
+      // Nothing else of the other person: not their id, salary or last name.
+      expect(JSON.stringify(b)).not.toMatch(/user_A|48123|Lovelace/);
       expect(JSON.stringify(a)).not.toContain(USER_B);
-      await profiles.update({ userId: USER_B }, { displayName: null });
+      // A first name of spaces only counts as none.
+      await profiles.update({ userId: USER_B }, { firstName: "  " });
       expect((await getHousehold(h.tokens.a)).household.withName).toBeNull();
       await profiles.delete({ userId: USER_A });
       expect((await getHousehold(h.tokens.b)).household.withName).toBeNull();

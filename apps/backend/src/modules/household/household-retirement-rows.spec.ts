@@ -106,13 +106,7 @@ describe("household retirement rows (E34 C6)", () => {
     }
     const profileSelect = calls[0]?.options.select ?? {};
     expect(profileSelect.birthYear).toBe(true);
-    for (const personal of [
-      "firstName",
-      "lastName",
-      "displayName",
-      "avatarUrl",
-      "monthlyTakeHome",
-    ]) {
+    for (const personal of ["firstName", "lastName", "avatarUrl", "monthlyTakeHome"]) {
       expect(profileSelect[personal], personal).toBeUndefined();
     }
   });

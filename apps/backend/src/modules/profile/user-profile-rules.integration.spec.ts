@@ -47,13 +47,11 @@ const PAGES = ["accounts", "budget", "savings", "pension", "mortgage"];
 
 const NEW_PROFILE = {
   userId: PERSON,
-  displayName: null,
   currency: "GBP",
   country: "GB",
   employmentType: null,
   annualSalary: null,
   monthlyTakeHome: null,
-  hasSecondIncome: false,
   secondIncomeMonthly: null,
   hasRentalIncome: false,
   rentalIncomeMonthly: null,

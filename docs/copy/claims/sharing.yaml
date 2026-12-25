@@ -65,7 +65,7 @@
     - test: apps/backend/test/authz/authz.household.spec.ts
       has: "accepting binds the household to the accepting account, all sharing off (G2)"
     - test: apps/backend/test/authz/authz.household.spec.ts
-      has: "withName is the other person's first name, else display name, else null, and nothing else"
+      has: "withName is the other person's first name, trimmed, else null, and nothing else"
     - absent: apps/backend/src/modules/household
       word: "mailer"
   lines:

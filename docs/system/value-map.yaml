@@ -1552,7 +1552,7 @@ facts:
     area: pay
     source_of_truth:
       {
-        ref: "user_profiles.second_income_monthly, rental_income_monthly and their has_ flags",
+        ref: "user_profiles.second_income_monthly, rental_income_monthly and has_rental_income",
         path: apps/backend/src/entities/user-profile.entity.ts,
       }
     readers:
@@ -2552,7 +2552,7 @@ facts:
     area: preferences
     source_of_truth:
       {
-        ref: "user_profiles.first_name, last_name, display_name, avatar_url",
+        ref: "user_profiles.first_name, last_name, avatar_url",
         path: apps/backend/src/entities/user-profile.entity.ts,
       }
     other_stores:
@@ -2580,6 +2580,11 @@ facts:
       - {
           surface: mobile-settings,
           path: apps/mobile/src/screens/SettingsProfile/SettingsProfile.tsx,
+        }
+      - {
+          surface: household-view,
+          path: apps/backend/src/modules/household/household.service.ts,
+          note: "the other member's first name only, as withName",
         }
     verdict: not-checked
     findings: [DB-11]

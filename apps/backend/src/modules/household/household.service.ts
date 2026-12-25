@@ -449,7 +449,7 @@ export class HouseholdService {
         "household.get.with-name",
         NameRow,
         await this.dataSource.query(
-          `SELECT COALESCE(NULLIF(btrim(p."first_name"), ''), NULLIF(btrim(p."display_name"), '')) AS "name"
+          `SELECT NULLIF(btrim(p."first_name"), '') AS "name"
            FROM "household_members" o
            LEFT JOIN "user_profiles" p ON p."user_id" = o."user_id"
            WHERE o."household_id" = $1 AND o."user_id" <> $2`,

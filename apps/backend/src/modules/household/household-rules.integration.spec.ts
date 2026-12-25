@@ -134,7 +134,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
     it("gives each person their own switches, accounts in id order and the other's name", async () => {
       await profile(PERSON, { firstName: "Ada" });
-      await profile(PARTNER, { firstName: " ", displayName: " Grace " });
+      await profile(PARTNER, { firstName: " Grace " });
       await joinUp();
       await expect(service.get(PERSON)).resolves.toEqual({
         household: {

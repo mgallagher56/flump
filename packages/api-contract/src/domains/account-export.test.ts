@@ -11,7 +11,6 @@ const stamps = { createdAt: AT, updatedAt: LATER };
 const ROWS = {
   profile: {
     id: id(1),
-    displayName: "Sam Example",
     firstName: "Sam",
     lastName: "Example",
     avatarUrl: null,
@@ -26,7 +25,6 @@ const ROWS = {
     loggedHoursAWeek: 36.25,
     payDayAmount: null,
     monthlyTakeHome: 2150.4,
-    hasSecondIncome: true,
     secondIncomeMonthly: 120,
     hasRentalIncome: false,
     rentalIncomeMonthly: null,

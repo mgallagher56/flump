@@ -283,15 +283,7 @@ export function moneyOrNull(value: unknown, field: string): number | null {
 /** The profile row as it goes on the wire (E21 contract): every key present, decimals as numbers. */
 export function formatProfileRow(profile: UserProfile) {
   // last_active_at is retention bookkeeping (BE-06), not part of the profile contract.
-  // displayName and hasSecondIncome (system audit slice 9 part three): their only reader was the
-  // deleted mobile app. The columns stay (and stay in the export) until the column-drop PR; the
-  // API no longer returns them.
-  const {
-    lastActiveAt: _lastActiveAt,
-    displayName: _displayName,
-    hasSecondIncome: _hasSecondIncome,
-    ...rest
-  } = profile;
+  const { lastActiveAt: _lastActiveAt, ...rest } = profile;
   return {
     ...rest,
     // Nullable columns with no DB default are absent from a just-inserted entity; pin them to
@@ -454,7 +446,6 @@ export function clearFinancialProfileFields(profile: UserProfile): void {
   // The reset deletes every pay_hours row (USER_DATA_REGISTRY), so the average goes with them.
   profile.loggedHoursAWeek = null;
   profile.monthlyTakeHome = null;
-  profile.hasSecondIncome = false;
   profile.secondIncomeMonthly = null;
   profile.hasRentalIncome = false;
   profile.rentalIncomeMonthly = null;
@@ -493,7 +484,6 @@ export function clearFinancialProfileFields(profile: UserProfile): void {
 /** The empty defaults a profile row is created with when an update arrives before any read. */
 export const PROFILE_UPDATE_DEFAULTS = (userId: string): Partial<UserProfile> => ({
   userId,
-  displayName: null,
   firstName: null,
   lastName: null,
   avatarUrl: null,
@@ -507,7 +497,6 @@ export const PROFILE_UPDATE_DEFAULTS = (userId: string): Partial<UserProfile> =>
   usualHoursAWeek: null,
   loggedHoursAWeek: null,
   monthlyTakeHome: null,
-  hasSecondIncome: false,
   secondIncomeMonthly: null,
   hasRentalIncome: false,
   rentalIncomeMonthly: null,
