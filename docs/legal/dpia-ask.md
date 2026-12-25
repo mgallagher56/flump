@@ -12,7 +12,7 @@ Decisions: open. The owner decides the items under "Owner decisions" at the end.
 
 ## 1. Screening
 
-A DPIA is needed: new technology (a large language model), financial data that the user did not enter for this purpose, and a transfer to a new processor outside the UK. The processing is built and switched off: rollout key `ask` is `off` by default (`apps/backend/src/features/feature-flags.ts`), and the server also needs `ASK_ENABLED=true` and an `ANTHROPIC_API_KEY` (`apps/backend/src/config/ask.config.ts`). The `testers` state reaches the admins in `BETA_ADMIN_USER_IDS` only.
+A DPIA is needed: new technology (a large language model), financial data that the user did not enter for this purpose, and a transfer to a new processor outside the UK. The processing is built and switched off: rollout key `ask` is `off` by default (`apps/backend/src/product/feature-flags.ts`), and the server also needs `ASK_ENABLED=true` and an `ANTHROPIC_API_KEY` (`apps/backend/src/config/ask.config.ts`). The `testers` state reaches the admins in `BETA_ADMIN_USER_IDS` only.
 
 ## 2. The processing
 

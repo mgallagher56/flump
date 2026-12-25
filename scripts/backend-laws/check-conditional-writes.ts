@@ -15,12 +15,9 @@
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import {
-  allRoutes,
-  isConditionalRoute,
-  UNCONDITIONAL_UPDATE_ROUTES,
-} from "../../packages/api-contract/src/manifest";
+import { allRoutes, UNCONDITIONAL_UPDATE_ROUTES } from "../../packages/api-contract/src/manifest";
 import type { RouteDefinition } from "../../packages/api-contract/src/manifest";
+import { isConditionalRoute } from "../../packages/api-contract/src/route-definition";
 
 const repoRoot = resolve(import.meta.dir, "../..");
 const WEB_ROOT = "apps/web/app";

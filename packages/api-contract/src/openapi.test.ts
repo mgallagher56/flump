@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
-import { allRoutes, successStatusOf } from "./manifest.js";
+import { allRoutes } from "./manifest.js";
 import {
   buildOpenApiDocument,
   ERROR_RESPONSE_REF,
@@ -10,6 +10,7 @@ import {
   sortKeysDeep,
 } from "./openapi.js";
 import { MONEY_WIRE_DESCRIPTION } from "./primitives.js";
+import { successStatusOf } from "./route-definition.js";
 
 /** The parts of the document these tests read; unknown keys pass through untouched. */
 const docSchema = z.object({

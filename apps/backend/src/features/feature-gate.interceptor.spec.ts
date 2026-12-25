@@ -4,6 +4,7 @@ import { ExecutionContextHost } from "@nestjs/core/helpers/execution-context-hos
 import { firstValueFrom, of } from "rxjs";
 import { DataSource } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { FLUMP_ROUTES } from "../product/api-routes";
 import { FLUMP_SWITCHES } from "../product/feature-flags";
 import { caught } from "../testing/caught";
 import { FeatureGateInterceptor } from "./feature-gate.interceptor";
@@ -23,7 +24,7 @@ class StubStates extends FeatureStatesService {
 
 function gateWith(on: boolean) {
   const states = new StubStates(on);
-  return { gate: new FeatureGateInterceptor(states), states };
+  return { gate: new FeatureGateInterceptor(states, FLUMP_ROUTES), states };
 }
 
 interface FakeRequest {

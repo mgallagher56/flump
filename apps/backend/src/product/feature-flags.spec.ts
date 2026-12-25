@@ -7,6 +7,7 @@ import {
   isOnFor,
   stateOf as stateIn,
 } from "../features/switches";
+import { MORTGAGE_AREA } from "../modules/finance/mortgage-area";
 import { FEATURE_DEFAULTS, FLUMP_SWITCHES } from "./feature-flags";
 
 type Saved = ReadonlyMap<FeatureKey, FeatureState>;
@@ -74,6 +75,13 @@ describe("rollout flag rules", () => {
     expect(stateOf("plus", saved([["plus", "testers"]]))).toBe("testers");
     expect(stateOf("budget", saved([["budget", "off"]]))).toBe("off");
     expect(stateOf("budget", saved([["savings", "off"]]))).toBe("on");
+  });
+
+  // The write inside an account's transaction asks MORTGAGE_AREA, not the whole list.
+  it("holds the Mortgage area to the rules its own writes use", () => {
+    expect(FLUMP_SWITCHES.defaults.mortgage).toBe(MORTGAGE_AREA.defaults.mortgage);
+    expect(FLUMP_SWITCHES.partOf.mortgage).toBeUndefined();
+    expect(FLUMP_SWITCHES.envAllows("mortgage", {}, "user_1")).toBe(true);
   });
 
   it("an area its product gives no default is off", () => {

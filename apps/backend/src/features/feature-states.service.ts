@@ -19,8 +19,8 @@ const COUNTRY_CACHE_LIMIT = 10_000;
 
 /**
  * The rollout flags (owner choice 12 Dec 2026). Reads the states the owner set, falls back to
- * the product's defaults (Switches), and answers which areas are on for a caller. Testers are the beta admins
- * (`BETA_ADMIN_USER_IDS`); no user id is stored for this.
+ * the product's defaults (Switches), and answers which areas are on for a caller. Testers are the
+ * beta admins (`BETA_ADMIN_USER_IDS`); no user id is stored for this.
  */
 @Injectable()
 export class FeatureStatesService {
@@ -46,9 +46,9 @@ export class FeatureStatesService {
   }
 
   /**
-   * The areas on for this caller, in the order of the product's list: the flag allows it, so does the area's
-   * older switch, if it has one (Switches.envAllows), and so does the caller's country (an area built
-   * on UK rules is closed outside the UK, UK_ONLY_FEATURES).
+   * The areas on for this caller, in the order of the product's list: the flag allows it, so does
+   * the area's older switch, if it has one (Switches.envAllows), and so does the caller's country (an
+   * area built on UK rules is closed outside the UK, UK_ONLY_FEATURES).
    */
   async enabledFor(userId: string): Promise<Array<FeatureKey>> {
     const flagged = featuresOnFor(
@@ -75,8 +75,8 @@ export class FeatureStatesService {
   }
 
   /**
-   * The areas on for everyone, in the order of the product's list (GET /features/public, no caller): the flag
-   * is `on`, not `testers`, and the older switch is open to all, not only to an allow-list.
+   * The areas on for everyone, in the order of the product's list (GET /features/public, no
+   * caller): the flag is `on`, not `testers`, and the older switch is open to all, not only to an allow-list.
    */
   async onForEveryone(): Promise<Array<FeatureKey>> {
     const saved = await this.saved();

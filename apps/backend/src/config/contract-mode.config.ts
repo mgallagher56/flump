@@ -1,4 +1,3 @@
-import { CONTRACT_GROUPS } from "@flump/api-contract";
 import {
   resolveContractMode,
   resolveEnforcedGroups,
@@ -11,7 +10,10 @@ import {
  * naming every group). Anything else refuses to boot. Outside
  * production the escape hatches (`shadow`, `off`, a group subset) stay available for local work.
  */
-export function assertContractModeForEnv(env: NodeJS.ProcessEnv): void {
+export function assertContractModeForEnv(
+  env: NodeJS.ProcessEnv,
+  allGroups: ReadonlyArray<string>,
+): void {
   if (env.NODE_ENV !== "production") {
     return;
   }
@@ -25,8 +27,8 @@ export function assertContractModeForEnv(env: NodeJS.ProcessEnv): void {
   if (resolveContractMode(env) !== "enforce") {
     throw new Error("CONTRACT_MODE must resolve to enforce in production");
   }
-  const groups = resolveEnforcedGroups(env);
-  if (groups !== "all" && CONTRACT_GROUPS.some((group) => !groups.has(group))) {
+  const groups = resolveEnforcedGroups(allGroups, env);
+  if (groups !== "all" && allGroups.some((group) => !groups.has(group))) {
     throw new Error(
       'CONTRACT_ENFORCE_GROUPS must be "all" (or unset) in production, so every route is enforced',
     );

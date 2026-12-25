@@ -3,6 +3,7 @@ import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { FLUMP_ROUTES } from "../product/api-routes";
 import { applySecurity } from "./security.config";
 
 @Controller()
@@ -29,7 +30,11 @@ describe("security headers on real responses", () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [ProbeModule] }).compile();
     app = moduleRef.createNestApplication({ bodyParser: false, logger: false });
-    applySecurity(app, { NODE_ENV: "production", CORS_ALLOWED_ORIGINS: "https://a.example" });
+    applySecurity(
+      app,
+      { NODE_ENV: "production", CORS_ALLOWED_ORIGINS: "https://a.example" },
+      FLUMP_ROUTES.all,
+    );
     await app.init();
   });
 

@@ -1,6 +1,8 @@
-import { Logger } from "@nestjs/common";
+import { Logger, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { ApiRoutesModule } from "../contract/route-table";
+import { FLUMP_ROUTES } from "../product/api-routes";
 import { AppConfigModule, BOOT_CONFIG } from "./config.module";
 
 const KEYS = [
@@ -14,8 +16,11 @@ const KEYS = [
   "BANKING_TOKEN_ENCRYPTION_KEY",
 ] as const;
 
+@Module({ imports: [ApiRoutesModule.forRoot(FLUMP_ROUTES), AppConfigModule] })
+class Root {}
+
 const compile = () =>
-  NestFactory.createApplicationContext(AppConfigModule, { logger: false, abortOnError: false });
+  NestFactory.createApplicationContext(Root, { logger: false, abortOnError: false });
 
 describe("AppConfigModule", () => {
   const saved: Record<string, string | undefined> = {};

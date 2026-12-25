@@ -1,7 +1,9 @@
 import { randomBytes } from "node:crypto";
-import { Logger } from "@nestjs/common";
+import { Logger, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { ApiRoutesModule } from "../contract/route-table";
+import { FLUMP_ROUTES } from "../product/api-routes";
 import { AppConfigModule, BOOT_CONFIG } from "./config.module";
 
 // E3 D-11 (coordinator ruling, 20 November 2026): at boot, a banking key that is not 32 generated
@@ -19,8 +21,11 @@ const KEYS = [
 const keyWarnings = (warn: { mock: { calls: Array<Array<unknown>> } }) =>
   warn.mock.calls.map(([m]) => String(m)).filter((m) => m.includes("BANKING_TOKEN_ENCRYPTION"));
 
+@Module({ imports: [ApiRoutesModule.forRoot(FLUMP_ROUTES), AppConfigModule] })
+class Root {}
+
 const compile = () =>
-  NestFactory.createApplicationContext(AppConfigModule, { logger: false, abortOnError: false });
+  NestFactory.createApplicationContext(Root, { logger: false, abortOnError: false });
 
 describe("AppConfigModule banking key format warning", () => {
   const saved: Record<string, string | undefined> = {};

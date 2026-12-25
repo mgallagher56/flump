@@ -2,6 +2,7 @@ import express from "express";
 import request from "supertest";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
+import { FLUMP_ROUTES } from "../product/api-routes";
 import {
   applySecurity,
   DEFAULT_JSON_LIMIT,
@@ -54,7 +55,7 @@ function fakeApp() {
 
 /** `applySecurity` on a stand-in with only the parts of a Nest app that it uses. */
 const secure = (app: object, env: Record<string, string | undefined>) =>
-  applySecurity(app as never, env);
+  applySecurity(app as never, env, FLUMP_ROUTES.all);
 
 describe("applySecurity", () => {
   it("sets cors without credentials, trust proxy, and registers middleware", () => {

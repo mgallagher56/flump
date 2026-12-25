@@ -1,11 +1,13 @@
-import { CONTRACT_GROUPS, checkServerResponse, findRoute, parseAgainst } from "@flump/api-contract";
-import type { RouteDefinition, ValidationIssue } from "@flump/api-contract";
+import { checkServerResponse, parseAgainst } from "@flump/api-contract";
+import type { BaseRoute, ValidationIssue } from "@flump/api-contract";
 import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 import type { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/common";
 import { tap } from "rxjs";
 import type { Observable } from "rxjs";
 import { rejectRateLimited } from "../security/rate-limit.http";
 import { RateLimitStore } from "../security/rate-limit.store";
+import { API_ROUTES, matchedRoute } from "./route-table";
+import type { RouteTable } from "./route-table";
 
 export type ContractMode = "off" | "shadow" | "enforce";
 
@@ -33,6 +35,7 @@ const HELD_BACK_GROUPS: ReadonlySet<string> = new Set<string>([]);
  * are ignored, so a typo enforces less, not more.
  */
 export const resolveEnforcedGroups = (
+  groups: ReadonlyArray<string>,
   env: NodeJS.ProcessEnv = process.env,
 ): Set<string> | "all" => {
   const raw = env.CONTRACT_ENFORCE_GROUPS?.trim().toLowerCase();
@@ -40,9 +43,9 @@ export const resolveEnforcedGroups = (
     return "all";
   }
   if (!raw) {
-    return new Set(CONTRACT_GROUPS.filter((group) => !HELD_BACK_GROUPS.has(group)));
+    return new Set(groups.filter((group) => !HELD_BACK_GROUPS.has(group)));
   }
-  const known = new Set<string>(CONTRACT_GROUPS);
+  const known = new Set(groups);
   return new Set(
     raw
       .split(",")
@@ -102,7 +105,7 @@ interface ParsedParts {
 
 interface CheckResult {
   group: string;
-  route: RouteDefinition;
+  route: BaseRoute;
   blocking: Array<ValidationIssue>;
   /** The zod-parsed value of each part the route has a schema for. */
   parsed: ParsedParts;
@@ -125,11 +128,6 @@ const replacePart = (req: RequestLike, part: RequestPart, value: unknown): void 
   req[part] = value;
 };
 
-const routeOf = (req: RequestLike): RouteDefinition | undefined =>
-  typeof req.route?.path === "string" && req.method
-    ? findRoute(req.method.toUpperCase(), req.route.path.replace(/^\//, ""))
-    : undefined;
-
 /**
  * Requests one person may have refused in a minute, across every route that takes a body (a bad id
  * or query on such a route counts too). The check runs
@@ -142,9 +140,12 @@ const routeOf = (req: RequestLike): RouteDefinition | undefined =>
 export const REFUSED_BODY_LIMIT = { limit: 30, windowMs: 60_000 } as const;
 
 /** The caller's refused-body counter, or null when no one is signed in or the route takes no body. */
-const refusedBodyKey = (req: RequestLike): { key: string; userId: string; path: string } | null => {
+const refusedBodyKey = (
+  routes: RouteTable,
+  req: RequestLike,
+): { key: string; userId: string; path: string } | null => {
   const userId = req.user?.id;
-  const route = routeOf(req);
+  const route = matchedRoute(routes, req);
   return typeof userId === "string" && userId !== "" && route?.body
     ? { key: `user:${userId}:refusedBody`, userId, path: `/${route.path}` }
     : null;
@@ -165,7 +166,10 @@ export class ContractShadowInterceptor implements NestInterceptor {
   private readonly counts = new Map<string, number>();
   private readonly responsesSeen = new Map<string, number>();
 
-  constructor(@Inject(RateLimitStore) private readonly limits: RateLimitStore) {}
+  constructor(
+    @Inject(RateLimitStore) private readonly limits: RateLimitStore,
+    @Inject(API_ROUTES) private readonly routes: RouteTable,
+  ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const mode = resolveContractMode();
@@ -173,7 +177,7 @@ export class ContractShadowInterceptor implements NestInterceptor {
       return next.handle();
     }
     const req = context.switchToHttp().getRequest<RequestLike>();
-    const refusals = mode === "enforce" ? refusedBodyKey(req) : null;
+    const refusals = mode === "enforce" ? refusedBodyKey(this.routes, req) : null;
     if (refusals) {
       const decision = this.limits.peek(refusals.key, REFUSED_BODY_LIMIT);
       if (!decision.allowed) {
@@ -191,7 +195,7 @@ export class ContractShadowInterceptor implements NestInterceptor {
     try {
       result = this.check(req);
       if (mode === "enforce" && result) {
-        const groups = resolveEnforcedGroups();
+        const groups = resolveEnforcedGroups(this.routes.groups);
         enforced = groups === "all" || groups.has(result.group);
       }
     } catch (error) {
@@ -249,7 +253,7 @@ export class ContractShadowInterceptor implements NestInterceptor {
    * changes or fails the response, whatever the mode: a backend bug must not become a 500 for the
    * user. The real-Postgres contract and authz suites fail on any of these lines instead.
    */
-  private checkResponse(route: RouteDefinition, schema: RouteDefinition["params"], body: unknown) {
+  private checkResponse(route: BaseRoute, schema: BaseRoute["params"], body: unknown) {
     try {
       if (!schema || body === undefined) {
         return;
@@ -270,7 +274,7 @@ export class ContractShadowInterceptor implements NestInterceptor {
   }
 
   private check(req: RequestLike): CheckResult | null {
-    const route = routeOf(req);
+    const route = matchedRoute(this.routes, req);
     if (!route) {
       return null;
     }
@@ -295,9 +299,9 @@ export class ContractShadowInterceptor implements NestInterceptor {
   }
 
   private validate(
-    route: RouteDefinition,
+    route: BaseRoute,
     part: ContractViolation["part"],
-    schema: NonNullable<RouteDefinition["params"]>,
+    schema: NonNullable<BaseRoute["params"]>,
     value: unknown,
   ): { ok: true; data: unknown } | { ok: false; issues: Array<ValidationIssue> } {
     // A response is also held to sending the fields the contract gives readers a default for.

@@ -4,6 +4,7 @@ import type { Observable } from "rxjs";
 import { DataSource } from "typeorm";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { RowShapeError } from "../common/parse-rows";
+import { FLUMP_ROUTES } from "../product/api-routes";
 import {
   canonicalJson,
   IdempotencyInterceptor,
@@ -34,7 +35,7 @@ describe("IdempotencyInterceptor", () => {
 
   it("passes a request without the header straight through", async () => {
     const dataSource = { query: vi.fn() };
-    const interceptor = new IdempotencyInterceptor(dataSource as never);
+    const interceptor = new IdempotencyInterceptor(dataSource as never, FLUMP_ROUTES);
     const out = interceptor.intercept(contextFor({ ...create, headers: {} }), {
       handle: () => of("created"),
     });
@@ -44,7 +45,7 @@ describe("IdempotencyInterceptor", () => {
 
   it("ignores the header on routes that are not idempotent creates", async () => {
     const dataSource = { query: vi.fn() };
-    const interceptor = new IdempotencyInterceptor(dataSource as never);
+    const interceptor = new IdempotencyInterceptor(dataSource as never, FLUMP_ROUTES);
     for (const req of [
       { ...create, method: "PATCH", route: { path: "/accounts/:id" } },
       { ...create, route: { path: "/mcp-tokens" } },
@@ -64,7 +65,7 @@ describe("IdempotencyInterceptor", () => {
 
   it("rejects a malformed key with 400 before touching the database", () => {
     const dataSource = { query: vi.fn() };
-    const interceptor = new IdempotencyInterceptor(dataSource as never);
+    const interceptor = new IdempotencyInterceptor(dataSource as never, FLUMP_ROUTES);
     for (const key of ["", "x".repeat(256), "café"]) {
       expect(() =>
         interceptor.intercept(contextFor({ ...create, headers: { "idempotency-key": key } }), {
@@ -100,7 +101,7 @@ describe("IdempotencyInterceptor", () => {
       }),
       transaction: async (fn: (m: unknown) => unknown) => fn(dataSource),
     };
-    const interceptor = new IdempotencyInterceptor(dataSource as never);
+    const interceptor = new IdempotencyInterceptor(dataSource as never, FLUMP_ROUTES);
     const firstHeaders: Record<string, string> = { etag: '"2026-11-14T09:30:00.123Z"' };
     const first = {
       setHeader: vi.fn(),
@@ -233,7 +234,7 @@ describe("IdempotencyInterceptor edge cases", () => {
 
   it("passes a non-http context straight through", async () => {
     const dataSource = { query: vi.fn() };
-    const interceptor = new IdempotencyInterceptor(dataSource as never);
+    const interceptor = new IdempotencyInterceptor(dataSource as never, FLUMP_ROUTES);
     const out = interceptor.intercept({ getType: () => "rpc" } as never, {
       handle: () => of("rpc"),
     });
@@ -243,7 +244,7 @@ describe("IdempotencyInterceptor edge cases", () => {
 
   it("passes through a request with no headers, no route, no method or no signed-in user", async () => {
     const dataSource = { query: vi.fn() };
-    const interceptor = new IdempotencyInterceptor(dataSource as never);
+    const interceptor = new IdempotencyInterceptor(dataSource as never, FLUMP_ROUTES);
     const { headers: _headers, ...noHeaders } = keyed;
     const { route: _route, ...noRoute } = keyed;
     const { method: _method, ...noMethod } = keyed;
@@ -257,7 +258,7 @@ describe("IdempotencyInterceptor edge cases", () => {
   });
 
   it("names the header field in the 400 for a malformed key", () => {
-    const interceptor = new IdempotencyInterceptor({ query: vi.fn() } as never);
+    const interceptor = new IdempotencyInterceptor({ query: vi.fn() } as never, FLUMP_ROUTES);
     let thrown: unknown;
     try {
       interceptor.intercept(contextFor({ ...keyed, headers: { "idempotency-key": "" } }), {
@@ -282,7 +283,7 @@ describe("IdempotencyInterceptor edge cases", () => {
       response_body: null,
       response_headers: null,
     });
-    const interceptor = new IdempotencyInterceptor(table.dataSource as never);
+    const interceptor = new IdempotencyInterceptor(table.dataSource as never, FLUMP_ROUTES);
     const handle = vi.fn(() => of({ id: "b" }));
     const out = interceptor.intercept(httpContext(keyed, { setHeader: vi.fn() }), { handle });
     const error = await lastValueFrom(out).catch((error: unknown) => error);
@@ -303,7 +304,7 @@ describe("IdempotencyInterceptor edge cases", () => {
         "set-cookie": "s=1",
       },
     });
-    const interceptor = new IdempotencyInterceptor(table.dataSource as never);
+    const interceptor = new IdempotencyInterceptor(table.dataSource as never, FLUMP_ROUTES);
     const res = { setHeader: vi.fn() };
     const body = await lastValueFrom(
       interceptor.intercept(httpContext(keyed, res), { handle: () => of({ id: "b" }) }),
@@ -320,7 +321,7 @@ describe("IdempotencyInterceptor edge cases", () => {
       getHeader: (name: string) => (name === "etag" ? 42 : undefined),
     };
     await lastValueFrom(
-      new IdempotencyInterceptor(numeric.dataSource as never).intercept(
+      new IdempotencyInterceptor(numeric.dataSource as never, FLUMP_ROUTES).intercept(
         httpContext(keyed, numericRes),
         { handle: () => of({ id: "a" }) },
       ),
@@ -330,7 +331,7 @@ describe("IdempotencyInterceptor edge cases", () => {
 
     const bare = tableFake();
     const body = await lastValueFrom(
-      new IdempotencyInterceptor(bare.dataSource as never).intercept(
+      new IdempotencyInterceptor(bare.dataSource as never, FLUMP_ROUTES).intercept(
         httpContext(keyed, { setHeader: vi.fn() }),
         { handle: () => of({ id: "a" }) },
       ),
@@ -341,7 +342,7 @@ describe("IdempotencyInterceptor edge cases", () => {
 
   it("replays a create that returned no body instead of running it twice", async () => {
     const table = tableFake();
-    const interceptor = new IdempotencyInterceptor(table.dataSource as never);
+    const interceptor = new IdempotencyInterceptor(table.dataSource as never, FLUMP_ROUTES);
     await lastValueFrom(
       interceptor.intercept(httpContext(keyed, { setHeader: vi.fn() }), {
         handle: () => of(undefined),
@@ -360,7 +361,7 @@ describe("IdempotencyInterceptor edge cases", () => {
     // rather than running the create handler a second time and creating a duplicate.
     vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     const table = tableFake({ failUpdate: true });
-    const interceptor = new IdempotencyInterceptor(table.dataSource as never);
+    const interceptor = new IdempotencyInterceptor(table.dataSource as never, FLUMP_ROUTES);
     const first = await lastValueFrom(
       interceptor.intercept(httpContext(keyed, { setHeader: vi.fn() }), {
         handle: () => of({ id: "a" }),
@@ -411,7 +412,7 @@ const answeringDataSource = (answers: { insert: Array<object>; select: Array<obj
       }
     },
   });
-  return { interceptor: new IdempotencyInterceptor(dataSource), log };
+  return { interceptor: new IdempotencyInterceptor(dataSource, FLUMP_ROUTES), log };
 };
 
 /** The request through `interceptor`, with `handle` as the route handler. */

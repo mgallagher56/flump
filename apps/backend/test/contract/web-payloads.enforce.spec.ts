@@ -4,6 +4,7 @@ import { BadRequestException, Logger } from "@nestjs/common";
 import { of } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ContractShadowInterceptor } from "../../src/contract/contract-shadow.interceptor";
+import { FLUMP_ROUTES } from "../../src/product/api-routes";
 import { RateLimitStore } from "../../src/security/rate-limit.store";
 import {
   ACCOUNT_CREATE_PAYLOADS,
@@ -29,7 +30,10 @@ const passes = (method: string, path: string, body: unknown, params: object = {}
   const next = { handle: vi.fn(() => of("handled")) };
   const req = { method, route: { path }, params, query: {}, body };
   const context = { getType: () => "http", switchToHttp: () => ({ getRequest: () => req }) };
-  new ContractShadowInterceptor(new RateLimitStore()).intercept(context as never, next);
+  new ContractShadowInterceptor(new RateLimitStore(), FLUMP_ROUTES).intercept(
+    context as never,
+    next,
+  );
   return next.handle.mock.calls.length === 1;
 };
 

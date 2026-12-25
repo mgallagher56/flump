@@ -98,7 +98,7 @@ export class McpService {
       imports: this.importsAdapter,
       audit: (caller, event) => this.recordAudit(caller, event),
       // Rollout flags: a tool that belongs to an area switched off for the caller is not
-      // registered on their server (features/mcp-tool-areas.ts).
+      // registered on their server (mcp-tool-areas.ts).
       toolFilterFor: async (verified) =>
         mcpToolFilter(await this.features.enabledFor(verified.userId)),
       // Outside the UK the tools built on UK rules are left out, whatever the flags say.

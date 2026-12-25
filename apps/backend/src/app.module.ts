@@ -15,6 +15,7 @@ import { typeOrmOptionsFromEnv } from "./config/typeorm.options";
 import { ContractShadowInterceptor } from "./contract/contract-shadow.interceptor";
 import { DeprecationInterceptor } from "./contract/deprecation.interceptor";
 import { IdempotencyInterceptor } from "./contract/idempotency.interceptor";
+import { ApiRoutesModule } from "./contract/route-table";
 import { FeatureGateInterceptor } from "./features/feature-gate.interceptor";
 import { FeaturesModule } from "./features/features.module";
 import { SwitchesModule } from "./features/switches";
@@ -64,6 +65,7 @@ import { ViewAccessModule } from "./modules/view-access/view-access.module";
 import { WorkspaceModule } from "./modules/workspace/workspace.module";
 import { ObservabilityModule } from "./observability/observability.module";
 import { slowQueryOptions } from "./observability/slow-query.logger";
+import { FLUMP_ROUTES } from "./product/api-routes";
 import { FLUMP_SWITCHES } from "./product/feature-flags";
 import { FLUMP_USER_DATA } from "./product/flump-user-data";
 import { FLUMP_RETENTION_POLICIES } from "./product/retention-policies";
@@ -100,6 +102,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     ChangeHandlersModule.forRoot(changeHandlers),
+    ApiRoutesModule.forRoot(FLUMP_ROUTES),
     SwitchesModule.forRoot(FLUMP_SWITCHES),
     UserDataModule.forRoot({
       userData: FLUMP_USER_DATA,

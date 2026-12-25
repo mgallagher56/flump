@@ -8,10 +8,11 @@ import {
   IF_MATCH_HEADER,
   IF_NONE_MATCH_HEADER,
 } from "./http-headers.js";
-import { allRoutes, isIdempotentRoute, successStatusOf } from "./manifest.js";
+import { allRoutes, isIdempotentRoute } from "./manifest.js";
 import type { RouteDefinition } from "./manifest.js";
 import { NEXT_CURSOR_HEADER } from "./pagination.js";
 import { MONEY_WIRE_DESCRIPTION } from "./primitives.js";
+import { successStatusOf } from "./route-definition.js";
 import { API_VERSION } from "./version.js";
 
 type JsonObject = Record<string, unknown>;
