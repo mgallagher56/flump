@@ -3,7 +3,7 @@ import { HOME_TAX_NOT_READ } from "@flump/copy/homeCards";
 import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
-import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { household, NOW, routes } from "../../features/check-in/checkInTestData";
 import { SELF_EMPLOYED, TRADING } from "../../features/tax/selfAssessmentTestData";
@@ -32,6 +32,23 @@ const SAVED = household(
 );
 const EMPTY = household([], { latestCompletedMonth: null, latestStartedMonth: null }, []);
 
+/** £250 below zero on the everyday account, and £500 more going out than coming in. */
+const SHORT = household(
+  [
+    { name: "Everyday account", type: "Current", balance: -250, oct: -250 },
+    { name: "Credit card", type: "Credit Card", balance: -1800, oct: -1835 },
+  ],
+  { latestCompletedMonth: "2026-10", latestStartedMonth: "2026-10" },
+  [
+    { name: "Pay", category: "income", amount: 1000, isIncome: true },
+    { name: "Rent", category: "housing", amount: 1500, isEssential: true },
+  ],
+);
+const TAX_DOWN = () => fail("unavailable", 503, "service_unavailable");
+
+/** Someone who has the Self Assessment page on. */
+const WITH_TAX = { "GET /user-profile": () => ({ ...SAVED.profile, enabledPages: ["tax"] }) };
+
 const settle = () => act(async () => jest.advanceTimersByTimeAsync(1000));
 
 async function clearView({
@@ -39,11 +56,13 @@ async function clearView({
   overrides = {},
   hidden = false,
   offline = false,
+  savedAt,
 }: {
   saved?: typeof SAVED;
   overrides?: Record<string, FakeRoute>;
   hidden?: boolean;
   offline?: boolean;
+  savedAt?: number;
 } = {}) {
   const opens = {
     onOpenCheckIn: jest.fn(),
@@ -52,29 +71,38 @@ async function clearView({
     onAddAccount: jest.fn(),
   };
   const api = fakeApi(routes(saved, { "GET /tax-records": () => [], ...overrides }));
-  const { ui } = withApi(
-    <ShellContext.Provider
-      value={{
-        offline,
-        signOut: jest.fn(),
-        retry: jest.fn(),
-        marketingOrigin: "https://m.test.invalid",
-        webAppOrigin: "https://app.test.invalid",
-      }}
-    >
-      <HideAmountsChoiceContext.Provider value={{ on: hidden, setOn: jest.fn() }}>
-        <ClearView
-          {...opens}
-          onSignOut={jest.fn()}
-          marketingOrigin="https://m.test.invalid"
-          now={NOW}
-        />
-      </HideAmountsChoiceContext.Provider>
-    </ShellContext.Provider>,
-    api.client,
-  );
-  await render(ui);
+  const queryClient = testQueryClient();
+  const page = (offlineNow: boolean) =>
+    withApi(
+      <ShellContext.Provider
+        value={{
+          offline: offlineNow,
+          saved: offlineNow && savedAt !== undefined ? { savedAt } : null,
+          signOut: jest.fn(),
+          retry: jest.fn(),
+          marketingOrigin: "https://m.test.invalid",
+          webAppOrigin: "https://app.test.invalid",
+        }}
+      >
+        <HideAmountsChoiceContext.Provider value={{ on: hidden, setOn: jest.fn() }}>
+          <ClearView
+            {...opens}
+            onSignOut={jest.fn()}
+            marketingOrigin="https://m.test.invalid"
+            now={NOW}
+          />
+        </HideAmountsChoiceContext.Provider>
+      </ShellContext.Provider>,
+      api.client,
+      queryClient,
+    ).ui;
+  const { rerender } = await render(page(false));
   await settle();
+  if (offline) {
+    // The connection drops with these figures read.
+    await act(async () => rerender(page(true)));
+    await settle();
+  }
   return { api, ...opens };
 }
 
@@ -128,6 +156,44 @@ describe("ClearView", () => {
     expect(screen.getByLabelText(/^Net worth, Hidden\. /)).toBeOnTheScreen();
   });
 
+  it("never says what is below zero while amounts are hidden", async () => {
+    await clearView({ saved: SHORT });
+    expect(screen.getByLabelText("Everyday account (below zero), £250")).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Short each month, £500\. /)).toBeOnTheScreen();
+    await screen.unmount();
+
+    await clearView({ saved: SHORT, hidden: true });
+    const own = within(screen.getByTestId("clear-view-own"));
+    expect(own.getByLabelText("Everyday account, Hidden")).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Balance each month, Hidden\. /)).toBeOnTheScreen();
+    expect(everyString().filter((words) => /below zero|short each/i.test(words))).toEqual([]);
+  });
+
+  it("offline, carries the day the figures were saved and says the estimate is missing", async () => {
+    await clearView({
+      offline: true,
+      // Three days before NOW, 20 Nov 2026.
+      savedAt: Date.parse("2026-11-17T12:00:00.000Z"),
+      overrides: { ...WITH_TAX, "GET /tax-records": TAX_DOWN },
+    });
+    expect(screen.getByText("Your figures on 17 Nov 2026")).toBeOnTheScreen();
+    expect(screen.getByText(HOME_TAX_NOT_READ.offline)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Net worth, £50,300\. /)).toBeOnTheScreen();
+  });
+
+  it("says nothing of tax records to a person without the tax page", async () => {
+    await clearView({
+      overrides: {
+        ...WITH_TAX,
+        "GET /tax-records": TAX_DOWN,
+        "GET /features": () => ({ features: ["clearView", "accountsList", "budget"] }),
+      },
+    });
+    await act(async () => jest.advanceTimersByTimeAsync(60_000));
+    expect(screen.queryByText(HOME_TAX_NOT_READ.failed)).toBeNull();
+    expect(screen.getByTestId("clear-view-figures")).toBeOnTheScreen();
+  });
+
   it("saves the switch back to Full view", async () => {
     let sent: unknown;
     await clearView({
@@ -174,7 +240,7 @@ describe("ClearView", () => {
 
   it("keeps the other figures when the tax records cannot be read, and says so", async () => {
     await clearView({
-      overrides: { "GET /tax-records": () => fail("unavailable", 503, "service_unavailable") },
+      overrides: { ...WITH_TAX, "GET /tax-records": TAX_DOWN },
     });
     await act(async () => jest.advanceTimersByTimeAsync(60_000));
     expect(screen.getByText(HOME_TAX_NOT_READ.failed)).toBeOnTheScreen();

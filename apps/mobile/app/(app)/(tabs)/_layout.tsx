@@ -3,7 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { AppHeader } from "../../../src/components/AppHeader/AppHeader";
 import { TabBar } from "../../../src/components/TabBar/TabBar";
-import { showsClearView } from "../../../src/features/clear-view/showsClearView";
+import { clearViewState } from "../../../src/features/clear-view/clearViewState";
 import { areaPagesRowFor } from "../../../src/navigation/areaPages";
 import { orbAreaFor } from "../../../src/navigation/orbArea";
 import { pageHelpFor } from "../../../src/navigation/pageHelp";
@@ -37,7 +37,7 @@ const PERSONAL_SWITCH = <SpaceSwitchHere current="personal" />;
 export default function TabsLayout() {
   const theme = useTheme();
   const { items, waiting, profile, features } = usePhoneTabs();
-  const clearView = showsClearView(profile.data, features);
+  const clearView = clearViewState(profile.data, features, waiting) !== "off";
   const sidebar = useSidebarNav();
   const { hasBusiness } = useSpaces();
   const [barHeight, setBarHeight] = useState<number | null>(null);

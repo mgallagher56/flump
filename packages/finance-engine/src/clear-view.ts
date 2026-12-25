@@ -96,8 +96,8 @@ const OWE_ORDER: ReadonlyArray<AccountCategory> = ["mortgages", "debt", "student
 
 const isOwed = (account: ResolvedAccount): boolean => OWE_ORDER.includes(account.category);
 
-function accountRow(account: ResolvedAccount): ClearViewRow {
-  const belowZero = account.overdrawnAmount > 0;
+function accountRow(account: ResolvedAccount, amountsHidden: boolean): ClearViewRow {
+  const belowZero = !amountsHidden && account.overdrawnAmount > 0;
   return {
     id: account.id,
     name: account.name,
@@ -113,15 +113,17 @@ function accountList(
   order: ReadonlyArray<AccountCategory>,
   counts: (account: ResolvedAccount) => boolean,
   total: number,
+  amountsHidden: boolean,
 ): ClearViewAccountList {
   const place = (account: ResolvedAccount) => {
     const at = order.indexOf(account.category);
     return at === -1 ? order.length : at;
   };
+  const row = (account: ResolvedAccount) => accountRow(account, amountsHidden);
   const sorted = [...accounts].sort((a, b) => place(a) - place(b));
   return {
-    rows: sorted.filter(counts).map(accountRow),
-    notCounted: sorted.filter((account) => !counts(account)).map(accountRow),
+    rows: sorted.filter(counts).map(row),
+    notCounted: sorted.filter((account) => !counts(account)).map(row),
     total: accounts.length > 0 ? total : null,
   };
 }
@@ -158,8 +160,17 @@ function monthOf(cell: HomeStripFirstCell): ClearViewMonth {
 
 const pence = (amount: number): number => Math.round(amount * 100) / 100;
 
-/** Clear view from the saved rows, for web and phone. The caller does no sums. */
-export function selectClearViewFromRows(rows: HomeCardsRows): ClearView {
+/**
+ * Clear view from the saved rows, for web and phone. The caller does no sums.
+ *
+ * With `amountsHidden` (the phone's Hide amounts) an account is listed by its kind alone, so that
+ * its list and its place never say that it is below zero. The totals stay as they are, for a page
+ * that draws each one as the mask.
+ */
+export function selectClearViewFromRows(
+  rows: HomeCardsRows,
+  { amountsHidden = false }: { amountsHidden?: boolean } = {},
+): ClearView {
   const home = homePictureFromRows(rows);
   const { picture, rates } = home;
   const cards = homeCardsFromPicture(rows, home);
@@ -177,7 +188,9 @@ export function selectClearViewFromRows(rows: HomeCardsRows): ClearView {
   const basis = netWorthBasisFromProfile(rows.profile);
   const counts = (account: ResolvedAccount) => countsTowardNetWorth(account.category, basis);
   const accounts = new PortfolioSnapshot([...(rows.accounts ?? [])]).getResolvedAccounts();
-  const owed = accounts.filter((account) => isOwed(account) || account.overdrawnAmount > 0);
+  const owed = accounts.filter(
+    (account) => isOwed(account) || (!amountsHidden && account.overdrawnAmount > 0),
+  );
   const owned = accounts.filter((account) => !owed.includes(account));
   const budget = picture.budget.status === "known" ? picture.budget.value : null;
 
@@ -186,8 +199,8 @@ export function selectClearViewFromRows(rows: HomeCardsRows): ClearView {
     homeValueMissing: picture.netWorth.leftOut.includes("homeValueMissing"),
     month: monthOf(strip.first),
     breathingRoomMonths: cards.budget.monthsOfCover,
-    own: accountList(owned, OWN_ORDER, counts, picture.netWorth.totalAssets),
-    owe: accountList(owed, OWE_ORDER, counts, picture.netWorth.totalLiabilities),
+    own: accountList(owned, OWN_ORDER, counts, picture.netWorth.totalAssets, amountsHidden),
+    owe: accountList(owed, OWE_ORDER, counts, picture.netWorth.totalLiabilities, amountsHidden),
     moneyIn: budgetList(picture.budgetRows, true, budget?.income ?? null),
     moneyOut: budgetList(
       picture.budgetRows,

@@ -413,6 +413,22 @@ describe("the signed-in routes", () => {
     expect(screen.getByTestId("tab-budget")).toBeOnTheScreen();
   });
 
+  it("never draws Home first while the areas are still being read", async () => {
+    const areas: { answer?: (value: unknown) => void } = {};
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /user-profile": () => ({ ...data.profile, clearView: true }),
+      "GET /features": () =>
+        new Promise((resolve) => {
+          areas.answer = resolve;
+        }),
+    });
+    expect(await screen.findByRole("progressbar")).toBeOnTheScreen();
+    expect(screen.queryByTestId("home")).toBeNull();
+    expect(screen.queryByTestId("header-orbs", { includeHiddenElements: true })).toBeNull();
+    await act(async () => areas.answer?.({ features: ["clearView", "budget"] }));
+    expect(await screen.findByTestId("clear-view-figures")).toBeOnTheScreen();
+  });
+
   it("opens on Home while Clear view is closed to the person, whatever they chose", async () => {
     await openApp("/", { status: "signedIn" }, data, undefined, {
       "GET /user-profile": () => ({ ...data.profile, clearView: true }),

@@ -3606,7 +3606,7 @@ facts:
         }
       - {
           surface: mobile-home,
-          path: apps/mobile/src/features/clear-view/showsClearView.ts,
+          path: apps/mobile/src/features/clear-view/clearViewState.ts,
           note: "The Home tab shows Clear view by the same rule",
         }
       - { surface: export, path: apps/backend/src/modules/privacy/user-data-registry.ts }

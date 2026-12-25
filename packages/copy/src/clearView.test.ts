@@ -33,6 +33,23 @@ describe("Clear view's words", () => {
     expect(VIEW_CHOICE.open).not.toContain("Clear");
   });
 
+  it("does not say whether the month is short, or name the tax notes, while amounts are hidden", () => {
+    const short = view({ month: { kind: "short", figure: 40, leavesOut: null } });
+    const over = view({ month: { kind: "leftOver", figure: 40, leavesOut: null } });
+    expect(mainFigures(short)[1]?.label).toBe("Short each month");
+    expect(mainFigures(short, true)[1]?.label).toBe("Balance each month");
+    expect(mainFigures(over, true)[1]?.label).toBe("Balance each month");
+    const estimatedTax = {
+      amount: 500,
+      notes: ["Counts pay of £60,000."],
+      notice: null,
+      missing: [],
+    };
+    const taxed = view({ others: { savings: null, pensions: null, estimatedTax } });
+    expect(otherTotals(taxed)[0]?.hint).toContain("£60,000");
+    expect(otherTotals(taxed, true)[0]?.hint).not.toContain("£60,000");
+  });
+
   it("dates the figures and names a line", () => {
     expect(figuresOn("25 December 2026")).toBe("Your figures on 25 December 2026");
     expect(rowName(row())).toBe("Current account");

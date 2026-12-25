@@ -34,12 +34,14 @@ import { CHECK_IN } from "../../copy/checkIn";
 import { useBudgetEntriesQuery } from "../../data/budget";
 import { useCheckInQueries } from "../../data/checkIn";
 import { isFeatureOn, useFeatures } from "../../data/features";
+import { useProfile } from "../../data/profile";
 import { useRefreshTaxRecords, useTaxRecordsQuery } from "../../data/taxRecords";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { checkInRow } from "../../features/check-in/checkInFlow";
 import { londonToday } from "../../features/check-in/useCheckInData";
 import { useHomeData } from "../../features/home/useHomeData";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
+import { isPageShown } from "../../navigation/pageSwitches";
 import { ShellContext } from "../../navigation/shell";
 import { HideAmountsContext, useAmountsHidden, useHideAmountsHere } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -88,10 +90,12 @@ export function ClearView({
   onAddAccount,
   now = () => new Date(),
 }: ClearViewProps) {
-  const offline = useContext(ShellContext)?.offline ?? false;
+  const shell = useContext(ShellContext);
+  const offline = shell?.offline ?? false;
   const amounts = useHideAmountsHere();
   const { home, checkIn } = useHomeData(now);
   const features = useFeatures({ enabled: !offline });
+  const profile = useProfile({ enabled: !offline }).data;
   const { refreshAll } = useCheckInQueries();
   const budget = useBudgetEntriesQuery();
   const refreshTax = useRefreshTaxRecords();
@@ -99,9 +103,18 @@ export function ClearView({
   const records = tax.data;
   const rows = home.status === "ready" && home.rows.status === "ready" ? home.rows.value : null;
   const view = useMemo(
-    () => rows && selectClearViewFromRows({ ...rows, taxRecords: records }),
-    [rows, records],
+    () =>
+      rows &&
+      selectClearViewFromRows({ ...rows, taxRecords: records }, { amountsHidden: amounts.hidden }),
+    [rows, records, amounts.hidden],
   );
+  // Only a person who has the tax page is told about its records, as on Home.
+  const usesTax = isPageShown(profile?.enabledPages, "tax", {
+    features,
+    country: profile?.country,
+  });
+  // Offline the figures are the saved ones, so the page carries the day they were saved.
+  const savedAt = offline ? shell?.saved?.savedAt : undefined;
   // A slow or failed tax read never holds back the other figures. Only a page that would say nothing
   // is saved waits for it, because a tax record may be all there is.
   const waitsForTax = !offline && records === undefined && !tax.error;
@@ -165,7 +178,7 @@ export function ClearView({
         ) : view ? (
           <>
             <Text color="secondary" tabular testID="clear-view-date">
-              {figuresOn(formatDate(now()))}
+              {figuresOn(formatDate(savedAt === undefined ? now() : new Date(savedAt)))}
             </Text>
             {checkInDue ? (
               <Button
@@ -178,7 +191,7 @@ export function ClearView({
             <Figures
               view={view}
               taxNotRead={
-                records !== undefined
+                records !== undefined || !usesTax
                   ? null
                   : offline
                     ? "offline"
@@ -186,7 +199,7 @@ export function ClearView({
                       ? { retry: () => tax.refetch() }
                       : null
               }
-              taxSkeleton={taxSkeleton}
+              taxSkeleton={taxSkeleton && waitsForTax && usesTax}
               offline={offline}
               openAreas={{
                 accountsList: isFeatureOn(features, "accountsList"),
@@ -258,8 +271,9 @@ function Figures({
 }: FiguresProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const amountsHidden = useAmountsHidden();
   const amount = useAmountWords();
-  const others = otherTotals(view);
+  const others = otherTotals(view, amountsHidden);
   const nothingSaved = hasNothingSaved(view);
   return (
     <>
@@ -277,7 +291,7 @@ function Figures({
       ) : (
         <>
           <Card testID="clear-view-figures">
-            {mainFigures(view).map(({ key, label, value, isAmount, hint }) => {
+            {mainFigures(view, amountsHidden).map(({ key, label, value, isAmount, hint }) => {
               const { figure, spoken } = amount(value, isAmount);
               return (
                 <View

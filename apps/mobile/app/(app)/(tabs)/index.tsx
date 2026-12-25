@@ -2,7 +2,7 @@ import type { HomeCardKey } from "@flump/copy/homeCards";
 import { taxYearToParam } from "@flump/finance-engine/self-assessment";
 import { router } from "expo-router";
 import { profileEmploymentType } from "../../../src/data/profile";
-import { showsClearView } from "../../../src/features/clear-view/showsClearView";
+import { clearViewState } from "../../../src/features/clear-view/clearViewState";
 import { useOpensTour } from "../../../src/features/intro/useOpensTour";
 import { openSelfAssessmentSource } from "../../../src/features/tax/openSelfAssessmentSource";
 import { useOpenPage } from "../../../src/navigation/openPage";
@@ -22,6 +22,7 @@ import { OPENER_PARAM } from "../../../src/navigation/sidebarNav";
 import { ClearView } from "../../../src/screens/ClearView/ClearView";
 import { Home } from "../../../src/screens/Home/Home";
 import type { OpenHomeCard } from "../../../src/screens/Home/HomeSections";
+import { Loading } from "../../../src/screens/Loading/Loading";
 import { OfflineReading } from "../../../src/screens/OfflineReading/OfflineReading";
 
 const openBudgetWizard = () =>
@@ -49,7 +50,8 @@ export default function HomeTab() {
   const shell = useShell();
   const openPage = useOpenPage();
   const openTab = useOpenTab();
-  const { profile, features } = usePhoneTabs();
+  const { profile, features, waiting } = usePhoneTabs();
+  const clearView = clearViewState(profile.data, features, waiting);
   const showsLogWork = isPageShown(profile.data?.enabledPages, "invoicing", {
     selfEmployed: profileEmploymentType(profile.data) === "self-employed",
     features,
@@ -75,7 +77,9 @@ export default function HomeTab() {
   return (
     <FocusedScreen>
       <OfflineReading>
-        {showsClearView(profile.data, features) ? (
+        {clearView === "waiting" ? (
+          <Loading />
+        ) : clearView === "shown" ? (
           <ClearView
             onSignOut={shell.signOut}
             onOpenCheckIn={() => router.push("/check-in")}

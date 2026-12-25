@@ -66,6 +66,7 @@ sections:
       - net-worth-choices
       - budget-entries
       - breathing-room-choices
+      - tax-records
     figures_shown:
       - net-worth
       - left-over
