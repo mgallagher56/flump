@@ -9,9 +9,9 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing["3"],
       paddingVertical: theme.spacing["2"],
     },
-    stacked: { flexDirection: "column", alignItems: "stretch", gap: theme.spacing["1"] },
+    beside: { flex: 1, flexDirection: "row", alignItems: "center", gap: theme.spacing["3"] },
+    stacked: { flex: 1, gap: theme.spacing["1"] },
     words: { flex: 1 },
-    wordsStacked: { flex: 0 },
     figure: { textAlign: "right" },
     strong: { fontWeight: "600" },
   });

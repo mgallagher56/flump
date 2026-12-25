@@ -1,5 +1,6 @@
 import { PLAN_LINE_WORDS } from "@flump/copy/planAChange";
 import { NEXT_YEAR_PROBLEM, PLAN_NEXT_YEAR } from "@flump/copy/planNextYear";
+import { HIDE_AMOUNTS } from "@flump/copy/settings";
 import { nextYearChanges, nextYearProblems } from "@flump/finance-engine/plans";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { useState } from "react";
@@ -144,6 +145,14 @@ describe("PlanNextYear", () => {
   it("Hide amounts hides every figure from the budget", async () => {
     await show(planNextYearStates.answered, true);
     expect(everyString().filter((text) => /£\d/.test(text))).toEqual([]);
+    expect(screen.queryByText(/Hidden/)).toBeNull();
+    expect(
+      screen.getByText(`${HIDE_AMOUNTS.mask} becomes ${HIDE_AMOUNTS.mask} a month.`),
+    ).toBeOnTheScreen();
+    expect(f("energy").props.accessibilityHint).toBe("Hidden becomes Hidden a month.");
+    expect(f("again-xmas").props.accessibilityHint).toBe(
+      "Your budget has Hidden for Christmas in December 2026.",
+    );
   });
 
   it.each(Object.entries(planNextYearStates))("holds at 200% text: %s", async (_name, props) => {
