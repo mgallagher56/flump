@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { AppHeader } from "../components/AppHeader/AppHeader";
 import { useTheme } from "../theme/ThemeProvider/ThemeProvider";
+import { useExample } from "./exampleMode";
 
 /**
  * The stack header and page colours from the theme, for the root stack and the signed-in one.
@@ -10,18 +11,21 @@ import { useTheme } from "../theme/ThemeProvider/ThemeProvider";
  * style of its own reads "auto" from the system setting, not from the in-app Light or Dark pick.
  * So with Dark picked while the system was light, the text stayed black on every page (iPad device
  * pass, 20 December 2026). The style is the text colour: light text on the dark canvas.
+ * Android asks the top screen too, so in an example every screen says light: the example's bar, dark
+ * in both colour themes, is what the clock and signal icons sit on.
  */
 export function useStackScreenOptions() {
   const theme = useTheme();
+  const onDark = useExample() !== null || theme.scheme === "dark";
   return useMemo(
     () => ({
       contentStyle: { backgroundColor: theme.colors["surface.canvas"] },
       headerStyle: { backgroundColor: theme.colors["surface.canvas"] },
       headerTintColor: theme.colors["text.primary"],
       headerShadowVisible: false,
-      statusBarStyle: theme.scheme === "dark" ? ("light" as const) : ("dark" as const),
+      statusBarStyle: onDark ? ("light" as const) : ("dark" as const),
     }),
-    [theme],
+    [theme, onDark],
   );
 }
 

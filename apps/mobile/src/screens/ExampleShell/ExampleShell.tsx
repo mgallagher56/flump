@@ -1,10 +1,11 @@
 import type { FeatureKey } from "@flump/api-contract";
 import { EXAMPLE_NOTICE } from "@flump/copy/example";
 import type { ExampleId } from "@flump/copy/example";
+import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { BackHandler, useWindowDimensions, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { exampleSession } from "../../auth/exampleSession";
 import { SessionProvider } from "../../auth/SessionProvider";
@@ -31,6 +32,8 @@ export interface ExampleShellProps {
   first: ExampleId;
   onCreateAccount: () => void;
   onLeave: () => void;
+  /** Android's Back with nothing left to go back to in the example. */
+  onBack: () => void;
   /** The signed-in app's pages. */
   children: ReactNode;
 }
@@ -48,6 +51,7 @@ export function ExampleShell({
   first,
   onCreateAccount,
   onLeave,
+  onBack,
   children,
 }: ExampleShellProps) {
   const [id, setId] = useState(first);
@@ -79,9 +83,21 @@ export function ExampleShell({
     }),
     [onLeave, session],
   );
+  // No stack is under the example's first page, so Android's own Back would close the app.
+  useEffect(() => {
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (router.canGoBack()) {
+        return false;
+      }
+      onBack();
+      return true;
+    });
+    return () => back.remove();
+  }, [onBack]);
   return (
     <View style={styles.fill}>
-      {/* The bar is dark in both colour themes. */}
+      {/* The bar is dark in both colour themes. Once a page is drawn its own style wins, and says
+          the same (`useStackScreenOptions`); as the example closes, this gives way to the app's. */}
       <StatusBar style="light" />
       <ExampleBar onCreateAccount={onCreateAccount} />
       {/* The pages start under the bar, which has already cleared the top of the screen. */}

@@ -39,6 +39,7 @@ it("gives the pages a session and figures of its own, and remembers nothing on t
           first="renting"
           onCreateAccount={jest.fn()}
           onLeave={jest.fn()}
+          onBack={jest.fn()}
         >
           <Page />
         </ExampleShell>

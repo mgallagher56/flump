@@ -12,7 +12,7 @@ import { fireEvent, userEvent, within } from "@testing-library/react-native";
 import { router, Stack } from "expo-router";
 import type { Href } from "expo-router";
 import { act, renderRouter, screen, waitFor } from "expo-router/testing-library";
-import { Alert } from "react-native";
+import { Alert, BackHandler } from "react-native";
 import TabsLayout from "../../app/(app)/(tabs)/_layout";
 import AccountsTab from "../../app/(app)/(tabs)/accounts";
 import BudgetTab from "../../app/(app)/(tabs)/budget";
@@ -158,7 +158,62 @@ const go = (href: Href) =>
     router.push(href);
   });
 
+/** Android's own Back, as the phone presses it: the newest listener first, until one deals with it. */
+function watchAndroidBack() {
+  const listening: Array<Parameters<typeof BackHandler.addEventListener>[1]> = [];
+  jest.spyOn(BackHandler, "addEventListener").mockImplementation((_event, pressed) => {
+    listening.push(pressed);
+    return { remove: () => void listening.splice(listening.indexOf(pressed), 1) };
+  });
+  return async () => {
+    let handled = false;
+    await act(async () => {
+      handled = listening
+        .toReversed()
+        .some((pressed) => pressed({ type: "hardwareBackPress", timeStamp: 0 }) === true);
+    });
+    return handled;
+  };
+}
+
+/** The status bar text colour each drawn screen gives the phone, which asks the top one. */
+const statusBarStyles = () =>
+  screen.container
+    .queryAll((node) => node.props.statusBarStyle !== undefined)
+    .map((node) => String(node.props.statusBarStyle));
+
 describe("looking around with an example", () => {
+  it("keeps the clock and signal icons light on the dark bar, on every page in the light theme", async () => {
+    await openSignedOut();
+    await screen.findByTestId("sign-in-example");
+    expect(statusBarStyles()).not.toContain("light");
+    await userEvent.setup().press(screen.getByTestId("sign-in-example"));
+    await userEvent.setup().press(screen.getByTestId("example-pick-renting"));
+    await screen.findByTestId("example-bar");
+    await go("/accounts/history");
+    await go("/check-in");
+    // The tabs and the two pages over them.
+    expect(statusBarStyles()).toEqual(["light", "light", "light"]);
+  });
+
+  it("goes back from its Home to the examples, then to sign-in, on Android's Back", async () => {
+    const back = watchAndroidBack();
+    const { user } = await lookAround("renting");
+    await user.press(screen.getByTestId("example-switch-renting"));
+    expect(await back()).toBe(true);
+    expect(screen.queryByTestId("example-details")).toBeNull();
+    // With a page to go back to, the press is the navigator's.
+    await go("/accounts/history");
+    expect(await back()).toBe(true);
+    expect(screen).toHavePathname("/");
+    expect(screen.getByTestId("example-bar")).toBeOnTheScreen();
+    expect(await back()).toBe(true);
+    expect(screen.queryByTestId("example-bar")).toBeNull();
+    expect(screen.getByText(EXAMPLE_PICK.title)).toBeOnTheScreen();
+    expect(await back()).toBe(true);
+    expect(await screen.findByTestId("sign-in-example")).toBeOnTheScreen();
+  });
+
   it("opens the app filled in, under the bar that says so", async () => {
     const { api } = await lookAround("renting");
     expect(screen.getByTestId("example-bar")).toBeOnTheScreen();
