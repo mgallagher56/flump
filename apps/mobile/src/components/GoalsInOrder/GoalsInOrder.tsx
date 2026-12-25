@@ -33,8 +33,9 @@ import type {
 import { useMemo, useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
-import { useFocusAfterDraw } from "../../device/useFocusAfterDraw";
 import type { GoalOrderSaves } from "../../features/budget/useGoalOrder";
+import { useShowAnswerInPage } from "../../navigation/showInPage";
+import { useFocusAfterDraw } from "../../navigation/useFocusAfterDraw";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
@@ -178,7 +179,8 @@ function Order({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const hidden = useAmountsHidden();
   const heading = useFocusAfterDraw<TextRef>();
-  const problem = useFocusAfterDraw<ComponentRef<typeof View>>();
+  const problem = useFocusAfterDraw<ComponentRef<typeof View>>({ alreadyShown: true });
+  const note = useShowAnswerInPage(order.problem);
   const [said, setSaid] = useState("");
   const [tried, setTried] = useState<Array<GoalOrderEntry> | null>(null);
   const newest = useRef(tried);
@@ -315,24 +317,26 @@ function Order({
         </>
       ) : null}
       {order.problem ? (
-        <InlineAlert
-          ref={problem.target}
-          announce={false}
-          message={PROBLEM[order.problem]}
-          tone={order.problem === "plus" ? "info" : "danger"}
-          testID="goals-in-order-problem"
-        />
-      ) : null}
-      {order.problem === "plus" ? (
-        <View style={styles.actions}>
-          <Button
-            label={PLUS_PROMPT_LINK}
-            variant="outline"
-            size="sm"
-            accessibilityRole="link"
-            testID="goals-in-order-plus-link"
-            onPress={onOpenPlus}
+        <View ref={note} style={styles.stack} testID="goals-in-order-refusal">
+          <InlineAlert
+            ref={problem.target}
+            announce={false}
+            message={PROBLEM[order.problem]}
+            tone={order.problem === "plus" ? "info" : "danger"}
+            testID="goals-in-order-problem"
           />
+          {order.problem === "plus" ? (
+            <View style={styles.actions}>
+              <Button
+                label={PLUS_PROMPT_LINK}
+                variant="outline"
+                size="sm"
+                accessibilityRole="link"
+                testID="goals-in-order-plus-link"
+                onPress={onOpenPlus}
+              />
+            </View>
+          ) : null}
         </View>
       ) : null}
       {view.notInOrder.length > 0 ? (

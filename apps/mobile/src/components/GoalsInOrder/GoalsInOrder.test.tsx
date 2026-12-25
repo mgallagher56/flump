@@ -2,8 +2,9 @@ import { act, render, screen, userEvent, within } from "@testing-library/react-n
 import { useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { focusScreenReader } from "../../device/focusScreenReader";
-import { SCREEN_READER_SETTLE_MS } from "../../device/useFocusAfterDraw";
 import { SAVED_ORDER } from "../../features/budget/yearPlanTestData";
+import { ShowInPage } from "../../navigation/showInPage";
+import { SCREEN_READER_SETTLE_MS } from "../../navigation/useFocusAfterDraw";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { HideAmountsContext } from "../../theme/hideAmounts";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -127,6 +128,25 @@ describe("GoalsInOrder", () => {
       expect(announce).not.toHaveBeenCalled();
     },
   );
+
+  it("brings a refusal into view for everyone, with its way to Flump Plus", async () => {
+    const show = jest.fn();
+    await render(
+      <ThemeProvider scheme="light">
+        <ShowInPage.Provider value={show}>
+          <Refused reason="plus" />
+        </ShowInPage.Provider>
+      </ThemeProvider>,
+    );
+    await pressing().press(screen.getByLabelText("Move Holiday up"));
+    expect(show).not.toHaveBeenCalled();
+    await pressing().press(screen.getByTestId("goals-in-order-keep"));
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(show.mock.calls[0]?.[0]).toHaveProperty("props.testID", "goals-in-order-refusal");
+    const shown = within(screen.getByTestId("goals-in-order-refusal"));
+    expect(shown.getByTestId("goals-in-order-problem")).toBeOnTheScreen();
+    expect(shown.getByTestId("goals-in-order-plus-link")).toBeOnTheScreen();
+  });
 
   it("keeps its place when a move up follows an add at once", async () => {
     await draw(goalsInOrderStates.nothingInTheOrder);
