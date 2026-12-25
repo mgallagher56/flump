@@ -192,6 +192,13 @@ describe("selectViewAccessFigures", () => {
     expect(year?.estimate?.billDue).toBe("2028-01-31");
   });
 
+  it("never works out UK tax for somebody whose country has its own rules", () => {
+    const abroad = { ...ROWS, profile: { ...ROWS.profile, country: "IE" } };
+    const { pay, taxYears } = figures({ parts: ["pay"], taxYears: ["2026/27"] }, abroad);
+    expect(pay).toMatchObject({ salary: 60_000, takeHomeMonthly: null, deductions: null });
+    expect(taxYears.map((y) => [y.records.length, y.estimate])).toEqual([[2, null]]);
+  });
+
   it("offers the tax years that have records, newest first", () => {
     expect(viewAccessTaxYears(ROWS)).toEqual(["2026/27", "2025/26"]);
     expect(viewAccessTaxYears({ today: TODAY })).toEqual([]);

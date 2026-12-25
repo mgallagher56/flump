@@ -107,7 +107,10 @@ export interface ViewAccessTaxEstimate {
 export interface ViewAccessTaxYear {
   taxYear: string;
   records: Array<ViewAccessTaxRecord>;
-  /** Null when pay is not ticked: the estimate would say something about it. */
+  /**
+   * Null when pay is not ticked, as the estimate would say something about it, and for a person
+   * whose country does not use UK rules.
+   */
   estimate: ViewAccessTaxEstimate | null;
 }
 
@@ -175,13 +178,16 @@ const GROUP_ORDER: ReadonlyArray<TaxRecordGroup> = [...SELF_ASSESSMENT_SOURCE_OR
 function taxYearsOf(
   rows: ViewAccessRows,
   ticked: ReadonlyArray<string>,
-  withEstimate: boolean,
+  payTicked: boolean,
 ): Array<ViewAccessTaxYear> {
   const records = rows.taxRecords ?? [];
   const years = [...new Set(ticked)].sort().reverse();
+  const facts = profileFactsFromProfile(rows.profile);
+  // UK tax is never worked out for somebody whose country has its own rules, as in the picture.
+  const withEstimate = payTicked && facts.ukRules !== false;
   const estimates = selfAssessmentEstimates(
     {
-      ...profileFactsFromProfile(rows.profile),
+      ...facts,
       accounts: rows.accounts ?? [],
     },
     records,
