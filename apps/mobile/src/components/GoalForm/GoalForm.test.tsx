@@ -104,7 +104,7 @@ describe("GoalForm", () => {
     expect(screen.getByText("Use 120 characters or fewer.")).toBeOnTheScreen();
     expect(onSave).not.toHaveBeenCalled();
     await user.clear(screen.getByTestId("goal-form-label"));
-    await user.type(screen.getByTestId("goal-form-label"), "b".repeat(120));
+    await user.paste(screen.getByTestId("goal-form-label"), "b".repeat(120));
     await user.press(screen.getByTestId("goal-form-save"));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ label: "b".repeat(120) }));
   });
