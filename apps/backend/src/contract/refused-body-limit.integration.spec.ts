@@ -8,6 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-
 import { FLUMP_ROUTES } from "../product/api-routes";
 import { RateLimit } from "../security";
 import { SecurityModule } from "../security/security.module";
+import { UserRateLimitInterceptor } from "../security/user-rate-limit.interceptor";
 import { ContractShadowInterceptor, REFUSED_BODY_LIMIT } from "./contract-shadow.interceptor";
 import { ApiRoutesModule } from "./route-table";
 
@@ -38,7 +39,7 @@ class ProbeController {
   }
 }
 
-/** As PlatformModule has it: the check in its own providers, the limiter in the imported SecurityModule. */
+/** In PlatformModule's order: the check, then the limiter. */
 describe("refused bodies", () => {
   let app: INestApplication;
   const good = { name: "Cash", type: "Current", balance: 1 };
@@ -49,7 +50,10 @@ describe("refused bodies", () => {
     const moduleRef = await Test.createTestingModule({
       imports: [SecurityModule, ApiRoutesModule.forRoot(FLUMP_ROUTES)],
       controllers: [ProbeController],
-      providers: [{ provide: APP_INTERCEPTOR, useClass: ContractShadowInterceptor }],
+      providers: [
+        { provide: APP_INTERCEPTOR, useClass: ContractShadowInterceptor },
+        { provide: APP_INTERCEPTOR, useClass: UserRateLimitInterceptor },
+      ],
     }).compile();
     app = moduleRef.createNestApplication();
     await app.init();

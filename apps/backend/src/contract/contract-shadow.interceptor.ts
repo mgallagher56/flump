@@ -131,7 +131,7 @@ const replacePart = (req: RequestLike, part: RequestPart, value: unknown): void 
 /**
  * Requests one person may have refused in a minute, across every route that takes a body (a bad id
  * or query on such a route counts too). The check runs
- * before `UserRateLimitInterceptor` (the root module's interceptors run first), so a request it
+ * before `UserRateLimitInterceptor` (PlatformModule lists it first), so a request it
  * refuses never reaches that limiter, and a large bad body costs up to a quarter of a second to
  * refuse. Counted on its own: a fault that sends bad requests uses up no allowance, such as the
  * AI questions in an hour, and good requests never count here. Once a person reaches it, their good

@@ -1,17 +1,15 @@
 import { Inject, Logger, Module } from "@nestjs/common";
 import type { OnApplicationBootstrap } from "@nestjs/common";
-import { APP_GUARD, APP_INTERCEPTOR, HttpAdapterHost } from "@nestjs/core";
+import { APP_GUARD, HttpAdapterHost } from "@nestjs/core";
 import { IpRateLimitGuard } from "./ip-rate-limit.guard";
 import { RateLimitStore } from "./rate-limit.store";
 import { SHARED_RATE_LIMIT_STORE, sharedRateLimitStoreProvider } from "./shared-rate-limit";
-import { UserRateLimitInterceptor } from "./user-rate-limit.interceptor";
 
 @Module({
   providers: [
     RateLimitStore,
     sharedRateLimitStoreProvider,
     { provide: APP_GUARD, useClass: IpRateLimitGuard },
-    { provide: APP_INTERCEPTOR, useClass: UserRateLimitInterceptor },
   ],
   // RateLimitStore: the MCP import adapter shares the per-user importStage budget (E17 PR D).
   // SHARED_RATE_LIMIT_STORE: McpService hands it to the MCP limiters as their LimitStore (M10).
