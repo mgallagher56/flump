@@ -73,9 +73,33 @@ function setUp() {
   };
 }
 
+/** Drawn before the page, so its effect is the first to run once a frame is drawn. */
+function AfterDrawn({ onDrawn }: { onDrawn: () => void }) {
+  useEffect(() => {
+    onDrawn();
+  }, [onDrawn]);
+  return null;
+}
+
 const add = (onPress = jest.fn()): PageAction => ({ id: "add", label: "Add account", onPress });
 
 describe("page actions", () => {
+  it("reports before the page is drawn, so the plus comes in the same frame", async () => {
+    const order: Array<string> = [];
+    const registry = {
+      set: () => order.push("reported"),
+      clear: jest.fn(),
+      hold: () => jest.fn(),
+    };
+    await render(
+      <PageActionsContext.Provider value={registry}>
+        <AfterDrawn onDrawn={() => order.push("drawn")} />
+        <Page actions={[add()]} />
+      </PageActionsContext.Provider>,
+    );
+    expect(order).toEqual(["reported", "drawn"]);
+  });
+
   it("outside a navigator a page counts as focused and reports at once; leaving clears it", async () => {
     const { held, hosted } = setUp();
     const view = await render(hosted(<Page actions={[add()]} />));

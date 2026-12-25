@@ -84,11 +84,25 @@ function SidebarNav({
 }) {
   const shell = useShell();
   const example = useExample();
-  const { profile, features, waiting } = usePhoneTabs();
+  const { profile, features, waiting: pagesUnknown } = usePhoneTabs();
   const imports = useWaitingImports({ features, online: shown && !shell.offline });
   const openFromSidebar = useOpenFromSidebar();
   const openQuickAction = useOpenQuickAction();
-  const { hasBusiness, reading } = useSpaces();
+  const { hasBusiness, menuWaiting } = useSpaces();
+  // The rows wait once, as the app opens: a business brings the switch, and on its own pages other
+  // rows. Once drawn they stay, as a later first read (Business switched on in Settings, or the app
+  // back online) would otherwise empty a menu in use.
+  const [drawn, setDrawn] = useState(false);
+  const waiting = !drawn && menuWaiting;
+  if (!drawn && !waiting) {
+    setDrawn(true);
+  }
+  // The page rows can come later than the rest, when the profile is late, and then stay too.
+  const [listed, setListed] = useState(false);
+  const pagesWaiting = !listed && (waiting || pagesUnknown);
+  if (!listed && !pagesWaiting) {
+    setListed(true);
+  }
   const inBusiness = useInBusiness();
   const data = profile.data;
   const selfEmployed = profileEmploymentType(data) === "self-employed";
@@ -97,8 +111,10 @@ function SidebarNav({
   // As the tab bar, no pages until the profile says which are on, so the defaults never flash.
   const entries = useMemo(
     () =>
-      waiting ? NONE : moreEntries(enabledPages, { selfEmployed, features, country, hasBusiness }),
-    [waiting, enabledPages, selfEmployed, features, country, hasBusiness],
+      pagesWaiting
+        ? NONE
+        : moreEntries(enabledPages, { selfEmployed, features, country, hasBusiness }),
+    [pagesWaiting, enabledPages, selfEmployed, features, country, hasBusiness],
   );
   const footerPages = useMemo(
     () => [
@@ -137,7 +153,6 @@ function SidebarNav({
           <SpaceSwitchHere current={inBusiness ? "business" : "personal"} compact={rail} />
         ) : undefined
       }
-      spaceSwitchWaiting={reading}
     >
       {children}
     </Sidebar>

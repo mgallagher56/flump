@@ -1,6 +1,14 @@
 import type { QuickActionKey } from "@flump/api-contract";
 import { NavigationContext } from "expo-router/react-navigation";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 /**
  * A page's own main action, shown under "On this page" in the plus menu (Marc, 10 Dec 2026 build
@@ -103,12 +111,13 @@ export function usePageActionsWithFocus(
 ): void {
   const registry = useContext(PageActionsContext);
   const latest = useRef(actions);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = actions;
   }, [actions]);
   // What the menu shows changes only when an action comes, goes or is renamed.
   const shape = actions.map((a) => [a.id, a.label, a.sameAs ?? ""].join("\u0000")).join("\u0001");
-  useEffect(() => {
+  // Before the frame is drawn, so the sidebar's Add comes with the rows under it.
+  useLayoutEffect(() => {
     if (!registry) {
       return;
     }

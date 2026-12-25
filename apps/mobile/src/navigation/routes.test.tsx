@@ -276,6 +276,21 @@ async function includeChildBenefit() {
 /** The business's name as the switch draws it, or null. */
 const drawnName = () => within(screen.getByTestId("space-switch")).queryByText(ACME.business.name);
 
+const NO_BUSINESS = { ...ACME, business: null };
+
+const MENU_PARTS = new Set([
+  "sidebar-space",
+  "sidebar-add",
+  "sidebar-row-home",
+  "sidebar-row-settings",
+]);
+/** The parts of the tablet's menu that wait as the app opens, top to bottom. */
+const menuParts = () =>
+  screen
+    .queryAllByTestId(/^sidebar-/)
+    .map((node) => stringProp(node, "testID"))
+    .filter((id) => id !== undefined && MENU_PARTS.has(id));
+
 const areaLink = (key: string) => screen.findByTestId(`area-tab-${key}`);
 
 const tab = (name: string) => screen.getByRole("tab", { name });
@@ -333,6 +348,10 @@ async function withRootHistory(h = household()) {
   expect(appRouter.canDismiss()).toBe(true);
   return opened;
 }
+
+/** A failed read of the business is tried again, long after the test has ended. */
+const retriesBusiness = (queryClient: ReturnType<typeof testQueryClient>) =>
+  queryClient.setQueryDefaults(queryKeys.business(), { retry: 1, retryDelay: 60_000 });
 
 /** A read that answers only when the test says so. */
 function held<T>(value: T) {
@@ -2761,21 +2780,39 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
   });
 
   it.each([
-    ["for someone with Business on", ["budget", "business"], true],
-    ["not without Business", ["budget"], false],
-  ])("keeps the switch's room while the business is read: %s", async (_name, pages, kept) => {
-    const business = held({ ...ACME });
-    data.profile.enabledPages = pages;
-    await openApp("/", { status: "signedIn" }, data, undefined, {
-      "GET /business": business.route,
-      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
-    });
-    await screen.findByTestId("sidebar-group-budget");
-    expect(screen.queryByTestId("sidebar-space") !== null).toBe(kept);
-    expect(screen.queryByTestId("space-switch")).toBeNull();
-    await act(async () => business.release());
-    await waitFor(() => expect(screen.queryByTestId("space-switch") !== null).toBe(kept));
-  });
+    ["Home, with a business", "/", ACME, "sidebar-group-budget", ["space", "add"]],
+    ["Home, with none set up", "/", NO_BUSINESS, "sidebar-group-budget", ["add"]],
+    ["the business's pages", "/business", ACME, "sidebar-row-costs", ["space", "add"]],
+    // Nothing can be added there until there is a business.
+    ["the business's page, with none set up", "/business", NO_BUSINESS, "sidebar-group-budget", []],
+  ])(
+    "draws nothing that would move until the business is read: %s",
+    async (_name, path, answer, row, over) => {
+      const business = held({ ...answer });
+      data.profile.enabledPages = ["budget", "business"];
+      await openApp(path, { status: "signedIn" }, data, undefined, {
+        "GET /business": business.route,
+        "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+      });
+      await waitFor(() =>
+        expect(current.queryClient.getQueryState(queryKeys.business())?.fetchStatus).toBe(
+          "fetching",
+        ),
+      );
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(50);
+      });
+      expect(menuParts()).toEqual([]);
+      await act(async () => business.release());
+      await screen.findByTestId(row);
+      // The switch, Add and Home come with the rows.
+      expect(menuParts()).toEqual([
+        ...over.map((part) => `sidebar-${part}`),
+        "sidebar-row-home",
+        "sidebar-row-settings",
+      ]);
+    },
+  );
 
   it("draws Home only with Add over it, once the pages are known", async () => {
     const features = held({ features: [...FEATURE_KEYS] });
@@ -2793,7 +2830,7 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(screen.getByTestId("sidebar-add")).toBeOnTheScreen();
   });
 
-  it("closes the switch's room once the business cannot be read, and keeps it closed on the next read", async () => {
+  it("draws the pages once a first read of the business fails, and keeps them during the next", async () => {
     data.profile.enabledPages = ["budget", "business"];
     const second = held({ ...ACME });
     let reads = 0;
@@ -2808,7 +2845,6 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
       "GET /features": () => ({ features: [...FEATURE_KEYS] }),
     });
     await screen.findByTestId("sidebar-group-budget");
-    await waitFor(() => expect(screen.queryByTestId("sidebar-space")).toBeNull());
     await act(async () => {
       void current.queryClient.invalidateQueries({ queryKey: queryKeys.business() });
     });
@@ -2817,8 +2853,171 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await act(async () => {
       await jest.advanceTimersByTimeAsync(50);
     });
-    expect(screen.queryByTestId("sidebar-space")).toBeNull();
+    expect(screen.getByTestId("sidebar-group-budget")).toBeOnTheScreen();
     await act(async () => second.release());
+    expect(await screen.findByTestId("space-switch")).toBeOnTheScreen();
+  });
+
+  it("still waits for the business when another read redraws the menu as the profile comes", async () => {
+    data.profile.enabledPages = ["budget", "business"];
+    const profile = held({ ...data.profile });
+    const imports = held([]);
+    const business = held({ ...ACME });
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /user-profile": profile.route,
+      "GET /imports": imports.route,
+      "GET /business": business.route,
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(50);
+    });
+    await act(async () => {
+      imports.release();
+      profile.release();
+      await jest.advanceTimersByTimeAsync(50);
+    });
+    expect(current.queryClient.getQueryState(queryKeys.business())?.fetchStatus).toBe("fetching");
+    expect(menuParts()).toEqual([]);
+    await act(async () => business.release());
+    expect(await screen.findByTestId("space-switch")).toBeOnTheScreen();
+  });
+
+  it("waits a second at most for a business that does not answer, then adds the switch", async () => {
+    data.profile.enabledPages = ["budget", "business"];
+    const business = held({ ...ACME });
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /business": business.route,
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    await waitFor(() =>
+      expect(current.queryClient.getQueryState(queryKeys.business())?.fetchStatus).toBe("fetching"),
+    );
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(900);
+    });
+    expect(menuParts()).toEqual([]);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(200);
+    });
+    expect(menuParts()).toEqual(["sidebar-add", "sidebar-row-home", "sidebar-row-settings"]);
+    expect(screen.getByTestId("sidebar-group-budget")).toBeOnTheScreen();
+    await act(async () => business.release());
+    expect(await screen.findByTestId("space-switch")).toBeOnTheScreen();
+  });
+
+  it("waits a second at most for a profile that does not answer, then draws Home and Settings", async () => {
+    const profile = held({ ...data.profile });
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /user-profile": profile.route,
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(900);
+    });
+    expect(menuParts()).toEqual([]);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(200);
+    });
+    expect(screen.getByTestId("sidebar-row-home")).toBeOnTheScreen();
+    expect(screen.getByTestId("sidebar-row-settings")).toBeOnTheScreen();
+    // Which pages are on is not known, so none is guessed, and Add waits with them.
+    expect(screen.queryByTestId("sidebar-add")).toBeNull();
+    expect(screen.queryByTestId("sidebar-group-budget")).toBeNull();
+    await act(async () => profile.release());
+    expect(await screen.findByTestId("sidebar-group-budget")).toBeOnTheScreen();
+  });
+
+  it("gives the business its own second when the profile took most of one", async () => {
+    data.profile.enabledPages = ["budget", "business"];
+    const profile = held({ ...data.profile });
+    const business = held({ ...ACME });
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /user-profile": profile.route,
+      "GET /business": business.route,
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(800);
+    });
+    await act(async () => profile.release());
+    await waitFor(() =>
+      expect(current.queryClient.getQueryState(queryKeys.business())?.fetchStatus).toBe("fetching"),
+    );
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(800);
+    });
+    expect(menuParts()).toEqual([]);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(300);
+    });
+    expect(menuParts()).toEqual(["sidebar-add", "sidebar-row-home", "sidebar-row-settings"]);
+  });
+
+  it.each([
+    ["the open areas are", "GET /features", queryKeys.features()],
+    ["the profile is", "GET /user-profile", queryKeys.userProfile()],
+  ])("keeps its page rows back online while %s read again", async (_name, route, queryKey) => {
+    data.profile.enabledPages = ["budget"];
+    const first = route === "GET /features" ? { features: [...FEATURE_KEYS] } : data.profile;
+    const second = held(first);
+    let reads = 0;
+    const { app } = await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+      [route]: () => {
+        reads += 1;
+        return reads === 1 ? first : second.route();
+      },
+    });
+    await screen.findByTestId("sidebar-group-budget");
+    await act(async () => app.set({ status: "restoredOffline" }));
+    current.queryClient.removeQueries({ queryKey });
+    await act(async () => app.set({ status: "signedIn" }));
+    await waitFor(() => expect(reads).toBe(2));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(50);
+    });
+    // A plain row, not a group, while the pages that need an open area are not known to have one.
+    expect(screen.getByTestId(/^sidebar-(group|row)-budget$/)).toBeOnTheScreen();
+  });
+
+  it("draws the pages after the first failed try at the business, not after its retries", async () => {
+    data.profile.enabledPages = ["budget", "business"];
+    let reads = 0;
+    await openApp("/", { status: "signedIn" }, data, retriesBusiness, {
+      "GET /business": () => {
+        reads += 1;
+        throw new Error("no answer");
+      },
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    expect(await screen.findByTestId("sidebar-group-budget")).toBeOnTheScreen();
+    expect(reads).toBe(1);
+    expect(current.queryClient.getQueryState(queryKeys.business())?.fetchStatus).toBe("fetching");
+  });
+
+  it("keeps the rows it has drawn while Business, just switched on, is read", async () => {
+    const business = held({ ...ACME });
+    data.profile.enabledPages = ["budget"];
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /business": business.route,
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    await screen.findByTestId("sidebar-group-budget");
+    const before = menuParts();
+    data.profile.enabledPages = ["budget", "business"];
+    await act(async () => {
+      await current.queryClient.invalidateQueries({ queryKey: queryKeys.userProfile() });
+    });
+    await waitFor(() =>
+      expect(current.queryClient.getQueryState(queryKeys.business())?.fetchStatus).toBe("fetching"),
+    );
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(50);
+    });
+    expect(menuParts()).toEqual(before);
+    expect(screen.getByTestId("sidebar-group-budget")).toBeOnTheScreen();
+    await act(async () => business.release());
     expect(await screen.findByTestId("space-switch")).toBeOnTheScreen();
   });
 
