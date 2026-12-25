@@ -399,17 +399,19 @@ export function SessionData({
   signedIn,
   client,
   seen,
+  receipts = null,
   children,
 }: {
   signedIn: boolean;
   client: ApiClient | null;
   seen: Pick<ReturnType<typeof sessionCache>, "set">;
+  receipts?: ReceiptDevice | null;
   children?: ReactNode;
 }) {
   const queryClient = useSessionQueryClient(signedIn);
   seen.set(queryClient);
   return (
-    <ApiProvider client={client} queryClient={queryClient}>
+    <ApiProvider client={client} queryClient={queryClient} receipts={receipts}>
       {children}
     </ApiProvider>
   );

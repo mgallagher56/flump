@@ -34,16 +34,27 @@ function refuse(path: string): Promise<never> {
  * that needs the person (the next step of a save that answered late) is refused before it is sent,
  * so it never goes with the next person's token. The routes open to anybody still go.
  */
-function forSession(client: ApiClient | null, current: () => boolean): ApiClient | null {
-  if (!client) {
-    return null;
-  }
+function forSession(client: ApiClient, current: () => boolean): ApiClient {
   return {
     request: (path: string, options: never) =>
       current() ? client.request(path, options) : refuse(path),
     requestPage: (path, options) => (current() ? client.requestPage(path, options) : refuse(path)),
     requestPublic: (path, options) => client.requestPublic(path, options),
     getClientPolicy: (signal) => client.getClientPolicy(signal),
+  };
+}
+
+/**
+ * The receipt's phone side as one session's screens hold it: its upload (the receipt of a record
+ * whose save answered after sign-out) and its download go with the person's token, so they go only
+ * while the session does. Picking, shrinking and the files on the phone need nobody.
+ */
+function receiptsForSession(receipts: ReceiptDevice, current: () => boolean): ReceiptDevice {
+  return {
+    ...receipts,
+    uploadApi: forSession(receipts.uploadApi, current),
+    download: (path, mimeType) =>
+      current() ? receipts.download(path, mimeType) : Promise.resolve({ kind: "ended" }),
   };
 }
 
@@ -68,14 +79,16 @@ export function ApiProvider({
   children: ReactNode;
 }) {
   const stillCurrent = useStillCurrent(queryClient);
-  const sessionClient = useMemo(
-    () => forSession(client, () => stillCurrent(queryClient)),
-    [client, queryClient, stillCurrent],
-  );
-  const sessionImportClient = useMemo(
-    () => forSession(importWriteClient, () => stillCurrent(queryClient)),
-    [importWriteClient, queryClient, stillCurrent],
-  );
+  // Everything handed below that sends with the person's token is tied to this session. The
+  // pictures are not: choosing one sends nothing (the profile save sends it, through `client`).
+  const session = useMemo(() => {
+    const current = () => stillCurrent(queryClient);
+    return {
+      client: client && forSession(client, current),
+      importWriteClient: importWriteClient && forSession(importWriteClient, current),
+      receipts: receipts && receiptsForSession(receipts, current),
+    };
+  }, [client, importWriteClient, receipts, queryClient, stillCurrent]);
   // Back in the foreground counts as focus: stale reads are fetched again, and screens that read
   // today's date (the check-in row) render again with it.
   useEffect(() => {
@@ -86,10 +99,10 @@ export function ApiProvider({
   }, []);
   return (
     <QueryClientProvider client={queryClient}>
-      <ApiContext.Provider value={sessionClient}>
-        <ReceiptContext.Provider value={receipts}>
+      <ApiContext.Provider value={session.client}>
+        <ReceiptContext.Provider value={session.receipts}>
           <PictureContext.Provider value={pictures}>
-            <ImportWriteContext.Provider value={sessionImportClient}>
+            <ImportWriteContext.Provider value={session.importWriteClient}>
               {children}
             </ImportWriteContext.Provider>
           </PictureContext.Provider>
