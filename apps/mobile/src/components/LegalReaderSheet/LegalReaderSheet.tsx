@@ -10,6 +10,7 @@ import { useAnnounceOnIos } from "../../device/announceOnIos";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import { sitePage } from "../../navigation/sitePage";
 import { useMotionPreference } from "../../theme/MotionProvider/MotionProvider";
+import { ButtonsFillContext } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Icon } from "../Icon/Icon";
@@ -274,7 +275,14 @@ function Reader({
         )}
       </Screen>
       <SafeAreaView edges={["bottom", "left", "right"]} style={styles.foot}>
-        <Button label={LEGAL_READER.done} size="lg" testID="legal-reader-done" onPress={onClose} />
+        <ButtonsFillContext value>
+          <Button
+            label={LEGAL_READER.done}
+            size="lg"
+            testID="legal-reader-done"
+            onPress={onClose}
+          />
+        </ButtonsFillContext>
       </SafeAreaView>
     </View>
   );

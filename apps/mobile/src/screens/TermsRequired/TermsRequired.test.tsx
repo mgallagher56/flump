@@ -10,7 +10,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react-native";
-import { AccessibilityInfo, Linking } from "react-native";
+import { AccessibilityInfo, Dimensions, Linking } from "react-native";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
@@ -243,6 +243,14 @@ describe("TermsRequired", () => {
       width: "100%",
       alignSelf: "center",
     });
+  });
+
+  it("the agree button fills that column on an iPad", async () => {
+    const window = { width: 1080, height: 810, scale: 2, fontScale: 1 };
+    const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);
+    await open(() => FIRST_TIME);
+    expect(viewStyle(screen.getByTestId("terms-accept").props.style).maxWidth).toBeUndefined();
+    dimensions.mockRestore();
   });
 
   it("the way out is three rows: download, delete and sign out, under the words that offer them", async () => {

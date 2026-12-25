@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
+import { Button } from "../../components/Button/Button";
 import { Text } from "../../components/Text/Text";
 import { hostAbove } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -20,6 +21,23 @@ describe("StatusMessage", () => {
       </ThemeProvider>,
     );
     expect(screen.queryByText("Some words.")).toBeNull();
+  });
+
+  it("its buttons fill the card on an iPad, as on a phone", async () => {
+    const window = { width: 1080, height: 810, scale: 2, fontScale: 1 };
+    const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);
+    await render(
+      <ThemeProvider scheme="light">
+        <StatusMessage heading="A heading" after={<Button label="Sign out" />}>
+          <Button label="Try again" />
+        </StatusMessage>
+      </ThemeProvider>,
+    );
+    for (const name of ["Try again", "Sign out"]) {
+      const { style } = screen.getByRole("button", { name }).props;
+      expect(StyleSheet.flatten(style).maxWidth).toBeUndefined();
+    }
+    dimensions.mockRestore();
   });
 
   it("the card and what sits under it are one column up to 560, centred, never stretched left", async () => {

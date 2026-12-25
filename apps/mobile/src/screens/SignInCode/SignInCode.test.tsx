@@ -1,7 +1,9 @@
+import { SIGN_IN_CODE } from "@flump/copy/signIn";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Dimensions } from "react-native";
 import type { SignInCodes } from "../../data/signInCodes";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { viewStyle } from "../../testing/styles";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { SignInCode } from "./SignInCode";
 import type { SignInCodeProps } from "./SignInCode";
@@ -65,6 +67,18 @@ beforeEach(() => {
 afterEach(() => {
   jest.clearAllMocks();
   jest.useRealTimers();
+});
+
+it("on an iPad every button fills the card and the link among them is centred", async () => {
+  const window = { width: 1080, height: 810, scale: 2, fontScale: 1 };
+  const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);
+  await show();
+  for (const name of ["Continue", "Continue with Apple", "Back"]) {
+    expect(viewStyle(button(name).props.style).maxWidth).toBeUndefined();
+  }
+  const link = screen.getByRole("link", { name: SIGN_IN_CODE.otherPage });
+  expect(viewStyle(link.props.style).alignSelf).toBe("center");
+  dimensions.mockRestore();
 });
 
 it("asks for a code, then signs in with its ticket", async () => {

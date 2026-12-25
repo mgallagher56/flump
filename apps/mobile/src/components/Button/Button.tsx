@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Platform, useWindowDimensions } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
+import { ButtonsFillContext } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useTextScale } from "../../theme/useTextScale";
 import { Icon, PlainIcons } from "../Icon/Icon";
@@ -73,8 +74,9 @@ export function Button({
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const widest = buttonMaxWidth(useWindowDimensions().width, useTextScale());
+  const fills = useContext(ButtonsFillContext);
   // A link is words, not a bar: it keeps its column's width to wrap in.
-  const maxWidth = variant === "link" ? undefined : widest;
+  const maxWidth = variant === "link" || fills ? undefined : widest;
   const colours = VARIANT_COLOURS[variant];
   const quiet = variant === "ghost" || variant === "link";
   const dashed = disabled && DASHED_WHEN_DISABLED.has(variant);

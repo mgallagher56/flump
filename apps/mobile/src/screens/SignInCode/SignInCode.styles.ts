@@ -7,7 +7,13 @@ export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     stack: { alignSelf: "stretch", alignItems: "center", gap: theme.spacing["5"] },
     card: WAY_IN_COLUMN,
-    legal: { alignItems: "center" },
+    legal: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "center",
+      columnGap: theme.spacing["6"],
+    },
+    centredLink: { alignSelf: "center" },
     content: { gap: theme.spacing["5"] },
     intro: { gap: theme.spacing["2"] },
     centred: { textAlign: "center" },

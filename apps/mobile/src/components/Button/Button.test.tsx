@@ -5,6 +5,7 @@ import { Dimensions } from "react-native";
 import { textStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { expectWholeWords } from "../../testing/wholeWords";
+import { ButtonsFillContext } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Icon, PlainIcons } from "../Icon/Icon";
 import { Button } from "./Button";
@@ -366,6 +367,20 @@ describe("Button", () => {
     );
     expect(boxOf("Start monthly check-in").maxWidth).toBe(360);
     expect(boxOf("Your accounts").maxWidth).toBeUndefined();
+    dimensions.mockRestore();
+  });
+
+  it("fills a column that is narrow already, on a tablet too", async () => {
+    const window = { width: 1024, height: 768, scale: 2, fontScale: 1 };
+    const dimensions = jest.spyOn(Dimensions, "get").mockReturnValue(window);
+    await render(
+      <ThemeProvider scheme="light">
+        <ButtonsFillContext value>
+          <Button label="Sign in" />
+        </ButtonsFillContext>
+      </ThemeProvider>,
+    );
+    expect(boxOf("Sign in").maxWidth).toBeUndefined();
     dimensions.mockRestore();
   });
 

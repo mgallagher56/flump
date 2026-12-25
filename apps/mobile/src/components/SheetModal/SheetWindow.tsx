@@ -2,7 +2,7 @@ import { StatusBar } from "expo-status-bar";
 import { useContext } from "react";
 import type { ComponentProps } from "react";
 import { Modal, Platform, StyleSheet, View } from "react-native";
-import { NARROW_PAGE_LAYOUT, PageLayoutContext } from "../../theme/pageColumn";
+import { ButtonsFillContext, NARROW_PAGE_LAYOUT, PageLayoutContext } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { InSheetContext } from "./inSheet";
 import { useNoticeInstead } from "./savingOff";
@@ -72,7 +72,9 @@ export function SheetWindow({
         onRequestClose={onRequestClose}
       >
         <PageLayoutContext.Provider value={NARROW_PAGE_LAYOUT}>
-          <InSheetContext.Provider value>{children}</InSheetContext.Provider>
+          <InSheetContext.Provider value>
+            <ButtonsFillContext value={props.transparent === true}>{children}</ButtonsFillContext>
+          </InSheetContext.Provider>
         </PageLayoutContext.Provider>
         {cover ? (
           <View
