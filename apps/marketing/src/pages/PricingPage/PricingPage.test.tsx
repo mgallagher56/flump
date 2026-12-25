@@ -32,6 +32,19 @@ const renderPage = (props: { plusOpen?: boolean } = {}) =>
     </HelmetProvider>,
   );
 
+/** Both plans' ticked lines with Flump Plus and these areas on for everyone. */
+function itemsWith(...areas: Array<string>) {
+  vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["plus", ...areas]);
+  const { container, unmount } = renderPage();
+  const [free, plus] = ["free", "plus"].map((plan) =>
+    within(htmlElement(container.querySelector(`[data-plan="${plan}"]`)))
+      .getAllByRole("listitem")
+      .map((li) => li.textContent),
+  );
+  unmount();
+  return { free, plus };
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -218,6 +231,39 @@ describe("PricingPage (D10 b)", () => {
         "No limit on invoices or receipts",
       ]);
       expect(container.textContent).not.toMatch(/bank connection|bank feed|trial|No credit card/i);
+    });
+
+    it("names charts, saved plans and the order of goals, each only while everyone can use it", () => {
+      const charts = "Your own charts on Home: add more kinds and choose what each one counts";
+      const plans = "Up to 100 saved plans";
+      const onePlan =
+        "One saved plan: set a change beside your own figures and see the next two years";
+      const goals = "Keep your goals in the order you choose";
+      const start = "Everything in Flump";
+      const end = "No limit on invoices or receipts";
+
+      expect(itemsWith().plus).toEqual([start, end]);
+      expect(itemsWith().free).not.toContain(onePlan);
+      expect(itemsWith("homeCharts").plus).toEqual([start, charts, end]);
+      expect(itemsWith("plans").plus).toEqual([start, plans, end]);
+      expect(itemsWith("plans").free).toContain(onePlan);
+      // The order is kept on Year plan, so one switch without the other shows nothing.
+      expect(itemsWith("goalsInOrder").plus).toEqual([start, end]);
+      expect(itemsWith("yearPlan").plus).toEqual([start, end]);
+      expect(itemsWith("homeCharts", "plans", "goalsInOrder", "yearPlan").plus).toEqual([
+        start,
+        charts,
+        plans,
+        goals,
+        end,
+      ]);
+    });
+
+    it("names one plan and no saved plan limit while Flump Plus is closed", () => {
+      vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["homeCharts", "plans", "goalsInOrder", "yearPlan"]);
+      const { container } = renderPage();
+      expect(container.querySelector("[data-plan='plus']")).toBeNull();
+      expect(container.textContent).not.toMatch(/saved plan|your own charts/i);
     });
 
     it("says the prices in the meta description", async () => {

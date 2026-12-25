@@ -14,7 +14,9 @@ import type { HeroOrbTones } from "../../components/StillHeroOrbs/StillHeroOrbs"
 import type { GsapKit } from "../../motion/loadGsapKit";
 import { useGsapMoment } from "../../motion/useGsapMoment";
 import {
+  isAreaOpen,
   isConnectAiOpen,
+  isGoalOrderOpen,
   isGroupExpensesOpen,
   isPlusForTwoOpen,
   isPlusOpen,
@@ -23,6 +25,7 @@ import {
   FREE_PLAN_LIMITS_PHRASE,
   PLUS_FOR_TWO_PRICE_OPTIONS,
   PLUS_PRICE_OPTIONS,
+  PLUS_SAVED_PLANS,
   plusPricesSentence,
 } from "../../utils/pricing";
 import { SIGN_UP_LABEL, signUpHref } from "../../utils/site";
@@ -61,6 +64,10 @@ export const FREE_PLAN_FEATURES = [
 const GROUP_EXPENSES_FEATURE =
   "Group expenses: keep track of what a group spends and who owes what. Always free to use";
 
+/** Named beside Flump Plus, once people can save plans. A test holds the count to business details. */
+const FREE_SAVED_PLAN =
+  "One saved plan: set a change beside your own figures and see the next two years";
+
 /** The hero's orbs, biggest first (the approved pricing prototype). */
 const PRICING_HERO_TONES: HeroOrbTones = ["sky", "violet", "teal", "rose"];
 
@@ -91,10 +98,19 @@ function planMoment({ gsap }: GsapKit, root: HTMLElement): undefined {
 /** The intro once Flump Plus is open to everyone. */
 export const PLUS_STATEMENT = "Flump is free to use. Flump Plus adds more.";
 
-/** What Flump Plus adds. Connect AI is sold with it only while everyone who pays can use it. */
+/**
+ * What Flump Plus adds, in the order of the app's own Plus page: what most people can use first, then
+ * what helps people who work for themselves. Each part is named only while its own switch is on for
+ * everyone, and Connect AI only while everyone who pays can use it.
+ */
 function plusFeatures(connectAiOpen: boolean): ReadonlyArray<string> {
   return [
     "Everything in Flump",
+    ...(isAreaOpen("homeCharts")
+      ? ["Your own charts on Home: add more kinds and choose what each one counts"]
+      : []),
+    ...(isAreaOpen("plans") ? [`Up to ${PLUS_SAVED_PLANS} saved plans`] : []),
+    ...(isGoalOrderOpen() ? ["Keep your goals in the order you choose"] : []),
     ...(connectAiOpen
       ? ["Connect AI: ask Claude, ChatGPT or another AI assistant about the figures you have saved"]
       : []),
@@ -139,6 +155,7 @@ export const PricingPage: FC<PricingPageProps> = ({
   const freeFeatures = [
     ...FREE_PLAN_FEATURES,
     ...(isGroupExpensesOpen() ? [GROUP_EXPENSES_FEATURE] : []),
+    ...(plusOpen && isAreaOpen("plans") ? [FREE_SAVED_PLAN] : []),
     ...(plusOpen ? [`Up to ${FREE_PLAN_LIMITS_PHRASE}`] : []),
   ];
 

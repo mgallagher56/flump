@@ -1,16 +1,18 @@
 # Prices, plans and refunds. How to add to this file: docs/copy/COPY-GUIDE.md, section 7.4.
 - id: free-to-use
-  fact: "Flump is free to use, with limits only on invoices and receipts, until Flump Plus opens and beside it afterwards."
+  fact: "Flump is free to use, with limits only on invoices, receipts and saved plans, until Flump Plus opens and beside it afterwards."
   proof:
     - test: apps/marketing/src/pages/PricingPage/PricingPage.test.tsx
       has: "states one pricing position: Flump is free to use, with no beta, price or paid plan"
     - test: apps/marketing/src/utils/pricing.test.ts
       has: "states the free plan's limits from business details"
+    - test: apps/marketing/src/utils/pricing.test.ts
+      has: "states the saved plans each plan really has"
     - test: apps/marketing/src/components/HomeFAQ/HomeFAQ.test.tsx
       has: "names no price and no paid plan until Flump Plus is open"
   lines:
     - "Free to use"
-    - "Yes. Flump is free to use, with up to {…}. Flump Plus costs {…} and has no limit on them."
+    - "Yes. Flump is free to use, with up to {…}. Flump Plus costs {…} and has no limit on them.{…}"
     - "Yes. Flump is free to use."
     - "Flump is free to use."
     - "Flump is free to use. Flump Plus adds more."
@@ -41,7 +43,7 @@
     - test: apps/backend/src/modules/imports/imports-changes-invoice-status.integration.spec.ts
       has: "on the free plan, which issues 3 invoices a month"
   lines:
-    - "Yes. Flump is free to use, with up to {…}. Flump Plus costs {…} and has no limit on them."
+    - "Yes. Flump is free to use, with up to {…}. Flump Plus costs {…} and has no limit on them.{…}"
     - "No limit on invoices or receipts"
     - "{…} invoices a month and {…} receipts a tax year"
     - "On the free plan you can issue {…} invoices a month and attach {…} receipts each tax year. Plus has no limit on either."
@@ -62,11 +64,18 @@
       has: "savedPlans: 1"
     - test: apps/backend/src/modules/plans/plans.integration.spec.ts
       has: "is 100 for everyone, counting only the person's own"
+    - test: apps/backend/src/modules/plans/plans.integration.spec.ts
+      has: "is one on the free plan: adding is refused at one, editing only above it"
+    - code: packages/finance-engine/src/plan-comparison.ts
+      has: "export function comparePlan"
     - test: packages/copy/src/plusBenefits.test.ts
       has: "says the limits the free plan and Plus really have"
   lines:
     - "Set a change beside your own figures and see the next two years. The free plan saves one plan and Plus saves up to {…}."
     - "Up to {…} saved plans. The free plan saves one."
+    - "Up to {…} saved plans"
+    - "The free plan also saves one plan and Flump Plus saves up to {…}."
+    - "One saved plan: set a change beside your own figures and see the next two years"
 - id: plus-own-charts
   fact: "Everyone has the same three charts on Home. Adding or changing one needs Flump Plus."
   proof:
@@ -76,6 +85,14 @@
       has: "offers the nine kinds of chart that are not free, and every other part"
   lines:
     - "Your own charts on Home. You choose what each one counts."
+    - "Your own charts on Home: add more kinds and choose what each one counts"
+- id: plus-goal-order
+  fact: "Keeping goals in an order needs Flump Plus."
+  proof:
+    - test: apps/backend/src/modules/profile/user-profile.service.spec.ts
+      has: "saves nothing without Flump Plus, and still lets an order be cleared"
+  lines:
+    - "Keep your goals in the order you choose"
 - id: plus-includes-connect-ai
   fact: "Connect AI is part of Flump Plus once both are open."
   proof:
@@ -98,7 +115,7 @@
     - test: apps/marketing/src/pages/PricingPage/PricingPage.test.tsx
       has: "lists Plus's two prices, its terms in brief and where to upgrade, with no buy button"
   lines:
-    - "Yes. Flump is free to use, with up to {…}. Flump Plus costs {…} and has no limit on them."
+    - "Yes. Flump is free to use, with up to {…}. Flump Plus costs {…} and has no limit on them.{…}"
     - "Flump is free to use. Flump Plus costs {…}."
 - id: plus-renewal-and-refund
   fact: "Flump Plus renews until cancelled, can be cancelled online, and is refunded in full within 14 days of the first payment or of a move to the plan for two."
