@@ -2813,6 +2813,10 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
       void current.queryClient.invalidateQueries({ queryKey: queryKeys.business() });
     });
     await waitFor(() => expect(reads).toBe(2));
+    // The read's own update reaches the screen a tick after it is sent.
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(50);
+    });
     expect(screen.queryByTestId("sidebar-space")).toBeNull();
     await act(async () => second.release());
     expect(await screen.findByTestId("space-switch")).toBeOnTheScreen();
