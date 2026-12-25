@@ -20,6 +20,7 @@ purpose: |-
   The switch is off.
   For people who work for themselves, a Log work row comes last and opens Work log and invoicing at its add sheet.
   With Hide amounts on, every amount on Home is the mask.
+  Someone who chose Clear view in Settings, Preferences (or on the website) sees that page in place of Home, while the clearView rollout flag, Off by default, is on: three main figures and four lists with their totals, no charts or bubbles, and "Switch to Full view" at the end.
   A person not set up sees the way into setup.
   Someone who went straight to Group expenses sees Home all the same, with a "Finish setting up" row in place of the check-in row and the setup checklist.
   The gate also shows, in place of the shell, the app lock cover, the terms screen (403 terms_not_accepted: the person reads the terms and the privacy notice in a sheet inside the app and agrees there, or carries on after a changed privacy notice; under it, rows to download their data, delete their account or sign out), the session-ended screen, sign-in unavailable or misconfigured, and the last step or confirmation of an account deletion; restored without reaching Flump, Home shows the saved figures with their age or the offline screen while the tabs stay.
@@ -56,6 +57,22 @@ sections:
       - net-worth
       - net-worth-change
       - net-worth-over-time
+  - id: clear-view
+    component: apps/mobile/src/screens/ClearView/ClearView.tsx
+    facts_read:
+      - clear-view
+      - account-balance
+      - ownership-share
+      - net-worth-choices
+      - budget-entries
+      - breathing-room-choices
+      - tax-records
+    figures_shown:
+      - net-worth
+      - left-over
+      - months-of-cover
+      - clear-view-lists
+      - estimated-tax
   - id: net-worth-edit
     component: apps/mobile/src/components/NetWorthSwitches/NetWorthSwitches.tsx
     facts_read:

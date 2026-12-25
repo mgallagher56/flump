@@ -66,6 +66,8 @@ export const AppProfile = UserProfileResponse.pick({
     // The pension choice: absent stays absent, so a profile with none saved reads as the app's
     // default (pensions left out) through netWorthBasisFromProfile, as on web.
     netWorthCountsPension: UserProfileResponse.shape.netWorthCountsPension.unwrap().optional(),
+    // Clear view in place of Home (web and phone share it): an older backend that leaves it out is off.
+    clearView: UserProfileResponse.shape.clearView.unwrap().optional(),
   })
   .loose();
 export type AppProfile = ReturnType<typeof AppProfile.parse>;

@@ -15,6 +15,7 @@ import { AccountFormScreen } from "./AccountForm/AccountForm";
 import { Accounts } from "./Accounts/Accounts";
 import { Budget } from "./Budget/Budget";
 import { CheckIn } from "./CheckIn/CheckIn";
+import { ClearView } from "./ClearView/ClearView";
 import { ConnectAi } from "./ConnectAi/ConnectAi";
 import { Debt } from "./Debt/Debt";
 import { Home } from "./Home/Home";
@@ -107,6 +108,23 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onOpenCard={noop}
         onOpenSetupStep={noop}
         onFinishSetup={noop}
+        now={NOW}
+      />
+    ),
+  },
+  {
+    name: "ClearView",
+    reads: [...CHECK_IN_READS, "GET /budget-entries"],
+    errorTestID: "clear-view-error",
+    baseRoutes: () => routes(checkInHousehold()),
+    element: () => (
+      <ClearView
+        onSignOut={noop}
+        marketingOrigin={ORIGIN}
+        onOpenCheckIn={noop}
+        onOpenAccounts={noop}
+        onOpenBudget={noop}
+        onAddAccount={noop}
         now={NOW}
       />
     ),

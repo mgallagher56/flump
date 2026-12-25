@@ -3,6 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { AppHeader } from "../../../src/components/AppHeader/AppHeader";
 import { TabBar } from "../../../src/components/TabBar/TabBar";
+import { clearViewState } from "../../../src/features/clear-view/clearViewState";
 import { areaPagesRowFor } from "../../../src/navigation/areaPages";
 import { orbAreaFor } from "../../../src/navigation/orbArea";
 import { pageHelpFor } from "../../../src/navigation/pageHelp";
@@ -13,6 +14,7 @@ import { useSidebarNav } from "../../../src/navigation/sidebarMode";
 import { SpaceSwitchHere, useSpaces } from "../../../src/navigation/spaces";
 import { useTheme } from "../../../src/theme/ThemeProvider/ThemeProvider";
 
+const HOME_ROUTE = "index";
 const MORE_ROUTE = "more";
 const PERSONAL_SWITCH = <SpaceSwitchHere current="personal" />;
 
@@ -29,11 +31,13 @@ const PERSONAL_SWITCH = <SpaceSwitchHere current="personal" />;
  * that cannot be read draws the defaults. The quick actions plus (`QuickActionsHost`) floats above
  * the bar on every tab, at the bar's measured height. With the tablet sidebar (`useSidebarNav`, see
  * `useSidebarWidth`) there is no bar, no plus and no menu button: the sidebar beside the stack
- * (`app/(app)/_layout.tsx`) does their work. Switching keeps the same tabs mounted.
+ * (`app/(app)/_layout.tsx`) does their work. While Clear view stands in for Home, its header has
+ * no bubbles and no Home help (both pages are "Your money"). Switching keeps the same tabs mounted.
  */
 export default function TabsLayout() {
   const theme = useTheme();
-  const { items, waiting } = usePhoneTabs();
+  const { items, waiting, profile, features } = usePhoneTabs();
+  const clearView = clearViewState(profile.data, features, waiting) !== "off";
   const sidebar = useSidebarNav();
   const { hasBusiness } = useSpaces();
   const [barHeight, setBarHeight] = useState<number | null>(null);
@@ -49,8 +53,8 @@ export default function TabsLayout() {
           header: ({ options }) => (
             <AppHeader
               title={options.title ?? ""}
-              orbArea={orbAreaFor(route.name)}
-              help={pageHelpFor(route.name)}
+              orbArea={clearView && route.name === HOME_ROUTE ? undefined : orbAreaFor(route.name)}
+              help={clearView && route.name === HOME_ROUTE ? undefined : pageHelpFor(route.name)}
               areaPages={areaPagesRowFor(route.name)}
               routeKey={route.key}
               // Beside the sidebar, the switch is in the sidebar.

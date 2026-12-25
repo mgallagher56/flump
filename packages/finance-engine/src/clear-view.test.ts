@@ -99,6 +99,24 @@ describe("selectClearViewFromRows", () => {
     expect(netWorth).toBe(23_000);
   });
 
+  it("lists an overdrawn account by its kind alone while amounts are hidden", () => {
+    const accounts = [
+      account("cash", "Saving", 5000),
+      account("current", "Current", -250),
+      account("card", "Credit Card", 1200),
+    ];
+    const { own, owe } = selectClearViewFromRows(
+      { today: TODAY, accounts },
+      { amountsHidden: true },
+    );
+    // Among the everyday accounts, as it is above zero, and nothing on the row says otherwise.
+    expect(own.rows.map((row) => [row.id, row.belowZero])).toEqual([
+      ["current", false],
+      ["cash", false],
+    ]);
+    expect(owe.rows.map((row) => row.id)).toEqual(["card"]);
+  });
+
   it("puts an overdrawn account under what is owed, as a positive amount", () => {
     const { netWorth, own, owe } = view({
       accounts: [account("cash", "Saving", 1000), account("current", "Current", -250)],

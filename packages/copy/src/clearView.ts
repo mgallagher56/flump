@@ -11,6 +11,7 @@ import { breathingRoomValue } from "@flump/finance-engine/clear-view";
 import { formatCurrency } from "@flump/format";
 import { BREATHING_ROOM_WORDS } from "./budgetShared.js";
 import { UNVERIFIED_NOTICE } from "./estimateMissing.js";
+import { STRIP } from "./home.js";
 import { taxCardWords } from "./homeCards.js";
 
 export const CLEAR_VIEW = {
@@ -110,14 +111,14 @@ export interface MainFigure {
   hint: string;
 }
 
-function monthFigure({ month }: ClearView): MainFigure {
+function monthFigure({ month }: ClearView, amountsHidden: boolean): MainFigure {
   const unset = { key: "month", label: CLEAR_VIEW.leftOver, value: CLEAR_VIEW.notSet } as const;
   switch (month.kind) {
     case "leftOver":
     case "short":
       return {
         key: "month",
-        label: CLEAR_VIEW[month.kind],
+        label: amountsHidden ? STRIP.hiddenLabel : CLEAR_VIEW[month.kind],
         value: formatCurrency(month.figure),
         isAmount: true,
         hint: month.leavesOut ?? CLEAR_VIEW.monthHint,
@@ -131,8 +132,11 @@ function monthFigure({ month }: ClearView): MainFigure {
   }
 }
 
-/** The three figures at the top of the page, in order. */
-export function mainFigures(view: ClearView): Array<MainFigure> {
+/**
+ * The three figures at the top of the page, in order. While amounts are hidden the month has one
+ * name whether it is left over or short. The caller draws the mask.
+ */
+export function mainFigures(view: ClearView, amountsHidden = false): Array<MainFigure> {
   return [
     {
       key: "netWorth",
@@ -141,7 +145,7 @@ export function mainFigures(view: ClearView): Array<MainFigure> {
       isAmount: view.netWorth !== null,
       hint: view.homeValueMissing ? CLEAR_VIEW.homeValueMissing : CLEAR_VIEW.netWorthHint,
     },
-    monthFigure(view),
+    monthFigure(view, amountsHidden),
     {
       key: "breathingRoom",
       label: CLEAR_VIEW.breathingRoom,
@@ -160,8 +164,11 @@ export interface OtherTotal {
   hint: string;
 }
 
-/** The totals of the other areas the person uses. Empty when there are none to show. */
-export function otherTotals({ others }: ClearView): Array<OtherTotal> {
+/**
+ * The totals of the other areas the person uses. Empty when there are none to show. The estimate's
+ * notes can name an amount, so they are left out while amounts are hidden, as on Home's card.
+ */
+export function otherTotals({ others }: ClearView, amountsHidden = false): Array<OtherTotal> {
   const totals = (["savings", "pensions"] as const).flatMap((key): Array<OtherTotal> => {
     const amount = others[key];
     return amount === null
@@ -173,7 +180,12 @@ export function otherTotals({ others }: ClearView): Array<OtherTotal> {
     return totals;
   }
   const known = tax.amount !== null;
-  const { line } = taxCardWords({ ...tax, known, hasRecords: true });
+  const { line } = taxCardWords({
+    ...tax,
+    notes: amountsHidden ? [] : tax.notes,
+    known,
+    hasRecords: true,
+  });
   return [
     ...totals,
     {

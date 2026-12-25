@@ -1,4 +1,5 @@
 import { NEWS_EMAIL_CONSENT } from "@flump/api-contract";
+import { VIEW_CHOICE } from "@flump/copy/clearView";
 import { DATE_REMINDERS } from "@flump/copy/dateReminders";
 import {
   CHECK_IN_REMINDER,
@@ -33,6 +34,7 @@ import {
   NetWorthSwitches,
   netWorthChoicesOffered,
 } from "../../components/NetWorthSwitches/NetWorthSwitches";
+import { OptionList } from "../../components/OptionList/OptionList";
 import { PhoneTabsSetting } from "../../components/PhoneTabsSetting/PhoneTabsSetting";
 import { QuickActionsSetting } from "../../components/QuickActionsSetting/QuickActionsSetting";
 import { SaveFailure } from "../../components/SaveFailure/SaveFailure";
@@ -199,6 +201,7 @@ function PreferencesForm({
           testID="settings-preferences-offline"
         />
       ) : null}
+      {features?.includes("clearView") ? <ViewChoice profile={profile} saves={saves} /> : null}
       <PhoneTabs profile={profile} saves={saves} features={features} />
       <QuickActions
         profile={profile}
@@ -255,6 +258,38 @@ function Group({
       {children}
       <SaveFailure message={error} testID={`${testID}-error`} />
     </Card>
+  );
+}
+
+const VIEW_OPTIONS = [
+  { value: "full", label: VIEW_CHOICE.full, description: VIEW_CHOICE.fullHint },
+  { value: "clear", label: VIEW_CHOICE.clear, description: VIEW_CHOICE.clearHint },
+] as const;
+
+/**
+ * Web's "How Flump looks": Full view, or Clear view in place of Home. Shown only while the area is
+ * known to be open, as Home asks (`showsClearView`).
+ */
+function ViewChoice({ profile, saves }: { profile: AppProfile; saves: ProfileSaves }) {
+  const clearView = saves.pending.clearView ?? profile.clearView ?? false;
+  return (
+    <Group
+      title={VIEW_CHOICE.title}
+      description={VIEW_CHOICE.note}
+      error={saves.errors.view}
+      testID="settings-view"
+    >
+      <OptionList
+        label={VIEW_CHOICE.legend}
+        options={VIEW_OPTIONS}
+        value={clearView ? "clear" : "full"}
+        variant="segmented"
+        busy={saves.busy.has("view")}
+        disabled={saves.offline}
+        testID="settings-view-choice"
+        onChange={(next) => void saves.save("view", { clearView: next === "clear" })}
+      />
+    </Group>
   );
 }
 

@@ -15,6 +15,7 @@ type ProfileGroup =
   | "details"
   | "home"
   | "homeCharts"
+  | "view"
   | "picture"
   | "basics"
   | "netWorth"

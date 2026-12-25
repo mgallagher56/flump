@@ -548,6 +548,7 @@ Component: `ClearViewPage`. Closed until the `clearView` rollout flag is on. A p
 - **Four lists**: what you own, what you owe, money in and money out each month. Each has its total and an **Update** link to Accounts or Budget. Accounts that net worth leaves out are listed apart.
 - **Other totals**: savings and investments, pensions and the estimated tax bill, for the areas the person uses.
 - **Print or save as PDF**, **Settings**, **Switch to Full view**, and the monthly check-in when it is due.
+- **On the phone** (`ClearView`), the same page stands in for the Home tab from the same saved choice, which Settings, Preferences also has. The tab bar stays, Hide amounts masks every amount, the last figures show offline, and there is nothing to print.
 - It has no charts, calculators or what-ifs, and it changes no figure.
 
 #### `/app/year-plan`
@@ -1093,7 +1094,7 @@ The childcare calculator's "Add to budget" opens Budget's add sheet filled in, t
 
 Screen: `Settings`, `SettingsProfile`, `SettingsPhone`, `SettingsWidgets`, `SettingsSecurity`, `SettingsPlan`, `DataSettings`, `ResetFinancialData`, `DeleteAccount`.
 
-Profile (picture, chosen from the phone's photos or deleted while online and shown on More, name, year of birth, and sign-in email with **Change email** on its own page, `ChangeEmail`), Preferences (net worth switches, check-in day, date reminders while their area is on, phone tabs, quick actions), What you use (every feature a person can switch on and off, in web's three groups), This phone (theme, **Hide amounts**, and a note that **App lock** is always on), Security (account email; Change password opens the website), Plan (only while the `plus` area is on: **Your plan**, Flump or Flump Plus and the date it runs to, and the plan for two under it (`PlusForTwoSection`: make and share a link, remove the other person, leave, or paste a link somebody gave you; buying for two is in "See plans"; new plans and links need `plusForTwo`)), Data (download your data through the share sheet, delete your financial data with the phrase RESET, delete your account with the phrase DELETE, the AI answers switch while the `ask` flag is on, and the legal pages), Household (only for someone in a household: who it is with, Leave household, and the accounts they share, each with Stop sharing).
+Profile (picture, chosen from the phone's photos or deleted while online and shown on More, name, year of birth, and sign-in email with **Change email** on its own page, `ChangeEmail`), Preferences (Full view or Clear view while its area is on, net worth switches, check-in day, date reminders while their area is on, phone tabs, quick actions), What you use (every feature a person can switch on and off, in web's three groups), This phone (theme, **Hide amounts**, and a note that **App lock** is always on), Security (account email; Change password opens the website), Plan (only while the `plus` area is on: **Your plan**, Flump or Flump Plus and the date it runs to, and the plan for two under it (`PlusForTwoSection`: make and share a link, remove the other person, leave, or paste a link somebody gave you; buying for two is in "See plans"; new plans and links need `plusForTwo`)), Data (download your data through the share sheet, delete your financial data with the phrase RESET, delete your account with the phrase DELETE, the AI answers switch while the `ask` flag is on, and the legal pages), Household (only for someone in a household: who it is with, Leave household, and the accounts they share, each with Stop sharing).
 
 **Date reminders** (Preferences; `dateReminders` rollout area, Off by default; phone only): notifications made on the phone itself, at 9am or later, before a date already saved in Flump.
 Each kind has its own switch, off until turned on, and a time before (1 or 2 weeks, 1, 3 or 6 months; 1 month to start with): when a fixed mortgage rate ends, when a card's 0% deal ends, and the Self Assessment payment dates of 31 January and 31 July (UK only, while the Self Assessment section is on).
@@ -1104,7 +1105,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
 
 ### 4.4 App-wide behaviour on the phone
 
-- **Hide amounts**: a switch on this phone, off by default, that draws a mask in place of every amount on Home and the Accounts list, and with them whether a figure is below zero (the labels, colours and test ids that would say so are neutral too).
+- **Hide amounts**: a switch on this phone, off by default, that draws a mask in place of every amount on Home, Clear view and the Accounts list, and with them whether a figure is below zero (the labels, colours and test ids that would say so are neutral too).
   Other pages still show their figures.
 - **Quick add widget** (22 December 2026): a home screen widget with a button for each of the person's quick actions, up to four (one on the small iPhone size), that shows no figures.
   Each button opens that form in the app (`flump://quick/<key>`), after sign-in and App lock like any link.

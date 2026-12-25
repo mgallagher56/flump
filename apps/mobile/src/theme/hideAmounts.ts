@@ -3,8 +3,8 @@
  * `Money` and every component that draws a figure can read them and the signed-out calculators
  * reach no storage through them.
  *
- * - `HideAmountsContext`: whether amounts are hidden where this is read. Only Home and the
- *   Accounts list set it, from the choice below, so every other page, the check-in and every field
+ * - `HideAmountsContext`: whether amounts are hidden where this is read. Only Home,
+ *   Clear view in its place and the Accounts list set it, from the choice below, so every other page, the check-in and every field
  *   being edited stay readable. Default: shown.
  * - `HideAmountsChoiceContext`: the switch on This phone. Provided inside `app/(app)` by
  *   `HideAmountsProvider`, which keeps it in the secure store; null anywhere else.

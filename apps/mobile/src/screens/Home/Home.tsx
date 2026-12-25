@@ -34,7 +34,6 @@ import { Screen } from "../../components/Screen/Screen";
 import { SetupChecklist } from "../../components/SetupChecklist/SetupChecklist";
 import { TaxRatesStatusBanner } from "../../components/TaxRatesStatusBanner/TaxRatesStatusBanner";
 import { Text } from "../../components/Text/Text";
-import { Toast } from "../../components/Toast/Toast";
 import { WaitingAppCard } from "../../components/WaitingAppCard/WaitingAppCard";
 import { CHECK_IN } from "../../copy/checkIn";
 import { useUkRules } from "../../country/ukRules";
@@ -60,7 +59,6 @@ import type { HomeDataState } from "../../features/home/useHomeData";
 import { useHomeNotices } from "../../features/home/useHomeNotices";
 import { useSetupChecklist } from "../../features/home/useSetupChecklist";
 import { hasSeenIntro, introsSeenWith } from "../../features/intro/introProfile";
-import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
 import type { ProfileSaves } from "../../features/settings/useProfileSaves";
 import type { IconName } from "../../navigation/navItems";
@@ -74,6 +72,7 @@ import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./Home.styles";
 import { HomeSections } from "./HomeSections";
 import type { OpenHomeCard } from "./HomeSections";
+import { KeptNotice } from "./KeptNotice";
 
 const HOLDING = { status: "loading" } as const;
 
@@ -196,16 +195,6 @@ export function Home({
       />
     </HideAmountsContext.Provider>
   );
-}
-
-/**
- * Says once that a change to an account was kept on this phone, when the form goes back here (an
- * estimate's mortgage link from Home, or an edit opened by a link). Its own component, so the
- * notice is taken only where the Toast shows, never under the terms or not-set-up screens.
- */
-function KeptNotice() {
-  const kept = useKeptAccountNotice();
-  return kept ? <Toast key={kept.count} message={kept.message} testID="home-kept" /> : null;
 }
 
 function AiSetUpNotice({ onOpen }: { onOpen: () => void }) {
@@ -341,7 +330,7 @@ function HomeBody({
         Promise.all([onRefresh(), imports.refresh(), connected.refresh()]).then(notices.catchUp)
       }
     >
-      <KeptNotice />
+      <KeptNotice testID="home-kept" />
       {/* Web's one notice at a time: a waiting AI app, a waiting import, then the check-in row. */}
       {!drawn ? null : appWaits ? (
         <WaitingAppCard apps={connected.apps} onOpen={onOpenConnectAi} />

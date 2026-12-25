@@ -14,5 +14,6 @@ What follows, chosen by Claude:
 - **The tax estimate carries its whole "Unverified estimate" sentence**, not a badge to press, so that it is on the printed page too.
 - **It has its own narrow column (1,024 pixels) inside the usual page body**, so that a name and its amount stay close together. The app's menus and footer are left out, and a "Help and contact" link stands at the end.
 - **Two UX rules bend on this page only.** It has no hero, so its three main figures sit side by side in plain type (H1). Its lists show every row however many there are, because the page is there to be read whole and printed (H6).
+- **On the phone it takes the place of the Home tab**, and the tab bar and menu stay, so it has no Settings link of its own. A slow or failed read of the tax records never holds back the other figures. The page says when the estimate is missing.
 - **Printing uses dark ink on white in either theme.**
 - **It ships behind the `clearView` switch, off for everyone.**
