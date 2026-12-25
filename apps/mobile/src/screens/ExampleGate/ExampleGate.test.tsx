@@ -20,7 +20,7 @@ const gate: ReactNode = (
 async function show(features: ReadonlyArray<FeatureKey>) {
   const api = fakeApi({ "GET /features/public": () => ({ features }) });
   await renderWithSession(
-    <ApiProvider client={api.client} queryClient={testQueryClient()} signedIn={false}>
+    <ApiProvider client={api.client} queryClient={testQueryClient()}>
       {gate}
     </ApiProvider>,
     fakeApp({ status: "signedOut", notice: null }),

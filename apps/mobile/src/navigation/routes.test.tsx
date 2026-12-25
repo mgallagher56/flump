@@ -130,7 +130,7 @@ function Root() {
   return (
     <ThemeProvider scheme="light">
       <SessionProvider app={current.app}>
-        <ApiProvider client={current.client} queryClient={current.queryClient} signedIn>
+        <ApiProvider client={current.client} queryClient={current.queryClient}>
           <Stack screenOptions={{ headerShown: false }} />
         </ApiProvider>
       </SessionProvider>

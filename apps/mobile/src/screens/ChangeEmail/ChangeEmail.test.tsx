@@ -1,12 +1,14 @@
 import { REAUTH } from "@flump/copy/accountData";
 import { EMAIL_CHANGE as COPY, emailChangeError } from "@flump/copy/emailChange";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { SessionProvider } from "../../auth/SessionProvider";
 import { ApiProvider } from "../../data/ApiProvider";
-import { testQueryClient } from "../../data/fakeApi";
+import { SessionData, sessionCache, testQueryClient } from "../../data/fakeApi";
 import { queryKeys } from "../../data/queryKeys";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import { fakeApp, renderWithSession } from "../../testing/fakeAppSession";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
+import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ChangeEmail } from "./ChangeEmail";
 
 jest.mock("../../device/focusScreenReader", () => ({ focusScreenReader: jest.fn() }));
@@ -149,15 +151,27 @@ describe("ChangeEmail", () => {
   });
 
   it("forgets the address at sign-out", async () => {
-    const { queryClient } = await open();
-    await toCodeStep();
-    await screen.unmount();
-    await render(
-      <ApiProvider client={null} queryClient={queryClient} signedIn={false}>
-        {null}
-      </ApiProvider>,
+    const seen = sessionCache();
+    const app = fakeApp();
+    const ui = (signedIn: boolean) => (
+      <SessionData signedIn={signedIn} client={null} seen={seen}>
+        {signedIn ? <ChangeEmail offline={false} onDone={jest.fn()} /> : null}
+      </SessionData>
     );
-    expect(queryClient.getQueryData(queryKeys.emailChangeSentTo())).toBeUndefined();
+    const view = await render(ui(true), {
+      wrapper: ({ children }) => (
+        <ThemeProvider scheme="light">
+          <SessionProvider app={app.app}>{children}</SessionProvider>
+        </ThemeProvider>
+      ),
+    });
+    const signedInCache = seen.current;
+    signedInCache.setQueryData(queryKeys.userEmail(), "old@example.com");
+    await toCodeStep();
+    expect(signedInCache.getQueryData(queryKeys.emailChangeSentTo())).toBe(NEW);
+    await view.rerender(ui(false));
+    expect(signedInCache.getQueryData(queryKeys.emailChangeSentTo())).toBeUndefined();
+    expect(seen.current.getQueryData(queryKeys.emailChangeSentTo())).toBeUndefined();
   });
 
   it("takes a screen reader to each new step, and not to the first one shown", async () => {

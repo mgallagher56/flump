@@ -1,27 +1,55 @@
 /**
- * Hands the app's one API client and query client to screens (O5 seam 2: screens reach data only
+ * Hands the API client and the session's query cache to screens (O5 seam 2: screens reach data only
  * through `src/data`). The client is null in a misconfigured build or before sign-in exists; a
- * data hook then reports an error instead of calling anything.
+ * data hook then reports an error instead of calling anything. Each cache belongs to one signed-in
+ * session (`useSessionQueryClient`), and the client handed out with it sends only while it does.
  */
+import { BackendError } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import { focusManager, QueryClientProvider } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useLayoutEffect } from "react";
+import { createContext, useContext, useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 import { AppState } from "react-native";
 import type { PictureDevice } from "../device/choosePicture";
 import type { ReceiptDevice } from "./receiptFiles";
-import { forgetUnansweredTaxWrites } from "./unansweredTaxWrites";
+import { useStillCurrent } from "./sessionQueryClient";
 
 const ApiContext = createContext<ApiClient | null>(null);
 const ReceiptContext = createContext<ReceiptDevice | null>(null);
 const PictureContext = createContext<PictureDevice | null>(null);
 const ImportWriteContext = createContext<ApiClient | null>(null);
 
+/** Why a request from a session that has ended is refused before it leaves the phone. */
+const SIGNED_OUT_CODE = "signed_out";
+
+function refuse(path: string): Promise<never> {
+  const error = new BackendError("unauthorised", path);
+  error.code = SIGNED_OUT_CODE;
+  return Promise.reject(error);
+}
+
+/**
+ * The client as one session's screens hold it: once that session's cache has been let go, a request
+ * that needs the person (the next step of a save that answered late) is refused before it is sent,
+ * so it never goes with the next person's token. The routes open to anybody still go.
+ */
+function forSession(client: ApiClient | null, current: () => boolean): ApiClient | null {
+  if (!client) {
+    return null;
+  }
+  return {
+    request: (path: string, options: never) =>
+      current() ? client.request(path, options) : refuse(path),
+    requestPage: (path, options) => (current() ? client.requestPage(path, options) : refuse(path)),
+    requestPublic: (path, options) => client.requestPublic(path, options),
+    getClientPolicy: (signal) => client.getClientPolicy(signal),
+  };
+}
+
 export function ApiProvider({
   client,
   queryClient,
-  signedIn = true,
   receipts = null,
   pictures = null,
   importWriteClient = null,
@@ -37,18 +65,17 @@ export function ApiProvider({
    */
   importWriteClient?: ApiClient | null;
   queryClient: QueryClient;
-  /** False once nobody is signed in: every cached answer is dropped from memory (plan 5.2). */
-  signedIn?: boolean;
   children: ReactNode;
 }) {
-  // Before the signed-out screens' own effects: a read one of them has just started (the areas open to
-  // everyone) would be dropped by the clearing and never answered.
-  useLayoutEffect(() => {
-    if (!signedIn) {
-      queryClient.clear();
-      forgetUnansweredTaxWrites(queryClient);
-    }
-  }, [signedIn, queryClient]);
+  const stillCurrent = useStillCurrent(queryClient);
+  const sessionClient = useMemo(
+    () => forSession(client, () => stillCurrent(queryClient)),
+    [client, queryClient, stillCurrent],
+  );
+  const sessionImportClient = useMemo(
+    () => forSession(importWriteClient, () => stillCurrent(queryClient)),
+    [importWriteClient, queryClient, stillCurrent],
+  );
   // Back in the foreground counts as focus: stale reads are fetched again, and screens that read
   // today's date (the check-in row) render again with it.
   useEffect(() => {
@@ -59,10 +86,10 @@ export function ApiProvider({
   }, []);
   return (
     <QueryClientProvider client={queryClient}>
-      <ApiContext.Provider value={client}>
+      <ApiContext.Provider value={sessionClient}>
         <ReceiptContext.Provider value={receipts}>
           <PictureContext.Provider value={pictures}>
-            <ImportWriteContext.Provider value={importWriteClient}>
+            <ImportWriteContext.Provider value={sessionImportClient}>
               {children}
             </ImportWriteContext.Provider>
           </PictureContext.Provider>

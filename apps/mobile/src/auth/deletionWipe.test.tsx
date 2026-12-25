@@ -5,13 +5,11 @@
  * the one thing kept, as at sign-out.
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import type { QueryClient } from "@tanstack/react-query";
 import { act, render } from "@testing-library/react-native";
 import { useSyncExternalStore } from "react";
-import { ApiProvider } from "../data/ApiProvider";
 import { sweepExports } from "../data/exportData";
 import type { ExportFiles } from "../data/exportData";
-import { testQueryClient } from "../data/fakeApi";
+import { SessionData, sessionCache } from "../data/fakeApi";
 import type { TokenResult } from "../data/workos";
 import { createCheckInReminder } from "../device/checkInReminder";
 import { createDateReminders } from "../device/dateReminders";
@@ -72,14 +70,10 @@ function memoryFiles(): ExportFiles & { files: Set<string> } {
 
 const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
 
-/** The query cache, dropped whenever the session no longer holds data (as `app/_layout.tsx`). */
-function DataLayer({ session, queryClient }: { session: Session; queryClient: QueryClient }) {
+/** The query cache, a new one whenever the session no longer holds data (as `app/_layout.tsx`). */
+function DataLayer({ session, seen }: { session: Session; seen: ReturnType<typeof sessionCache> }) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
-  return (
-    <ApiProvider client={null} queryClient={queryClient} signedIn={sessionHoldsData(state.status)}>
-      {null}
-    </ApiProvider>
-  );
+  return <SessionData signedIn={sessionHoldsData(state.status)} client={null} seen={seen} />;
 }
 
 it("a deletion leaves no token, cached answer, open app lock or export file; the theme stays", async () => {
@@ -160,9 +154,10 @@ it("a deletion leaves no token, cached answer, open app lock or export file; the
   // Receipts: a shared one staged by expo-sharing, and iOS's copy of one picked from Files.
   files.files.add(`${CACHE}expo-sharing-tmp/S1/L1/receipt-1.jpg.jpeg`);
   files.files.add(`${CONTAINER}/tmp/io.flump.app-Inbox/bill.pdf`);
-  const queryClient = testQueryClient();
+  const seen = sessionCache();
+  await render(<DataLayer session={session} seen={seen} />);
+  const queryClient = seen.current;
   queryClient.setQueryData(["accounts"], [{ balance: 52_100 }]);
-  await render(<DataLayer session={session} queryClient={queryClient} />);
   expect(secure.values.get(REFRESH_TOKEN_KEY)).toBe(tokens.refreshToken);
   expect(queryClient.getQueryData(["accounts"])).toBeDefined();
 
@@ -187,6 +182,7 @@ it("a deletion leaves no token, cached answer, open app lock or export file; the
   expect(screenCapture.allow).toHaveBeenCalledTimes(1);
   expect([...files.files]).toEqual([]);
   expect(queryClient.getQueryCache().getAll()).toEqual([]);
+  expect(seen.current.getQueryCache().getAll()).toEqual([]);
   // The one thing kept, as at sign-out.
   expect([...secure.values.keys()]).toEqual([THEME_KEY]);
   // The login is gone, so no server sign-out is sent.
