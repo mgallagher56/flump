@@ -24,6 +24,7 @@ import type {
   RetirementPage,
   RetirementPeriod,
   RetirementPlanSaveBody,
+  RetirementScenario,
   RetirementScenarioValues,
   RetirementStatePensionField,
 } from "@flump/finance-engine/retirement";
@@ -49,6 +50,7 @@ import { ScenarioZone } from "../../components/ScenarioZone/ScenarioZone";
 import { Screen } from "../../components/Screen/Screen";
 import { useSaidNotSaved } from "../../components/SheetModal/savingOff";
 import { Text } from "../../components/Text/Text";
+import { unreadableError } from "../../components/ToolInputs/ToolInputs";
 import { CHECK_IN } from "../../copy/checkIn";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import { useBudgetEntriesQuery } from "../../data/budget";
@@ -364,24 +366,68 @@ function Body({
 
 /** What the person typed into the what-if, on screen only: never saved, never sent. */
 interface ScenarioEdits {
-  /** The values the what-if works from: each the last one its input could take. */
-  values: Partial<RetirementScenarioValues>;
-  /** What each typed input holds: null while blank or unreadable. */
+  /** The switch and the two option lists. */
+  choices: Partial<
+    Pick<RetirementScenarioValues, "useQualifyingEarnings" | "growthCase" | "withdrawalMethod">
+  >;
+  /** What each typed input holds now: null while blank, NaN for words it cannot read. */
   typed: Partial<Record<RetirementInputKey, number | null>>;
+  /** Why an input cannot take what it holds. The lower pay lines are the engine's. */
   errors: Partial<Record<RetirementInputKey, string>>;
 }
 
-/** Words an optional input could not read are held as NaN: the input itself then holds null. */
+/** The typed figures the what-if can use. A blank or refused input leaves the saved plan's. */
+const usableFigures = ({ typed, errors }: ScenarioEdits) => {
+  const usable: Partial<Record<RetirementInputKey, number>> = {};
+  for (const key of TYPED_KEYS) {
+    const value = typed[key] ?? null;
+    if (value !== null && !errors[key]) {
+      usable[key] = value;
+    }
+  }
+  return usable;
+};
+
+/** Words an input could not read are held as NaN: the input itself then holds null. */
 const shownFigure = (value: number | null) => (Number.isNaN(value) ? null : value);
 
-const NO_EDITS: ScenarioEdits = { values: {}, typed: {}, errors: {} };
+const NO_EDITS: ScenarioEdits = { choices: {}, typed: {}, errors: {} };
 
 /** Within the engine's bounds, in its steps (ages whole, the percentage in halves). */
-const fits = (value: number | null, bounds: RetirementInputBounds, halves = false) =>
-  value !== null &&
+const fits = (value: number, bounds: RetirementInputBounds, halves = false) =>
   value >= bounds.min &&
   value <= bounds.max &&
   (halves ? Number.isInteger(value * 2) : Number.isInteger(value));
+
+/** Why an input cannot take what was typed, or undefined. A blank one stands for the saved plan. */
+function inputError(
+  key: RetirementInputKey,
+  value: number | null,
+  bounds: RetirementScenario["bounds"],
+): string | undefined {
+  if (value === null || key === "lowerPayFromAge" || key === "lowerPayYearly") {
+    // Lower pay left blank is not used, and the engine says what a figure there must be.
+    return undefined;
+  }
+  if (key === "employeePercent") {
+    return Number.isNaN(value)
+      ? unreadableError("percent", 1)
+      : fits(value, bounds.contribution, true)
+        ? undefined
+        : contributionInputError(bounds.contribution.max);
+  }
+  if (key === "extraMonthly") {
+    return Number.isNaN(value)
+      ? unreadableError("money")
+      : fits(value, bounds.extraMonthly)
+        ? undefined
+        : extraMonthlyInputError(retirementWholePounds(RETIREMENT_EXTRA_MONTHLY_MAX));
+  }
+  if (Number.isNaN(value)) {
+    return unreadableError("whole");
+  }
+  return fits(value, bounds[key]) ? undefined : ageInputError(bounds[key].min, bounds[key].max);
+}
 
 function Ready({
   data,
@@ -451,10 +497,11 @@ function Ready({
     setFocusField((was) => ({ field, key: (was?.key ?? 0) + 1 }));
   };
   const seed = page.scenarioSeed;
-  const values = useMemo(() => ({ ...seed, ...edits.values }), [seed, edits.values]);
-  const changed = SCENARIO_KEYS.filter(
-    (key) => key in edits.values && edits.values[key] !== seed[key],
+  const values = useMemo<RetirementScenarioValues>(
+    () => ({ ...seed, ...edits.choices, ...usableFigures(edits) }),
+    [seed, edits],
   );
+  const changed = SCENARIO_KEYS.filter((key) => values[key] !== seed[key]);
   const isModified = changed.length > 0;
   const contributionEdited = changed.includes("employeePercent");
   const scenario = useMemo(
@@ -473,53 +520,23 @@ function Ready({
   );
 
   const onType = (key: RetirementInputKey, value: number | null) => {
-    if (key === "lowerPayFromAge" || key === "lowerPayYearly") {
-      // Empty means not used, and the engine says what a figure must be.
-      setEdits((was) => ({ ...was, values: { ...was.values, [key]: value } }));
-      return;
-    }
-    if (value === null) {
-      setEdits((was) => ({
-        ...was,
-        typed: { ...was.typed, [key]: null },
-        errors: { ...was.errors, [key]: undefined },
-      }));
-      return;
-    }
-    const { bounds } = scenario;
-    const range: Record<typeof key, RetirementInputBounds> = {
-      retirementAge: bounds.retirementAge,
-      planToAge: bounds.planToAge,
-      employeePercent: bounds.contribution,
-      extraMonthly: bounds.extraMonthly,
-    };
-    const ok = fits(value, range[key], key === "employeePercent");
-    const error =
-      key === "employeePercent"
-        ? contributionInputError(range[key].max)
-        : key === "extraMonthly"
-          ? extraMonthlyInputError(retirementWholePounds(RETIREMENT_EXTRA_MONTHLY_MAX))
-          : ageInputError(range[key].min, range[key].max);
+    const error = inputError(key, value, scenario.bounds);
     setEdits((was) => {
-      const next = {
-        values: ok && value !== null ? { ...was.values, [key]: value } : was.values,
-        typed: { ...was.typed, [key]: value },
-        errors: { ...was.errors, [key]: ok ? undefined : error },
-      };
-      if (key === "retirementAge" && ok) {
-        // A new retirement age moves the plan-to-age bounds, and the engine lifts the age planned
-        // to above it: the input shows the engine's `planToAge` again, never a figure the result
-        // does not use.
-        const { planToAge: _typed, ...typed } = next.typed;
-        return { ...next, typed, errors: { ...next.errors, planToAge: undefined } };
+      const typed = { ...was.typed, [key]: value };
+      const errors = { ...was.errors, [key]: error };
+      if (key === "retirementAge" && ((typed.planToAge ?? null) === null || errors.planToAge)) {
+        // Another retirement age moves the plan-to-age limits, so a plan-to-age that was blank or
+        // refused under the old ones goes back to the figure the result uses.
+        delete typed.planToAge;
+        delete errors.planToAge;
       }
-      return next;
+      return { ...was, typed, errors };
     });
   };
   const onChange = <K extends "useQualifyingEarnings" | "growthCase" | "withdrawalMethod">(
     key: K,
     value: RetirementScenarioValues[K],
-  ) => setEdits((was) => ({ ...was, values: { ...was.values, [key]: value } }));
+  ) => setEdits((was) => ({ ...was, choices: { ...was.choices, [key]: value } }));
 
   const handleSavePlan = async (
     body: RetirementPlanSaveBody,
@@ -569,8 +586,19 @@ function Ready({
             testID: "retirement-add-plan-details",
           }
         : undefined;
+  const errors = { ...edits.errors, ...scenario.lowerPay.errors };
   const announcement =
-    isModified && scenario.resultFigure ? `${scenario.resultLabel}, ${scenario.resultFigure}` : "";
+    isModified && scenario.resultFigure && !Object.values(errors).some(Boolean)
+      ? `${scenario.resultLabel}, ${scenario.resultFigure}`
+      : "";
+  /** What an input shows: what was typed while blank or refused, else the figure the result uses. */
+  const shownIn = (key: RetirementInputKey) => {
+    const typed = edits.typed[key];
+    if (typed === null || (typed !== undefined && edits.errors[key])) {
+      return shownFigure(typed);
+    }
+    return key === "planToAge" ? scenario.planToAge : shownFigure(values[key]);
+  };
   // The zone's two parts; whether the outcome shows is decided there, once.
   const whatIf = retirementWhatIfParts({
     scenario,
@@ -578,19 +606,14 @@ function Ready({
     caseLabels: page.caseLabels,
     hasWorkplace: page.workplace !== null,
     typed: {
-      retirementAge:
-        "retirementAge" in edits.typed ? (edits.typed.retirementAge ?? null) : values.retirementAge,
-      planToAge: "planToAge" in edits.typed ? (edits.typed.planToAge ?? null) : scenario.planToAge,
-      employeePercent:
-        "employeePercent" in edits.typed
-          ? (edits.typed.employeePercent ?? null)
-          : values.employeePercent,
-      extraMonthly:
-        "extraMonthly" in edits.typed ? (edits.typed.extraMonthly ?? null) : values.extraMonthly,
-      lowerPayFromAge: shownFigure(values.lowerPayFromAge),
-      lowerPayYearly: shownFigure(values.lowerPayYearly),
+      retirementAge: shownIn("retirementAge"),
+      planToAge: shownIn("planToAge"),
+      employeePercent: shownIn("employeePercent"),
+      extraMonthly: shownIn("extraMonthly"),
+      lowerPayFromAge: shownIn("lowerPayFromAge"),
+      lowerPayYearly: shownIn("lowerPayYearly"),
     },
-    errors: { ...edits.errors, ...scenario.lowerPay.errors },
+    errors,
     onType,
     onChange,
     countedLine: page.countedLine,
@@ -767,17 +790,22 @@ const PLAN_DETAILS_KEY = "retirement.plan-details";
 /** A saved value, or web's "Not set" for an empty one (never 0). */
 const orNotSet = (text: string) => (text === "" ? NOT_SET : text);
 
-/** Every what-if input, so the edits can be compared with the saved plan key by key. */
-const SCENARIO_KEYS = [
+/** The what-if's typed inputs. */
+const TYPED_KEYS = [
   "retirementAge",
   "planToAge",
   "extraMonthly",
   "employeePercent",
+  "lowerPayFromAge",
+  "lowerPayYearly",
+] as const satisfies ReadonlyArray<RetirementInputKey>;
+
+/** Every what-if input, so the edits can be compared with the saved plan key by key. */
+const SCENARIO_KEYS = [
+  ...TYPED_KEYS,
   "useQualifyingEarnings",
   "growthCase",
   "withdrawalMethod",
-  "lowerPayFromAge",
-  "lowerPayYearly",
 ] as const satisfies ReadonlyArray<keyof RetirementScenarioValues>;
 
 /** A saved rate the form seed gives as text ("4"), shown with its sign. */
