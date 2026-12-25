@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { IP_RATE_LIMIT } from "../apps/backend/src/security/rate-limit.decorator";
@@ -22,6 +22,7 @@ import {
   quarantineSummary,
 } from "../apps/e2e/quarantine";
 import { webServers } from "../apps/e2e/support/servers";
+import { isolatedPath } from "./lib/fake-bin";
 
 const repoRoot = resolve(import.meta.dir, "..");
 
@@ -1422,13 +1423,13 @@ describe("App release (docs/runbooks/google-play.md, docs/runbooks/testflight.md
     const look = readWorkflow("app-release.yml").jobs.due?.steps?.find(({ id }) => id === "look");
     const run = (event: string, releases: number) => {
       const dir = mkdtempSync(join(tmpdir(), "app-release-"));
-      const fake = (name: string, body: string) =>
-        writeFileSync(join(dir, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
-      fake("gh", `echo "$@" > "${dir}/asked"; echo ${releases}`);
-      fake("date", 'case "$3" in "28 hours ago") echo START;; "4 hours ago") echo END;; esac');
+      const fakes = {
+        gh: `#!/bin/sh\necho "$@" > "${dir}/asked"; echo ${releases}\n`,
+        date: '#!/bin/sh\ncase "$3" in "28 hours ago") echo START;; "4 hours ago") echo END;; esac\n',
+      };
       execFileSync("bash", ["-e", "-c", look?.run ?? ""], {
         env: {
-          PATH: `${dir}:${process.env.PATH}`,
+          PATH: isolatedPath(dir, { fakes }),
           EVENT: event,
           GITHUB_REPOSITORY: "o/r",
           GITHUB_OUTPUT: join(dir, "output"),
