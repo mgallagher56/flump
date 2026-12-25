@@ -2760,6 +2760,23 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(appStack(router)).toEqual(["(tabs)", "business"]);
   });
 
+  it.each([
+    ["for someone with Business on", ["budget", "business"], true],
+    ["not without Business", ["budget"], false],
+  ])("keeps the switch's room while the business is read: %s", async (_name, pages, kept) => {
+    const business = held({ ...ACME });
+    data.profile.enabledPages = pages;
+    await openApp("/", { status: "signedIn" }, data, undefined, {
+      "GET /business": business.route,
+      "GET /features": () => ({ features: [...FEATURE_KEYS] }),
+    });
+    await screen.findByTestId("sidebar-group-budget");
+    expect(screen.queryByTestId("sidebar-space") !== null).toBe(kept);
+    expect(screen.queryByTestId("space-switch")).toBeNull();
+    await act(async () => business.release());
+    await waitFor(() => expect(screen.queryByTestId("space-switch") !== null).toBe(kept));
+  });
+
   it("from a page pushed over the tabs, Settings replaces it, with Back to the tabs", async () => {
     const { router } = await openApp("/");
     await screen.findByTestId("home");

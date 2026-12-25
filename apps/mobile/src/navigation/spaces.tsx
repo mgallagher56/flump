@@ -13,6 +13,8 @@ interface BusinessSpace {
   businessName: string | null;
   /** The first read is still on its way, so a null name is not known to be none. */
   waiting: boolean;
+  /** Business is on and its name is being read, so the switch is likely on its way. */
+  reading: boolean;
 }
 
 /**
@@ -20,7 +22,11 @@ interface BusinessSpace {
  * 24 December 2026). Null before that, and while the name is not known: Business is then one of the
  * Income pages, which is how it is set up, and there is no switch.
  */
-const BusinessSpaceContext = createContext<BusinessSpace>({ businessName: null, waiting: false });
+const BusinessSpaceContext = createContext<BusinessSpace>({
+  businessName: null,
+  waiting: false,
+  reading: false,
+});
 
 /** Inside the session gate. Asks for the business only for a person who has it on. */
 export function SpacesProvider({ children }: { children: ReactNode }) {
@@ -33,8 +39,12 @@ export function SpacesProvider({ children }: { children: ReactNode }) {
   const flags = useFeaturesRead({ enabled: !offline });
   const { data, isLoading } = useBusiness({ enabled: on && !offline });
   const businessName = on ? (data?.business?.name ?? null) : null;
-  const waiting = !offline && (flags.waiting || profile.isLoading || (on && isLoading));
-  const space = useMemo(() => ({ businessName, waiting }), [businessName, waiting]);
+  const reading = !offline && on && isLoading;
+  const waiting = !offline && (flags.waiting || profile.isLoading || reading);
+  const space = useMemo(
+    () => ({ businessName, waiting, reading }),
+    [businessName, waiting, reading],
+  );
   return <BusinessSpaceContext.Provider value={space}>{children}</BusinessSpaceContext.Provider>;
 }
 

@@ -7,6 +7,7 @@ import { Text } from "../../components/Text/Text";
 import { FocusedScreen } from "../../navigation/screenFocus";
 import { stringProp } from "../../testing/hostTree";
 import { layOutScreen } from "../../testing/pageWidth";
+import { PAGE_COLUMN_MAX } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Settings } from "./Settings";
 import type { SettingsPaneKey, SettingsProps } from "./Settings";
@@ -189,6 +190,13 @@ describe("Settings", () => {
       expect(screen.getAllByRole("link").map((r) => stringProp(r, "testID"))).toEqual([
         "settings-row-connect-ai",
       ]);
+    });
+
+    it("its title keeps to the page's own column, so the two line up in a pane wider than it", async () => {
+      // An iPad Pro on its side with the side menu collapsed: the pane is wider than 720.
+      await drawAt(1303);
+      const title = within(screen.getByTestId("settings-pane-preferences")).getByRole("header");
+      expect(title).toHaveStyle({ width: "100%", maxWidth: PAGE_COLUMN_MAX, alignSelf: "center" });
     });
 
     it("a row picks its page in place, announced as selected; Connect AI still opens its own page", async () => {

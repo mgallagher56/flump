@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, userEvent, within } from "@testing-libr
 import { AccessibilityInfo, BackHandler, Dimensions, StyleSheet } from "react-native";
 import { moreFooterEntries } from "../../navigation/pageSwitches";
 import { stringProp } from "../../testing/hostTree";
+import { styleOf } from "../../testing/pageLayout";
 import { onPlatform } from "../../testing/platformOs";
 import { isStyle, viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
@@ -101,6 +102,13 @@ const topFade = () =>
 
 /** The row with this testID inside the scroll list, or null when it sits elsewhere. */
 const inList = (id: string) => within(screen.getByTestId("sidebar-list")).queryByTestId(id);
+
+/** The collapse button and the switch's room, top to bottom. */
+const brandParts = () =>
+  screen
+    .getByTestId("sidebar-brand")
+    .queryAll((node) => ["sidebar-toggle", "sidebar-space"].includes(String(node.props.testID)))
+    .map((node) => stringProp(node, "testID"));
 
 describe("Sidebar", () => {
   beforeEach(() => jest.useRealTimers());
@@ -775,6 +783,32 @@ describe("Sidebar", () => {
     expect(screen.getByTestId("sidebar-toggle")).not.toBeExpanded();
     await userEvent.setup().press(screen.getByRole("button", { name: "Expand menu" }));
     expect(onRailChange.mock.calls).toEqual([[false]]);
+  });
+
+  it.each([false, true])(
+    "keeps the switch's room while it is on its way, under the button that collapses the menu (collapsed: %s)",
+    async (rail) => {
+      const props = { ...sidebarStates.spaceSwitch, rail };
+      const { view } = await sidebar({
+        ...props,
+        spaceSwitch: undefined,
+        spaceSwitchWaiting: true,
+      });
+      expect(brandParts()).toEqual(["sidebar-toggle", "sidebar-space"]);
+      expect(styleOf("sidebar-space").minHeight).toBe(48);
+      expect(screen.queryByTestId("space-switch")).toBeNull();
+      await view.unmount();
+      await sidebar(props);
+      expect(brandParts()).toEqual(["sidebar-toggle", "sidebar-space"]);
+      expect(
+        within(screen.getByTestId("sidebar-space")).getByTestId("space-switch"),
+      ).toBeOnTheScreen();
+    },
+  );
+
+  it("with no business, keeps no room for the switch", async () => {
+    await sidebar(sidebarStates.defaultPages);
+    expect(screen.queryByTestId("sidebar-space")).toBeNull();
   });
 
   it("collapsed, Add still opens the page's menu", async () => {

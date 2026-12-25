@@ -104,8 +104,10 @@ export interface SidebarProps {
   onQuickAction: (key: QuickActionKey) => void;
   /** "Choose quick actions": Settings at the picker. Left out inside a business. */
   onChooseQuickActions?: () => void;
-  /** Personal or business, in place of the app's name, for a person with a business. */
+  /** Personal or business, under the app's name, for a person with a business. */
   spaceSwitch?: ReactNode;
+  /** The switch may be on its way, so its room is kept. */
+  spaceSwitchWaiting?: boolean;
   /** Starts with the menu open (the dev gallery). */
   initiallyMenuOpen?: boolean;
   /** Collapsed to a strip of icons, one for each area (web's collapsed side menu). */
@@ -296,6 +298,7 @@ export function Sidebar({
   onQuickAction,
   onChooseQuickActions,
   spaceSwitch,
+  spaceSwitchWaiting = false,
   initiallyMenuOpen = false,
   rail = false,
   onRailChange,
@@ -615,21 +618,29 @@ export function Sidebar({
                     onLayout={(event) => measured("brand", event)}
                     testID="sidebar-brand"
                   >
-                    <FlumpLogo size="sm" />
-                    {spaceSwitch ?? (rail ? null : <Text textStyle="heading.sm">{APP_NAME}</Text>)}
-                    <Pressable
-                      accessibilityLabel={rail ? SIDEBAR.expand : SIDEBAR.collapse}
-                      accessibilityState={{ expanded: !rail }}
-                      style={({ pressed }) => [
-                        styles.toggle,
-                        rail ? null : styles.toggleAtEnd,
-                        pressed ? styles.rowPressed : null,
-                      ]}
-                      testID="sidebar-toggle"
-                      onPress={() => onRailChange(!rail)}
-                    >
-                      <Icon name={rail ? "chevron-right" : "chevron-left"} />
-                    </Pressable>
+                    {/* The button is above the switch, which comes later, so it never moves. */}
+                    <View style={[styles.brandRow, rail ? styles.brandRowRail : null]}>
+                      <FlumpLogo size="sm" />
+                      {rail ? null : <Text textStyle="heading.sm">{APP_NAME}</Text>}
+                      <Pressable
+                        accessibilityLabel={rail ? SIDEBAR.expand : SIDEBAR.collapse}
+                        accessibilityState={{ expanded: !rail }}
+                        style={({ pressed }) => [
+                          styles.toggle,
+                          rail ? null : styles.toggleAtEnd,
+                          pressed ? styles.rowPressed : null,
+                        ]}
+                        testID="sidebar-toggle"
+                        onPress={() => onRailChange(!rail)}
+                      >
+                        <Icon name={rail ? "chevron-right" : "chevron-left"} />
+                      </Pressable>
+                    </View>
+                    {spaceSwitch || spaceSwitchWaiting ? (
+                      <View style={styles.space} testID="sidebar-space">
+                        {spaceSwitch}
+                      </View>
+                    ) : null}
                   </View>
                   {offered ? (
                     <View onLayout={(event) => measured("add", event)} testID="sidebar-add-place">

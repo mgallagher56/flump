@@ -66,7 +66,7 @@ export const sidebarStates = {
     menu: null,
     ...base,
   },
-  /** The switch, with a long business name, in place of the app's name. */
+  /** The switch, with a long business name, under the app's name. */
   spaceSwitch: {
     entries: moreEntries(null, { hasBusiness: true }),
     currentKey: "accounts",

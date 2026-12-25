@@ -88,7 +88,7 @@ function SidebarNav({
   const imports = useWaitingImports({ features, online: shown && !shell.offline });
   const openFromSidebar = useOpenFromSidebar();
   const openQuickAction = useOpenQuickAction();
-  const { hasBusiness } = useSpaces();
+  const { hasBusiness, reading } = useSpaces();
   const inBusiness = useInBusiness();
   const data = profile.data;
   const selfEmployed = profileEmploymentType(data) === "self-employed";
@@ -136,6 +136,7 @@ function SidebarNav({
           <SpaceSwitchHere current={inBusiness ? "business" : "personal"} compact={rail} />
         ) : undefined
       }
+      spaceSwitchWaiting={reading}
     >
       {children}
     </Sidebar>

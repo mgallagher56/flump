@@ -50,7 +50,7 @@ export interface SidebarHeights {
   readonly column: number;
   /** The theme switch, Profile, Send feedback and Sign out. */
   readonly account: number;
-  /** The logo and name. */
+  /** The logo and name, and the switch between Personal and a business. */
   readonly brand: number;
   /** Add, kept while it is away (offline, typing, Settings), so its coming and going moves nothing. */
   readonly add: number;
@@ -157,13 +157,16 @@ export const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing["3"],
     },
     brand: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing["3"],
+      gap: theme.spacing["1"],
       paddingLeft: theme.spacing["3"],
       paddingBottom: theme.spacing["3"],
     },
-    brandRail: { flexDirection: "column", gap: theme.spacing["1"], paddingLeft: 0 },
+    brandRail: { alignItems: "center", paddingLeft: 0 },
+    brandRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing["3"] },
+    brandRowRail: { flexDirection: "column", gap: theme.spacing["1"] },
+    // A row of its own, so a name has the menu's width. As tall as the switch while it is on its
+    // way, so nothing under it moves when it comes.
+    space: { flexDirection: "row", minHeight: theme.sizes["control.lg"] },
     // At the row's end, its chevron over the groups' chevrons.
     toggle: { alignItems: "center", justifyContent: "center", borderRadius: theme.radii.lg },
     toggleAtEnd: { marginLeft: "auto" },
