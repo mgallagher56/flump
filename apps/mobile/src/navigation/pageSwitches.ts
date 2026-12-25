@@ -278,6 +278,15 @@ export function areaPagesFor(
   };
 }
 
+/** Tools and guides as an area, for the row beside the collapsed sidebar (web's `toolsAndGuidesItem`). */
+export function toolsPagesFor(key: string, facts: MoreNavFacts = {}): AreaPages | undefined {
+  if (!TOOLS_AND_GUIDES.pageKeys.has(key)) {
+    return undefined;
+  }
+  const pages = moreFooterEntries(facts).filter((page) => TOOLS_AND_GUIDES.pageKeys.has(page.key));
+  return pages.length < 2 ? undefined : { label: TOOLS_AND_GUIDES.label, pages };
+}
+
 /** The first page of the area holding `key`: the one whose tab on the bar stands for the area. */
 export const areaHomeKey = (key: string): string | undefined =>
   MORE_GROUPS.find((group) => areaHolds(group, key))?.pages[0].key;

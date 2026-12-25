@@ -2838,6 +2838,39 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     expect(await screen.findByTestId("area-tabs")).toBeOnTheScreen();
   });
 
+  it("collapsed, the row of an area's pages is the way to its other pages", async () => {
+    const { router } = await openApp("/savings");
+    await screen.findByTestId("savings");
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("button", { name: "Collapse menu" }));
+    await user.press(await areaLink("pension"));
+    expect(router.getPathname()).toBe("/pension");
+    expect(screen.getByTestId("sidebar-area-savingsAndPension")).toBeSelected();
+    await user.press(screen.getByRole("button", { name: "Expand menu" }));
+    expect(screen.queryByTestId("area-tabs")).toBeNull();
+  });
+
+  it("collapsed, Tools and guides has a row too, and its pages take each other's place", async () => {
+    const { router } = await openApp("/");
+    await screen.findByTestId("home");
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("button", { name: "Collapse menu" }));
+    await user.press(screen.getByTestId("sidebar-area-toolsAndGuides"));
+    expect(router.getPathname()).toBe("/page/tools");
+    expect(await areaLink("tools")).toBeSelected();
+    await user.press(await areaLink("learn"));
+    expect(router.getPathname()).toBe("/page/learn");
+    expect(appStack(router)).toEqual(["(tabs)", "page/[key]"]);
+    expect(await areaLink("learn")).toBeSelected();
+  });
+
+  it("on a phone, Tools and guides has no row", async () => {
+    await openApp("/page/tools");
+    await screen.findByTestId("calculators");
+    await act(async () => windowOf(390, 844));
+    expect(screen.queryByTestId("area-tabs")).toBeNull();
+  });
+
   it.each(["profile", "settings"])(
     "shows no Profile and Settings tabs on /%s, as the sidebar has a row for each",
     async (page) => {

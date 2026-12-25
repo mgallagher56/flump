@@ -1,10 +1,9 @@
 import { dark, light } from "@flump/tokens/native";
-import { render, screen, userEvent, within } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { render, screen, userEvent } from "@testing-library/react-native";
+import { Dimensions, StyleSheet } from "react-native";
 import { memoryThemePreferenceStore } from "../../device/themePreference";
 import { stringProp } from "../../testing/hostTree";
 import { viewStyle } from "../../testing/styles";
-import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { themeSwitchStates } from "./ThemeSwitch.states";
@@ -19,10 +18,11 @@ const checked = () =>
     .map((r) => stringProp(r, "accessibilityLabel"));
 
 const segmentStyle = (id: string) =>
-  viewStyle(screen.getByTestId(`theme-switch-${id}`).props.style);
+  viewStyle(screen.getByTestId(`theme-switch-${id}-face`).props.style);
 
 describe("ThemeSwitch", () => {
   beforeEach(() => jest.useRealTimers());
+  afterEach(() => jest.restoreAllMocks());
 
   it("is web's Colour theme group: System, Light and Dark theme, 48 point radios in order", async () => {
     await render(
@@ -56,8 +56,8 @@ describe("ThemeSwitch", () => {
     for (const id of ["system", "light", "dark"]) {
       expect(screen.getByTestId(`theme-switch-${id}-icon`, HIDDEN)).toBeTruthy();
     }
-    // The words show and stay readable inside the group, so its name is heard (OptionList).
-    expect(within(group).getByText("Colour theme")).toBeOnTheScreen();
+    // No words beside it (owner, 25 December 2026).
+    expect(screen.queryByText("Colour theme")).toBeNull();
   });
 
   it("marks the stored choice and writes a new one, and the app draws in it", async () => {
@@ -98,7 +98,21 @@ describe("ThemeSwitch", () => {
     expect(segmentStyle("light").backgroundColor).toBeUndefined();
   });
 
-  it.each(Object.entries(themeSwitchStates))("%s holds at 200%% text", async (_name, props) => {
-    await expectHoldsAtDoubleText(<ThemeSwitch {...props} />);
+  it.each([
+    [1, 16],
+    [2, 32],
+  ])("at text size %i its icons are %i points", async (fontScale, side) => {
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 1180, height: 820, scale: 2, fontScale });
+    await render(
+      <ThemeProvider scheme="light">
+        <ThemeSwitch {...themeSwitchStates.default} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId("theme-switch-light-icon", HIDDEN)).toHaveStyle({
+      width: side,
+      height: side,
+    });
   });
 });

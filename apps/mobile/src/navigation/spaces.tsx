@@ -96,10 +96,15 @@ function useSwitchSpace(): (space: Space) => void {
 }
 
 /** The switch, for the header and the tablet's menu. Nothing until there is a business. */
-export function SpaceSwitchHere({ current }: { current: Space }) {
+export function SpaceSwitchHere({ current, compact }: { current: Space; compact?: boolean }) {
   const { businessName } = useSpaces();
   const onSwitch = useSwitchSpace();
   return businessName === null ? null : (
-    <SpaceSwitch current={current} businessName={businessName} onSwitch={onSwitch} />
+    <SpaceSwitch
+      current={current}
+      businessName={businessName}
+      onSwitch={onSwitch}
+      compact={compact}
+    />
   );
 }

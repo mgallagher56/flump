@@ -19,7 +19,16 @@ appId: io.flump.app
     id: "sidebar-row-home"
 - assertNotVisible:
     id: "tab-bar"
+# Upright it starts collapsed to icons.
 - takeScreenshot: tablet-sidebar-home-${THEME}
+- assertNotVisible:
+    id: "sidebar-theme"
+- tapOn:
+    text: "Expand menu"
+- extendedWaitUntil:
+    visible:
+      id: "sidebar-theme"
+    timeout: 10000
 # Accounts from the sidebar: upright the groups stack, one under the next.
 - tapOn:
     id: "sidebar-row-accounts"
@@ -37,15 +46,15 @@ appId: io.flump.app
     rightOf:
       id: "accounts-own"
 - takeScreenshot: tablet-sidebar-accounts-${THEME}
-# Settings upright is the list on its own: a row opens its page.
+# In Settings the menu collapses by itself.
 - tapOn:
     id: "sidebar-row-settings"
 - extendedWaitUntil:
     visible:
       id: "settings-pages"
     timeout: 15000
-- assertNotVisible:
-    id: "settings-pane-preferences"
+- assertVisible:
+    text: "Expand menu"
 - assertVisible:
     text: "This iPad|This device"
 - takeScreenshot: tablet-sidebar-settings-${THEME}

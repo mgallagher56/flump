@@ -8,7 +8,6 @@ import { useTheme, useThemeChoice } from "../../theme/ThemeProvider/ThemeProvide
 import { pressedStyle } from "../Button/Button.styles";
 import { Icon } from "../Icon/Icon";
 import { Pressable } from "../Pressable/Pressable";
-import { Text } from "../Text/Text";
 import { createStyles } from "./ThemeSwitch.styles";
 
 /** Web's segmented `ThemeToggle`: its order, icons (Monitor, Sun, Moon) and names. */
@@ -29,59 +28,56 @@ export interface ThemeSwitchProps {
 
 /**
  * The colour theme switch in the menu (More on a phone, the sidebar on a tablet), in place of the
- * header's old theme button: "Colour theme" and web's segmented `ThemeToggle`, three 48 point icon
- * segments (System, Light, Dark) as a radio group, the chosen one raised. It reads and writes the
- * one stored choice (`useThemeChoice`), the same as Settings, This phone. The segments sit beside
- * the words where they fit and drop under them where they do not (the sidebar, large text).
+ * header's old theme button: web's segmented `ThemeToggle`, three icons (System, Light, Dark)
+ * as a radio group, the chosen one raised. The icons say what it is, so its name is for screen
+ * readers alone, and it is drawn at the size of the rows' icons inside 48 point targets (owner,
+ * 25 December 2026). It reads and writes the one stored choice (`useThemeChoice`), the same as
+ * Settings, This phone.
  */
 export function ThemeSwitch({ testID = "theme-switch" }: ThemeSwitchProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { preference, setPreference } = useThemeChoice();
   return (
-    // The row is the radio group, named by its words, which stay readable inside it as in
-    // OptionList: a screen reader hears "Colour theme" before the three choices.
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={PHONE.themeTitle}
-      style={styles.row}
+      style={styles.group}
       testID={testID}
     >
-      <Text textStyle="label.md" wholeWords style={styles.label} testID={`${testID}-label`}>
-        {PHONE.themeTitle}
-      </Text>
-      <View style={styles.track} testID={`${testID}-track`}>
-        {CHOICES.map((choice, index) => {
-          const chosen = choice.value === preference;
-          return (
-            <Pressable
-              key={choice.value}
-              accessibilityRole="radio"
-              accessibilityLabel={choice.label}
-              accessibilityHint={tabPosition(index + 1, CHOICES.length)}
-              accessibilityState={{ checked: chosen }}
-              testID={`${testID}-${choice.value}`}
-              android_ripple={{ color: theme.colors["surface.subtle"] }}
-              style={({ pressed }) => [
-                styles.segment,
-                chosen ? styles.segmentChosen : null,
-                pressedStyle(pressed, Platform.OS),
-              ]}
-              onPress={() => {
-                if (!chosen) {
-                  setPreference(choice.value);
-                }
-              }}
+      <View style={styles.track} testID={`${testID}-track`} />
+      {CHOICES.map((choice, index) => {
+        const chosen = choice.value === preference;
+        return (
+          <Pressable
+            key={choice.value}
+            accessibilityRole="radio"
+            accessibilityLabel={choice.label}
+            accessibilityHint={tabPosition(index + 1, CHOICES.length)}
+            accessibilityState={{ checked: chosen }}
+            testID={`${testID}-${choice.value}`}
+            style={({ pressed }) => [styles.target, pressedStyle(pressed, Platform.OS)]}
+            android_ripple={{ color: theme.colors["surface.subtle"] }}
+            onPress={() => {
+              if (!chosen) {
+                setPreference(choice.value);
+              }
+            }}
+          >
+            <View
+              style={[styles.segment, chosen ? styles.segmentChosen : null]}
+              testID={`${testID}-${choice.value}-face`}
             >
               <Icon
                 name={choice.icon}
+                size="sm"
                 color={chosen ? "primary" : "secondary"}
                 testID={`${testID}-${choice.value}-icon`}
               />
-            </Pressable>
-          );
-        })}
-      </View>
+            </View>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { render, screen, userEvent } from "@testing-library/react-native";
 import { useContext } from "react";
 import { Dimensions, StyleSheet } from "react-native";
 import {
@@ -7,7 +7,9 @@ import {
   SafeAreaProvider,
 } from "react-native-safe-area-context";
 import { Text } from "../components/Text/Text";
+import { memorySectionOpenStore } from "../device/sectionOpen";
 import { PageAreaWidthContext } from "../theme/pageColumn";
+import { SectionOpenProvider } from "../theme/SectionOpenProvider/SectionOpenProvider";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
 import { useWindowControlsRoom } from "../theme/windowControls";
 import { ShellContext } from "./shell";
@@ -63,24 +65,27 @@ function Probe() {
 const told = (width: number | null, left: number, right: number, x: number, sidebar: boolean) =>
   `width ${String(width)}, left ${left}, right ${right}, x ${x}, sidebar ${String(sidebar)}`;
 
-/** Renders the frame in a window `width` wide, with the window's own safe areas. */
-async function frameIn(
-  width: number,
-  insets = { top: 24, right: 0, bottom: 20, left: 0 },
-  fontScale = 1,
-) {
-  jest.spyOn(Dimensions, "get").mockReturnValue({ width, height: 820, scale: 2, fontScale });
-  await render(
-    <SafeAreaProvider initialMetrics={{ insets, frame: { x: 0, y: 0, width, height: 820 } }}>
-      <ThemeProvider scheme="light">
+const INSETS = { top: 24, right: 0, bottom: 20, left: 0 };
+
+/** The frame, its remembered sections in `sections`. */
+const frameUi = (width: number, insets = INSETS, sections = memorySectionOpenStore()) => (
+  <SafeAreaProvider initialMetrics={{ insets, frame: { x: 0, y: 0, width, height: 820 } }}>
+    <ThemeProvider scheme="light">
+      <SectionOpenProvider store={sections}>
         <ShellContext.Provider value={shell}>
           <SidebarFrame>
             <Probe />
           </SidebarFrame>
         </ShellContext.Provider>
-      </ThemeProvider>
-    </SafeAreaProvider>,
-  );
+      </SectionOpenProvider>
+    </ThemeProvider>
+  </SafeAreaProvider>
+);
+
+/** Renders the frame in a window `width` wide, with the window's own safe areas. */
+async function frameIn(width: number, insets = INSETS, fontScale = 1) {
+  jest.spyOn(Dimensions, "get").mockReturnValue({ width, height: 820, scale: 2, fontScale });
+  await render(frameUi(width, insets));
   return screen.getByTestId("probe");
 }
 
@@ -88,6 +93,8 @@ async function frameIn(
 function Room() {
   return <Text testID="room">{JSON.stringify(useWindowControlsRoom())}</Text>;
 }
+
+const toggle = (name: string) => userEvent.setup().press(screen.getByRole("button", { name }));
 
 describe("SidebarFrame", () => {
   beforeEach(() => {
@@ -173,5 +180,64 @@ describe("SidebarFrame", () => {
     const seen = await frameIn(1180, { top: 0, right: 0, bottom: 20, left: 30 });
     expect(screen.queryByTestId("sidebar")).toBeNull();
     expect(seen).toHaveTextContent(told(null, 30, 0, 0, true));
+  });
+
+  const RAIL = 72 + StyleSheet.hairlineWidth;
+  const OPEN = 264 + StyleSheet.hairlineWidth;
+
+  it("upright (744 by 820) starts collapsed, and gives the pages the room", async () => {
+    const seen = await frameIn(744);
+    expect(seen).toHaveTextContent(told(744 - RAIL, 0, 0, RAIL, true));
+    expect(screen.getByRole("button", { name: "Expand menu" })).toBeOnTheScreen();
+  });
+
+  it("remembers the choice, upright and on its side apart", async () => {
+    jest.useRealTimers();
+    const sections = memorySectionOpenStore();
+    const size = jest.spyOn(Dimensions, "get");
+    const at = async (width: number) => {
+      size.mockReturnValue({ width, height: 820, scale: 2, fontScale: 1 });
+      return render(frameUi(width, INSETS, sections));
+    };
+    const wide = await at(1180);
+    await toggle("Collapse menu");
+    expect(screen.getByTestId("probe")).toHaveTextContent(`width ${1180 - RAIL}`, { exact: false });
+    await wide.unmount();
+    const upright = await at(744);
+    await toggle("Expand menu");
+    expect(screen.getByTestId("probe")).toHaveTextContent(`width ${744 - OPEN}`, { exact: false });
+    await upright.unmount();
+    const again = await at(1180);
+    expect(screen.getByRole("button", { name: "Expand menu" })).toBeOnTheScreen();
+    await again.unmount();
+    await at(744);
+    expect(screen.getByRole("button", { name: "Collapse menu" })).toBeOnTheScreen();
+  });
+
+  it("collapses by itself in Settings, and is as it was on leaving", async () => {
+    jest.useRealTimers();
+    const sections = memorySectionOpenStore();
+    jest
+      .spyOn(Dimensions, "get")
+      .mockReturnValue({ width: 1180, height: 820, scale: 2, fontScale: 1 });
+    const view = await render(frameUi(1180, INSETS, sections));
+    expect(screen.getByRole("button", { name: "Collapse menu" })).toBeOnTheScreen();
+    const go = async (path: string) => {
+      mockPathname = path;
+      await view.rerender(frameUi(1180, INSETS, sections));
+    };
+    await go("/settings");
+    await toggle("Expand menu");
+    expect(screen.getByRole("button", { name: "Collapse menu" })).toBeOnTheScreen();
+    await toggle("Collapse menu");
+    await go("/budget");
+    expect(screen.getByRole("button", { name: "Collapse menu" })).toBeOnTheScreen();
+    // Opened in Settings last time, it still starts collapsed the next.
+    await go("/settings");
+    await toggle("Expand menu");
+    await go("/budget");
+    await go("/settings");
+    expect(screen.getByRole("button", { name: "Expand menu" })).toBeOnTheScreen();
+    expect(sections.read("app.side-menu")).toBeUndefined();
   });
 });

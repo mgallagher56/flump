@@ -6,6 +6,7 @@ const noop = () => undefined;
 export const spaceSwitchStates = {
   personal: { current: "personal", businessName: "Acme Ltd", onSwitch: noop },
   business: { current: "business", businessName: "Acme Ltd", onSwitch: noop },
+  compact: { current: "personal", businessName: "Acme Ltd", onSwitch: noop, compact: true },
   longName: {
     current: "business",
     businessName: "Northumberland landscape gardening and tree services",

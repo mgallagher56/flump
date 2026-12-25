@@ -15,6 +15,7 @@ const base = {
   onSignOut: noop,
   onQuickAction: noop,
   onChooseQuickActions: noop,
+  onRailChange: noop,
 };
 const menu = {
   pageActions: [{ id: "add-account", label: "Add account", onPress: noop }],
@@ -73,6 +74,21 @@ export const sidebarStates = {
     profileName: "Sam Taylor",
     menu,
     spaceSwitch: createElement(SpaceSwitch, spaceSwitchStates.longName),
+    ...base,
+  },
+  /** Collapsed to icons, on a page inside an area, with an import waiting and the switch. */
+  rail: {
+    entries: moreEntries(["accounts", "budget", "debt", "savings", "pension", "mortgage", "tax"], {
+      hasBusiness: true,
+    }),
+    footerPages: moreFooterEntries(),
+    waitingImports: 2,
+    currentKey: "pension",
+    currentAtRoot: true,
+    profileName: "Sam Taylor",
+    menu,
+    spaceSwitch: createElement(SpaceSwitch, spaceSwitchStates.compact),
+    rail: true,
     ...base,
   },
   /** Add's menu open on Accounts, beside the sidebar over a scrim. */
