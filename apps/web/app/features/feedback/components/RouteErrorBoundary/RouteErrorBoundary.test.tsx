@@ -277,6 +277,7 @@ describe("routeKeyFor covers every dynamic route", () => {
       ["/take-home", "/take-home"],
     ],
     "api.$": [["/api/accounts/550e8400-e29b-41d4-a716-446655440000", "/api/accounts/:id"]],
+    "app-colour.$colour": [["/app-colour/d5a0d8", "/app-colour/:id"]],
     "app.accounts.$account": [
       ["/app/accounts/acc_123", "/app/accounts/:id"],
       ["/app/accounts/savings", "/app/accounts/:id"],
