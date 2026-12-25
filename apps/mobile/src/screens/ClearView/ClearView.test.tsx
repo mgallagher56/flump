@@ -46,6 +46,12 @@ const SHORT = household(
 );
 const TAX_DOWN = () => fail("unavailable", 503, "service_unavailable");
 
+/** The records after half a second: long enough for the loading block to show first. */
+const SLOW_TRADING = () =>
+  new Promise<typeof TRADING>((resolve) => {
+    setTimeout(() => resolve(TRADING), 500);
+  });
+
 /** Someone who has the Self Assessment page on. */
 const WITH_TAX = { "GET /user-profile": () => ({ ...SAVED.profile, enabledPages: ["tax"] }) };
 
@@ -241,20 +247,15 @@ describe("ClearView", () => {
   });
 
   it("takes the loading block away as soon as a slow tax estimate arrives", async () => {
-    let answer: (records: typeof TRADING) => void = () => {};
-    const slow = new Promise<typeof TRADING>((resolve) => {
-      answer = resolve;
-    });
     await clearView({
       overrides: {
-        "GET /tax-records": () => slow,
+        "GET /tax-records": SLOW_TRADING,
         "GET /user-profile": () => ({ ...SAVED.profile, ...SELF_EMPLOYED, enabledPages: ["tax"] }),
       },
-      settleFor: 300,
+      settleFor: 400,
     });
     expect(screen.getByTestId("clear-view-tax-loading")).toBeOnTheScreen();
-    answer(TRADING);
-    await settle(20);
+    await settle(120);
     expect(screen.getByLabelText(/^Estimated tax bill, £/)).toBeOnTheScreen();
     expect(screen.queryByTestId("clear-view-tax-loading")).toBeNull();
   });
