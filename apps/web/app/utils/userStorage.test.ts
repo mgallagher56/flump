@@ -123,4 +123,24 @@ describe("the ticks kept for view-only access", () => {
     expect(kept()).toBeNull();
     stop();
   });
+
+  it("go within 30 seconds of a computer waking with the page in front", () => {
+    window.sessionStorage.setItem(VIEW_ACCESS_DRAFT_KEY, JSON.stringify({ at: NOW }));
+    const stop = watchViewAccessDraft();
+    vi.setSystemTime(NOW + MINUTES_15 + 1);
+    vi.advanceTimersByTime(30_000);
+    expect(kept()).toBeNull();
+    stop();
+  });
+
+  it("are watched by one timer at a time, and by none once the watch stops", () => {
+    window.sessionStorage.setItem(VIEW_ACCESS_DRAFT_KEY, JSON.stringify({ at: NOW }));
+    const stop = watchViewAccessDraft();
+    window.dispatchEvent(new Event("pageshow"));
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(vi.getTimerCount()).toBe(1);
+    stop();
+    window.dispatchEvent(new Event("pageshow"));
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

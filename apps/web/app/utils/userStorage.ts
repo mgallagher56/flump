@@ -40,6 +40,9 @@ export function clearUserStorage(): void {
   clearOnboardingSeed();
 }
 
+/** The longest wait between looks: a computer that slept with the page in front holds a timer back. */
+const DRAFT_LOOK_MS = 30_000;
+
 /** When a draft was kept, or 0 for anything that does not say. */
 const keptAt = (saved: string): number => {
   try {
@@ -77,7 +80,7 @@ export function watchViewAccessDraft(): () => void {
       if (left < 0) {
         window.sessionStorage.removeItem(VIEW_ACCESS_DRAFT_KEY);
       } else {
-        timer = window.setTimeout(check, left + 1);
+        timer = window.setTimeout(check, Math.min(left + 1, DRAFT_LOOK_MS));
       }
     } catch {
       // Storage blocked: nothing was kept.
