@@ -114,7 +114,14 @@ const ACCOUNT_OVERLAYS: Array<PhoneOverlay> = [
     open: async () => {},
     walkFields: true,
   },
-  { name: "dashboard-widgets", url: "/", open: button(/^Choose what shows here$/) },
+  {
+    name: "dashboard-widgets",
+    url: "/",
+    open: async (page) => {
+      await page.getByRole("button", { name: /^Change this page$/ }).click();
+      await page.getByRole("button", { name: /^Add a card or chart$/ }).click();
+    },
+  },
   { name: "nav-drawer-more", url: "/", open: button(/^More pages/) },
   { name: "nav-drawer-topbar", url: "/", open: button(/navigation menu/i) },
   { name: "account-menu", url: "/", open: button(/account menu/i) },

@@ -62,6 +62,10 @@ class FlumpDeviceModule : Module() {
       SystemClock.elapsedRealtime().toDouble()
     }
 
+    // Holds a touch on a drag handle, so the list it is in cannot take it: see DragTouchView.
+    Constant("hasDragTouch") { true }
+    View(DragTouchView::class) {}
+
     // Moves TalkBack's focus to a view: see ScreenReaderFocus.
     AsyncFunction("focusScreenReader") { viewTag: Int ->
       (appContext.reactContext as? ReactContext)?.let { ScreenReaderFocus.moveTo(it, viewTag) }

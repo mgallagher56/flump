@@ -1,4 +1,5 @@
 import { HomeChart as SavedChart, newHomeChart } from "@flump/api-contract";
+import type { HomeChoicesChange } from "@flump/copy/homeActions";
 import type { HomeChartData } from "@flump/finance-engine/home-charts";
 import { exampleHomeCharts } from "@flump/finance-engine/home-charts-example";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -9,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { withRootLoader } from "~/test/rootLoaderRouter";
 import { homeBoardParts } from "../../homeBoardParts";
 import { EXTRA_CARD_VIEWS, extraCardView } from "../../homeExtraCardsTestData";
-import type { HomeChoices, HomeChoicesChange } from "../../useHomeChoices";
+import type { HomeChoices } from "../../useHomeChoices";
 import { HomeBoard } from "./HomeBoard";
 import type { HomeBoardProps } from "./HomeBoard";
 

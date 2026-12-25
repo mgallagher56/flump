@@ -106,6 +106,7 @@ const SCREENS: ReadonlyArray<ScreenCase> = [
         onAddEstimate={noop}
         onAddBudget={noop}
         onOpenCard={noop}
+        onOpenExtraCard={jest.fn()}
         onOpenSetupStep={noop}
         onFinishSetup={noop}
         now={NOW}

@@ -77,6 +77,7 @@ async function home(
       onAddEstimate={onAddEstimate}
       onAddBudget={onAddBudget}
       onOpenCard={onOpenCard}
+      onOpenExtraCard={jest.fn()}
       onOpenSetupStep={onOpenSetupStep}
       onFinishSetup={onFinishSetup}
       onOpenAiSetUp={onOpenAiSetUp}
@@ -1184,10 +1185,10 @@ describe("Home's section cards", () => {
     // No APR saved, so no date is made up; no mortgage and no tax records, so no card.
     expect(screen.getByLabelText("Debt-free date (estimate), Not set")).toBeOnTheScreen();
     expect(cardKeys()).toEqual(["debt", "savings", "pension", "budget"]);
-    expect(testIdOrder(["home-hero", "home-sections", "check-in-row"])).toEqual([
+    expect(testIdOrder(["home-hero", "home-grid", "check-in-row"])).toEqual([
       "check-in-row",
       "home-hero",
-      "home-sections",
+      "home-grid",
     ]);
     expect(screen.queryByTestId("tax-rates-status-banner")).toBeNull();
   });
@@ -1214,7 +1215,7 @@ describe("Home's section cards", () => {
         ),
       ),
     );
-    await screen.findByTestId("home-sections");
+    await screen.findByTestId("home-grid");
     expect(cardKeys()).toEqual(["pension", "budget"]);
   });
 
@@ -1243,13 +1244,15 @@ describe("Home's section cards", () => {
   it("every section hidden: says so, and leaves the way to choose", async () => {
     await home(fakeApi(chosen(household(RENTER, undefined, RENTER_BUDGET), [])));
     expect(
-      await screen.findByText("Every section is hidden. Choose which ones to show."),
+      await screen.findByText(
+        "You have taken every card and chart off this page. Add the ones you want to see.",
+      ),
     ).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Add an account" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Choose what shows here" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Change this page" })).toBeOnTheScreen();
   });
 
-  it("Choose what shows here: a tick hides a card and a move changes the order, both saved", async () => {
+  it("Change this page: a card comes off and a move changes the order, both saved", async () => {
     const h = household(RENTER, undefined, RENTER_BUDGET);
     let saved = { ...h.profile, dashboardWidgets: ["budget", "savings", "pension"] };
     const patch = jest.fn((body: unknown) => {
@@ -1259,20 +1262,27 @@ describe("Home's section cards", () => {
     await home(
       fakeApi(routes(h, { "GET /user-profile": () => saved, "PATCH /user-profile": patch })),
     );
-    await screen.findByTestId("home-sections");
+    await screen.findByTestId("home-grid");
     expect(cardKeys()).toEqual(["savings", "pension", "budget"]);
-    await fireEvent.press(screen.getByTestId("home-choose-sections"));
-    await fireEvent.press(screen.getByTestId("home-section-savings"));
+    await fireEvent.press(screen.getByTestId("home-change-page"));
+    await fireEvent.press(screen.getByTestId("arrange-savings-take-off"));
     await settle();
-    expect(patch).toHaveBeenLastCalledWith({ dashboardWidgets: ["budget", "pension"] });
+    expect(patch).toHaveBeenLastCalledWith({
+      homeLayout: [{ key: "pension" }, { key: "budget" }],
+      dashboardWidgets: ["budget", "pension"],
+    });
     expect(cardKeys()).toEqual(["pension", "budget"]);
-    await fireEvent.press(screen.getByTestId("home-section-pension-up"));
+    await fireEvent.press(screen.getByTestId("arrange-pension-choose"));
+    await fireEvent.press(screen.getByTestId("home-item-later"));
     await settle();
+    expect(cardKeys()).toEqual(["budget", "pension"]);
     const order = saved.dashboardWidgetOrder ?? [];
-    expect(order.indexOf("pension")).toBeGreaterThan(-1);
-    expect(order.indexOf("pension")).toBeLessThan(order.indexOf("savings"));
-    await fireEvent.press(screen.getByTestId("home-sections-sheet-done"));
-    expect(screen.queryByTestId("home-section-savings")).toBeNull();
+    expect(order.indexOf("budget")).toBeGreaterThan(-1);
+    expect(order.indexOf("budget")).toBeLessThan(order.indexOf("pension"));
+    // Done goes back to the list the card was opened from, then away.
+    await fireEvent.press(screen.getByTestId("home-sheet-done"));
+    await fireEvent.press(screen.getByTestId("home-sheet-done"));
+    expect(screen.queryByTestId("arrange-list")).toBeNull();
   });
 
   it("a choice that does not save says so and changes nothing", async () => {
@@ -1283,12 +1293,12 @@ describe("Home's section cards", () => {
         }),
       ),
     );
-    await screen.findByTestId("home-sections");
-    await fireEvent.press(screen.getByTestId("home-choose-sections"));
-    await fireEvent.press(screen.getByTestId("home-section-savings"));
+    await screen.findByTestId("home-grid");
+    await fireEvent.press(screen.getByTestId("home-change-page"));
+    await fireEvent.press(screen.getByTestId("arrange-savings-take-off"));
     await act(async () => jest.advanceTimersByTimeAsync(10_000));
-    expect(screen.getByTestId("home-sections-error")).toHaveTextContent(
-      "We could not save that change. Your dashboard is unchanged. Try again.",
+    expect(screen.getByTestId("home-board-sheet-error")).toHaveTextContent(
+      "We could not save that change. Your page is as it was before. Try again.",
     );
     expect(cardKeys()).toEqual(["savings", "budget"]);
   });
@@ -1297,11 +1307,12 @@ describe("Home's section cards", () => {
     const size = jest.spyOn(Dimensions, "get");
     size.mockReturnValue({ width: 597, height: 1330, scale: 2, fontScale: 1 });
     await home(fakeApi(chosen(household(RENTER, undefined, RENTER_BUDGET))));
-    await screen.findByTestId("home-sections");
+    await screen.findByTestId("home-grid");
     await layOut(597);
-    expect(gridLines("home-sections").map((line) => line.length)).toEqual([2, 2]);
+    // Two rows of two columns.
+    expect(screen.getAllByTestId("home-grid-column")).toHaveLength(4);
     await layOut(390);
-    expect(gridLines("home-sections")).toEqual([]);
+    expect(screen.queryAllByTestId("home-grid-column")).toHaveLength(0);
   });
 
   it("draws a graph on a card with months or an estimate, and says what the estimate assumes", async () => {
@@ -1399,6 +1410,7 @@ describe("Home's section cards", () => {
           onAddEstimate={jest.fn()}
           onAddBudget={jest.fn()}
           onOpenCard={jest.fn()}
+          onOpenExtraCard={jest.fn()}
           onOpenSetupStep={jest.fn()}
           onFinishSetup={jest.fn()}
           onOpenImports={jest.fn()}
@@ -1467,7 +1479,7 @@ describe("Home's section cards", () => {
     await act(async () => jest.advanceTimersByTimeAsync(10_000));
     expect(screen.getByTestId("home-error")).toBeOnTheScreen();
     expect(screen.getByText("Check your connection and try again.")).toBeOnTheScreen();
-    expect(screen.queryByTestId("home-sections")).toBeNull();
+    expect(screen.queryByTestId("home-grid")).toBeNull();
     expect(screen.queryByTestId("home-hero")).toBeNull();
     expect(screen.queryByText("£0")).toBeNull();
     // The check-in row keeps working under the failure (S5).
@@ -1488,7 +1500,7 @@ describe("Home's section cards", () => {
       expect(await screen.findByTestId("home-error")).toBeOnTheScreen();
       expect(screen.getByText(/did not understand Flump's answer/)).toBeOnTheScreen();
       expect(screen.queryByText(/connection/)).toBeNull();
-      expect(screen.queryByTestId("home-sections")).toBeNull();
+      expect(screen.queryByTestId("home-grid")).toBeNull();
     },
   );
 
@@ -1544,7 +1556,7 @@ describe("Home's section cards", () => {
     });
     // The blocks stay 400 ms from when they showed.
     expect(screen.getByTestId("home-hero-loading")).toBeOnTheScreen();
-    expect(screen.queryByTestId("home-sections")).toBeNull();
+    expect(screen.queryByTestId("home-grid")).toBeNull();
     await act(async () => jest.advanceTimersByTimeAsync(1));
     expect(screen.getByTestId("home-hero")).toBeOnTheScreen();
     expect(screen.getByLabelText(SPENT)).toBeOnTheScreen();
@@ -1665,7 +1677,7 @@ describe("Home's section cards", () => {
     expect(screen.queryByTestId("home-tax-error")).toBeNull();
   });
 
-  it("two quick ticks both count, and a section this version does not know is kept", async () => {
+  it("two quick changes both count, and a section this version does not know is kept", async () => {
     const h = household(RENTER, undefined, RENTER_BUDGET);
     let saved = { ...h.profile, dashboardWidgets: ["budget", "savings", "pension", "travel"] };
     const patch = (body: unknown) => {
@@ -1675,10 +1687,10 @@ describe("Home's section cards", () => {
     await home(
       fakeApi(routes(h, { "GET /user-profile": () => saved, "PATCH /user-profile": patch })),
     );
-    await screen.findByTestId("home-sections");
-    await fireEvent.press(screen.getByTestId("home-choose-sections"));
-    await fireEvent.press(screen.getByTestId("home-section-savings"));
-    await fireEvent.press(screen.getByTestId("home-section-pension"));
+    await screen.findByTestId("home-grid");
+    await fireEvent.press(screen.getByTestId("home-change-page"));
+    await fireEvent.press(screen.getByTestId("arrange-savings-take-off"));
+    await fireEvent.press(screen.getByTestId("arrange-pension-take-off"));
     expect(cardKeys()).toEqual(["budget"]);
     await settle();
     expect(saved.dashboardWidgets).toEqual(["budget", "travel"]);
@@ -1709,6 +1721,7 @@ describe("Home with saved figures offline (E12 S7 with S8)", () => {
           onAddEstimate={jest.fn()}
           onAddBudget={jest.fn()}
           onOpenCard={jest.fn()}
+          onOpenExtraCard={jest.fn()}
           onOpenSetupStep={jest.fn()}
           onFinishSetup={jest.fn()}
           marketingOrigin="https://m.test.invalid"
@@ -1899,6 +1912,7 @@ describe("Home's setup checklist (S15)", () => {
           onAddEstimate={jest.fn()}
           onAddBudget={jest.fn()}
           onOpenCard={jest.fn()}
+          onOpenExtraCard={jest.fn()}
           onOpenSetupStep={jest.fn()}
           onFinishSetup={jest.fn()}
           marketingOrigin="https://m.test.invalid"
@@ -1998,6 +2012,7 @@ async function keptHome(start: { terms?: boolean; notSetUp?: boolean } = {}) {
               onAddEstimate={jest.fn()}
               onAddBudget={jest.fn()}
               onOpenCard={jest.fn()}
+              onOpenExtraCard={jest.fn()}
               onOpenSetupStep={jest.fn()}
               onFinishSetup={jest.fn()}
               marketingOrigin="https://m.test.invalid"

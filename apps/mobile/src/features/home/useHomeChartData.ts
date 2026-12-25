@@ -11,6 +11,7 @@ import { useInvoicesQuery, useWorkLogsQuery } from "../../data/invoicing";
 import { usePayHistory } from "../../data/payHistory";
 import { queryKeys } from "../../data/queryKeys";
 import { useRetirementPlan } from "../../data/retirementPlan";
+import { savedRetirement } from "./savedRetirement";
 import type { HomeTaxRecords } from "./useHomeCards";
 import type { HomeDataState } from "./useHomeData";
 
@@ -103,17 +104,7 @@ export function useHomeChartData({
             amount,
           })) ?? null)
         : [],
-      retirement:
-        retirement.data === undefined
-          ? null
-          : {
-              plan: retirement.data,
-              parts: {
-                countSpendingSteps: features?.includes("retirementSpendingByAge") === true,
-                countLifetimeIsaBonus: features?.includes("retirementLifetimeIsa") === true,
-                countFinalSalary: features?.includes("retirementFinalSalary") === true,
-              },
-            },
+      retirement: savedRetirement(retirement.data, features),
       invoices: invoices.data ?? null,
       closed,
       now: rows.today,
@@ -136,7 +127,7 @@ export function useHomeChartData({
   return { data, plan: enforcesPlus ? (entitlements.data?.plus ?? null) : true };
 }
 
-/** Reads again what only the charts need, for Home's pull to refresh. Only a read in use is sent. */
+/** Reads again what only the charts and the added cards need, for Home's pull to refresh. Only a read in use is sent. */
 export function useRefreshHomeCharts(): () => Promise<void> {
   const queryClient = useQueryClient();
   return useCallback(async () => {
@@ -147,6 +138,9 @@ export function useRefreshHomeCharts(): () => Promise<void> {
         queryKeys.workLogs(),
         queryKeys.retirementPlan(),
         queryKeys.invoices(),
+        queryKeys.savedPlans(),
+        queryKeys.splitGroups(),
+        queryKeys.business(),
         queryKeys.entitlements(),
       ].map((queryKey) => queryClient.refetchQueries({ queryKey, type: "active" })),
     );

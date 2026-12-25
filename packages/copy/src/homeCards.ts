@@ -149,17 +149,10 @@ export function taxCardWords(card: {
   };
 }
 
-/** "Choose what shows here": which sections Home shows, and their order. */
+/** The heading over Home's cards and charts, for a screen reader, and what closes a sheet. */
 export const HOME_SECTIONS = {
   heading: "Your sections",
-  choose: "Choose what shows here",
-  rule: "Choose which sections show on your dashboard. Move a section up or down to change where it appears.",
-  showing: "Showing",
-  notShowing: "Not showing",
-  resetOrder: "Reset to default order",
-  orderReset: "Sections are back in the default order.",
   done: "Done",
-  saveFailed: "We could not save that change. Your dashboard is unchanged. Try again.",
 } as const;
 
 /** What each section shows, in plain words, for the list that ticks them. */
@@ -173,18 +166,9 @@ export const HOME_SECTION: Record<HomeSectionKey, { label: string; description: 
   tax: { label: "Self Assessment", description: "An estimate of tax on income outside PAYE" },
 };
 
-/** "Move Savings up", a move button's name. */
-export const moveSectionLabel = (key: HomeSectionKey, offset: -1 | 1): string =>
-  `Move ${HOME_SECTION[key].label} ${offset < 0 ? "up" : "down"}`;
-
-/** "Savings moved to position 2 of 6.", said once a section has moved. */
-export const sectionMoved = (key: HomeSectionKey, position: number, count: number): string =>
-  `${HOME_SECTION[key].label} moved to position ${position} of ${count}.`;
-
 /** Home with no card to draw: nothing has figures yet, or every section is hidden. */
 export const HOME_NO_CARDS = {
   title: "Nothing to show yet",
-  hidden: "Every section is hidden. Choose which ones to show.",
   hiddenOffline: "Every section is hidden.",
   setup: "Add an account or your budget. Each section appears here once it has your figures.",
   setupAccountsClosed: "Add your budget. Each section appears here once it has your figures.",

@@ -1,10 +1,10 @@
+import type { HomeAction } from "@flump/copy/homeActions";
 import { HOME_ARRANGE } from "@flump/copy/homeArrange";
 import { EyeOff, GripVertical, MoveHorizontal } from "@flump/icons/web";
 import { Icon, IconButton, Menu } from "@repo/ui";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp } from "lucide-react";
 import { useRef, useState } from "react";
 import type { FC } from "react";
-import type { HomeAction } from "../../homeActions";
 import { itemControls, itemHandle } from "./HomeItemControls.styles";
 
 export interface HomeItemControlsProps {

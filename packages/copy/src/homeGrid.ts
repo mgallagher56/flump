@@ -100,3 +100,30 @@ export function homeGridSpans(
   // Always there: every item on a row of its own fills the grid.
   return best.get("0:0")?.spans ?? [];
 }
+
+/** Items side by side: each column's, from the top. One column when an item fills the row. */
+export type HomeGridBand = ReadonlyArray<ReadonlyArray<{ index: number; rows: 1 | 2 }>>;
+
+/**
+ * The same two-column grid as bands that each end on one line, for a page laid out in rows and
+ * columns of boxes (the phone app on a tablet) and not by a grid.
+ */
+export function homeGridBands(items: ReadonlyArray<HomeGridItem>): Array<HomeGridBand> {
+  const bands: Array<HomeGridBand> = [];
+  let left: Array<{ index: number; rows: 1 | 2 }> = [];
+  let right: typeof left = [];
+  const tall = (column: typeof left) => column.reduce((sum, { rows }) => sum + rows, 0);
+  homeGridSpans(items, 2).forEach(({ columns, rows }, index) => {
+    if (columns === 2) {
+      bands.push([[{ index, rows }]]);
+      return;
+    }
+    (tall(left) <= tall(right) ? left : right).push({ index, rows });
+    if (tall(left) === tall(right)) {
+      bands.push([left, right]);
+      left = [];
+      right = [];
+    }
+  });
+  return bands;
+}

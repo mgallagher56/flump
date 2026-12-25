@@ -54,7 +54,11 @@ export function fingerOn(testID: string) {
         if (!held) {
           tell("onStartShouldSetResponderCapture", at, true);
           tell("onMoveShouldSetResponderCapture", to, true);
-          if (!tell("onMoveShouldSetResponder", to, true)) {
+          // A handle takes the finger as it lands; a page waits to see which way it goes.
+          const takes =
+            tell("onStartShouldSetResponder", at, true) ||
+            tell("onMoveShouldSetResponder", to, true);
+          if (!takes) {
             return false;
           }
           tell("onResponderGrant", at, true);

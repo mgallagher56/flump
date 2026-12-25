@@ -67,8 +67,8 @@ import { useLargeText } from "../../theme/useTextScale";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
 import { createStyles } from "./Home.styles";
-import { HomeSections } from "./HomeSections";
-import type { OpenHomeCard } from "./HomeSections";
+import { HomeBoard } from "./HomeBoard";
+import type { OpenHomeCard, OpenHomeExtraCard } from "./HomeBoard";
 import { KeptNotice } from "./KeptNotice";
 
 const HOLDING = { status: "loading" } as const;
@@ -92,6 +92,8 @@ export interface HomeProps {
    */
   onOpenAccounts: () => void;
   onOpenCard: OpenHomeCard;
+  /** Opens the page behind a card the person added. */
+  onOpenExtraCard: OpenHomeExtraCard;
   /** Opens Connect AI, from the notice while an AI app waits for approval. */
   onOpenConnectAi: () => void;
   /** Opens the person's plan, from the note that a chart is part of Flump Plus. */
@@ -119,8 +121,8 @@ export interface HomeProps {
 
 /**
  * The Home tab (E12 S5, plan 9.8), in web's order: the check-in row when one is due, the rates
- * notice, the setup checklist, the net worth hero with its change and trend bars, the section cards
- * the person chose, then the "Log work" row for people who work for themselves. Offline is the shell's (the route shows
+ * notice, the setup checklist, the net worth hero with its change and trend bars, the cards
+ * and charts the person chose in one order, then the "Log work" row for people who work for themselves. Offline is the shell's (the route shows
  * `Offline`); terms and setup are their own screens in the tab. With Hide amounts on (E12 S18)
  * every amount here, saved figures offline included, is the mask.
  *
@@ -140,6 +142,7 @@ export function Home({
   onAddEstimate,
   onAddBudget,
   onOpenCard,
+  onOpenExtraCard,
   onOpenSetupStep,
   onFinishSetup,
   onLogWork,
@@ -185,6 +188,7 @@ export function Home({
         onAddEstimate={onAddEstimate}
         onAddBudget={onAddBudget}
         onOpenCard={onOpenCard}
+        onOpenExtraCard={onOpenExtraCard}
         onOpenSetupStep={onOpenSetupStep}
         onFinishSetup={onFinishSetup}
         onLogWork={onLogWork}
@@ -226,6 +230,7 @@ function HomeBody({
   onAddEstimate,
   onAddBudget,
   onOpenCard,
+  onOpenExtraCard,
   onOpenSetupStep,
   onFinishSetup,
   onLogWork,
@@ -247,6 +252,8 @@ function HomeBody({
   onAddEstimate: () => void;
   onAddBudget: () => void;
   onOpenCard: OpenHomeCard;
+  /** Opens the page behind a card the person added. */
+  onOpenExtraCard: OpenHomeExtraCard;
   onOpenSetupStep: (key: ChecklistStepKey) => void;
   onFinishSetup: () => void;
   onLogWork?: () => void;
@@ -376,7 +383,7 @@ function HomeBody({
             onRetry={home.rows.retry}
           />
         ) : cards ? (
-          <HomeSections
+          <HomeBoard
             cards={cards}
             taxRecords={taxRecords}
             lines={lines}
@@ -385,13 +392,13 @@ function HomeBody({
             features={features}
             offline={offline}
             accountsOpen={open.accounts}
-            charts={{
-              rows: home.rows.value,
-              checkedIn:
-                checkIn.status === "ready" &&
-                checkIn.inputs.latestCompletedMonth === checkIn.inputs.month,
-              onOpenPlan,
-            }}
+            rows={home.rows.value}
+            checkedIn={
+              checkIn.status === "ready" &&
+              checkIn.inputs.latestCompletedMonth === checkIn.inputs.month
+            }
+            onOpenPlan={onOpenPlan}
+            onOpenExtraCard={onOpenExtraCard}
             onOpenCard={onOpenCard}
             onAddAccount={onAddAccount}
             onAddBudget={onAddBudget}

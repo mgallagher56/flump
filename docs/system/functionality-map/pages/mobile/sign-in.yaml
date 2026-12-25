@@ -12,9 +12,15 @@ purpose: |-
   Signed in, it is the Home tab inside the tab bar, in the order of web's Home: one notice (an AI app waiting for approval, which opens Connect AI, with none an import waiting for review, or with neither the monthly check-in row when one is due), the rates banner, the setup checklist, then the net worth hero with its change and trend bars.
   Home opens once, with its notice in place: a notice that takes over a second and a half is left for the next visit or pull (24 December 2026).
   A pencil in the hero's corner changes what counts in net worth in place, with the same choices as Settings, and links under it open Your accounts (Accounts is not a default tab, owner 12 Dec 2026) and net worth history.
-  A card for each enabled money area follows, one across on most phones and two across on a wide one, and "Choose what shows here" under them shows, hides and reorders them; the choice is saved on the profile, so web and phone share it.
+  The person's cards and charts follow in one section and in their own order, one across on most phones and two across on a wide one or a tablet.
+  They start with a card for each enabled money area, and can add the newer cards (income, bills ahead, savings goals, work log and others) while the area is open and has figures.
+  "Change this page" under them opens a list of short rows.
+  Each is dragged by its handle, or pressed for the same moves as buttons, and cards and charts are added and taken off there.
+  The choices are saved on the profile, so web and phone share them.
   The Cards and loans, Mortgage, Savings and Pension cards draw a small graph of up to 12 recorded months and a dotted estimate for the next 12, as on web; with Hide amounts on there is no graph.
-  With the homeCharts switch on, a Charts section follows the cards, of charts the person can add, change and order. Adding or changing one is Flump Plus. The choices are saved on the profile, so web's Home shows the same ones.
+  With the homeCharts switch on, charts sit among the cards.
+  Moving one and taking it off are free.
+  Adding or changing one is Flump Plus.
   Each chart's options, the list to add from and the editor open in one sheet from the bottom.
   With Hide amounts on, a chart is not drawn, because its shape alone would tell one month from another.
   The switch is off.
@@ -79,9 +85,10 @@ sections:
       - net-worth-choices
       - account-type
   - id: sections-grid
-    component: apps/mobile/src/screens/Home/HomeSections.tsx
+    component: apps/mobile/src/screens/Home/HomeBoard.tsx
     facts_read:
       - enabled-pages-and-widgets
+      - home-layout
       - account-balance
       - balance-history
       - account-rate
@@ -111,7 +118,7 @@ sections:
       - salary
       - pension-rates
   - id: charts
-    component: apps/mobile/src/screens/Home/HomeCharts.tsx
+    component: apps/mobile/src/components/HomeChartCard/HomeChartCard.tsx
     facts_read:
       - home-charts
       - account-balance
@@ -138,10 +145,11 @@ sections:
       - invoices
     figures_shown:
       - home-chart-figures
-  - id: visibility-sheet
-    component: apps/mobile/src/components/HomeSectionsSheet/HomeSectionsSheet.tsx
+  - id: arrange-sheet
+    component: apps/mobile/src/components/ArrangeList/ArrangeList.tsx
     facts_read:
       - enabled-pages-and-widgets
+      - home-layout
   - id: setup-checklist
     component: apps/mobile/src/components/SetupChecklist/SetupChecklist.tsx
     facts_read:

@@ -404,7 +404,7 @@ export function renderEvolutionChapter(tokens: BrandTokens): string {
             <p class="prose">
               The phone app's Home took the website's section cards: a coloured bar along the top, a stamp, one figure, one line and one link, in the order each person chose. The info button moved to the corner of every figure card on the phone, on a soft tint over the hero, and a pencil beside it changes what counts in net worth without leaving Home.
             </p>
-            ${renderProvenanceComment("apps/mobile/src/components/HomeCard/HomeCard.tsx, HomeSectionsSheet, InfoTip; E12-mobile-parity-log.md")}
+            ${renderProvenanceComment("apps/mobile/src/components/HomeCard/HomeCard.tsx, HomeBoard, InfoTip; E12-mobile-parity-log.md")}
           </article>
 
           <article class="timeline-entry">

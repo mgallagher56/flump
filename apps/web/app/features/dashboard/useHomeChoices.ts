@@ -1,4 +1,4 @@
-import type { HomeChartsChange, HomeLayoutChange } from "@flump/api-contract";
+import type { HomeChoicesChange } from "@flump/copy/homeActions";
 import { useRef, useState } from "react";
 import type { UserProfile } from "~/hooks/useUserProfile";
 
@@ -7,8 +7,6 @@ export type HomeChoices = Pick<
   UserProfile,
   "dashboardWidgets" | "dashboardWidgetOrder" | "homeCharts" | "homeDefaultCharts" | "homeLayout"
 >;
-
-export type HomeChoicesChange = Partial<HomeLayoutChange> & HomeChartsChange;
 
 interface ChoicesOptions {
   profile: HomeChoices;

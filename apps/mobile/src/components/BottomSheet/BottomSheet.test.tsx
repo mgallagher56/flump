@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Dimensions, StatusBar } from "react-native";
 import { DISCARD } from "../../copy/forms";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { SCREEN_READER_SETTLE_MS } from "../../navigation/useFocusAfterDraw";
 import { callProp } from "../../testing/hostTree";
 import { onPlatform } from "../../testing/platformOs";
 import { viewStyle } from "../../testing/styles";
@@ -12,6 +13,8 @@ import { SheetModal } from "../SheetModal/SheetModal";
 import { Switch } from "../Switch/Switch";
 import { BottomSheet } from "./BottomSheet";
 import { bottomSheetStates } from "./BottomSheet.states";
+import { SheetScrollContext } from "./sheetScroll";
+import type { SheetScroll } from "./sheetScroll";
 
 jest.mock("../../device/focusScreenReader", () => ({ focusScreenReader: jest.fn() }));
 
@@ -25,6 +28,13 @@ const draw = (onClose: () => void) =>
   );
 
 /** The sheet at one of its steps. */
+/** Gives the sheet's list a room of 400, and 500 to show in it. */
+const measure = async () => {
+  const list = screen.getByTestId(`${bottomSheetStates.short.testID}-list`);
+  await fireEvent(list, "layout", { nativeEvent: { layout: { height: 400 } } });
+  await fireEvent(list, "contentSizeChange", 340, 500);
+};
+
 const sheet = (step: string) => (
   <ThemeProvider scheme="light">
     <BottomSheet {...bottomSheetStates.short} step={step} />
@@ -78,13 +88,75 @@ describe("BottomSheet", () => {
     dimensions.mockRestore();
   });
 
+  it("something dragged inside it scrolls the list, only as far as it goes, and holds it still", async () => {
+    let scroll: SheetScroll | null = null;
+    await render(
+      <ThemeProvider scheme="light">
+        <BottomSheet {...bottomSheetStates.short}>
+          <SheetScrollContext.Consumer>
+            {(value) => {
+              scroll = value;
+              return null;
+            }}
+          </SheetScrollContext.Consumer>
+        </BottomSheet>
+      </ThemeProvider>,
+    );
+    await measure();
+    const drag = scroll as SheetScroll | null;
+    await act(() => drag?.by(60));
+    expect(drag?.at()).toBe(60);
+    // 500 tall in a room of 400: 100 is as far as it goes.
+    await act(() => drag?.by(60));
+    expect(drag?.at()).toBe(100);
+    await act(() => drag?.by(-300));
+    expect(drag?.at()).toBe(0);
+    await act(() => drag?.hold(true));
+    expect(screen.getByTestId(`${bottomSheetStates.short.testID}-list`)).toHaveProp(
+      "scrollEnabled",
+      false,
+    );
+  });
+
   it("reads its heading again when it moves on to a next step, and not on any other change", async () => {
     await render(sheet("add"));
     jest.mocked(focusScreenReader).mockClear();
     await screen.rerender(sheet("add"));
     expect(focusScreenReader).not.toHaveBeenCalled();
+    jest.useFakeTimers();
     await screen.rerender(sheet("edit"));
+    // iOS finds nothing to focus until the new step is on the screen.
+    expect(focusScreenReader).not.toHaveBeenCalled();
+    await act(() => jest.advanceTimersByTime(SCREEN_READER_SETTLE_MS));
+    jest.useRealTimers();
     expect(focusScreenReader).toHaveBeenCalledTimes(1);
+  });
+
+  it("a next step's list starts at its top, however far the last one was scrolled", async () => {
+    let scroll: SheetScroll | null = null;
+    const at = (step: string) => (
+      <ThemeProvider scheme="light">
+        <BottomSheet {...bottomSheetStates.short} step={step}>
+          <SheetScrollContext.Consumer>
+            {(value) => {
+              scroll = value;
+              return null;
+            }}
+          </SheetScrollContext.Consumer>
+        </BottomSheet>
+      </ThemeProvider>
+    );
+    await render(at("list"));
+    await measure();
+    const drag = scroll as SheetScroll | null;
+    await act(() => drag?.by(100));
+    expect(drag?.at()).toBe(100);
+    await screen.rerender(at("choices"));
+    await screen.rerender(at("list"));
+    await measure();
+    expect(drag?.at()).toBe(0);
+    await act(() => drag?.by(60));
+    expect(drag?.at()).toBe(60);
   });
 
   it("a form in it asks before a change is lost, and stays up for a tap outside", async () => {

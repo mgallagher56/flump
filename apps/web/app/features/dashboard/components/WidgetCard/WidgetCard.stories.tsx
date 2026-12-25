@@ -1,5 +1,6 @@
 import { HOME_SECTION_ORDER } from "@flump/api-contract";
 import { HOME_SECTION } from "@flump/copy/homeCards";
+import { homeGridSpans } from "@flump/copy/homeGrid";
 import { selectHomeCardLines } from "@flump/finance-engine";
 import type { FigureWorking } from "@flump/finance-engine";
 import { PiggyBank } from "@flump/icons/web";
@@ -9,7 +10,6 @@ import { Children, isValidElement } from "react";
 import type { ReactNode } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { homeCardLineViews } from "../../homeCardLines";
-import { homeGridSpans } from "../../homeGrid";
 import { SECTION_COLOURS } from "../../sectionColours";
 import { WIDGET_ICONS } from "../../widgetIcons";
 import { boardGrid, boardRoom, boardSlot } from "../HomeBoard/HomeBoard.styles";

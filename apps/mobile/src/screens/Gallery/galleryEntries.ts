@@ -9,6 +9,8 @@ import { AccountLinkNotice } from "../../components/AccountLinkNotice/AccountLin
 import { accountLinkNoticeStates } from "../../components/AccountLinkNotice/AccountLinkNotice.states";
 import { AccountRow } from "../../components/AccountRow/AccountRow";
 import { accountRowStates } from "../../components/AccountRow/AccountRow.states";
+import { AddCardList } from "../../components/AddCardList/AddCardList";
+import { addCardListStates } from "../../components/AddCardList/AddCardList.states";
 import { AddCategoryForm } from "../../components/AddCategoryForm/AddCategoryForm";
 import { addCategoryFormStates } from "../../components/AddCategoryForm/AddCategoryForm.states";
 import { AddChartList } from "../../components/AddChartList/AddChartList";
@@ -41,6 +43,8 @@ import { ApproveAppSheet } from "../../components/ApproveAppSheet/ApproveAppShee
 import { approveAppSheetStates } from "../../components/ApproveAppSheet/ApproveAppSheet.states";
 import { AreaTabs } from "../../components/AreaTabs/AreaTabs";
 import { areaTabsStates } from "../../components/AreaTabs/AreaTabs.states";
+import { ArrangeList } from "../../components/ArrangeList/ArrangeList";
+import { arrangeListStates } from "../../components/ArrangeList/ArrangeList.states";
 import { ArrivingPicture } from "../../components/ArrivingPicture/ArrivingPicture";
 import { arrivingPictureStates } from "../../components/ArrivingPicture/ArrivingPicture.states";
 import { AskAnswer } from "../../components/AskAnswer/AskAnswer";
@@ -230,11 +234,12 @@ import { HomeChartFigure } from "../../components/HomeChartFigure/HomeChartFigur
 import { homeChartFigureStates } from "../../components/HomeChartFigure/HomeChartFigure.states";
 import { HomeEquityLine } from "../../components/HomeEquityLine/HomeEquityLine";
 import { homeEquityLineStates } from "../../components/HomeEquityLine/HomeEquityLine.states";
+import { HomeExtraCard } from "../../components/HomeExtraCard/HomeExtraCard";
+import { homeExtraCardStates } from "../../components/HomeExtraCard/HomeExtraCard.states";
+import { HomeGrid } from "../../components/HomeGrid/HomeGrid";
+import { homeGridStates } from "../../components/HomeGrid/HomeGrid.states";
 import { HomeLineGraph } from "../../components/HomeLineGraph/HomeLineGraph";
 import { homeLineGraphStates } from "../../components/HomeLineGraph/HomeLineGraph.states";
-import { HomeSectionsSheet } from "../../components/HomeSectionsSheet/HomeSectionsSheet";
-import type { HomeSectionsSheetProps } from "../../components/HomeSectionsSheet/HomeSectionsSheet";
-import { homeSectionsSheetStates } from "../../components/HomeSectionsSheet/HomeSectionsSheet.states";
 import { HoursLog } from "../../components/HoursLog/HoursLog";
 import { hoursLogStates } from "../../components/HoursLog/HoursLog.states";
 import { HouseholdBudget } from "../../components/HouseholdBudget/HouseholdBudget";
@@ -923,20 +928,6 @@ function FittedSheetPreview(props: FittedSheetProps) {
   );
 }
 
-function HomeSectionsSheetPreview(props: HomeSectionsSheetProps) {
-  const [open, setOpen] = useState(false);
-  return createElement(
-    Fragment,
-    null,
-    createElement(Button, {
-      label: "Open: Choose what shows here",
-      variant: "secondary",
-      onPress: () => setOpen(true),
-    }),
-    createElement(HomeSectionsSheet, { ...props, visible: open, onClose: () => setOpen(false) }),
-  );
-}
-
 function ReceiptSourceSheetPreview(props: ReceiptSourceSheetProps) {
   const [open, setOpen] = useState(false);
   return createElement(
@@ -1167,7 +1158,10 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("HomeChartCard", HomeChartCard, homeChartCardStates),
   entry("HomeChartDrawing", HomeChartDrawing, homeChartDrawingStates),
   entry("HomeChartFigure", HomeChartFigure, homeChartFigureStates),
-  entry("HomeSectionsSheet", HomeSectionsSheetPreview, homeSectionsSheetStates),
+  entry("HomeExtraCard", HomeExtraCard, homeExtraCardStates),
+  entry("HomeGrid", HomeGrid, homeGridStates),
+  entry("ArrangeList", ArrangeList, arrangeListStates),
+  entry("AddCardList", AddCardList, addCardListStates),
   entry("BottomSheet", BottomSheetPreview, bottomSheetStates),
   entry("FittedSheet", FittedSheetPreview, fittedSheetStates),
   entry("NetWorthSwitches", NetWorthSwitches, netWorthSwitchesStates),

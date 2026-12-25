@@ -1,6 +1,6 @@
+import { homeGridSpans } from "@flump/copy/homeGrid";
 import type { Meta, StoryObj } from "@storybook/react";
 import { EXTRA_CARD_VIEWS, extraCardView } from "../../homeExtraCardsTestData";
-import { homeGridSpans } from "../../homeGrid";
 import { boardGrid, boardRoom, boardSlot } from "../HomeBoard/HomeBoard.styles";
 import { ExtraCard } from "./ExtraCard";
 

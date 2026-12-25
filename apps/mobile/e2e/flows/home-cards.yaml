@@ -1,6 +1,6 @@
 # Home's section cards under the net worth hero, for the renting household of
-# apps/e2e/support/personas.ts: savings, pension, a debt and a budget. A tick in "Choose what shows
-# here" hides Savings and the choice is saved. Then the renter with no budget (`no-budget`): no
+# apps/e2e/support/personas.ts: savings, pension, a debt and a budget. "Change this page"
+# takes Savings off and the choice is saved. Then the renter with no budget (`no-budget`): no
 # Budget card and never £0. What each card says is Jest's (Home.test.tsx).
 # The runner runs it in light and in dark, stopping and settling the app first; no retries.
 appId: io.flump.app
@@ -26,25 +26,25 @@ appId: io.flump.app
 - takeScreenshot: home-cards-renter-${THEME}
 - scrollUntilVisible:
     element:
-      id: "home-choose-sections"
+      id: "home-change-page"
     direction: DOWN
     centerElement: true
     speed: 10
     timeout: 30000
 - tapOn:
-    id: "home-choose-sections"
+    id: "home-change-page"
 - extendedWaitUntil:
     visible:
-      id: "home-section-savings"
+      id: "arrange-savings-take-off"
     timeout: 10000
 - takeScreenshot: home-cards-choose-${THEME}
 - tapOn:
-    id: "home-section-savings"
+    id: "arrange-savings-take-off"
 - tapOn:
-    id: "home-sections-sheet-done"
+    id: "home-sheet-done"
 - extendedWaitUntil:
     notVisible:
-      id: "home-section-savings"
+      id: "arrange-list"
     timeout: 10000
 - assertNotVisible:
     id: "home-card-savings"
@@ -61,7 +61,7 @@ appId: io.flump.app
     timeout: 60000
 - scrollUntilVisible:
     element:
-      id: "home-choose-sections"
+      id: "home-change-page"
     direction: DOWN
     centerElement: true
     speed: 10
