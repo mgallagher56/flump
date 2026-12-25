@@ -285,12 +285,13 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("lists versions 0.20 and 0.19 (from 12 January 2027), 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, 0.18 to 0.10 from 5 January 2027) above 0.9 (20 December 2026)", () => {
+  it("lists versions 0.21 to 0.19 (from 12 January 2027), 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, 0.18 to 0.10 from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
     const [
+      newest21,
       newest20,
       newest19,
       newest18,
@@ -305,6 +306,9 @@ describe("PrivacyPage", () => {
       previous,
       older,
     ] = within(changes).getAllByRole("listitem");
+    expect(newest21?.textContent).toBe(
+      "Version 0.21, 25 December 2026: our phone app can now also give RevenueCat your account reference from the screens for setting up with an AI app, not only from Settings. It still does so only when you choose to see the plans or restore purchases.",
+    );
     expect(newest20?.textContent).toBe(
       "Version 0.20, 24 December 2026: adds sharing a household with one other person: what we hold, what each of you can see, how to stop, how long we keep it and what a copy of your data leaves out.",
     );
@@ -345,7 +349,8 @@ describe("PrivacyPage", () => {
     );
     expect(previous?.textContent).not.toContain("applying from");
     expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
-    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 12)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 13)).toEqual([
+      { version: "0.21", updated: "25 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.20", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.19", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.18", updated: "24 December 2026", effectiveFrom: "2027-01-05" },
@@ -359,7 +364,7 @@ describe("PrivacyPage", () => {
       { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.20, 24 December 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.21, 25 December 2026");
   });
 
   it("says what a household shows the other person, how it ends and what a copy leaves out", () => {
@@ -547,6 +552,9 @@ describe("PrivacyPage", () => {
     expect(what).toContain("whether it is monthly or annual, and Stripe's reference for it");
     expect(what).toContain("the date it is paid until and why it ended, if it has");
     expect(what).toContain("each message's reference, its type and when it came");
+    expect(what).toContain(
+      'gives RevenueCat a reference to your Flump account when you choose "See plans" or "Restore purchases", whether or not you buy.',
+    );
     expect(what).not.toContain("Flump takes no payments");
     const sharing = sectionText("Who we share data with");
     expect(sharing).toContain(

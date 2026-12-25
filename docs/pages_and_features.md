@@ -37,7 +37,7 @@ Web application (apps/web)
 ├── /                               # Signed in: Home dashboard. Signed out: redirects to the marketing site
 ├── /app                            # Redirects signed-in users to /app/welcome or /app/onboarding (if unfinished) or /, signed-out to /login
 ├── /app/welcome                    # Intro tour shown once before setup (one question, then the areas picked)
-├── /app/start, /app/start/ai       # Set-up by questions or from a file with an AI app; the file way step by step (aiSetUp flag, off)
+├── /app/start, /app/start/ai       # Set-up by questions or from a file with an AI app; the file way step by step (aiSetUp flag, testers only)
 ├── /app/onboarding                 # 4-step setup flow (Income, Housing, Savings, Your Flump)
 ├── /app/accounts                   # Accounts list (what you own, what you owe, net worth) and monthly check-in sheet
 ├── /app/accounts/:account          # Single account details, quick balance update, goals, and monthly history
@@ -415,7 +415,7 @@ Signed-in users see, top to bottom (owner, 20 December 2026):
 - **Check-in row**: `CheckInRow` first under the page header when a monthly check-in is due or overdue, then `TaxRatesStatusBanner` when one is due and `SetupChecklist`.
 - **Net worth card**: `HeroFigure` heading the sections, full width, with net worth from the shared workspace picture (`loadWorkspacePicture`), one check-in delta (`netWorthPrior`) and `NetWorthTrendBars` when there is a trend.
   While Net worth history is open the whole card is a link to `/app/accounts/history` (chart and table); the info button says what the figure leaves out, and a pencil in its corner (`NetWorthEditButton`) opens Settings' `NetWorthChoices` in a dialog, saved in place.
-- **Bring figures in from a file** (`BringFiguresOffer`, `aiSetUp` flag, off): shown after set-up when no AI app is connected or waiting and no other notice shows. "Not now" puts it away for good (`introsSeen` gains "aiSetUp"), and "See how it works" opens `/app/start/ai`.
+- **Bring figures in from a file** (`BringFiguresOffer`, `aiSetUp` flag, testers only): shown after set-up when no AI app is connected or waiting and no other notice shows. "Not now" puts it away for good (`introsSeen` gains "aiSetUp"), and "See how it works" opens `/app/start/ai`.
 - **Enabled section cards**: User-ordered sections (`Budget`, `Cards and loans`, `Savings`, `Pension`, `Mortgage`, `Self Assessment`) in two columns at every width, phones included; the Self Assessment card's "Unverified estimate" badge opens the full sentence; one `ProjectionNotice` under the cards when estimates appear.
   Cards and loans, Mortgage, Savings and Pension draw a small graph (`HomeLineGraph`): up to 12 recorded months, then a dotted estimate for the next 12 from the saved rates and monthly amounts (owner, 24 December 2026).
 - **Show, hide, and order**: "Choose what shows here" at the end of the cards opens `WidgetVisibilityPanel`, which persists visible sections and order to the user profile.
@@ -441,14 +441,14 @@ Redirects back to `/` once completed.
 
 #### `/app/start`
 
-Component: `app.start._index.tsx` (`SetUpStart`). Status: Behind the `aiSetUp` flag (off).
+Component: `app.start._index.tsx` (`SetUpStart`). Status: Behind the `aiSetUp` flag (testers only from 25 December 2026).
 
 Two ways to set up, shown after the tour: answer the questions (`/app/onboarding`, free) or bring figures in from a file with an AI app (`/app/start/ai`, needs Flump Plus).
 Open only while `aiSetUp`, `connectAi`, `imports` and `plus` are all on (`isAiSetUpOpen`); otherwise it redirects to `/app/onboarding`, so nobody is stopped part way when a flag goes off.
 
 #### `/app/start/ai`
 
-Component: `app.start.ai.tsx` (`AiSetUpFlow`). Status: Behind the `aiSetUp` flag (off).
+Component: `app.start.ai.tsx` (`AiSetUpFlow`). Status: Behind the `aiSetUp` flag (testers only from 25 December 2026).
 
 Set-up from the person's own file, a screen at a time: pick an AI app, where the file goes and the price, what AI may read, add Flump to the app and approve it, send the file with a message to copy, the figures arriving, the import review, then only the answers the file left out.
 The server says how far they have got (`aiSetUpScreen`), so a reload or a return carries on from there; `?step=` goes back to an earlier screen. The page checks for the app and the figures every 5 seconds while it is in front.
@@ -985,7 +985,7 @@ Needs a connection.
 
 #### `/ai-set-up`
 
-Screen: `AiSetUpLater`, `AiSetUp`. Behind the `aiSetUp` switch, which is off for everyone.
+Screen: `AiSetUpLater`, `AiSetUp`. Behind the `aiSetUp` switch, open to testers only from 25 December 2026.
 
 Bringing figures in with an AI app once set-up is finished, opened from a row on Home that "Not now" puts away. Pick the app, get Flump Plus if needed, pick what it may read, connect and approve it, send it the file, then check the figures. Nothing is approved or saved without a press.
 No price shows until "See plans" is pressed. A build that cannot sell Plus offers this only to someone who has it.

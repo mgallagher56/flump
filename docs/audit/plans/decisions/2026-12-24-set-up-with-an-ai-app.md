@@ -17,8 +17,10 @@ The owner approved the drawings on 24 December 2026: a second way to set up, bes
 
 Before the switch is opened:
 
-- the privacy notice's line on RevenueCat must name this screen. It names Settings only.
-- the cookies page must list `flump_ai_set_up`, kept in the tab for the visit. Until then `CookiesPage.test.tsx` leaves it out, for one reason: nobody can reach the screen that sets it. The household cookies were left out in the same way until 24 December 2026 and are now listed, so they are no longer an example for this.
+- privacy notice 0.21 must be released. Its line on RevenueCat names the two buttons ("See plans" and "Restore purchases") and no screen, because the screens change. Before, it named Settings only.
+- cookies page 0.11 must be released. It lists `flump_ai_set_up`, kept in the tab for the visit.
+
+The owner opened the switch to testers on 25 December 2026, before either page was released. Testers counts as open for both, because the set-up runs for a real person. The owner was the only tester known that day, so nobody else was affected. No tester is added until both pages are released.
 
 Before live payments open:
 

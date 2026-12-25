@@ -5,6 +5,7 @@ import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import { AI_SET_UP_ROUTE, ONBOARDING_ROUTE } from "~/features/intro/introRoutes";
 import { plusPriceLine } from "~/features/plus/plusPlans";
+import { forgetAiSetUpVisit } from "../../aiSetUpVisit";
 import { AiSetUpFrame } from "../AiSetUpFrame/AiSetUpFrame";
 import type { AiSetUpExit } from "../AiSetUpFrame/AiSetUpFrame";
 import { smallPrint } from "../AiSetUpFrame/AiSetUpFrame.styles";
@@ -19,12 +20,13 @@ interface WayProps {
   title: string;
   line: string;
   picture: ReactNode;
+  onChoose?: () => void;
 }
 
-const Way: FC<WayProps> = ({ id, to, tone, chip, title, line, picture }) => {
+const Way: FC<WayProps> = ({ id, to, tone, chip, title, line, picture, onChoose }) => {
   const classes = wayCard({ tone });
   return (
-    <Link className={classes.root} data-testid={id} id={id} to={to}>
+    <Link className={classes.root} data-testid={id} id={id} onClick={onChoose} to={to}>
       <span className={classes.art}>
         <OrbImage className={classes.largeOrb} emphasis="still" size={150} tone={tone} />
         <OrbImage
@@ -54,6 +56,7 @@ export const SetUpStart: FC<{ exit: AiSetUpExit }> = ({ exit }) => (
         chip={SET_UP_START.questions.chip}
         id="set-up-with-questions"
         line={SET_UP_START.questions.line}
+        onChoose={forgetAiSetUpVisit}
         picture={<AnswersNote />}
         title={SET_UP_START.questions.title}
         to={ONBOARDING_ROUTE}
