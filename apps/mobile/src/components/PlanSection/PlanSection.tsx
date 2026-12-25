@@ -1,11 +1,12 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
 import { PLAN, planStatusLine } from "@flump/copy/plan";
 import { useMemo } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Card } from "../Card/Card";
 import { Text } from "../Text/Text";
+import type { TextRef } from "../Text/Text";
 import { createStyles } from "./PlanSection.styles";
 
 /** Where the plan read is: on its way, not possible offline, failed, or read. */
@@ -23,6 +24,8 @@ export interface PlanSectionProps {
    * (or nothing) and never shows beside a plan not yet known.
    */
   action?: (entitlements: EntitlementsResponse) => ReactNode;
+  /** The heading, so "Get Flump Plus" can take a screen reader to it. */
+  headingRef?: Ref<TextRef>;
   testID?: string;
 }
 
@@ -31,13 +34,13 @@ export interface PlanSectionProps {
  * ("No end date", "Paid until 16 January 2027" or "Until 16 January 2027"). Status only: no button of
  * its own. The caller draws it only while the `plus` area is open, as web renders nothing then.
  */
-export function PlanSection({ state, action, testID = "plan" }: PlanSectionProps) {
+export function PlanSection({ state, action, headingRef, testID = "plan" }: PlanSectionProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const status = state.kind === "ready" ? planStatusLine(state.entitlements) : null;
   return (
     <Card testID={testID}>
-      <Text accessibilityRole="header" textStyle="heading.sm">
+      <Text accessibilityRole="header" textStyle="heading.sm" ref={headingRef}>
         {PLAN.title}
       </Text>
       <Text textStyle="body.sm" color="secondary">

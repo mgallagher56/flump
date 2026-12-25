@@ -1,9 +1,11 @@
+/**
+ * What Flump Plus adds and the words for it, on the website's Plus page and the phone's "Your plan".
+ * Prices are not here: the phone's come from its store.
+ */
 import { DEFAULT_HOME_CHARTS, HOME_CHART_TYPES, SAVED_PLANS_MAX } from "@flump/api-contract";
-import type { HomeChartType } from "@flump/api-contract";
-import { PLAN_NAMES } from "@flump/copy/planNames";
-import type { RolloutFeatures } from "~/utils/rollout";
-import { isFeatureOn } from "~/utils/rollout";
-import { FREE_INVOICES_PER_MONTH, FREE_RECEIPTS_PER_TAX_YEAR } from "./plusPlans";
+import type { FeatureKey, HomeChartType } from "@flump/api-contract";
+import { FREE_PLAN_LIMITS } from "@flump/business-details";
+import { PLAN_NAMES } from "./planNames.js";
 
 /** What Plus adds for this person: a part whose own switch is off for them is not offered. */
 export interface PlusBenefitsOn {
@@ -25,23 +27,26 @@ const compareRow = (
   plus: string | boolean,
 ): Array<PlusCompareRow> => (isOn ? [{ name, free, plus }] : []);
 
-export function plusBenefitsOn(features: RolloutFeatures, ukRules: boolean): PlusBenefitsOn {
+export function plusBenefitsOn(
+  isFeatureOn: (area: FeatureKey) => boolean,
+  ukRules: boolean,
+): PlusBenefitsOn {
   // Tax steps, like Self Assessment, are only for the UK.
-  const hasUkTax = ukRules && isFeatureOn(features, "selfAssessment");
-  const invoices = isFeatureOn(features, "workLog");
+  const hasUkTax = ukRules && isFeatureOn("selfAssessment");
+  const invoices = isFeatureOn("workLog");
   const isOpen = (type: HomeChartType) =>
     (type !== "daysWorked" || invoices) && (type !== "taxSteps" || hasUkTax);
   return {
-    charts: isFeatureOn(features, "homeCharts")
+    charts: isFeatureOn("homeCharts")
       ? HOME_CHART_TYPES.filter((type) => !isFree(type) && isOpen(type))
       : [],
-    plans: isFeatureOn(features, "plans"),
+    plans: isFeatureOn("plans"),
     // The order is kept on Year plan.
-    goalOrder: isFeatureOn(features, "goalsInOrder") && isFeatureOn(features, "yearPlan"),
-    connectAi: isFeatureOn(features, "connectAi"),
+    goalOrder: isFeatureOn("goalsInOrder") && isFeatureOn("yearPlan"),
+    connectAi: isFeatureOn("connectAi"),
     invoices,
     // Self Assessment and Business count towards one yearly limit.
-    receipts: hasUkTax || isFeatureOn(features, "business"),
+    receipts: hasUkTax || isFeatureOn("business"),
   };
 }
 
@@ -67,6 +72,7 @@ export function plusLead({ charts, plans, connectAi, invoices, receipts }: PlusB
 
 export const PLUS_PAGE = {
   get: "Get Flump Plus",
+  /** Web. The phone's stores have refund rules of their own. */
   refund: "You can change your mind within 14 days of your first payment and get a full refund.",
   example: "The charts and pictures on this page show example figures.",
   everythingElse:
@@ -93,10 +99,10 @@ export const PLUS_PAGE = {
     words: ({ connectAi, invoices, receipts }: PlusBenefitsOn): string =>
       [
         invoices && receipts
-          ? `On the free plan you can issue ${FREE_INVOICES_PER_MONTH} invoices a month and attach ${FREE_RECEIPTS_PER_TAX_YEAR} receipts each tax year. Plus has no limit on either.`
+          ? `On the free plan you can issue ${FREE_PLAN_LIMITS.invoicesPerMonth} invoices a month and attach ${FREE_PLAN_LIMITS.receiptsPerTaxYear} receipts each tax year. Plus has no limit on either.`
           : invoices
-            ? `On the free plan you can issue ${FREE_INVOICES_PER_MONTH} invoices a month. Plus has no limit.`
-            : `On the free plan you can attach ${FREE_RECEIPTS_PER_TAX_YEAR} receipts each tax year. Plus has no limit.`,
+            ? `On the free plan you can issue ${FREE_PLAN_LIMITS.invoicesPerMonth} invoices a month. Plus has no limit.`
+            : `On the free plan you can attach ${FREE_PLAN_LIMITS.receiptsPerTaxYear} receipts each tax year. Plus has no limit.`,
         connectAi && invoices
           ? "With Connect AI, your assistant can send work log entries for you to check."
           : null,
@@ -105,6 +111,9 @@ export const PLUS_PAGE = {
         .join(" "),
   },
   compare: "What is on each plan",
+  free: "Free",
+  included: "Included",
+  notIncluded: "Not included",
   choose: "Choose your plan",
 } as const;
 
@@ -140,13 +149,13 @@ export function plusCompareRows(on: PlusBenefitsOn): {
       ...compareRow(
         on.invoices,
         "Invoices you can issue",
-        `${FREE_INVOICES_PER_MONTH} a month`,
+        `${FREE_PLAN_LIMITS.invoicesPerMonth} a month`,
         "No limit",
       ),
       ...compareRow(
         on.receipts,
         "Receipts you can attach",
-        `${FREE_RECEIPTS_PER_TAX_YEAR} a tax year`,
+        `${FREE_PLAN_LIMITS.receiptsPerTaxYear} a tax year`,
         "No limit",
       ),
     ],

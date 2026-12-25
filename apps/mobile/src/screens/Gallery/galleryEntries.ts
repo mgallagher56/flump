@@ -448,8 +448,18 @@ import { PlanSelfEmployed } from "../../components/PlanSelfEmployed/PlanSelfEmpl
 import { planSelfEmployedStates } from "../../components/PlanSelfEmployed/PlanSelfEmployed.states";
 import { PlanTryResult } from "../../components/PlanTryResult/PlanTryResult";
 import { planTryResultStates } from "../../components/PlanTryResult/PlanTryResult.states";
+import { PlusBenefits } from "../../components/PlusBenefits/PlusBenefits";
+import { plusBenefitsStates } from "../../components/PlusBenefits/PlusBenefits.states";
+import { PlusCompare } from "../../components/PlusCompare/PlusCompare";
+import { plusCompareStates } from "../../components/PlusCompare/PlusCompare.states";
+import { PlusExampleChart } from "../../components/PlusExampleChart/PlusExampleChart";
+import { plusExampleChartStates } from "../../components/PlusExampleChart/PlusExampleChart.states";
 import { PlusForTwoSection } from "../../components/PlusForTwoSection/PlusForTwoSection";
 import { plusForTwoSectionStates } from "../../components/PlusForTwoSection/PlusForTwoSection.states";
+import { PlusHero } from "../../components/PlusHero/PlusHero";
+import { plusHeroStates } from "../../components/PlusHero/PlusHero.states";
+import { PlusPicture } from "../../components/PlusPicture/PlusPicture";
+import { plusPictureStates } from "../../components/PlusPicture/PlusPicture.states";
 import { PlusPlans } from "../../components/PlusPlans/PlusPlans";
 import { plusPlansStates } from "../../components/PlusPlans/PlusPlans.states";
 import { PotList } from "../../components/PotList/PotList";
@@ -1127,6 +1137,11 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ArrivingPicture", ArrivingPicture, arrivingPictureStates),
   entry("AiSetUpOffer", AiSetUpOffer, aiSetUpOfferStates),
   entry("PlusPlans", PlusPlans, plusPlansStates),
+  entry("PlusExampleChart", PlusExampleChart, plusExampleChartStates),
+  entry("PlusPicture", PlusPicture, plusPictureStates),
+  entry("PlusHero", PlusHero, plusHeroStates),
+  entry("PlusBenefits", PlusBenefits, plusBenefitsStates),
+  entry("PlusCompare", PlusCompare, plusCompareStates),
   entry("FlumpLogo", FlumpLogo, flumpLogoStates),
   entry("LegalLinks", LegalLinks, legalLinksStates),
   entry("ProviderMark", ProviderMark, providerMarkStates),

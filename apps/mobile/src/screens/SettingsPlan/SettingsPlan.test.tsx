@@ -1,7 +1,39 @@
-import { act, render, screen, waitFor } from "@testing-library/react-native";
-import { View } from "react-native";
+import type { EntitlementsResponse } from "@flump/api-contract";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { ScrollView, View } from "react-native";
+import { Button } from "../../components/Button/Button";
 import { fail, fakeApi, withApi } from "../../data/fakeApi";
+import { queryKeys } from "../../data/queryKeys";
+import { focusScreenReader } from "../../device/focusScreenReader";
 import { SettingsPlan } from "./SettingsPlan";
+
+const FREE = { plus: false, until: null, source: null, shared: false };
+const PLUS = { ...FREE, plus: true };
+const planApi = (entitlements: () => EntitlementsResponse, features: ReadonlyArray<string>) =>
+  fakeApi({
+    "GET /features": () => ({ features }),
+    "GET /me/entitlements": entitlements,
+    "GET /user-profile": () => ({ employmentType: "self-employed" }),
+  });
+jest.mock("../../device/focusScreenReader", () => ({ focusScreenReader: jest.fn() }));
+/** The words of what a screen reader was last taken to. */
+const focused = () => {
+  const view = jest.mocked(focusScreenReader).mock.lastCall?.[0];
+  return view && "props" in view ? view.props : null;
+};
+
+/** The page's parts in the order they are drawn. */
+const ids = () =>
+  Array.from(
+    JSON.stringify(screen.toJSON()).matchAll(
+      /"testID":"(plus-hero|plus-benefits|plus-compare|settings-plan)"/g,
+    ),
+    ([, id]) => id,
+  );
+
+const pay = (_plan: EntitlementsResponse, onPaying: () => void) => (
+  <Button label="Pay" onPress={onPaying} />
+);
 
 describe("SettingsPlan", () => {
   beforeEach(() => jest.useRealTimers());
@@ -126,5 +158,93 @@ describe("SettingsPlan", () => {
     await waitFor(() =>
       expect(screen.queryByTestId("plus-for-two-unavailable") !== null).toBe(said),
     );
+  });
+
+  describe("what Flump Plus adds", () => {
+    it("comes before the plan for somebody without it, and every button goes to the plan", async () => {
+      const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+      const api = planApi(() => FREE, ["plus", "homeCharts", "connectAi"]);
+      await render(withApi(<SettingsPlan offline={false} canBuy />, api.client).ui);
+      await screen.findByTestId("plus-hero");
+      expect(ids()).toEqual(["plus-hero", "plus-benefits", "plus-compare", "settings-plan"]);
+      await fireEvent(screen.getByTestId("settings-plan-place"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 2400, width: 320, height: 200 } },
+      });
+      const buttons = screen.getAllByRole("button", { name: "Get Flump Plus" });
+      // The opening, charts, Connect AI and the comparison.
+      expect(buttons).toHaveLength(4);
+      for (const button of buttons) {
+        scrollTo.mockClear();
+        await fireEvent.press(button);
+        expect(scrollTo).toHaveBeenCalledWith({ y: 2400, animated: false });
+        expect(focused()).toMatchObject({ children: "Your plan" });
+      }
+      scrollTo.mockRestore();
+    });
+
+    it("puts work first for somebody who works for themselves", async () => {
+      const api = planApi(() => FREE, ["plus", "homeCharts", "workLog"]);
+      await render(withApi(<SettingsPlan offline={false} canBuy />, api.client).ui);
+      await screen.findByTestId("plus-work");
+      const page = JSON.stringify(screen.toJSON());
+      expect(page.indexOf('"plus-work"')).toBeLessThan(page.indexOf('"plus-charts"'));
+    });
+
+    it("stops offering Plus once the store has a payment in hand", async () => {
+      const api = planApi(() => FREE, ["plus", "plans"]);
+      await render(
+        withApi(<SettingsPlan offline={false} canBuy planAction={pay} />, api.client).ui,
+      );
+      await screen.findByTestId("plus-hero");
+      expect(screen.getAllByRole("button", { name: "Get Flump Plus" })).toHaveLength(3);
+      await fireEvent.press(screen.getByRole("button", { name: "Pay" }));
+      expect(screen.queryByRole("button", { name: "Get Flump Plus" })).toBeNull();
+      expect(ids()[0]).toBe("plus-hero");
+    });
+
+    it("comes after the plan, with nothing to buy, for somebody who has it", async () => {
+      const api = planApi(() => PLUS, ["plus", "plans"]);
+      await render(withApi(<SettingsPlan offline={false} canBuy />, api.client).ui);
+      await screen.findByTestId("plus-hero");
+      expect(ids()).toEqual(["settings-plan", "plus-hero", "plus-benefits", "plus-compare"]);
+      expect(screen.queryByRole("button", { name: "Get Flump Plus" })).toBeNull();
+    });
+
+    it("moves the plan to the top once it is bought", async () => {
+      const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+      let bought = false;
+      const api = planApi(() => (bought ? PLUS : FREE), ["plus", "plans"]);
+      const { ui, queryClient } = withApi(<SettingsPlan offline={false} canBuy />, api.client);
+      await render(ui);
+      await screen.findByTestId("plus-hero");
+      scrollTo.mockClear();
+      jest.mocked(focusScreenReader).mockClear();
+      bought = true;
+      await act(() => queryClient.invalidateQueries({ queryKey: queryKeys.entitlements() }));
+      await waitFor(() => expect(ids()[0]).toBe("settings-plan"));
+      expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+      expect(focused()).toMatchObject({ children: "Your plan" });
+      scrollTo.mockRestore();
+    });
+
+    it.each([
+      ["in a build that cannot sell it", false, ["plus", "plans"]],
+      ["while everything it adds is closed", true, ["plus"]],
+    ])("is left out %s", async (_when, canBuy, features) => {
+      const api = planApi(() => FREE, features);
+      await render(withApi(<SettingsPlan offline={false} canBuy={canBuy} />, api.client).ui);
+      await screen.findByTestId("settings-plan-name");
+      expect(ids()).toEqual(["settings-plan"]);
+    });
+
+    it("is left out when the switches could not be read", async () => {
+      const api = fakeApi({
+        "GET /features": () => fail("client", 400),
+        "GET /me/entitlements": () => FREE,
+      });
+      await render(withApi(<SettingsPlan offline={false} canBuy />, api.client).ui);
+      await screen.findByTestId("settings-plan-name");
+      expect(ids()).toEqual(["settings-plan"]);
+    });
   });
 });

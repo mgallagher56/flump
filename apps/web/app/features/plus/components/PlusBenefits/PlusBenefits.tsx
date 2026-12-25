@@ -1,5 +1,7 @@
 import { HOME_CHART_NAMES } from "@flump/copy/homeChartNames";
 import { TRY_NAME } from "@flump/copy/planNames";
+import { PLUS_PAGE } from "@flump/copy/plusBenefits";
+import type { PlusBenefitsOn } from "@flump/copy/plusBenefits";
 import {
   ArrowUpDown,
   Bot,
@@ -14,8 +16,6 @@ import {
 import { OrbImage } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { HOME_CHART_ICONS } from "~/features/home-charts/homeChartIcons";
-import { PLUS_PAGE } from "~/features/plus/plusBenefits";
-import type { PlusBenefitsOn } from "~/features/plus/plusBenefits";
 import { PlusBenefit } from "../PlusBenefit/PlusBenefit";
 import { PlusExampleChart } from "../PlusExampleChart/PlusExampleChart";
 import {

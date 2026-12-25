@@ -1,4 +1,5 @@
-import type { EntitlementsResponse } from "@flump/api-contract";
+import type { EntitlementsResponse, FeatureKey } from "@flump/api-contract";
+import { plusBenefitsOn } from "@flump/copy/plusBenefits";
 import { router } from "expo-router";
 import { useState } from "react";
 import { AiAnswersSetting } from "../components/AiAnswersSetting/AiAnswersSetting";
@@ -6,11 +7,13 @@ import { PlanAction } from "../components/PlanAction/PlanAction";
 import { ReceiptReadingSetting } from "../components/ReceiptReadingSetting/ReceiptReadingSetting";
 import { VisitCountSetting } from "../components/VisitCountSetting/VisitCountSetting";
 import { loadUmamiConfig } from "../config";
+import { useUkRules } from "../country/ukRules";
 import { askFlagOn, useAskClient } from "../data/ask";
 import { isFeatureOn, isPlusForTwoOn, useFeatures, useFeaturesRead } from "../data/features";
 import { useHouseholdMembership } from "../data/household";
 import { useReceiptReadingClient } from "../data/receiptReading";
 import { useVisitCountingState } from "../device/visitCounting";
+import { plusPurchases } from "../features/plus/plusPurchases";
 import { usePlusPurchase } from "../features/plus/usePlusPurchase";
 import { DataSettings } from "../screens/DataSettings/DataSettings";
 import { SettingsHousehold } from "../screens/SettingsHousehold/SettingsHousehold";
@@ -91,8 +94,11 @@ export function PlanSettingsPage() {
   return (
     <SettingsPlan
       offline={shell.offline}
+      canBuy={plusPurchases.isAvailable()}
       webAppOrigin={shell.webAppOrigin}
-      planAction={(entitlements) => <StorePlanAction entitlements={entitlements} />}
+      planAction={(entitlements, onPaying) => (
+        <StorePlanAction entitlements={entitlements} onPaying={onPaying} />
+      )}
     />
   );
 }
@@ -125,17 +131,27 @@ export function useHouseholdListed(): boolean {
  * `plus` area is closed or the plan is still loading. The store is asked for the plans, which gives
  * RevenueCat the person's Flump user id, only when they press "See plans".
  */
-function StorePlanAction({ entitlements }: { entitlements: EntitlementsResponse }) {
+function StorePlanAction({
+  entitlements,
+  onPaying,
+}: {
+  entitlements: EntitlementsResponse;
+  onPaying: () => void;
+}) {
   const shell = useShell();
   const features = useFeatures({ enabled: !shell.offline });
+  const ukRules = useUkRules();
+  // With the switches unread, only the invoices are named: another area could be closed.
+  const isOpen = (area: FeatureKey) => features?.includes(area) ?? area === "workLog";
   const store = usePlusPurchase({ forTwo: isPlusForTwoOn(features) });
   return (
     <PlanAction
       entitlements={entitlements}
       store={store}
       marketingOrigin={shell.marketingOrigin}
-      connectAiOpen={features?.includes("connectAi") ?? false}
+      benefits={plusBenefitsOn(isOpen, ukRules)}
       askOpen={askFlagOn(features)}
+      onPaying={onPaying}
     />
   );
 }

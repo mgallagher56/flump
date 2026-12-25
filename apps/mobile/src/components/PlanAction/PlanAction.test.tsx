@@ -1,9 +1,9 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
 import { FREE_PLAN_LIMITS } from "@flump/business-details";
 import { storeRenewalLine } from "@flump/copy/plan";
-import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { plusBenefitsOn } from "@flump/copy/plusBenefits";
+import { act, fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { AccessibilityInfo, Linking } from "react-native";
-import { CountryContext } from "../../country/ukRules";
 import { useEntitlements } from "../../data/entitlements";
 import { fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
@@ -53,7 +53,13 @@ function Wired({ plus }: { plus: PlusPurchases<PlanPackage> }) {
   const entitlements = useEntitlements();
   const store = usePlusPurchaseWith(plus);
   return entitlements.data ? (
-    <PlanAction entitlements={entitlements.data} marketingOrigin={ORIGIN} store={store} os="ios" />
+    <PlanAction
+      entitlements={entitlements.data}
+      marketingOrigin={ORIGIN}
+      benefits={states.free.benefits}
+      store={store}
+      os="ios"
+    />
   ) : null;
 }
 
@@ -148,21 +154,35 @@ describe("PlanAction", () => {
       },
     );
 
-    it("names AI answers and Connect AI only where they are open, and receipts only under UK rules", async () => {
+    it("names only what Plus adds for this person", async () => {
       await show(states.free);
-      expect(screen.queryByText(/AI/)).toBeNull();
+      expect(screen.getByText(/invoices/)).toBeOnTheScreen();
       expect(screen.getByText(/tax receipts/)).toBeOnTheScreen();
+      expect(screen.queryByText(/AI|[Cc]harts|saved plans/)).toBeNull();
       await show(states.everythingOpen);
+      expect(screen.getByText(/^Your own charts on Home/)).toBeOnTheScreen();
+      expect(screen.getByText("Up to 100 saved plans. The free plan saves one.")).toBeOnTheScreen();
       expect(screen.getByText(/^Connect AI:/)).toBeOnTheScreen();
       expect(screen.getByText(/AI answers a month/)).toBeOnTheScreen();
-      await render(
-        <ThemeProvider scheme="light">
-          <CountryContext.Provider value="IE">
-            <PlanAction {...states.free} />
-          </CountryContext.Provider>
-        </ThemeProvider>,
-      );
-      expect(screen.queryByText(/tax receipts/)).toBeNull();
+    });
+
+    it("offers no plans while everything Plus adds is closed", async () => {
+      await show({ ...states.free, benefits: plusBenefitsOn(() => false, true) });
+      expect(screen.queryByRole("button", { name: /Buy Flump Plus|See plans/ })).toBeNull();
+      expect(screen.getByRole("button", { name: "Restore purchases" })).toBeOnTheScreen();
+    });
+
+    it.each([
+      ["pending", 1],
+      ["purchased", 1],
+      ["cancelled", 0],
+    ] as const)("tells the page of a payment in hand (%s)", async (kind, times) => {
+      const onPaying = jest.fn();
+      const purchase = jest.fn(async (): Promise<PurchaseOutcome> => ({ kind }));
+      await show({ ...states.free, onPaying, store: { ...states.free.store, purchase } });
+      await fireEvent.press(screen.getByRole("button", { name: "Buy Flump Plus monthly" }));
+      await waitFor(() => expect(purchase).toHaveBeenCalled());
+      expect(onPaying).toHaveBeenCalledTimes(times);
     });
 
     it("shows only the plans the store offers and never invents a price", async () => {

@@ -122,14 +122,14 @@ describe("SharedGroup", () => {
   });
 
   it("with no signal says so, keeps the link, and tries again", async () => {
+    jest.useFakeTimers();
     let up = false;
     const { store, user } = await show(guest(), {
       [OPEN]: () => (up ? SHARED_LISBON : fail("unavailable")),
     });
     // The read is tried twice more first, a second and then two apart (`queryClient.ts`).
-    expect(
-      await screen.findByText("We could not load this group", {}, { timeout: 4500 }),
-    ).toBeOnTheScreen();
+    await act(async () => jest.advanceTimersByTimeAsync(3000));
+    expect(await screen.findByText("We could not load this group")).toBeOnTheScreen();
     expect(store.getState().link).not.toBeNull();
     up = true;
     await user.press(screen.getByTestId("shared-group-retry"));
