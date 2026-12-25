@@ -59,6 +59,12 @@ const draw = (props: ViewAccessSectionProps) => render(drawn(props));
 const after = (stopped: ViewAccessDto | null) =>
   drawn({ ...states.nobody, stop: { ...states.nobody.stop, stopped } });
 const settle = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+/** The section once this many reads have failed. */
+const failedTimes = (failures: number) =>
+  drawn({
+    ...states.nobody,
+    read: { ...states.nobody.read, access: list(OPEN), failed: true, failures },
+  });
 /** Stands in until the read is made. */
 const notAsked = (_body: ViewAccessListResponse) => {};
 /** Checks that a screen reader was moved once, to the view with this test id. */
@@ -251,6 +257,19 @@ describe("ViewAccessSection", () => {
       expect(say).toHaveBeenLastCalledWith(expect.stringContaining("could not load who can look"));
     }
     expect(focusScreenReader).not.toHaveBeenCalled();
+  });
+
+  it("reads nothing out for a read nobody asked for, nor once a stop is pressed", async () => {
+    const say = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockReturnValue();
+    const { rerender } = await render(failedTimes(1));
+    // The message says itself as it appears.
+    say.mockClear();
+    await rerender(failedTimes(2));
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("button", { name: "Try again" }));
+    await user.press(await stopButton("sam@example.com"));
+    await rerender(failedTimes(3));
+    expect(say).not.toHaveBeenCalled();
   });
 
   it("keeps the list and says it may be old when it could not be read again", async () => {
