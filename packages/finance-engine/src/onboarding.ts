@@ -394,7 +394,11 @@ export interface OnboardingSummary {
  */
 export function deriveOnboardingSummary(
   values: OnboardingValues,
-  opts: { taxYear?: UkTaxYear; ukRules?: boolean } = {},
+  opts: {
+    taxYear?: UkTaxYear;
+    ukRules?: boolean;
+    studentLoanPlans?: ReadonlyArray<string> | null;
+  } = {},
 ): OnboardingSummary {
   const salary = values.grossSalary ?? 0;
   const takeHomeNet = values.monthlyTakeHome ?? 0;
@@ -421,7 +425,11 @@ export function deriveOnboardingSummary(
   } else {
     // Gross mode uses the engine's one take-home selector, the same one the dashboard, budget and
     // take-home pages read, so the figure here is the figure the user sees after finishing.
-    const takeHome = selectTakeHome(onboardingTakeHomeFacts(values), opts);
+    const facts = onboardingTakeHomeFacts(values);
+    const takeHome = selectTakeHome(
+      opts.studentLoanPlans ? { ...facts, studentLoanPlans: [...opts.studentLoanPlans] } : facts,
+      opts,
+    );
     if (isFigureKnown(takeHome)) {
       monthlyTakeHome = takeHome.value.monthly;
       annualTakeHome = takeHome.value.annual;
@@ -582,6 +590,8 @@ export interface OnboardingProfileSnapshot {
   employmentType?: string | null;
   taxRegion?: OnboardingTaxRegion | null;
   studentLoanPlans?: ReadonlyArray<string> | null;
+  pensionPercent?: number | null;
+  isSalarySacrifice?: boolean | null;
   annualSalary?: number | null;
   monthlyTakeHome?: number | null;
   housingStatus?: string | null;

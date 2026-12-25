@@ -32,6 +32,7 @@ import type { BillingQueryDb, BillingStripeClient, BillingTxDb } from "../../bil
 import { safeErrorSummary } from "../../common/log-safe";
 import { parseRows } from "../../common/parse-rows";
 import { featureDisabledException } from "../../features/feature-gate.interceptor";
+import { StripeWebhookService } from "./stripe-webhook.service";
 
 const PRICE_CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -63,6 +64,9 @@ export class BillingService {
     @Optional()
     @Inject(StripeCleanup)
     private readonly stripeCleanup: Pick<StripeCleanup, "kick"> | null = null,
+    @Optional()
+    @Inject(StripeWebhookService)
+    private readonly grants: Pick<StripeWebhookService, "syncSubscription"> | null = null,
   ) {}
 
   clearPriceCache(): void {
@@ -93,15 +97,26 @@ export class BillingService {
       throw billingUnavailableException();
     }
 
-    const current = await this.planService.getEntitlement(userId);
-    if (current.plus && !current.shared) {
-      throw new ConflictException({
-        code: "already_plus",
-        message: "You already have Flump Plus.",
-      });
-    }
+    await this.refuseIfPlus(userId);
 
     const customerId = await this.findOrCreateCustomer(stripe, userId);
+    await stripe.expireOpenCheckoutSessions(customerId);
+    const paid = await stripe.listCustomerSubscriptions(customerId);
+    let isPaying = false;
+    for (const { id, status, isEnding } of paid) {
+      const isLive = status === "active" || status === "trialing";
+      if (isLive || status === "past_due") {
+        const isSynced = await this.syncGrant(id, customerId);
+        await this.refuseIfPlus(userId);
+        isPaying ||= isLive && !(isEnding && isSynced);
+      }
+    }
+    if (isPaying) {
+      throw new ConflictException({
+        code: "plus_confirming",
+        message: "Your payment is still being confirmed.",
+      });
+    }
     const priceId = await this.resolvePriceId(stripe, plusLookupKey(plan, people));
     const session = await stripe.createCheckoutSession({
       customerId,
@@ -115,6 +130,31 @@ export class BillingService {
       throw billingUnavailableException();
     }
     return { url: session.url };
+  }
+
+  private async refuseIfPlus(userId: string): Promise<void> {
+    const current = await this.planService.getEntitlement(userId);
+    if (current.plus && !current.shared) {
+      throw new ConflictException({
+        code: "already_plus",
+        message: "You already have Flump Plus.",
+      });
+    }
+  }
+
+  private async syncGrant(subscriptionId: string, customerId: string): Promise<boolean> {
+    try {
+      if (!this.grants) {
+        return false;
+      }
+      await this.grants.syncSubscription(subscriptionId, customerId);
+      return true;
+    } catch (error) {
+      this.logger.warn(
+        JSON.stringify({ event: "stripe_checkout_sync_failed", error: safeErrorSummary(error) }),
+      );
+      return false;
+    }
   }
 
   /** Creates a Stripe Billing Portal session using the Flump portal configuration for the caller. */

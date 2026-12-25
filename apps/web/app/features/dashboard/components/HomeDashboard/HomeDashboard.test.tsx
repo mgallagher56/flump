@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { WaitingImportsContext } from "~/hooks/useWaitingImports";
 import type { DebtSummary } from "~/utils/debtSummary";
+import type { RolloutFeatures } from "~/utils/rollout";
 import type { HomeCardLineView } from "../../homeCardLines";
 import { HomeDashboard } from "./HomeDashboard";
 import type { HomeDashboardProps } from "./HomeDashboard";
@@ -309,7 +310,7 @@ describe("HomeDashboard", () => {
     expect(document.getElementById("monthly-check-in-card")).not.toBeNull();
     expect(screen.queryByRole("link", { name: FINISH_SETUP.action })).toBeNull();
     unmount();
-    renderDashboard({ ...noDebt, checkIn: due, setupUnfinished: true });
+    renderDashboard({ ...noDebt, checkIn: due, finishSetupAt: "/app/onboarding" });
     expect(screen.getByRole("link", { name: FINISH_SETUP.action })).toBeDefined();
     expect(document.getElementById("monthly-check-in-card")).toBeNull();
     expect(document.getElementById("setup-checklist")).toBeNull();
@@ -448,6 +449,59 @@ describe("HomeDashboard", () => {
     );
     expect(mockConnectedApps.readOnOpen).toBe(true);
     expect(screen.queryByText(/^Claude is waiting/)).not.toBeNull();
+  });
+
+  describe("the offer to bring figures in from a file", () => {
+    const OPEN: NonNullable<RolloutFeatures> = [
+      "accountsList",
+      "aiSetUp",
+      "checkIn",
+      "budget",
+      "connectAi",
+      "imports",
+      "plus",
+    ];
+    const offer = async (
+      props: Partial<HomeDashboardProps> = {},
+      { imports = 0 }: { imports?: number } = {},
+    ) => {
+      const { unmount } = render(
+        <MemoryRouter>
+          <RolloutFeaturesContext.Provider value={OPEN}>
+            <WaitingImportsContext.Provider value={imports}>
+              <HomeDashboard {...noDebt} checkIn={null} canOfferFigures {...props} />
+            </WaitingImportsContext.Provider>
+          </RolloutFeaturesContext.Provider>
+        </MemoryRouter>,
+      );
+      await act(async () => {
+        await import("../BringFiguresOffer/BringFiguresOffer");
+      });
+      const isShown = screen.queryByTestId("bring-figures") !== null;
+      unmount();
+      return isShown;
+    };
+
+    beforeEach(() => {
+      mockConnectedApps.current = [];
+    });
+
+    it("shows once set-up is finished and nothing else has something to say", async () => {
+      expect(await offer()).toBe(true);
+    });
+
+    it("stays away when the server says not to offer it", async () => {
+      expect(await offer({ canOfferFigures: false })).toBe(false);
+    });
+
+    it("stays away beside another notice or a connected app", async () => {
+      expect(await offer({ checkIn: noDebt.checkIn })).toBe(false);
+      expect(await offer({}, { imports: 1 })).toBe(false);
+      mockConnectedApps.current = [{ clientName: "Claude", status: "approved" }];
+      expect(await offer()).toBe(false);
+      mockConnectedApps.current = [{ clientName: "Claude", status: "pending" }];
+      expect(await offer()).toBe(false);
+    });
   });
 
   it("has the notice for a waiting AI app only while Connect AI is open", () => {

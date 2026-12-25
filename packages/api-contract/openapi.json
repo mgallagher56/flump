@@ -9253,7 +9253,7 @@
                 }
               }
             },
-            "description": "`already_plus`: the caller already has an active Flump Plus plan."
+            "description": "`already_plus`: the caller already has an active Flump Plus plan. `plus_confirming`: they have paid, and Stripe has not confirmed it to Flump yet."
           },
           "413": {
             "content": {
@@ -14652,6 +14652,7 @@
                           "bankSync",
                           "connectAi",
                           "household",
+                          "aiSetUp",
                           "allowances",
                           "ask",
                           "breathingRoomTarget",
@@ -14794,6 +14795,7 @@
                               "bankSync",
                               "connectAi",
                               "household",
+                              "aiSetUp",
                               "allowances",
                               "ask",
                               "breathingRoomTarget",
@@ -15413,6 +15415,7 @@
                         "bankSync",
                         "connectAi",
                         "household",
+                        "aiSetUp",
                         "allowances",
                         "ask",
                         "breathingRoomTarget",
@@ -15664,6 +15667,7 @@
                           "bankSync",
                           "connectAi",
                           "household",
+                          "aiSetUp",
                           "allowances",
                           "ask",
                           "breathingRoomTarget",
@@ -44904,10 +44908,18 @@
                   },
                   "introsSeen": {
                     "items": {
-                      "enum": ["tour", "setup", "tax", "mortgage", "landlord", "invoicing"],
+                      "enum": [
+                        "tour",
+                        "setup",
+                        "tax",
+                        "mortgage",
+                        "landlord",
+                        "invoicing",
+                        "aiSetUp"
+                      ],
                       "type": "string"
                     },
-                    "maxItems": 6,
+                    "maxItems": 7,
                     "type": "array"
                   },
                   "isSalarySacrifice": {

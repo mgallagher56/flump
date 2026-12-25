@@ -1,4 +1,5 @@
 import { FEATURE_KEYS } from "@flump/api-contract";
+import { AI_SET_UP, SET_UP_START } from "@flump/copy/aiSetUp";
 import { TOUR_AREA_COPY, TOUR_COPY } from "@flump/copy/intro";
 import {
   HOUSING,
@@ -10,11 +11,13 @@ import {
   SETUP_SHEET,
   SETUP_TOTAL,
 } from "@flump/copy/onboarding";
+import { COMMITTED_BATCH, STAGED_BATCH } from "@flump/finance-engine/imports-fixtures";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, Platform } from "react-native";
 import { ApiProvider } from "../../data/ApiProvider";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import type { FakeRoute } from "../../data/fakeApi";
+import { onTheWire } from "../../data/importsTestData";
 import { queryKeys } from "../../data/queryKeys";
 import { trackAppEvent } from "../../data/visitCounting";
 import { bodyField, bodyList, savedFrom } from "../../testing/bodies";
@@ -700,6 +703,85 @@ describe("Onboarding", () => {
         .mockReturnValue({ width: 320, height: 640, scale: 2, fontScale: 2 });
       await expectHoldsAtDoubleText(ui());
     });
+  });
+});
+
+const plan = (plus: boolean) => () => ({ plus, until: null, source: null, shared: false });
+const wait = () => act(async () => jest.advanceTimersByTimeAsync(800));
+const withAi = (over: Record<string, FakeRoute> = {}, profile: SavedProfile = states.fresh) =>
+  backend(profile, {
+    "GET /features": () => ({ features: FEATURE_KEYS }),
+    "GET /me/entitlements": plan(true),
+    "GET /imports": () => [],
+    ...over,
+  });
+
+describe("Onboarding with the AI way open", () => {
+  const ADDRESS = "https://api.test.invalid/mcp";
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("offers both ways, and each opens and comes back", async () => {
+    await open(withAi(), props({ address: ADDRESS }));
+    await wait();
+    expect(screen.getByRole("header", { name: SET_UP_START.title })).toBeOnTheScreen();
+    expect(screen.queryByText(/£/)).toBeNull();
+    await fireEvent.press(screen.getByTestId("set-up-start-questions"));
+    await wait();
+    expect(screen.getByRole("header", { name: "Income" })).toBeOnTheScreen();
+    await press("Back");
+    await fireEvent.press(screen.getByTestId("set-up-start-file"));
+    await wait();
+    expect(screen.getByRole("header", { name: AI_SET_UP.app.title })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId("ai-set-up-back"));
+    await wait();
+    expect(screen.getByRole("header", { name: SET_UP_START.title })).toBeOnTheScreen();
+  });
+
+  it("opens on the questions as before while the switch is off, reading nothing more", async () => {
+    const features = FEATURE_KEYS.filter((key) => key !== "aiSetUp");
+    const api = withAi({ "GET /features": () => ({ features }) });
+    await open(api, props({ address: ADDRESS }));
+    expect(screen.getByRole("header", { name: "Income" })).toBeOnTheScreen();
+    const paths = api.calls.map((call) => call.path);
+    expect(paths).not.toContain("/me/entitlements");
+    expect(paths).not.toContain("/imports");
+  });
+
+  it("is not offered in a build that cannot sell Plus to someone without it", async () => {
+    await open(withAi({ "GET /me/entitlements": plan(false) }), props({ address: ADDRESS }));
+    await wait();
+    expect(screen.getByRole("header", { name: "Income" })).toBeOnTheScreen();
+    expect(screen.queryByText(SET_UP_START.file.title)).toBeNull();
+  });
+
+  it("opens on figures that are waiting before it asks how to start", async () => {
+    const arriving = onTheWire({ ...STAGED_BATCH, stillArriving: true });
+    await open(withAi({ "GET /imports": () => [arriving] }), props({ address: ADDRESS }));
+    await wait();
+    expect(screen.getByRole("header", { name: AI_SET_UP.arriving.title })).toBeOnTheScreen();
+  });
+
+  it("stays to ask what the file left out though saving it marked set-up finished", async () => {
+    const saved = onTheWire(COMMITTED_BATCH);
+    const done = { ...states.fresh, onboardingCompleted: true };
+    const api = withAi({ "GET /imports": () => [saved] }, done);
+    const p = props({ address: ADDRESS });
+    const { ui, queryClient } = withApi(<Onboarding {...p} />, api.client);
+    queryClient.setQueryData(queryKeys.aiSetUpVisit(""), {
+      way: "file",
+      app: "claude",
+      agreed: true,
+      asked: null,
+    });
+    await render(ui);
+    await wait();
+    expect(screen.getByRole("header", { name: AI_SET_UP.finish.title })).toBeOnTheScreen();
+    expect(p.onAlreadyFinished).not.toHaveBeenCalled();
   });
 });
 

@@ -13,14 +13,19 @@ export const USER_STORAGE_KEYS = [
   "flump_setup_checklist_dismissed",
 ] as const;
 
+export const AI_SET_UP_VISIT_KEY = "flump_ai_set_up";
+
 /** Removes everything the app keeps in this browser about the signed-in user (E19 A6). */
 export function clearUserStorage(): void {
   if (typeof window === "undefined") {
     return;
   }
-  for (const key of USER_STORAGE_KEYS) {
+  for (const [storage, key] of [
+    ...USER_STORAGE_KEYS.map((name) => ["localStorage", name] as const),
+    ["sessionStorage", AI_SET_UP_VISIT_KEY] as const,
+  ]) {
     try {
-      window.localStorage.removeItem(key);
+      window[storage].removeItem(key);
     } catch {
       // Storage blocked: nothing to clear.
     }

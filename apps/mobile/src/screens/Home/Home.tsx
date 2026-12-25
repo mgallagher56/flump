@@ -10,6 +10,7 @@ import type { ChecklistStepKey } from "@flump/finance-engine/onboarding";
 import { useContext, useMemo, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import type { LayoutRectangle } from "react-native";
+import { AiSetUpOffer } from "../../components/AiSetUpOffer/AiSetUpOffer";
 import { BottomSheet } from "../../components/BottomSheet/BottomSheet";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
@@ -42,11 +43,12 @@ import { useAccounts } from "../../data/checkIn";
 import { useCheckInQueries } from "../../data/checkIn";
 import { isFeatureOn, useFeaturesRead } from "../../data/features";
 import { useWaitingImports } from "../../data/imports";
-import { useProfile } from "../../data/profile";
+import { useProfile, useSaveProfile } from "../../data/profile";
 import type { AppProfile } from "../../data/profile";
 import { useRefreshTaxRecords } from "../../data/taxRecords";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useMcpConnections } from "../../features/ai-connections/useMcpConnections";
+import { useAiSetUpOffer } from "../../features/ai-set-up/useAiSetUpOffer";
 import { checkInRow } from "../../features/check-in/checkInFlow";
 import { londonToday } from "../../features/check-in/useCheckInData";
 import type { CheckInDataState } from "../../features/check-in/useCheckInData";
@@ -57,6 +59,7 @@ import { useHomeData } from "../../features/home/useHomeData";
 import type { HomeDataState } from "../../features/home/useHomeData";
 import { useHomeNotices } from "../../features/home/useHomeNotices";
 import { useSetupChecklist } from "../../features/home/useSetupChecklist";
+import { hasSeenIntro, introsSeenWith } from "../../features/intro/introProfile";
 import { useKeptAccountNotice } from "../../features/offline/useKeptAccountNotice";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
 import type { ProfileSaves } from "../../features/settings/useProfileSaves";
@@ -97,6 +100,7 @@ export interface HomeProps {
   onOpenConnectAi: () => void;
   /** Opens the person's plan, from the note that a chart is part of Flump Plus. */
   onOpenPlan: () => void;
+  onOpenAiSetUp?: () => void;
   /** Opens the add form (E12 S8). */
   onAddAccount: () => void;
   /** Opens the add form as web's "Add an estimate" does. */
@@ -135,6 +139,7 @@ export function Home({
   onOpenAccounts,
   onOpenConnectAi,
   onOpenPlan,
+  onOpenAiSetUp,
   onAddAccount,
   onAddEstimate,
   onAddBudget,
@@ -178,6 +183,7 @@ export function Home({
         onOpenAccounts={onOpenAccounts}
         onOpenConnectAi={onOpenConnectAi}
         onOpenPlan={onOpenPlan}
+        onOpenAiSetUp={onOpenAiSetUp}
         onRefresh={onRefresh}
         onAddAccount={onAddAccount}
         onAddEstimate={onAddEstimate}
@@ -202,6 +208,23 @@ function KeptNotice() {
   return kept ? <Toast key={kept.count} message={kept.message} testID="home-kept" /> : null;
 }
 
+function AiSetUpNotice({ onOpen }: { onOpen: () => void }) {
+  const save = useSaveProfile();
+  const profile = useProfile({ enabled: false }).data;
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const notNow = async () => {
+    setSaving(true);
+    setFailed(false);
+    const result = await save({ introsSeen: introsSeenWith(profile, "aiSetUp") }, { online: true });
+    setSaving(false);
+    setFailed(result === "failed" || result === "conflict");
+  };
+  return (
+    <AiSetUpOffer saving={saving} failed={failed} onOpen={onOpen} onNotNow={() => void notNow()} />
+  );
+}
+
 function HomeBody({
   home,
   checkIn,
@@ -211,6 +234,7 @@ function HomeBody({
   onOpenAccounts,
   onOpenConnectAi,
   onOpenPlan,
+  onOpenAiSetUp,
   onRefresh,
   onAddAccount,
   onAddEstimate,
@@ -229,6 +253,7 @@ function HomeBody({
   onOpenAccounts: () => void;
   onOpenConnectAi: () => void;
   onOpenPlan: () => void;
+  onOpenAiSetUp?: () => void;
   onRefresh: () => Promise<void>;
   /** Opens the add form (E12 S8). */
   onAddAccount: () => void;
@@ -273,6 +298,19 @@ function HomeBody({
     !notices.missed.has("apps") &&
     (connected.apps ?? []).some((app) => app.status === "pending");
   const importsWaiting = areasMissed || notices.missed.has("imports") ? 0 : imports.waiting;
+  const canOfferAiSetUp =
+    onOpenAiSetUp !== undefined &&
+    !offline &&
+    profile?.onboardingCompleted === true &&
+    Array.isArray(profile.introsSeen) &&
+    !hasSeenIntro(profile, "aiSetUp") &&
+    connected.apps !== null &&
+    !connected.loadFailed &&
+    !connected.apps.some((app) => app.status !== "revoked") &&
+    !notices.missed.has("imports") &&
+    !imports.unread &&
+    importsWaiting === 0;
+  const offersAiSetUp = useAiSetUpOffer(features, { offline, wanted: canOfferAiSetUp }).open;
   const open: HomeAreas = {
     accounts: isFeatureOn(features, "accountsList"),
     history: isFeatureOn(features, "netWorthHistory"),
@@ -311,6 +349,8 @@ function HomeBody({
         <WaitingImportsRow waiting={importsWaiting} onOpen={onOpenImports} />
       ) : row ? (
         <CheckInRow row={row} onOpen={onOpenCheckIn} />
+      ) : offersAiSetUp && onOpenAiSetUp ? (
+        <AiSetUpNotice onOpen={onOpenAiSetUp} />
       ) : null}
       {drawn && ukRules && cards ? <TaxRatesStatusBanner rates={cards.rates} /> : null}
       {drawn && unfinished && checklist && !added ? (
@@ -321,7 +361,7 @@ function HomeBody({
           {...checklist.inputs}
           dismissed={checklist.dismissed}
           skipError={checklist.skipError}
-          anotherNoticeShows={row !== null || importsWaiting > 0 || appWaits}
+          anotherNoticeShows={row !== null || importsWaiting > 0 || appWaits || offersAiSetUp}
           offline={offline}
           onOpenStep={onOpenSetupStep}
           onSkipStep={checklist.onSkipStep}

@@ -1,7 +1,6 @@
 import { DISCARD_IMPORT } from "@flump/copy/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
-import { Screen } from "../../components/Screen/Screen";
 import {
   CHANGES_EXPIRED_BODY,
   CHANGES_EXPIRED_TITLE,
@@ -10,7 +9,7 @@ import {
   EXPIRED_TITLE,
   REVIEW,
 } from "../../copy/imports";
-import { REVIEW_EDGES, ReviewHeading } from "./ReviewParts";
+import { ReviewHeading, ReviewScreen } from "./ReviewParts";
 
 /** An import that can no longer be reviewed: it waited too long, or the person discarded it. */
 export function ClosedImport({ batch }: { batch: ImportBatch }) {
@@ -21,9 +20,9 @@ export function ClosedImport({ batch }: { batch: ImportBatch }) {
       ? { title: CHANGES_EXPIRED_TITLE, body: CHANGES_EXPIRED_BODY }
       : { title: EXPIRED_TITLE, body: EXPIRED_BODY };
   return (
-    <Screen edges={REVIEW_EDGES} testID="import-review">
+    <ReviewScreen testID="import-review">
       <ReviewHeading title={isChangeSet ? CHANGES_TITLE : REVIEW.title} batch={batch} />
       <EmptyState title={words.title} description={words.body} testID="import-expired" />
-    </Screen>
+    </ReviewScreen>
   );
 }

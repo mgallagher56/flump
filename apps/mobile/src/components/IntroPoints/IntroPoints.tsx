@@ -67,12 +67,14 @@ export function IntroPoints({
   );
 }
 
+export type TickedPoint = string | { readonly lead: string; readonly rest: string };
+
 /** A list of ticked points; the ticks are decorative. */
 export function TickedPoints({
   points,
   quiet = false,
 }: {
-  points: ReadonlyArray<string>;
+  points: ReadonlyArray<TickedPoint>;
   quiet?: boolean;
 }) {
   const theme = useTheme();
@@ -80,7 +82,12 @@ export function TickedPoints({
   return (
     <View style={styles.list}>
       {points.map((point) => (
-        <Point key={point} point={point} plainTick={quiet} styles={styles} />
+        <Point
+          key={typeof point === "string" ? point : point.lead}
+          point={point}
+          plainTick={quiet}
+          styles={styles}
+        />
       ))}
     </View>
   );
@@ -140,7 +147,7 @@ function Point({
   plainTick,
   styles,
 }: {
-  point: string;
+  point: TickedPoint;
   plainTick: boolean;
   styles: ReturnType<typeof createStyles>;
 }) {
@@ -164,7 +171,14 @@ function Point({
           }
         }}
       >
-        {point}
+        {typeof point === "string" ? (
+          point
+        ) : (
+          <>
+            <Text style={styles.lead}>{point.lead}</Text>
+            {` ${point.rest}`}
+          </>
+        )}
       </Text>
     </View>
   );

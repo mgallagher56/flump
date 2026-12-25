@@ -151,7 +151,9 @@ const errorResponsesFor = (route: RouteDefinition) => {
     out["503"] = errorResponse("`billing_unavailable`: Stripe billing is not configured.");
   }
   if (route.id === "billing.checkout") {
-    out["409"] = errorResponse("`already_plus`: the caller already has an active Flump Plus plan.");
+    out["409"] = errorResponse(
+      "`already_plus`: the caller already has an active Flump Plus plan. `plus_confirming`: they have paid, and Stripe has not confirmed it to Flump yet.",
+    );
   }
   if (route.id === "billing.changeToTwo") {
     out["409"] = errorResponse(

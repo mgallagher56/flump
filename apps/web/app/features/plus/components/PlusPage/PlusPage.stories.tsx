@@ -56,6 +56,8 @@ export const AlreadyPlus: Story = {
   },
 };
 
+export const PaymentNotConfirmed: Story = { args: { outcome: "plus_confirming" } };
+
 export const HasPlus: Story = {
   args: { entitlements: { plus: true, until: null, source: "stripe", shared: false } },
   play: async ({ canvasElement }) => {

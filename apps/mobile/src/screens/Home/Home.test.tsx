@@ -67,6 +67,7 @@ async function home(
   const onOpenCard = jest.fn();
   const onOpenSetupStep = jest.fn();
   const onFinishSetup = jest.fn();
+  const onOpenAiSetUp = jest.fn();
   const { ui } = withApi(
     <Home
       onSignOut={onSignOut}
@@ -82,6 +83,7 @@ async function home(
       onOpenCard={onOpenCard}
       onOpenSetupStep={onOpenSetupStep}
       onFinishSetup={onFinishSetup}
+      onOpenAiSetUp={onOpenAiSetUp}
       onLogWork={onLogWork}
       marketingOrigin="https://m.test.invalid"
       now={now}
@@ -103,6 +105,7 @@ async function home(
     onOpenCard,
     onOpenSetupStep,
     onFinishSetup,
+    onOpenAiSetUp,
   };
 }
 
@@ -156,6 +159,38 @@ function slowed(api: ReturnType<typeof fakeApi>, ms: number) {
   });
 }
 
+const AREAS = ["aiSetUp", "connectAi", "imports", "plus", "accountsList"];
+const plan = (plus: boolean) => () => ({ plus, until: null, source: null, shared: false });
+const at = (
+  over: Parameters<typeof routes>[1] = {},
+  profile: Readonly<Record<string, boolean | ReadonlyArray<string>>> = {},
+  features = AREAS,
+) => {
+  const h = household(RISING);
+  const saved = { ...h.profile, onboardingCompleted: true, introsSeen: ["tour"], ...profile };
+  return fakeApi(
+    routes(
+      { ...h, profile: saved },
+      {
+        "GET /features": () => ({ features }),
+        "GET /me/entitlements": plan(true),
+        "GET /mcp-connections": () => fakePage([], null),
+        "GET /imports": () => [],
+        "GET /user-profile": () => saved,
+        "PATCH /user-profile": (body) => Object.assign(saved, body),
+        ...over,
+      },
+    ),
+  );
+};
+const shown = async (api: ReturnType<typeof fakeApi>) => {
+  const acts = await home(api);
+  await screen.findByTestId("home-hero");
+  await settle();
+  await settle();
+  return { ...acts, offer: screen.queryByTestId("ai-set-up-offer") };
+};
+
 const textColour = (words: string) => textStyle(screen.getByText(words).props.style).color;
 
 // The first render in a file loads and transforms React Native's components and the engine, which
@@ -178,6 +213,52 @@ describe("Home", () => {
   afterEach(() => {
     jest.useRealTimers();
     jest.restoreAllMocks();
+  });
+
+  describe("the way to bring figures in with an AI app", () => {
+    it("opens it, or saves that it was put away", async () => {
+      const api = at();
+      const { onOpenAiSetUp, offer } = await shown(api);
+      expect(offer).toBeOnTheScreen();
+      await fireEvent.press(screen.getByTestId("ai-set-up-offer-open"));
+      expect(onOpenAiSetUp).toHaveBeenCalledTimes(1);
+      await fireEvent.press(screen.getByTestId("ai-set-up-offer-not-now"));
+      await settle();
+      expect(api.calls.filter((call) => call.method === "PATCH").map((call) => call.body)).toEqual([
+        { introsSeen: ["tour", "aiSetUp"] },
+      ]);
+      expect(screen.queryByTestId("ai-set-up-offer")).toBeNull();
+    });
+
+    it("is not offered before set-up is finished, which has its own way in", async () => {
+      await home(at({}, { onboardingCompleted: false }));
+      expect(await screen.findByRole("button", { name: "Finish setting up" })).toBeOnTheScreen();
+      await settle();
+      expect(screen.queryByTestId("ai-set-up-offer")).toBeNull();
+    });
+
+    it("stays, saying so, when putting it away does not save", async () => {
+      await shown(at({ "PATCH /user-profile": () => fail("server", 500) }));
+      await fireEvent.press(screen.getByTestId("ai-set-up-offer-not-now"));
+      await settle();
+      expect(screen.getByTestId("ai-set-up-offer-error")).toBeOnTheScreen();
+    });
+
+    it.each([
+      ["the switch is off", at({}, {}, AREAS.slice(1))],
+      ["it was put away before", at({}, { introsSeen: ["tour", "aiSetUp"] })],
+      ["this build cannot sell Plus to them", at({ "GET /me/entitlements": plan(false) })],
+      ["an import waits", at({ "GET /imports": () => [onTheWire(STAGED_BATCH)] })],
+      [
+        "an app is connected",
+        at({
+          "GET /mcp-connections": () => fakePage([{ ...PENDING_APP, status: "approved" }], null),
+        }),
+      ],
+      ["the apps cannot be read", at({ "GET /mcp-connections": () => fail("server", 500) })],
+    ])("is not offered when %s", async (_when, api) => {
+      expect((await shown(api)).offer).toBeNull();
+    });
   });
 
   it("the hero is the heading now; Sign out is in the More grid, not here (S4)", async () => {

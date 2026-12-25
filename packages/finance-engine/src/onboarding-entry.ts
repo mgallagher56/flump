@@ -4,6 +4,15 @@
  * the tax vector catalogue or the retirement engine.
  */
 
+export {
+  answersFromAccounts,
+  leftOutAsAnswers,
+  leftOutProfileUpdate,
+  leftOutSummary,
+  leftOutTakeHome,
+  type LeftOutValues,
+  NO_LEFT_OUT_VALUES,
+} from "./ai-set-up-finish.js";
 export { estimateHomeEquity, type HomeEquity, type HomeEquityInput } from "./home-equity.js";
 export {
   AGE_ERROR,

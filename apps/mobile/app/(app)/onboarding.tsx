@@ -5,6 +5,7 @@ import type { Href } from "expo-router";
 import { useCallback } from "react";
 import { useOpenTab } from "../../src/navigation/openTab";
 import { FocusedScreen } from "../../src/navigation/screenFocus";
+import { aiServerAddress } from "../../src/navigation/serverAddress";
 import { useShell } from "../../src/navigation/shell";
 import { Onboarding } from "../../src/screens/Onboarding/Onboarding";
 
@@ -48,6 +49,10 @@ export default function OnboardingRoute() {
         onSavedAndExit={home}
         onAlreadyFinished={home}
         onLeave={() => (router.canGoBack() ? router.back() : home())}
+        address={aiServerAddress(shell.apiBaseUrl)}
+        onRetry={shell.retry}
+        onOpenImports={() => router.push("/imports")}
+        onOpenHistory={() => router.push("/accounts/history")}
         header={(shown) => <Stack.Screen options={{ headerShown: shown }} />}
       />
     </FocusedScreen>

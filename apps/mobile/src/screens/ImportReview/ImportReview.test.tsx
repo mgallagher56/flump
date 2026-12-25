@@ -171,6 +171,15 @@ describe("ImportReview, accounts and balances", () => {
     ]);
   });
 
+  it("leaves the screen reader where the stack puts it, outside set-up", async () => {
+    const focus = jest.spyOn(AccessibilityInfo, "setAccessibilityFocus").mockImplementation();
+    const event = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation();
+    await openBalances();
+    expect(focus.mock.calls.length + event.mock.calls.length).toBe(0);
+    focus.mockRestore();
+    event.mockRestore();
+  });
+
   it("says what is in the import, when it expires and what saving will do", async () => {
     await openBalances();
     expect(screen.getByRole("header", { name: "Review import" })).toBeOnTheScreen();

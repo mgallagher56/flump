@@ -33,7 +33,13 @@ const routeArgs = (): LoaderFunctionArgs => {
 };
 
 import { isFocusedShell } from "~/features/onboarding/focusedShell";
+import { forgetRootFeatures } from "~/services/root-features.server";
 import { handle, loader } from "./app.welcome";
+
+const answer = (profile: object, features: Array<string>) =>
+  backendFetch.mockImplementation((endpoint) =>
+    Promise.resolve(endpoint === "/user-profile" ? profile : { features }),
+  );
 
 const location = (result: unknown) =>
   result instanceof Response ? result.headers.get("Location") : null;
@@ -41,6 +47,7 @@ const location = (result: unknown) =>
 describe("app.welcome loader", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    forgetRootFeatures();
     getAuthSession.mockResolvedValue({ user: { id: "u1" }, accessToken: SESSION_TOKEN });
   });
 
@@ -56,8 +63,18 @@ describe("app.welcome loader", () => {
   });
 
   it("sends someone who has seen the tour on to set-up", async () => {
-    backendFetch.mockResolvedValue({ id: "p1", onboardingCompleted: false, introsSeen: ["tour"] });
+    answer({ id: "p1", onboardingCompleted: false, introsSeen: ["tour"] }, ["plus"]);
     expect(location(await loader(routeArgs()))).toBe("/app/onboarding");
+  });
+
+  it("sends them to the choice of ways while set-up with an AI app is open", async () => {
+    answer({ id: "p1", onboardingCompleted: false, introsSeen: ["tour"] }, [
+      "aiSetUp",
+      "connectAi",
+      "imports",
+      "plus",
+    ]);
+    expect(location(await loader(routeArgs()))).toBe("/app/start");
   });
 
   it("sends someone who has finished set-up to the dashboard", async () => {

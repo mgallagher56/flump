@@ -1,19 +1,13 @@
 import { BILLING_PLANS } from "@flump/api-contract";
 import type { BillingPlan, EntitlementsResponse } from "@flump/api-contract";
+import { AI_SET_UP } from "@flump/copy/aiSetUp";
 import { planStatusLine } from "@flump/copy/plan";
 import { PLUS_FOR_TWO_CHOICE } from "@flump/copy/plusForTwo";
-import {
-  Button,
-  Card,
-  Checkbox,
-  InlineAlert,
-  PageBody,
-  PageHeader,
-  RadioCardGroup,
-} from "@repo/ui";
+import { Button, Card, PageBody, PageHeader, RadioCardGroup } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
+import { AI_SET_UP_ROUTE } from "~/features/intro/introRoutes";
 import type { BillingOutcome } from "~/features/plus/billing";
 import { PLAN_SETTINGS_PATH } from "~/features/plus/plusCopy";
 import {
@@ -23,32 +17,13 @@ import {
   PLUS_MOVE_TO_TWO_TICK_LABEL,
   PLUS_TICK_LABEL,
 } from "~/features/plus/plusKeyTerms";
-import {
-  FREE_INVOICES_PER_MONTH,
-  FREE_RECEIPTS_PER_TAX_YEAR,
-  isBillingPlan,
-  PLUS_PLAN_OPTIONS,
-  plusPriceLine,
-} from "~/features/plus/plusPlans";
+import { FREE_INVOICES_PER_MONTH, FREE_RECEIPTS_PER_TAX_YEAR } from "~/features/plus/plusPlans";
 import type { PlanPeople } from "~/features/plus/plusPlans";
 import { usePlusForTwoOn, usePlusOn } from "~/features/plus/usePlusOn";
 import { useUkRules } from "~/hooks/useUkRules";
-import {
-  checkoutAction,
-  checkoutWhy,
-  factList,
-  keyTerms,
-  keyTermsHeading,
-  keyTermsText,
-  plusCard,
-  plusNote,
-  price,
-  sectionHeading,
-} from "./PlusPage.styles";
-
-/** Said when Checkout did not open. */
-export const CHECKOUT_FAILED =
-  "We could not open the payment page. You have not paid anything. Try again.";
+import { CHECKOUT_FAILED, PlusOrder } from "../PlusOrder/PlusOrder";
+import type { PlusOrderProps } from "../PlusOrder/PlusOrder";
+import { factList, plusCard, plusNote, sectionHeading } from "./PlusPage.styles";
 
 export interface PlusPageProps {
   /** The caller's entitlement: with Plus, the page says so instead of offering it. */
@@ -63,118 +38,8 @@ export interface PlusPageProps {
   pending?: boolean;
   /** Why Stripe's page did not open, or null. */
   outcome?: BillingOutcome | null;
+  cameFromSetUp?: boolean;
 }
-
-interface PlusOrderProps {
-  /** The plans offered; one is chosen already when it is the only one. */
-  plans: ReadonlyArray<BillingPlan>;
-  people: PlanPeople;
-  /** The signed key terms for each plan. */
-  terms: Readonly<Record<BillingPlan, string>>;
-  tickLabel: string;
-  button: string;
-  /** Said when Stripe's page did not open. */
-  failed: string;
-  pending: boolean;
-  outcome: BillingOutcome | null;
-  onContinue: (plan: BillingPlan) => void;
-}
-
-/** Choosing how to pay, then its key terms, the tick and the button to Stripe. */
-const PlusOrder: FC<PlusOrderProps> = ({
-  plans,
-  people,
-  terms,
-  tickLabel,
-  button,
-  failed,
-  pending,
-  outcome,
-  onContinue,
-}) => {
-  const [chosen, setChosen] = useState<BillingPlan | null>(null);
-  const [ticked, setTicked] = useState(false);
-  const plan = chosen ?? (plans.length === 1 ? (plans[0] ?? null) : null);
-  const choose = (value: string) => {
-    if (isBillingPlan(value) && value !== plan) {
-      setChosen(value);
-      // The tick agrees to one plan's terms: a new plan needs a new tick.
-      setTicked(false);
-    }
-  };
-  const chooseFirst = plan === null ? "Choose how you pay to continue." : null;
-  const whyOff = chooseFirst ?? (ticked ? null : "Tick the box above to continue.");
-  return (
-    <>
-      <RadioCardGroup
-        legend="How you pay"
-        name="plus-plan"
-        options={PLUS_PLAN_OPTIONS.filter((option) => plans.includes(option.plan)).map(
-          (option) => ({
-            value: option.plan,
-            label: option.label,
-            description: <span className={price()}>{plusPriceLine(option.plan, people)}</span>,
-          }),
-        )}
-        value={plan ?? ""}
-        onValueChange={choose}
-      />
-      {plan ? (
-        <>
-          <section aria-labelledby="plus-key-terms-heading" className={keyTerms()}>
-            <h3 className={keyTermsHeading()} id="plus-key-terms-heading">
-              Key terms
-            </h3>
-            <p className={keyTermsText()} data-testid="plus-key-terms" id="plus-key-terms">
-              {terms[plan]}
-            </p>
-          </section>
-          <Checkbox
-            checked={ticked}
-            data-testid="plus-tick"
-            id="plus-tick"
-            label={tickLabel}
-            required
-            onChange={(event) => setTicked(event.currentTarget.checked)}
-          />
-          {outcome === "already_plus" ? (
-            <InlineAlert data-testid="plus-already" id="plus-already" tone="neutral">
-              You already have Flump Plus. <a href={PLAN_SETTINGS_PATH}>See it in Settings</a>
-            </InlineAlert>
-          ) : null}
-          {outcome !== null && outcome !== "already_plus" ? (
-            <InlineAlert data-testid="plus-checkout-error" id="plus-checkout-error" tone="danger">
-              {failed}
-            </InlineAlert>
-          ) : null}
-        </>
-      ) : null}
-      {/* Shown before a plan is chosen, so the next step is known from the start. */}
-      <div className={checkoutAction()}>
-        <Button
-          aria-describedby={whyOff ? "plus-checkout-why" : undefined}
-          data-testid="plus-checkout"
-          id="plus-checkout"
-          disabled={plan === null || !ticked}
-          pending={pending}
-          type="button"
-          onClick={() => {
-            if (plan !== null) {
-              onContinue(plan);
-            }
-          }}
-        >
-          {button}
-        </Button>
-        {whyOff ? (
-          <p className={checkoutWhy()} id="plus-checkout-why">
-            {whyOff}
-          </p>
-        ) : null}
-      </div>
-    </>
-  );
-};
 
 /** Buying Plus: for one or, while the plan for two is on sale, for two. */
 const NewPlan: FC<
@@ -184,7 +49,7 @@ const NewPlan: FC<
   const [people, setPeople] = useState<PlanPeople>(1);
   return (
     <>
-      {forTwoOn ? (
+      {forTwoOn && outcome !== "plus_confirming" ? (
         <RadioCardGroup
           legend={PLUS_FOR_TWO_CHOICE.legend}
           name="plus-people"
@@ -230,6 +95,7 @@ export const PlusPage: FC<PlusPageProps> = ({
   onMoveToTwo,
   pending = false,
   outcome = null,
+  cameFromSetUp = false,
 }) => {
   const plusOn = usePlusOn();
   const forTwoOn = usePlusForTwoOn();
@@ -241,7 +107,11 @@ export const PlusPage: FC<PlusPageProps> = ({
 
   return (
     <PageBody>
-      <BackLink to={PLAN_SETTINGS_PATH}>Back to settings</BackLink>
+      {cameFromSetUp ? (
+        <BackLink to={AI_SET_UP_ROUTE}>{AI_SET_UP.backToFile}</BackLink>
+      ) : (
+        <BackLink to={PLAN_SETTINGS_PATH}>Back to settings</BackLink>
+      )}
       <PageHeader
         description="See what Flump Plus adds and how to pay for it."
         title="Flump Plus"

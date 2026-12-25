@@ -3,6 +3,7 @@ import { Eraser } from "@flump/icons/web";
 import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
+import { setupStartRoute } from "~/features/intro/introRoutes";
 import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
 import { DataExportSection } from "~/features/settings/components/DataExportSection/DataExportSection";
 import { DeleteAccountSection } from "~/features/settings/components/DeleteAccountSection/DeleteAccountSection";
@@ -17,6 +18,7 @@ import {
   tabStack,
 } from "~/features/settings/settings.styles";
 import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
 import {
   RESET_FINANCIAL_DATA_CONFIRMATION,
@@ -34,6 +36,7 @@ const RESET_FAILED_MESSAGE = WEB_RESET.failed;
 export const DataTab: FC = () => {
   const { resetFinancialData } = useUserProfile();
   const ukRules = useUkRules();
+  const features = useRolloutFeatures();
   const { status: deleteStatus, submit: handleDeleteAccount } = useDeleteAccount();
 
   const navigate = useNavigateOrLoad();
@@ -74,7 +77,7 @@ export const DataTab: FC = () => {
         redirectTimer.current = null;
         setResetModalOpen(false);
         setResetSuccess(false);
-        navigate("/app/onboarding");
+        navigate(setupStartRoute(features));
       }, SUCCESS_REDIRECT_MS);
     } catch (err) {
       resetInFlight.current = false;

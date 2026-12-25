@@ -1,0 +1,47 @@
+id: mobile-ai-set-up
+app: mobile
+route: /ai-set-up
+title: Bring my figures with an AI app
+auth: required
+purpose: |-
+  Bringing figures in with an AI app, one screen at a time, for someone who has finished set-up. It opens from the row on Home, which "Not now" puts away for good.
+  Pick the AI app, read where the file goes, get Flump Plus if it is needed, pick what the app may read, add Flump to the app and approve it, send it the file, then check the figures.
+  The same screens show inside /onboarding for someone setting up, with a last step for what the file left out.
+  No price shows until the person presses See plans, which is when the store is first read; the plans are the store's own, and Restore purchases stays beside them.
+  While it waits for the app or for figures it checks every five seconds, only with the page in front and the app open, and at once on coming back.
+  An app is approved only by a press. An import that is already waiting opens first, on any device.
+  The app picked is kept in memory only, so it is asked again on the next visit.
+  Someone who has not finished set-up goes to /onboarding. With the switch off, or in a build that cannot sell Plus to someone without it, the page goes Home.
+  Never kept on the phone: opened offline it shows Offline, and a connection lost part way keeps the page and waits.
+route_file: apps/mobile/app/(app)/ai-set-up.tsx
+
+sections:
+  - id: header
+    component: apps/mobile/src/screens/AiSetUp/SetUpBar.tsx
+
+  - id: pick-app
+    component: apps/mobile/src/components/AiAppList/AiAppList.tsx
+
+  - id: before-you-start
+    component: apps/mobile/src/components/AiRoutePicture/AiRoutePicture.tsx
+
+  - id: plus-plans
+    component: apps/mobile/src/components/PlusPlans/PlusPlans.tsx
+
+  - id: what-is-in-the-file
+    component: apps/mobile/src/components/AiDataTiles/AiDataTiles.tsx
+
+  - id: connect-steps
+    component: apps/mobile/src/components/AiConnectSteps/AiConnectSteps.tsx
+
+  - id: approve-app
+    component: apps/mobile/src/components/ApproveAppSheet/ApproveAppSheet.tsx
+
+  - id: message
+    component: apps/mobile/src/components/AiMessageCard/AiMessageCard.tsx
+
+  - id: arriving
+    component: apps/mobile/src/components/ArrivingPicture/ArrivingPicture.tsx
+
+  - id: check
+    component: apps/mobile/src/screens/ImportReview/ImportReview.tsx

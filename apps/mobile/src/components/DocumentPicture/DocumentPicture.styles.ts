@@ -1,10 +1,5 @@
 import type { ColorKey } from "@flump/tokens/native";
-import {
-  DOCUMENT_GRID_WIDTH,
-  documentDefinitions,
-  documentEffects,
-} from "@repo/ui/illustration-data";
-import type { DocumentScene } from "@repo/ui/illustration-data";
+import { DOCUMENT_GRID_WIDTH, documentEffects } from "@repo/ui/illustration-data";
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
@@ -16,8 +11,8 @@ export type DocumentPictureSize = keyof typeof DOCUMENT_PICTURE_WIDTH;
  * The picture's box: it fills the width it is given up to its size, centred, at the picture's own
  * shape (300 grid units wide by the picture's height), so the whole picture always shows.
  */
-export function pictureBox(scene: DocumentScene, size: DocumentPictureSize, width?: number) {
-  const aspectRatio = DOCUMENT_GRID_WIDTH / documentDefinitions[scene].height;
+export function pictureBox(height: number, size: DocumentPictureSize, width?: number) {
+  const aspectRatio = DOCUMENT_GRID_WIDTH / height;
   return width === undefined
     ? ({ width: "100%", maxWidth: DOCUMENT_PICTURE_WIDTH[size], aspectRatio } as const)
     : { width, aspectRatio };
@@ -38,9 +33,9 @@ export const SHADOW_BLEED = documentEffects.shadow.offsetY + documentEffects.sha
  * since the box's size is only known at layout: left and right are of the box's width (300 grid
  * units), top and bottom of its height (the picture's height).
  */
-export function bleedBox(scene: DocumentScene) {
+export function bleedBox(height: number) {
   const across = `${-(SHADOW_BLEED / DOCUMENT_GRID_WIDTH) * 100}%` as const;
-  const down = `${-(SHADOW_BLEED / documentDefinitions[scene].height) * 100}%` as const;
+  const down = `${-(SHADOW_BLEED / height) * 100}%` as const;
   return { position: "absolute", left: across, right: across, top: down, bottom: down } as const;
 }
 

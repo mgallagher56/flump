@@ -87,6 +87,7 @@ async function openApp(url: string, state: SessionState, over: Parameters<typeof
       "(app)/split-costs/[id]": () => <Text>Group stand-in</Text>,
       "(app)/check-in": nothing,
       "(app)/onboarding": nothing,
+      "(app)/ai-set-up": () => null,
       "(app)/accounts/history": nothing,
       "(app)/accounts/your-year": nothing,
       "(app)/accounts/[id]": nothing,

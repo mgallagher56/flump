@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { data, useFetcher, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
+import { useCarriesOnSetUp } from "~/features/ai-set-up/useCarriesOnSetUp";
 import { PlusReturn } from "~/features/plus/components/PlusReturn/PlusReturn";
 import { readEntitlements } from "~/features/plus/plus.server";
 import { useEntitlementPoll } from "~/features/plus/useEntitlementPoll";
@@ -43,7 +44,7 @@ export default function PlusReturnRoute(): ReactElement {
   const status = useEntitlementPoll(plus, () => {
     void fetcher.load(RETURN_PATH);
   });
-  return <PlusReturn status={status} />;
+  return <PlusReturn carriesOn={useCarriesOnSetUp()} status={status} />;
 }
 
 export { RouteErrorBoundary as ErrorBoundary } from "~/features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";

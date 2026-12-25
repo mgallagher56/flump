@@ -29,7 +29,7 @@ export function isStripePage(intent: BillingIntent, url: string): boolean {
 }
 
 /** Why a billing write did not give a page to go to. */
-export type BillingOutcome = "already_plus" | "no_customer" | "failed";
+export type BillingOutcome = "already_plus" | "plus_confirming" | "no_customer" | "failed";
 
 /**
  * What the billing action answers: the Stripe page to send the browser to, or why there is none.

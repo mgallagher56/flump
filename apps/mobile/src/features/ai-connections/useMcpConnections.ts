@@ -24,7 +24,7 @@ export interface UseMcpConnectionsResult {
   loadFailed: boolean;
   /** A safe message from the last failed action, or null. */
   error: string | null;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<boolean>;
   approve: (id: string) => Promise<boolean>;
   disconnect: (id: string) => Promise<boolean>;
 }
@@ -63,13 +63,14 @@ export function useMcpConnections(options: { online: boolean }): UseMcpConnectio
   /** Reads the list again; a failed read keeps the list as it was. */
   const refresh = useCallback(async () => {
     if (!online) {
-      return;
+      return false;
     }
     const list = await read();
     if (list) {
       setApps(list);
       setLoadFailed(false);
     }
+    return list !== null;
   }, [read, online]);
 
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
 import { join } from "node:path";
+import Stripe from "stripe";
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 import { StripeSdkClient } from "./stripe.client";
@@ -92,4 +93,38 @@ describe("checking a Stripe webhook's signature", () => {
   it("does the same on Bun, which runs the deployed backend", () => {
     expect(answersOnBun()).toEqual(expected);
   });
+});
+
+describe("StripeSdkClient.expireOpenCheckoutSessions", () => {
+  it("closes each payment page the customer still has open", async () => {
+    const calls: Array<string> = [];
+    const client = new StripeSdkClient("unused", {
+      httpClient: Stripe.createFetchHttpClient(async (url: string | URL | Request, init) => {
+        const { pathname, searchParams } = new URL(url instanceof Request ? url.url : url);
+        calls.push(`${init?.method} ${pathname} ${searchParams.get("status") ?? ""}`.trim());
+        return Response.json({ object: "list", has_more: false, data: [{ id: "a" }, { id: "b" }] });
+      }),
+    });
+    await client.expireOpenCheckoutSessions("customer");
+    expect(calls).toEqual([
+      "GET /v1/checkout/sessions open",
+      "POST /v1/checkout/sessions/a/expire",
+      "POST /v1/checkout/sessions/b/expire",
+    ]);
+  });
+});
+
+it("tells a subscription already set to end from one that renews", async () => {
+  const listed = [
+    { id: "sub_1", status: "active", cancel_at_period_end: false, cancel_at: null },
+    { id: "sub_2", status: "active", cancel_at_period_end: true, cancel_at: null },
+    { id: "sub_3", status: "active", cancel_at_period_end: false, cancel_at: nowSeconds + 60 },
+  ];
+  const client = new StripeSdkClient("unused", {
+    httpClient: Stripe.createFetchHttpClient(async () =>
+      Response.json({ object: "list", data: listed, has_more: false }),
+    ),
+  });
+  const subscriptions = await client.listCustomerSubscriptions("cus_1");
+  expect(subscriptions.map(({ isEnding }) => isEnding)).toEqual([false, true, true]);
 });

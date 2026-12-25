@@ -30,7 +30,7 @@ import {
   VisuallyHidden,
   InlineAlert,
 } from "@repo/ui";
-import { useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { SharedFigure } from "~/components/motion/SharedFigure/SharedFigure";
@@ -89,7 +89,7 @@ export interface HomeDashboardProps {
   user?: unknown;
   checklistProps: SetupChecklistProps;
   /** Set-up is not finished: Home leads back to it, in place of the check-in and the checklist. */
-  setupUnfinished?: boolean;
+  finishSetupAt?: string | null;
   /** E30 monthly check-in. */
   checkIn?: CheckInDueInput | null;
   /** The latest recorded month before this one, for the hero's one delta. */
@@ -122,6 +122,7 @@ export interface HomeDashboardProps {
    */
   householdView?: HouseholdPageViewData | null;
   appsWaiting?: Array<McpConnectedApp> | null;
+  canOfferFigures?: boolean;
 }
 
 /** True for an engine-built working: a sum or a formula (G15). */
@@ -165,13 +166,17 @@ const HERO_EMPTY_PROMPT = HOME.emptyPrompt;
 /** The same while Accounts is not open to this person yet (rollout flags): no way in to offer. */
 const HERO_EMPTY_PROMPT_ACCOUNTS_CLOSED = HOME.emptyPromptAccountsClosed;
 
+const BringFiguresOffer = lazy(async () => ({
+  default: (await import("../BringFiguresOffer/BringFiguresOffer")).BringFiguresOffer,
+}));
+
 const loadHouseholdView = () =>
   import("~/features/household/components/HouseholdDashboardView/HouseholdDashboardView").then(
     (module) => module.HouseholdDashboardView,
   );
 
 export const HomeDashboard: FC<HomeDashboardProps> = ({
-  setupUnfinished = false,
+  finishSetupAt = null,
   checklistProps,
   checkIn = null,
   netWorthPrior = null,
@@ -189,6 +194,7 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   persistVisibility = true,
   householdView = null,
   appsWaiting = [],
+  canOfferFigures = false,
 }) => {
   const household = useHouseholdView(loadHouseholdView);
   const {
@@ -390,12 +396,19 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
   const checkInShows = Boolean(
     waitingApps.length === 0 &&
     waitingImports === 0 &&
-    !setupUnfinished &&
+    !finishSetupAt &&
     checkIn &&
     hasAccounts &&
     isCheckInDue(checkIn) &&
     isFeatureOn(features, "checkIn"),
   );
+
+  const offersFigures =
+    canOfferFigures &&
+    !connected.apps?.some((app) => app.status === "approved") &&
+    waitingApps.length === 0 &&
+    waitingImports === 0 &&
+    !checkInShows;
 
   const hasData = (key: DashboardWidgetKey): boolean => {
     switch (key) {
@@ -517,15 +530,17 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
           {/* The monthly check-in, when due, first under the page header (H2). */}
           {checkInShows && checkIn ? <CheckInRow {...checkIn} /> : null}
 
-          {setupUnfinished ? <FinishSetupRow /> : null}
+          {finishSetupAt ? <FinishSetupRow to={finishSetupAt} /> : null}
 
           {ukRules ? <TaxRatesStatusBanner {...ratesContext} /> : null}
 
-          {setupUnfinished ? null : (
+          {finishSetupAt ? null : (
             <div className={housekeepingGroup()}>
               <SetupChecklist
                 {...checklistProps}
-                anotherNoticeShows={checkInShows || waitingImports > 0 || waitingApps.length > 0}
+                anotherNoticeShows={
+                  checkInShows || waitingImports > 0 || waitingApps.length > 0 || offersFigures
+                }
                 completedSteps={effectiveCompletedSteps}
                 enabledPages={enabledPages}
                 // Saved on the profile (decision 13).
@@ -588,6 +603,12 @@ export const HomeDashboard: FC<HomeDashboardProps> = ({
                 workingId="home-net-worth-working"
               />
             )}
+
+            {offersFigures ? (
+              <Suspense fallback={null}>
+                <BringFiguresOffer />
+              </Suspense>
+            ) : null}
 
             {cards.length === 0 ? (
               <DashboardEmptyState

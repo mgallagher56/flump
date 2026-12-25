@@ -7,7 +7,12 @@ import {
   EXAMPLE_TAG,
   tornEdgePath,
 } from "@repo/ui/illustration-data";
-import type { DocumentPiece, DocumentScene, DocumentShape } from "@repo/ui/illustration-data";
+import type {
+  DocumentPicture as DocumentPictureData,
+  DocumentPiece,
+  DocumentScene,
+  DocumentShape,
+} from "@repo/ui/illustration-data";
 import { useId, useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
@@ -235,21 +240,31 @@ function drawShapes(shapes: ReadonlyArray<DocumentShape>, paint: Paint): ReactNo
  *
  * Native drawing from the shared picture data is the owner's choice (Q7, 4 Dec 2026).
  */
-export function DocumentPicture({ scene, size = "md", width, testID }: DocumentPictureProps) {
+export function DocumentPicture({ scene, ...props }: DocumentPictureProps) {
+  return <DocumentDrawing picture={documentDefinitions[scene]} {...props} />;
+}
+
+export function DocumentDrawing({
+  picture,
+  size = "md",
+  width,
+  testID,
+}: Omit<DocumentPictureProps, "scene"> & {
+  picture: Pick<DocumentPictureData, "height" | "pieces">;
+}) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const shadowId = svgId(useId(), "doc-shadow");
-  const picture = documentDefinitions[scene];
   const paint = { theme, shadowId };
   return (
     <View
       testID={testID}
-      style={[styles.base, pictureBox(scene, size, width)]}
+      style={[styles.base, pictureBox(picture.height, size, width)]}
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <View style={bleedBox(scene)}>
+      <View style={bleedBox(picture.height)}>
         <Svg
           width="100%"
           height="100%"

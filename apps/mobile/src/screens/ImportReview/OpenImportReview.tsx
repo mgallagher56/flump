@@ -54,7 +54,7 @@ import type {
   PreviewRow,
   ReviewGroup,
 } from "@flump/finance-engine/imports";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Platform, View } from "react-native";
 import type { HostInstance } from "react-native";
 import { BusinessDetailsSheet } from "../../components/BusinessDetailsSheet/BusinessDetailsSheet";
@@ -71,7 +71,6 @@ import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { InvoiceStatusSheet } from "../../components/InvoiceStatusSheet/InvoiceStatusSheet";
 import { formatPounds } from "../../components/Money/Money";
 import { NetWorthChange } from "../../components/NetWorthChange/NetWorthChange";
-import { Screen } from "../../components/Screen/Screen";
 import { StillArriving } from "../../components/StillArriving/StillArriving";
 import { Text } from "../../components/Text/Text";
 import { TickBox } from "../../components/TickBox/TickBox";
@@ -112,8 +111,9 @@ import { createStyles } from "./ImportReview.styles";
 import {
   INITIAL_ITEMS,
   NothingToReview,
-  REVIEW_EDGES,
   ReviewHeading,
+  ReviewInSetUpContext,
+  ReviewScreen,
   toggled,
 } from "./ReviewParts";
 
@@ -124,6 +124,7 @@ export interface OpenImportReviewProps {
   existingAccounts: ReadonlyArray<ExistingAccount>;
   actions: ImportActions;
   onSaved: () => void;
+  onDiscarded?: () => void;
   now?: Date;
 }
 
@@ -209,11 +210,13 @@ export function OpenImportReview({
   existingAccounts,
   actions,
   onSaved,
+  onDiscarded,
   now,
 }: OpenImportReviewProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const selfAssessmentAreaOn = isFeatureOn(useFeatures(), "selfAssessment");
+  const setUp = useContext(ReviewInSetUpContext);
   const [review, setReview] = useState(() => openReview(initialPreview));
   const [isBack, setIsBack] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
@@ -278,6 +281,12 @@ export function OpenImportReview({
       focusScreenReader(headingRef.current);
     }
   }, [isMatching, toTop]);
+  const inSetUp = setUp !== null;
+  useEffect(() => {
+    if (inSetUp) {
+      focusScreenReader(headingRef.current);
+    }
+  }, [inSetUp]);
   /** Says what arrived or changed, at the head of the list, and takes the page there. */
   const say = useCallback(
     (sentence: string) => {
@@ -547,11 +556,14 @@ export function OpenImportReview({
   const partly = partlyReplaced(review, shown).map((match) => match.name);
   const discard = async () => {
     await actions.discard();
+    onDiscarded?.();
   };
 
-  const title = isMatching ? MATCHES.title : words.title;
+  const title = isMatching ? MATCHES.title : (setUp?.title ?? words.title);
   if (preview.accounts.length === 0 && (preview.changes ?? []).length === 0 && !isArriving) {
-    return <NothingToReview title={title} batch={batch} onDiscard={discard} />;
+    return (
+      <NothingToReview title={title} batch={batch} headingRef={headingRef} onDiscard={discard} />
+    );
   }
 
   const isWorking = committing || checking;
@@ -615,6 +627,7 @@ export function OpenImportReview({
         return (
           <View style={styles.block}>
             <ReviewHeading title={title} batch={batch} headingRef={headingRef} />
+            {setUp && !isMatching ? <Text color="secondary">{setUp.description}</Text> : null}
             <Text color="secondary" testID="import-description">
               {description}
             </Text>
@@ -801,7 +814,7 @@ export function OpenImportReview({
 
   const discardButton = <DiscardImport disabled={isWorking} onDiscard={discard} />;
   return (
-    <Screen edges={REVIEW_EDGES} scroll={false} testID="import-review">
+    <ReviewScreen scroll={false} testID="import-review">
       <FlatList
         ref={listRef}
         style={styles.list}
@@ -864,6 +877,6 @@ export function OpenImportReview({
         {...warningProps("invoiceStatus")}
       />
       <DeleteChangesSheet deletes={deletes} {...warningProps("deletes")} />
-    </Screen>
+    </ReviewScreen>
   );
 }

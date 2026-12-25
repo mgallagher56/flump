@@ -6,7 +6,7 @@ import { useNavigate } from "react-router";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { UserProfileUpdate } from "~/hooks/useUserProfile";
-import { introsSeenWith, ONBOARDING_ROUTE } from "./introRoutes";
+import { introsSeenWith, setupStartRoute } from "./introRoutes";
 import type { IntroProfile } from "./introRoutes";
 
 /** Where each area someone can go straight to opens. */
@@ -46,7 +46,7 @@ export function useFinishTour() {
   const save = async (
     picks: ReadonlyArray<SetupPickKey>,
     tickedAtStart: ReadonlyArray<SetupPickKey>,
-    route: string,
+    straightInRoute?: string,
   ) => {
     if (saving) {
       return;
@@ -55,7 +55,7 @@ export function useFinishTour() {
     setError(null);
     try {
       // No reload: the page it opens reads the saved profile on arrival.
-      const straightIn = route !== ONBOARDING_ROUTE;
+      const straightIn = straightInRoute !== undefined;
       await updateProfile(tourProfileUpdate(profile, features, picks, tickedAtStart, straightIn), {
         reload: false,
       });
@@ -64,18 +64,18 @@ export function useFinishTour() {
       setSaving(false);
       return;
     }
-    void navigate(route);
+    void navigate(straightInRoute ?? setupStartRoute(features));
   };
 
   return {
     saving,
     error,
     finish: (picks: ReadonlyArray<SetupPickKey>, tickedAtStart: ReadonlyArray<SetupPickKey>) =>
-      void save(picks, tickedAtStart, ONBOARDING_ROUTE),
+      void save(picks, tickedAtStart),
     goStraightTo: (
       area: SettingsSwitchKey,
       picks: ReadonlyArray<SetupPickKey>,
       tickedAtStart: ReadonlyArray<SetupPickKey>,
-    ) => void save(picks, tickedAtStart, STRAIGHT_IN_ROUTE[area] ?? ONBOARDING_ROUTE),
+    ) => void save(picks, tickedAtStart, STRAIGHT_IN_ROUTE[area]),
   };
 }

@@ -1,14 +1,21 @@
+import { AI_SET_UP } from "@flump/copy/aiSetUp";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { OutsideUk } from "~/testUtils/outsideUk";
 import type { RolloutFeatures } from "~/utils/rollout";
-import { CHECKOUT_FAILED, PlusPage } from "./PlusPage";
+import { CHECKOUT_FAILED } from "../PlusOrder/PlusOrder";
+import { PlusPage } from "./PlusPage";
+
+vi.mock("~/features/plus/useBillingSession", () => ({
+  useBillingSession: () => ({ start: vi.fn(), pending: false, outcome: null }),
+}));
 
 // The global setup renders router links as their children only; here the destination matters.
 vi.mock("react-router", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-router")>()),
+  useRevalidator: () => ({ revalidate: vi.fn() }),
   Link: ({ children, to, ...rest }: { children?: ReactNode; to: string }) => (
     <a href={to} {...rest}>
       {children}
@@ -44,7 +51,20 @@ const whyOff = () => {
 
 const choose = (name: RegExp | string) => fireEvent.click(screen.getByRole("radio", { name }));
 
+const pageFrom = (cameFromSetUp: boolean) => (
+  <PlusPage cameFromSetUp={cameFromSetUp} entitlements={FREE} onCheckout={vi.fn()} />
+);
+
 describe("<PlusPage />", () => {
+  it("leads back to where they came from: Settings, or set-up from a file", () => {
+    withFeatures(["plus"], pageFrom(false)).unmount();
+    withFeatures(["plus"], pageFrom(true));
+    expect(screen.getByRole("link", { name: "Back to your file" }).getAttribute("href")).toBe(
+      "/app/start/ai",
+    );
+    expect(screen.queryByRole("link", { name: "Back to settings" })).toBeNull();
+  });
+
   it("lists what Plus adds, the free limits and the two prices, with no option chosen", () => {
     withFeatures(["plus"], <PlusPage entitlements={FREE} onCheckout={vi.fn()} />);
     expect(screen.getByRole("heading", { level: 1, name: "Flump Plus" })).toBeDefined();
@@ -152,6 +172,17 @@ describe("<PlusPage />", () => {
       "/app/settings?tab=plan",
     );
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("while a payment waits to be confirmed, offers no way to pay again", () => {
+    withFeatures(
+      ["plus", "plusForTwo"],
+      <PlusPage entitlements={FREE} outcome="plus_confirming" onCheckout={vi.fn()} />,
+    );
+    expect(screen.getByText(AI_SET_UP.before.confirming)).toBeDefined();
+    expect(screen.getByRole("button", { name: AI_SET_UP.before.checkAgain })).toBeDefined();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByTestId("plus-checkout")).toBeNull();
   });
 
   it("says Checkout did not open when it failed", () => {

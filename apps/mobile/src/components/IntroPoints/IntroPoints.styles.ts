@@ -36,4 +36,5 @@ export const createStyles = (theme: Theme) =>
     tick: { justifyContent: "center" },
     tickBeforeLayout: { height: textStyle("body.md").lineHeight },
     pointText: { flex: 1 },
+    lead: { fontWeight: "600" },
   });

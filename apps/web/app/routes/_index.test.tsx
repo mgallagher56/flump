@@ -1,3 +1,4 @@
+import type { FeatureKey } from "@flump/api-contract";
 import {
   buildFinancialPicture,
   financialPictureInputFromRows,
@@ -6,7 +7,7 @@ import {
 import type { ReactNode } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { loadWaitingApps } from "~/features/ai-connections/waitingApps.server";
+import { loadHomeApps } from "~/features/ai-connections/waitingApps.server";
 import { loadWorkspacePicture } from "~/services/backend-client.server";
 import { loader } from "./_index";
 
@@ -44,7 +45,7 @@ vi.mock("~/services/backend-client.server", async (importOriginal) => {
 });
 
 vi.mock("~/features/ai-connections/waitingApps.server", () => ({
-  loadWaitingApps: vi.fn().mockResolvedValue([]),
+  loadHomeApps: vi.fn().mockResolvedValue({ waiting: [], hasApproved: false, features: null }),
 }));
 
 vi.mock("~/features/dashboard/components/HomeDashboard/HomeDashboard", () => ({
@@ -139,11 +140,11 @@ describe("_index route", () => {
     expect(location(await openWith(["tour"]))).toBe("/app/onboarding");
     expect(await openWith(["tour", "setup"])).toMatchObject({
       user: { email: "real@example.com" },
-      setupUnfinished: true,
+      finishSetupAt: "/app/onboarding",
     });
     // Once something is added, the checklist asks for the rest in the row's place.
     const cash = { id: "a1", name: "Everyday", type: "Current", balance: 100 };
-    expect(await openWith(["tour", "setup"], [cash])).toMatchObject({ setupUnfinished: false });
+    expect(await openWith(["tour", "setup"], [cash])).toMatchObject({ finishSetupAt: null });
   });
 
   it("marks the budget step from saved rows or the finished wizard, never the stored default flag", async () => {
@@ -486,9 +487,32 @@ describe("_index route", () => {
       createdAt: "2026-12-24T10:00:00.000Z",
       lastUsedAt: null,
     };
-    vi.mocked(loadWaitingApps).mockResolvedValueOnce([app]);
-    expect((await loadSignedIn({ accessToken: "token" })).appsWaiting).toEqual([app]);
+    vi.mocked(loadHomeApps).mockResolvedValueOnce({
+      waiting: [app],
+      hasApproved: true,
+      features: null,
+    });
+    const home = await loadSignedIn({ accessToken: "token" });
+    expect(home.appsWaiting).toEqual([app]);
     expect((await loadSignedIn({ accessToken: null })).appsWaiting).toEqual([]);
+  });
+
+  it.each<[string, boolean | null, Array<FeatureKey>, boolean]>([
+    ["offers to bring figures in", false, ["aiSetUp", "connectAi", "imports", "plus"], true],
+    [
+      "offers nothing once an app is approved",
+      true,
+      ["aiSetUp", "connectAi", "imports", "plus"],
+      false,
+    ],
+    ["offers nothing while an area it needs is closed", false, ["connectAi"], false],
+  ])("%s", async (_name, hasApproved, open, offered) => {
+    vi.mocked(loadHomeApps).mockResolvedValueOnce({ waiting: [], hasApproved, features: open });
+    const home = await loadSignedIn({
+      accessToken: "token",
+      userProfile: { onboardingCompleted: true, introsSeen: ["tour"] },
+    });
+    expect(home.canOfferFigures).toBe(offered);
   });
 
   describe("the cards' graphs", () => {

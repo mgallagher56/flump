@@ -1,5 +1,6 @@
 import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { ACCOUNT, HISTORY } from "@flump/copy/accounts";
+import { SET_UP_START } from "@flump/copy/aiSetUp";
 import { HEADER } from "@flump/copy/onboarding";
 import { SPLIT_COSTS_PAGE } from "@flump/copy/splitCosts";
 import { YOUR_YEAR } from "@flump/copy/yourYear";
@@ -84,6 +85,11 @@ function SignedInStack() {
       <Stack.Screen name="check-in" options={{ title: CHECK_IN.title }} />
       {/* One copy: opened again from a page over it, it comes to the front as it was left. */}
       <Stack.Screen name="onboarding" dangerouslySingular options={{ title: HEADER.title }} />
+      <Stack.Screen
+        name="ai-set-up"
+        dangerouslySingular
+        options={{ title: SET_UP_START.file.title }}
+      />
       <Stack.Screen name="accounts/history" options={{ title: HISTORY.title }} />
       <Stack.Screen name="accounts/your-year" options={{ title: YOUR_YEAR.title }} />
       {/* The page sets the account's name once it is known. */}

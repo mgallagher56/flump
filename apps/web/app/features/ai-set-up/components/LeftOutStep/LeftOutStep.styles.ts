@@ -1,0 +1,92 @@
+import { sva } from "@repo/ui/styled-system/css";
+
+const NOTCH = {
+  position: "absolute",
+  top: "0",
+  width: "20px",
+  height: "20px",
+  margin: "-2.5",
+  borderRadius: "full",
+  backgroundColor: "surface.canvas",
+  _highContrast: { display: "none" },
+} as const;
+
+const STUB = {
+  position: "relative",
+  display: "flex",
+  flexDirection: "column",
+  gap: "4",
+  padding: "5",
+  backgroundColor: "surface.tint.teal",
+} as const;
+
+export const leftOutStep = sva({
+  slots: [
+    "saved",
+    "tick",
+    "sheet",
+    "paper",
+    "stub",
+    "alone",
+    "notchStart",
+    "notchEnd",
+    "buttons",
+    "finish",
+  ],
+  base: {
+    saved: {
+      display: "flex",
+      alignItems: "center",
+      gap: "3",
+      maxWidth: "36rem",
+      padding: "4",
+      borderRadius: "panel",
+      borderWidth: "1px",
+      borderStyle: "solid",
+      borderColor: "border",
+      backgroundColor: "surface.tint.teal",
+      fontVariantNumeric: "tabular-nums",
+    },
+    tick: {
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      flexShrink: 0,
+      width: "28px",
+      height: "28px",
+      borderRadius: "md",
+      backgroundColor: "primary.solid",
+      color: "primary.foreground",
+    },
+    sheet: {
+      width: "100%",
+      maxWidth: "36rem",
+      borderRadius: "tray",
+      borderWidth: "1px",
+      borderStyle: "solid",
+      borderColor: "material.paper.edge",
+      boxShadow: "paper",
+      overflow: "hidden",
+    },
+    paper: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "5",
+      padding: "5",
+      backgroundColor: "material.paper.fill",
+      backgroundImage: "var(--grain-standard, none)",
+      _highContrast: { backgroundImage: "none" },
+    },
+    stub: {
+      ...STUB,
+      borderTopWidth: "2px",
+      borderTopStyle: "dashed",
+      borderTopColor: "border.strong",
+    },
+    alone: STUB,
+    notchStart: { ...NOTCH, left: "0" },
+    notchEnd: { ...NOTCH, right: "0" },
+    buttons: { display: "flex", flexWrap: "wrap", gap: "3" },
+    finish: { flex: "1 1 200px" },
+  },
+});

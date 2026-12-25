@@ -1,13 +1,15 @@
 import { NOTHING_TO_REVIEW } from "@flump/copy/importReview";
 import { importStatusName } from "@flump/copy/imports";
 import type { ImportBatch } from "@flump/finance-engine/imports";
-import { useEffect, useMemo } from "react";
-import type { Ref } from "react";
+import { createContext, useContext, useEffect, useMemo } from "react";
+import type { ReactNode, Ref } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 import type { HostInstance } from "react-native";
+import type { Edge } from "react-native-safe-area-context";
 import { DiscardImport } from "../../components/DiscardImport/DiscardImport";
 import { EmptyState } from "../../components/EmptyState/EmptyState";
 import { Screen } from "../../components/Screen/Screen";
+import type { ScreenProps } from "../../components/Screen/Screen";
 import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { Text } from "../../components/Text/Text";
 import { statusTone } from "../../copy/imports";
@@ -15,7 +17,26 @@ import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./ReviewParts.styles";
 
 /** Under the stack header, which pads the top. */
-export const REVIEW_EDGES = ["right", "bottom", "left"] as const;
+const REVIEW_EDGES = ["right", "bottom", "left"] as const;
+
+export interface ReviewInSetUp {
+  readonly header: ReactNode;
+  readonly backdrop?: ReactNode;
+  readonly edges?: ReadonlyArray<Edge>;
+  readonly title: string;
+  readonly description: string;
+}
+
+export const ReviewInSetUpContext = createContext<ReviewInSetUp | null>(null);
+
+export function ReviewScreen(props: Pick<ScreenProps, "children" | "scroll" | "testID">) {
+  const setUp = useContext(ReviewInSetUpContext);
+  return setUp ? (
+    <Screen edges={setUp.edges} header={setUp.header} backdrop={setUp.backdrop} {...props} />
+  ) : (
+    <Screen edges={REVIEW_EDGES} {...props} />
+  );
+}
 
 /** How many list items are drawn before the first scroll. */
 export const INITIAL_ITEMS = 20;
@@ -41,16 +62,24 @@ export function ReviewHeading({
 }) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const inSetUp = useContext(ReviewInSetUpContext) !== null;
   return (
     <View style={styles.heading}>
-      <Text ref={headingRef} accessibilityRole="header" textStyle="heading.lg" style={styles.title}>
+      <Text
+        ref={headingRef}
+        accessibilityRole="header"
+        textStyle={inSetUp ? "pageTitle" : "heading.lg"}
+        style={styles.title}
+      >
         {title}
       </Text>
-      <StatusBadge
-        label={importStatusName(batch)}
-        tone={statusTone(batch)}
-        testID="import-status"
-      />
+      {inSetUp ? null : (
+        <StatusBadge
+          label={importStatusName(batch)}
+          tone={statusTone(batch)}
+          testID="import-status"
+        />
+      )}
     </View>
   );
 }
@@ -59,22 +88,24 @@ export function ReviewHeading({
 export function NothingToReview({
   title,
   batch,
+  headingRef,
   onDiscard,
 }: {
   title: string;
   batch: ImportBatch;
+  headingRef?: Ref<HostInstance>;
   onDiscard: () => Promise<void>;
 }) {
   return (
-    <Screen edges={REVIEW_EDGES} testID="import-review">
-      <ReviewHeading title={title} batch={batch} />
+    <ReviewScreen testID="import-review">
+      <ReviewHeading title={title} batch={batch} headingRef={headingRef} />
       <EmptyState
         title={NOTHING_TO_REVIEW.title}
         description={NOTHING_TO_REVIEW.body}
         testID="import-empty"
       />
       <DiscardImport onDiscard={onDiscard} />
-    </Screen>
+    </ReviewScreen>
   );
 }
 

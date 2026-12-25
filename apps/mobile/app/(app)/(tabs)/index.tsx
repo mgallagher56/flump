@@ -14,6 +14,7 @@ import {
   openLogWork,
 } from "../../../src/navigation/quickActions";
 import { FocusedScreen } from "../../../src/navigation/screenFocus";
+import { aiServerAddress } from "../../../src/navigation/serverAddress";
 import { openSetupStep } from "../../../src/navigation/setupSteps";
 import { useShell } from "../../../src/navigation/shell";
 import { OPENER_PARAM } from "../../../src/navigation/sidebarNav";
@@ -77,6 +78,9 @@ export default function HomeTab() {
           onOpenAccounts={() => router.navigate("/accounts")}
           onOpenConnectAi={() => router.push("/page/connectAi")}
           onOpenPlan={() => router.push("/settings/plan")}
+          onOpenAiSetUp={
+            aiServerAddress(shell.apiBaseUrl) ? () => router.push("/ai-set-up") : undefined
+          }
           onAddAccount={() => router.push({ pathname: "/accounts/new", params: FROM_HOME })}
           onAddEstimate={() =>
             router.push({ pathname: "/accounts/new", params: { estimate: "1", ...FROM_HOME } })

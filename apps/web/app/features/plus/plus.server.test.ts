@@ -137,6 +137,7 @@ describe("billingAction", () => {
 
   it.each([
     ["checkout", 409, "already_plus", "already_plus"],
+    ["checkout", 409, "plus_confirming", "plus_confirming"],
     ["portal", 404, "no_billing_customer", "no_customer"],
     ["checkout", 503, "billing_unavailable", "failed"],
     ["portal", 502, "internal_error", "failed"],

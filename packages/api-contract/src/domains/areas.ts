@@ -164,6 +164,7 @@ export const AREA_PLACE: Readonly<Record<FeatureKey, AreaPlace>> = {
   overpayBesidePension: within("mortgage"),
   business: own("business"),
   allowances: always,
+  aiSetUp: always,
 };
 
 /** The switch that shows or hides a key: its own, or the one its page belongs to. */

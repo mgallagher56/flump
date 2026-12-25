@@ -35,8 +35,8 @@ describe("StripeCleanup", () => {
       listCustomerSubscriptions: vi.fn(async () => {
         calls.push("list_subs");
         return [
-          { id: subActive, status: "active" },
-          { id: subCanceled, status: "canceled" },
+          { id: subActive, status: "active", isEnding: false },
+          { id: subCanceled, status: "canceled", isEnding: false },
         ];
       }),
       cancelSubscription: vi.fn(async (id: string) => {

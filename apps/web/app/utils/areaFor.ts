@@ -38,7 +38,7 @@ export function areaFor(pathname: string): OrbArea {
     return "pension";
   }
   // The intro for new users is set-up's first part: the same focused flow, no orbs.
-  if (under("/app/onboarding") || under("/app/welcome")) {
+  if (under("/app/onboarding") || under("/app/welcome") || under("/app/start")) {
     return "onboarding";
   }
   if (under("/app/profile") || under("/app/settings")) {

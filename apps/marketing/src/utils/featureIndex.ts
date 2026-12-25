@@ -704,6 +704,8 @@ export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
     "Behind an off switch (25 December 2026): gets its line when it opens to everyone.",
   "plan-a-change-plan":
     "Behind an off switch (25 December 2026): gets its line when it opens to everyone.",
+  start: "Behind an off switch (25 December 2026): gets its line when it opens to everyone.",
+  "start-ai": "Behind an off switch (25 December 2026): gets its line when it opens to everyone.",
   "split-costs-group": "Part of 'split-costs': one group, its costs and settling up.",
   "split-join": "Part of 'split-costs': joining a group somebody shared.",
   "plus-return":
