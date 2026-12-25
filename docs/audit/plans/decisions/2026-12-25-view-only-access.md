@@ -11,4 +11,5 @@ What follows, chosen by Claude:
 - **A person can have five accesses open at once** until the owner decides the price.
 - **Reducing access, and stopping it, never ask for a recent sign-in.** Giving, adding a part or a tax year, and choosing a later end do.
 - **The viewer cannot tell a stopped access from one that ran out.** Both are "not found".
-- **It ships behind the `viewAccess` switch, off for everyone**, and the server refuses every route while it is off.
+- **It ships behind the `viewAccess` switch, off for everyone.** While it is off the server refuses giving, opening and looking. Seeing what you gave, stopping it and leaving stay open, as with Flump Plus for two.
+- **A figure worked out from a part that is not ticked is left out.** Breathing room needs the savings as well as the budget, and a tax estimate needs the pay. A test changes each unticked part and checks that what is sent stays the same.
