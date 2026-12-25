@@ -1,14 +1,14 @@
 import { BILLING_PLANS } from "@flump/api-contract";
 import type { BillingPlan, EntitlementsResponse } from "@flump/api-contract";
-import { AI_SET_UP } from "@flump/copy/aiSetUp";
-import { planStatusLine } from "@flump/copy/plan";
+import { BACK_TO_FILE } from "@flump/copy/aiSetUpPlus";
 import { PLUS_FOR_TWO_CHOICE } from "@flump/copy/plusForTwo";
-import { Button, Card, PageBody, PageHeader, RadioCardGroup } from "@repo/ui";
+import { Card, Heading, PageBody, RadioCardGroup } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { AI_SET_UP_ROUTE } from "~/features/intro/introRoutes";
 import type { BillingOutcome } from "~/features/plus/billing";
+import { PLUS_PAGE, plusBenefitsOn } from "~/features/plus/plusBenefits";
 import { PLAN_SETTINGS_PATH } from "~/features/plus/plusCopy";
 import {
   PLUS_FOR_TWO_KEY_TERMS,
@@ -17,13 +17,18 @@ import {
   PLUS_MOVE_TO_TWO_TICK_LABEL,
   PLUS_TICK_LABEL,
 } from "~/features/plus/plusKeyTerms";
-import { FREE_INVOICES_PER_MONTH, FREE_RECEIPTS_PER_TAX_YEAR } from "~/features/plus/plusPlans";
 import type { PlanPeople } from "~/features/plus/plusPlans";
 import { usePlusForTwoOn, usePlusOn } from "~/features/plus/usePlusOn";
+import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
+import { PlusBenefits } from "../PlusBenefits/PlusBenefits";
+import { PLUS_ORDER_ID, PlusBuyBar } from "../PlusBuyBar/PlusBuyBar";
+import { PlusCompare } from "../PlusCompare/PlusCompare";
+import { MintOrbs, PlusHero } from "../PlusHero/PlusHero";
+import { mintPanel } from "../PlusHero/PlusHero.styles";
 import { CHECKOUT_FAILED, PlusOrder } from "../PlusOrder/PlusOrder";
 import type { PlusOrderProps } from "../PlusOrder/PlusOrder";
-import { factList, plusCard, plusNote, sectionHeading } from "./PlusPage.styles";
+import { endNote, orderCard, plusCard, plusNote, plusSections } from "./PlusPage.styles";
 
 export interface PlusPageProps {
   /** The caller's entitlement: with Plus, the page says so instead of offering it. */
@@ -39,6 +44,8 @@ export interface PlusPageProps {
   /** Why Stripe's page did not open, or null. */
   outcome?: BillingOutcome | null;
   cameFromSetUp?: boolean;
+  /** Their main work is their own: what Plus adds for that comes first. */
+  worksForSelf?: boolean;
 }
 
 /** Buying Plus: for one or, while the plan for two is on sale, for two. */
@@ -83,10 +90,11 @@ const NewPlan: FC<
 };
 
 /**
- * The Plus page: what Flump Plus adds, the ways to pay, and for the chosen one its signed key terms
- * right above the button, which stays off until the tick box is ticked. Someone who already has Plus
- * is told so. Someone who pays for one can move to two, and someone whose Plus another person pays
- * for can still have their own. Nothing while the `plus` area is off.
+ * The Plus page: what Flump Plus adds, with pictures of an example household, then the ways to pay,
+ * and for the chosen one its signed key terms right above the button, which stays off until the tick
+ * box is ticked. Someone who already has Plus is told so. Someone who pays for one can move to two,
+ * and someone whose Plus another person pays for can still have their own. Nothing while the `plus`
+ * area is off.
  */
 export const PlusPage: FC<PlusPageProps> = ({
   entitlements,
@@ -96,65 +104,35 @@ export const PlusPage: FC<PlusPageProps> = ({
   pending = false,
   outcome = null,
   cameFromSetUp = false,
+  worksForSelf = false,
 }) => {
   const plusOn = usePlusOn();
   const forTwoOn = usePlusForTwoOn();
+  const features = useRolloutFeatures();
   const ukRules = useUkRules();
   if (!plusOn) {
     return null;
   }
   const canMove = forTwoOn && onMoveToTwo !== undefined && canMoveTo.length > 0;
+  // No second way to pay while a payment waits to be confirmed.
+  const canBuy = !entitlements.plus && outcome !== "plus_confirming";
+  const on = plusBenefitsOn(features, ukRules);
+  const newPlan = (
+    <NewPlan forTwoOn={forTwoOn} outcome={outcome} pending={pending} onCheckout={onCheckout} />
+  );
 
   return (
-    <PageBody>
+    <PageBody className={plusSections()}>
       {cameFromSetUp ? (
-        <BackLink to={AI_SET_UP_ROUTE}>{AI_SET_UP.backToFile}</BackLink>
+        <BackLink to={AI_SET_UP_ROUTE}>{BACK_TO_FILE}</BackLink>
       ) : (
         <BackLink to={PLAN_SETTINGS_PATH}>Back to settings</BackLink>
       )}
-      <PageHeader
-        description="See what Flump Plus adds and how to pay for it."
-        title="Flump Plus"
-      />
-
-      <Card grain="standard" className={plusCard()}>
-        <h2 className={sectionHeading()}>What Plus adds</h2>
-        <ul className={factList()} data-testid="plus-facts" id="plus-facts">
-          <li>Connect AI: connect an AI assistant to Flump.</li>
-          <li>
-            No monthly limit on issuing invoices. On the free plan you can issue{" "}
-            {FREE_INVOICES_PER_MONTH} a month.
-          </li>
-          {/* Receipts belong to Self Assessment, which is only for the UK. */}
-          {ukRules ? (
-            <li>
-              No yearly limit on tax receipts. On the free plan you can attach{" "}
-              {FREE_RECEIPTS_PER_TAX_YEAR} each tax year.
-            </li>
-          ) : null}
-        </ul>
-        <p className={plusNote()}>
-          Everything else in Flump stays free. Exporting and deleting your data is always free.
-        </p>
-      </Card>
-
-      {entitlements.plus ? (
-        <Card grain="standard" className={plusCard()} data-testid="plus-current" id="plus-current">
-          <h2 className={sectionHeading()}>You have Flump Plus</h2>
-          <p className={plusNote()} data-testid="plus-current-status" id="plus-current-status">
-            {planStatusLine(entitlements)}
-          </p>
-          <div>
-            <Button asChild size="sm" variant="outline">
-              <a href={PLAN_SETTINGS_PATH}>Your plan in Settings</a>
-            </Button>
-          </div>
-        </Card>
-      ) : null}
+      <PlusHero canBuy={canBuy} entitlements={entitlements} on={on} />
 
       {canMove ? (
         <Card grain="standard" className={plusCard()} data-testid="plus-move" id="plus-move">
-          <h2 className={sectionHeading()}>{PLUS_FOR_TWO_CHOICE.moveTitle}</h2>
+          <Heading size="sm">{PLUS_FOR_TWO_CHOICE.moveTitle}</Heading>
           <p className={plusNote()}>{PLUS_FOR_TWO_CHOICE.moveHint}</p>
           <PlusOrder
             button={PLUS_FOR_TWO_CHOICE.moveButton}
@@ -170,22 +148,31 @@ export const PlusPage: FC<PlusPageProps> = ({
         </Card>
       ) : null}
 
-      {!entitlements.plus || entitlements.shared ? (
+      {entitlements.shared ? (
         <Card grain="standard" className={plusCard()}>
-          {entitlements.shared ? (
-            <>
-              <h2 className={sectionHeading()}>{PLUS_FOR_TWO_CHOICE.ownTitle}</h2>
-              <p className={plusNote()}>{PLUS_FOR_TWO_CHOICE.ownHint}</p>
-            </>
-          ) : null}
-          <NewPlan
-            forTwoOn={forTwoOn}
-            outcome={outcome}
-            pending={pending}
-            onCheckout={onCheckout}
-          />
+          <Heading size="sm">{PLUS_FOR_TWO_CHOICE.ownTitle}</Heading>
+          <p className={plusNote()}>{PLUS_FOR_TWO_CHOICE.ownHint}</p>
+          {newPlan}
         </Card>
       ) : null}
+
+      <PlusBenefits canBuy={canBuy} on={on} worksForSelf={worksForSelf} />
+
+      <PlusCompare canBuy={canBuy} on={on} />
+      <p className={endNote()}>{PLUS_PAGE.everythingElse}</p>
+
+      {entitlements.plus ? null : (
+        <section aria-labelledby={PLUS_ORDER_ID} className={mintPanel()} id="plus-choose">
+          <MintOrbs tone="violet" />
+          <Card grain="standard" className={orderCard()} padding="lg">
+            <Heading id={PLUS_ORDER_ID} size="xl" tabIndex={-1}>
+              {PLUS_PAGE.choose}
+            </Heading>
+            {newPlan}
+          </Card>
+        </section>
+      )}
+      {canBuy ? <PlusBuyBar offeredBy={["plus-hero", "plus-choose"]} /> : null}
     </PageBody>
   );
 };

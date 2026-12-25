@@ -101,6 +101,6 @@ const ROWS: HomeChartRows = {
   }),
 };
 
-/** One made-up household with something for every Home chart, for tests and Storybook only. */
+/** One made-up household with something for every Home chart: the example on the Plus page, and tests. */
 export const exampleHomeCharts = (rows: Partial<HomeChartRows> = {}): HomeChartData =>
   homeChartData({ ...ROWS, ...rows });

@@ -1,4 +1,5 @@
 import { AI_APP_FORM, aiAppGuides } from "./aiAppSetup.js";
+import { BACK_TO_FILE, PAYMENT_CONFIRMING } from "./aiSetUpPlus.js";
 
 export type AiSetUpAppId = "claude" | "codex" | "chatgpt" | "gemini" | "other";
 
@@ -148,7 +149,7 @@ export const AI_SET_UP = {
   saveAndExit: "Save and exit",
   close: "Close",
   carryOn: "Carry on with your file",
-  backToFile: "Back to your file",
+  backToFile: BACK_TO_FILE,
   back: "Back",
   next: "Next",
   stepOf: (step: number, of: number) => `Step ${step} of ${of}`,
@@ -174,11 +175,7 @@ export const AI_SET_UP = {
       "You can bring in more figures at any time while you have Plus. It renews until you cancel.",
     buy: "Get Flump Plus",
     hasPlus: "This is included in your Flump Plus.",
-    confirming:
-      "Your payment has gone through and we are waiting for it to be confirmed. This can take a few minutes.",
-    notComing:
-      "If it has not come through by tomorrow, Manage subscription shows your payment and lets you cancel.",
-    checkAgain: "Check again",
+    ...PAYMENT_CONFIRMING,
     ratherNot: "Would you rather not?",
   },
   data: {

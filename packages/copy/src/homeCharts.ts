@@ -31,6 +31,9 @@ import { formatMonth, sentences } from "./accounts.js";
 import { leftOutSentence } from "./home.js";
 import { longDate } from "./longDate.js";
 import { taxYearInWords } from "./mtdNotice.js";
+
+export { HOME_CHART_NAMES } from "./homeChartNames.js";
+
 /**
  * The words of the charts on Home, on web and the phone: names, titles, notes, tables, the empty
  * states, and the panels that add and change a chart. Every figure is the engine's
@@ -78,21 +81,6 @@ export const HOME_CHARTS = {
   moved: (name: string, place: number, of: number): string => `${name} is now ${place} of ${of}`,
   menu: (title: string): string => `Options for ${title}`,
 } as const;
-
-export const HOME_CHART_NAMES: Readonly<Record<HomeChartType, { name: string; hint: string }>> = {
-  pie: { name: "Pie", hint: "Splits a total into its parts" },
-  line: { name: "Line", hint: "Follows amounts over time" },
-  bar: { name: "Bar", hint: "Compares months side by side" },
-  steps: { name: "What moved it", hint: "Shows what changed your net worth" },
-  ownAndOwe: { name: "Own and owe", hint: "Compares both sides each month" },
-  blocks: { name: "Blocks", hint: "Shows where your money sits" },
-  goalMarks: { name: "Goal marks", hint: "Marks your goals on your savings" },
-  thenAndNow: { name: "Then and now", hint: "Compares each account on two dates" },
-  inAndOut: { name: "In and out", hint: "Shows the year ahead in your budget" },
-  datesAhead: { name: "Dates ahead", hint: "Shows when rates and costs end" },
-  daysWorked: { name: "Days worked", hint: "Shows your work log by day" },
-  taxSteps: { name: "Tax steps", hint: "Shows the tax bands your pay reaches" },
-};
 
 /** The kinds of chart under "Add a chart", grouped by what they are about. */
 export const HOME_CHART_AREAS: ReadonlyArray<{

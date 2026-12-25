@@ -1,4 +1,4 @@
-import { AI_SET_UP } from "@flump/copy/aiSetUp";
+import { PAYMENT_CONFIRMING } from "@flump/copy/aiSetUpPlus";
 import { PLAN_ACTION } from "@flump/copy/plan";
 import { Button, InlineAlert } from "@repo/ui";
 import { useState } from "react";
@@ -8,8 +8,6 @@ import { focusOnMount } from "~/features/imports/focusOnMount";
 import { useBillingSession } from "~/features/plus/useBillingSession";
 import { PORTAL_FAILED } from "../PlanSection/PlanSection";
 import { actions, plusConfirming } from "./PlusConfirming.styles";
-
-const COPY = AI_SET_UP.before;
 
 export const PlusConfirming: FC = () => {
   const { revalidate } = useRevalidator();
@@ -40,7 +38,7 @@ export const PlusConfirming: FC = () => {
               type="button"
               variant="outline"
             >
-              {COPY.checkAgain}
+              {PAYMENT_CONFIRMING.checkAgain}
             </Button>
             <Button
               data-testid="plus-confirming-manage"
@@ -57,7 +55,7 @@ export const PlusConfirming: FC = () => {
         }
         tone="info"
       >
-        <span>{COPY.confirming}</span> <span>{COPY.notComing}</span>
+        <span>{PAYMENT_CONFIRMING.confirming}</span> <span>{PAYMENT_CONFIRMING.notComing}</span>
       </InlineAlert>
       {portal.outcome === null ? null : (
         <InlineAlert data-testid="plus-confirming-error" id="plus-confirming-error" tone="danger">

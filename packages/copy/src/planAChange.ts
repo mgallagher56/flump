@@ -7,6 +7,7 @@ import type {
 } from "@flump/finance-engine/plans";
 import { formatCurrency, formatMonthYear } from "@flump/format";
 import { categoryLabel } from "./budgetShared.js";
+import { PLAN_NAMES } from "./planNames.js";
 
 const pounds = (value: number) => formatCurrency(value);
 const poundsAndPence = (value: number) =>
@@ -20,7 +21,7 @@ export const PLAN_A_CHANGE = {
   intro: "Try a change to your budget and see the next two years beside your own figures.",
   unchanged: "Your budget stays as it is.",
   newPlan: "New plan",
-  yourPlans: "Your plans",
+  yourPlans: PLAN_NAMES.yourPlans,
   noPlans: "You have no saved plans yet.",
   back: "Back to Plan a change",
   name: "Plan name",
@@ -58,11 +59,11 @@ export const PLAN_A_CHANGE = {
 } as const;
 
 export const PLAN_RESULT = {
-  illustration: "Illustration",
-  estimate: "Estimate",
-  yours: "Your figures",
+  illustration: PLAN_NAMES.illustration,
+  estimate: PLAN_NAMES.estimate,
+  yours: PLAN_NAMES.yours,
   bothSides: "Your figures beside this plan",
-  withPlan: "With this plan",
+  withPlan: PLAN_NAMES.withPlan,
   periods: ["Next 12 months", "The 12 months after"],
   leftOver: "Left over",
   shortMonths: "Short months",

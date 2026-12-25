@@ -4,7 +4,9 @@ route: /app/plus
 title: Flump Plus
 auth: required
 purpose: |-
-  What Flump Plus adds (Connect AI, no monthly invoice limit, no yearly receipt limit, the last only in the UK) and the two ways to pay (monthly, annual).
+  What Flump Plus adds, drawn with an example household's figures: more kinds of Home chart, more saved plans, Connect AI, and no limit on invoices or receipts (receipts only in the UK).
+  Each part shows only while its own rollout flag is on for the person, and the part for people who work for themselves comes first when the profile says self-employed.
+  Then the free plan and Plus in a table, and the two ways to pay (monthly, annual). Every "Get Flump Plus" leads to them, and a bar with the price stays in view between the page's own buttons.
   The payment button always shows and stays off until an option is chosen and its required tick box is ticked; choosing one shows its signed key terms above it; the button opens Stripe Checkout.
   Someone who already has Plus is told so.
   While the rollout flag plusForTwo is on (Off by default), they first choose who it is for: just them, or them and one other person at the price for two; someone who pays for one through Stripe can move to two on Stripe's own page, and someone whose Plus another person pays for can still buy their own.
