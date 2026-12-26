@@ -275,7 +275,7 @@ describe("sentences and labels built from a count or a row", () => {
       expect(mobile.duplicateNote(kind)).toBe(web.duplicateNote(kind));
       expect(mobile.requiresNote(kind)).toBe(web.requiresNote(kind));
     }
-    for (const kinds of [["invoice"], ["work_log", "invoice"], ["work_log"], []]) {
+    for (const kinds of [["invoice"], ["work_log", "invoice"], ["work_log"], ["check_in"], []]) {
       expect(mobile.usedByNote(kinds)).toBe(web.usedByNote(kinds));
     }
     for (const names of [

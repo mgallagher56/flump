@@ -77,7 +77,7 @@ export const SCHEMA_DOCUMENT = {
       "Accounts with balances and stored terms, with the version stage_changes takes and whether each is bank-connected.",
     list_balances: "Month-end balances in a range, with the id and version stage_changes takes.",
     list_check_ins:
-      "Monthly check-ins: the month each covered, whether it was finished and the accounts with a balance for it.",
+      "Monthly check-ins: the month each covered, whether it was finished and the accounts with a balance for it, and what this month's still needs.",
     list_savings_goals: "Savings goals, with the id and version stage_changes takes.",
     get_budget_summary: "Monthly budget totals.",
     list_budget_entries: "Budget entries as stored, with the id and version stage_changes takes.",

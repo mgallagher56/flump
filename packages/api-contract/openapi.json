@@ -21142,7 +21142,8 @@
                                 "retyped_in_set",
                                 "too_large_to_undo",
                                 "account_not_countable",
-                                "separate_change"
+                                "separate_change",
+                                "balances_missing"
                               ],
                               "type": "string"
                             },
@@ -21185,7 +21186,8 @@
                                 "pay_hours_entry",
                                 "debt_payoff_goal",
                                 "business_cost",
-                                "business_payment"
+                                "business_payment",
+                                "check_in"
                               ],
                               "type": "string"
                             }
@@ -21843,7 +21845,8 @@
                               "retyped_in_set",
                               "too_large_to_undo",
                               "account_not_countable",
-                              "separate_change"
+                              "separate_change",
+                              "balances_missing"
                             ],
                             "type": "string"
                           },
@@ -22320,7 +22323,8 @@
                               "retyped_in_set",
                               "too_large_to_undo",
                               "account_not_countable",
-                              "separate_change"
+                              "separate_change",
+                              "balances_missing"
                             ],
                             "type": "string"
                           },
@@ -22891,7 +22895,8 @@
                               "retyped_in_set",
                               "too_large_to_undo",
                               "account_not_countable",
-                              "separate_change"
+                              "separate_change",
+                              "balances_missing"
                             ],
                             "type": "string"
                           },
@@ -23380,7 +23385,8 @@
                               "retyped_in_set",
                               "too_large_to_undo",
                               "account_not_countable",
-                              "separate_change"
+                              "separate_change",
+                              "balances_missing"
                             ],
                             "type": "string"
                           },
@@ -24073,7 +24079,8 @@
                                   "retyped_in_set",
                                   "too_large_to_undo",
                                   "account_not_countable",
-                                  "separate_change"
+                                  "separate_change",
+                                  "balances_missing"
                                 ],
                                 "type": "string"
                               },
@@ -24133,7 +24140,8 @@
                               "pay_hours_entry",
                               "debt_payoff_goal",
                               "business_cost",
-                              "business_payment"
+                              "business_payment",
+                              "check_in"
                             ],
                             "type": "string"
                           },
@@ -24626,7 +24634,8 @@
                               "retyped_in_set",
                               "too_large_to_undo",
                               "account_not_countable",
-                              "separate_change"
+                              "separate_change",
+                              "balances_missing"
                             ],
                             "type": "string"
                           },

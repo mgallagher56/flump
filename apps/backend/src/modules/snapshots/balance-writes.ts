@@ -12,6 +12,7 @@ import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { syncBalancesToNewestRecord } from "./balance-rule";
 import { bankMonthLockedError, firstBankMonths, isBankMonthLocked } from "./bank-months";
+import { finishCheckInIn } from "./check-in-writes";
 import { isRealDate, londonDate, londonYearMonth, monthKey } from "./london-date";
 import type { YearMonth } from "./london-date";
 import { checkSnapshotMonth, defaultAsOfDate, isValidSnapshotValue, UUID } from "./snapshot-rules";
@@ -278,13 +279,7 @@ export async function writeMonthIn(
     },
   );
   if (input.complete === true) {
-    // Finishes the month's check-in, whether or not a started row exists.
-    await manager.query(
-      `INSERT INTO "snapshot_checkins" ("user_id", "month", "completed_at") VALUES ($1, $2, now())
-       ON CONFLICT ("user_id", "month") DO UPDATE SET "completed_at" = now()
-       WHERE "snapshot_checkins"."completed_at" IS NULL`,
-      [userId, monthKey(target)],
-    );
+    await finishCheckInIn(manager, userId, monthKey(target), now);
   } else if (input.checkIn === true && rows.length > 0) {
     // A balance saved by the check-in starts the month's check-in (CH-3): the row says only
     // that, with no finish time. Other writes (account edits, History, sync) never send it.

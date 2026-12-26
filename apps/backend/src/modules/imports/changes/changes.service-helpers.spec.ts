@@ -125,6 +125,7 @@ const handlers: ChangeHandlers = {
   debt_payoff_goal: fake,
   business_cost: fake,
   business_payment: fake,
+  check_in: fake,
 };
 
 /** A manager whose `transaction` runs the work on itself, as a savepoint would. */
@@ -1204,12 +1205,14 @@ describe("orderForCommit", () => {
     const passed = handlers.filter((h) => (h.commitOrder ?? 0) >= 0).map((h) => h.kind);
     // pay_hours_entry (order 2, alone there) writes only the hours log and the profile's pay;
     // debt_payoff_goal writes only account goals and reads an account's id and type;
-    // business_cost and business_payment write only the business's own costs and payments.
+    // business_cost and business_payment write only the business's own costs and payments;
+    // check_in writes only the month's check-in, and reads balances before anything is written.
     expect(passed.sort()).toEqual([
       "balance",
       "budget_entry",
       "business_cost",
       "business_payment",
+      "check_in",
       "debt_payoff_goal",
       "invoice",
       "pay_hours_entry",

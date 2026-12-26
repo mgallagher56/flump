@@ -12,6 +12,7 @@ import { payHoursEntryHandler } from "../modules/profile/pay-hours-entry-change.
 import { profileFinanceHandler } from "../modules/profile/profile-finance-change.handler";
 import { retirementPlanHandler } from "../modules/retirement/retirement-plan-change.handler";
 import { balanceHandler } from "../modules/snapshots/balance-change.handler";
+import { checkInHandler } from "../modules/snapshots/check-in-change.handler";
 import { taxRecordHandler } from "../modules/tax/tax-record-change.handler";
 
 /** The real change handlers, as app.module.ts maps them, for specs that build ImportsService. */
@@ -30,4 +31,5 @@ export const CHANGE_HANDLERS_FOR_TESTS: ChangeHandlers = {
   debt_payoff_goal: debtPayoffGoalHandler,
   business_cost: businessCostHandler,
   business_payment: businessPaymentHandler,
+  check_in: checkInHandler,
 };

@@ -1834,7 +1834,6 @@
     "packages/mcp/src/envelope.ts": 2,
     "packages/mcp/src/evals/graders.test.ts": 1,
     "packages/mcp/src/policy/output-policy.ts": 1,
-    "packages/mcp/src/prompts/import-prompts.ts": 1,
     "packages/mcp/src/provider/in-memory.ts": 5,
     "packages/mcp/src/server.ts": 1,
     "packages/mcp/src/tool-availability.test.ts": 3,

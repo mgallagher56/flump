@@ -13,12 +13,6 @@ export function londonMonth(now: Date = new Date()): string {
   return `${year}-${month}`;
 }
 
-/** The month before `month` ("YYYY-MM"). */
-export function previousMonth(month: string): string {
-  const [y, m] = month.split("-").map(Number) as [number, number];
-  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
-}
-
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** The account types to pick from. Student Loan is a UK-only type, as in Flump's own account form. */
@@ -47,21 +41,6 @@ export function importSpreadsheetText(currentMonth: string, ukRules = true): str
   ].join("\n");
 }
 
-export function monthlyCheckInText(month: string): string {
-  return [
-    `Help me record my month-end balances for ${month} in Flump, so I can review them there.`,
-    "",
-    ...GROUND_RULES,
-    "",
-    "Steps:",
-    `1. Call list_accounts and get_data_coverage to see my accounts and which have no balance recorded for ${month}. If list_check_ins is available, call it too: if I already finished a check-in for ${month}, tell me so and ask whether I still want to add balances.`,
-    `2. Ask me for the ${month} month-end balance of each of those accounts, one list at a time. Record only the figures I give you; skip any I do not have. Do not estimate or carry values forward.`,
-    `3. Call stage_import once with those balances, all for month ${month}, and a new idempotencyKey. Use each account's id from list_accounts as its ref. The name field only identifies the row: fill it with the account's label from list_accounts. On an anonymised connection those labels are generic (such as "Saving #2"), so do not present them as names for new accounts.`,
-    "4. Tell me how many rows were staged and list any validationErrors by ref, month and code. Then give me the reviewUrl and say that nothing is saved until I review and commit the import in Flump. Tell me that on the review page I match each ref to my existing account; the import does not know which of my accounts a ref is until I do.",
-    "5. When I say I have finished reviewing, call get_import_status. Say the figures are saved only if status is committed.",
-  ].join("\n");
-}
-
 /**
  * Shared rules for the prompts that propose changes through stage_changes as well as
  * stage_import: a proposal the user reviews, never a save.
@@ -72,6 +51,36 @@ const PROPOSAL_RULES = [
   "Ask me rather than guess. If a date, an amount, a rate, a type or a sign is unclear or missing, ask. Do not estimate, round or fill gaps.",
   'If a staging call says I have not shared a kind of record with AI, tell me which one and that I can turn it on in Flump, in Connect AI under "What AI can use". Do not try another way round it.',
 ];
+
+export function monthlyCheckInText(month: string, isThisMonth: boolean): string {
+  return [
+    isThisMonth
+      ? `Help me do my Flump check-in for ${month}, so I can review it there.`
+      : `Help me record my month-end balances for ${month} in Flump, so I can review them there.`,
+    "",
+    ...PROPOSAL_RULES,
+    "",
+    "Steps:",
+    ...(isThisMonth
+      ? [
+          "1. Call list_check_ins. If you do not have it, tell me check-ins are not available here and stop. If thisMonth.completed is true, tell me my check-in is already done and stop. thisMonth.accountsToRecord lists the accounts that still need a balance.",
+          "2. Ask me for the balance of each of those accounts now, a few at a time, showing its savedBalance. If I say one has not changed, use its savedBalance. Where isJoint is true, ask for the whole balance. Never fill in a figure I have not given or confirmed.",
+          `3. Call stage_changes once, with a new idempotencyKey: a balance add for each account (accountId, month ${month} and value, with a debt as a negative number), then one check_in add with month ${month} last. If I leave an account out, send the balances without the check_in and tell me that the check-in is not finished.`,
+        ]
+      : [
+          `1. Call list_accounts, get_data_coverage and list_balances for ${month}, to see which accounts have no balance for it.`,
+          `2. Ask me for the ${month} month-end balance of each of those accounts, a few at a time. For a joint account, ask for the whole balance. Record only the figures I give you, and skip any I do not have. Do not carry values forward.`,
+          `3. Call stage_changes once, with a new idempotencyKey: a balance add for each account (accountId, month ${month} and value, with a debt as a negative number).`,
+        ]),
+    "4. Tell me how many changes were staged and list any changeErrors by ref and code. Then give me the reviewUrl and say that nothing is saved until I save it in Flump.",
+    "5. When I say I have saved, call get_import_status. Say the figures are saved only if status is committed.",
+    ...(isThisMonth
+      ? [
+          "6. Offer once to remind me of the next check-in, only if you can set reminders. Use the nextDate that list_check_ins gives after I have saved, and put no figures in the reminder.",
+        ]
+      : []),
+  ].join("\n");
+}
 
 /**
  * Outside the UK (`ukRules` false) it leaves out what Flump works out from UK rules: Self Assessment
@@ -195,24 +204,27 @@ function registerMonthlyCheckIn(server: McpServer, now: () => Date) {
     {
       title: "Monthly check-in",
       description:
-        "Steps for recording the user's month-end balances for one month as an import batch the user reviews and commits in Flump. Needs a token that allows staging.",
+        "Steps for doing this month's check-in, or recording an earlier month's balances, that the user reviews and saves in Flump. Needs a token that allows staging.",
       argsSchema: {
         month: z
           .string()
           .optional()
-          .describe("YYYY-MM, not after the current month; defaults to last month"),
+          .describe("YYYY-MM, not after the current month; defaults to the current month"),
       },
     },
     ({ month }) => {
       const current = londonMonth(now());
-      // Only a well-formed, non-future month is used; anything else falls back to last month,
+      // Only a well-formed, non-future month is used; anything else falls back to this month,
       // so the argument can never inject text into the prompt.
       const chosen =
-        typeof month === "string" && MONTH.test(month) && month <= current
-          ? month
-          : previousMonth(current);
+        typeof month === "string" && MONTH.test(month) && month <= current ? month : current;
       return {
-        messages: [{ role: "user", content: { type: "text", text: monthlyCheckInText(chosen) } }],
+        messages: [
+          {
+            role: "user",
+            content: { type: "text", text: monthlyCheckInText(chosen, chosen === current) },
+          },
+        ],
       };
     },
   );

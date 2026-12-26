@@ -93,6 +93,7 @@ export interface FieldsRefusal {
     | "kind_not_available"
     | "retyped_in_set"
     | "account_not_countable"
+    | "balances_missing"
     | DomainRefusalCode;
 }
 
@@ -427,6 +428,7 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    * kinds' writes and undos read or write.
    */
   locksLate?: boolean;
+  apartFromImports?: true;
   /**
    * Optional batch form of an undo: a run of consecutive undo entries of this kind, in undo order
    * (last change first), each undone exactly as undoAdd, undoEdit or restore would undo it one

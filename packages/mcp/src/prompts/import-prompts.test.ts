@@ -7,16 +7,10 @@ import {
   logWorkText,
   londonMonth,
   monthlyCheckInText,
-  previousMonth,
   setUpFromSpreadsheetText,
 } from "./import-prompts.js";
 
 describe("import prompt text", () => {
-  it("pads the previous month to two digits", () => {
-    // October's previous month is September, written 09.
-    expect(previousMonth("2026-10")).toBe("2026-09");
-  });
-
   it("lists the account types stage_import accepts and keeps to bookkeeping", () => {
     const text = importSpreadsheetText("2026-11");
     expect(text).toContain("Credit Card");
@@ -34,20 +28,21 @@ describe("import prompt text", () => {
 
   it("puts each numbered step on its own line", () => {
     expect(importSpreadsheetText("2026-11")).toMatch(/\n2\. Drop every month after 2026-11/);
-    expect(monthlyCheckInText("2026-10")).toMatch(/\n2\. Ask me for the 2026-10/);
+    expect(monthlyCheckInText("2026-10", false)).toMatch(/\n2\. Ask me for the 2026-10/);
   });
 
   it("checks coverage first, never estimates, and claims a save only once committed", () => {
-    const text = monthlyCheckInText("2026-10");
+    const text = monthlyCheckInText("2026-10", false);
     expect(text).toContain("get_data_coverage");
-    expect(text).toContain("Do not estimate or carry values forward");
+    expect(text).toContain("Do not carry values forward");
     expect(text).toContain("saved only if status is committed");
   });
 });
 
 const ALL = () => [
   importSpreadsheetText("2026-11"),
-  monthlyCheckInText("2026-10"),
+  monthlyCheckInText("2026-10", false),
+  monthlyCheckInText("2026-11", true),
   setUpFromSpreadsheetText("2026-11"),
   logWorkText(),
 ];
@@ -136,10 +131,16 @@ describe("set-up and work log prompt text (owner, 20 Dec 2026)", () => {
     );
   });
 
-  it("monthly check-in reads the check-in history when it can", () => {
-    expect(monthlyCheckInText("2026-10")).toContain(
-      "If list_check_ins is available, call it too: if I already finished a check-in for 2026-10",
-    );
+  it("this month's check-in finishes only with every balance, and offers a reminder with no figures", () => {
+    const text = monthlyCheckInText("2026-11", true);
+    expect(text).toContain("one check_in add with month 2026-11 last");
+    expect(text).toContain("Never fill in a figure I have not given or confirmed.");
+    expect(text).toContain("send the balances without the check_in");
+    expect(text).toContain("put no figures in the reminder");
+  });
+
+  it("an earlier month takes balances only", () => {
+    expect(monthlyCheckInText("2026-10", false)).not.toMatch(/check_in|remind/);
   });
 });
 
@@ -163,15 +164,14 @@ describe("monthly-check-in month argument", () => {
   it("accepts the current month and October", async () => {
     h = await connectTestClient(emptyUser);
     const current = londonMonth();
-    expect(await get(current)).toContain(`balances for ${current}`);
+    expect(await get(current)).toContain(`check-in for ${current}`);
     expect(await get("2025-10")).toContain("balances for 2025-10");
   });
 
   it("ignores a month with text in front of it", async () => {
     h = await connectTestClient(emptyUser);
-    const last = previousMonth(londonMonth());
     const text = await get("1 2025-06");
-    expect(text).toContain(`balances for ${last}`);
+    expect(text).toContain(`check-in for ${londonMonth()}`);
     expect(text).not.toContain("1 2025-06");
   });
 });

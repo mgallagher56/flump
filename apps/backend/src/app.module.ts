@@ -35,6 +35,7 @@ import { ReceiptReadingModule } from "./modules/receipt-reading/receipt-reading.
 import { retirementPlanHandler } from "./modules/retirement/retirement-plan-change.handler";
 import { RetirementModule } from "./modules/retirement/retirement.module";
 import { balanceHandler } from "./modules/snapshots/balance-change.handler";
+import { checkInHandler } from "./modules/snapshots/check-in-change.handler";
 import { SnapshotsModule } from "./modules/snapshots/snapshots.module";
 import { SplitCostsModule } from "./modules/split-costs/split-costs.module";
 import { taxRecordHandler } from "./modules/tax/tax-record-change.handler";
@@ -67,6 +68,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
   debt_payoff_goal: debtPayoffGoalHandler,
   business_cost: businessCostHandler,
   business_payment: businessPaymentHandler,
+  check_in: checkInHandler,
 };
 
 /**
