@@ -1,4 +1,5 @@
 import type { AdminFeatureDto } from "@flump/api-contract";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, screen, userEvent, within } from "storybook/test";
 import { FeatureFlagRow } from "./FeatureFlagRow";
@@ -38,6 +39,7 @@ const meta: Meta<typeof FeatureFlagRow> = {
   args: {
     feature: FEATURE,
     today: "2026-12-16",
+    signInAgain: { message: RECENT_LOGIN, action: <button type="button">Sign in again</button> },
     selected: false,
     open: false,
     onOpenChange: fn(),

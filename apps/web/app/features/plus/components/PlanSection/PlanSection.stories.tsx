@@ -87,3 +87,28 @@ export const AdminSwitchError: Story = {
     adminPlus: { checked: false, pending: false, failed: true, onToggle: fn() },
   },
 };
+
+export const AdminSwitchSignInAgain: Story = {
+  tags: ["!visual"],
+  args: {
+    entitlements: { plus: false, until: null, source: null, shared: false },
+    adminPlus: {
+      checked: false,
+      pending: false,
+      failed: true,
+      signInAgain: true,
+      onToggle: fn(),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", { name: "Sign in again" }),
+    ).toBeVisible();
+  },
+};
+
+export const AdminSwitchSignInAgainDark: Story = {
+  tags: ["!visual"],
+  ...AdminSwitchSignInAgain,
+  globals: { theme: "dark" },
+};

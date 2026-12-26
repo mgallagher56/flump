@@ -1,3 +1,5 @@
+import { RECENT_LOGIN } from "@flump/copy/conflict";
+import { Button } from "@repo/ui";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { AddReviewForm, CHECKED_BY_ERROR } from "./AddReviewForm";
@@ -33,5 +35,23 @@ export const Saving: Story = { args: { pending: true } };
 export const Failed: Story = {
   args: { error: "We could not save that. Check the details and try again." },
 };
+
+export const SignInAgain: Story = {
+  args: {
+    error: RECENT_LOGIN,
+    errorAction: (
+      <Button size="sm" type="button" variant="outline">
+        Sign in again
+      </Button>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", { name: "Sign in again" }),
+    ).toBeVisible();
+  },
+};
+
+export const SignInAgainDark: Story = { ...SignInAgain, globals: { theme: "dark" } };
 
 export const Dark: Story = { globals: { theme: "dark" } };

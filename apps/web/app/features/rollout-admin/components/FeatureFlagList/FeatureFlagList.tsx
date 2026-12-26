@@ -13,7 +13,7 @@ import {
   STATE_LABEL,
   versionOf,
 } from "../../rolloutAdmin";
-import type { BulkStateResult, StateChange, StateFilter } from "../../rolloutAdmin";
+import type { BulkStateResult, SignInAgain, StateChange, StateFilter } from "../../rolloutAdmin";
 import { BulkStateBar } from "../BulkStateBar/BulkStateBar";
 import { FeatureFlagRow } from "../FeatureFlagRow/FeatureFlagRow";
 import {
@@ -31,6 +31,7 @@ export interface FeatureFlagListProps {
   features: ReadonlyArray<AdminFeatureDto>;
   /** Today's UK date (YYYY-MM-DD), the latest date a step can be recorded on. */
   today: string;
+  signInAgain: SignInAgain;
 }
 
 /** A refusal of the whole change carries only its message. */
@@ -60,7 +61,7 @@ function resultLines(answer: BulkAnswer): Array<string> {
  * Ticked areas are set to one state together from the bar at the foot. Ticks stay when the search
  * or filter changes, so a set can be gathered from several searches.
  */
-export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) => {
+export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today, signInAgain }) => {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<StateFilter>("all");
   // Rows changed by hand since the search or filter was: they stay, so the next row does not jump up
@@ -237,6 +238,7 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
                 key={feature.key}
                 open={openKey === feature.key}
                 selected={selected.has(feature.key)}
+                signInAgain={signInAgain}
                 today={today}
                 onOpenChange={(open) => setOpenKey(open ? feature.key : null)}
                 onSelectedChange={(on) => select([feature.key], on)}
@@ -252,6 +254,7 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today }) =
         {result ? (
           <div className={flagResult()} ref={resultRef} tabIndex={-1}>
             <InlineAlert
+              action={result.error === signInAgain.message ? signInAgain.action : undefined}
               dismissLabel="Close"
               tone={result.success ? "positive" : "danger"}
               onDismiss={() => {

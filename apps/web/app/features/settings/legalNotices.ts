@@ -8,7 +8,12 @@ export const LEGAL_NOTICES_INTENT = "legal-notices" as const;
  * sent yet or a send is running (409), the email service refused the send itself (502
  * `mail_rejected`: a bad key or a domain not verified), or anything else.
  */
-export type LegalNoticesError = "mail_not_configured" | "not_ready" | "mail_rejected" | "failed";
+export type LegalNoticesError =
+  | "mail_not_configured"
+  | "not_ready"
+  | "mail_rejected"
+  | "recent_login_required"
+  | "failed";
 
 export type LegalNoticesActionData =
   | { intent: typeof LEGAL_NOTICES_INTENT; ok: true; result: SendLegalNoticesResponse }

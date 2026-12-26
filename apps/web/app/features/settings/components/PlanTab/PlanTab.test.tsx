@@ -1,4 +1,5 @@
 import type { EntitlementsResponse } from "@flump/api-contract";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRoutesStub, useLoaderData } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -198,5 +199,23 @@ describe("<PlanTab />", () => {
       `Error: ${ADMIN_PLUS_FAILED}`,
     );
     expect(toggle).toHaveProperty("checked", true);
+  });
+
+  it("offers a beta admin signing in again when the settings action asks for it", async () => {
+    const Stub = createRoutesStub([
+      {
+        path: "/",
+        loader: () => ({
+          plan: { plus: false, until: null, source: null, shared: false },
+          adminPlusEnabled: false,
+        }),
+        Component: AdminPlanTabFromLoader,
+        action: () => ({ intent: "admin-plus", ok: false, signInAgain: true }),
+      },
+    ]);
+    render(<Stub initialEntries={["/"]} />);
+    fireEvent.click(await screen.findByRole("switch", { name: ADMIN_PLUS_LABEL }));
+    expect(await screen.findByRole("button", { name: "Sign in again" })).toBeDefined();
+    expect(screen.getByText(RECENT_LOGIN)).toBeDefined();
   });
 });

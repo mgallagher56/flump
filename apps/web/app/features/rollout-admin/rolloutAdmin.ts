@@ -7,6 +7,12 @@ import type {
   FeatureState,
 } from "@flump/api-contract";
 import { getUkCalendarDate } from "@flump/format";
+import type { ReactNode } from "react";
+
+export interface SignInAgain {
+  message: string;
+  action: ReactNode;
+}
 
 /** The rollout page route, whose action sets a state and keeps the review records. */
 export const ROLLOUT_ACTION = "/app/features";
