@@ -1,6 +1,5 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { HelpPage } from "./HelpPage";
@@ -12,11 +11,9 @@ afterEach(() => {
 const renderPage = (areas: ReadonlyArray<string>) => {
   vi.stubGlobal("__FLUMP_OPEN_AREAS__", areas);
   return render(
-    <HelmetProvider>
-      <MemoryRouter>
-        <HelpPage />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter>
+      <HelpPage />
+    </MemoryRouter>,
   );
 };
 

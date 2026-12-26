@@ -1,6 +1,5 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, waitFor, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { HelpArticlePage } from "./HelpArticlePage";
@@ -14,13 +13,11 @@ afterEach(() => {
 const renderAt = (id: string, areas: ReadonlyArray<string> = ["accountsList", "budget"]) => {
   vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["helpCentre", ...areas]);
   return render(
-    <HelmetProvider>
-      <MemoryRouter initialEntries={[`/help/${id}`]}>
-        <Routes>
-          <Route element={<HelpArticlePage />} path="/help/:article" />
-        </Routes>
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter initialEntries={[`/help/${id}`]}>
+      <Routes>
+        <Route element={<HelpArticlePage />} path="/help/:article" />
+      </Routes>
+    </MemoryRouter>,
   );
 };
 

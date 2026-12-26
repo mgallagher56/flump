@@ -1,6 +1,5 @@
 import { HELP_ARTICLES } from "@flump/copy/help/articles";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { buildSitemap, canonicalLinkTag } from "../../server/sitemap";
@@ -22,11 +21,9 @@ afterEach(() => {
 
 const renderAt = (path: string) =>
   render(
-    <HelmetProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <App pages={eagerPages} />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter initialEntries={[path]}>
+      <App pages={eagerPages} />
+    </MemoryRouter>,
   );
 const h1 = () => screen.getByRole("heading", { level: 1 }).textContent;
 const helpLinks = () => document.querySelectorAll('a[href^="/help"]').length;

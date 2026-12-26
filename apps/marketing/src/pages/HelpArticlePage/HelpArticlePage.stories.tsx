@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { expect, within } from "storybook/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
@@ -28,13 +27,11 @@ const meta: Meta<typeof HelpArticlePage> = {
       </StillMotionProvider>
     ),
     (Story) => (
-      <HelmetProvider>
-        <MemoryRouter initialEntries={["/help/add-a-bill"]}>
-          <Routes>
-            <Route element={<Story />} path="/help/:article" />
-          </Routes>
-        </MemoryRouter>
-      </HelmetProvider>
+      <MemoryRouter initialEntries={["/help/add-a-bill"]}>
+        <Routes>
+          <Route element={<Story />} path="/help/:article" />
+        </Routes>
+      </MemoryRouter>
     ),
   ],
   parameters: { layout: "fullscreen" },
