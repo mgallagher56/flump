@@ -8,6 +8,7 @@ import { ENTITIES } from "../../config/typeorm.options";
 import { AccountDetail } from "../../entities/account-detail.entity";
 import { Account } from "../../entities/account.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
+import { UserProfile } from "../../entities/user-profile.entity";
 import { agentDataWith } from "../../testing/agent-data";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
@@ -55,6 +56,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         [getRepositoryToken(TaxRecord), ds.getRepository(TaxRecord)],
         [getRepositoryToken(Account), ds.getRepository(Account)],
         [getRepositoryToken(AccountDetail), ds.getRepository(AccountDetail)],
+        [getRepositoryToken(UserProfile), ds.getRepository(UserProfile)],
       ]);
 
     const account = async (userId: string, id: string, closedOn: string | null = null) => {
@@ -196,6 +198,21 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         "monthly, ends on first day",
         "first day",
         "last day",
+      ]);
+    });
+
+    it("gives the caller's own past pay, oldest first, with the pay held now marked", async () => {
+      await ds.getRepository(UserProfile).insert({ userId: OWNER, annualSalary: 46_500 });
+      await ds.query(
+        `INSERT INTO pay_history (user_id, start_month, kind, amount) VALUES
+           ($1, '2026-09-01', 'salary', 46500), ($1, NULL, 'salary', 41000),
+           ($2, '2025-01-01', 'salary', 99000)`,
+        [OWNER, OTHER],
+      );
+      const rows = await (await service()).getPayHistory(OWNER);
+      expect(rows.map((r) => [r.startMonth, r.amount, r.current])).toEqual([
+        [null, 41_000, false],
+        ["2026-09", 46_500, true],
       ]);
     });
 

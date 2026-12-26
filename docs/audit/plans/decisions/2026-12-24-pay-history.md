@@ -32,4 +32,4 @@ One row in `pay_history` for each time pay changes: the kind (a yearly salary, a
 
 ## Who sees it
 
-The person alone. No AI tool reads it and no household view shows it. An AI app can say which month a new amount of pay began (superseded by [26 December 2026](./2026-12-26-links-names-and-pay-months-through-an-ai-app.md)). It is in the export, cleared by a reset of financial data and deleted with the account. The privacy notice says so from version 0.19, which applies from 12 January 2027; past pay is kept from the release that carries it.
+The person alone. No household view shows it. An AI app the person connects can read it from 12 January 2027 (superseded by [26 December 2026](./2026-12-26-past-pay-through-an-ai-app.md); until then no AI tool read it). An AI app can say which month a new amount of pay began (superseded by [26 December 2026](./2026-12-26-links-names-and-pay-months-through-an-ai-app.md)). It is in the export, cleared by a reset of financial data and deleted with the account. The privacy notice says so from version 0.19, which applies from 12 January 2027; past pay is kept from the release that carries it.

@@ -50,10 +50,10 @@ describe("AI data sets", () => {
 
   it("names the tax code in the UK only, and changes no other set's line", () => {
     expect(aiDataSetDescription("profile", true)).toBe(
-      "Your income, tax code and other details from your profile.",
+      "Your income, tax code and other details from your profile. From 12 January 2027, your past pay too.",
     );
     expect(aiDataSetDescription("profile", false)).toBe(
-      "Your income and other details from your profile.",
+      "Your income and other details from your profile. From 12 January 2027, your past pay too.",
     );
     for (const set of AI_DATA_SETS.filter((s) => s !== "profile")) {
       expect(aiDataSetDescription(set, false), set).toBe(aiDataSetDescription(set, true));

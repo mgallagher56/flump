@@ -100,7 +100,7 @@ export class McpService {
       // Rollout flags: a tool that belongs to an area switched off for the caller is not
       // registered on their server (mcp-tool-areas.ts).
       toolFilterFor: async (verified) =>
-        mcpToolFilter(await this.features.enabledFor(verified.userId)),
+        mcpToolFilter(await this.features.enabledFor(verified.userId), new Date()),
       // Outside the UK the tools built on UK rules are left out, whatever the flags say.
       ukRulesFor: (verified) => this.features.ukRulesFor(verified.userId),
       // AI data access (owner, 20 Dec 2026): the data sets the user shares and whether personal

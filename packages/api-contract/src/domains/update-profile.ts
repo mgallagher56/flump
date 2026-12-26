@@ -349,7 +349,7 @@ const REFUSED_PROFILE_FIELDS = {
   appColour: refused,
   introsSeen: refused,
   yourYearHidden: refused,
-  // A correction removes past pay, which an agent is never shown.
+  // A correction removes past pay, which an agent can never do.
   payCorrection: refused,
   yearStartMonth: refused,
 } satisfies Record<RefusedProfileField, typeof refused>;

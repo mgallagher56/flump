@@ -75,6 +75,7 @@ export const MCP_TOOL_DATA_SETS = {
   get_profile_and_plan: "profile",
   // The hours log sets the logged hours average, and for hourly pay the salary, on the Pay page.
   list_hours_log: "profile",
+  get_pay_history: "profile",
   list_business: "business",
   get_tax_allowances: "accounts",
   get_year_plan: "budget",

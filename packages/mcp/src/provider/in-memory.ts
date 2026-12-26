@@ -21,6 +21,7 @@ import type {
   McpTaxRecord,
   McpUserDataProvider,
   McpWorkLogEntry,
+  McpPayHistoryEntry,
   McpYearPlanChoices,
   MonthRange,
 } from "../types.js";
@@ -70,6 +71,7 @@ export type InMemoryDataSet = BuildContextPackInput & {
   checkIns?: ReadonlyArray<Pick<McpCheckIn, "month" | "completedAt">>;
   checkInDay?: number | null;
   yearPlanChoices?: McpYearPlanChoices;
+  payHistory?: ReadonlyArray<McpPayHistoryEntry>;
   /** What get_profile_and_plan reads; without it, no profile row and the default plan. */
   editableDetails?: McpEditableDetails;
 };
@@ -365,6 +367,9 @@ export function inMemoryQueries(load: (userId: string) => Promise<InMemoryDataSe
         total: matches.length,
         loggedHoursAWeek: data.loggedHoursAWeek ?? null,
       };
+    },
+    async getPayHistory(userId) {
+      return (await load(userId)).payHistory ?? [];
     },
     async getCheckIns(userId, { limit }) {
       const data = await load(userId);

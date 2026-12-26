@@ -97,6 +97,7 @@ export const SCHEMA_DOCUMENT = {
       "The hours log for hourly pay in a date range, with the id and version stage_changes takes.",
     list_business:
       "The user's company's costs and recorded payments, with the ids and versions stage_changes takes.",
+    get_pay_history: "Each change of the user's pay that Flump has kept, with the month it began.",
     get_tax_allowances:
       "How much of the ISA, Personal Savings and dividend allowances the saved figures use this tax year.",
     get_year_plan:

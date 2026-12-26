@@ -21,6 +21,7 @@ export const MINIMAL_TOOL_ARGS: Readonly<Record<string, Record<string, unknown>>
   get_profile_and_plan: {},
   list_hours_log: { fromDate: "2026-01-01", toDate: "2026-12-31" },
   list_business: {},
+  get_pay_history: {},
   get_tax_allowances: {},
   get_year_plan: {},
   get_year_history: {},

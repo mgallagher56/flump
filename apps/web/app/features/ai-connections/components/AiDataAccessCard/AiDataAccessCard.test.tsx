@@ -200,7 +200,8 @@ describe("<AiDataAccessCard />", () => {
   });
 
   it("names the tax code in the UK and not outside it", () => {
-    const line = "Your income, tax code and other details from your profile.";
+    const line =
+      "Your income, tax code and other details from your profile. From 12 January 2027, your past pay too.";
     renderDetail();
     expect(screen.getByText(line)).toBeDefined();
     cleanup();
@@ -219,7 +220,11 @@ describe("<AiDataAccessCard />", () => {
       </OutsideUk>,
     );
     openDetail();
-    expect(screen.getByText("Your income and other details from your profile.")).toBeDefined();
+    expect(
+      screen.getByText(
+        "Your income and other details from your profile. From 12 January 2027, your past pay too.",
+      ),
+    ).toBeDefined();
     expect(screen.queryByText(line)).toBeNull();
   });
 

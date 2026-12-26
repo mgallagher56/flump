@@ -69,6 +69,7 @@ export function localScopes(scopes: ReadonlyArray<string>): Array<McpScope> {
 }
 
 const ROLLOUT_TOOLS: ReadonlySet<string> = new Set([
+  "get_pay_history",
   "get_tax_allowances",
   "get_year_plan",
   "get_year_history",

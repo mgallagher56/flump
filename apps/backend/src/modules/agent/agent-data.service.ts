@@ -50,6 +50,7 @@ import type {
   McpTaxRecord,
   McpUserDataProvider,
   McpWorkLogPage,
+  McpPayHistoryEntry,
   McpYearPlanChoices,
   MonthRange,
 } from "@flump/mcp";
@@ -74,6 +75,7 @@ import { UserProfile } from "../../entities/user-profile.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { goalOrderNames } from "../profile/goal-order-names";
+import { listPayHistoryIn } from "../profile/pay-history-writes";
 import { UserProfileService } from "../profile/user-profile.service";
 import { defaultPlanFields } from "../retirement/retirement-plan-writes";
 import { savedPlanInputFromRow } from "../retirement/retirement.service";
@@ -161,7 +163,7 @@ const PROFILE_DETAIL_COLUMNS = {
 } as const satisfies FindOptionsSelect<UserProfile>;
 
 /** The profile the service reads for get_profile_and_plan. */
-type UserProfileReads = Pick<Repository<UserProfile>, "findOne">;
+type UserProfileReads = Pick<Repository<UserProfile>, "findOne" | "manager">;
 
 /** The default plan a user has before saving one, as a row the plan mapper reads. */
 const defaultPlanRow = (userId: string): RetirementPlan =>
@@ -578,6 +580,13 @@ export class AgentDataService implements McpUserDataProvider {
       select: { userId: true, checkInDay: true },
     });
     return profile?.checkInDay ?? null;
+  }
+
+  async getPayHistory(userId: string): Promise<ReadonlyArray<McpPayHistoryEntry>> {
+    const { entries } = await this.userProfileRepository.manager.transaction((em) =>
+      listPayHistoryIn(em, userId),
+    );
+    return entries;
   }
 
   async getYearPlanChoices(userId: string): Promise<McpYearPlanChoices> {

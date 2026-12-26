@@ -1,6 +1,7 @@
 import { CHANGE_KINDS, CHANGE_VALIDATION_CODES } from "@flump/api-contract";
 import type {
   ImportAccountDetails,
+  PayHistoryEntryDto,
   SaveBusinessCostRequest,
   SaveBusinessPaymentRequest,
   StageChangesRequest,
@@ -296,6 +297,11 @@ export interface McpCheckIn {
   accountsWithBalance: number;
 }
 
+export type McpPayHistoryEntry = Pick<
+  PayHistoryEntryDto,
+  "startMonth" | "kind" | "amount" | "current"
+>;
+
 export interface McpYearPlanChoices {
   startMonth: number | null;
   moneyInOut: boolean;
@@ -506,6 +512,7 @@ export interface McpUserDataProvider {
   /** The user's monthly check-ins, newest month first, at most `limit` (MAX_CHECK_IN_ROWS). */
   getCheckIns(userId: string, options: { limit: number }): Promise<Array<McpCheckIn>>;
   getCheckInDay(userId: string): Promise<number | null>;
+  getPayHistory(userId: string): Promise<ReadonlyArray<McpPayHistoryEntry>>;
   getYearPlanChoices(userId: string): Promise<McpYearPlanChoices>;
   /**
    * The profile's financial details and the retirement plan, as stage_changes edits them, each
