@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { HelpArticle } from "../packages/copy/src/help/article";
-import { copyFilesUsedBy, wordsInFiles } from "./lib/app-words";
+import { sharedFilesUsedBy, wordsInFiles } from "./lib/app-words";
 import type { FmPage } from "./lib/functionality-map";
 import { loadFunctionalityMap } from "./lib/functionality-map-fs";
 import {
@@ -182,17 +182,34 @@ describe("pictureProblems", () => {
   });
 });
 
-describe("copyFilesUsedBy", () => {
+describe("sharedFilesUsedBy", () => {
   test("follows the app's imports, and theirs, and leaves the other app's words out", () => {
     const copy = ["home", "shared", "phoneOnly"].map((name) => ({
       path: `packages/copy/src/${name}.ts`,
       source: name === "home" ? 'import { A } from "./shared.js";' : "",
     }));
     const app = [{ path: "a.tsx", source: 'import { H } from "@flump/copy/home";' }];
-    expect(copyFilesUsedBy(app, copy).map((file) => file.path)).toEqual([
+    expect(sharedFilesUsedBy(app, copy).map((file) => file.path)).toEqual([
       "packages/copy/src/home.ts",
       "packages/copy/src/shared.ts",
     ]);
+  });
+
+  test("reads the words the calculation code holds for a form, through the area the app imports", () => {
+    const engine = "packages/finance-engine/src";
+    const shared = [
+      { path: `${engine}/pots-entry.ts`, source: 'export { POT } from "./pots.js";' },
+      { path: `${engine}/pots.ts`, source: 'export const POT = "Pot status";' },
+      { path: `${engine}/other-entry.ts`, source: 'export const OTHER = "Other";' },
+      {
+        path: "packages/copy/src/pots.ts",
+        source: 'import { POT } from "@flump/finance-engine/pots";',
+      },
+    ];
+    const app = [{ path: "a.tsx", source: 'import { P } from "@flump/copy/pots";' }];
+    const words = wordsInFiles(sharedFilesUsedBy(app, shared));
+    expect(words.exact.has("Pot status")).toBe(true);
+    expect(words.exact.has("Other")).toBe(false);
   });
 });
 

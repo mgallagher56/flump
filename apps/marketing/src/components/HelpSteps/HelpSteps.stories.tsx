@@ -7,7 +7,7 @@ const meta: Meta<typeof HelpSteps> = {
   title: "3. Patterns/Marketing/HelpSteps",
   component: HelpSteps,
   parameters: { layout: "padded" },
-  args: { article: HELP_ARTICLES[5] },
+  args: { article: HELP_ARTICLES.find(({ id }) => id === "close-an-account") },
 };
 
 export default meta;

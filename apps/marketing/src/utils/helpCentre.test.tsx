@@ -12,7 +12,22 @@ import { realPaths } from "./toolSlugs";
 
 vi.mock("../motion/useGsapMoment", () => ({ useGsapMoment: vi.fn() }));
 
-const AREAS = ["accountsList", "checkIn", "budget", "pay", "selfAssessment", "appColours", "plus"];
+const AREAS = [
+  "accountsList",
+  "checkIn",
+  "netWorthHistory",
+  "budget",
+  "pay",
+  "selfAssessment",
+  "savings",
+  "savingsGoals",
+  "pension",
+  "retirement",
+  "debt",
+  "mortgage",
+  "appColours",
+  "plus",
+];
 const SITE = "https://flump.example";
 
 afterEach(() => {
