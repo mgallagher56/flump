@@ -29,7 +29,7 @@ import { join, relative, resolve } from "node:path";
  *
  * How to read and fix each message: docs/system/README.md.
  */
-import { COOKIES, STORAGE_KEYS } from "../packages/product/src/index";
+import { COOKIES, PHONE_KEYS, STORAGE_KEYS } from "../packages/product/src/index";
 import { MOBILE_SCAN_DIRS } from "./lib/scan";
 import { parseValueMap, validateMap } from "./lib/value-map";
 import type { RepoView } from "./lib/value-map";
@@ -135,7 +135,7 @@ const repo: RepoView = {
 };
 
 const readStorageFile = (path: string) =>
-  inlineSettingsNames(readFileSync(path, "utf8"), { COOKIES, STORAGE_KEYS });
+  inlineSettingsNames(readFileSync(path, "utf8"), { COOKIES, PHONE_KEYS, STORAGE_KEYS });
 const storageFiles = STORAGE_ROOTS.flatMap((root) => [...sourceFiles(resolve(repoRoot, root))]);
 /** Exported string constants, so a key defined in one file and used in another is followed. */
 const sharedConstants = new Map<string, Array<SharedConstant>>();
@@ -167,12 +167,14 @@ for (const root of FORMULA_ROOTS) {
 // --- Structural rules --------------------------------------------------------------------------
 
 /** A name in the settings that no file is seen to read could be a key this check cannot follow. */
-const unread = [...Object.values(COOKIES), ...Object.values(STORAGE_KEYS)].filter(
-  (name) => !foundKeys.some(({ key }) => key === name || key === `${name}*`),
-);
+const unread = [
+  ...Object.values(COOKIES),
+  ...Object.values(PHONE_KEYS),
+  ...Object.values(STORAGE_KEYS),
+].filter((name) => !foundKeys.some(({ key }) => key === name || key === `${name}*`));
 if (unread.length > 0) {
   console.error(
-    `FAIL packages/product lists ${unread.join(", ")}, but no file reads it as COOKIES.<name> or STORAGE_KEYS.<name>. Remove it, or read it that way so this check can follow it.`,
+    `FAIL packages/product lists ${unread.join(", ")}, but no file reads it as COOKIES.<name>, PHONE_KEYS.<name> or STORAGE_KEYS.<name>. Remove it, or read it that way so this check can follow it.`,
   );
   process.exit(1);
 }

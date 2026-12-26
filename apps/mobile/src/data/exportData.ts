@@ -1,4 +1,5 @@
 import type { BusinessPeriod } from "@flump/finance-engine/business-money";
+import { HEADERS, PRODUCT } from "@flump/product";
 import { readClaims } from "../auth/claims";
 import type { Session } from "../auth/session";
 import { sessionHoldsData } from "../auth/sessionMachine";
@@ -36,12 +37,12 @@ interface ServerFile {
   extension: string;
   /** The server's name for it in `Content-Disposition`, checked before it is used. */
   serverName: RegExp;
-  plainName: string;
+  nameStart: string;
   type: { mimeType: string; UTI: string };
 }
 
 /** The server's name for the export (`exportFileName` in the backend). */
-const EXPORT_NAME = /filename="(flump-export-\d{4}-\d{2}-\d{2}\.(?:json|csv))"/i;
+const EXPORT_NAME = /filename="([a-z0-9-]+-export-\d{4}-\d{2}-\d{2}\.(?:json|csv))"/i;
 const YEAR_PACK_NAME = /filename="(business-year-pack-\d{4}-\d{2}-\d{2}\.zip)"/i;
 
 /** The whole export as one JSON document, or as a CSV spreadsheet. */
@@ -59,7 +60,7 @@ const exportFile = (format: ExportFormat): ServerFile => ({
   path: `/user-profile/export${EXPORT_FILES[format].path}`,
   extension: format,
   serverName: EXPORT_NAME,
-  plainName: `flump-export.${format}`,
+  nameStart: `${PRODUCT.fileSlug}-export`,
   type: EXPORT_FILES[format].type,
 });
 
@@ -67,7 +68,7 @@ const yearPackFile = ({ from, to }: BusinessPeriod): ServerFile => ({
   path: `/business/year-pack?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
   extension: "zip",
   serverName: YEAR_PACK_NAME,
-  plainName: "business-year-pack.zip",
+  nameStart: "business-year-pack",
   type: { mimeType: "application/zip", UTI: "public.zip-archive" },
 });
 
@@ -112,7 +113,7 @@ export interface ExportDataDeps {
   files: ExportFiles;
   share: ShareSheet;
   inFront: AppInFront;
-  /** `X-Flump-Client`, as the API client sends it. */
+  /** `HEADERS.client`, as the API client sends it. */
   clientHeader?: string;
 }
 
@@ -128,7 +129,8 @@ function headerValue(headers: Record<string, string>, name: string): string {
 
 /** The file name the share sheet shows: the server's, or a plain one if it sent anything else. */
 function sharedFileName(headers: Record<string, string>, file: ServerFile): string {
-  return file.serverName.exec(headerValue(headers, "Content-Disposition"))?.[1] ?? file.plainName;
+  const sent = file.serverName.exec(headerValue(headers, "Content-Disposition"))?.[1];
+  return sent?.startsWith(`${file.nameStart}-`) ? sent : `${file.nameStart}.${file.extension}`;
 }
 
 function exportFolder(files: Pick<ExportFiles, "cacheDirectory">): string | null {
@@ -259,7 +261,7 @@ function createFileShare(deps: ExportDataDeps): (file: ServerFile) => Promise<Ex
       "Cache-Control": "no-store",
     };
     if (deps.clientHeader) {
-      headers["X-Flump-Client"] = deps.clientHeader;
+      headers[HEADERS.client] = deps.clientHeader;
     }
     try {
       const answer = await files.download(`${baseUrl}${file.path}`, to, headers);

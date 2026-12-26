@@ -1,6 +1,7 @@
 import type { QuickActionKey } from "@flump/api-contract";
 import { BREATHING_ROOM_WORDS } from "@flump/copy/budgetShared";
 import { STRIP } from "@flump/copy/home";
+import { PHONE } from "@flump/product";
 import {
   FIGURE_WIDGETS_COPY,
   goalTarget,
@@ -116,13 +117,13 @@ export type FigureViews = Readonly<Record<FigureWidget, FigureView>>;
 export type WidgetGate = "off" | "hidden" | "open";
 
 const FIGURE_URL: Readonly<Record<WidgetFigure, string>> = {
-  breathingRoom: "flump://page/budget",
-  netWorth: "flump://",
-  leftOver: "flump://page/budget",
-  owed: "flump://page/debt",
+  breathingRoom: `${PHONE.scheme}://page/budget`,
+  netWorth: `${PHONE.scheme}://`,
+  leftOver: `${PHONE.scheme}://page/budget`,
+  owed: `${PHONE.scheme}://page/debt`,
 };
-const GOALS_URL = "flump://page/savings";
-const TIMER_URL = "flump://page/invoicing";
+const GOALS_URL = `${PHONE.scheme}://page/savings`;
+const TIMER_URL = `${PHONE.scheme}://page/invoicing`;
 
 /** A view with words in place of its figure. */
 const words = (title: string, value: string, foot: string, openUrl: string): FigureView => ({

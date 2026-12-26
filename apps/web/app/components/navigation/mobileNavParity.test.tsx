@@ -93,7 +93,7 @@ const loadMobile = async () => {
     /* @vite-ignore */ fileURLToPath(new URL("navItems.ts", MOBILE_NAV))
   )) as MobileNav;
   const icons = (await import(
-    /* @vite-ignore */ fileURLToPath(new URL("directionShapes.ts", MOBILE_NAV))
+    /* @vite-ignore */ fileURLToPath(new URL("../components/Icon/directionShapes.ts", MOBILE_NAV))
   )) as {
     DIRECTION_SHAPES: Record<string, ReadonlyArray<string>>;
   };

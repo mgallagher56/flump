@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import type { ReactNode, Ref } from "react";
 import { View } from "react-native";
-import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText, useTextScale } from "../../theme/useTextScale";
 import { MAX_ICON_SCALE } from "../Icon/Icon.styles";
+import type { IconName } from "../Icon/iconNames";
 import { IconTile } from "../IconTile/IconTile";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { Text } from "../Text/Text";

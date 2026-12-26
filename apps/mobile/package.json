@@ -28,6 +28,7 @@
     "@flump/finance-engine": "workspace:*",
     "@flump/format": "workspace:*",
     "@flump/icons": "workspace:*",
+    "@flump/product": "workspace:*",
     "@flump/tokens": "workspace:*",
     "@tanstack/react-query": "5.108.7",
     "expo": "58.1.2",

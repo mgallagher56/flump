@@ -1,12 +1,12 @@
 import { useContext, useMemo } from "react";
 import type { ReactNode, Ref } from "react";
 import { View } from "react-native";
-import type { IconName } from "../../navigation/navItems";
 import { LaidOutContext } from "../../theme/laidOut";
 import { useRememberedOpen } from "../../theme/SectionOpenProvider/SectionOpenProvider";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { Icon } from "../Icon/Icon";
+import type { IconName } from "../Icon/iconNames";
 import { IconTile } from "../IconTile/IconTile";
 import type { IconTileTone } from "../IconTile/IconTile.styles";
 import { Pressable } from "../Pressable/Pressable";

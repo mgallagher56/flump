@@ -20,6 +20,7 @@ import type { UmamiConfig } from "@repo/ui/analytics";
  */
 import { deviceNoun } from "@flump/copy/device";
 import type { DeviceNoun } from "@flump/copy/device";
+import { PHONE } from "@flump/product";
 import { isFixedAppEvent, maskPath } from "@repo/ui/analytics/app-events";
 import type { AppEvent } from "@repo/ui/analytics/app-events";
 import { Platform } from "react-native";
@@ -30,7 +31,7 @@ import { visitCountingChoice } from "../device/visitCounting";
  * The host name every phone view is filed under in Umami. A label, not an address: the phone app
  * is its own website in Umami, so its views never mix with the web app's.
  */
-export const PHONE_APP_HOSTNAME = "phone-app.flump.io";
+export const PHONE_APP_HOSTNAME = PHONE.analyticsHostname;
 
 /** How long a send may take before it is given up. */
 export const SEND_TIMEOUT_MS = 5000;

@@ -2,14 +2,14 @@ import { nativeGlyphs } from "@flump/icons/native";
 import { dark, light } from "@flump/tokens/native";
 import { render, screen } from "@testing-library/react-native";
 import { Dimensions } from "react-native";
-import { DIRECTION_SHAPES } from "../../navigation/directionShapes";
-import { STAMP_GLYPHS } from "../../navigation/stampGlyphs";
 import { asElement, hostElements, numberProp, stringProp } from "../../testing/hostTree";
 import type { HostElement } from "../../testing/hostTree";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
+import { DIRECTION_SHAPES } from "./directionShapes";
 import { Icon, PlainIcons } from "./Icon";
 import { iconStates } from "./Icon.states";
 import { DIRECTION_GLYPHS, stampFor } from "./Icon.styles";
+import { STAMP_GLYPHS } from "./stampGlyphs";
 
 const hostOfType = (type: string): HostElement | undefined =>
   hostElements().find((node) => node.type === type);

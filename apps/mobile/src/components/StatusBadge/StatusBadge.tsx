@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { View } from "react-native";
-import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { Icon } from "../Icon/Icon";
+import type { IconName } from "../Icon/iconNames";
 import { Text } from "../Text/Text";
 import { createStyles } from "./StatusBadge.styles";
 import type { StatusBadgeTone } from "./StatusBadge.styles";

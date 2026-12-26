@@ -1,3 +1,4 @@
+import { scheme } from "../../../../packages/product/dist/phone";
 import { dark, fontSizes, light } from "../../../../packages/tokens/dist/native.generated";
 import type { NativeTheme } from "../../../../packages/tokens/dist/native.generated";
 import { FIGURE_WIDGETS_COPY, WIDGET_STATES_COPY } from "../copy/homeWidgets";
@@ -87,7 +88,7 @@ export const EMPTY_VIEW = {
   actions: [],
 } as const;
 
-export const WIDGET_SETTINGS_URL = "flump://settings/widgets";
+export const WIDGET_SETTINGS_URL = `${scheme}://settings/widgets`;
 
 const colours = { light: cardColours(light), dark: cardColours(dark) };
 const resting = (title: string) => ({

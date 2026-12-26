@@ -12,13 +12,13 @@ import type {
 } from "@flump/finance-engine/budget";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
-import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { BudgetPickList } from "../BudgetPickList/BudgetPickList";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
 import { Icon } from "../Icon/Icon";
+import type { IconName } from "../Icon/iconNames";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { Text } from "../Text/Text";
 import { createStyles } from "./BudgetSetupWizard.styles";

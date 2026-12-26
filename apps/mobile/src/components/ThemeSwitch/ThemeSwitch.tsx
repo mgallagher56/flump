@@ -3,10 +3,10 @@ import { useMemo } from "react";
 import { Platform, View } from "react-native";
 import { tabPosition } from "../../copy/navigation";
 import type { ThemePreference } from "../../device/themePreference";
-import type { IconName } from "../../navigation/navItems";
 import { useTheme, useThemeChoice } from "../../theme/ThemeProvider/ThemeProvider";
 import { pressedStyle } from "../Button/Button.styles";
 import { Icon } from "../Icon/Icon";
+import type { IconName } from "../Icon/iconNames";
 import { Pressable } from "../Pressable/Pressable";
 import { createStyles } from "./ThemeSwitch.styles";
 

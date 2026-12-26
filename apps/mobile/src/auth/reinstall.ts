@@ -11,9 +11,10 @@
  *
  * Android needs none of this: uninstalling removes the app's Keystore-encrypted storage.
  */
+import { PHONE } from "@flump/product";
 import type { TokenStore } from "./tokenStore";
 
-export const INSTALL_MARKER_KEY = "flump.installed";
+export const INSTALL_MARKER_KEY = PHONE.installMarker;
 /**
  * The marker's value, a string on purpose: React Native's iOS `Settings` reads NSUserDefaults back
  * through `RCTJSONClean`, which turns a stored `true` into the number `1` on the next launch. A

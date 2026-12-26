@@ -1,10 +1,10 @@
 import { Fragment, useMemo } from "react";
 import { View } from "react-native";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
-import type { IconName } from "../../navigation/navItems";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { useLargeText } from "../../theme/useTextScale";
 import { Icon } from "../Icon/Icon";
+import type { IconName } from "../Icon/iconNames";
 import { IconTile } from "../IconTile/IconTile";
 import type { IconTileSize, IconTileTone } from "../IconTile/IconTile.styles";
 import { Pressable } from "../Pressable/Pressable";

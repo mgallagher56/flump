@@ -5,13 +5,15 @@
  * Auto Backup leaves out while the app has no custom backup config. The access token stays in
  * memory. Nothing here logs or throws a token value.
  */
-export const REFRESH_TOKEN_KEY = "flump.auth.refresh-token";
+import { PHONE_KEYS } from "@flump/product";
+
+export const REFRESH_TOKEN_KEY = PHONE_KEYS.authRefreshToken;
 /**
  * Whose session the refresh token belongs to, as a SHA-256 of the WorkOS `sub` (E12 S7): sealed
  * into the offline cache, so one person's file never opens for another. Never the raw `sub`.
  * Saved and cleared with the refresh token.
  */
-export const CACHE_OWNER_KEY = "flump.auth.cache-owner";
+export const CACHE_OWNER_KEY = PHONE_KEYS.authCacheOwner;
 
 /**
  * The owner could not be read just now (a locked iPhone, a passing Android Keystore error): unlike

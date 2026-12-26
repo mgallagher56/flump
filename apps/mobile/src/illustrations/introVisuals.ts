@@ -14,8 +14,8 @@ import type {
  */
 import { SECTION_SWITCH_COPY, tourAreaCopy } from "@flump/copy/intro";
 import type { DocumentScene } from "@repo/ui/illustration-data";
+import type { IconName } from "../components/Icon/iconNames";
 import type { IconTileTone } from "../components/IconTile/IconTile.styles";
-import type { IconName } from "../navigation/navItems";
 
 /** An area's stamp: the glyph and the area's tone (`IconTile`). */
 export interface IntroTile {

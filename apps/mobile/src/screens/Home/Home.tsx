@@ -17,6 +17,7 @@ import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { HeroFigure } from "../../components/HeroFigure/HeroFigure";
 import { asideWidth } from "../../components/HeroFigure/HeroFigure.styles";
 import { Icon } from "../../components/Icon/Icon";
+import type { IconName } from "../../components/Icon/iconNames";
 import {
   NetWorthSwitches,
   netWorthChoicesOffered,
@@ -58,7 +59,6 @@ import { useSetupChecklist } from "../../features/home/useSetupChecklist";
 import { hasSeenIntro, introsSeenWith } from "../../features/intro/introProfile";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
 import type { ProfileSaves } from "../../features/settings/useProfileSaves";
-import type { IconName } from "../../navigation/navItems";
 import { ShellContext } from "../../navigation/shell";
 import { HideAmountsContext, useHideAmountsHere } from "../../theme/hideAmounts";
 import { usePageLayout } from "../../theme/pageColumn";

@@ -4,7 +4,6 @@ import type { FigureWorking as FigureWorkingModel } from "@flump/finance-engine/
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
-import type { IconName } from "../../navigation/navItems";
 import { useAmountsHidden } from "../../theme/hideAmounts";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -15,6 +14,7 @@ import { Card } from "../Card/Card";
 import { FigureWorking, workingTip } from "../FigureWorking/FigureWorking";
 import { GrainLayer } from "../GrainLayer/GrainLayer";
 import { Icon } from "../Icon/Icon";
+import type { IconName } from "../Icon/iconNames";
 import { useInfoTip } from "../InfoTip/InfoTip";
 import { cornerRoom, cornerTrigger } from "../InfoTip/InfoTip.styles";
 import { Money, spokenPounds } from "../Money/Money";

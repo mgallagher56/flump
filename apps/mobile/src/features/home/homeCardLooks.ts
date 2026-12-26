@@ -1,6 +1,6 @@
 import type { HomeExtraCard, HomeSectionKey } from "@flump/api-contract";
+import type { IconName } from "../../components/Icon/iconNames";
 import type { IconTileTone } from "../../components/IconTile/IconTile.styles";
-import type { IconName } from "../../navigation/navItems";
 
 interface Look {
   icon: IconName;

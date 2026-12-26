@@ -25,7 +25,7 @@ const pathTo = (path: string) => fileURLToPath(new URL(path, MOBILE_SRC));
 
 const loadShapes = async () => {
   const loaded: MobileShapes = await import(
-    /* @vite-ignore */ pathTo("navigation/directionShapes.ts")
+    /* @vite-ignore */ pathTo("components/Icon/directionShapes.ts")
   );
   return loaded;
 };

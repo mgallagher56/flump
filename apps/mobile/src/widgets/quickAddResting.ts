@@ -1,5 +1,6 @@
 import type { ImageProps } from "@expo/ui/swift-ui";
 import type { QuickActionKey } from "@flump/api-contract";
+import { scheme } from "../../../../packages/product/dist/phone";
 import { dark, fontSizes, light } from "../../../../packages/tokens/dist/native.generated";
 import type { NativeTheme } from "../../../../packages/tokens/dist/native.generated";
 import { QUICK_ADD_WIDGET_COPY } from "../copy/homeWidgets";
@@ -60,7 +61,7 @@ const colours = ({ colors }: NativeTheme): QuickAddColours => ({
 export const QUICK_ADD_RESTING: QuickAddProps = {
   open: QUICK_ADD_WIDGET_COPY.open,
   openHint: QUICK_ADD_WIDGET_COPY.openHint,
-  openUrl: "flump://",
+  openUrl: `${scheme}://`,
   actions: [],
   textScale: 1,
   labelSize: fontSizes.xs,

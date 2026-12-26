@@ -77,7 +77,7 @@ import {
   zap,
 } from "@flump/icons/native";
 import type { NativeGlyph } from "@flump/icons/native";
-import type { StampIconName } from "./navItems";
+import type { StampIconName } from "./iconNames";
 
 export const STAMP_GLYPHS: Readonly<Record<StampIconName, NativeGlyph>> = {
   house,

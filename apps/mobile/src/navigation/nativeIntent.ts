@@ -1,8 +1,10 @@
 import { isQuickActionKey, SplitLinkToken } from "@flump/api-contract";
+import { PHONE } from "@flump/product";
 import type { Href } from "expo-router";
 import { closeOpenSheets } from "../components/SheetModal/openSheets";
 import { loadSiteConfig } from "../config";
 import { deviceSplitLink } from "../device/splitLink";
+import { afterScheme, barePath } from "./appLink";
 import { offBarPagePath } from "./linkedTab";
 import { quickActionPath } from "./quickActions";
 
@@ -31,16 +33,20 @@ import { quickActionPath } from "./quickActions";
  * opens `/split` alone: the secret goes to the phone's secure store (`device/splitLink.ts`), so no
  * route, and nothing that reads one, ever holds it.
  */
-const SIGN_IN_CALLBACK = /^(?:flump:\/\/\/?|\/)?auth\/callback(?:[/?#]|$)/;
-const SIGNED_OUT_TOOLS = /^(?:flump:\/\/\/?|\/)?tools(?:\/([^/?#]+))?\/?(?:[?#].*)?$/;
-const QUICK_ACTION = /^(?:flump:\/\/\/?|\/)?quick\/([^/?#]+)\/?(?:[?#].*)?$/;
-const MONEY_HELP_PAGE = /^(?:flump:\/\/\/?|\/)?learn\/help\/?(?:[?#].*)?$/;
-/** The app's own links alone: anything else that opens the app is not a page. */
-const APP_LINK = /^flump:\/\/\/?/;
+const SIGN_IN_CALLBACK = /^auth\/callback(?:[/?#]|$)/;
+const SIGNED_OUT_TOOLS = /^tools(?:\/([^/?#]+))?\/?(?:[?#].*)?$/;
+const QUICK_ACTION = /^quick\/([^/?#]+)\/?(?:[?#].*)?$/;
+const MONEY_HELP_PAGE = /^learn\/help\/?(?:[?#].*)?$/;
+const LEARN_INDEX = /^learn\/?(?:[?#].*)?$/;
 const SPLIT_PATH = "/split";
-const LEARN_INDEX = /^(?:flump:\/\/\/?|\/)?learn\/?(?:[?#].*)?$/;
 
 const WEBSITE = /^(https?:\/\/[^/?#]+)(.*)$/i;
+
+/** The address with no `flump:`, in any case, since a share link may be typed by hand. */
+const withoutScheme = (address: string) =>
+  address.toLowerCase().startsWith(`${PHONE.scheme}:`)
+    ? address.slice(PHONE.scheme.length + 1)
+    : address;
 
 function decoded(segment: string): string {
   try {
@@ -57,7 +63,7 @@ function decoded(segment: string): string {
  */
 function splitLinkIn(address: string): { rest: string; ours: boolean } | null {
   const [, origin, path] = WEBSITE.exec(address) ?? [];
-  const segments = (path ?? address.replace(/^flump:/i, ""))
+  const segments = (path ?? withoutScheme(address))
     .replace(/[?#].*$/, "")
     .split("/")
     .map(decoded)
@@ -81,23 +87,24 @@ export function redirectSystemPath({
   path: string;
   initial: boolean;
 }): string | null {
-  if (!initial && SIGN_IN_CALLBACK.test(path)) {
+  const page = barePath(path);
+  if (!initial && SIGN_IN_CALLBACK.test(page)) {
     return null;
   }
   if (splitLinkIn(path)) {
     return SPLIT_PATH;
   }
-  const tools = SIGNED_OUT_TOOLS.exec(path);
+  const tools = SIGNED_OUT_TOOLS.exec(page);
   if (tools) {
     return tools[1] ? `/calculators/${tools[1]}` : "/page/tools";
   }
-  if (MONEY_HELP_PAGE.test(path)) {
+  if (MONEY_HELP_PAGE.test(page)) {
     return "/page/moneyHelp";
   }
-  if (LEARN_INDEX.test(path)) {
+  if (LEARN_INDEX.test(page)) {
     return "/page/learn";
   }
-  const quick = QUICK_ACTION.exec(path)?.[1];
+  const quick = QUICK_ACTION.exec(page)?.[1];
   if (quick !== undefined) {
     return isQuickActionKey(quick) ? quickActionPath(quick) : "/";
   }
@@ -125,9 +132,14 @@ export const isPagePath = (path: string): path is Extract<Href, string> => path.
 
 /** The page a `flump://` link or a share link opens, for a link that has to wait (the app lock); null: none. */
 export function linkedPath(url: string): Extract<Href, string> | null {
-  if (!APP_LINK.test(url) && !splitLinkIn(url)?.ours) {
+  if (afterScheme(url) === null && !splitLinkIn(url)?.ours) {
     return null;
   }
-  const path = redirectSystemPath({ path: url, initial: false })?.replace(APP_LINK, "/");
-  return path !== undefined && isPagePath(path) ? path : null;
+  const path = redirectSystemPath({ path: url, initial: false });
+  if (path === null) {
+    return null;
+  }
+  const page = afterScheme(path);
+  const opened = page === null ? path : `/${page}`;
+  return isPagePath(opened) ? opened : null;
 }

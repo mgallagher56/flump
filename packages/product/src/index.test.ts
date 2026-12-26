@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { PRODUCT } from "./index.js";
+import { PHONE, PRODUCT } from "./index.js";
 
 describe("PRODUCT", () => {
   it("has https addresses with no path, so a path can be added to each", () => {
@@ -16,5 +16,12 @@ describe("PRODUCT", () => {
 
   it("gives a file name start that is safe on every system", () => {
     expect(PRODUCT.fileSlug).toMatch(/^[a-z0-9-]+$/);
+  });
+});
+
+describe("PHONE", () => {
+  it("keeps the names the store set-up and the sign-in service are given", () => {
+    expect(PHONE.appId).toBe("io.flump.app");
+    expect(PHONE.scheme).toBe("flump");
   });
 });
