@@ -6449,8 +6449,8 @@ browser_storage:
       key: flump-optional-storage,
       storage: localStorage,
       user_data: false,
-      path: packages/ui/src/hooks/optionalStorage.ts,
-      note: "off when the person switched off the optional keys (scroll position, scene and setup animation notes, open sections) on /cookies or in Settings; absent otherwise; one per origin",
+      path: apps/web/app/utils/userStorage.ts,
+      note: "the switch for optional storage that older versions had; no longer written or read, only removed on sign-out",
     }
   - {
       key: umami.disabled,
@@ -6460,25 +6460,11 @@ browser_storage:
       note: "the marketing site and the web app, each on its own origin: 1 while the person has said not to count their visits (the cookies page button or the app's Settings switch), absent otherwise; Umami's own opt-out key, read by its tracker before every send",
     }
   - {
-      key: flump.setup-step-count,
-      storage: sessionStorage,
-      user_data: false,
-      path: packages/ui/src/hooks/useSetupProgressOnce.ts,
-      note: "how many setup steps were done when the progress animation last ran",
-    }
-  - {
       key: flump.section-open,
       storage: localStorage,
       user_data: false,
-      path: packages/ui/src/hooks/useRememberedOpen.ts,
-      note: "optional: a map of collapsible page section names to open or closed, written only when the person opens or closes one and only for a change from the section's default; removed when optional storage is switched off",
-    }
-  - {
-      key: flump.scene-settled.*,
-      storage: sessionStorage,
-      user_data: false,
-      path: packages/ui/src/hooks/useSceneSettle.ts,
-      note: "which illustrations have already played their entry animation",
+      path: packages/ui/src/hooks/optionalStorage.ts,
+      note: "a map of page section names (the tablet side menu among them) to open or closed, written only when the person opens or closes one and only for a change from the section's default; a record of their choice, as flump-theme is",
     }
   - {
       key: flump_ai_set_up,
@@ -6493,13 +6479,6 @@ browser_storage:
       user_data: false,
       path: apps/web/app/features/view-access/viewAccessDraft.ts,
       note: "what was ticked and unticked, who it is for and when it ends while somebody giving or changing view-only access signs in again, with a one-way mark of the signed-in person (never their id) so nobody else gets it, the time it was kept and the id of the access being changed; never the email address typed; removed as the page reads it, used or not, dropped after 15 minutes, on sign-out and when the tab closes; a change goes on to its own page in the history entry, which is emptied there",
-    }
-  - {
-      key: flump-marketing-scroll,
-      storage: sessionStorage,
-      user_data: false,
-      path: apps/marketing/src/app-shell/ScrollManager.tsx,
-      note: "scroll position of each marketing page in history",
     }
   - {
       key: flump_has_session,

@@ -1,5 +1,5 @@
 /**
- * The key `<ScrollRestoration>` saves a scroll position under. React Router gives every entry made
+ * The key `useScrollPlaces` saves a scroll position under. React Router gives every entry made
  * by a full page load or a native `#` jump (the skip link) the same key, "default", so those are
  * keyed by their URL instead: one page's saved offset never opens another page, and a saved offset
  * never overrides an anchor.

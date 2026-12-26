@@ -1,65 +1,17 @@
-import { STORAGE_KEYS } from "@flump/product";
 import { useRef, useState } from "react";
-import { optionalSessionStorage } from "./optionalStorage";
 import { useHydratingRender } from "./useHydratingRender";
 import { useIsomorphicLayoutEffect } from "./useIsomorphicLayoutEffect";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
-const STORAGE_PREFIX = STORAGE_KEYS.sceneSettledPrefix;
+const settledScenes = new Set<string>();
 
-// In-memory fallback for environments without sessionStorage (SSR or storage disabled)
-const memorySettled = new Set<string>();
-
-export function isSceneSettled(key: string): boolean {
-  if (memorySettled.has(key)) {
-    return true;
-  }
-  const storage = optionalSessionStorage();
-  if (!storage) {
-    return false;
-  }
-  try {
-    return storage.getItem(STORAGE_PREFIX + key) !== null;
-  } catch {
-    return false;
-  }
-}
-
-export function markSceneSettled(key: string): void {
-  memorySettled.add(key);
-  const storage = optionalSessionStorage();
-  if (storage) {
-    try {
-      storage.setItem(STORAGE_PREFIX + key, "1");
-    } catch {
-      // Ignored
-    }
-  }
-}
-
-export function clearSceneSettled(): void {
-  memorySettled.clear();
-  if (typeof window !== "undefined") {
-    try {
-      const keysToRemove: Array<string> = [];
-      for (let i = 0; i < window.sessionStorage.length; i++) {
-        const k = window.sessionStorage.key(i);
-        if (k?.startsWith(STORAGE_PREFIX)) {
-          keysToRemove.push(k);
-        }
-      }
-      for (const k of keysToRemove) {
-        window.sessionStorage.removeItem(k);
-      }
-    } catch {
-      // Ignored
-    }
-  }
-}
+export const isSceneSettled = (key: string): boolean => settledScenes.has(key);
+export const markSceneSettled = (key: string): void => void settledScenes.add(key);
+export const clearSceneSettled = (): void => settledScenes.clear();
 
 /**
  * E17 Demo 7: Scene settling once on first view.
- * Returns true only the first time a scene is viewed during a visit/session.
+ * Returns true only the first time a scene is viewed since the page was loaded (kept in memory).
  * Under `prefers-reduced-motion` or on subsequent views, returns false so the scene stays still.
  * On a server-rendered page the still scene is already painted, so the first view after hydration
  * stays still and is recorded as seen; the settle plays only when the scene mounts on the client.

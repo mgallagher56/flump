@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { optionalLocalStorage, SECTION_OPEN_STORAGE_KEY } from "./optionalStorage";
+import { localStorageOrNull, SECTION_OPEN_STORAGE_KEY } from "./optionalStorage";
 import { useIsomorphicLayoutEffect } from "./useIsomorphicLayoutEffect";
 
 /** Section name to open (true) or closed (false). Anything stored that is not a boolean is dropped. */
@@ -21,9 +21,9 @@ function readMap(storage: Storage): Map<string, boolean> {
   return map;
 }
 
-/** The remembered state for `key`, or undefined when none is stored or storage is off. */
+/** The remembered state for `key`, or undefined when none is stored or storage is blocked. */
 export function getRememberedOpen(key: string): boolean | undefined {
-  const storage = optionalLocalStorage();
+  const storage = localStorageOrNull();
   return storage ? readMap(storage).get(key) : undefined;
 }
 
@@ -32,7 +32,7 @@ export function getRememberedOpen(key: string): boolean | undefined {
  * rather than stored, so the key holds only the sections someone changed, and goes once none are.
  */
 export function storeRememberedOpen(key: string, open: boolean, defaultOpen: boolean): void {
-  const storage = optionalLocalStorage();
+  const storage = localStorageOrNull();
   if (!storage) {
     return;
   }
@@ -54,8 +54,8 @@ export function storeRememberedOpen(key: string, open: boolean, defaultOpen: boo
 }
 
 /**
- * Open state for a collapsible section, remembered on this device under `key` (optional storage:
- * nothing is kept when the person switched optional storage off). Without a key it is plain state.
+ * Open state for a collapsible section, remembered on this device under `key`. Without a key
+ * it is plain state.
  *
  * `defaultOpen` is read once, on mount: a section's default is fixed in the code, and what is stored
  * is only ever a change from it. Pass `remember: false` to the setter for an opening the reader did

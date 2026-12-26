@@ -6,10 +6,7 @@
 
 export const theme = "flump-theme";
 export const motion = "flump-motion";
+/** No longer written, only removed on sign-out. */
 export const optionalStorage = "flump-optional-storage";
 export const sectionOpen = "flump.section-open";
-/** The start of a key: the scene's name follows. */
-export const sceneSettledPrefix = "flump.scene-settled.";
-export const setupStepCount = "flump.setup-step-count";
-export const marketingScroll = "flump-marketing-scroll";
 export const onboardingSeed = "flump_onboarding_seed";

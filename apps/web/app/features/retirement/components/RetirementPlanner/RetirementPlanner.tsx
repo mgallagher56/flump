@@ -166,7 +166,7 @@ export interface RetirementPlannerProps {
 /** Year of birth lives in the age and pay section of the Profile page. */
 const PROFILE_PATH = "/app/profile#settings-age-and-pay";
 const PENSION_DETAILS_PATH = "/app/pension#pension-details";
-/** Remembered open or closed per device (optional storage): a fixed section name only. */
+/** Remembered open or closed per device: a fixed section name only. */
 const PLAN_DETAILS_KEY = "retirement.plan-details";
 /** The section's disclosure button: SectionHeader names it after the section's header id. */
 const PLAN_DETAILS_TOGGLE_ID = "retirement-plan-details-header-toggle";

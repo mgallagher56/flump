@@ -1,17 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  OPTIONAL_LOCAL_KEYS,
-  OPTIONAL_SESSION_KEY_PREFIXES,
-  OPTIONAL_STORAGE_KEY,
-  STORAGE_PREFERENCE_LABEL,
-} from "@repo/ui";
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { CookiesPage, NEEDED_ITEMS, OPTIONAL_ITEMS } from "./CookiesPage";
+import { CookiesPage, NEEDED_ITEMS } from "./CookiesPage";
 
 const renderPage = () =>
   render(
@@ -22,12 +16,16 @@ const renderPage = () =>
     </HelmetProvider>,
   );
 
+/** Keys React Router writes itself, so the value map, which reads our code, has no entry. */
+const WRITTEN_BY_LIBRARIES = ["react-router-manifest-version"];
+
 /** Keys in the value map that the page leaves out, each with the reason. */
 const NOT_LISTED: Record<string, string> = {
   flump_dev_session: "test-only session for the end-to-end suite; never set for a real person",
   "wos-session": "the development name of the session cookie, and the old name that is cleared",
   flump_setup_checklist_dismissed: "no longer written or read, only removed on sign-out",
   flump_runway_calculator_settings: "no longer written, only removed",
+  "flump-optional-storage": "no longer written, only removed on sign-out",
 };
 
 /** The browser storage kinds the cookies page covers: the two websites write only these. */
@@ -105,7 +103,6 @@ describe("CookiesPage", () => {
     ).toEqual([
       "The short version",
       "Items Flump needs",
-      "Optional items",
       "Counting visits",
       "Clearing what is stored",
       "Changes to this page",
@@ -125,11 +122,11 @@ describe("CookiesPage", () => {
   it("lists every key the value map says the code writes, or names why it is left out", () => {
     const keys = valueMapKeys();
     expect(keys.length).toBeGreaterThanOrEqual(13);
-    const listed = new Set([...NEEDED_ITEMS, ...OPTIONAL_ITEMS].map((i) => i.name));
+    const listed = new Set(NEEDED_ITEMS.map((i) => i.name));
     const missing = keys.filter((key) => !listed.has(key) && !(key in NOT_LISTED));
     expect(missing).toEqual([]);
     // And nothing on the page that the code does not write.
-    expect([...listed].filter((name) => !keys.includes(name))).toEqual([]);
+    expect([...listed].filter((name) => !keys.includes(name))).toEqual(WRITTEN_BY_LIBRARIES);
   });
 
   it("reads every value-map entry, skips only the phone's secure store, and refuses an unknown kind", () => {
@@ -151,7 +148,7 @@ describe("CookiesPage", () => {
 
   it("shows each item with what it is for and how long it lasts", () => {
     const { container } = renderPage();
-    for (const stored of [...NEEDED_ITEMS, ...OPTIONAL_ITEMS]) {
+    for (const stored of NEEDED_ITEMS) {
       const block = container.querySelector(`[data-storage-key="${stored.name}"]`);
       expect(block?.querySelector("dt")?.textContent).toBe(stored.name);
       expect(Array.from(block?.querySelectorAll("dd") ?? []).map((dd) => dd.textContent)).toEqual([
@@ -160,29 +157,6 @@ describe("CookiesPage", () => {
         stored.lifetime,
       ]);
     }
-  });
-
-  it("offers the switch for exactly the optional keys the code treats as optional", () => {
-    expect(OPTIONAL_ITEMS.map((i) => i.name.replace(/\*$/, "")).sort()).toEqual(
-      [...OPTIONAL_SESSION_KEY_PREFIXES, ...OPTIONAL_LOCAL_KEYS].sort(),
-    );
-  });
-
-  it("switching off removes the optional items and records the choice", () => {
-    window.sessionStorage.setItem("flump-marketing-scroll", '{"a":1}');
-    renderPage();
-    const optional = screen.getByRole("region", { name: "Optional items" });
-    const control = within(optional).getByRole("switch", { name: STORAGE_PREFERENCE_LABEL });
-    if (!(control instanceof HTMLInputElement)) {
-      throw new Error("Expected the switch to be an input");
-    }
-    expect(control.checked).toBe(true);
-
-    fireEvent.click(control);
-
-    expect(control.checked).toBe(false);
-    expect(window.sessionStorage.getItem("flump-marketing-scroll")).toBeNull();
-    expect(window.localStorage.getItem(OPTIONAL_STORAGE_KEY)).toBe("off");
   });
 
   it("says there are no advertising or analytics cookies and no banner", () => {
@@ -221,6 +195,9 @@ describe("CookiesPage", () => {
     );
     expect(text).toContain(
       'in our phone app, switch off "Count my visits" in Settings, under "Data". That choice is kept on your phone. If you delete the app and install it again, switch it off again',
+    );
+    expect(text).toContain(
+      'in the Flump app, press "Privacy choices" in Settings, under "Data and export", then switch off "Count my visits"',
     );
     const button = within(section).getByRole("button", { name: "Don't count my visits" });
     fireEvent.click(button);
@@ -280,14 +257,15 @@ describe("CookiesPage", () => {
     ).toBeDefined();
   });
 
-  it("lists the remembered sections as an optional local item, with the change dated", () => {
-    const sections = OPTIONAL_ITEMS.find((i) => i.name === "flump.section-open");
+  it("lists the remembered sections as a choice the person made, with the change dated", () => {
+    const sections = NEEDED_ITEMS.find((i) => i.name === "flump.section-open");
     expect(sections?.kind).toMatch(/^Local storage/);
-    expect(sections?.lifetime).not.toContain("close the tab");
+    expect(sections?.purpose).toContain("Set only when you open or close one.");
     expect(sections?.lifetime).toContain("It stays when you sign out.");
     renderPage();
+    expect(screen.queryByRole("switch")).toBeNull();
     expect(
-      screen.getByText(/^Version 0\.4, 9 December 2026: adds the optional item that remembers/),
+      screen.getByText(/^Version 0\.13, 26 December 2026: removes the optional items/),
     ).toBeDefined();
   });
 });

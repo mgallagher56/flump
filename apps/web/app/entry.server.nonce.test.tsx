@@ -98,7 +98,7 @@ describe("SSR document nonce coverage (E20-N11)", () => {
     mocks.mode = "app";
     const html = await renderDocument("nonce-for-app");
     const scripts = html.match(/<script\b[^>]*>/gi) ?? [];
-    // window.ENV, theme init, ScrollRestoration (+ RR's own inline scripts).
+    // window.ENV, theme init (+ RR's own inline scripts).
     expect(scripts.length).toBeGreaterThanOrEqual(3);
     expect(scriptsWithoutNonce(html)).toEqual([]);
     for (const tag of scripts) {

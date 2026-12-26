@@ -1,46 +1,19 @@
-import { STORAGE_KEYS } from "@flump/product";
 import { durations } from "@flump/tokens/native";
 import { useRef, useState } from "react";
-import { optionalSessionStorage } from "./optionalStorage";
 import { useHydratingRender } from "./useHydratingRender";
 import { useIsomorphicLayoutEffect } from "./useIsomorphicLayoutEffect";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
-const STORAGE_KEY = STORAGE_KEYS.setupStepCount;
+/** The steps done when the dashboard was last seen, in memory until the page is next loaded. */
+let seenStepCount: number | null = null;
 
-export function getStoredStepCount(): number | null {
-  const storage = optionalSessionStorage();
-  if (!storage) {
-    return null;
-  }
-  try {
-    const raw = storage.getItem(STORAGE_KEY);
-    return raw !== null ? Number(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function storeStepCount(count: number): void {
-  const storage = optionalSessionStorage();
-  if (storage) {
-    try {
-      storage.setItem(STORAGE_KEY, String(count));
-    } catch {
-      // Ignored
-    }
-  }
-}
-
-export function clearStoredStepCount(): void {
-  if (typeof window !== "undefined") {
-    try {
-      window.sessionStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Ignored
-    }
-  }
-}
+export const getStoredStepCount = (): number | null => seenStepCount;
+export const storeStepCount = (count: number): void => {
+  seenStepCount = count;
+};
+export const clearStoredStepCount = (): void => {
+  seenStepCount = null;
+};
 
 export interface UseSetupProgressOnceResult {
   /** The value to pass to the progress bar/ring. Transitions from old to new value on step completion. */

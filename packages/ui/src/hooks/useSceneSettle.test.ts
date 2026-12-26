@@ -144,94 +144,18 @@ describe("useSceneSettle", () => {
   });
 });
 
-/** Replaces sessionStorage for one test; the returned function puts the real one back. */
-const replaceSessionStorage = (fake: Partial<Storage> | undefined) => {
-  const own = Object.getOwnPropertyDescriptor(window, "sessionStorage");
-  Object.defineProperty(window, "sessionStorage", { value: fake, configurable: true });
-  return () => {
-    if (own) {
-      Object.defineProperty(window, "sessionStorage", own);
-    } else {
-      Reflect.deleteProperty(window, "sessionStorage");
-    }
-  };
-};
-
-describe("scene settled storage", () => {
-  beforeEach(() => {
-    clearSceneSettled();
-    sessionStorage.clear();
-  });
-
+describe("scenes already settled", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     clearSceneSettled();
-    sessionStorage.clear();
   });
 
-  it("records a settled scene in sessionStorage under its prefixed key", () => {
+  it("remembers a scene without touching browser storage", () => {
     markSceneSettled("net-worth");
-    expect(sessionStorage.getItem("flump.scene-settled.net-worth")).toBe("1");
-  });
-
-  it("reads a scene settled earlier in the visit from sessionStorage", () => {
-    sessionStorage.setItem("flump.scene-settled.budget", "1");
-    expect(isSceneSettled("budget")).toBe(true);
+    expect(isSceneSettled("net-worth")).toBe(true);
     expect(isSceneSettled("goals")).toBe(false);
-  });
-
-  it("remembers a scene in memory when sessionStorage refuses to write", () => {
-    const restore = replaceSessionStorage({
-      getItem: () => null,
-      setItem: () => {
-        throw new Error("quota");
-      },
-    });
-    try {
-      markSceneSettled("debts");
-      expect(isSceneSettled("debts")).toBe(true);
-    } finally {
-      restore();
-    }
-  });
-
-  it("treats a scene as not settled when sessionStorage refuses to read", () => {
-    const restore = replaceSessionStorage({
-      getItem: () => {
-        throw new Error("blocked");
-      },
-    });
-    try {
-      expect(isSceneSettled("pension")).toBe(false);
-    } finally {
-      restore();
-    }
-  });
-
-  it("treats a scene as not settled when there is no sessionStorage", () => {
-    const restore = replaceSessionStorage(undefined);
-    try {
-      expect(isSceneSettled("pension")).toBe(false);
-    } finally {
-      restore();
-    }
-  });
-
-  it("clears without an error on a server, which has no window", () => {
-    vi.stubGlobal("window", undefined);
-    try {
-      expect(clearSceneSettled).not.toThrow();
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("clears only its own keys", () => {
-    sessionStorage.setItem("other.key", "kept");
-    markSceneSettled("budget");
-    clearSceneSettled();
-    expect(sessionStorage.getItem("flump.scene-settled.budget")).toBeNull();
-    expect(sessionStorage.getItem("other.key")).toBe("kept");
+    expect(sessionStorage.length).toBe(0);
+    expect(localStorage.length).toBe(0);
   });
 
   it("stops settling when the scene changes to one already seen", () => {

@@ -4,9 +4,9 @@ import { NavigationType, useLocation, useNavigationType } from "react-router";
 /**
  * After a link opens a new page, move focus to `<main id={mainId}>` (without scrolling), so a
  * keyboard or screen-reader user starts on the new page instead of on the link they used in the
- * bar or the drawer, low on the old page. Scroll position itself is `<ScrollRestoration>`'s job.
+ * bar or the drawer, low on the old page. Scroll position itself is `useScrollPlaces`'s job.
  *
- * Left alone: the first load, back and forward (the browser and `<ScrollRestoration>` restore the
+ * Left alone: the first load, back and forward (the browser and `useScrollPlaces` restore the
  * old place), links to an anchor (the target is the place), a change of query string only (a tab
  * or filter on the same page), and a page that has already put focus inside `<main>` itself.
  */
