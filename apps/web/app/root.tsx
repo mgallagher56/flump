@@ -39,6 +39,7 @@ import {
 } from "./components/navigation/SideMenu/SideMenuSlot.styles";
 import { AppFooter } from "./components/structure/footer/AppFooter/AppFooter";
 import Header from "./components/structure/header/Header";
+import type { SignOutWatchProps } from "./components/structure/SignOutWatch/SignOutWatch";
 import { ResponsiveProvider } from "./context/ResponsiveContext";
 import { shownAppColour } from "./features/app-colours/appColour";
 import { appColoursHref } from "./features/app-colours/appColours.server";
@@ -52,7 +53,6 @@ import {
 } from "./features/example/lazyExample";
 import { RouteErrorBoundary } from "./features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
 import { useIsFocusedShell, useIsPlainShell } from "./features/onboarding/focusedShell";
-import type { SignOutWatchProps } from "./features/settings/components/SignOutWatch/SignOutWatch";
 import { useCountPageViews } from "./hooks/useCountPageViews";
 import { ExampleContext, useExample } from "./hooks/useExample";
 import { useLoadedCode } from "./hooks/useLoadedCode";
@@ -282,7 +282,7 @@ const TermsChangeNotice = lazy(async () => ({
 
 async function loadSignOutWatch(): Promise<FC<SignOutWatchProps>> {
   try {
-    const code = await import("./features/settings/components/SignOutWatch/SignOutWatch");
+    const code = await import("./components/structure/SignOutWatch/SignOutWatch");
     return code.SignOutWatch;
   } catch {
     await new Promise((again) => {

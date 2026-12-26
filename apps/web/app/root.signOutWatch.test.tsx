@@ -6,7 +6,7 @@ import { expect, it, vi } from "vite-plus/test";
 const file = vi.hoisted(() => ({ arrive: () => {}, asks: 0 }));
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 vi.mock("./utils/auth.server", () => ({ getAuthSession: vi.fn() }));
-vi.mock("./features/settings/components/SignOutWatch/SignOutWatch", async () => {
+vi.mock("./components/structure/SignOutWatch/SignOutWatch", async () => {
   file.asks += 1;
   await new Promise<void>((resolve) => {
     file.arrive = resolve;
