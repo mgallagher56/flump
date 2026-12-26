@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.9.0](https://github.com/mgallagher56/flump/compare/flump/web-v2.8.0...flump/web-v2.9.0) (2026-12-26)
+
+
+### Features ✨
+
+* approve an AI app inside its sign-in window ([#1848](https://github.com/mgallagher56/flump/issues/1848)) ([a9e69f8](https://github.com/mgallagher56/flump/commit/a9e69f8000efab04d87170ce5327f24d6a4bb71d))
+* **app:** sign people out of the website by itself ([#1851](https://github.com/mgallagher56/flump/issues/1851)) ([abd08a5](https://github.com/mgallagher56/flump/commit/abd08a52ed53bdff87add6f704c0622e04063425))
+* **business:** share a year pack from the phone ([#1847](https://github.com/mgallagher56/flump/issues/1847)) ([2423d66](https://github.com/mgallagher56/flump/commit/2423d663869720f2cbbe9d916efdb8fdbb4659a3))
+* **help:** articles on balances, savings, retirement and debts ([#1853](https://github.com/mgallagher56/flump/issues/1853)) ([80e2569](https://github.com/mgallagher56/flump/commit/80e2569879c6048d622f6fa62432a515ea98790e))
+* **help:** articles on work, invoices and Connect AI ([#1858](https://github.com/mgallagher56/flump/issues/1858)) ([0633d93](https://github.com/mgallagher56/flump/commit/0633d9332fec1bab9a88d6e0599f50649f4f3da3))
+* **mcp:** let AI apps propose account links, goal names and pay months ([#1854](https://github.com/mgallagher56/flump/issues/1854)) ([b57a135](https://github.com/mgallagher56/flump/commit/b57a1352bde5c8004faa0b622c8d609384c6915e))
+* **mcp:** let AI apps read and propose plan choices and allowances ([#1856](https://github.com/mgallagher56/flump/issues/1856)) ([b22953b](https://github.com/mgallagher56/flump/commit/b22953bdaab38a60d6ac9cb051392bdf7ae2dc39))
+* **web:** search pages and help from the top bar ([#1844](https://github.com/mgallagher56/flump/issues/1844)) ([cd50be2](https://github.com/mgallagher56/flump/commit/cd50be29ca9762a83e1b8ef0386601abe94090b9))
+
+
+### Refactor 🔥
+
+* **mobile:** read the phone app's settings from one file ([#1857](https://github.com/mgallagher56/flump/issues/1857)) ([372b2f7](https://github.com/mgallagher56/flump/commit/372b2f75f416ed7ae5d0b1fa080fadb4b7d684fb))
+
 ## [2.8.0](https://github.com/mgallagher56/flump/compare/flump/web-v2.7.0...flump/web-v2.8.0) (2026-12-26)
 
 
