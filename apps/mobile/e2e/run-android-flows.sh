@@ -5,7 +5,8 @@
 #   bash apps/mobile/e2e/run-android-flows.sh <debug-apk> <output-dir> <themes> <flow-set>
 #
 # <themes> is "light", "dark" or "light dark"; <flow-set> is "full" (every flow), "tablet"
-# (the flows in flows-tablet, for an iPad or Android tablet; never part of "full"), "smoke"
+# (the flows in flows-tablet, for an iPad or Android tablet; never part of "full"), "site" (the
+# website's phone pictures, flows-site; never part of "full"), "smoke"
 # (engine-check and sign-in) or flow names joined by commas, such as "budget,debt" (to rerun the
 # flows a change touches without the whole set).
 #
@@ -31,6 +32,7 @@ if [ -z "${themes// /}" ]; then echo "No theme given" >&2; exit 2; fi
 case "$flow_set" in
   full) run_flows=("$flows"/*.yaml) ;;
   tablet) run_flows=("${flows}-tablet"/*.yaml) ;;
+  site) run_flows=("${flows}-site"/*.yaml) ;;
   smoke) run_flows=("$flows/engine-check.yaml" "$flows/sign-in.yaml") ;;
   *)
     run_flows=()
@@ -93,8 +95,11 @@ restore_scales() {
 chrome_id=com.android.chrome
 local_network=android.permission.ACCESS_LOCAL_NETWORK
 chrome_granted=0
+# The website's pictures show the same status bar whatever the emulator's clock and signal say.
+demo_status_bar() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null; }
 restore_emulator() {
   restore_scales
+  if [ "$flow_set" = site ]; then demo_status_bar exit || true; fi
   if [ "$chrome_granted" = 1 ]; then adb shell pm revoke "$chrome_id" "$local_network" || true; fi
 }
 trap restore_emulator EXIT
@@ -111,6 +116,16 @@ for scale in "${animation_scales[@]}"; do
     exit 1
   fi
 done
+
+if [ "$flow_set" = site ]; then
+  adb shell settings put global sysui_demo_allowed 1
+  demo_status_bar enter
+  demo_status_bar clock -e hhmm 0941
+  demo_status_bar battery -e level 100 -e plugged false
+  demo_status_bar network -e wifi show -e level 4 -e fully true
+  demo_status_bar network -e mobile hide
+  demo_status_bar notifications -e visible false
+fi
 
 mkdir -p "$out"
 app_id=io.flump.app

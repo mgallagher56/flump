@@ -121,6 +121,8 @@
  *   deletion ok | recent-login              the delete answers deleted; 403 recent_login_required
  *            | identity-pending             until a new sign-in; identity_pending once, then
  *            | unavailable | rate-limited    deleted; 503 account_deletion_unavailable; 429 (S9)
+ *   areas    all | site                     site: GET /features answers only the areas the website
+ *                                           names whatever is switched on, for its phone pictures
  *   signInAs fixture | other                other: the next sign-ins are a different person (a
  *                                           different `sub`), for the re-authentication (S9)
  * Issued access tokens carry `auth_time`, the sign-in time, unchanged by refreshes (S9).
@@ -140,6 +142,7 @@ import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { FEATURE_KEYS } from "@flump/api-contract";
+import type { FeatureKey } from "@flump/api-contract";
 import {
   AcceptTermsRequest,
   AcceptTermsResponse,
@@ -270,6 +273,30 @@ const CODE_LIFETIME_MS = 10 * 60 * 1000;
 const REFRESH_GRACE_MS = 30 * 1000;
 /** How long a stats request waits for an expected sign-out (real time: the app's call is real). */
 const SIGN_OUT_WAIT_MS = 10 * 1000;
+
+/**
+ * The areas the website names whatever is switched on. A newer area joins once it is on for
+ * everyone, so the site's phone pictures never show something people cannot open.
+ */
+const SITE_AREAS: ReadonlyArray<FeatureKey> = [
+  "pay",
+  "budget",
+  "checkIn",
+  "calculators",
+  "savings",
+  "savingsGoals",
+  "accountsList",
+  "netWorthHistory",
+  "debt",
+  "mortgage",
+  "mortgageEstimates",
+  "pension",
+  "retirement",
+  "selfAssessment",
+  "workLog",
+  "imports",
+  "connectAi",
+];
 
 /** The `data` scenarios. */
 const DATA_SCENARIOS = [
@@ -446,6 +473,8 @@ interface Scenario {
   deletion: "ok" | "recent-login" | "identity-pending" | "unavailable" | "rate-limited";
   /** `other`: sign-ins from now are a different person, for the re-authentication (S9). */
   signInAs: "fixture" | "other";
+  /** The areas switched on: every one, or those the website names (its phone pictures). */
+  areas: "all" | "site";
 }
 
 const DEFAULT_SCENARIO: Scenario = {
@@ -460,6 +489,7 @@ const DEFAULT_SCENARIO: Scenario = {
   export: "ok",
   deletion: "ok",
   signInAs: "fixture",
+  areas: "all",
 };
 
 const ALLOWED: { [K in keyof Scenario]: (v: unknown) => boolean } = {
@@ -479,6 +509,7 @@ const ALLOWED: { [K in keyof Scenario]: (v: unknown) => boolean } = {
     v === "unavailable" ||
     v === "rate-limited",
   signInAs: (v) => v === "fixture" || v === "other",
+  areas: (v) => v === "all" || v === "site",
 };
 
 /** A scenario patch, or undefined when any key or value is unknown. */
@@ -1056,11 +1087,11 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       return json(res, 200, { plan });
     }
     if (req.method === "GET" && path === "/features") {
-      // The rollout flags: every area open, as the backend's defaults have them.
+      // The rollout flags: every area open, as the backend's defaults have them, unless `areas` says.
       if (!agreedSession(req, res)) {
         return;
       }
-      return json(res, 200, { features: [...FEATURE_KEYS] });
+      return json(res, 200, { features: scenario.areas === "site" ? SITE_AREAS : FEATURE_KEYS });
     }
     if (req.method === "PUT" && path === "/retirement-plan") {
       const session = agreedSession(req, res);
