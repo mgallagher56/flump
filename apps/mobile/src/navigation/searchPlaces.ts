@@ -21,7 +21,7 @@ export interface SearchPlace {
   readonly href?: Extract<Href, string>;
 }
 
-export interface SearchFacts extends MoreNavFacts {
+export interface SearchFacts extends Omit<MoreNavFacts, "hasBusiness"> {
   readonly enabledPages?: ReadonlyArray<string> | null;
   readonly features: ReadonlyArray<FeatureKey> | null;
   readonly household: boolean;
