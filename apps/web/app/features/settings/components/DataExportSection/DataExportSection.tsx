@@ -4,11 +4,9 @@ import { Button, Card, PageSection } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { FC } from "react";
 import { actionWords, sectionCard, statusText } from "~/components/structure/sectionLayout.styles";
-import {
-  AccountExportError,
-  downloadAccountExport as defaultDownload,
-} from "~/features/settings/accountExport";
+import { downloadAccountExport as defaultDownload } from "~/features/settings/accountExport";
 import type { ExportFormat } from "~/features/settings/accountExport";
+import { DownloadError } from "~/utils/downloadFile";
 import { exportButtons, exportMessage } from "./DataExportSection.styles";
 
 type ExportState = "idle" | "pending" | "done" | "rate_limited" | "failed";
@@ -42,7 +40,7 @@ export const DataExportSection: FC<DataExportSectionProps> = ({ download = defau
       setState("done");
     } catch (error) {
       setState(
-        error instanceof AccountExportError && error.reason === "rate_limited"
+        error instanceof DownloadError && error.reason === "rate_limited"
           ? "rate_limited"
           : "failed",
       );

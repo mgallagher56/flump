@@ -803,6 +803,7 @@ What was paid each month shows as bars over the payments, the business's part on
 Dates (`/app/business/dates`) keeps the deadlines the business has to meet: the person types each one, Flump never works one out, and one that repeats is given a suggested next date once it is marked as done.
 Money in (`/app/business/money-in`) lists what came in, with money the owner put in as its own kind that never counts as earned, and compares each month with what was paid.
 The balance is typed with its day; Home shows what is in the bank today, worked out from what is dated since, and how many months of the active regular costs that covers, rounded down, with a shared cost counted in full.
+"For your accountant" on Home makes a year pack for any days up to 18 months apart (`GET /business/year-pack`): one ZIP of spreadsheets (payments, money in, what the owner paid and is owed, and a summary) and every receipt, named by its payment's number. The form says what the pack will hold first, with how many payments have no receipt.
 It is a record, not the company's accounts: nothing here counts towards the budget, net worth or Self Assessment, and Flump works out no tax for it and never says what can be claimed.
 
 ### 3.6 Imports, settings, redirects, and system routes

@@ -31,3 +31,5 @@ mobile/mobile-business-money-in.money-in-form: Only testers see Business. Its ar
 mobile/mobile-business.dates: Only testers see Business. Its articles are written before it opens.
 mobile/mobile-business.balance: Only testers see Business. Its articles are written before it opens.
 mobile/mobile-business.balance-form: Only testers see Business. Its articles are written before it opens.
+web/business.accountant: Only testers see Business. Its articles are written before it opens.
+web/business.year-form: Only testers see Business. Its articles are written before it opens.

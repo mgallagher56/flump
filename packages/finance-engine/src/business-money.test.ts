@@ -7,6 +7,8 @@ import {
   keptDoneOn,
   suggestedNextBusinessDate,
   businessYear,
+  daysInPeriod,
+  lastTwelveMonths,
 } from "./business-money.js";
 import type { BusinessDateInput } from "./business-money.js";
 
@@ -274,10 +276,12 @@ describe("businessYear", () => {
     const payments = [
       // Paid back before the year: neither.
       ownerPayment(1, "2025-02-01", "2025-12-31"),
+      // From an earlier year: paid back on the first day, and still owed.
       ownerPayment(2, "2025-02-01", "2026-01-01"),
       ownerPayment(4, "2025-02-02", null),
       ownerPayment(8, "2026-05-01", "2026-12-31"),
       ownerPayment(16, "2026-05-02", "2027-01-01"),
+      // Paid after the year.
       ownerPayment(32, "2027-01-01", null),
       yearPayment({ amount: 64 }),
     ];
@@ -286,5 +290,18 @@ describe("businessYear", () => {
     expect(year.owedAtEnd).toBe(4 + 16);
     expect(year.ownerPaid.map((p) => p.amount)).toEqual([2, 4, 8, 16]);
     expect(year.paidByOwner).toBe(8 + 16);
+  });
+});
+
+describe("the days of a year", () => {
+  it("starts as the twelve whole months before this one", () => {
+    expect(lastTwelveMonths("2026-12-25")).toEqual({ from: "2025-12-01", to: "2026-11-30" });
+    expect(lastTwelveMonths("2027-01-01")).toEqual({ from: "2026-01-01", to: "2026-12-31" });
+    expect(lastTwelveMonths("2028-03-31")).toEqual({ from: "2027-03-01", to: "2028-02-29" });
+  });
+
+  it("counts both end days, over the change of the clocks and a leap day", () => {
+    expect(daysInPeriod({ from: "2026-03-28", to: "2026-03-30" })).toBe(3);
+    expect(daysInPeriod({ from: "2028-01-01", to: "2028-12-31" })).toBe(366);
   });
 });

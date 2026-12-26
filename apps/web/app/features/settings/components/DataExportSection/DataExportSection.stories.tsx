@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { AccountExportError } from "~/features/settings/accountExport";
+import { DownloadError } from "~/utils/downloadFile";
 import { DataExportSection } from "./DataExportSection";
 
 const meta: Meta<typeof DataExportSection> = {
@@ -35,7 +35,7 @@ export const Spreadsheet: Story = {
 export const Failed: Story = {
   args: {
     download: fn(async () => {
-      throw new AccountExportError("failed");
+      throw new DownloadError("failed");
     }),
   },
   play: async ({ canvasElement }) => {
