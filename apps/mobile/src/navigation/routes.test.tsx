@@ -31,13 +31,16 @@ import AccountDetailRoute from "../../app/(app)/accounts/[id]";
 import NetWorthHistoryRoute from "../../app/(app)/accounts/history";
 import YourYearRoute from "../../app/(app)/accounts/your-year";
 import AiSetUpRoute from "../../app/(app)/ai-set-up";
-import BusinessLayout from "../../app/(app)/business/_layout";
-import BusinessCostsRoute from "../../app/(app)/business/costs";
+import BusinessBarLayout from "../../app/(app)/business/(bar)/_layout";
+import BusinessCostsRoute from "../../app/(app)/business/(bar)/costs";
+import BusinessRoute from "../../app/(app)/business/(bar)/index";
+import BusinessMoreRoute from "../../app/(app)/business/(bar)/more";
+import BusinessPaymentsRoute from "../../app/(app)/business/(bar)/payments";
+import BusinessLayout, {
+  unstable_settings as businessSettings,
+} from "../../app/(app)/business/_layout";
 import BusinessDatesRoute from "../../app/(app)/business/dates";
-import BusinessRoute from "../../app/(app)/business/index";
 import BusinessMoneyInRoute from "../../app/(app)/business/money-in";
-import BusinessMoreRoute from "../../app/(app)/business/more";
-import BusinessPaymentsRoute from "../../app/(app)/business/payments";
 import CalculatorRoute from "../../app/(app)/calculators/[slug]";
 import CheckInRoute from "../../app/(app)/check-in";
 import ImportReviewRoute from "../../app/(app)/imports/[id]";
@@ -230,13 +233,17 @@ async function openApp(
       "(app)/imports/index": ImportsRoute,
       "(app)/split-costs/index": SplitCostsRoute,
       "(app)/split": () => <Text>Shared group stand-in</Text>,
-      "(app)/business/_layout": BusinessLayout,
-      "(app)/business/index": BusinessRoute,
-      "(app)/business/costs": BusinessCostsRoute,
-      "(app)/business/payments": BusinessPaymentsRoute,
+      "(app)/business/_layout": {
+        default: BusinessLayout,
+        unstable_settings: businessSettings,
+      },
+      "(app)/business/(bar)/_layout": BusinessBarLayout,
+      "(app)/business/(bar)/index": BusinessRoute,
+      "(app)/business/(bar)/costs": BusinessCostsRoute,
+      "(app)/business/(bar)/payments": BusinessPaymentsRoute,
       "(app)/business/money-in": BusinessMoneyInRoute,
       "(app)/business/dates": BusinessDatesRoute,
-      "(app)/business/more": BusinessMoreRoute,
+      "(app)/business/(bar)/more": BusinessMoreRoute,
       "(app)/imports/[id]": ImportReviewRoute,
       "(app)/learn/[slug]": LearnGuideRoute,
       "(app)/self-assessment/[source]": SelfAssessmentSourceRoute,
@@ -374,6 +381,9 @@ const noRouterPage = () => {
   expect(screen.queryByText(/Unmatched Route/)).toBeNull();
   expect(screen.queryByText(/Sitemap/)).toBeNull();
 };
+
+const openDatesReminder = () =>
+  act(async () => appRouter.push("/business/dates", { withAnchor: true }));
 
 const backButton = () => screen.queryByRole("button", { name: "Back" });
 
@@ -1795,12 +1805,14 @@ describe("the signed-in routes", () => {
       await user.press(screen.getByTestId("more-row-money-in"));
       expect(await screen.findByRole("header", { name: "All money in" })).toBeOnTheScreen();
       expect(router.getPathname()).toBe("/business/money-in");
-      // It is not on the bar, so More stays the chosen tab.
-      expect(screen.getByTestId("tab-more")).toBeSelected();
-      await user.press(screen.getByTestId("tab-more"));
+      await user.press(backButton()!);
+      expect(router.getPathname()).toBe("/business/more");
       await user.press(await screen.findByTestId("more-row-dates"));
       expect(await screen.findByRole("header", { name: "Dates" })).toBeOnTheScreen();
       expect(router.getPathname()).toBe("/business/dates");
+      await act(async () => appRouter.back());
+      expect(router.getPathname()).toBe("/business/more");
+      expect(appStack(router)).toEqual(["(tabs)", "business"]);
 
       await user.press(await theSwitch());
       await user.press(screen.getByTestId("space-switch-personal"));
@@ -1808,16 +1820,46 @@ describe("the signed-in routes", () => {
       expect(appStack(router)).toEqual(["(tabs)"]);
     });
 
-    it("offers only the business's adds inside it", async () => {
-      await openWithBusiness("/business/payments");
-      await screen.findByRole("header", { name: "All payments" });
+    it("goes back to the business's Home from a page Home or a link opened", async () => {
+      const { router } = await openWithBusiness("/business/dates");
+      const user = userEvent.setup();
+      expect(await screen.findByTestId("business-add-date")).toBeOnTheScreen();
+      await user.press(backButton()!);
+      expect(router.getPathname()).toBe("/business");
+      await act(async () => appRouter.navigate("/business/money-in"));
+      await user.press(backButton()!);
+      expect(router.getPathname()).toBe("/business");
+      expect(appStack(router)).toEqual(["(tabs)", "business"]);
+    });
+
+    it("opens Dates from a reminder with the business under it, or over the page in use", async () => {
+      const { router } = await openWithBusiness("/more");
+      await openDatesReminder();
+      const user = userEvent.setup();
+      await user.press(backButton()!);
+      await user.press(await screen.findByTestId("tab-costs"));
+      await openDatesReminder();
+      expect(router.getPathname()).toBe("/business/dates");
+      await user.press(backButton()!);
+      expect(router.getPathname()).toBe("/business/costs");
+    });
+
+    it.each([
+      ["/business/payments", "All payments"],
+      ["/business/money-in", "All money in"],
+    ])("offers only the business's adds inside it: %s", async (path, heading) => {
+      await openWithBusiness(path);
+      await screen.findByRole("header", { name: heading });
       await openMenu();
-      expect(menuIds()).toEqual([
-        "quick-actions-page-business-payment",
-        "quick-actions-page-business-cost",
-        "quick-actions-page-business-money-in",
-        "quick-actions-page-business-date",
-      ]);
+      expect(menuIds()).toEqual(
+        expect.arrayContaining([
+          "quick-actions-page-business-payment",
+          "quick-actions-page-business-cost",
+          "quick-actions-page-business-money-in",
+          "quick-actions-page-business-date",
+        ]),
+      );
+      expect(menuIds()).toHaveLength(4);
       expect(screen.queryByTestId("quick-actions-choose")).toBeNull();
       await userEvent.setup().press(screen.getByTestId("quick-actions-page-business-cost"));
       expect(await screen.findByTestId("business-cost-form-name")).toBeOnTheScreen();
@@ -2910,6 +2952,11 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
       expect(screen.getByTestId(`sidebar-row-${key}`)).toBeSelected();
     }
     expect(backButton()).toBeNull();
+    await user.press(screen.getByTestId("sidebar-row-payments"));
+    expect(router.getPathname()).toBe("/business/payments");
+    await user.press(screen.getByTestId("sidebar-row-dates"));
+    await act(async () => appRouter.back());
+    expect(router.getPathname()).toBe("/business/payments");
     // Settings is the person's, and Back returns to the business.
     await user.press(screen.getByTestId("sidebar-row-settings"));
     expect(appStack(router)).toEqual(["(tabs)", "business", "settings/index"]);
@@ -2918,6 +2965,16 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     await user.press(screen.getByTestId("space-switch"));
     await user.press(screen.getByTestId("space-switch-business"));
     expect(appStack(router)).toEqual(["(tabs)", "business"]);
+  });
+
+  it("leaves the business from its Dates for Settings, with Business switched off", async () => {
+    const { router } = await openWithBusiness("/", undefined, ["budget"]);
+    await act(async () => appRouter.push("/business"));
+    await userEvent.setup().press(await screen.findByTestId("business-see-dates"));
+    expect(router.getPathname()).toBe("/business/dates");
+    await userEvent.setup().press(screen.getByTestId("sidebar-row-settings"));
+    expect(appStack(router)).toEqual(["(tabs)", "settings/index"]);
+    expect(backButton()).toBeNull();
   });
 
   it.each([

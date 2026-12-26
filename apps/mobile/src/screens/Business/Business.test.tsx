@@ -1,9 +1,10 @@
 import type { BusinessOverviewResponse } from "@flump/api-contract";
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import { Alert, Platform } from "react-native";
 import { ApiProvider } from "../../data/ApiProvider";
 import { ACME, HOSTING, TODAY, VERSION } from "../../data/businessTestData";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import { refreshControl } from "../../testing/refresh";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { Business } from "./Business";
@@ -306,9 +307,12 @@ describe("Business", () => {
     const tree = await render(withApi(page(false), api.client, queryClient).ui);
     const user = userEvent.setup();
     await add(user);
+    const os = jest.replaceProperty(Platform, "OS", "android");
     await tree.rerender(withApi(page(true), api.client, queryClient).ui);
     expect(form("name").props.value).toBe("Domain");
     expect(form("offline")).toBeOnTheScreen();
+    expect(refreshControl()?.enabled).toBe(false);
+    os.restore();
     await user.press(form("cancel"));
     expect(screen.getByText(/You are still signed in/)).toBeOnTheScreen();
   });

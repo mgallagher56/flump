@@ -369,7 +369,12 @@ export function Invoicing({
       column="wide"
       testID="invoicing"
       ref={screenRef}
-      onRefresh={data.status === "ready" ? data.refreshAll : undefined}
+      onRefresh={async () => {
+        if (data.status === "ready") {
+          await data.refreshAll();
+        }
+      }}
+      refreshPaused={data.status !== "ready"}
     >
       <Text color="secondary">{INVOICING_PAGE.description}</Text>
       {/* The section's first-visit intro (web's); "Log work" opens the add sheet, as Home's does. */}

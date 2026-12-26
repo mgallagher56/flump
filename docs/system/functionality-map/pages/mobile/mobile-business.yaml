@@ -9,7 +9,7 @@ purpose: |-
   After that a switch at the start of the header of each tab, and of the tablet's side menu, goes between Personal and the company, which has its own bar of Home, Costs, Payments and More. Its add button adds a cost, a payment, money in or a date.
   None of it counts in your budget, net worth or Self Assessment, and it says nothing about what can be claimed.
   Listed once the business rollout flag is on and the person switches Business on in Settings; its link opens it either way. Needs a connection.
-route_file: apps/mobile/app/(app)/business/index.tsx
+route_file: apps/mobile/app/(app)/business/(bar)/index.tsx
 
 sections:
   - id: switch

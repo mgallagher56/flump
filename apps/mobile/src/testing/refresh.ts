@@ -12,6 +12,7 @@ interface Node {
 }
 
 interface RefreshControlProps {
+  enabled?: boolean;
   refreshing: boolean;
   onRefresh(): Promise<void> | void;
 }

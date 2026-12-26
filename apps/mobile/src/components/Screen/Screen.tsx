@@ -110,6 +110,7 @@ export interface ScreenProps {
    * stay on screen while it runs. Only on a screen that scrolls.
    */
   onRefresh?: () => Promise<unknown>;
+  refreshPaused?: boolean;
   /**
    * A form: the keyboard's room below the content is kept laid out (the page's own space below the
    * content is set even while the keyboard is closed). Every scrolling screen adds the part of the
@@ -376,6 +377,7 @@ export function Screen({
   centred = false,
   edges = ALL_EDGES,
   onRefresh,
+  refreshPaused = false,
   keyboardAware = false,
   scrollRef,
   overlay: ownOverlay,
@@ -943,7 +945,7 @@ export function Screen({
   };
   const [scrollHeld, setScrollHeld] = useState(false);
   const refresh = useCallback(async () => {
-    if (!onRefresh) {
+    if (!onRefresh || refreshPaused) {
       return;
     }
     setRefreshing(true);
@@ -954,7 +956,7 @@ export function Screen({
     } finally {
       setRefreshing(false);
     }
-  }, [onRefresh]);
+  }, [onRefresh, refreshPaused]);
 
   // Where the page is scrolled and how tall it is are followed on every scrolling page, so a
   // field can be brought above the keyboard the moment it opens.
@@ -1033,6 +1035,7 @@ export function Screen({
           refreshControl={
             onRefresh ? (
               <RefreshControl
+                enabled={!refreshPaused}
                 refreshing={refreshing}
                 onRefresh={refresh}
                 tintColor={theme.colors["text.secondary"]}

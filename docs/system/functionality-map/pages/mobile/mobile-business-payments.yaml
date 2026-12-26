@@ -7,7 +7,7 @@ purpose: |-
   List each payment with its receipt, see what the company owes you for what you paid yourself, and mark it as paid back.
   See what was paid each month as bars, up to the last twelve, once two months hold a payment.
   Closed until the business rollout flag is on. Needs a connection.
-route_file: apps/mobile/app/(app)/business/payments.tsx
+route_file: apps/mobile/app/(app)/business/(bar)/payments.tsx
 
 sections:
   - id: payments

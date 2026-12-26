@@ -1,5 +1,5 @@
-import { BusinessTab } from "../../../src/navigation/businessPage";
+import { BusinessStackedPage } from "../../../src/navigation/businessPage";
 
 export default function BusinessDatesRoute() {
-  return <BusinessTab page="dates" />;
+  return <BusinessStackedPage page="dates" />;
 }
