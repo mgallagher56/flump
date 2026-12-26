@@ -20,7 +20,7 @@ export const createStyles = (theme: Theme, gap: SimulatorSplitGap = "4") =>
       gap: theme.spacing["6"],
     },
     column: { gap: theme.spacing[gap] },
-    side: { flexShrink: 1, flexBasis: 0, minWidth: 0 },
+    side: { flexShrink: 1, width: 0, minWidth: 0 },
     // Shares of the row's 12 twelfths: the controls' 5 and the results' 7, or 4 and 8.
     span4: { flexGrow: 4 },
     span5: { flexGrow: 5 },

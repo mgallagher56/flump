@@ -78,7 +78,7 @@ export function InvoiceWorkPicker({
       const amount = formatPounds(entry.amount, invoicingMoneyFractionDigits(entry.amount));
       return (
         <View key={entry.id} style={[styles.row, index + offset > 0 ? styles.divided : null]}>
-          <View style={styles.words}>
+          <View key={largeText ? "stacked" : "beside"} style={styles.words}>
             <TickBox
               label={entry.description}
               accessibilityLabel={`${entry.description}, ${amount}`}
@@ -116,7 +116,11 @@ export function InvoiceWorkPicker({
       />
       <View style={styles.panel}>
         <View style={styles.header}>
-          <View style={styles.words} testID={`${testID}-all-words`}>
+          <View
+            key={largeText ? "stacked" : "beside"}
+            style={styles.words}
+            testID={`${testID}-all-words`}
+          >
             <TickBox
               label={selectAllShownLabel(shownIds.length)}
               checked={workLogShownSelection(selectedIds, shownIds) === "all"}

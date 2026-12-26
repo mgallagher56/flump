@@ -229,6 +229,15 @@ We follow each platform's conventions for chrome and input, because people bring
 
 **X8.** A platform difference not in this table is either added here with a reason or removed. **Review only**. **X9.** The mobile app offers more than the website in a wrapper (native navigation, offline reading, device lock, hiding amounts on Home and Accounts) and includes in-app account deletion; both stores require it. **Review only** (store review).
 
+### Rows that stack
+
+React Native 0.88's layout engine keeps a box's starting size when only its style changes. A box that was stacked in a column keeps its old height, and once it sits in a row with `flex: 1` or a `flexBasis` that height is used as its width, so the row runs off its card (seen on iPhone, 26 December 2026, after a large text size went back to normal). A percentage `flexBasis` goes stale in the same way when only the page width changes. When a box can move between a column and a row, its share can change, or its share is a percentage:
+
+- give it a new `key` for each arrangement, if it holds only words, figures or buttons
+- or set its share with `flexGrow` and `width` in place of `flex` or `flexBasis`, if it holds something typed or opened that must stay. The engine reads `width` afresh each time.
+
+`expectHoldsAtDoubleText` fails for a box that breaks this rule. For a change of page width, use `staleShares` from `apps/mobile/src/testing/keptShares.ts`.
+
 ## 6. Shared assets
 
 | Asset         | Source                                                                                                                              | Web and marketing                                              | Mobile                                                                                                                                                                                                                                                         |

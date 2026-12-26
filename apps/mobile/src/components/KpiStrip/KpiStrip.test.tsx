@@ -296,7 +296,10 @@ describe("KpiStrip", () => {
         expect(direction()).toBe("row");
         expect(inStrip()).toHaveLength(4);
         for (const id of inStrip()) {
-          expect(viewStyle(screen.getByTestId(String(id)).props.style)).toMatchObject({ flex: 1 });
+          expect(viewStyle(screen.getByTestId(String(id)).props.style)).toMatchObject({
+            flexGrow: 1,
+            width: 0,
+          });
         }
       });
 
@@ -359,7 +362,7 @@ describe("KpiStrip", () => {
       expect(styleOf("kpi-strip")).toMatchObject({ flexDirection: "row", flexWrap: "wrap" });
       for (const item of four.items) {
         // Two at 40% share a line; a third cannot join them.
-        expect(styleOf(`kpi-strip-${item.key}`)).toMatchObject({ flexBasis: "40%", flexGrow: 1 });
+        expect(styleOf(`kpi-strip-${item.key}`)).toMatchObject({ width: "40%", flexGrow: 1 });
       }
       windowSize(390, 1.5);
       await strip(four);

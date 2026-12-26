@@ -21,8 +21,8 @@ export const createStyles = (theme: Theme) =>
     groupTitle: { color: theme.colors.primary },
     pair: { flexDirection: "row", alignItems: "flex-start", gap: theme.spacing["3"] },
     pairStacked: { gap: theme.spacing["3"] },
-    age: { flex: 2 },
-    loan: { flex: 3 },
+    age: { flexGrow: 2, width: 0 },
+    loan: { flexGrow: 3, width: 0 },
     readOnly: {
       flexDirection: "row",
       flexWrap: "wrap",

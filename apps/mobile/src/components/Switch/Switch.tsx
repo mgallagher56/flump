@@ -100,7 +100,11 @@ export function Switch({
             }
       }
     >
-      <View testID="switch-words" style={[styles.words, stacked ? styles.wordsStacked : null]}>
+      <View
+        key={stacked ? "stacked" : "beside"}
+        testID="switch-words"
+        style={[styles.words, stacked ? styles.wordsStacked : null]}
+      >
         <Text
           wholeWords
           color={disabled ? "muted" : "primary"}

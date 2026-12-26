@@ -12,7 +12,7 @@ export const createStyles = (theme: Theme, textScale: number) =>
     personWithPercentage: { flexWrap: "wrap", justifyContent: "flex-end" },
     // At large text the part goes under the name, so a name is never squeezed into splitting.
     personStacked: { flexDirection: "column", alignItems: "stretch", gap: theme.spacing["1"] },
-    name: { flex: 1 },
+    name: { flexGrow: 1, width: 0 },
     nameWithPercentage: {
       minWidth: BOX + theme.spacing["3"] + FIRST_NAME_WIDTH * textScale,
     },

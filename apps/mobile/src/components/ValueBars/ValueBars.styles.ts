@@ -21,12 +21,12 @@ export const createStyles = (theme: Theme) =>
     names: { flexDirection: "row" },
     // Every label takes its slot's whole width and is aligned inside it. A box shrunk to a figure and
     // placed at a part of a point can lose a pixel to Android's rounding, and its last digit wraps.
-    name: { flex: 1 },
+    name: { flexGrow: 1, width: 0 },
     value: { position: "absolute" },
     centred: { textAlign: "center" },
     ends: { flexDirection: "row", gap: theme.spacing[ENDS_GAP] },
     // One end under the other, each still on its own bar's side, where large text leaves no room.
     endsStacked: { gap: theme.spacing["2"] },
-    end: { flex: 1 },
+    end: { flexGrow: 1, width: 0 },
     right: { textAlign: "right" },
   });

@@ -1,9 +1,10 @@
 import { render } from "@testing-library/react-native";
 import type { ReactElement } from "react";
-import { StyleSheet } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
 import type { TextStyle } from "react-native";
 import { SHRINK_FLOOR } from "../theme/textStyle";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
+import { drawnBoxes, staleShares } from "./keptShares";
 
 /** A host node as `screen.toJSON()` returns it. */
 interface HostNode {
@@ -41,18 +42,39 @@ function textNodes(tree: unknown): Array<TextNode> {
 const styleOf = (node: HostNode): TextStyle =>
   StyleSheet.flatten(node.props.style as TextStyle) ?? {};
 
+const atScale = (ui: ReactElement, textScale: number) => (
+  <ThemeProvider scheme="light" textScale={textScale}>
+    {ui}
+  </ThemeProvider>
+);
+
 async function textAt(
   ui: ReactElement,
   textScale: number,
   ready?: () => Promise<void>,
-): Promise<Array<TextNode>> {
-  const view = await render(
-    <ThemeProvider scheme="light" textScale={textScale}>
-      {ui}
-    </ThemeProvider>,
-  );
+): Promise<{ view: Awaited<ReturnType<typeof render>>; texts: Array<TextNode> }> {
+  const view = await render(atScale(ui, textScale));
   await ready?.();
-  return textNodes(view.toJSON());
+  return { view, texts: textNodes(view.toJSON()) };
+}
+
+async function expectSharesAfterTextSizeChange(
+  ui: ReactElement,
+  ready?: () => Promise<void>,
+): Promise<void> {
+  const size = jest
+    .spyOn(Dimensions, "get")
+    .mockReturnValue({ ...Dimensions.get("window"), fontScale: 1 });
+  try {
+    const { view } = await textAt(ui, 2, ready);
+    for (const textScale of [1, 2]) {
+      const before = drawnBoxes(view.container);
+      await view.rerender(atScale(ui, textScale));
+      expect(staleShares(before, view.container)).toEqual([]);
+    }
+  } finally {
+    size.mockRestore();
+  }
 }
 
 export interface DoubleTextOptions {
@@ -96,8 +118,8 @@ export async function expectHoldsAtDoubleText(
   ui: ReactElement,
   { truncates = false, ready }: DoubleTextOptions = {},
 ): Promise<void> {
-  const normal = await textAt(ui, 1, ready);
-  const doubled = await textAt(ui, 2, ready);
+  const { texts: normal } = await textAt(ui, 1, ready);
+  const { texts: doubled } = await textAt(ui, 2, ready);
 
   expect(normal.length).toBeGreaterThan(0);
   expect(doubled).toHaveLength(normal.length);
@@ -129,4 +151,5 @@ export async function expectHoldsAtDoubleText(
       });
     }
   });
+  await expectSharesAfterTextSizeChange(ui, ready);
 }

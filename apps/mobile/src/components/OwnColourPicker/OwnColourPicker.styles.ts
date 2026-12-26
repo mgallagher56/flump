@@ -8,7 +8,7 @@ export const createStyles = (theme: Theme) =>
     samples: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing["3"] },
     sample: {
       flexGrow: 1,
-      flexBasis: "40%",
+      width: "40%",
       alignItems: "flex-start",
       gap: theme.spacing["2"],
       padding: theme.spacing["3"],

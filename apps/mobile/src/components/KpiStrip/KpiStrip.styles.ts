@@ -27,9 +27,9 @@ export const createStyles = (theme: Theme) =>
     panelLine: { width: "100%" },
     column: { alignSelf: "stretch", flexDirection: "column", gap: theme.spacing["3"] },
     // Side by side the cells share the width evenly; stacked each takes the full width.
-    cellInRow: { flex: 1, flexBasis: 0 },
+    cellInRow: { flexGrow: 1, width: 0 },
     // Four on a phone: two at 40% share a line and grow to fill it; a third does not fit.
-    cellHalf: { flexGrow: 1, flexShrink: 1, flexBasis: "40%" },
+    cellHalf: { flexGrow: 1, flexShrink: 1, width: "40%" },
     cellStacked: { alignSelf: "stretch" },
     // Web's KpiCard: content from the top, and the group takes the card's spare height so the
     // caption sits at the bottom and captions line up across the strip (kpiFoot, kpiSubtext mt auto).

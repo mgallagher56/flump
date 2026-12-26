@@ -41,7 +41,7 @@ export function PlanLine({
       testID={testID}
     >
       <View style={stacked ? styles.stacked : styles.beside}>
-        <View style={stacked ? null : styles.words}>
+        <View key={stacked ? "stacked" : "beside"} style={stacked ? null : styles.words}>
           <Text wholeWords style={weight}>
             {label}
           </Text>

@@ -95,7 +95,7 @@ export function FormField({
     return (
       <View ref={frame} style={styles.base} testID={testID}>
         <View style={largeText ? styles.base : styles.row}>
-          <View style={largeText ? null : styles.words}>
+          <View key={largeText ? "stacked" : "beside"} style={largeText ? null : styles.words}>
             {name}
             {help}
           </View>

@@ -151,7 +151,7 @@ export function OptionList<T extends string>({
           const off = disabled || option.disabled === true;
           return (
             <Pressable
-              key={option.value}
+              key={`${option.value}-${largeText ? "stacked" : "beside"}`}
               accessibilityRole="radio"
               accessibilityLabel={
                 option.description ? `${option.label}. ${option.description}` : option.label

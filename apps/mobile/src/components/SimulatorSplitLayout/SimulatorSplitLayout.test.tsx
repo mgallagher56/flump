@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { useState } from "react";
 import { TextInput } from "react-native";
 import { stringProp } from "../../testing/hostTree";
+import { drawnBoxes, staleShares } from "../../testing/keptShares";
 import { viewStyle } from "../../testing/styles";
 import { pageLayoutFor, PageLayoutContext, usePageLayout } from "../../theme/pageColumn";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -63,8 +64,8 @@ describe("SimulatorSplitLayout", () => {
       alignItems: "flex-start",
       gap: 24,
     });
-    expect(style("simulator-split-controls")).toMatchObject({ flexGrow: 5, flexBasis: 0 });
-    expect(style("simulator-split-results")).toMatchObject({ flexGrow: 7, flexBasis: 0 });
+    expect(style("simulator-split-controls")).toMatchObject({ flexGrow: 5, width: 0 });
+    expect(style("simulator-split-results")).toMatchObject({ flexGrow: 7, width: 0 });
     expect(order()).toEqual(["simulator-split-controls", "simulator-split-results"]);
   });
 
@@ -140,6 +141,14 @@ describe("SimulatorSplitLayout", () => {
     await screen.rerender(tree(simulatorSplitLayoutStates.wideGap, 840));
     expect(style("simulator-split")).toMatchObject({ flexDirection: "row", gap: 24 });
     expect(style("simulator-split-results")).toMatchObject({ gap: 24, flexGrow: 7 });
+  });
+
+  it("sizes both columns afresh when the tablet turns across 840", async () => {
+    const { container, rerender } = await render(tree(simulatorSplitLayoutStates.split, 760));
+    const upright = drawnBoxes(container);
+    await rerender(tree(simulatorSplitLayoutStates.split, 1024));
+    expect(style("simulator-split").flexDirection).toBe("row");
+    expect(staleShares(upright, container)).toEqual([]);
   });
 
   it("keeps the inputs mounted, words and all, when the tablet turns across 840", async () => {

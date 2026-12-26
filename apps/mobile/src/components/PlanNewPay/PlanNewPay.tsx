@@ -209,7 +209,10 @@ function Working({ estimate, testID }: { estimate: NewPayEstimate; testID: strin
                 {name}
               </Text>
               {figures.map(({ key, label, value }) => (
-                <View key={key} style={stacked ? null : styles.cell}>
+                <View
+                  key={`${key}-${stacked ? "stacked" : "beside"}`}
+                  style={stacked ? null : styles.cell}
+                >
                   {stacked ? (
                     <Text textStyle="body.sm" color="secondary">
                       {label}
