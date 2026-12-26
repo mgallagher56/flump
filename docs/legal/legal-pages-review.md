@@ -494,6 +494,21 @@ The UK subscription rules in the Digital Markets, Competition and Consumers Act 
 - **The reminder periods** are Flump's own. The Act asks the seller to state the period and to leave reasonable time before the last day to cancel (section 259).
 - **Not checked:** no solicitor has read the emails or the new lines. Not legal advice; Fable is not a solicitor.
 
+### Round 48: past pay and expense groups through an AI app (privacy notice 0.26)
+
+The owner chose on 26 December 2026 that AI apps may read past pay, saved plans and expense groups. Notice 0.19 said that past pay is never shown to an AI app, and nothing said that a group could be read by one.
+
+- **Past pay:** an AI app reads it only while "Income and profile details" is shared with it. The promise about the household stays.
+- **Expense groups:** an AI app reads a group only while Group expenses is shared with it, a choice that starts off. Other people's names go only while "Show names and details" is on, as for clients' names. The section for someone added to a group says so too.
+- **Saved plans:** no line changes, because the notice made no promise about them. "Your AI app" already says that the person chooses what the connection can read. `dpia-mcp.md` v0.34 says no app reads plans, and solicitor question 10 is open. Both are revisited before that read is built.
+- **Nothing is sent before the notice applies.** The parts that read these are not built yet. Each stays closed until 12 January 2027.
+- **Dates:** 0.26 applies from 12 January 2027 with 0.19 to 0.25, so people are asked once. The terms' 14 days do not cover the notice. The notice does promise to tell people before a change to data they have already given takes effect, and this is one. Released before 12 January 2027, the change email meets that. Released later, the reads stay closed until the email has gone.
+- **Told on:** nobody to tell. The owner is the only account known, and confirms it again at release.
+- **Conditions on the build:** while "Show names and details" is off, what a cost was for and the group's name are hidden too, since either can name a person. The dialog for that switch names other people's names in expense groups, in words the owner approves. `data-map.md` (pay history and expense group rows), `ropa.md` rows 3 and 22 and `dpia-mcp.md` change in the same pull request.
+- **Approved:** the owner approved the exact words on 26 December 2026 at 8:16 AM, from two cards.
+- **Checked:** an independent Fable decider read the words on 26 December 2026 and signed them with no change. Its changes to this record are in.
+- **Not checked:** no solicitor has read the new lines. Not legal advice.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

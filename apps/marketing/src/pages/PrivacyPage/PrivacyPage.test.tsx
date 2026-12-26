@@ -289,12 +289,13 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("lists versions 0.25 to 0.19 (from 12 January 2027), 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, 0.18 to 0.10 from 5 January 2027) above 0.9 (20 December 2026)", () => {
+  it("lists versions 0.26 to 0.19 (from 12 January 2027), 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, 0.18 to 0.10 from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
     const [
+      newest26,
       newest25,
       newest24,
       newest23,
@@ -314,6 +315,9 @@ describe("PrivacyPage", () => {
       previous,
       older,
     ] = within(changes).getAllByRole("listitem");
+    expect(newest26?.textContent).toBe(
+      "Version 0.26, 26 December 2026: says that an AI app you connect can read your past pay, or the expense groups you are in, if you share them with it. It gets other people's names only if you also turn on Show names and details.",
+    );
     expect(newest25?.textContent).toBe(
       "Version 0.25, 26 December 2026: adds the emails we send about a Flump Plus plan you pay for on the web, and the record we keep of them.",
     );
@@ -369,7 +373,8 @@ describe("PrivacyPage", () => {
     );
     expect(previous?.textContent).not.toContain("applying from");
     expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
-    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 17)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 18)).toEqual([
+      { version: "0.26", updated: "26 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.25", updated: "26 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.24", updated: "26 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.23", updated: "26 December 2026", effectiveFrom: "2027-01-12" },
@@ -388,7 +393,7 @@ describe("PrivacyPage", () => {
       { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.25, 26 December 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.26, 26 December 2026");
     // Only the version list still says "test phase", as a record of what was true then.
     const main = screen.getByRole("main");
     expect(main.textContent.replace(changes.textContent, "")).not.toMatch(/test phase/i);
@@ -497,6 +502,13 @@ describe("PrivacyPage", () => {
     );
   });
 
+  it("says when an AI app can read past pay, and that a household never can", () => {
+    renderPage();
+    expect(sectionText("What we hold and why")).toContain(
+      "An AI app you connect can read them only if you share Income and profile details with it. We never show them to someone you share a household with",
+    );
+  });
+
   it("says who sees an expense group, that a link shows it to anyone, and that groups outlive a data reset", () => {
     renderPage();
     const what = sectionText("What we hold and why");
@@ -504,6 +516,9 @@ describe("PrivacyPage", () => {
       "Everyone in the group who has a Flump account can see all of this, and can add, change and delete its costs and payments.",
     );
     expect(what).toContain("They never see your other figures or your email address.");
+    expect(what).toContain(
+      "If you connect an AI app and share Group expenses with it, it can read the costs, the payments and who owes what. It gets other people's names only if you also turn on Show names and details. It can propose costs and payments, and nothing is saved until you save it in Flump.",
+    );
     expect(what).toContain(
       "While the link is on, anyone who has it can see the names, costs and payments without an account. Without an account they cannot change anything, and they do not see the list of who changed what. If they sign in to a Flump account, they can join the group under a name that has no account yet.",
     );
@@ -528,6 +543,9 @@ describe("PrivacyPage", () => {
     expect(text).toContain("We do not have your email address or phone number");
     expect(text).toContain("including the right to object");
     expect(text).toContain("under a name that has no account yet, and yours may be one");
+    expect(text).toContain(
+      "If someone in the group shares it with an AI app, that app can read its costs and payments, and your name if they chose to show names.",
+    );
     // Every link to a part of this page has somewhere to go.
     const targets = screen
       .getAllByRole("link")
