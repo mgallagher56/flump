@@ -23,7 +23,12 @@ import type {
   BudgetEntryListResponse,
   RetirementPlanResponse,
 } from "@flump/api-contract";
-import { householdAccounts, householdBudget, householdFacts } from "@flump/example/people";
+import {
+  EXAMPLE_PEOPLE,
+  exampleAccounts,
+  exampleBudget,
+  householdFacts,
+} from "@flump/example/people";
 import {
   HISTORY_MONTHS,
   isLiabilityType,
@@ -465,7 +470,8 @@ export const HOMEOWNER_FACTS = {
  * household the apps show before an account is made (`@flump/example`), never copied, so the
  * app's store screenshots, the site and the example agree.
  */
-export const SAMPLE_HOMEOWNER_BUDGET = householdBudget(SAMPLE_HOUSEHOLDS.homeowner);
+export const sampleHomeownerBudget = (accounts: SavedStore["accounts"]) =>
+  exampleBudget(EXAMPLE_PEOPLE.mortgage, accounts);
 export const SAMPLE_HOMEOWNER_FACTS = householdFacts(SAMPLE_HOUSEHOLDS.homeowner);
 
 /** personas.ts `EVERYTHING.profile`'s answers, as `RENTER_FACTS`. */
@@ -681,7 +687,7 @@ export function buildCheckInStore(userId: string, now: Date, kind: CheckInStoreK
     return savedStore(userId, now, randomUUID, HOMEOWNER_ACCOUNTS);
   }
   if (kind === "sample-homeowner") {
-    return savedStore(userId, now, randomUUID, householdAccounts(SAMPLE_HOUSEHOLDS.homeowner));
+    return savedStore(userId, now, randomUUID, exampleAccounts(EXAMPLE_PEOPLE.mortgage));
   }
   if (kind === "everything") {
     return savedStore(userId, now, randomUUID, EVERYTHING_ACCOUNTS);
