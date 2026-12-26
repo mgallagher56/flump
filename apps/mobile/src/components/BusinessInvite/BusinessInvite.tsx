@@ -3,9 +3,10 @@ import { reauthConfirmed } from "@flump/copy/accountData";
 import { BUSINESS_INVITE as COPY, inviteBusinessPersonTitle } from "@flump/copy/businessPeople";
 import { PLUS_FOR_TWO_LINK as LINK } from "@flump/copy/plusForTwo";
 import { useMemo } from "react";
-import { Share, View } from "react-native";
+import { View } from "react-native";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
 import type { BusinessInvitationWrites } from "../../data/businessInvitations";
+import { shareWords } from "../../device/shareSheet";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
@@ -70,7 +71,7 @@ export function BusinessInvite({
           <Button
             label={LINK.share}
             testID={`${testID}-share`}
-            onPress={() => void Share.share({ message: link })}
+            onPress={() => void shareWords({ message: link })}
           />
         ) : webAppOrigin ? (
           <Button

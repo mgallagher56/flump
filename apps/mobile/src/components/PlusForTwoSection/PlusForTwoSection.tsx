@@ -9,9 +9,10 @@ import {
   PLUS_FOR_TWO_REMOVE,
 } from "@flump/copy/plusForTwo";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Share, View } from "react-native";
+import { View } from "react-native";
 import type { PlusSharingWrites } from "../../data/plusSharing";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { shareWords } from "../../device/shareSheet";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
@@ -113,7 +114,7 @@ function LinkPart({
         <Button
           label={PLUS_FOR_TWO_LINK.share}
           // The message only: Android ignores `url`, and iOS would share the link twice.
-          onPress={() => void Share.share({ message: link })}
+          onPress={() => void shareWords({ message: link })}
         />
       ) : origin ? (
         <Button

@@ -240,6 +240,10 @@ In a row that wraps, a box starts at no width when it has `flex: 1`, or when it 
 
 `expectHoldsAtDoubleText` fails for a box that breaks either rule. For a change of page width, use `staleShares` from `apps/mobile/src/testing/keptShares.ts`.
 
+### The iPhone share sheet
+
+iOS closes its share sheet on a tap outside it and also hands that tap to the page behind (seen on iOS 27.2, 26 December 2026). Share only through `shareWords` or `whileShareSheetIsOpen` in `apps/mobile/src/device/shareSheet.ts`: while the sheet is open, `Pressable` drops a press that began under it.
+
 ## 6. Shared assets
 
 | Asset         | Source                                                                                                                              | Web and marketing                                              | Mobile                                                                                                                                                                                                                                                         |

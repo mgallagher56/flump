@@ -27,6 +27,7 @@ import type * as ImagePicker from "expo-image-picker";
 import type * as Print from "expo-print";
 import type * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
+import { whileShareSheetIsOpen } from "../device/shareSheet";
 import type { ExportFiles, ShareSheet } from "./exportData";
 import type { SweepFiles } from "./httpCacheSweep";
 import type { CsvFiles, PdfPrinter } from "./invoicingExport";
@@ -75,7 +76,7 @@ export function createShareSheet(): ShareSheet {
   const sharing: typeof Sharing = require("expo-sharing");
   return {
     isAvailable: () => sharing.isAvailableAsync(),
-    share: (uri, options) => sharing.shareAsync(uri, options),
+    share: (uri, options) => whileShareSheetIsOpen(() => sharing.shareAsync(uri, options)),
   };
 }
 
