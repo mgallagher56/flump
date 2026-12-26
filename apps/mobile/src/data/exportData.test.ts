@@ -1,3 +1,4 @@
+import type { SessionState } from "../auth/sessionMachine";
 import {
   createExportData,
   createYearPack,
@@ -84,23 +85,45 @@ function shareSheet(over: Partial<ShareSheet> = {}) {
   };
 }
 
+function appInFront(leaves: Array<boolean>) {
+  return {
+    wait: jest.fn(async () => {}),
+    watch: jest.fn(() => {
+      const hasLeft = leaves.shift() ?? false;
+      return () => hasLeft;
+    }),
+  };
+}
+
+const tokenOf = (sid: string, n: number) =>
+  `h.${Buffer.from(JSON.stringify({ sid, n })).toString("base64url")}.s`;
+const FIRST_TOKEN = tokenOf("s1", 1);
+const SECOND_TOKEN = tokenOf("s1", 2);
+
 const ATTACHMENT = { "Content-Disposition": 'attachment; filename="flump-export-2026-11-27.json"' };
+
+const sessionIn = (status: SessionState["status"]): SessionState =>
+  status === "signedOut" ? { status, notice: null } : { status };
 
 function setUp(
   answers: Array<Answer | Error>,
-  over: { refresh?: string; token?: string | null } = {},
+  over: { refresh?: string; token?: string | null; leaves?: Array<boolean> } = {},
 ) {
   const fs = memoryFiles(answers);
   const share = shareSheet();
-  let token: string | null = over.token === undefined ? "access_1" : over.token;
-  const setToken = (next: string | null) => {
+  const inFront = appInFront(over.leaves ?? []);
+  let token: string | null = over.token === undefined ? FIRST_TOKEN : over.token;
+  let status: SessionState["status"] = "signedIn";
+  const setToken = (next: string | null, now?: SessionState["status"]) => {
     token = next;
+    status = now ?? (next === null ? "signedOut" : "signedIn");
   };
   const session = {
     getAccessToken: jest.fn(() => token),
+    getState: () => sessionIn(status),
     refresh: jest.fn(async () => {
       if ((over.refresh ?? "refreshed") === "refreshed") {
-        token = "access_2";
+        token = SECOND_TOKEN;
       }
       return (over.refresh ?? "refreshed") as "refreshed" | "ended" | "retryable";
     }),
@@ -110,11 +133,13 @@ function setUp(
     session,
     files: fs,
     share: share.sheet,
+    inFront,
     clientHeader: "mobile/1.0.0 (ios)",
   };
   return {
     fs,
     share,
+    inFront,
     session,
     run: createExportData(deps),
     yearPack: createYearPack(deps),
@@ -124,10 +149,10 @@ function setUp(
 
 const GONE = JSON.stringify({ code: "account_deleted", message: "This account was deleted." });
 
-const tokenOf = (sid: string, n: number) =>
-  `h.${Buffer.from(JSON.stringify({ sid, n })).toString("base64url")}.s`;
-
 describe("exportData", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
   it("downloads with the bearer token into the cache folder, shares the server's file name, then deletes it", async () => {
     const { fs, share, run } = setUp([{ status: 200, headers: ATTACHMENT }]);
     jest.mocked(share.sheet.share).mockImplementation(async (uri: string) => {
@@ -140,7 +165,7 @@ describe("exportData", () => {
     expect(fs.downloads).toHaveLength(1);
     expect(fs.downloads[0]?.url).toBe(`${API}/v1/user-profile/export`);
     expect(fs.downloads[0]?.headers).toEqual({
-      Authorization: "Bearer access_1",
+      Authorization: `Bearer ${FIRST_TOKEN}`,
       "Cache-Control": "no-store",
       "X-Flump-Client": "mobile/1.0.0 (ios)",
     });
@@ -259,8 +284,8 @@ describe("exportData", () => {
     expect(await run()).toBe("shared");
     expect(session.refresh).toHaveBeenCalledTimes(1);
     expect(fs.downloads.map((d) => d.headers.Authorization)).toEqual([
-      "Bearer access_1",
-      "Bearer access_2",
+      `Bearer ${FIRST_TOKEN}`,
+      `Bearer ${SECOND_TOKEN}`,
     ]);
     expect([...fs.files]).toEqual([]);
   });
@@ -339,6 +364,133 @@ describe("exportData", () => {
     const { fs, run } = setUp([new Error("offline")]);
     expect(await run()).toBe("failed");
     expect([...fs.files]).toEqual([]);
+  });
+
+  it("opens the share sheet only once the app is back on the screen", async () => {
+    const { fs, share, inFront, run } = setUp([{ status: 200, headers: ATTACHMENT }]);
+    const back = Promise.withResolvers<undefined>();
+    inFront.wait.mockReturnValueOnce(back.promise);
+    const outcome = run();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(inFront.wait).toHaveBeenCalledTimes(1);
+    expect(share.sheet.share).not.toHaveBeenCalled();
+    expect(fs.files.size).toBe(1);
+    back.resolve(undefined);
+    expect(await outcome).toBe("shared");
+    expect(fs.files.size).toBe(0);
+  });
+
+  it("shares nothing after a sign-out while it waited", async () => {
+    const { fs, share, inFront, run, setToken } = setUp([{ status: 200, headers: ATTACHMENT }]);
+    inFront.wait.mockImplementationOnce(async () => setToken(null));
+    expect(await run()).toBe("ended");
+    expect(share.sheet.share).not.toHaveBeenCalled();
+    expect(fs.files.size).toBe(0);
+  });
+
+  it("asks again, once the app is back, for a file cut off because the app left the screen", async () => {
+    const { fs, inFront, run } = setUp(
+      [new Error("connection abort"), { status: 200, headers: ATTACHMENT }],
+      { leaves: [true, false] },
+    );
+    expect(await run()).toBe("shared");
+    expect(fs.downloads).toHaveLength(2);
+    expect(inFront.wait).toHaveBeenCalledTimes(2);
+  });
+
+  it("joins a second ask for the same file, and opens one share sheet at a time", async () => {
+    const { fs, share, run } = setUp([
+      { status: 200, headers: ATTACHMENT },
+      { status: 200, headers: ATTACHMENT },
+    ]);
+    const closed = Promise.withResolvers<undefined>();
+    jest.mocked(share.sheet.share).mockReturnValueOnce(closed.promise);
+    const first = run("json");
+    await jest.advanceTimersByTimeAsync(0);
+    const same = run("json");
+    const other = run("csv");
+    await jest.advanceTimersByTimeAsync(0);
+    expect(fs.downloads).toHaveLength(2);
+    expect(share.sheet.share).toHaveBeenCalledTimes(1);
+    closed.resolve(undefined);
+    expect(await Promise.all([first, same, other])).toEqual(["shared", "shared", "shared"]);
+    expect(fs.downloads).toHaveLength(2);
+    expect(await run("json")).toBe("failed");
+    expect(fs.downloads).toHaveLength(3);
+  });
+
+  it("asks again for the next person, and never gives them the last one's answer", async () => {
+    const cutShort = Promise.withResolvers<undefined>();
+    const { fs, share, run, setToken } = setUp([{ status: 200, headers: ATTACHMENT }], {
+      token: tokenOf("s1", 1),
+    });
+    jest.mocked(fs.download).mockImplementationOnce(async () => {
+      await cutShort.promise;
+      throw new Error("connection abort");
+    });
+    const first = run();
+    await jest.advanceTimersByTimeAsync(0);
+    setToken(tokenOf("s2", 1));
+    expect(await run()).toBe("shared");
+    expect(share.sheet.share).toHaveBeenCalledTimes(1);
+    cutShort.resolve(undefined);
+    expect(await first).toBe("failed");
+  });
+
+  it.each(["restoredOffline", "termsRequired"] as const)(
+    "says a finished file failed when the connection went meanwhile: %s",
+    async (status) => {
+      const { fs, inFront, run, setToken } = setUp([{ status: 200, headers: ATTACHMENT }]);
+      inFront.wait.mockImplementationOnce(async () => setToken(null, status));
+      expect(await run()).toBe("failed");
+      expect(fs.files.size).toBe(0);
+    },
+  );
+
+  it.each([{ status: 401 }, { status: 410, body: GONE }])(
+    "does nothing to the next person with a late answer to the last one: %j",
+    async (late) => {
+      const during = jest.fn();
+      const { fs, share, session, run, setToken } = setUp([{ ...late, during }]);
+      during.mockImplementation(() => setToken(tokenOf("s2", 1)));
+      expect(await run()).toBe("failed");
+      expect(session.refresh).not.toHaveBeenCalled();
+      expect(fs.downloads).toHaveLength(1);
+      expect(share.sheet.share).not.toHaveBeenCalled();
+      expect(fs.files.size).toBe(0);
+    },
+  );
+
+  it("opens one share sheet at a time for the year pack and the export together", async () => {
+    const { share, run, yearPack } = setUp([{ status: 200 }, { status: 200 }]);
+    const closed = Promise.withResolvers<undefined>();
+    jest.mocked(share.sheet.share).mockReturnValueOnce(closed.promise);
+    const both = Promise.all([run(), yearPack({ from: "2026-01-01", to: "2026-12-31" })]);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(share.sheet.share).toHaveBeenCalledTimes(1);
+    closed.resolve(undefined);
+    expect(await both).toEqual(["shared", "shared"]);
+    expect(share.sheet.share).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives up after three cut off files", async () => {
+    const { fs, run } = setUp(
+      Array.from({ length: 4 }, () => new Error("connection abort")),
+      {
+        leaves: [true, true, true, true],
+      },
+    );
+    expect(await run()).toBe("failed");
+    expect(fs.downloads).toHaveLength(3);
+  });
+
+  it("does not ask again for somebody who signed out while away", async () => {
+    const { fs, inFront, run, setToken } = setUp([new Error("connection abort")], {
+      leaves: [true],
+    });
+    inFront.wait.mockImplementationOnce(async () => setToken(null));
+    expect(await run()).toBe("failed");
+    expect(fs.downloads).toHaveLength(1);
   });
 
   it.each([

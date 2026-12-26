@@ -1,6 +1,8 @@
 import type { BusinessPeriod } from "@flump/finance-engine/business-money";
 import { readClaims } from "../auth/claims";
 import type { Session } from "../auth/session";
+import { sessionHoldsData } from "../auth/sessionMachine";
+import type { AppInFront } from "../device/appInFront";
 import { ACCOUNT_DELETED_CODE } from "./account";
 import { sweepPickerInbox } from "./pickerInbox";
 
@@ -106,9 +108,10 @@ export type ExportOutcome = "shared" | "rateLimited" | "accountDeleted" | "ended
 
 export interface ExportDataDeps {
   apiBaseUrl: string;
-  session: Pick<Session, "getAccessToken" | "refresh">;
+  session: Pick<Session, "getAccessToken" | "getState" | "refresh">;
   files: ExportFiles;
   share: ShareSheet;
+  inFront: AppInFront;
   /** `X-Flump-Client`, as the API client sends it. */
   clientHeader?: string;
 }
@@ -168,6 +171,18 @@ function sameSignIn(a: string, b: string): boolean {
 
 let downloads = 0;
 
+type Download = { to: string } & Awaited<ReturnType<ExportFiles["download"]>>;
+
+let lastSheet: Promise<unknown> = Promise.resolve();
+
+function oneSheetAtATime(share: () => Promise<ExportOutcome>): Promise<ExportOutcome> {
+  const next = lastSheet.then(share);
+  lastSheet = next.catch(() => undefined);
+  return next;
+}
+
+const MOST_ATTEMPTS_AFTER_LEAVING_APP = 3;
+
 /** "Download your data": the whole export, or the spreadsheet. */
 export function createExportData(
   deps: ExportDataDeps,
@@ -210,8 +225,32 @@ function createFileShare(deps: ExportDataDeps): (file: ServerFile) => Promise<Ex
     }
   }
 
-  /** One download to a temporary name. Null when nothing came back (no network). */
   async function attempt(folder: string, token: string, file: ServerFile) {
+    for (let tries = 1; ; tries += 1) {
+      const hasLeft = deps.inFront.watch();
+      const answer = await download(folder, token, file);
+      if (!hasLeft() || answer || tries === MOST_ATTEMPTS_AFTER_LEAVING_APP) {
+        return answer;
+      }
+      await deps.inFront.wait();
+      if (!isStillSignedIn(token)) {
+        return null;
+      }
+    }
+  }
+
+  function isStillSignedIn(token: string): boolean {
+    const now = deps.session.getAccessToken();
+    return now !== null && sameSignIn(now, token);
+  }
+
+  function signInLost(): ExportOutcome {
+    const { status } = deps.session.getState();
+    return sessionHoldsData(status) || status === "termsRequired" ? "failed" : "ended";
+  }
+
+  /** One download to a temporary name. Null when nothing came back (no network). */
+  async function download(folder: string, token: string, file: ServerFile) {
     downloads += 1;
     const to = `${folder}download-${downloads}.${file.extension}`;
     // Never kept by the phone's HTTP cache (E12 S7); the server sends no-store as well.
@@ -231,7 +270,7 @@ function createFileShare(deps: ExportDataDeps): (file: ServerFile) => Promise<Ex
     }
   }
 
-  return async (file) => {
+  async function shareFile(file: ServerFile): Promise<ExportOutcome> {
     const folder = exportFolder(files);
     const token = deps.session.getAccessToken();
     if (!folder || !token) {
@@ -245,6 +284,10 @@ function createFileShare(deps: ExportDataDeps): (file: ServerFile) => Promise<Ex
 
     let used = token;
     let answer = await attempt(folder, token, file);
+    if (answer && !isStillSignedIn(token)) {
+      await removeQuietly(answer.to);
+      return signInLost();
+    }
     if (answer?.status === 401) {
       await removeQuietly(answer.to);
       const refreshed = await deps.session.refresh();
@@ -252,7 +295,7 @@ function createFileShare(deps: ExportDataDeps): (file: ServerFile) => Promise<Ex
         return "ended";
       }
       const fresh = deps.session.getAccessToken();
-      if (refreshed !== "refreshed" || !fresh) {
+      if (refreshed !== "refreshed" || !fresh || !sameSignIn(fresh, token)) {
         return "failed";
       }
       used = fresh;
@@ -272,12 +315,22 @@ function createFileShare(deps: ExportDataDeps): (file: ServerFile) => Promise<Ex
       }
       return "failed";
     }
+    const finished = answer;
+    return oneSheetAtATime(() => shareDownload(finished, used, folder, file));
+  }
+
+  async function shareDownload(
+    answer: Download,
+    token: string,
+    folder: string,
+    file: ServerFile,
+  ): Promise<ExportOutcome> {
+    await deps.inFront.wait();
     // Signed out, or the session ended, while the file came in: it is not shared after all. A token
     // another request refreshed meanwhile is fine, as long as it is of the same sign-in.
-    const now = deps.session.getAccessToken();
-    if (now === null || !sameSignIn(now, used)) {
+    if (!isStillSignedIn(token)) {
       await removeQuietly(answer.to);
-      return now === null ? "ended" : "failed";
+      return signInLost();
     }
 
     const shared = `${folder}${sharedFileName(answer.headers, file)}`;
@@ -296,5 +349,19 @@ function createFileShare(deps: ExportDataDeps): (file: ServerFile) => Promise<Ex
       await removeQuietly(answer.to);
       await removeQuietly(shared);
     }
+  }
+
+  const running = new Map<string, Promise<ExportOutcome>>();
+
+  return (file) => {
+    const token = deps.session.getAccessToken();
+    const key = `${token ? (readClaims(token)?.sid ?? token) : ""} ${file.path}`;
+    const joined = running.get(key);
+    if (joined) {
+      return joined;
+    }
+    const outcome = shareFile(file).finally(() => running.delete(key));
+    running.set(key, outcome);
+    return outcome;
   };
 }

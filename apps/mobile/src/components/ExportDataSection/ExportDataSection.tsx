@@ -82,7 +82,9 @@ export function ExportDataSection({
   const styles = useMemo(() => createStyles(theme), [theme]);
   const pending = state === "pending" ? format : null;
   const said = MESSAGES[state];
-  const message = said ? <InlineAlert message={said.text} tone={said.tone} /> : null;
+  const message = said ? (
+    <InlineAlert message={said.text} tone={said.tone} repeatIfCutOff={state === "shared"} />
+  ) : null;
   return (
     <View style={styles.base}>
       <Text ref={headingRef} accessibilityRole="header" textStyle="heading.sm">

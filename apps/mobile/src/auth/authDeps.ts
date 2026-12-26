@@ -37,6 +37,7 @@ import { createServerSignOut } from "../data/serverSignOut";
 import { createSignInCodes } from "../data/signInCodes";
 import type { SignInCodes } from "../data/signInCodes";
 import { createWorkosClient } from "../data/workos";
+import { createAppInFront } from "../device/appInFront";
 import { appVersion } from "../device/appVersion";
 import { deviceCheckInReminder } from "../device/checkInReminder";
 import type { CheckInReminder } from "../device/checkInReminder";
@@ -401,6 +402,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
     session,
     files,
     share: createShareSheet(),
+    inFront: createAppInFront({ appState: AppState, session, lock: appLock }),
     clientHeader: `mobile/${version} (${platform})`,
   };
   const accountData: AccountDataActions = {

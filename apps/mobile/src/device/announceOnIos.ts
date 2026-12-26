@@ -6,10 +6,22 @@ import { AccessibilityInfo, Platform } from "react-native";
  * Android alone, so the line that carries it keeps that, and iOS is told here; neither platform
  * hears it twice. Null says nothing.
  */
-export function useAnnounceOnIos(text: string | null) {
+export function useAnnounceOnIos(text: string | null, repeatIfCutOff = false) {
   useEffect(() => {
-    if (text && Platform.OS === "ios") {
-      AccessibilityInfo.announceForAccessibility(text);
+    if (!text || Platform.OS !== "ios") {
+      return;
     }
-  }, [text]);
+    const cutOff = repeatIfCutOff
+      ? AccessibilityInfo.addEventListener("announcementFinished", ({ announcement, success }) => {
+          if (announcement === text) {
+            cutOff?.remove();
+            if (!success) {
+              AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
+            }
+          }
+        })
+      : null;
+    AccessibilityInfo.announceForAccessibility(text);
+    return () => cutOff?.remove();
+  }, [text, repeatIfCutOff]);
 }

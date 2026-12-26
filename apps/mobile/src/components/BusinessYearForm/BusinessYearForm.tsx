@@ -138,7 +138,7 @@ export function BusinessYearForm({
 function Outcome({ state, testID }: { state: ExportState; testID: string }) {
   switch (state) {
     case "shared":
-      return <InlineAlert tone="info" message={EXPORT.shared} testID={testID} />;
+      return <InlineAlert tone="info" repeatIfCutOff message={EXPORT.shared} testID={testID} />;
     case "rateLimited":
       return <InlineAlert message={WEB_EXPORT.rateLimited} testID={testID} />;
     case "failed":
