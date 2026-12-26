@@ -429,14 +429,15 @@ export interface ProfileWrite {
  * is a 412 and writes nothing, and a row read before it would save its old version back. A 400
  * from a field's rule after the claim rolls back with the caller's transaction. With no `expected`
  * (a caller that sent no version) the row, which must exist, is locked and updated as it stands.
- * An undo passes `recordPay: false` and puts the pay history back itself (`undoPayChangeIn`).
+ * An undo passes `undoing: true`: it puts the pay history back itself (`undoPayChangeIn`), and the
+ * tax pot account as it was, or none when that account is gone.
  */
 export async function updateProfileIn(
   em: EntityManager,
   userId: string,
   body: UpdateProfileRequest,
   expected?: Date,
-  { recordPay = true }: { recordPay?: boolean } = {},
+  { undoing = false }: { undoing?: boolean } = {},
 ): Promise<ProfileWrite> {
   const repository = em.getRepository(UserProfile);
   if (expected) {
@@ -456,15 +457,15 @@ export async function updateProfileIn(
   const before = Object.assign(new UserProfile(), row);
   const wasOnboarded = applyProfileUpdate(row, body);
   if (body.taxPotAccountId !== undefined) {
-    row.taxPotAccountId = await taxPotAccountOrNull(em, userId, body.taxPotAccountId);
+    row.taxPotAccountId = await taxPotAccountOrNull(em, userId, body.taxPotAccountId, undoing);
   }
   const saved = await repository.save(row).catch(rethrowTaxPotError);
   if (saved.currency !== before.currency) {
     await moveAccountsToCurrency(em, userId, before.currency, saved.currency);
   }
-  const payHistory = recordPay
-    ? await recordPayChangeIn(em, userId, { before, after: saved, body })
-    : null;
+  const payHistory = undoing
+    ? null
+    : await recordPayChangeIn(em, userId, { before, after: saved, body });
   return { profile: row, saved, before, wasOnboarded, payHistory };
 }
 
@@ -478,11 +479,15 @@ async function taxPotAccountOrNull(
   em: EntityManager,
   userId: string,
   accountId: string | null,
+  undoing: boolean,
 ): Promise<string | null> {
   if (accountId === null) {
     return null;
   }
   const account = await em.getRepository(Account).findOne({ where: { id: accountId, userId } });
+  if (undoing) {
+    return account?.id ?? null;
+  }
   if (!account || !canBeTaxPot(account)) {
     throw taxPotRefusal();
   }

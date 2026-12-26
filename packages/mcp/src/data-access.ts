@@ -221,3 +221,8 @@ export function isBorrowingRate(category: AccountCategory): boolean {
 export function dataSetOn(ctx: { dataAccess?: McpDataAccess }, set: AiDataSet): boolean {
   return ctx.dataAccess !== undefined && isDataSetOn(ctx.dataAccess, set);
 }
+
+export const GOAL_ORDER_DATA_SETS = [
+  "savingsGoals",
+  "debt",
+] as const satisfies ReadonlyArray<AiDataSet>;

@@ -18,6 +18,7 @@ import {
 } from "@nestjs/common";
 import { z } from "zod";
 import { ABSENT_VERSION, STAGED_REF_PREFIX } from "../../changes/change-handler";
+import type { NestedRef } from "../../changes/change-handler";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { RATE_LIMIT_POLICIES } from "../../security/rate-limit.decorator";
 import { RateLimitStore } from "../../security/rate-limit.store";
@@ -45,35 +46,43 @@ const UNRESOLVED_TARGET = "unresolved";
 
 type ChangeFields = NonNullable<StageChangesRequest["changes"][number]["fields"]>;
 
+const entryOf = (item: object, key: string): unknown =>
+  Object.entries(item).find(([name]) => name === key)?.[1];
+
+const isRecord = (value: unknown): value is object =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
 /**
- * Swaps each id at `fields[field][list][i][key]` (a retirement plan's budget line target) for
- * `resolve(id)`, on a copy of that field: the agent's own input is never changed in place. A field
- * that holds no such list is left as it is, for the kind's schema to judge.
+ * Swaps each id a kind holds inside a field (`ChangeHandler.nestedRefs`) for `resolve(kind, id)`,
+ * on a copy of that field: the agent's own input is never changed in place. A field that holds no
+ * such list, and an item of no kind it names, is left as it is for the kind's schema to judge.
  */
 function resolveNestedIds(
   fields: ChangeFields,
-  ref: { field: string; list: string; key: string },
-  resolve: (id: string) => string,
+  ref: NestedRef,
+  resolve: (kind: string, id: string) => string,
 ): void {
-  const value = fields[ref.field];
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    return;
-  }
-  const items: unknown = Object.entries(value).find(([k]) => k === ref.list)?.[1];
+  const value: unknown = fields[ref.field];
+  const items = "list" in ref ? isRecord(value) && entryOf(value, ref.list) : value;
   if (!Array.isArray(items)) {
     return;
   }
-  fields[ref.field] = {
-    ...value,
-    [ref.list]: items.map((item: unknown) => {
-      if (item === null || typeof item !== "object" || Array.isArray(item)) {
-        return item;
-      }
-      const id: unknown = Object.entries(item).find(([k]) => k === ref.key)?.[1];
-      return typeof id === "string" ? { ...item, [ref.key]: resolve(id) } : item;
-    }),
-  };
+  const resolved = items.map((item: unknown) => {
+    if (!isRecord(item)) {
+      return item;
+    }
+    const id = entryOf(item, ref.key);
+    const kind = "kind" in ref ? ref.kind : entryOf(ref.kinds, String(entryOf(item, ref.kindKey)));
+    return typeof id === "string" && typeof kind === "string"
+      ? { ...item, [ref.key]: resolve(kind, id) }
+      : item;
+  });
+  fields[ref.field] =
+    "list" in ref && isRecord(value) ? { ...value, [ref.list]: resolved } : resolved;
 }
+
+const nestedKinds = (ref: NestedRef): ReadonlyArray<string> =>
+  "kind" in ref ? [ref.kind] : Object.values(ref.kinds);
 
 /**
  * The MCP side of the import pipeline (E17 re-plan PR D). MCP tool calls land in this process
@@ -201,7 +210,9 @@ export class McpImportsAdapter implements McpImportProvider {
       changes.flatMap((c) => [
         ...(c.targetId === undefined ? [] : [c.kind]),
         ...(c.fields === undefined ? [] : idFieldsOf(c.kind).map(([, kind]) => kind)),
-        ...(c.fields === undefined ? [] : this.imports.changeNestedRefs(c.kind).map((n) => n.kind)),
+        ...(c.fields === undefined
+          ? []
+          : this.imports.changeNestedRefs(c.kind).flatMap(nestedKinds)),
       ]),
     );
     const indexes = new Map<string, Map<string, Array<string>>>();
@@ -238,7 +249,7 @@ export class McpImportsAdapter implements McpImportProvider {
       }
       for (const ref of fields ? this.imports.changeNestedRefs(c.kind) : []) {
         if (fields) {
-          resolveNestedIds(fields, ref, (id) => resolveId(ref.kind, id));
+          resolveNestedIds(fields, ref, resolveId);
         }
       }
       return {

@@ -202,6 +202,18 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
     expect(profile({ rentalIncomeMonthly: -1 }).success).toBe(false);
   });
 
+  it("takes the tax pot, the Breathing room target and the order of goals by the form's rules", () => {
+    const accepts = (fields: unknown) => profile(fields).success;
+    expect(accepts({ taxPotAccountId: UUID_A, taxPotPaymentsOnAccount: true })).toBe(true);
+    expect(accepts({ taxPotAccountId: null, breathingRoomTargetMonths: null })).toBe(true);
+    expect(accepts({ taxPotAccountId: "acc_1" })).toBe(false);
+    expect([1, 120].map((n) => accepts({ breathingRoomTargetMonths: n }))).toEqual([true, true]);
+    expect([0, 121].map((n) => accepts({ breathingRoomTargetMonths: n }))).toEqual([false, false]);
+    const goal = { kind: "goal", id: UUID_A };
+    expect(accepts({ goalOrder: [goal, { kind: "debt", id: UUID_B }] })).toBe(true);
+    expect(accepts({ goalOrder: [goal, goal] })).toBe(false);
+  });
+
   it("keeps preferences and the net worth choices refused, each on its own key", () => {
     for (const [key, value] of [
       ["currency", "EUR"],
@@ -211,9 +223,7 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
       ["onboardingCompleted", true],
       ["checkInDay", 5],
       ["childBenefitChildren", 2],
-      ["breathingRoomTargetMonths", 6],
-      ["taxPotAccountId", "6f1c2b52-3f0a-4d0e-9a53-0f2f6f0c7a11"],
-      ["taxPotPaymentsOnAccount", true],
+      ["breathingRoomKeptIncomeIds", []],
       ["partnerMode", true],
       ["netWorthCountsProperty", false],
       ["netWorthCountsStudentLoan", false],

@@ -16,6 +16,7 @@ import { caught } from "../../testing/caught";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { ACCOUNT_CHANGE_MONTHS_CAP, IMPORT_DISCARDED } from "../imports/imports.service";
 import type { ImportBatchView } from "../imports/imports.service";
+import { profileFinanceHandler } from "../profile/profile-finance-change.handler";
 import { retirementPlanHandler } from "../retirement/retirement-plan-change.handler";
 import { McpImportsAdapter } from "./mcp-imports.adapter";
 
@@ -537,6 +538,47 @@ describe("McpImportsAdapter.stageChanges (change-set spec PR C)", () => {
     });
     // The agent's own input is not changed in place.
     expect(JSON.stringify(plan.fields)).toContain(shortId(key, "bud", LINE));
+  });
+
+  it("resolves an order of goals and debts, each item over the records of its own kind", async () => {
+    const { adapter, imports } = make();
+    imports.changeNestedRefs.mockReturnValue(profileFinanceHandler.nestedRefs);
+    const GOAL = "44444444-4444-4444-8444-444444444444";
+    imports.changeTargets.mockImplementation(async (_user: string, kind: string) =>
+      kind === "account"
+        ? { shortIdKind: "acc", ids: [{ id: MINE }] }
+        : { shortIdKind: "goal", ids: [{ id: GOAL }] },
+    );
+    const key = shortIdKey(STAGER);
+    const goalOrder = [
+      { kind: "debt", id: shortId(key, "acc", MINE) },
+      { kind: "goal", id: shortId(key, "goal", GOAL) },
+      { kind: "debt", id: GOAL },
+      { kind: "constructor", id: "x" },
+      "x",
+    ];
+    const change: McpStagedChange = {
+      ref: "p",
+      kind: "profile_finance",
+      action: "edit",
+      fields: { goalOrder },
+    };
+    await adapter.stageChanges(STAGER, changes([change]));
+    expect(imports.stageChanges.mock.calls[0]?.[1]).toMatchObject({
+      changes: [
+        {
+          fields: {
+            goalOrder: [
+              { kind: "debt", id: MINE },
+              { kind: "goal", id: GOAL },
+              { kind: "debt", id: "unresolved" },
+              { kind: "constructor", id: "x" },
+              "x",
+            ],
+          },
+        },
+      ],
+    });
   });
 
   it("hashes each of the user's records once per call, however many changes name them", async () => {

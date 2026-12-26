@@ -276,6 +276,10 @@ const FIELD_LABEL = new Map([
   ["finalSalaryPensions", "Final salary or career average pensions"],
   // Your details, as Settings and the pension details form say.
   ["birthYear", "Year of birth"],
+  ["taxPotAccount", "Account that counts as your tax pot"],
+  ["taxPotPaymentsOnAccount", "Payments on account in the tax pot"],
+  ["breathingRoomTargetMonths", "Breathing room target (months of essentials)"],
+  ["goalOrder", "Order of your goals and debts"],
   ["payPaidFrom", "Paid from"],
   ["employmentType", "Employment type"],
   ["annualSalary", "Yearly salary before tax"],
@@ -417,6 +421,7 @@ const EMPTY_LIST_FIELDS = new Map([
       "finalSalaryPensions",
     ]),
   ],
+  ["profile_finance", new Set(["taxPotAccount", "goalOrder"])],
 ]);
 
 /** The copy for an empty value in one kind's review table. */
@@ -531,6 +536,15 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
   }
   if (row.code === "account_not_countable" && row.kind === "tax_record") {
     return "The account this record is about is deleted or does not fit it, so this change cannot be saved.";
+  }
+  if (row.code === "retyped_in_set" && row.kind === "profile_finance") {
+    return "Another change in this list changes the account chosen as your tax pot, so the two cannot be saved together.";
+  }
+  if (row.code === "account_not_countable" && row.kind === "profile_finance") {
+    return "The account chosen as your tax pot is closed, deleted or cannot be one, so this change cannot be saved.";
+  }
+  if (row.code === "target_not_found" && row.kind === "profile_finance") {
+    return "A goal or debt in this order is no longer listed in Flump, so this change cannot be saved.";
   }
   if (row.code === "retyped_in_set" && row.kind === "budget_entry") {
     return "Another change in this list changes the type of an account this entry uses, so the two cannot be saved together.";

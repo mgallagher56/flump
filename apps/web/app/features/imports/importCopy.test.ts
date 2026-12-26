@@ -62,8 +62,10 @@ describe("importCopy", () => {
 
 const tax = (field: string, value: unknown) => reviewValueLabel("tax_record", field, value);
 const budget = (field: string, value: unknown) => reviewValueLabel("budget_entry", field, value);
-const accountReason = (kind: string, code: "locked" | "retyped_in_set" | "account_not_countable") =>
-  changeReason({ status: "conflict", code, kind });
+const accountReason = (
+  kind: string,
+  code: "locked" | "retyped_in_set" | "account_not_countable" | "target_not_found",
+) => changeReason({ status: "conflict", code, kind });
 
 describe("change set copy", () => {
   it("heads each kind's section and names its fields as the forms do", () => {
@@ -293,6 +295,9 @@ describe("change set copy", () => {
     );
     expect(accountReason("budget_entry", "locked")).toContain("already uses this account");
     expect(accountReason("budget_entry", "retyped_in_set")).toContain("an account this entry uses");
+    expect(accountReason("profile_finance", "retyped_in_set")).toContain("your tax pot");
+    expect(accountReason("profile_finance", "account_not_countable")).toContain("cannot be one");
+    expect(accountReason("profile_finance", "target_not_found")).toContain("goal or debt");
     expect(accountReason("tax_record", "retyped_in_set")).toContain("an account this record uses");
     expect(
       changeReason({ status: "conflict", code: "invalid_fields", kind: "profile_finance" }),
@@ -434,6 +439,7 @@ describe("retirement plan and profile change copy", () => {
 
   it("says None for an empty list on the plan, and Not set elsewhere", () => {
     expect(emptyValueLabel("retirement_plan", "excludedAccounts")).toBe("None");
+    expect(emptyValueLabel("profile_finance", "goalOrder")).toBe("None");
     expect(emptyValueLabel("retirement_plan", "spendingSteps")).toBe("None");
     expect(emptyValueLabel("retirement_plan", "finalSalaryPensions")).toBe("None");
     expect(emptyValueLabel("retirement_plan", "targetStoppingLines")).toBe("None");

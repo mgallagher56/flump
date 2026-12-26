@@ -132,7 +132,8 @@ function fieldsError(ref: string, schema: z.ZodType, error: ZodError): ChangeErr
 
 /**
  * A field value as the form would store it: text trimmed, empty text and absence as null, and a
- * list of ids (an invoice's work log entries) as the set it names, in any order.
+ * list of ids (an invoice's work log entries) as the set it names, in any order. A list of records
+ * (the order of the person's goals) keeps its order.
  */
 const normalise = (value: JsonValue | undefined): JsonValue => {
   if (value === undefined) {
@@ -141,7 +142,7 @@ const normalise = (value: JsonValue | undefined): JsonValue => {
   if (Array.isArray(value)) {
     const items = value.map((item) => String(normalise(item)));
     const records = value.some((item) => typeof item === "object");
-    return JSON.stringify((records ? items : [...new Set(items)]).sort());
+    return JSON.stringify(records ? items : [...new Set(items)].sort());
   }
   if (typeof value === "string") {
     const trimmed = value.trim();

@@ -1,6 +1,7 @@
 import { etagFor } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 import type { VerifiedToken } from "../../auth/token-verifier.js";
+import type { McpDataAccess } from "../../data-access.js";
 import type { InMemoryDataSet } from "../../provider/in-memory.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import { callResult } from "../../testing/call-result.js";
@@ -49,6 +50,13 @@ const data: InMemoryDataSet = {
       hasMortgage: true,
       propertyOwnershipShare: 50,
       monthlyOtherOutgoings: 1100,
+      taxPotAccountId: ACCOUNT,
+      taxPotPaymentsOnAccount: true,
+      breathingRoomTargetMonths: 6,
+      goalOrder: [
+        { kind: "debt", id: ACCOUNT },
+        { kind: "goal", id: LINE_A },
+      ],
       updatedAt: PROFILE_UPDATED,
     },
     retirementPlan: {
@@ -108,12 +116,32 @@ describe("get_profile_and_plan", () => {
       isSalarySacrificeEmployerNi: false,
       taxRegion: null,
       studentLoanPlans: null,
+      taxPotAccountId: null,
+      taxPotPaymentsOnAccount: false,
+      breathingRoomTargetMonths: 6,
     });
     expect(out.missing).toEqual([]);
     expect(out.assumptions).toEqual([
       expect.objectContaining({ field: "profile", value: "outside_uk" }),
     ]);
     await h.close();
+  });
+
+  it("hides the tax pot account and the order until what they name is shared", async () => {
+    const readWith = async (...dataSets: McpDataAccess["dataSets"]) => {
+      const dataAccess = {
+        dataSets: ["profile", ...dataSets],
+        showPersonalDetails: false,
+      } as const;
+      const h = await connectTestClient(data, { dataAccess });
+      const out = await callResult(getProfileAndPlanResult, h, "get_profile_and_plan", {});
+      await h.close();
+      const { taxPotAccountId, goalOrder } = out.result.profile ?? {};
+      return { pot: taxPotAccountId !== null, order: goalOrder?.length ?? null };
+    };
+    expect(await readWith()).toEqual({ pot: false, order: null });
+    expect(await readWith("accounts", "debt")).toEqual({ pot: true, order: null });
+    expect(await readWith("savingsGoals", "debt")).toEqual({ pot: false, order: 2 });
   });
 
   it("says when pay arrives twice a month", async () => {
@@ -158,6 +186,13 @@ describe("get_profile_and_plan", () => {
         hasMortgage: true,
         propertyOwnershipShare: 50,
         monthlyOtherOutgoingsGbp: 1100,
+        taxPotAccountId: shortId(key, "acc", ACCOUNT),
+        taxPotPaymentsOnAccount: true,
+        breathingRoomTargetMonths: 6,
+        goalOrder: [
+          { kind: "debt", id: shortId(key, "acc", ACCOUNT) },
+          { kind: "goal", id: shortId(key, "goal", LINE_A) },
+        ],
       },
       retirementPlan: {
         version: etagFor(PLAN_UPDATED),

@@ -1,7 +1,8 @@
 import { etagFor } from "@flump/api-contract";
 import { MCP_NOTICE, PAY_BASES, API_PAY_FREQUENCIES } from "@flump/finance-engine";
 import { z } from "zod";
-import { dataSetOn, notSharedMissing } from "../../data-access.js";
+import { dataSetOn, GOAL_ORDER_DATA_SETS, notSharedMissing } from "../../data-access.js";
+import type { McpDataAccess } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import type { McpProfileDetails, McpRetirementPlanDetails } from "../../types.js";
@@ -58,6 +59,11 @@ const result = z.object({
       /** The share of a property the person owns, as a percentage (50 is half). */
       propertyOwnershipShare: z.number(),
       monthlyOtherOutgoingsGbp: z.number().nullable(),
+      /** The account counted as the tax pot, as its list_accounts id. */
+      taxPotAccountId: z.string().nullable(),
+      taxPotPaymentsOnAccount: z.boolean(),
+      breathingRoomTargetMonths: z.number().nullable(),
+      goalOrder: z.array(z.object({ kind: z.enum(["goal", "debt"]), id: z.string() })).nullable(),
     })
     .nullable(),
   /** Null when the user has not shared Retirement and pensions with AI. */
@@ -105,7 +111,7 @@ const money = (value: number | null) => (value === null ? null : round2(value));
 const oneOf = <T extends string>(allowed: ReadonlyArray<T>, value: string | null): T | null =>
   allowed.find((a) => a === value) ?? null;
 
-function profileOut(p: McpProfileDetails) {
+function profileOut(p: McpProfileDetails, key: string, ctx: { dataAccess?: McpDataAccess }) {
   return {
     version: etagFor(p.updatedAt),
     birthYear: p.birthYear,
@@ -139,6 +145,18 @@ function profileOut(p: McpProfileDetails) {
     hasMortgage: p.hasMortgage,
     propertyOwnershipShare: p.propertyOwnershipShare,
     monthlyOtherOutgoingsGbp: money(p.monthlyOtherOutgoings),
+    taxPotAccountId:
+      p.taxPotAccountId && dataSetOn(ctx, "accounts")
+        ? shortId(key, "acc", p.taxPotAccountId)
+        : null,
+    taxPotPaymentsOnAccount: p.taxPotPaymentsOnAccount ?? false,
+    breathingRoomTargetMonths: p.breathingRoomTargetMonths ?? null,
+    goalOrder: GOAL_ORDER_DATA_SETS.every((set) => dataSetOn(ctx, set))
+      ? (p.goalOrder ?? []).map(({ kind, id }) => ({
+          kind,
+          id: shortId(key, kind === "goal" ? "goal" : "acc", id),
+        }))
+      : null,
   };
 }
 
@@ -163,6 +181,8 @@ function withoutUkAnswers(p: ReturnType<typeof profileOut>): ReturnType<typeof p
     isSalarySacrificeEmployerNi: false,
     taxRegion: null,
     studentLoanPlans: null,
+    taxPotAccountId: null,
+    taxPotPaymentsOnAccount: false,
   };
 }
 
@@ -216,7 +236,7 @@ export const getProfileAndPlan = defineFlumpTool({
   name: "get_profile_and_plan",
   title: "Profile and retirement plan details",
   description:
-    "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, other and rental income, pension contributions and method, tax region, student loan plans, where they live and what it costs, whether they have a mortgage, their share of a property, other spending) and the retirement plan details (ages, target, State Pension, growth, inflation, the accounts it leaves out, spending that changes from an age, final salary pensions), as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet; the whole retirementPlan is null when the user has not shared Retirement and pensions with AI. Rates in the plan are decimals (0.05 is 5% a year). Budget line and account ids are those list_budget_entries and list_accounts give. Names, email and other profile settings are never returned.",
+    "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, other and rental income, pension contributions and method, tax region, student loan plans, where they live and what it costs, whether they have a mortgage, their share of a property, other spending, the account kept as a tax pot, the months of essentials they want covered, the order they gave their goals and debts) and the retirement plan details (ages, target, State Pension, growth, inflation, the accounts it leaves out, spending that changes from an age, final salary pensions), as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet; the whole retirementPlan is null when the user has not shared Retirement and pensions with AI. Rates in the plan are decimals (0.05 is 5% a year). Budget line, account and goal ids are those list_budget_entries, list_accounts and list_savings_goals give. taxPotAccountId is null when none is set or Accounts is not shared. goalOrder is empty when none is set, and null unless both Savings goals and Cards and loans are shared. Names, email and other profile settings are never returned.",
   input: {},
   result,
   // Up to 200 budget lines and 200 left-out accounts, each a short id (the plan's own caps).
@@ -226,7 +246,8 @@ export const getProfileAndPlan = defineFlumpTool({
     // The plan is the Retirement page's: left out while that set is not shared.
     const planShared = dataSetOn(ctx, "retirement");
     const ukRules = ctx.ukRules ?? true;
-    const profile = details.profile === null ? null : profileOut(details.profile);
+    const key = shortIdKey(ctx.token);
+    const profile = details.profile === null ? null : profileOut(details.profile, key, ctx);
     if (!ukRules) {
       return {
         result: { profile: profile && withoutUkAnswers(profile), retirementPlan: null },
@@ -239,7 +260,7 @@ export const getProfileAndPlan = defineFlumpTool({
     return {
       result: {
         profile,
-        retirementPlan: planShared ? planOut(details.retirementPlan, shortIdKey(ctx.token)) : null,
+        retirementPlan: planShared ? planOut(details.retirementPlan, key) : null,
       },
       provenance: {
         profile: "user_profiles",

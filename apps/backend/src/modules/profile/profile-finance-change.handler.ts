@@ -1,16 +1,18 @@
 import {
   AgentUpdateProfileFinanceRequest,
   etagFor,
+  GoalOrder,
   parseEtag,
   PROFILE_FINANCE_FIELDS,
   UpdateProfileRequest,
   usesUkRules,
 } from "@flump/api-contract";
-import type { ProfileFinanceField } from "@flump/api-contract";
+import type { FeatureKey, GoalOrderEntry, ProfileFinanceField } from "@flump/api-contract";
 import {
   annualFromPayDay,
   apiPayFrequency,
   API_PAY_FREQUENCIES,
+  canBeTaxPot,
   payFrequencyFromApi,
   payFrequencyOrMonthly,
   salaryFromHourlyAnswers,
@@ -21,6 +23,7 @@ import type { PayFrequency } from "@flump/finance-engine";
 import { formatMonthYear } from "@flump/format";
 import type { EntityManager, FindOptionsSelect } from "typeorm";
 import { z } from "zod";
+import { accountName } from "../../changes/account-name";
 import type {
   ChangeHandler,
   FieldsRefusal,
@@ -28,8 +31,11 @@ import type {
   ReviewValue,
 } from "../../changes/change-handler";
 import { preconditionFailed } from "../../contract/etag";
+import { AccountGoal } from "../../entities/account-goal.entity";
+import { Account } from "../../entities/account.entity";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
+import { goalOrderNames } from "./goal-order-names";
 import { payOf } from "./pay-history-rules";
 import {
   datesNoNewPay,
@@ -86,6 +92,10 @@ const ProfileUndoSnapshot = UpdateProfileRequest.pick({
   hasMortgage: true,
   propertyOwnershipShare: true,
   monthlyOtherOutgoings: true,
+  taxPotAccountId: true,
+  taxPotPaymentsOnAccount: true,
+  breathingRoomTargetMonths: true,
+  goalOrder: true,
 } satisfies Record<ProfileFinanceField, true>).extend({
   /** What the edit did to the pay history. Never in a batch view: an AI app is not told of it. */
   payHistory: PayHistoryUndo.optional(),
@@ -115,6 +125,7 @@ const NUMBER_FIELDS: ReadonlySet<string> = new Set([
   "pensionEmployerPercent",
   "propertyOwnershipShare",
   "usualHoursAWeek",
+  "breathingRoomTargetMonths",
 ]);
 
 /**
@@ -149,6 +160,8 @@ const UK_FIELDS = [
   "isSalarySacrificeEmployerNi",
   "taxRegion",
   "studentLoanPlans",
+  "taxPotAccountId",
+  "taxPotPaymentsOnAccount",
 ] as const satisfies ReadonlyArray<ProfileFinanceField>;
 
 /**
@@ -194,6 +207,10 @@ function toPrior(row: UserProfile): JsonObject {
     hasMortgage: Boolean(row.hasMortgage),
     propertyOwnershipShare: numberOrNull(row.propertyOwnershipShare) ?? 100,
     monthlyOtherOutgoings: numberOrNull(row.monthlyOtherOutgoings),
+    taxPotAccountId: row.taxPotAccountId ?? null,
+    taxPotPaymentsOnAccount: Boolean(row.taxPotPaymentsOnAccount),
+    breathingRoomTargetMonths: row.breathingRoomTargetMonths ?? null,
+    goalOrder: row.goalOrder ? row.goalOrder.map(({ kind, id }) => ({ kind, id })) : null,
     // Only outside the UK, where a saved salary leaves the typed take-home alone (profile-writes)
     // and the UK answers take no edit (checkFields).
     ...(!usesUkRules(row.country) && { keepsTakeHome: true }),
@@ -494,6 +511,59 @@ function datedPayOf(
   return { before: heldPayOf(prior), after: heldPayOf(after), month };
 }
 
+const potOf = (change: Pick<StagedChange, "fields">): string | null => {
+  const id = change.fields?.taxPotAccountId;
+  return typeof id === "string" ? id.toLowerCase() : null;
+};
+
+async function taxPotRefused(em: EntityManager, userId: string, id: string | null) {
+  if (id === null) {
+    return null;
+  }
+  const account = await em.getRepository(Account).findOne({ where: { id, userId } });
+  return account && canBeTaxPot(account)
+    ? null
+    : ({ code: "account_not_countable", field: "taxPotAccountId" } satisfies FieldsRefusal);
+}
+
+const orderOf = (value: JsonValue | undefined): ReadonlyArray<GoalOrderEntry> =>
+  GoalOrder.nullish().parse(value) ?? [];
+
+const orderLines = (value: JsonValue | undefined, names: JsonObject): ReviewValue =>
+  orderOf(value)
+    .map(({ kind, id }, at) => `${at + 1}. ${String(names[`${kind}:${id}`] ?? MISSING_GOAL)}`)
+    .join("\n") || null;
+
+const MISSING_GOAL = "A goal or debt no longer listed";
+
+const orderReads = (em: EntityManager) => ({
+  goals: em.getRepository(AccountGoal),
+  accounts: em.getRepository(Account),
+});
+
+const NOT_IN_ORDER: FieldsRefusal = { code: "target_not_found", field: "goalOrder" };
+
+async function orderRefused(em: EntityManager, userId: string, value: JsonValue | undefined) {
+  const order = orderOf(value);
+  if (order.length === 0) {
+    return null;
+  }
+  const names = await goalOrderNames(orderReads(em), userId, order);
+  return order.every(({ kind, id }) => names.has(`${kind}:${id}`)) ? null : NOT_IN_ORDER;
+}
+
+const RETYPES = ["type", "accountSubtype", "childMoney"] as const;
+
+const AREA_SET: Partial<Record<ProfileFinanceField, FeatureKey>> = {
+  taxPotAccountId: "taxPot",
+  taxPotPaymentsOnAccount: "taxPot",
+  breathingRoomTargetMonths: "breathingRoomTarget",
+  goalOrder: "goalsInOrder",
+};
+
+const clearsNothing = (value: JsonValue | undefined) =>
+  value !== null && value !== false && !(Array.isArray(value) && value.length === 0);
+
 export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
   kind: "profile_finance",
   shortIdKind: null,
@@ -505,6 +575,30 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
   addSchema: null,
   editSchema: AgentUpdateProfileFinanceRequest,
   snapshotSchema: NoSnapshot,
+  refFields: { taxPotAccountId: "account" },
+  nestedRefs: [
+    {
+      field: "goalOrder",
+      key: "id",
+      kindKey: "kind",
+      kinds: { goal: "savings_goal", debt: "account" },
+    },
+  ],
+
+  parentOf(change) {
+    const id = potOf(change);
+    return id === null ? null : { kind: "account", id };
+  },
+
+  areasSet({ fields = {}, prior = {} }) {
+    return editedKeys(fields).flatMap((key) => {
+      const area = AREA_SET[key];
+      const adds = clearsNothing(fields[key]) && !sameValue(fields[key], prior[key]);
+      return area && adds ? [area] : [];
+    });
+  },
+
+  needsPlus: ({ fields = {} }) => orderOf(fields.goalOrder).length > 0,
 
   async listIds() {
     return [];
@@ -521,7 +615,7 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
     return row ? { etag: etagFor(row.updatedAt), prior: toPrior(row) } : null;
   },
 
-  async checkFields(_em, _userId, change) {
+  async checkFields(em, userId, change) {
     if (change.action !== "edit") {
       return null;
     }
@@ -554,15 +648,35 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
     return (
       payRefusal(fields, prior) ??
       crossFieldRefusal(fields, prior) ??
-      (dated && datesNoNewPay(dated) ? NO_SUCH_MONTH : null)
+      (dated && datesNoNewPay(dated) ? NO_SUCH_MONTH : null) ??
+      (await taxPotRefused(em, userId, fields.taxPotAccountId ?? null)) ??
+      (await orderRefused(em, userId, fields.goalOrder))
     );
   },
 
   async recheck(em, userId, change) {
     const dated = datedPayOf(change.fields ?? {}, change.prior ?? {});
-    return dated && (datesNoNewPay(dated) || (await historyRefusesMonth(em, userId, dated)))
-      ? NO_SUCH_MONTH
-      : null;
+    if (dated && (datesNoNewPay(dated) || (await historyRefusesMonth(em, userId, dated)))) {
+      return NO_SUCH_MONTH;
+    }
+    return (
+      (await taxPotRefused(em, userId, potOf(change))) ??
+      (await orderRefused(em, userId, change.fields?.goalOrder))
+    );
+  },
+
+  async checkSet(_em, _userId, change, scope) {
+    const pot = potOf(change);
+    const retyped =
+      pot !== null &&
+      scope.changes.some(
+        ({ kind, action, targetId, fields = {} }) =>
+          kind === "account" &&
+          action === "edit" &&
+          targetId?.toLowerCase() === pot &&
+          RETYPES.some((key) => fields[key] !== undefined),
+      );
+    return retyped ? { code: "retyped_in_set", field: "taxPotAccountId" } : null;
   },
 
   async findDuplicate() {
@@ -648,7 +762,7 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
       .getRepository(UserProfile)
       .findOne({ where: { userId }, lock: { mode: "for_no_key_update" } });
     if (!wrote || row?.updatedAt.getTime() === expected.getTime()) {
-      const written = await updateProfileIn(em, userId, fields, expected, { recordPay: false });
+      const written = await updateProfileIn(em, userId, fields, expected, { undoing: true });
       if (payHistory) {
         await undoPayChangeIn(em, userId, payHistory);
       }
@@ -662,7 +776,7 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
       throw preconditionFailed();
     }
     const amounts = Object.fromEntries(back.map((key) => [key, fields[key] ?? null]));
-    const written = await updateProfileIn(em, userId, amounts, undefined, { recordPay: false });
+    const written = await updateProfileIn(em, userId, amounts, undefined, { undoing: true });
     if (payHistory && !samePay(payOf(written.before), payOf(written.saved))) {
       await undoPayChangeIn(em, userId, payHistory);
     }
@@ -677,7 +791,23 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
     return "kept";
   },
 
-  project(change: StagedChange, current: JsonObject | null) {
+  async reviewContext(em, userId, change, current) {
+    const fields = change.fields ?? {};
+    const before = current ?? change.prior ?? {};
+    const sides = [before, fields];
+    const order = fields.goalOrder === undefined ? [] : sides.flatMap((s) => orderOf(s.goalOrder));
+    return {
+      ...(fields.taxPotAccountId !== undefined && {
+        potBefore: await accountName(em, userId, before.taxPotAccountId),
+        potAfter: await accountName(em, userId, fields.taxPotAccountId),
+      }),
+      ...(order.length > 0 && {
+        order: Object.fromEntries(await goalOrderNames(orderReads(em), userId, order)),
+      }),
+    };
+  },
+
+  project(change: StagedChange, current: JsonObject | null, context?: JsonObject | null) {
     const fields = change.fields ?? {};
     const before = current ?? change.prior ?? {};
     const derivedPay = payDerivedValues(fields, before);
@@ -689,6 +819,26 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
     const rows: Array<ReviewField> = [];
     for (const name of PROFILE_FINANCE_FIELDS) {
       if (!shown.has(name)) {
+        continue;
+      }
+      if (name === "taxPotAccountId") {
+        const { potBefore = null, potAfter = null } = context ?? {};
+        rows.push({
+          name: "taxPotAccount",
+          before: reviewValue(name, potBefore),
+          after: reviewValue(name, potAfter),
+          format: "text",
+        });
+        continue;
+      }
+      if (name === "goalOrder") {
+        const names = isJsonObject(context?.order) ? context.order : {};
+        rows.push({
+          name,
+          before: orderLines(before.goalOrder, names),
+          after: orderLines(fields.goalOrder, names),
+          format: "text",
+        });
         continue;
       }
       // A take-home figure the salary clears is shown only when there is one to clear.

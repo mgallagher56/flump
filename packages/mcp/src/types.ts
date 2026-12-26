@@ -337,6 +337,10 @@ export interface McpProfileDetails {
   /** The share of a property the person owns, 1 to 100. */
   propertyOwnershipShare: number;
   monthlyOtherOutgoings: number | null;
+  taxPotAccountId?: string | null;
+  taxPotPaymentsOnAccount?: boolean;
+  breathingRoomTargetMonths?: number | null;
+  goalOrder?: Array<{ kind: "goal" | "debt"; id: string }>;
   /** ISO timestamp of the last change; the tool turns it into the version an edit sends back. */
   updatedAt: string;
 }

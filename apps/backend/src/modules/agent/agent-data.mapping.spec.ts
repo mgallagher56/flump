@@ -477,6 +477,10 @@ const nullProfile = {
   hasMortgage: false,
   propertyOwnershipShare: 100,
   monthlyOtherOutgoings: null,
+  taxPotAccountId: null,
+  taxPotPaymentsOnAccount: false,
+  breathingRoomTargetMonths: null,
+  goalOrder: [],
   updatedAt: "2026-03-04T05:06:07.008Z",
 };
 
@@ -524,12 +528,28 @@ describe("getEditableDetails", () => {
       hasMortgage: true,
       propertyOwnershipShare: "60",
       monthlyOtherOutgoings: "250",
+      taxPotAccountId: "11111111-1111-4111-8111-111111111111",
+      taxPotPaymentsOnAccount: true,
+      breathingRoomTargetMonths: 6,
+      goalOrder: [
+        { kind: "debt", id: "d1" },
+        { kind: "goal", id: "g1" },
+        { kind: "goal", id: "gone" },
+      ],
       updatedAt: WHEN,
     };
-    const { service, profileFind, planFind } = await build({ profileRow: saved });
+    const { service, profileFind, planFind } = await build({
+      profileRow: saved,
+      goalRows: [{ id: "g1", accountId: "a1", label: null, targetAmount: 500 }],
+      accounts: [
+        { id: "a1", name: "Saver", type: "Saving" },
+        { id: "d1", name: "Card", type: "Credit Card" },
+      ],
+    });
     const out = await service.getEditableDetails("u1");
     expect(out.profile).toStrictEqual({
       ...saved,
+      goalOrder: saved.goalOrder.slice(0, 2),
       paidTwiceAMonth: false,
       annualSalary: 41_000,
       hourlyRate: 21,
@@ -650,6 +670,21 @@ describe("getEditableDetails", () => {
 });
 
 describe("getEditableDetails while an area is off", () => {
+  it("leaves out the tax pot, the target and the order saved before it closed", async () => {
+    const { service } = await build({
+      areaOn: false,
+      profileRow: {
+        taxPotAccountId: "11111111-1111-4111-8111-111111111111",
+        taxPotPaymentsOnAccount: true,
+        breathingRoomTargetMonths: 6,
+        goalOrder: [{ kind: "debt", id: "d1" }],
+        updatedAt: WHEN,
+      },
+      accounts: [{ id: "d1", name: "Card", type: "Credit Card" }],
+    });
+    expect((await service.getEditableDetails("u1")).profile).toStrictEqual(nullProfile);
+  });
+
   it("leaves out the spending changes and final salary pensions saved before it closed", async () => {
     const { service, isEnabled } = await build({
       areaOn: false,

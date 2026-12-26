@@ -95,6 +95,7 @@ export interface FieldsRefusal {
     | "retyped_in_set"
     | "account_not_countable"
     | "balances_missing"
+    | "target_not_found"
     | DomainRefusalCode;
 }
 
@@ -226,6 +227,20 @@ interface ReviewProjection {
   fields: Array<ReviewField>;
 }
 
+export type NestedRef =
+  | {
+      readonly field: string;
+      readonly list: string;
+      readonly key: string;
+      readonly kind: ChangeKind;
+    }
+  | {
+      readonly field: string;
+      readonly key: string;
+      readonly kindKey: string;
+      readonly kinds: Readonly<Record<string, ChangeKind>>;
+    };
+
 /**
  * One kind of record a change set can add, edit or delete. A handler holds no state and no Nest
  * dependencies: every method takes the caller's EntityManager, so staging, review, commit and undo
@@ -280,14 +295,10 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
   /**
    * Ids of the user's records of another kind held in a list inside a field, deeper than
    * `refFields` reach (a retirement plan's budget line target: `target.lineSettings[].budgetEntryId`
-   * names budget entries). The MCP adapter resolves the agent's short ids there as in `refFields`.
+   * names budget entries), or in a field that is a list whose items say their own kind
+   * (`goalOrder[]`). The MCP adapter resolves the agent's short ids there as in `refFields`.
    */
-  nestedRefs?: ReadonlyArray<{
-    readonly field: string;
-    readonly list: string;
-    readonly key: string;
-    readonly kind: ChangeKind;
-  }>;
+  nestedRefs?: ReadonlyArray<NestedRef>;
   /**
    * Optional: the record of another kind this change belongs to (a balance's account), from its
    * fields (an add) or its prior (an edit or delete). Staging refuses a change whose record the
@@ -431,6 +442,7 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
   locksLate?: boolean;
   apartFromImports?: true;
   areasSet?(change: StagedChange): ReadonlyArray<FeatureKey>;
+  needsPlus?(change: StagedChange): boolean;
   /**
    * Optional batch form of an undo: a run of consecutive undo entries of this kind, in undo order
    * (last change first), each undone exactly as undoAdd, undoEdit or restore would undo it one

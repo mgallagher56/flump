@@ -1459,6 +1459,9 @@ export class ImportsService {
     // Rollout flags: checked again at commit, since an area may have been switched off since.
     await assertChangeAreasOn(this.features, userId, ticked.flatMap(kindsWritten));
     await assertAreasOn(this.features, userId, areasSet(this.handlers, ticked));
+    if (ticked.some((c) => handlerFor(this.handlers, c.kind)?.needsPlus?.(c) === true)) {
+      await this.plan.requirePlus(userId, new Date(), m);
+    }
     if (ticked.some((c) => c.action === "delete") && input?.confirmDeletes !== true) {
       throw deletesUnconfirmed();
     }

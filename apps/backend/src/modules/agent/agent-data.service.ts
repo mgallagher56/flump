@@ -72,6 +72,7 @@ import { Transaction } from "../../entities/transaction.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { FeatureStatesService } from "../../features/feature-states.service";
+import { goalOrderNames } from "../profile/goal-order-names";
 import { UserProfileService } from "../profile/user-profile.service";
 import { defaultPlanFields } from "../retirement/retirement-plan-writes";
 import { savedPlanInputFromRow } from "../retirement/retirement.service";
@@ -151,6 +152,10 @@ const PROFILE_DETAIL_COLUMNS = {
   hasMortgage: true,
   propertyOwnershipShare: true,
   monthlyOtherOutgoings: true,
+  taxPotAccountId: true,
+  taxPotPaymentsOnAccount: true,
+  breathingRoomTargetMonths: true,
+  goalOrder: true,
   updatedAt: true,
 } as const satisfies FindOptionsSelect<UserProfile>;
 
@@ -622,6 +627,7 @@ export class AgentDataService implements McpUserDataProvider {
             hasMortgage: Boolean(profile.hasMortgage),
             propertyOwnershipShare: numberOrNull(profile.propertyOwnershipShare) ?? 100,
             monthlyOtherOutgoings: numberOrNull(profile.monthlyOtherOutgoings),
+            ...(await this.profileChoicesWhileOn(userId, profile)),
             updatedAt: profile.updatedAt.toISOString(),
           }
         : null,
@@ -1049,6 +1055,34 @@ export class AgentDataService implements McpUserDataProvider {
   ): Promise<RetirementSavedPlanInput> {
     const plan = savedPlanInputFromRow(row);
     return { ...plan, ...(await this.planListsWhileOn(userId, plan)) };
+  }
+
+  private async profileChoicesWhileOn(
+    userId: string,
+    saved: Pick<
+      UserProfile,
+      "taxPotAccountId" | "taxPotPaymentsOnAccount" | "breathingRoomTargetMonths" | "goalOrder"
+    >,
+  ) {
+    const [taxPot, target, inOrder] = await Promise.all([
+      this.features.isEnabled("taxPot", userId),
+      this.features.isEnabled("breathingRoomTarget", userId),
+      this.features.isEnabled("goalsInOrder", userId),
+    ]);
+    const order = inOrder ? (saved.goalOrder ?? []) : [];
+    const names = await goalOrderNames(
+      { goals: this.accountGoalRepository, accounts: this.accountRepository },
+      userId,
+      order,
+    );
+    return {
+      taxPotAccountId: taxPot ? (saved.taxPotAccountId ?? null) : null,
+      taxPotPaymentsOnAccount: taxPot && Boolean(saved.taxPotPaymentsOnAccount),
+      breathingRoomTargetMonths: target ? (saved.breathingRoomTargetMonths ?? null) : null,
+      goalOrder: order.flatMap(({ kind, id }) =>
+        names.has(`${kind}:${id}`) ? [{ kind, id }] : [],
+      ),
+    };
   }
 
   private async planListsWhileOn(
