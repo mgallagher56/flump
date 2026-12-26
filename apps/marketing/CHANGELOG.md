@@ -1,5 +1,48 @@
 # Changelog
 
+## [3.6.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v3.5.0...flump/marketing-v3.6.0) (2026-12-26)
+
+
+### Features ✨
+
+* **app,mobile:** move Security to Profile, and give the phone app its own PIN ([#1831](https://github.com/mgallagher56/flump/issues/1831)) ([5245667](https://github.com/mgallagher56/flump/commit/5245667782cec0471eb76b0afaa0e14a260a7be2))
+* **billing:** email reminders and notices about Flump Plus ([#1829](https://github.com/mgallagher56/flump/issues/1829)) ([c4e0c61](https://github.com/mgallagher56/flump/commit/c4e0c61b0c988b2d634230b7101d0006d8829787))
+* **business:** pages for dates, money in and the bank balance ([#1811](https://github.com/mgallagher56/flump/issues/1811)) ([b84572f](https://github.com/mgallagher56/flump/commit/b84572fbe31c1f1d2efe4e6d14d0f59ed9b94fd6))
+* **help:** add the website pictures for the help articles and a journey for the phone ones ([#1804](https://github.com/mgallagher56/flump/issues/1804)) ([d88a422](https://github.com/mgallagher56/flump/commit/d88a4225e4c9f3d730cb0aecb32524c4a43afa07))
+* **help:** help pages at flump.io/help, behind their own switch ([#1832](https://github.com/mgallagher56/flump/issues/1832)) ([9b69c99](https://github.com/mgallagher56/flump/commit/9b69c99586674b6e2d6c5c483ee79f7f737d95f4))
+* **legal:** publish the words for view-only access ([#1807](https://github.com/mgallagher56/flump/issues/1807)) ([c7d96a6](https://github.com/mgallagher56/flump/commit/c7d96a68e678887803c595684e27e80ad316f096))
+* **legal:** take "test phase" out of the terms and the privacy notice ([#1813](https://github.com/mgallagher56/flump/issues/1813)) ([63ab480](https://github.com/mgallagher56/flump/commit/63ab4803661c67118d462cfd3388753a4344684e))
+* **marketing:** draw real charts in More detail and space out the still journey ([#1820](https://github.com/mgallagher56/flump/issues/1820)) ([c7f6c72](https://github.com/mgallagher56/flump/commit/c7f6c7249c750e2741d1bb208c62d509b6a73eda))
+* **marketing:** give the Flump Plus prices more room on the pricing page ([#1825](https://github.com/mgallagher56/flump/issues/1825)) ([3660951](https://github.com/mgallagher56/flump/commit/3660951973bfd771bad1812132d983c96f87ce2c))
+* **marketing:** sign up for Flump Plus from the pricing page ([#1793](https://github.com/mgallagher56/flump/issues/1793)) ([9ea9043](https://github.com/mgallagher56/flump/commit/9ea90430c20675c716b195a17fde9d70009a81ce))
+* mix Home's cards and charts in one section you can drag ([#1794](https://github.com/mgallagher56/flump/issues/1794)) ([7bc69da](https://github.com/mgallagher56/flump/commit/7bc69dae263442b40bf97dac82105cc2b2e1c43b))
+* **repo:** let a feature import another only where a map says so ([#1836](https://github.com/mgallagher56/flump/issues/1836)) ([1564715](https://github.com/mgallagher56/flump/commit/156471558766d14801600affb6ca4bbcff5e0a23))
+* **view-access:** give, open and stop view-only access on the web ([#1788](https://github.com/mgallagher56/flump/issues/1788)) ([bb63057](https://github.com/mgallagher56/flump/commit/bb63057ea80cb44798b41e830411f2d6c2dd58c1))
+* **web:** ask people from an advert if we may remember which one ([#1826](https://github.com/mgallagher56/flump/issues/1826)) ([aa572d2](https://github.com/mgallagher56/flump/commit/aa572d22f37719aef3e712a5c3f27e25f2f58b42))
+* **web:** put visit counting behind a Privacy choices link ([#1819](https://github.com/mgallagher56/flump/issues/1819)) ([7e6d21a](https://github.com/mgallagher56/flump/commit/7e6d21a63a060a9e2ffa5231d4ad4bb30215f88f))
+
+
+### Bug Fixes 🪲
+
+* **marketing:** show the current app on the site's phone ([#1824](https://github.com/mgallagher56/flump/issues/1824)) ([5585b00](https://github.com/mgallagher56/flump/commit/5585b00830b7186788f1a51d3eff24b7a4062df8))
+* **planning:** keep the screen reader's place as a goal order changes ([#1782](https://github.com/mgallagher56/flump/issues/1782)) ([80a2691](https://github.com/mgallagher56/flump/commit/80a26919ca9408afb5be0ed472020beaf6d5e8d2))
+* **security:** tighten limits, sign-in checks and CI gates ([#1823](https://github.com/mgallagher56/flump/issues/1823)) ([67303f4](https://github.com/mgallagher56/flump/commit/67303f40669768bbefaa1ece9a1519757f17578d))
+* **ui:** line up words, icons and buttons across the website ([#1783](https://github.com/mgallagher56/flump/issues/1783)) ([f56054e](https://github.com/mgallagher56/flump/commit/f56054e0713d2829384405e9992d7e80f89d7c04))
+
+
+### Performance ⚡️
+
+* **marketing:** keep the legal pages' version history out of every page ([#1797](https://github.com/mgallagher56/flump/issues/1797)) ([c6329e7](https://github.com/mgallagher56/flump/commit/c6329e796e8e78276293770d6b1e0b584833d174))
+
+
+### Refactor 🔥
+
+* **backend:** keep each feature's data lists and clean-up rules beside its code ([#1796](https://github.com/mgallagher56/flump/issues/1796)) ([6a2253d](https://github.com/mgallagher56/flump/commit/6a2253d84898dfdcddffe91221ad6ee13ccff771))
+* **backend:** read the product name, addresses and prices from one file ([#1787](https://github.com/mgallagher56/flump/issues/1787)) ([789a597](https://github.com/mgallagher56/flump/commit/789a5970f03463cc3ebc15203e9dcba887498766))
+* **repo:** set state while rendering, not in effects ([#1835](https://github.com/mgallagher56/flump/issues/1835)) ([01811d7](https://github.com/mgallagher56/flump/commit/01811d796c5c477342236d3b59eb7636fe326d53))
+* **repo:** share effect hooks and refuse new effects in components ([#1828](https://github.com/mgallagher56/flump/issues/1828)) ([6566159](https://github.com/mgallagher56/flump/commit/6566159b532a08b073bc3918b2d188e12e5ad45c))
+* **web:** read the product's name, cookies and storage names from one file ([#1812](https://github.com/mgallagher56/flump/issues/1812)) ([d3158a5](https://github.com/mgallagher56/flump/commit/d3158a53d3c40776f8065e045926fb5434e402f1))
+
 ## [3.5.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v3.4.0...flump/marketing-v3.5.0) (2026-12-25)
 
 
