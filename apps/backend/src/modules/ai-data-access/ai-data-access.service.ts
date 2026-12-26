@@ -6,6 +6,8 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { DataSource, Repository } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
+import { assertRecentLogin } from "../../auth/recent-login";
+import type { AuthenticatedUser } from "../../auth/token-verifier";
 import { preconditionFailed } from "../../contract/etag";
 import { AiDataAccess } from "../../entities/ai-data-access.entity";
 
@@ -100,7 +102,12 @@ export class AiDataAccessService {
    * else 409 `conflict`; an `If-Match` ETag, when sent, must match too, else 412. Every save is
    * one audit row with the keys and the switch, written in the same transaction.
    */
-  async update(userId: string, body: unknown, ifMatch?: Date): Promise<AiDataAccessResponse> {
+  async update(
+    user: Pick<AuthenticatedUser, "id" | "authTime">,
+    body: unknown,
+    ifMatch?: Date,
+  ): Promise<AiDataAccessResponse> {
+    const userId = user.id;
     const input = parseBody(body);
     const saved = await this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(AiDataAccess);
@@ -113,6 +120,13 @@ export class AiDataAccessService {
       }
       if ((current?.version ?? 0) !== input.version) {
         throw staleVersionException();
+      }
+      const held = toResponse(current);
+      if (
+        input.dataSets.some((set) => !held.dataSets.includes(set)) ||
+        (input.showPersonalDetails && !held.showPersonalDetails)
+      ) {
+        assertRecentLogin(user);
       }
       let row: AiDataAccess;
       if (current === null) {

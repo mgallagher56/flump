@@ -1,3 +1,4 @@
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import {
   approveAppMessage,
   CONNECTED_APPS,
@@ -17,6 +18,7 @@ import { Card } from "../Card/Card";
 import { CollapsibleSection } from "../CollapsibleSection/CollapsibleSection";
 import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
+import { SharingFailureNote } from "../SharingFailureNote/SharingFailureNote";
 import { StatusBadge } from "../StatusBadge/StatusBadge";
 import { Text } from "../Text/Text";
 import { createStyles } from "./McpConnectedApps.styles";
@@ -112,7 +114,11 @@ export function McpConnectedApps({
         testID="connected-apps"
       >
         <Card>
-          {error ? <InlineAlert message={error} testID="connected-apps-error" /> : null}
+          {error === RECENT_LOGIN ? (
+            <SharingFailureNote failure="signInAgain" testID="connected-apps-error" />
+          ) : error ? (
+            <InlineAlert message={error} testID="connected-apps-error" />
+          ) : null}
 
           {needsData && apps?.some((a) => a.status === "pending") ? (
             <View style={styles.notice} testID="connected-apps-needs-data">

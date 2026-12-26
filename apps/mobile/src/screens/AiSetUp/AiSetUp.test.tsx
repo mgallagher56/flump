@@ -1,6 +1,7 @@
 import { AI_DATA_SETS, FEATURE_KEYS } from "@flump/api-contract";
 import type { AiDataSet } from "@flump/api-contract";
 import { AI_SET_UP, aiSetUpMessage } from "@flump/copy/aiSetUp";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { PLAN_ACTION } from "@flump/copy/plan";
 import type { ImportBatch } from "@flump/finance-engine/imports";
 import {
@@ -387,6 +388,40 @@ describe("AiSetUp, the steps", () => {
     await next();
     expect(screen.getByTestId("ai-set-up-data-error")).toBeOnTheScreen();
     expect(screen.getByTestId("ai-data-budget")).toBeChecked();
+  });
+
+  it("offers signing in again when what was ticked is refused for an old sign-in", async () => {
+    const world = backend(
+      {},
+      { "PUT /ai-data-access": () => fail("client", 403, "recent_login_required") },
+    );
+    await open(world);
+    await pastBefore();
+    await press("ai-data-budget");
+    await next();
+    expect(screen.getByTestId("ai-set-up-data-error")).toHaveTextContent(RECENT_LOGIN);
+    expect(screen.getByRole("button", { name: "Sign in again" })).toBeOnTheScreen();
+    expect(screen.getByTestId("ai-data-budget")).toBeChecked();
+  });
+
+  it("offers signing in again when an approval is refused for an old sign-in", async () => {
+    let oldSignIn = true;
+    const world = backend(
+      { dataSets: ["accounts"], apps: [connection("pending")] },
+      {
+        [`POST /mcp-connections/${APP_ID}/approve`]: () =>
+          oldSignIn ? fail("client", 403, "recent_login_required") : fail("server", 500),
+      },
+    );
+    await open(world);
+    await pastBefore();
+    await press("approve-app-approve");
+    expect(screen.getByTestId("approve-app-error")).toHaveTextContent(RECENT_LOGIN);
+    expect(screen.getByRole("button", { name: "Sign in again" })).toBeOnTheScreen();
+    oldSignIn = false;
+    await press("approve-app-approve");
+    expect(screen.getByTestId("approve-app-error")).toHaveTextContent(AI_SET_UP.approve.failed);
+    expect(screen.queryByRole("button", { name: "Sign in again" })).toBeNull();
   });
 
   it("copies the address, opens the app, and checks for it every five seconds", async () => {

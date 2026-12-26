@@ -20,12 +20,19 @@ import { useAiDataAccess } from "~/features/ai-connections/useAiDataAccess";
 import { useMcpConnections } from "~/features/ai-connections/useMcpConnections";
 import { useMcpTokens } from "~/features/ai-connections/useMcpTokens";
 import { RouteErrorState } from "~/features/feedback/components/RouteErrorState/RouteErrorState";
+import { CONNECT_AI_SETTINGS_PATH, RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
+import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { sectionCard, tabStack } from "~/features/settings/settings.styles";
 import { useExample } from "~/hooks/useExample";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useWaitingImports } from "~/hooks/useWaitingImports";
 import { isFeatureOn } from "~/utils/rollout";
 import { importsAction } from "./ConnectAiTab.styles";
+
+const SIGN_IN_AGAIN = {
+  message: RECENT_LOGIN_MESSAGE,
+  action: <SignInAgainButton returnPath={CONNECT_AI_SETTINGS_PATH} />,
+};
 
 export interface ConnectAiTabProps {
   /** The public Connect AI page, linked from the set-up steps. */
@@ -143,6 +150,7 @@ const ConnectAiContent: FC<ConnectAiTabProps> = ({ guideUrl, serverUrl }) => {
         access={access}
         offeredSets={offeredSets}
         status={dataAccess.status}
+        signInAgain={SIGN_IN_AGAIN}
         titleAddon={<Step n={1} />}
         onReload={dataAccess.reload}
         onSave={dataAccess.save}

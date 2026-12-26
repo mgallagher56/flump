@@ -35,7 +35,6 @@ import {
   householdSwitchOn,
   isAlreadyInHousehold,
   isBackendStatus,
-  isRecentLoginRequired,
 } from "~/features/household/household.server";
 import {
   HOUSEHOLD_JOIN_PATH,
@@ -44,7 +43,7 @@ import {
 } from "~/features/settings/account";
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { backendFetch } from "~/services/backend-client.server";
-import { BackendError } from "~/services/backend-error";
+import { BackendError, isRecentLoginRequired } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
 

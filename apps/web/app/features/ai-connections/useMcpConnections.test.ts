@@ -7,7 +7,7 @@ import {
 import { CONNECTED_APPS } from "@flump/copy/connectAi";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { BackendError } from "~/services/backend-error";
+import { BackendError, isRecentLoginRequired } from "~/services/backend-error";
 
 /** What the hook sends: a path, and for a write its method, body and version. */
 type FetchInit = { method?: string; body?: unknown; ifMatch?: string; signal?: AbortSignal };
@@ -131,6 +131,17 @@ describe("useMcpConnections", () => {
     apiFetch.mockRejectedValueOnce(refused(409, "ai_data_access_required"));
     await expect(result.current.approve("c1")).rejects.toThrow(CONNECTED_APPS.needsData);
     apiFetch.mockRejectedValueOnce(refused(500)).mockResolvedValue([row()]);
+    await expect(result.current.approve("c1")).rejects.toThrow(CONNECTED_APPS.approveFailed);
+  });
+
+  it("says to sign in again when the last sign-in is too old, reading nothing again", async () => {
+    apiFetch.mockResolvedValueOnce([row()]);
+    const { result } = renderHook(() => useMcpConnections({ messages: CONNECTED_APPS }));
+    await waitFor(() => expect(result.current.apps).toHaveLength(1));
+    apiFetch.mockRejectedValueOnce(refused(403, "recent_login_required"));
+    await expect(result.current.approve("c1")).rejects.toSatisfy(isRecentLoginRequired);
+    expect(listCalls()).toBe(1);
+    apiFetch.mockRejectedValueOnce(refused(403, "plus_required")).mockResolvedValue([row()]);
     await expect(result.current.approve("c1")).rejects.toThrow(CONNECTED_APPS.approveFailed);
   });
 

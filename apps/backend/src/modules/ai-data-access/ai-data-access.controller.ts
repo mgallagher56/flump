@@ -39,7 +39,7 @@ export class AiDataAccessController {
     @Headers("if-match") ifMatch?: string,
     @Res({ passthrough: true }) res?: Response,
   ): Promise<AiDataAccessResponse> {
-    const saved = await this.access.update(req.user.id, body, expectedVersion(ifMatch));
+    const saved = await this.access.update(req.user, body, expectedVersion(ifMatch));
     setEtag(res, saved.updatedAt ?? undefined);
     return saved;
   }

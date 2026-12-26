@@ -403,6 +403,20 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     ran("POST /mcp-connections/:id/approve");
   });
 
+  it("needs a recent sign-in to approve, not to list or disconnect", async () => {
+    const approve = await h.call(
+      "post",
+      `/mcp-connections/${MISSING_ID}/approve`,
+      h.tokens.stale,
+      {},
+    );
+    expect([approve.status, approve.body.code]).toEqual([403, "recent_login_required"]);
+    expect((await h.call("get", "/mcp-connections", h.tokens.stale)).status).toBe(200);
+    expect((await h.call("delete", `/mcp-connections/${MISSING_ID}`, h.tokens.stale)).status).toBe(
+      404,
+    );
+  });
+
   it("DELETE /mcp-connections/:id: B gets A's as 404, A revokes, then A's AI app is refused", async () => {
     const row = await connectApprovedA();
     const asB = await h.call("delete", `/mcp-connections/${row.id}`, h.tokens.b);

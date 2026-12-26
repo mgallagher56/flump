@@ -2,6 +2,7 @@ import { AI_DATA_SET_NAME, arrivingCounts } from "@flump/api-contract";
 import type { AiDataSet } from "@flump/api-contract";
 import { AI_SET_UP, aiSetUpMessage, aiSetUpSteps } from "@flump/copy/aiSetUp";
 import type { AiSetUpApp, AiSetUpAppId } from "@flump/copy/aiSetUp";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { CONNECTED_APPS } from "@flump/copy/connectAi";
 import { useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo } from "react-native";
@@ -17,6 +18,7 @@ import { HintRow } from "../../components/HintRow/HintRow";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { TickedPoints } from "../../components/IntroPoints/IntroPoints";
 import { PlusPlans } from "../../components/PlusPlans/PlusPlans";
+import { SharingFailureNote } from "../../components/SharingFailureNote/SharingFailureNote";
 import { Text } from "../../components/Text/Text";
 import { WaitingLine } from "../../components/WaitingLine/WaitingLine";
 import type { UseAiDataAccessResult } from "../../features/ai-connections/useAiDataAccess";
@@ -194,19 +196,19 @@ export function DataStep({
     () => saved?.dataSets.filter((set) => offered.includes(set)) ?? [],
   );
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<"save" | "signIn" | null>(null);
   const words = AI_SET_UP.data;
   const save = async () => {
     setSaving(true);
-    setFailed(false);
+    setFailure(null);
     try {
       await access.save({
         dataSets: [...picked, ...(saved?.dataSets.filter((set) => !offered.includes(set)) ?? [])],
         showPersonalDetails: saved?.showPersonalDetails ?? false,
       });
       onSaved();
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailure(error instanceof Error && error.message === RECENT_LOGIN ? "signIn" : "save");
       setSaving(false);
     }
   };
@@ -220,7 +222,11 @@ export function DataStep({
           <Text textStyle="body.sm" color="secondary" accessibilityLiveRegion="polite">
             {picked.length === 0 ? `${words.note} ${words.pickOne}` : words.note}
           </Text>
-          {failed ? <InlineAlert message={words.failed} testID="ai-set-up-data-error" /> : null}
+          {failure === "signIn" ? (
+            <SharingFailureNote failure="signInAgain" testID="ai-set-up-data-error" />
+          ) : failure ? (
+            <InlineAlert message={words.failed} testID="ai-set-up-data-error" />
+          ) : null}
         </>
       }
       actions={
@@ -402,7 +408,7 @@ export function ConnectStep({
           sharesDetails={sharesDetails}
           busy={busy}
           disabled={page.offline}
-          error={error}
+          error={error && connections.error === RECENT_LOGIN ? RECENT_LOGIN : error}
           onApprove={() => void decide("approve", held.id)}
           onRefuse={() => void decide("refuse", held.id)}
           onClose={close}

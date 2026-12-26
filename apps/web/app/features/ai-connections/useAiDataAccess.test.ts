@@ -2,7 +2,7 @@ import { AiDataAccessResponse } from "@flump/api-contract";
 import type { AiDataAccessResponse as AiDataAccess } from "@flump/api-contract";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { BackendError } from "~/services/backend-error";
+import { BackendError, isRecentLoginRequired } from "~/services/backend-error";
 
 const apiFetchVersioned =
   vi.fn<(...a: Array<unknown>) => Promise<{ data: AiDataAccess; etag: string | null }>>();
@@ -152,6 +152,18 @@ describe("useAiDataAccess", () => {
     await act(async () => slow.resolve({ data: SAVED, etag: `"${AT}"` }));
     expect(result.current.status).toBe("ready");
     expect(result.current.access).toEqual(next);
+  });
+
+  it("says to sign in again when the last sign-in is too old, keeping what is saved", async () => {
+    apiFetchVersioned.mockResolvedValueOnce({ data: SAVED, etag: null });
+    const { result } = renderHook(() => useAiDataAccess());
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    apiFetchVersioned.mockRejectedValueOnce(backendError(403, "recent_login_required"));
+    await expect(
+      result.current.save({ dataSets: ["budget", "debt"], showPersonalDetails: false }),
+    ).rejects.toSatisfy(isRecentLoginRequired);
+    expect(apiFetchVersioned).toHaveBeenCalledTimes(2);
+    expect(result.current.access).toEqual(SAVED);
   });
 
   it("reads again on reload", async () => {

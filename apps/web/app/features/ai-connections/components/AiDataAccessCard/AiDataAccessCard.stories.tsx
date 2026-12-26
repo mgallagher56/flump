@@ -1,4 +1,6 @@
 import { AI_DATA_SETS } from "@flump/api-contract";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
+import { Button } from "@repo/ui";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { AiDataAccessCard } from "./AiDataAccessCard";
@@ -20,6 +22,10 @@ const meta: Meta<typeof AiDataAccessCard> = {
     offeredSets: AI_DATA_SETS,
     onSave: fn(async () => undefined),
     onReload: fn(),
+    signInAgain: {
+      message: RECENT_LOGIN,
+      action: <Button type="button">Sign in again</Button>,
+    },
   },
 };
 

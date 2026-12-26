@@ -1,9 +1,12 @@
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { McpConnectedApp } from "~/features/ai-connections/mcpConnectedApp";
+import type { SignInAgainButtonProps } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { WaitingImportsContext } from "~/hooks/useWaitingImports";
+import { recentLoginRequired } from "~/testUtils/recentLoginRequired";
 import { ConnectAiTab } from "./ConnectAiTab";
 
 vi.mock("react-router", async () => ({
@@ -12,6 +15,12 @@ vi.mock("react-router", async () => ({
     <a href={to} {...props}>
       {children}
     </a>
+  ),
+}));
+
+vi.mock("~/features/settings/components/SignInAgainButton/SignInAgainButton", () => ({
+  SignInAgainButton: (props: SignInAgainButtonProps) => (
+    <button type="button">{`Sign in again to ${props.returnPath}`}</button>
   ),
 }));
 
@@ -127,6 +136,20 @@ describe("<ConnectAiTab />", () => {
     expect(screen.queryByTestId("ai-app-setup")).toBeNull();
     expect(screen.queryByRole("button", { name: /token/i })).toBeNull();
     expect(screen.queryByTestId("active-tokens-table")).toBeNull();
+  });
+
+  it("offers signing in again, back to Connect AI, when sharing more is refused for an old sign-in", async () => {
+    dataAccess.status = "ready";
+    dataAccess.access = { ...SHARING, dataSets: [] };
+    dataAccess.save.mockRejectedValueOnce(recentLoginRequired());
+    render(<ConnectAiTab />);
+    fireEvent.click(screen.getByRole("switch", { name: /^Let AI use my Flump data/ }));
+    expect(
+      await screen.findByRole("button", {
+        name: "Sign in again to /app/settings?tab=connect-ai",
+      }),
+    ).toBeDefined();
+    expect(screen.getByTestId("ai-data-access-error").textContent).toBe(RECENT_LOGIN);
   });
 
   it("keeps one What AI can use card when its read fails while the tokens still load", () => {

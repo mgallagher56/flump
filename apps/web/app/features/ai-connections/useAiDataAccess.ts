@@ -3,7 +3,7 @@ import type { AiDataSet } from "@flump/api-contract";
 import { AI_DATA_ACCESS } from "@flump/copy/connectAi";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetchVersioned } from "~/services/api-client";
-import { BackendError } from "~/services/backend-error";
+import { BackendError, isRecentLoginRequired } from "~/services/backend-error";
 import { CONFLICT_STATUS, versionEtag } from "~/services/conflict";
 
 /** Shown when a save was refused because the choices changed somewhere else since they were read. */
@@ -128,6 +128,9 @@ export function useAiDataAccess(): AiDataAccessApi {
     } catch (error) {
       if (isStaleSave(error)) {
         throw new Error(DATA_ACCESS_CONFLICT, { cause: error });
+      }
+      if (isRecentLoginRequired(error)) {
+        throw error;
       }
       // The answer can be lost after the choice was saved, or the choices changed elsewhere. Read
       // them back, so the switches show what is saved.

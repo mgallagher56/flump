@@ -7,6 +7,9 @@ import {
 import { ConfirmDialog } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
+import { CONNECT_AI_SETTINGS_PATH, RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
+import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import { isRecentLoginRequired } from "~/services/backend-error";
 import { useNotify } from "../../useNotify";
 import { appTitle } from "./ApproveAppDialog.styles";
 
@@ -54,9 +57,11 @@ export const ApproveAppDialog: FC<ApproveAppDialogProps> = ({
       await onApprove(app.id);
     } catch (error) {
       setProblem(
-        error instanceof Error && SAFE_MESSAGES.has(error.message)
-          ? error.message
-          : CONNECTED_APPS.approveFailed,
+        isRecentLoginRequired(error)
+          ? RECENT_LOGIN_MESSAGE
+          : error instanceof Error && SAFE_MESSAGES.has(error.message)
+            ? error.message
+            : CONNECTED_APPS.approveFailed,
       );
       return;
     } finally {
@@ -73,6 +78,11 @@ export const ApproveAppDialog: FC<ApproveAppDialogProps> = ({
       confirmLabel={CONNECTED_APPS.approveConfirm}
       description={approveAppMessage(sharedNames, sharesDetails)}
       error={problem}
+      errorAction={
+        problem === RECENT_LOGIN_MESSAGE ? (
+          <SignInAgainButton returnPath={CONNECT_AI_SETTINGS_PATH} />
+        ) : undefined
+      }
       id="approve-app-dialog"
       open={app !== null}
       pending={pending}

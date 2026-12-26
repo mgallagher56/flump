@@ -78,6 +78,7 @@ export const AiSetUpFlow: FC<AiSetUpFlowProps> = ({ address, asked, facts, progr
   const { profile } = useUserProfile();
   const visit = useAiSetUpVisit(profile.userId);
   const updateVisit = (change: Partial<AiSetUpVisit>) => updateAiSetUpVisit(profile.userId, change);
+  const keepVisit = () => updateVisit(visit ?? {});
   const isLater = facts.setUpDone && visit?.finishing !== true;
   const [typed, setTyped] = useState(NO_LEFT_OUT_VALUES);
   const exit = useLeaveSetUp(isLater, leftOutProfileUpdate(typed, ukRules));
@@ -173,6 +174,7 @@ export const AiSetUpFlow: FC<AiSetUpFlowProps> = ({ address, asked, facts, progr
       dataSets={now.dataSets}
       key={approval.app.id}
       onAnswered={goOn}
+      onSignInAgain={keepVisit}
       sharesDetails={now.sharesDetails}
     />
   ) : null;
@@ -222,6 +224,7 @@ export const AiSetUpFlow: FC<AiSetUpFlowProps> = ({ address, asked, facts, progr
           )}
           onBack={goTo("before")}
           onSaved={goOn}
+          onSignInAgain={keepVisit}
           saved={now.dataSets}
         />
       );

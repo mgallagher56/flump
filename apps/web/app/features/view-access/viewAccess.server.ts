@@ -17,10 +17,15 @@ import { VIEW_ACCESS_FORM, VIEW_ACCESS_SETTINGS, VIEWED } from "@flump/copy/view
 import { addUkCalendarMonths, getUkCalendarDate } from "@flump/format";
 import { data } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { isBackendStatus, isRecentLoginRequired } from "~/features/household/household.server";
+import { isBackendStatus } from "~/features/household/household.server";
 import { expectedOrigin } from "~/security/csrf.server";
 import { backendFetch } from "~/services/backend-client.server";
-import { BackendError, isAreaClosed, isTermsNotAccepted } from "~/services/backend-error";
+import {
+  BackendError,
+  isAreaClosed,
+  isRecentLoginRequired,
+  isTermsNotAccepted,
+} from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
 import { VIEW_JOIN_PATH } from "./viewAccess";

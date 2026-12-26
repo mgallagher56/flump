@@ -1,8 +1,11 @@
 import { AI_SET_UP } from "@flump/copy/aiSetUp";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { CONNECTED_APPS } from "@flump/copy/connectAi";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, expect, it, vi } from "vite-plus/test";
+import type { SignInAgainButtonProps } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import { recentLoginRequired } from "~/testUtils/recentLoginRequired";
 import { ApproveApp } from "./ApproveApp";
 import type { ApproveAppProps } from "./ApproveApp";
 
@@ -14,8 +17,18 @@ vi.mock("~/features/ai-connections/useMcpConnections", () => ({
   useMcpConnections: () => ({ approve, disconnect }),
 }));
 
+vi.mock("~/features/settings/components/SignInAgainButton/SignInAgainButton", () => ({
+  SignInAgainButton: (props: SignInAgainButtonProps) => (
+    <button
+      type="button"
+      onClick={props.onCleared}
+    >{`Sign in again to ${props.returnPath}`}</button>
+  ),
+}));
+
 const COPY = AI_SET_UP.approve;
 const onAnswered = vi.fn();
+const onSignInAgain = vi.fn();
 const inDialog = () => within(screen.getByRole("dialog"));
 
 const Asking = (props: Partial<ApproveAppProps>) => {
@@ -29,6 +42,7 @@ const Asking = (props: Partial<ApproveAppProps>) => {
       isOpen={isOpen}
       onAnswered={onAnswered}
       onOpenChange={setIsOpen}
+      onSignInAgain={onSignInAgain}
       sharesDetails={false}
       {...props}
     />
@@ -71,4 +85,14 @@ it("stays open with the reason when an answer fails", async () => {
   fireEvent.click(await inDialog().findByRole("button", { name: COPY.approve }));
   await vi.waitFor(() => expect(onAnswered).toHaveBeenCalledOnce());
   expect(approve).toHaveBeenLastCalledWith("a1");
+});
+
+it("offers signing in again, back to set-up, when the last sign-in is too old", async () => {
+  render(<Asking />);
+  approve.mockRejectedValueOnce(recentLoginRequired());
+  fireEvent.click(inDialog().getByRole("button", { name: COPY.approve }));
+  expect(await inDialog().findByText(RECENT_LOGIN)).toBeDefined();
+  fireEvent.click(inDialog().getByRole("button", { name: "Sign in again to /app/start/ai" }));
+  expect(onSignInAgain).toHaveBeenCalledOnce();
+  expect(onAnswered).not.toHaveBeenCalled();
 });

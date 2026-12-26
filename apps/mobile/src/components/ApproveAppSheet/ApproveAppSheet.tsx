@@ -1,4 +1,5 @@
 import { AI_SET_UP } from "@flump/copy/aiSetUp";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { CONNECTED_APPS, formatConnectedAppTime } from "@flump/copy/connectAi";
 import { useMemo } from "react";
 import { View } from "react-native";
@@ -7,6 +8,7 @@ import { BottomSheet } from "../BottomSheet/BottomSheet";
 import { Button } from "../Button/Button";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { TickedPoints } from "../IntroPoints/IntroPoints";
+import { SharingFailureNote } from "../SharingFailureNote/SharingFailureNote";
 import { Text } from "../Text/Text";
 import { createStyles } from "./ApproveAppSheet.styles";
 
@@ -53,7 +55,13 @@ export function ApproveAppSheet({
       title={words.title(app)}
       tile={{ name: "shield-check", tone: "teal" }}
       onClose={onClose}
-      notice={error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
+      notice={
+        error === RECENT_LOGIN ? (
+          <SharingFailureNote failure="signInAgain" testID={`${testID}-error`} />
+        ) : error ? (
+          <InlineAlert message={error} testID={`${testID}-error`} />
+        ) : null
+      }
       foot={
         <View style={styles.actions}>
           <Button

@@ -1,13 +1,20 @@
 import { AI_DATA_SETS } from "@flump/api-contract";
 import type { AiDataAccessResponse } from "@flump/api-contract";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { ToastProvider } from "@repo/ui";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { OutsideUk } from "~/testUtils/outsideUk";
+import { recentLoginRequired } from "~/testUtils/recentLoginRequired";
 import type { AiDataAccessChoice } from "../../useAiDataAccess";
 import { AiDataAccessCard } from "./AiDataAccessCard";
 import type { AiDataAccessCardProps } from "./AiDataAccessCard";
+
+const SIGN_IN_AGAIN = {
+  message: RECENT_LOGIN,
+  action: <button type="button">Sign in again</button>,
+};
 
 const NOTHING: AiDataAccessResponse = {
   dataSets: [],
@@ -50,6 +57,7 @@ const ReadBackCard = () => {
     <AiDataAccessCard
       access={access}
       offeredSets={AI_DATA_SETS}
+      signInAgain={SIGN_IN_AGAIN}
       status="ready"
       onReload={vi.fn()}
       onSave={async () => {
@@ -71,6 +79,7 @@ const renderCard = (
       <SavingCard
         access={NOTHING}
         offeredSets={AI_DATA_SETS}
+        signInAgain={SIGN_IN_AGAIN}
         status="ready"
         onReload={onReload}
         onSave={onSave}
@@ -201,6 +210,7 @@ describe("<AiDataAccessCard />", () => {
           <AiDataAccessCard
             access={NOTHING}
             offeredSets={["accounts", "profile"]}
+            signInAgain={SIGN_IN_AGAIN}
             status="ready"
             onReload={vi.fn()}
             onSave={vi.fn()}
@@ -375,5 +385,14 @@ describe("<AiDataAccessCard />", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onReload).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers signing in again when sharing more is refused for an old sign-in, and shares nothing", async () => {
+    renderCard({}, vi.fn().mockRejectedValue(recentLoginRequired()));
+    const all = screen.getByRole("switch", { name: "Let AI use my Flump data" });
+    fireEvent.click(all);
+    expect(await screen.findByRole("button", { name: "Sign in again" })).toBeDefined();
+    expect(screen.getByTestId("ai-data-access-error").textContent).toBe(RECENT_LOGIN);
+    expect(all).toHaveProperty("checked", false);
   });
 });

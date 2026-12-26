@@ -5,6 +5,7 @@ import { GUARDS_METADATA } from "@nestjs/common/constants";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
+import { RecentLoginGuard } from "../../auth/recent-login";
 import { caught } from "../../testing/caught";
 import { McpConnectionsController } from "./mcp-connections.controller";
 
@@ -33,18 +34,19 @@ const controllerWith = (
 
 const req: AuthenticatedRequest = Object.assign(Object.create(null), { user: { id: "user_1" } });
 
-/** The route's guards: "session" for exactly the AuthGuard, "none" for no guard, else "other". */
-const guardsOf = (name: keyof McpConnectionsController): "session" | "none" | "other" => {
+const guardsOf = (name: keyof McpConnectionsController): string => {
   const guards: unknown = Reflect.getMetadata(
     GUARDS_METADATA,
     McpConnectionsController.prototype[name],
   );
-  if (guards === undefined) {
+  if (!Array.isArray(guards)) {
     return "none";
   }
-  return Array.isArray(guards) && guards.length === 1 && guards[0] === AuthGuard
-    ? "session"
-    : "other";
+  return guards
+    .map((guard) =>
+      guard === AuthGuard ? "session" : guard === RecentLoginGuard ? "recent sign-in" : "other",
+    )
+    .join(", ");
 };
 
 describe("McpConnectionsController", () => {
@@ -92,7 +94,7 @@ describe("McpConnectionsController", () => {
 
   it("puts the list, approve and revoke behind the session AuthGuard, and discovery behind none", () => {
     expect(guardsOf("list")).toBe("session");
-    expect(guardsOf("approve")).toBe("session");
+    expect(guardsOf("approve")).toBe("session, recent sign-in");
     expect(guardsOf("revoke")).toBe("session");
     expect(guardsOf("getProtectedResourceMetadata")).toBe("none");
     expect(guardsOf("getProtectedResourceMetadataForMcp")).toBe("none");

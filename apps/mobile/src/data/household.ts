@@ -163,10 +163,11 @@ const isRefusal = (error: unknown) =>
 
 const stopFailure = (error: unknown): StopFailure => (isRefusal(error) ? "failed" : "unconfirmed");
 
+export const isRecentLoginRequired = (error: unknown): boolean =>
+  error instanceof BackendError && error.status === 403 && error.code === "recent_login_required";
+
 const sharingFailure = (error: unknown): SharingFailure =>
-  error instanceof BackendError && error.status === 403 && error.code === "recent_login_required"
-    ? "signInAgain"
-    : stopFailure(error);
+  isRecentLoginRequired(error) ? "signInAgain" : stopFailure(error);
 
 /**
  * Saves one of the person's own sharing switches and puts the answer in the probe's membership.

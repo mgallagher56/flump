@@ -296,6 +296,22 @@ describe.skipIf(dbMode === "skip")("authz: mcp-tokens controller (real Postgres)
     ran("GET /ai-data-access");
   });
 
+  it("PUT /ai-data-access: sharing more needs a recent sign-in, sharing less does not", async () => {
+    const before = await h.call("get", "/ai-data-access", h.tokens.stale);
+    const more = await h.call("put", "/ai-data-access", h.tokens.stale, {
+      dataSets: before.body.dataSets,
+      showPersonalDetails: true,
+      version: before.body.version,
+    });
+    expect([more.status, more.body.code]).toEqual([403, "recent_login_required"]);
+    const less = await h.call("put", "/ai-data-access", h.tokens.stale, {
+      dataSets: [],
+      showPersonalDetails: false,
+      version: before.body.version,
+    });
+    expect(less.status).toBe(200);
+  });
+
   it("PUT /ai-data-access: B's save and probe body change only B's row, never A's", async () => {
     expectProbeRejected(
       await h.call("put", "/ai-data-access", h.tokens.b, {

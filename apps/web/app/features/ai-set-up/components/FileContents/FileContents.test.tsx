@@ -1,8 +1,11 @@
 import { AI_SET_UP } from "@flump/copy/aiSetUp";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, expect, it, vi } from "vite-plus/test";
 import { DATA_ACCESS_CONFLICT } from "~/features/ai-connections/useAiDataAccess";
+import type { SignInAgainButtonProps } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import { recentLoginRequired } from "~/testUtils/recentLoginRequired";
 import { FileContents } from "./FileContents";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
@@ -20,8 +23,18 @@ vi.mock("~/features/ai-connections/useAiDataAccess", () => ({
   }),
 }));
 
+vi.mock("~/features/settings/components/SignInAgainButton/SignInAgainButton", () => ({
+  SignInAgainButton: (props: SignInAgainButtonProps) => (
+    <button
+      type="button"
+      onClick={props.onCleared}
+    >{`Sign in again to ${props.returnPath}`}</button>
+  ),
+}));
+
 const exit = { label: "Save and exit", onExit: vi.fn(), isSaving: false, error: null };
 const onSaved = vi.fn();
+const onSignInAgain = vi.fn();
 const next = () => fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
 beforeEach(() => {
@@ -33,6 +46,7 @@ beforeEach(() => {
         exit={exit}
         offered={["accounts", "budget", "profile"]}
         onSaved={onSaved}
+        onSignInAgain={onSignInAgain}
         saved={["budget"]}
       />
     </MemoryRouter>,
@@ -58,5 +72,18 @@ it("stays with the reason when the save fails, and reads the choice again", asyn
   next();
   expect(await screen.findByText(DATA_ACCESS_CONFLICT)).toBeDefined();
   expect(reload).toHaveBeenCalledTimes(2);
+  expect(onSaved).not.toHaveBeenCalled();
+});
+
+it("offers signing in again, back to set-up, when the last sign-in is too old", async () => {
+  save.mockRejectedValueOnce(new Error("offline"));
+  next();
+  expect(await screen.findByText(AI_SET_UP.data.failed)).toBeDefined();
+  expect(screen.queryByRole("button", { name: /Sign in again/ })).toBeNull();
+  save.mockRejectedValueOnce(recentLoginRequired());
+  next();
+  expect(await screen.findByText(RECENT_LOGIN)).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Sign in again to /app/start/ai" }));
+  expect(onSignInAgain).toHaveBeenCalledOnce();
   expect(onSaved).not.toHaveBeenCalled();
 });

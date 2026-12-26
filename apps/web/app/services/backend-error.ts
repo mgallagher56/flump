@@ -44,6 +44,9 @@ export function isAccountErased(err: unknown): boolean {
   return err instanceof BackendError && err.status === 410;
 }
 
+export const isRecentLoginRequired = (err: unknown): boolean =>
+  err instanceof BackendError && err.status === 403 && err.code === "recent_login_required";
+
 /** The terms acceptance page (mirrors TERMS_ACCEPTANCE_PATH in features/settings/account.ts). */
 export const TERMS_ACCEPTANCE_REDIRECT_PATH = "/terms-acceptance";
 
