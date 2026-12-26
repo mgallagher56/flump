@@ -6,7 +6,6 @@ const meta: Meta<typeof PageMeta> = {
   title: "3. Patterns/Marketing/PageMeta",
   component: PageMeta,
   args: { title: "Pricing and plans | Flump", description: "Indicative pricing." },
-  decorators: [(Story) => <Story />],
 };
 
 export default meta;

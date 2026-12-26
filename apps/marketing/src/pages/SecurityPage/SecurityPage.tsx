@@ -117,7 +117,7 @@ const PROTECTION_FACTS: Array<SecurityFact> = [
   {
     id: "no-trackers",
     tone: "sky",
-    text: "Flump uses no advertising or tracking tools, and its error reports are set up to leave out personal details.",
+    text: "Flump uses no advertising company's tools or trackers, and its error reports are set up to leave out personal details.",
   },
 ];
 

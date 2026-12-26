@@ -613,7 +613,7 @@ export const routes = {
       group: "profile",
       response: AdvertResponse,
     }),
-    /** Right after sign-up. Saves nothing for an older account or a name not on our list. */
+    /** Right after sign-up. Saves nothing for an account that agreed before or a name not on our list. */
     save: defineRoute({
       id: "adverts.save",
       method: "PUT",

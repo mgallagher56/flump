@@ -90,7 +90,7 @@ describe("SecurityPage (E16 PR 12)", () => {
       "By default, before an AI assistant reads your figures, Flump gives your accounts simple labels and removes well-known bank names and account numbers. The name and email address on your Flump account are not sent.",
       "On your phone, saved figures are encrypted, and you can lock the app and hide amounts.",
       "Flump limits repeated attempts at sensitive actions and uses strict browser security settings against common web attacks.",
-      "Flump uses no advertising or tracking tools, and its error reports are set up to leave out personal details.",
+      "Flump uses no advertising company's tools or trackers, and its error reports are set up to leave out personal details.",
     ]);
     expect(bodyText).toContain(
       "You can download a copy of your saved figures from Settings at any time.",

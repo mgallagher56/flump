@@ -25,9 +25,16 @@ describe("SignUpAdvertSetting", () => {
       { intent: SIGN_UP_ADVERT_INTENT },
       { method: "post" },
     );
+    fetcher.data = { ok: true };
     rerender(<SignUpAdvertSetting advert={null} />);
     expect(screen.queryByRole("button")).toBeNull();
     expect(document.activeElement?.textContent).toBe(SIGN_UP_ADVERT.removed);
+  });
+
+  it("says nothing when the name is only missing, because it was never saved or not read", () => {
+    const { container, rerender } = render(<SignUpAdvertSetting advert="meta-budget-jan" />);
+    rerender(<SignUpAdvertSetting advert={null} />);
+    expect(container.textContent).toBe("");
   });
 
   it("says so when it could not be removed, and keeps the button", () => {

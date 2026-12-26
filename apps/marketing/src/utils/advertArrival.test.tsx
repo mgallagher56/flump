@@ -1,7 +1,7 @@
 import { ADVERTS } from "@flump/product/adverts";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { AskAboutAdvert, carryAdvert, startAdvertArrival } from "./advertArrival";
+import { carryAdvert, startAdvertArrival } from "./advertArrival";
 import { readAdvertAnswer, saveAdvertAnswer } from "./advertChoice";
 import { plusSignUpHref } from "./site";
 import { watchSignUpPresses } from "./visitCounting";
@@ -61,13 +61,13 @@ describe("carryAdvert", () => {
 
   it("still lets the press be counted as a sign-up", () => {
     const track = vi.fn();
-    window.umami = { track };
+    Object.assign(window, { umami: { track } });
     const stopCounting = watchSignUpPresses();
     stop = carryAdvert(name);
     expect(press(plusSignUpHref()).went).toContain(`campaign=${name}`);
     expect(track).toHaveBeenCalledWith("sign-up", expect.anything());
     stopCounting();
-    delete window.umami;
+    Reflect.deleteProperty(window, "umami");
   });
 
   it.each([name, "no"] as const)("adds nothing once they have answered (%s)", (answer) => {
@@ -77,39 +77,68 @@ describe("carryAdvert", () => {
   });
 });
 
-describe("AskAboutAdvert", () => {
+const card = () => screen.queryByRole("region", { name: "Is our marketing working?" });
+const arrive = (path = `/?campaign=${name}`) => {
+  window.history.replaceState(null, "", path);
+  act(() => {
+    stop = startAdvertArrival();
+  });
+};
+
+describe("startAdvertArrival", () => {
   it.each([
     ["Accept", name],
     ["Reject", "no"],
   ])("keeps nothing until %s is pressed, then keeps %j and goes", (button, kept) => {
-    render(<AskAboutAdvert name={name} />);
+    const main = document.createElement("main");
+    main.id = "main";
+    main.tabIndex = -1;
+    document.body.append(main);
+    arrive();
     expect(readAdvertAnswer()).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: button }));
     expect(readAdvertAnswer()).toBe(kept);
-    expect(screen.queryByRole("region")).toBeNull();
+    expect(card()).toBeNull();
+    expect(document.activeElement).toBe(main);
+    main.remove();
+  });
+
+  it("takes a no in a browser that will not store the cookie", () => {
+    const cookies = vi.spyOn(document, "cookie", "set").mockImplementation(() => {});
+    arrive();
+    expect(press(`${APP}/signup`).went).toContain(name);
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    expect(card()).toBeNull();
+    expect(press(`${APP}/signup`).went).toBe(`${APP}/signup`);
+    cookies.mockRestore();
+  });
+
+  it("keeps a skip link as the first stop", () => {
+    arrive();
+    expect(document.querySelector("a, button")?.textContent).toBe("Skip to main content");
+  });
+
+  it("goes when they answer on the cookies page instead", () => {
+    arrive();
+    act(() => saveAdvertAnswer("no"));
+    expect(card()).toBeNull();
   });
 
   it("does not ask somebody who has answered", () => {
     saveAdvertAnswer("no");
-    render(<AskAboutAdvert name={name} />);
-    expect(screen.queryByRole("region")).toBeNull();
+    arrive();
+    expect(card()).toBeNull();
   });
-});
 
-const places = () => document.body.children.length;
-
-describe("startAdvertArrival", () => {
   it.each([
     ["no advert", "/", {}],
     ["a name that is not ours", "/?campaign=somebody", {}],
     ["Global Privacy Control", `/?campaign=${name}`, { globalPrivacyControl: true }],
     ["Do Not Track", `/?campaign=${name}`, { doNotTrack: "1" }],
   ])("does nothing with %s", (_why, path, signals) => {
-    window.history.replaceState(null, "", path);
     vi.stubGlobal("navigator", signals);
-    const before = places();
-    startAdvertArrival();
-    expect(places()).toBe(before);
+    arrive(path);
+    expect(card()).toBeNull();
     expect(press(`${APP}/signup`).went).toBe(`${APP}/signup`);
   });
 });

@@ -12,7 +12,7 @@ export type AdvertResponse = z.infer<typeof AdvertResponse>;
 /**
  * PUT /advert, right after somebody first agrees to the terms. `accepted`: they pressed "Accept"
  * when the website asked; false when they were not asked or did not answer. A name that is not one of
- * our adverts' saves nothing, and neither does an account that was there before.
+ * our adverts' saves nothing, and neither does an account that has agreed to the terms before.
  */
 export const SaveAdvertRequest = z.strictObject({
   advert: z.string().min(1).max(40),

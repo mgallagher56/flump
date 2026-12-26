@@ -51,6 +51,28 @@ await journey(
       expect(await advertCookie()).toBeUndefined();
     });
 
+    await step(
+      "on a phone, the home page's section buttons stay clear of the answers",
+      async () => {
+        const desktop = page.viewportSize();
+        for (const width of [320, 390, 560]) {
+          await page.setViewportSize({ width, height: 844 });
+          await page.goto(FROM_ADVERT);
+          await expect(card).toBeVisible();
+          await page.mouse.wheel(0, 2500);
+          const control = page.getByRole("navigation", { name: "Sections" });
+          await expect(control.locator("..")).toHaveCSS("opacity", "1");
+          const [below, above] = await Promise.all([card.boundingBox(), control.boundingBox()]);
+          expect((above?.y ?? 0) + (above?.height ?? 0)).toBeLessThanOrEqual(below?.y ?? 0);
+        }
+        if (desktop) {
+          await page.setViewportSize(desktop);
+        }
+        await page.goto(FROM_ADVERT);
+        await expect(card).toBeVisible();
+      },
+    );
+
     await step("with no answer, sign-up carries the name in its address", async () => {
       expect(await signUpAddress()).toBe(`?campaign=${ADVERT}`);
       expect(await advertCookie()).toBeUndefined();
@@ -67,6 +89,7 @@ await journey(
     await step("Reject keeps only the word no, and nobody is asked again", async () => {
       await card.getByRole("button", { name: "Reject" }).click();
       await expect(card).toHaveCount(0);
+      await expect(page.locator("#main")).toBeFocused();
       expect((await advertCookie())?.value).toBe("no");
       await page.goto(FROM_ADVERT);
       await page.waitForLoadState("networkidle");

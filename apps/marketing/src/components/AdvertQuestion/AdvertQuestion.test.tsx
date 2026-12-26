@@ -7,7 +7,7 @@ describe("AdvertQuestion", () => {
     render(<AdvertQuestion onAccept={vi.fn()} onReject={vi.fn()} />);
     const card = screen.getByRole("region", { name: "Is our marketing working?" });
     expect(card.querySelector("p")?.textContent).toBe(
-      "We'd like to use one cookie for 30 days to check which advert you came from. More about this",
+      "We'd like to use one cookie for 30 days to check which advert you came from. If you create an account, we save the advert's name with it, unless you reject. More about this",
     );
     expect(screen.getByRole("link").getAttribute("href")).toBe("/cookies#adverts");
     const [reject, accept] = screen.getAllByRole("button");

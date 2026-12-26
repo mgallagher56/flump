@@ -1,11 +1,11 @@
 import { ADVERT_PARAM, advertNamed } from "@flump/product/adverts";
 import type { AdvertName } from "@flump/product/adverts";
+import { VisuallyHidden } from "@repo/ui";
 import { browserAsksNotToTrack } from "@repo/ui/analytics";
-import { useSyncExternalStore } from "react";
-import type { FC } from "react";
 import { createRoot } from "react-dom/client";
 import { AdvertQuestion } from "../components/AdvertQuestion/AdvertQuestion";
 import { readAdvertAnswer, saveAdvertAnswer, subscribeAdvertAnswer } from "./advertChoice";
+import type { AdvertAnswer } from "./advertChoice";
 import { getAppUrl } from "./url";
 
 /**
@@ -45,25 +45,40 @@ export function carryAdvert(name: AdvertName, doc: Document = document): () => v
   };
 }
 
-export const AskAboutAdvert: FC<{ name: AdvertName }> = ({ name }) => {
-  const answer = useSyncExternalStore(subscribeAdvertAnswer, readAdvertAnswer);
-  return answer === null ? (
-    <AdvertQuestion
-      onAccept={() => saveAdvertAnswer(name)}
-      onReject={() => saveAdvertAnswer("no")}
-    />
-  ) : null;
-};
-
-/** Does nothing for a name that is not ours, or a browser that asks sites not to track. */
-export function startAdvertArrival(): void {
+/**
+ * Asks, unless they have answered before, the name is not ours, or the browser asks sites not to
+ * track. An answer ends all of it, even in a browser that will not store the cookie. Returns the end.
+ */
+export function startAdvertArrival(): () => void {
   const name = advertNamed(new URLSearchParams(window.location.search).get(ADVERT_PARAM));
-  if (name === null || browserAsksNotToTrack(navigator)) {
-    return;
+  if (name === null || browserAsksNotToTrack(navigator) || readAdvertAnswer() !== null) {
+    return () => {};
   }
-  carryAdvert(name);
-  // Before the page, so that the keyboard and a screen reader meet the question first.
   const place = document.createElement("div");
+  const root = createRoot(place);
+  const stopCarrying = carryAdvert(name);
+  const stopListening = subscribeAdvertAnswer(end);
+  function end() {
+    stopCarrying();
+    stopListening();
+    root.unmount();
+    place.remove();
+  }
+  const answer = (said: AdvertAnswer) => {
+    saveAdvertAnswer(said);
+    // The button that had focus has gone.
+    document.getElementById("main")?.focus({ preventScroll: true });
+  };
+  // Before the page, so that the keyboard and a screen reader meet the question first. A skip link
+  // is still the first stop.
   document.body.prepend(place);
-  createRoot(place).render(<AskAboutAdvert name={name} />);
+  root.render(
+    <>
+      <VisuallyHidden as="a" focusable href="#main">
+        Skip to main content
+      </VisuallyHidden>
+      <AdvertQuestion onAccept={() => answer(name)} onReject={() => answer("no")} />
+    </>,
+  );
+  return end;
 }

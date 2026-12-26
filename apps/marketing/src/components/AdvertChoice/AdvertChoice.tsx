@@ -11,7 +11,7 @@ import { advertChoice, advertChoiceStatus } from "./AdvertChoice.styles";
 export const ADVERT_CHOICE_LABEL = "Don't remember which advert I came from";
 export const ADVERT_KEPT = "A cookie in this browser remembers which advert you came from.";
 export const ADVERT_REFUSED_STATUS =
-  "We do not remember which advert you came from. We will not ask again for six months.";
+  "This browser does not remember which advert you came from. We will not ask again for six months.";
 export const ADVERT_NOTHING = "This browser remembers nothing about our adverts.";
 
 /**

@@ -127,12 +127,12 @@
   lines:
     - "Flump limits repeated attempts at sensitive actions and uses strict browser security settings against common web attacks."
 - id: no-trackers
-  fact: "Flump uses no advertising or tracking tools, and error reports leave out personal details."
+  fact: "Flump uses no advertising company's tools or trackers, and error reports leave out personal details."
   proof:
     - legal: docs/legal/data-map.md
       has: "no other company's trackers were found"
     - legal: packages/copy/src/legalPrivacy.ts
-      has: "Flump uses no advertising or tracking tools"
+      has: "uses no advertising company's tools or trackers"
     - test: apps/backend/test/observability/sentry-envelope.spec.ts
       has: "delivers the exception without sentinels, body, headers, query, cookies or user"
     - test: apps/web/app/observability/sentry.client.test.ts
@@ -140,7 +140,7 @@
     - test: apps/web/app/observability/sentry.server.test.ts
       has: "replaces every exception value, the message and the logentry"
   lines:
-    - "Flump uses no advertising or tracking tools, and its error reports are set up to leave out personal details."
+    - "Flump uses no advertising company's tools or trackers, and its error reports are set up to leave out personal details."
 - id: advert-cookie
   fact: "Only somebody who came from one of our adverts is asked about the advert cookie. Nothing is kept in the browser until they answer. Accept keeps the advert's name for 30 days, and Reject keeps only the word no for six months."
   proof:
@@ -153,12 +153,12 @@
     - test: apps/web/app/routes/terms-acceptance.test.ts
       has: "saves nothing after %s"
   lines:
-    - "We'd like to use one cookie for 30 days to check which advert you came from."
+    - "We'd like to use one cookie for 30 days to check which advert you came from. If you create an account, we save the advert's name with it, unless you reject."
     - "Don't remember which advert I came from"
     - "A cookie in this browser remembers which advert you came from."
-    - "We do not remember which advert you came from. We will not ask again for six months."
+    - "This browser does not remember which advert you came from. We will not ask again for six months."
     - "This browser remembers nothing about our adverts."
-    - 'Only you see this. It leaves out people who pressed "Reject" and people whose browser asks sites not to track them.'
+    - 'Only you see this. It leaves out people who pressed "Reject", people who removed the name in Settings and people whose browser asks sites not to track them.'
 - id: visit-counts
   fact: "Visits are counted without cookies and never with a figure, and a person can switch it off. A browser that asks not to be tracked is not counted."
   proof:

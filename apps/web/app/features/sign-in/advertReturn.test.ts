@@ -13,6 +13,14 @@ describe("the advert's name in a return path", () => {
     expect(withoutAdvert(carried)).toBe(path);
   });
 
+  it.each(["/.//evil.example", "/x/..//evil.example", "/%2e//evil.example"])(
+    "never turns %s into another site's address",
+    (path) => {
+      expect(withoutAdvert(`${path}?campaign=x`)).toBe("/evil.example");
+      expect(withAdvert(path, NAME)).toBe(`/evil.example?campaign=${NAME}`);
+    },
+  );
+
   it("changes nothing without an advert, and takes off a name that is not ours", () => {
     expect(withAdvert("/app", null)).toBe("/app");
     expect(withoutAdvert("/app/budget?tab=a%20b")).toBe("/app/budget?tab=a%20b");

@@ -28,8 +28,6 @@ export interface PrivacyChoicesSectionProps {
 export const PrivacyChoicesSection: FC<PrivacyChoicesSectionProps> = ({ signUpAdvert = null }) => {
   const marketingOrigin = useMarketingOrigin();
   const [choicesOpen, setChoicesOpen] = useState(false);
-  // Kept once there was one: removing it must still say that it has gone.
-  const [hadAdvert] = useState(signUpAdvert !== null);
   return (
     <PageSection
       description="See what Flump keeps in this browser and read how your data is used."
@@ -51,7 +49,7 @@ export const PrivacyChoicesSection: FC<PrivacyChoicesSectionProps> = ({ signUpAd
         </Button>
         <Dialog onOpenChange={setChoicesOpen} open={choicesOpen} title={PRIVACY_CHOICES}>
           <VisitCountSetting />
-          {hadAdvert ? <SignUpAdvertSetting advert={signUpAdvert} /> : null}
+          <SignUpAdvertSetting advert={signUpAdvert} />
         </Dialog>
         <AiAnswersSetting />
         <ReceiptReadingSetting />

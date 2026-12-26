@@ -32,8 +32,8 @@ export class AdvertsService {
   }
 
   /**
-   * Saves nothing for an account that was there before the advert. A new one has agreed to the
-   * terms exactly once; an older one that is asked again has agreed to an earlier version too.
+   * Saves nothing for an account that has agreed to the terms more than once: an older one that is
+   * asked again. The web app calls this only right after an agreement, so exactly one means new.
    */
   async save(userId: string, { advert, accepted }: SaveAdvertRequest): Promise<AdvertResponse> {
     const name = advertNamed(advert);

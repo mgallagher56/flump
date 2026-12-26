@@ -300,10 +300,15 @@ export const CookiesPage: FC = () => (
       </p>
       <p>
         If you create an account, we save the advert&apos;s name with it, unless you pressed
-        &quot;Reject&quot;. We do not share it for advertising.
+        &quot;Reject&quot;. We save it even if you did not answer. We do not ask, and we save
+        nothing, if your browser asks sites not to track you. We do not share the name for
+        advertising.
       </p>
       <Items items={ADVERT_ITEMS} label="The item for adverts" />
-      <p>You can change your answer here at any time.</p>
+      <p>
+        You can change your answer here at any time. If you already have an account, this button
+        does not remove the name from it: do that in Settings, under &quot;Privacy choices&quot;.
+      </p>
       <AdvertChoice />
     </LegalSection>
 

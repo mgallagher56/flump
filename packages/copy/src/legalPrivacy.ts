@@ -234,13 +234,13 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         ),
         heading("The advert that brought you"),
         p(
-          'If you come from one of our adverts and create an account, we save the advert\'s name with your account, unless you pressed "Reject" when we asked. It tells us which adverts are worth paying for. It does not change what you see, and we do not share it for advertising. We keep it until you delete your account or remove it in Settings, under "Privacy choices". Lawful basis: your consent if you pressed "Accept". If you did not answer, our legitimate interest in knowing which adverts work.',
+          'If you come to our website from one of our adverts, its link carries the advert\'s name, such as "meta-budget-jan". Everyone who sees the advert gets the same name. We ask whether a cookie may remember it. If you create an account, we save the name with your account, with the date and whether you pressed "Accept". We save nothing if you pressed "Reject", or if your browser asks sites not to track you. If you did not answer, nothing is kept in your browser, but the name stays in the links you press on our site and we still save it when you create an account. It tells us which adverts are worth paying for. We look at totals for each advert: accounts created, set-ups finished and people paying. It does not change what you see, and we do not share it for advertising. We keep it until you delete your account or remove it in the Flump app\'s Settings, under "Privacy choices". Our phone app does not have that button yet. Lawful basis: your consent if you pressed "Accept". If you did not answer, our legitimate interest in knowing which adverts work.',
         ),
         heading("What we do not hold"),
         list(
           "Flump does not connect to your bank and holds no bank login.",
           "Flump never sees or stores your full card number. Stripe, Apple or Google holds your card details.",
-          "Flump uses no advertising or tracking tools and builds no advertising profile.",
+          "Flump shows you no adverts, uses no advertising company's tools or trackers and builds no advertising profile. The name of the advert that brought you, described above, is all we keep about our own adverts.",
           "Flump makes no decisions about you by automated means that have a legal or similar effect.",
         ),
       ],
@@ -407,10 +407,10 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           `**Delete it.** In Settings, under "Data and export", you can delete your financial data or your whole account.`,
           "**Take it elsewhere.** The download is a JSON file and the spreadsheet is a CSV file. Other software can read both.",
           "**Limit how we use it.** You can ask us to pause using your data while a question about it is sorted out.",
-          "**Withdraw a permission.** Remove an AI connection in Settings and it stops working at once. Turn off receipt reading in Settings and we stop sending receipts. Turn off news and offers by email in Settings, or use the link in any of those emails, and they stop at once. Remove the advert that brought you in Settings and we delete its name at once.",
+          '**Withdraw a permission.** Remove an AI connection in Settings and it stops working at once. Turn off receipt reading in Settings and we stop sending receipts. Turn off news and offers by email in Settings, or use the link in any of those emails, and they stop at once. In the Flump app\'s Settings, under "Privacy choices", remove the name of the advert that brought you and we delete it at once.',
         ),
         p(
-          "**You can object to any use that rests on our legitimate interest. That covers security records, the sign-in checks, logs, error reports, notes you send from the app, counting visits, the advert that brought you, the details of people without an account in an expense group, the log of receipts read, emails about this notice, the record of news emails you have stopped, the one-way code for a website sign-up, the email address of someone given view-only access, and the record of access that has ended.** Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as keeping other people's accounts secure.",
+          "**You can object to any use that rests on our legitimate interest. That covers security records, the sign-in checks, logs, error reports, notes you send from the app, counting visits, the name of the advert that brought you, the details of people without an account in an expense group, the log of receipts read, emails about this notice, the record of news emails you have stopped, the one-way code for a website sign-up, the email address of someone given view-only access, and the record of access that has ended.** Tell us why it affects you. We will stop unless we have a strong reason to carry on, such as keeping other people's accounts secure.",
         ),
         p(
           `To use a right that Flump has no button for, email ${contactEmail(SUBJECT)}. We answer within one month. We may ask for something to confirm it is you.`,

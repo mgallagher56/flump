@@ -176,7 +176,7 @@ describe("PrivacyPage", () => {
     );
     const rights = sectionText("Your rights");
     expect(rights).toContain(
-      "notes you send from the app, counting visits, the advert that brought you, the details of people without an account in an expense group, the log of receipts read, emails about this notice, the record of news emails you have stopped, the one-way code for a website sign-up, the email address of someone given view-only access, and the record of access that has ended.",
+      "notes you send from the app, counting visits, the name of the advert that brought you, the details of people without an account in an expense group, the log of receipts read, emails about this notice, the record of news emails you have stopped, the one-way code for a website sign-up, the email address of someone given view-only access, and the record of access that has ended.",
     );
   });
 
@@ -259,7 +259,7 @@ describe("PrivacyPage", () => {
       'You can stop your visits being counted at any time, for free. On our website, press "Don\'t count my visits" on the cookies page. In the Flump app, switch off "Count my visits" in Settings. Or turn on your browser\'s setting that asks sites not to track you, which covers our website and the Flump app. In our phone app, switch off "Count my visits" in Settings, under "Data". That choice is kept on your phone. If you delete the app and install it again, switch it off again.',
     );
     // The no-tracker line stays true: Umami is Flump's own, not another company's tracker.
-    expect(what).toContain("Flump uses no advertising or tracking tools");
+    expect(what).toContain("uses no advertising company's tools or trackers");
     expect(sectionText("How long we keep it")).toContain("Counting visits: 25 months.");
     expect(sectionText("Your rights")).toContain("notes you send from the app, counting visits,");
   });
@@ -406,17 +406,17 @@ describe("PrivacyPage", () => {
     );
   });
 
-  it("says what we save about an advert, and why, as the owner approved it", () => {
+  it("says what we save about an advert, and why", () => {
     renderPage();
     expect(sectionText("What we hold and why")).toContain(
-      'If you come from one of our adverts and create an account, we save the advert\'s name with your account, unless you pressed "Reject" when we asked. It tells us which adverts are worth paying for. It does not change what you see, and we do not share it for advertising. We keep it until you delete your account or remove it in Settings, under "Privacy choices". Lawful basis: your consent if you pressed "Accept". If you did not answer, our legitimate interest in knowing which adverts work.',
+      'If you come to our website from one of our adverts, its link carries the advert\'s name, such as "meta-budget-jan". Everyone who sees the advert gets the same name. We ask whether a cookie may remember it. If you create an account, we save the name with your account, with the date and whether you pressed "Accept". We save nothing if you pressed "Reject", or if your browser asks sites not to track you. If you did not answer, nothing is kept in your browser, but the name stays in the links you press on our site and we still save it when you create an account. It tells us which adverts are worth paying for. We look at totals for each advert: accounts created, set-ups finished and people paying. It does not change what you see, and we do not share it for advertising. We keep it until you delete your account or remove it in the Flump app\'s Settings, under "Privacy choices". Our phone app does not have that button yet. Lawful basis: your consent if you pressed "Accept". If you did not answer, our legitimate interest in knowing which adverts work.',
     );
   });
 
   it("says how to withdraw the advert that brought you", () => {
     renderPage();
     expect(sectionText("Your rights")).toContain(
-      "Remove the advert that brought you in Settings and we delete its name at once.",
+      'In the Flump app\'s Settings, under "Privacy choices", remove the name of the advert that brought you and we delete it at once.',
     );
   });
 

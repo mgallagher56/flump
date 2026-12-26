@@ -15,7 +15,7 @@ const count = (n: number): string => n.toLocaleString("en-GB");
 /** For an admin: how many accounts each advert brought, and how far those people got. */
 export const AdvertReportSection: FC<AdvertReportSectionProps> = ({ adverts }) => (
   <PageSection
-    description='Only you see this. It leaves out people who pressed "Reject" and people whose browser asks sites not to track them.'
+    description='Only you see this. It leaves out people who pressed "Reject", people who removed the name in Settings and people whose browser asks sites not to track them.'
     icon={ChartColumn}
     id="settings-advert-report"
     title="Adverts"
