@@ -247,7 +247,7 @@ Email card (`mailto:` link) for questions, feedback, privacy requests, and compl
 
 Component: `PrivacyPage`, `TermsPage`, `CookiesPage`, `AccessibilityPage` (`LegalPage`). Status: Usable.
 
-The privacy notice, the terms of use for the test phase, every cookie and browser storage item with a switch for the optional ones, and the accessibility statement.
+The privacy notice, the terms of use, every cookie and browser storage item with a switch for the optional ones, and the accessibility statement.
 Each ends with links to the other three.
 Paths and titles come from `LEGAL_PAGE_LINKS` in `@flump/business-details`, and versions from `LEGAL_VERSIONS` in `@flump/business-details/legal-versions`.
 

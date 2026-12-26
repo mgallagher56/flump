@@ -177,13 +177,13 @@ const ENTRIES: Record<ToolSlug, Omit<ToolCatalogueEntry, "slug">> = {
 
 /**
  * The h1 of both apps' `/tools` index: the feature's one name (feature review names, December
- * 2026). "Free during the beta" (owner ruling 4) moved to the line under it.
+ * 2026). "Free to use" is on the line under it.
  */
 export const TOOLS_INDEX_TITLE = "Calculators";
 
 /** The line under that h1, and the index meta description, in both apps. */
 export const TOOLS_INDEX_DESCRIPTION =
-  "Free during the beta for UK debt, mortgages, student loans and tax. No account needed.";
+  "Free to use for UK debt, mortgages, student loans and tax. No account needed.";
 
 /** Every tool in display order: the one source for both apps' indexes, tool pages and footers. */
 export const TOOL_CATALOGUE: ReadonlyArray<ToolCatalogueEntry> = TOOL_SLUGS.map((slug) => ({

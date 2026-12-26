@@ -3,7 +3,7 @@ app: marketing
 route: /terms
 title: Terms of use | Flump
 auth: public
-purpose: Set out the agreement for using Flump in its test phase, covering guidance not advice, fair use, the AI connection, client details, responsibility, ending an account and changes.
+purpose: Set out the agreement for using Flump, covering guidance not advice, fair use, the AI connection, client details, responsibility, ending an account and changes.
 route_file: apps/marketing/src/pages/TermsPage/TermsPage.tsx
 
 sections:
@@ -16,7 +16,7 @@ sections:
   - id: about
     component: apps/marketing/src/pages/TermsPage/TermsPage.tsx
 
-  - id: test-phase
+  - id: what-to-expect
     component: apps/marketing/src/pages/TermsPage/TermsPage.tsx
 
   - id: guidance

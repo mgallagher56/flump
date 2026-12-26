@@ -25,7 +25,7 @@ appId: io.flump.app
     visible:
       id: "calculators"
     timeout: 30000
-- assertVisible: "Free during the beta."
+- assertVisible: "Free to use."
 - assertNotVisible: "No account needed"
 # The page's order: each tool sits below the one before it.
 - assertVisible:

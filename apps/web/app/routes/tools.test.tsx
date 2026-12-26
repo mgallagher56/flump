@@ -135,13 +135,12 @@ describe("Tools Routes", () => {
     }
   });
 
-  it("titles the index by the feature's one name, with the beta wording in its description", () => {
+  it("titles the index by the feature's one name, and says it is free to use in its description", () => {
     const tags = indexMeta({} as any);
     expect(tags).toContainEqual({ title: "Calculators | Flump" });
     expect(tags).toContainEqual({
       name: "description",
-      content:
-        "Free during the beta for UK debt, mortgages, student loans and tax. No account needed.",
+      content: "Free to use for UK debt, mortgages, student loans and tax. No account needed.",
     });
   });
 

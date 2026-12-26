@@ -165,7 +165,7 @@ export function ukDate(now: Date): string {
  * Change it only when a different review has actually happened.
  */
 export const LEGAL_REVIEW_NOTE =
-  "Written and checked with AI tools for Flump's test phase. A solicitor has not reviewed this page.";
+  "Written and checked with AI tools. A solicitor has not reviewed this page.";
 
 /** Formats a price in pounds, en-GB: whole pounds without pence, otherwise two decimals. */
 export function formatPrice(amount: number): string {

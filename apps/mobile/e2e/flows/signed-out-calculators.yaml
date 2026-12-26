@@ -16,7 +16,7 @@ appId: io.flump.app
     visible:
       id: "calculators"
     timeout: 30000
-- assertVisible: "Free during the beta. No account needed."
+- assertVisible: "Free to use. No account needed."
 - takeScreenshot: signed-out-calculators-list-${THEME}
 - scrollUntilVisible:
     element:

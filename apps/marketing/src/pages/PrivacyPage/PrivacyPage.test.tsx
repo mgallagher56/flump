@@ -66,9 +66,9 @@ describe("PrivacyPage", () => {
       "Accounts and costs you share with someone",
       "Sharing a household",
       "View-only access",
-      "Group expenses (preview)",
-      "The AI connection (preview)",
-      "Receipt reading (preview)",
+      "Group expenses",
+      "The AI connection",
+      "Receipt reading",
       "Security records",
       "Server logs and error reports",
       "Messages you send us",
@@ -288,12 +288,13 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("lists versions 0.22 to 0.19 (from 12 January 2027), 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, 0.18 to 0.10 from 5 January 2027) above 0.9 (20 December 2026)", () => {
+  it("lists versions 0.23 to 0.19 (from 12 January 2027), 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, 0.18 to 0.10 from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
     const [
+      newest23,
       newest22,
       newest21,
       newest20,
@@ -310,6 +311,9 @@ describe("PrivacyPage", () => {
       previous,
       older,
     ] = within(changes).getAllByRole("listitem");
+    expect(newest23?.textContent).toBe(
+      'Version 0.23, 26 December 2026: removes the line that said Flump is in a test phase, and the word "preview" from three headings. What we hold and how we use it stay the same.',
+    );
     expect(newest22?.textContent).toBe(
       "Version 0.22, 25 December 2026: adds view-only access: what we hold when you let someone look at your figures, what they can see, how to stop it, how long we keep it, and a section for the person given access.",
     );
@@ -356,7 +360,8 @@ describe("PrivacyPage", () => {
     );
     expect(previous?.textContent).not.toContain("applying from");
     expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
-    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 14)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 15)).toEqual([
+      { version: "0.23", updated: "26 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.22", updated: "25 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.21", updated: "25 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.20", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
@@ -372,7 +377,10 @@ describe("PrivacyPage", () => {
       { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.22, 25 December 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.23, 26 December 2026");
+    // Only the version list still says "test phase", as a record of what was true then.
+    const main = screen.getByRole("main");
+    expect(main.textContent.replace(changes.textContent, "")).not.toMatch(/test phase/i);
   });
 
   it("says what a household shows the other person, how it ends and what a copy leaves out", () => {

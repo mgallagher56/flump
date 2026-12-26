@@ -117,14 +117,14 @@ describe("the mobile Calculators say what web's tools say", () => {
   it("the list's title, and its line without 'No account needed' and with it when signed out", async () => {
     const { CALCULATORS } = await load();
     // The phone's list has its own title and line (owner, 23 December 2026: the page's redesign).
-    // Both say it is free during the beta, and only signed out that no account is needed.
+    // Both say it is free to use, and only signed out that no account is needed.
     expect([TOOLS_INDEX_TITLE, TOOLS_INDEX_DESCRIPTION]).toEqual([
       "Calculators",
-      "Free during the beta for UK debt, mortgages, student loans and tax. No account needed.",
+      "Free to use for UK debt, mortgages, student loans and tax. No account needed.",
     ]);
     expect(CALCULATORS.title).toBe("Money calculators");
     expect(`${CALCULATORS.description} No account needed.`).toBe(CALCULATORS.signedOutDescription);
-    expect(CALCULATORS.signedOutDescription).toBe("Free during the beta. No account needed.");
+    expect(CALCULATORS.signedOutDescription).toBe("Free to use. No account needed.");
   });
 
   it("debt payoff methods: every word, the row names and the announcement's branches", async () => {
