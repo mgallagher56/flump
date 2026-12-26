@@ -47,6 +47,16 @@ describe("isDevBypass", () => {
     expect(isDevBypass({ AUTH_DEV_BYPASS: "true", NODE_ENV: "test" })).toBe(false);
   });
 
+  it.each(["RAILWAY_ENVIRONMENT", "WORKOS_API_KEY"])(
+    "throws when the flag is set beside %s, and takes an empty one as unset",
+    (name) => {
+      const env = { AUTH_DEV_BYPASS: "true", NODE_ENV: "development" };
+      expect(() => isDevBypass({ ...env, [name]: "set" })).toThrow(name);
+      expect(isDevBypass({ ...env, [name]: "" })).toBe(true);
+      expect(isDevBypass({ NODE_ENV: "development", [name]: "set" })).toBe(false);
+    },
+  );
+
   it("throws when the flag is set in production", () => {
     expect(() => isDevBypass({ AUTH_DEV_BYPASS: "true", NODE_ENV: "production" })).toThrow(
       /production/i,
