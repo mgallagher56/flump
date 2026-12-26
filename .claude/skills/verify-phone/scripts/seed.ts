@@ -6,6 +6,7 @@ import { existingUserSwitches, HOMEOWNER, RENTER } from "../../../../apps/e2e/su
  *   seed.ts closed     closes those areas again, for pictures the public will see
  * Called by verify-phone. Journeys do everything else on the phone itself.
  */
+import type { AdminFeatureListResponse } from "../../../../packages/api-contract/src/domains/features";
 import { getUkCalendarDate } from "../../../../packages/format/src/index";
 import { requireEnv } from "../../verify-flump/scripts/env.ts";
 import type { PersonKey } from "./people.ts";
@@ -33,10 +34,19 @@ function alexMonths(): Array<[string, number, number, number]> {
 async function as(person: PersonKey) {
   const minted = await fetch(`${outsideUrl}/verify/token/${person}`, { method: "POST" });
   const { token } = (await minted.json()) as { token: string };
-  return async <T>(method: string, path: string, body?: object): Promise<T> => {
+  return async <T>(
+    method: string,
+    path: string,
+    body?: object,
+    version?: string | null,
+  ): Promise<T> => {
     const res = await fetch(`${backendUrl}/v1${path}`, {
       method,
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+        ...(version && { "if-match": `"${version}"` }),
+      },
       body: body && JSON.stringify(body),
     });
     if (!res.ok) {
@@ -74,8 +84,10 @@ async function setUp(person: PersonKey, profile: Profile): Promise<Call> {
 }
 
 async function setAreas(owner: Call, state: "on" | "off") {
+  const { features } = await owner<AdminFeatureListResponse>("GET", "/features/admin");
   for (const area of AREAS) {
-    await owner("PUT", `/features/admin/${area}/state`, { state });
+    const saved = features.find(({ key }) => key === area)?.updatedAt;
+    await owner("PUT", `/features/admin/${area}/state`, { state }, saved);
   }
 }
 
