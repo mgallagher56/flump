@@ -29,6 +29,7 @@ describe("what each export section holds", () => {
       "idempotencyKeys",
       "legalNotices",
       "newsEmails",
+      "plusEmails",
       "receiptReads",
       "signUpAdvert",
       "termsAcceptances",

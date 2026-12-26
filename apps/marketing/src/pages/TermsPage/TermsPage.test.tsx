@@ -144,10 +144,11 @@ describe("TermsPage", () => {
     );
   });
 
-  it("dates versions 0.13, 0.12, 0.11, 0.10, 0.9, 0.8, 0.7, 0.6 and 0.5 from 12 January 2027 and 0.4 from 5 January, each at least 14 days after it was written", () => {
+  it("dates versions 0.14, 0.13, 0.12, 0.11, 0.10, 0.9, 0.8, 0.7, 0.6 and 0.5 from 12 January 2027 and 0.4 from 5 January, each at least 14 days after it was written", () => {
     renderPage();
     const changes = screen.getByRole("region", { name: "Changes to these terms" });
     const [
+      plusEmails,
       noTestPhase,
       viewOnly,
       household,
@@ -159,7 +160,10 @@ describe("TermsPage", () => {
       latest,
       newest,
       previous,
-    ] = within(changes).getAllByRole("listitem").slice(-13);
+    ] = within(changes).getAllByRole("listitem").slice(-14);
+    expect(plusEmails?.textContent).toBe(
+      "Version 0.14, 26 December 2026, applying from 12 January 2027: adds the reminders we email before some Flump Plus payments. Adds a new 14 days to change your mind, with a full refund, each time an annual plan renews.",
+    );
     expect(noTestPhase?.textContent).toBe(
       'Version 0.13, 26 December 2026, applying from 12 January 2027: removes the lines that said Flump is in a test phase, and the word "preview" from the AI connection and Group expenses. If we close Flump, we will email you at least 30 days before.',
     );
@@ -199,7 +203,8 @@ describe("TermsPage", () => {
     // 22 December 2026 + 14 days = 5 January 2027, the earliest for 0.5; 12 January leaves a week to release it.
     // 21 December 2026 + 14 days = 4 January 2027, the earliest; the owner chose 5 January.
     // 20 December 2026 + 14 days = 3 January 2027 for 0.3.
-    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 11)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 12)).toEqual([
+      { version: "0.14", updated: "26 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.13", updated: "26 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.12", updated: "25 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.11", updated: "24 December 2026", effectiveFrom: "2027-01-12" },

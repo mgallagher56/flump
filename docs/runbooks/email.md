@@ -55,9 +55,15 @@ How it runs: each backend instance checks every 15 minutes (the first check a fe
 
 To stop reminders at once, set `CHECK_IN_REMINDERS_ENABLED=false`. People's choices are kept, and the switch disappears from Settings until it is on again.
 
-## 4. Stripe renewal reminders
+## 4. Flump Plus emails
 
-Stripe emails renewal reminders itself; Flump needs no code for them. Turn them on in the Stripe dashboard: Settings > Billing > Subscriptions and emails, then "Send emails about upcoming renewals". Set how many days before renewal under "Upcoming renewal events".
+Flump sends its own emails about plans paid for through Stripe: reminders before a renewal, a notice when a yearly plan renews and a notice when somebody cancels. The UK subscription rules in force from 1 January 2027 set what they say. Stripe's own renewal email does not say all of it, so leave "Send emails about upcoming renewals" off in Stripe, under Settings > Billing > Subscriptions and emails. The App Store and Google Play run the plans they sell, so Flump sends nothing for those.
+
+- They go once `RESEND_API_KEY`, `MAIL_FROM`, `WEB_ORIGIN` and the Stripe variables are set. Nothing else switches them on, and nobody can opt out, because the law asks for them.
+- **Set the mail variables before Flump Plus opens to everyone.** The order form promises the reminders.
+- A yearly plan gets a reminder 21 to 40 days before it renews and another 7 to 14 days before. A monthly plan gets one about every six months, 7 to 14 days before a payment. If mail was down, a late one still goes until the day before. The days are in `apps/backend/src/billing/renewal-reminders.ts`, and the order form states them, so change both together.
+- When somebody asks for a refund within 14 days of a yearly renewal, refund that payment in full in Stripe and cancel the plan at once.
+- To see who got what, read `plus_emails`. It holds no address. A row with no `outcome` is waiting.
 
 ## 5. News and offers by email (off until the owner opens it)
 

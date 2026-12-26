@@ -72,6 +72,7 @@ describe("PrivacyPage", () => {
       "Notes you send from the app",
       "Flump Plus and payments",
       "Emails about changes to our terms or this notice",
+      "Emails about your Flump Plus plan",
       "News and offers by email",
       "Counting visits",
       "The advert that brought you",
@@ -87,7 +88,8 @@ describe("PrivacyPage", () => {
     // The group for invites went when invites did, in 0.16 too, and AI answers (0.10) in 0.17.
     // Sharing a household came in 0.20 and View-only access in 0.22, and the advert
     // that brought somebody in 0.24, with one basis for a yes and one for no answer.
-    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(20);
+    // The emails about a Flump Plus plan came in 0.25.
+    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(21);
     // The emails about changes give two bases, one for the terms and one for this notice.
     expect(what.textContent).toContain(
       "Lawful basis for emails about our terms: our contract with you",
@@ -287,12 +289,13 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("lists versions 0.24 to 0.19 (from 12 January 2027), 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, 0.18 to 0.10 from 5 January 2027) above 0.9 (20 December 2026)", () => {
+  it("lists versions 0.25 to 0.19 (from 12 January 2027), 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, 0.18 to 0.10 from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
     const [
+      newest25,
       newest24,
       newest23,
       newest22,
@@ -311,6 +314,9 @@ describe("PrivacyPage", () => {
       previous,
       older,
     ] = within(changes).getAllByRole("listitem");
+    expect(newest25?.textContent).toBe(
+      "Version 0.25, 26 December 2026: adds the emails we send about a Flump Plus plan you pay for on the web, and the record we keep of them.",
+    );
     expect(newest24?.textContent).toBe(
       "Version 0.24, 26 December 2026: adds the advert that brought you. If you come from one of our adverts and create an account, we save the advert's name with it, unless you reject that when we ask. You can remove it in Settings.",
     );
@@ -363,7 +369,8 @@ describe("PrivacyPage", () => {
     );
     expect(previous?.textContent).not.toContain("applying from");
     expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
-    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 16)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 17)).toEqual([
+      { version: "0.25", updated: "26 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.24", updated: "26 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.23", updated: "26 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.22", updated: "25 December 2026", effectiveFrom: "2027-01-12" },
@@ -381,7 +388,7 @@ describe("PrivacyPage", () => {
       { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.24, 26 December 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.25, 26 December 2026");
     // Only the version list still says "test phase", as a record of what was true then.
     const main = screen.getByRole("main");
     expect(main.textContent.replace(changes.textContent, "")).not.toMatch(/test phase/i);

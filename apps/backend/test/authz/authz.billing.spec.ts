@@ -113,6 +113,7 @@ describe.skipIf(dbMode === "skip")("authz: Flump Plus billing & paywalls (real P
         ],
       },
     }),
+    findRenewal: async () => null,
     retrieveInvoice: async (invoiceId) => ({
       id: invoiceId,
       customer: nextCusId,

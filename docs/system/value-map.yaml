@@ -4036,6 +4036,23 @@ facts:
         }
     verdict: holds
     note: "Added by Flump Plus PR A. One grant row per provider subscription, payment, or admin manual toggle (source 'manual', plan 'manual', provider_ref 'admin:<userId>'); computeEntitlement computes active Plus status, end time, and source from these rows. PlanService.getEntitlement ignores an admin manual grant once its user is no longer in BETA_ADMIN_USER_IDS. A grant with people 2 (Flump Plus for two) also gives Plus to the second person in plus_members: getEntitlement reads the payer's row each time and no copy is kept."
+  - id: plus-email-sent
+    name: Emails about a Flump Plus plan sent
+    area: preferences
+    source_of_truth:
+      {
+        ref: "plus_emails (provider_ref, kind, about_at, user_id, created_at, sent_at, outcome)",
+        path: apps/backend/src/entities/plus-email.entity.ts,
+      }
+    other_stores: []
+    writers:
+      - {
+          surface: settings,
+          path: apps/backend/src/modules/plus-emails/plus-email.sender.ts,
+          note: "claims one row per subscription, kind and renewal before a reminder goes, then sets sent_at and outcome. The Stripe webhook (stripe-webhook.service.ts) queues the row for a cancellation or a yearly renewal in the same transaction as the grant.",
+        }
+    verdict: holds
+    note: "Added 26 Dec 2026 for the UK subscription rules of 1 January 2027. The date, price and plan in the email are read from Stripe when it is sent and are not copied here. A row with no outcome is retried with the same Idempotency-Key. No address is stored. Deleted with the account, kept on a financial reset, in the export as plusEmails."
   - id: plus-second-place
     name: The second place on a Flump Plus plan for two
     area: preferences

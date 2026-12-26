@@ -93,6 +93,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "mcp-token.entity.ts",
       "news-subscription.entity.ts",
       "numeric.transformer.ts",
+      "plus-email.entity.ts",
       "receipt-object-deletion.entity.ts",
       "resend-contact-deletion.entity.ts",
       "revenuecat-customer-deletion.entity.ts",
@@ -405,6 +406,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "billing/plus-sharing.user-data.ts",
       "check-in-reminders",
       "household",
+      "plus-emails",
       // What Flump holds on a person, for the shared deletion, export and reset.
       "privacy/export-notes.ts",
       "privacy/sharing-notes.ts",

@@ -40,6 +40,7 @@ function makeStripeStub(overrides: Partial<BillingStripeClient> = {}): BillingSt
     verifyWebhookEvent: vi.fn(),
     retrieveCheckoutSession: vi.fn(),
     retrieveSubscription: vi.fn(),
+    findRenewal: vi.fn(),
     retrieveInvoice: vi.fn(),
     retrieveCharge: vi.fn(),
     retrieveDispute: vi.fn(),

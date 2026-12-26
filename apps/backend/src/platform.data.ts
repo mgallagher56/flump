@@ -16,7 +16,7 @@ import {
   MCP_OAUTH_CONNECTIONS,
   MCP_TOKENS,
 } from "./modules/ai-data-access/user-data";
-import { BILLING_CUSTOMER, ENTITLEMENT_GRANTS } from "./modules/billing/user-data";
+import { BILLING_CUSTOMER, ENTITLEMENT_GRANTS, PLUS_EMAILS } from "./modules/billing/user-data";
 import { LEGAL_NOTICES, TERMS_ACCEPTANCES } from "./modules/legal-notices/user-data";
 import { NEWS_EMAILS } from "./modules/news-emails/user-data";
 import { ACCOUNT_DELETION_TOMBSTONES_POLICY } from "./modules/privacy/retention-policies";
@@ -41,6 +41,7 @@ export const PLATFORM_USER_DATA: ReadonlyArray<UserDataTable> = [
   IDEMPOTENCY_KEYS,
   FEEDBACK_REPORTS,
   ENTITLEMENT_GRANTS,
+  PLUS_EMAILS,
   BILLING_CUSTOMER,
 ];
 

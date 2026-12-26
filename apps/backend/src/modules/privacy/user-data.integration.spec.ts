@@ -50,6 +50,7 @@ import { McpToken } from "../../entities/mcp-token.entity";
 import { NewsSubscription } from "../../entities/news-subscription.entity";
 import { PayHistoryEntry } from "../../entities/pay-history-entry.entity";
 import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
+import { PlusEmail } from "../../entities/plus-email.entity";
 import { ReceiptRead } from "../../entities/receipt-read.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { SavedPlan } from "../../entities/saved-plan.entity";
@@ -529,6 +530,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       m.create(CheckInReminderSend, {
         userId,
         month: "2026-12",
+        outcome: "sent",
+        sentAt: new Date(),
+      }),
+    );
+    await m.save(
+      m.create(PlusEmail, {
+        userId,
+        providerRef: `sub_email_${userId}`,
+        kind: "reminder",
+        aboutAt: new Date("2027-07-15T10:00:00Z"),
         outcome: "sent",
         sentAt: new Date(),
       }),
@@ -1590,6 +1601,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     });
     expect(text).not.toContain(`contact-${USER_A}`);
     expect(doc.checkInReminderSends).toMatchObject([{ month: "2026-12", outcome: "sent" }]);
+    expect(doc.plusEmails).toMatchObject([{ kind: "reminder", outcome: "sent" }]);
     expect(doc.accounts[0]).toMatchObject({ name: "A saver", balance: 1234.5 });
     expect(doc.snapshotCheckins).toEqual([{ month: "2026-11", completedAt: null }]);
     // The wellbeing questions and their table were removed on 28 Nov 2026.
@@ -2003,6 +2015,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       business_money_in: 0,
       business_payments: 0,
       businesses: 0,
+      plus_emails: 1,
       plans: 0,
       pay_hours: 0,
       pay_history: 0,

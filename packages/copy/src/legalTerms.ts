@@ -170,8 +170,10 @@ export const TERMS_DOCUMENT: LegalDocument = {
           `Prices include VAT if any applies. Monthly is ${formatPrice(PRICE.monthly)} a month and annual is ${formatPrice(PRICE.annual)} a year. Both renew until you cancel.`,
           "You buy Flump Plus on the web through Stripe Checkout. Stripe processes your card details. We never see or store your full card number.",
           "Before you pay, you tick that you want Flump Plus to start at once.",
+          "If you pay on the web, we email you a reminder before some payments. On a monthly plan, that is about every six months. On an annual plan, it is twice before each renewal.",
           "You can cancel online at any time in Settings, under Manage subscription. Flump Plus then stays on until the end of the period you have paid for.",
           `You can change your mind within 14 days of your first payment and get a full refund. The section "Flump Plus for two" says what happens if you move to that plan later. To ask, use Send feedback in the menu.`,
+          "Each time an annual plan renews, you have a new 14 days to change your mind and get a full refund of that payment.",
           "If you dispute a payment with your card provider and we lose the dispute, Flump Plus ends and any subscription is cancelled.",
           "If we change the price of a subscription, we will tell you at least 30 days before you pay the new price. You can cancel before then.",
           "If the app on your phone sells Flump Plus through the App Store or Google Play, their terms and refund routes apply to what you buy there.",
@@ -278,6 +280,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
           "We will put the new version on this page, with its date, at least 14 days before it applies. We will also email you about any change that is more than a wording fix. A change needed urgently for legal or security reasons may apply sooner. If you do not agree with a change, you can delete your account before it applies.",
         ),
         history(
+          "Version 0.14, 26 December 2026, applying from 12 January 2027: adds the reminders we email before some Flump Plus payments. Adds a new 14 days to change your mind, with a full refund, each time an annual plan renews.",
           'Version 0.13, 26 December 2026, applying from 12 January 2027: removes the lines that said Flump is in a test phase, and the word "preview" from the AI connection and Group expenses. If we close Flump, we will email you at least 30 days before.',
           "Version 0.12, 25 December 2026, applying from 12 January 2027: adds view-only access, where you can let someone such as your accountant look at parts of your finances for a set time, and stop it whenever you like.",
           "Version 0.11, 24 December 2026, applying from 12 January 2027: adds sharing a household with one other person, where each of you chooses what the other can see and either of you can leave at any time.",

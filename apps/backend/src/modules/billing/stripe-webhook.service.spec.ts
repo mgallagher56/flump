@@ -63,6 +63,7 @@ function makeFakeDb(
   const userLocksAcquired: Array<string> = [];
   const customerLookups: Array<string> = [];
   const fenceTrace: Array<string> = [];
+  const queuedEmails: Array<Array<unknown>> = [];
   const erasedUserIds = options.erasedUserIds ?? new Set<string>();
   const customerUser = options.customerUser ?? new Map<string, string>();
   const tombstoneKey = process.env[TOMBSTONE_KEY_ENV_VAR] ?? "t".repeat(32);
@@ -151,6 +152,10 @@ function makeFakeDb(
           currentPeriodEnd,
           endedReason,
         });
+        return [];
+      }
+      if (sql.includes('INSERT INTO "plus_emails"')) {
+        queuedEmails.push(params);
         return [];
       }
       if (sql.includes('UPDATE "entitlement_grants"')) {
@@ -245,6 +250,7 @@ function makeFakeDb(
     userLocksAcquired,
     customerLookups,
     fenceTrace,
+    queuedEmails,
     setFailGrantWrite: (v: boolean) => {
       failGrantWrite = v;
     },
@@ -261,6 +267,7 @@ function makeStripeStub(overrides: Partial<BillingStripeClient> = {}): BillingSt
     verifyWebhookEvent: vi.fn(),
     retrieveCheckoutSession: vi.fn(),
     retrieveSubscription: vi.fn(),
+    findRenewal: vi.fn(),
     retrieveInvoice: vi.fn(),
     retrieveCharge: vi.fn(),
     retrieveDispute: vi.fn(),
@@ -1724,5 +1731,72 @@ describe("StripeWebhookService", () => {
       expect(t.db.audits).toHaveLength(1);
       expect(t.db.grantUpdates).toEqual([]);
     });
+  });
+});
+
+describe("the emails a Stripe event queues", () => {
+  const RENEWED = 1_830_000_000;
+  const CANCELLED = 1_829_000_000;
+  const cancelled = {
+    canceled_at: CANCELLED,
+    cancellation_details: { reason: "cancellation_requested" },
+  };
+
+  beforeEach(() => {
+    vi.stubEnv("STRIPE_SECRET_KEY", idOf("rk_test"));
+    vi.stubEnv("STRIPE_WEBHOOK_SECRET", idOf("whsec"));
+    vi.stubEnv("STRIPE_PORTAL_CONFIG_ID", idOf("bpc"));
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    ["customer.subscription.updated", "monthly", cancelled, "", [["cancelled", CANCELLED]]],
+    ["customer.subscription.updated", "monthly", {}, "", []],
+    [
+      "customer.subscription.deleted",
+      "monthly",
+      { ...cancelled, cancellation_details: { reason: "payment_failed" } },
+      "",
+      [],
+    ],
+    ["invoice.paid", "annual", {}, "subscription_cycle", [["renewed", RENEWED]]],
+    ["invoice.paid", "annual", {}, "subscription_create", []],
+    ["invoice.paid", "monthly", {}, "subscription_cycle", []],
+    ["invoice.payment_failed", "annual", {}, "subscription_cycle", []],
+  ])("%s, %s plan, %o, invoice for %s: %o", async (type, plan, change, reason, expected) => {
+    const custId = idOf("cus");
+    const db = makeFakeDb({ customerUser: new Map([[custId, "user_1"]]) });
+    const stripe = makeStripeStub({
+      verifyWebhookEvent: vi.fn(async () => ({
+        id: idOf("evt"),
+        type,
+        data: { object: { id: "obj_1" } },
+      })),
+      retrieveInvoice: vi.fn(async (id: string) => ({
+        id,
+        customer: custId,
+        billing_reason: reason,
+        period_end: RENEWED,
+        parent: { subscription_details: { subscription: "sub_1" } },
+      })),
+      retrieveSubscription: vi.fn(async () => ({
+        id: "sub_1",
+        customer: custId,
+        status: "active",
+        items: {
+          data: [
+            { current_period_end: 1_900_000_000, price: { lookup_key: `flump_plus_${plan}` } },
+          ],
+        },
+        ...change,
+      })),
+    });
+
+    await new StripeWebhookService(db.dataSource, stripe).handleWebhook(Buffer.from("{}"), "sig");
+
+    expect(db.grants.size).toBe(1);
+    expect(db.queuedEmails.map(([, kind, moment]) => [kind, moment])).toEqual(
+      expected.map(([kind, moment]) => [kind, new Date(Number(moment) * 1000)]),
+    );
   });
 });

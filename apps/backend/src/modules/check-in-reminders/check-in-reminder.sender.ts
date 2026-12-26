@@ -8,6 +8,8 @@ import type { CheckInReminderOutcome } from "../../entities/check-in-reminder-se
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
 import type { UserIdentityAdapter } from "../../identity/identity.adapter";
+import { noteKind, tally } from "../../mail/daytime-mail-run";
+import type { MailOutcome, MailRunReport } from "../../mail/daytime-mail-run";
 import { MAILER, MailError } from "../../mail/mailer";
 import type { Mailer } from "../../mail/mailer";
 import { readWebOrigin } from "../imports/review-url";
@@ -41,18 +43,7 @@ export const systemCheckInReminderClock: CheckInReminderClock = {
     }),
 };
 
-/** What one run did, in counts and error kinds only: never an address, an id or a token. */
-export interface CheckInReminderRunReport {
-  sent: number;
-  noAddress: number;
-  addressRejected: number;
-  /** Sends left open to retry: a busy provider, a failed lookup or a failed claim. */
-  failed: number;
-  /** Error kinds seen, for the log (MailError kinds or error names). */
-  errorKinds: Array<string>;
-  /** The provider refused the send itself (a bad key, a domain not verified): the run stopped. */
-  stopped: "mail_rejected" | "rate_limited" | null;
-}
+export type CheckInReminderRunReport = MailRunReport;
 
 /** The retry key for one person's reminder for one month. The user id is hashed, not sent. */
 export function checkInReminderIdempotencyKey(userId: string, month: string): string {
@@ -93,15 +84,6 @@ const CandidateRow = z.object({
 type Candidate = z.infer<typeof CandidateRow>;
 
 const ClaimRow = z.object({ token: z.string().nullable() });
-
-type Outcome =
-  | "sent"
-  | "skipped"
-  | "no_address"
-  | "address_rejected"
-  | "failed"
-  | "rate_limited"
-  | "refused";
 
 /**
  * Sends the monthly check-in reminders due now (E30 PR3). Run by CheckInReminderScheduler under its
@@ -222,7 +204,7 @@ export class CheckInReminderSender {
     month: string,
     webOrigin: string,
     report: CheckInReminderRunReport,
-  ): Promise<Outcome> {
+  ): Promise<MailOutcome> {
     const userId = person.user_id;
     let to: string | null;
     try {
@@ -351,40 +333,5 @@ export class CheckInReminderSender {
        WHERE "user_id" = $1 AND "month" = $2 AND "outcome" IS NULL`,
       [userId, month, outcome],
     );
-  }
-}
-
-/** Counts an outcome in the report; "stop" when the provider says to stop the run. */
-function tally(report: CheckInReminderRunReport, outcome: Outcome): "next" | "stop" {
-  switch (outcome) {
-    case "skipped":
-      return "next";
-    case "sent":
-      report.sent += 1;
-      return "next";
-    case "no_address":
-      report.noAddress += 1;
-      return "next";
-    case "address_rejected":
-      report.addressRejected += 1;
-      return "next";
-    case "failed":
-      report.failed += 1;
-      return "next";
-    case "rate_limited":
-    case "refused":
-      // Slow down, or every send would be refused: stop; the claim stays open for later.
-      report.failed += 1;
-      report.stopped = outcome === "refused" ? "mail_rejected" : "rate_limited";
-      return "stop";
-  }
-}
-
-/** Adds an error's kind to the report: a MailError kind or the error's name, nothing else. */
-function noteKind(report: CheckInReminderRunReport, error: unknown): void {
-  const kind =
-    error instanceof MailError ? error.kind : error instanceof Error ? error.name : "error";
-  if (!report.errorKinds.includes(kind)) {
-    report.errorKinds.push(kind);
   }
 }

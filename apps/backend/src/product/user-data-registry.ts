@@ -13,7 +13,7 @@ import {
 import { ASK_ANSWERS, ASK_USAGE } from "../modules/ask/user-data";
 import { BANK_CONNECTIONS, BANK_OAUTH_STATES } from "../modules/banking/user-data";
 import { PLUS_MEMBERS, PLUS_INVITATIONS } from "../modules/billing/plus-sharing.user-data";
-import { ENTITLEMENT_GRANTS, BILLING_CUSTOMER } from "../modules/billing/user-data";
+import { ENTITLEMENT_GRANTS, BILLING_CUSTOMER, PLUS_EMAILS } from "../modules/billing/user-data";
 import { BUDGET_ENTRIES } from "../modules/budget/user-data";
 import {
   BUSINESS_PAYMENTS,
@@ -103,6 +103,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<
   LEGAL_NOTICES,
   CHECK_IN_REMINDER_CONSENT,
   CHECK_IN_REMINDER_SENDS,
+  PLUS_EMAILS,
   NEWS_EMAILS,
   SIGN_UP_ADVERT,
   MCP_TOKENS,

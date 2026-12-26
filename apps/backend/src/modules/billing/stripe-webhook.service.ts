@@ -6,8 +6,8 @@ import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { billingUnavailableException, isBillingConfigured } from "../../billing/billing.config";
 import { mapStripeSubscriptionStatus } from "../../billing/entitlements";
-import { plusProduct } from "../../billing/plus-products";
-import type { PlusProduct } from "../../billing/plus-products";
+import { queuePlusEmail } from "../../billing/plus-email-queue";
+import { subscriptionProduct } from "../../billing/plus-products";
 import {
   BILLING_STRIPE_CLIENT,
   invoiceSubscriptionId,
@@ -38,6 +38,7 @@ type WebhookTarget =
       subscriptionId: string;
       fallbackCustomerId: string | null;
       fallbackUserId: string | null;
+      renewedAt?: Date | null;
     }
   | {
       kind: "audit_dispute";
@@ -84,14 +85,10 @@ const metadataUserId = (
   return typeof raw === "string" && raw.trim().length > 0 ? raw.trim() : null;
 };
 
-function productFromSubscription(sub: BillingSubscription): PlusProduct | null {
-  for (const item of sub.items?.data ?? []) {
-    const product = plusProduct(item.price?.lookup_key);
-    if (product) {
-      return product;
-    }
-  }
-  return null;
+function cancelledAt(sub: BillingSubscription): Date | null {
+  return sub.canceled_at && sub.cancellation_details?.reason === "cancellation_requested"
+    ? new Date(sub.canceled_at * 1000)
+    : null;
 }
 
 /**
@@ -103,6 +100,8 @@ function productFromSubscription(sub: BillingSubscription): PlusProduct | null {
  *    from Stripe inside the lock before writing, preventing out-of-order webhook resurrection.
  * 4. Grants Plus only for approved Flump Plus `lookup_key` prices (never from metadata).
  * 5. Checks `isErasedIn` under `lockUserDataShared` so a deleted user's customer never writes rows.
+ * 6. Queues the emails the UK subscription rules ask for after a cancellation and after a yearly
+ *    renewal (`plus_emails`), in the same transaction. `PlusEmailSender` sends them.
  *
  * Handled events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
  * `customer.subscription.created|updated|deleted`, `invoice.paid`, `invoice.payment_failed`,
@@ -248,6 +247,12 @@ export class StripeWebhookService {
           subscriptionId: subId,
           fallbackCustomerId: stringId(invoice.customer),
           fallbackUserId: metadataUserId(invoice.metadata),
+          renewedAt:
+            event.type === "invoice.paid" &&
+            invoice.billing_reason === "subscription_cycle" &&
+            invoice.period_end
+              ? new Date(invoice.period_end * 1000)
+              : null,
         };
       }
 
@@ -402,7 +407,7 @@ export class StripeWebhookService {
     if (target.kind === "sync_subscription") {
       await this.lockProviderRef(manager, target.subscriptionId);
       const sub = await stripe.retrieveSubscription(target.subscriptionId);
-      const product = productFromSubscription(sub);
+      const product = subscriptionProduct(sub);
       if (!product) {
         this.logger.warn(
           JSON.stringify({
@@ -458,6 +463,13 @@ export class StripeWebhookService {
            AND ${NEVER_REACTIVATE_GUARD}`,
         [userId, plan, sub.id, status, periodEnd, endedReason, people, sub.status === "past_due"],
       );
+      const cancelled = cancelledAt(sub);
+      if (cancelled) {
+        await queuePlusEmail(manager, sub.id, "cancelled", cancelled);
+      }
+      if (target.renewedAt && plan === "annual") {
+        await queuePlusEmail(manager, sub.id, "renewed", target.renewedAt);
+      }
       this.logger.log(
         JSON.stringify({
           event: "stripe_webhook_grant_synced",
