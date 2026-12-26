@@ -1,6 +1,5 @@
 import { legalPage } from "@flump/business-details/legal-pages";
 import type { Meta, StoryObj } from "@storybook/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { expect, within } from "storybook/test";
 import { LegalLink, LegalPage, LegalSection } from "./LegalPage";
@@ -27,11 +26,9 @@ const meta: Meta<typeof Example> = {
   component: Example,
   decorators: [
     (Story) => (
-      <HelmetProvider>
-        <MemoryRouter>
-          <Story />
-        </MemoryRouter>
-      </HelmetProvider>
+      <MemoryRouter>
+        <Story />
+      </MemoryRouter>
     ),
   ],
   parameters: { layout: "fullscreen" },

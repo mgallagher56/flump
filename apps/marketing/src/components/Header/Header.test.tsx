@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ThemeProvider } from "../../context/ThemeContext";
@@ -21,13 +20,11 @@ describe("Header", () => {
 
   it("shows the Flump name beside the logo in the bar and the phone menu (owner, 9 Dec 2026)", () => {
     render(
-      <HelmetProvider>
-        <ThemeProvider>
-          <MemoryRouter>
-            <Header />
-          </MemoryRouter>
-        </ThemeProvider>
-      </HelmetProvider>,
+      <ThemeProvider>
+        <MemoryRouter>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
     const inBar = screen.getAllByTestId("home-logo-name");
     expect(inBar.map((el) => el.textContent)).toEqual(["Flump"]);
@@ -44,13 +41,11 @@ describe("Header", () => {
 
   it("starts with a skip link and lists the Features group first in the menu, then each page with a hint", () => {
     render(
-      <HelmetProvider>
-        <ThemeProvider>
-          <MemoryRouter>
-            <Header />
-          </MemoryRouter>
-        </ThemeProvider>
-      </HelmetProvider>,
+      <ThemeProvider>
+        <MemoryRouter>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
     const skip = screen.getByRole("link", { name: "Skip to main content" });
     expect(skip.getAttribute("href")).toBe(`#${MAIN_ID}`);
@@ -108,13 +103,11 @@ describe("Header", () => {
 
   it("renders two top links (a Features menu and Pricing), 'Sign in' as the only action, Reduce motion and the theme toggle when no session", () => {
     render(
-      <HelmetProvider>
-        <ThemeProvider>
-          <MemoryRouter>
-            <Header />
-          </MemoryRouter>
-        </ThemeProvider>
-      </HelmetProvider>,
+      <ThemeProvider>
+        <MemoryRouter>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
 
     const primary = screen.getByRole("navigation", { name: "Primary" });
@@ -163,13 +156,11 @@ describe("Header", () => {
 
   it("uses the shared logo linked home, with no text wordmark", () => {
     render(
-      <HelmetProvider>
-        <ThemeProvider>
-          <MemoryRouter>
-            <Header />
-          </MemoryRouter>
-        </ThemeProvider>
-      </HelmetProvider>,
+      <ThemeProvider>
+        <MemoryRouter>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
     const home = screen.getByRole("link", { name: "Flump home" });
     expect(home.getAttribute("href")).toBe("/");
@@ -178,13 +169,11 @@ describe("Header", () => {
 
   it("marks the current section with aria-current", () => {
     render(
-      <HelmetProvider>
-        <ThemeProvider>
-          <MemoryRouter initialEntries={["/pricing"]}>
-            <Header />
-          </MemoryRouter>
-        </ThemeProvider>
-      </HelmetProvider>,
+      <ThemeProvider>
+        <MemoryRouter initialEntries={["/pricing"]}>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
     expect(screen.getByRole("link", { name: "Pricing" }).getAttribute("aria-current")).toBe("page");
   });
@@ -195,13 +184,11 @@ describe("Header", () => {
     ["/security", "Security and privacy"],
   ])("on %s marks the Features menu and, in the phone menu, the page's own link", (path, label) => {
     render(
-      <HelmetProvider>
-        <ThemeProvider>
-          <MemoryRouter initialEntries={[path]}>
-            <Header />
-          </MemoryRouter>
-        </ThemeProvider>
-      </HelmetProvider>,
+      <ThemeProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
     const primary = screen.getByRole("navigation", { name: "Primary" });
     expect(
@@ -217,13 +204,11 @@ describe("Header", () => {
     document.cookie = "flump_has_session=1; path=/";
 
     render(
-      <HelmetProvider>
-        <ThemeProvider>
-          <MemoryRouter>
-            <Header />
-          </MemoryRouter>
-        </ThemeProvider>
-      </HelmetProvider>,
+      <ThemeProvider>
+        <MemoryRouter>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
 
     expect(screen.getByText("Go to dashboard")).toBeDefined();
@@ -234,13 +219,11 @@ describe("Header", () => {
 
   it("toggles the mobile navigation drawer when clicking the mobile menu button", () => {
     render(
-      <HelmetProvider>
-        <ThemeProvider>
-          <MemoryRouter>
-            <Header />
-          </MemoryRouter>
-        </ThemeProvider>
-      </HelmetProvider>,
+      <ThemeProvider>
+        <MemoryRouter>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
 
     const toggleButton = screen.getByRole("button", { name: /open navigation menu/i });
@@ -268,13 +251,11 @@ describe("Header", () => {
 
   it("closes the mobile drawer when clicking a mobile nav link", () => {
     render(
-      <HelmetProvider>
-        <ThemeProvider>
-          <MemoryRouter>
-            <Header />
-          </MemoryRouter>
-        </ThemeProvider>
-      </HelmetProvider>,
+      <ThemeProvider>
+        <MemoryRouter>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
 
     const toggleButton = screen.getByRole("button", { name: /open navigation menu/i });
@@ -297,13 +278,11 @@ describe("Header", () => {
     document.cookie = "flump_has_session=1; path=/";
 
     render(
-      <HelmetProvider>
-        <ThemeProvider>
-          <MemoryRouter>
-            <Header />
-          </MemoryRouter>
-        </ThemeProvider>
-      </HelmetProvider>,
+      <ThemeProvider>
+        <MemoryRouter>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
 
     const toggleButton = screen.getByRole("button", { name: /open navigation menu/i });
@@ -316,13 +295,11 @@ describe("Header", () => {
 
   it("links Security and privacy in the mobile drawer without FCA wording", () => {
     render(
-      <HelmetProvider>
-        <ThemeProvider>
-          <MemoryRouter>
-            <Header />
-          </MemoryRouter>
-        </ThemeProvider>
-      </HelmetProvider>,
+      <ThemeProvider>
+        <MemoryRouter>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: /open navigation menu/i }));
     const drawer = screen.getByRole("navigation", { name: "Mobile navigation" });
@@ -334,13 +311,11 @@ describe("Header", () => {
 
   it("on a cramped bar (a phone at large text) keeps only the logo, motion, theme and menu buttons", () => {
     render(
-      <HelmetProvider>
-        <ThemeProvider>
-          <MemoryRouter>
-            <Header />
-          </MemoryRouter>
-        </ThemeProvider>
-      </HelmetProvider>,
+      <ThemeProvider>
+        <MemoryRouter>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
     // The TopBar is a container queried in rem, so a 200% root font size reaches it (phone sweep
     // 4: the invite button and menu ran to 461px on a 375px screen).
@@ -356,13 +331,11 @@ describe("Header", () => {
 
   it("below 1024px shows the menu button and no inline links, and one theme button", () => {
     render(
-      <HelmetProvider>
-        <ThemeProvider>
-          <MemoryRouter>
-            <Header />
-          </MemoryRouter>
-        </ThemeProvider>
-      </HelmetProvider>,
+      <ThemeProvider>
+        <MemoryRouter>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
     const primary = screen.getByRole("navigation", { name: "Primary" });
     // P72: one switch at navWide (1024px). Below it the bar hides its inline nav and shows the
@@ -408,13 +381,11 @@ describe("Header whatever is open to everyone (rollout flags)", () => {
   it("lists every area with no tag, in both menus, while every area is closed (owner, 24 Dec 2026)", () => {
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", []);
     render(
-      <HelmetProvider>
-        <ThemeProvider>
-          <MemoryRouter>
-            <Header />
-          </MemoryRouter>
-        </ThemeProvider>
-      </HelmetProvider>,
+      <ThemeProvider>
+        <MemoryRouter>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Features" }));
     expect(screen.getAllByRole("link", { name: /^Accounts/ }).length).toBeGreaterThan(0);

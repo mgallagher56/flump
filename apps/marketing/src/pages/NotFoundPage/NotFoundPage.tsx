@@ -1,7 +1,6 @@
 import { Button, DocumentIllustration } from "@repo/ui";
 import { useRef } from "react";
 import type { FC } from "react";
-import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
 import { Footer } from "../../components/Footer/Footer";
 import { GlassOrb } from "../../components/GlassOrb/GlassOrb";
@@ -41,14 +40,12 @@ export const NotFoundPage: FC = () => {
   useGsapMoment(ref, cardArrives);
   return (
     <MarketingPageShell>
-      <Helmet>
-        <title>{`${NOT_FOUND_COPY.heading} | Flump`}</title>
-        <meta name="robots" content="noindex" />
-        <meta
-          name="description"
-          content="This page could not be found. Go to the Flump home page or see every Flump feature."
-        />
-      </Helmet>
+      <title>{`${NOT_FOUND_COPY.heading} | Flump`}</title>
+      <meta name="robots" content="noindex" />
+      <meta
+        name="description"
+        content="This page could not be found. Go to the Flump home page or see every Flump feature."
+      />
       <Header />
       <main className={mainContent} id="main" tabIndex={-1}>
         <MarketingBand id="not-found" tone="canvas" width="narrow">

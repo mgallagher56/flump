@@ -1,6 +1,5 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, waitFor, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { MobileAppPage } from "./MobileAppPage";
@@ -9,11 +8,9 @@ vi.mock("../../utils/url", () => ({ getAppUrl: () => "https://app.example.test" 
 
 const renderPage = () =>
   render(
-    <HelmetProvider>
-      <MemoryRouter>
-        <MobileAppPage />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter>
+      <MobileAppPage />
+    </MemoryRouter>,
   );
 
 describe("MobileAppPage (feature review, 9 Dec 2026)", () => {

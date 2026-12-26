@@ -1,6 +1,5 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { AI_TRUST_POINTS, AI_USES } from "../../utils/aiConnection";
@@ -22,11 +21,9 @@ beforeAll(async () => {
 
 const renderPage = (path = "/features/ai-connection") =>
   render(
-    <HelmetProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <AiConnectionPage />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter initialEntries={[path]}>
+      <AiConnectionPage />
+    </MemoryRouter>,
   );
 
 describe("Marketing AI connection page (E42 S2b)", () => {

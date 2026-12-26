@@ -95,10 +95,10 @@ export default defineConfig(({ command, isSsrBuild }) => ({
       "@repo/ui/fonts.css": path.resolve(__dirname, "../../packages/ui/src/fonts/fonts.css"),
       "@repo/ui": path.resolve(__dirname, "../../packages/ui/src/index.tsx"),
     },
-    dedupe: ["react", "react-dom", "react-router", "react-helmet-async"],
+    dedupe: ["react", "react-dom", "react-router"],
   },
   ssr: {
-    external: ["react", "react-dom", "react-router", "react-helmet-async"],
+    external: ["react", "react-dom", "react-router"],
   },
   build: {
     // The server reads it to preload each page's chunk (server/pageChunks.ts), and the weight

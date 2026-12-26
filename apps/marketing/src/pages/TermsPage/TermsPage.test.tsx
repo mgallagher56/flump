@@ -3,18 +3,15 @@ import { LEGAL_PAGES, pageIn } from "@flump/business-details/legal-pages";
 import { PROJECTION_NOTICE } from "@flump/finance-engine";
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { TermsPage } from "./TermsPage";
 
 const renderPage = () =>
   render(
-    <HelmetProvider>
-      <MemoryRouter>
-        <TermsPage />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter>
+      <TermsPage />
+    </MemoryRouter>,
   );
 
 const sectionText = (name: string) => screen.getByRole("region", { name }).textContent ?? "";

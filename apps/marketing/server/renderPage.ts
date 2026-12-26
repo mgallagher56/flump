@@ -1,11 +1,9 @@
 import { buildHeadMeta, splitHoistables } from "./headMeta";
-import type { HeadMetaInput } from "./headMeta";
 import { injectThemeNonce } from "./security";
 
 /** What the SSR bundle's `render(url)` returns (src/entry-server.tsx). */
 export interface RenderOutput {
   html: string;
-  helmet: HeadMetaInput["helmet"];
   status?: number;
 }
 
@@ -63,9 +61,8 @@ export function pageDocument({
   // JSON.stringify leaves `<` as is, so `</script>` in the address would close the tag: escape it.
   const appUrlLiteral = JSON.stringify(appUrl).replaceAll("<", String.raw`\u003c`);
   const appUrlScript = `<script${nonceAttr}>window.__FLUMP_APP_URL__=${appUrlLiteral};</script>`;
-  const helmetMeta = buildHeadMeta({
+  const headMeta = buildHeadMeta({
     hoisted,
-    helmet: rendered.helmet,
     appUrlScript,
     siteUrl,
     url,
@@ -76,7 +73,7 @@ export function pageDocument({
       .replace(`<!--app-html-->`, appHtml)
       .replace(
         `<!--head-meta-->`,
-        fontPreload + firstPaintHold(appHtml) + helmetMeta + pagePreload + umamiScript,
+        fontPreload + firstPaintHold(appHtml) + headMeta + pagePreload + umamiScript,
       ),
     nonceAttr,
   );

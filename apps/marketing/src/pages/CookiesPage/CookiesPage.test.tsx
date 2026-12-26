@@ -2,18 +2,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { ADVERT_ITEMS, CookiesPage, NEEDED_ITEMS } from "./CookiesPage";
 
 const renderPage = () =>
   render(
-    <HelmetProvider>
-      <MemoryRouter>
-        <CookiesPage />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter>
+      <CookiesPage />
+    </MemoryRouter>,
   );
 
 /** Keys React Router writes itself, so the value map, which reads our code, has no entry. */

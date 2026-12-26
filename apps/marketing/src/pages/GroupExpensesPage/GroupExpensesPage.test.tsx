@@ -1,6 +1,5 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, waitFor, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { splitBillHref } from "../../utils/site";
@@ -8,11 +7,9 @@ import { GroupExpensesPage } from "./GroupExpensesPage";
 
 const renderPage = () =>
   render(
-    <HelmetProvider>
-      <MemoryRouter>
-        <GroupExpensesPage />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter>
+      <GroupExpensesPage />
+    </MemoryRouter>,
   );
 
 const band = (id: string) => document.querySelector(`#${id}`)?.textContent ?? "";

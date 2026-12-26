@@ -1,7 +1,6 @@
 import { documentDefinitions } from "@repo/ui";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { HOME_FAQS } from "../../components/HomeFAQ/HomeFAQ";
@@ -13,11 +12,9 @@ beforeAll(async () => {
 });
 
 const page = (
-  <HelmetProvider>
-    <MemoryRouter>
-      <HomePage />
-    </MemoryRouter>
-  </HelmetProvider>
+  <MemoryRouter>
+    <HomePage />
+  </MemoryRouter>
 );
 
 const renderHome = () => render(page);

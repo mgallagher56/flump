@@ -1,16 +1,11 @@
 // @vitest-environment node
 import { renderToString } from "react-dom/server";
-import { HelmetProvider } from "react-helmet-async";
 import { describe, expect, it } from "vite-plus/test";
 import { PageMeta } from "./PageMeta";
 
 describe("PageMeta", () => {
   it("emits title, description and each social tag exactly once", () => {
-    const html = renderToString(
-      <HelmetProvider>
-        <PageMeta title="T" description="D" />
-      </HelmetProvider>,
-    );
+    const html = renderToString(<PageMeta title="T" description="D" />);
     for (const key of [
       "<title>T</title>",
       'name="description"',

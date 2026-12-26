@@ -1,6 +1,5 @@
 import type React from "react";
 import ReactDOM from "react-dom/client";
-import { HelmetProvider } from "react-helmet-async";
 import { BrowserRouter } from "react-router";
 import { ScrollManager } from "./ScrollManager";
 
@@ -23,12 +22,10 @@ export function createClientEntry(config: ClientEntryConfig): void {
   }
 
   const fullTree = (
-    <HelmetProvider>
-      <BrowserRouter>
-        <ScrollManager />
-        {WrappedApp}
-      </BrowserRouter>
-    </HelmetProvider>
+    <BrowserRouter>
+      <ScrollManager />
+      {WrappedApp}
+    </BrowserRouter>
   );
 
   if (import.meta.env.PROD) {

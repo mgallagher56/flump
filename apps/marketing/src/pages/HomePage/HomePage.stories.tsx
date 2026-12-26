@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { expect, within } from "storybook/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
@@ -20,11 +19,9 @@ const meta: Meta<typeof HomePage> = {
       </StillMotionProvider>
     ),
     (Story) => (
-      <HelmetProvider>
-        <MemoryRouter>
-          <Story />
-        </MemoryRouter>
-      </HelmetProvider>
+      <MemoryRouter>
+        <Story />
+      </MemoryRouter>
     ),
   ],
 };

@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
@@ -18,11 +17,9 @@ const meta: Meta<typeof AiConnectionPage> = {
       </StillMotionProvider>
     ),
     (Story) => (
-      <HelmetProvider>
-        <MemoryRouter>
-          <Story />
-        </MemoryRouter>
-      </HelmetProvider>
+      <MemoryRouter>
+        <Story />
+      </MemoryRouter>
     ),
   ],
   loaders: [async () => ({ late: await loadLateParts() })],

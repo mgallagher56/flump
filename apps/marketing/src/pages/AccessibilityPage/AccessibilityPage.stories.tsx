@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { expect, within } from "storybook/test";
 import { AccessibilityPage } from "./AccessibilityPage";
@@ -10,11 +9,9 @@ const meta: Meta<typeof AccessibilityPage> = {
   component: AccessibilityPage,
   decorators: [
     (Story) => (
-      <HelmetProvider>
-        <MemoryRouter>
-          <Story />
-        </MemoryRouter>
-      </HelmetProvider>
+      <MemoryRouter>
+        <Story />
+      </MemoryRouter>
     ),
   ],
   parameters: { layout: "fullscreen" },

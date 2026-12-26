@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { HelmetProvider } from "react-helmet-async";
 import { expect } from "storybook/test";
 import { PageMeta } from "./PageMeta";
 
@@ -7,13 +6,7 @@ const meta: Meta<typeof PageMeta> = {
   title: "3. Patterns/Marketing/PageMeta",
   component: PageMeta,
   args: { title: "Pricing and plans | Flump", description: "Indicative pricing." },
-  decorators: [
-    (Story) => (
-      <HelmetProvider>
-        <Story />
-      </HelmetProvider>
-    ),
-  ],
+  decorators: [(Story) => <Story />],
 };
 
 export default meta;

@@ -2,18 +2,15 @@ import { BUSINESS_DETAILS } from "@flump/business-details";
 import { LEGAL_PAGES, pageIn } from "@flump/business-details/legal-pages";
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { PrivacyPage } from "./PrivacyPage";
 
 const renderPage = () =>
   render(
-    <HelmetProvider>
-      <MemoryRouter>
-        <PrivacyPage />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter>
+      <PrivacyPage />
+    </MemoryRouter>,
   );
 
 const sectionText = (name: string) => screen.getByRole("region", { name }).textContent ?? "";

@@ -1,7 +1,6 @@
 import { DELTA_PANEL_COPY } from "@repo/ui";
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, waitFor, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { SUPPORT_EMAIL } from "../../utils/site";
@@ -9,11 +8,9 @@ import { FiguresPage } from "./FiguresPage";
 
 const renderPage = () =>
   render(
-    <HelmetProvider>
-      <MemoryRouter>
-        <FiguresPage />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter>
+      <FiguresPage />
+    </MemoryRouter>,
   );
 
 const mainText = () => screen.getByRole("main").textContent ?? "";
