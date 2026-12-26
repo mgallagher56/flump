@@ -7,7 +7,7 @@ Source: section 2 of `docs/audit/plans/E20-plan-draft.md`. This is a living summ
 | Asset                                                                                             | Location                                                                                                                     | Notes                                                                                                                                                                                        |
 | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `__Host-wos-session` sealed cookie in production, `wos-session` in dev (access and refresh token) | Browser cookie, sealed with `WORKOS_COOKIE_PASSWORD`                                                                         | HttpOnly, `SameSite=Lax`, `Secure` only when `WORKOS_REDIRECT_URI` is https                                                                                                                  |
-| WorkOS access token (JWT)                                                                         | Web server, and browser loader data today                                                                                    | Removal from the browser is planned (Phase 1)                                                                                                                                                |
+| WorkOS access token (JWT)                                                                         | Web server memory, and the sealed session cookie                                                                             | Never readable by browser JavaScript (`apps/web/app/ratchets/no-browser-token.test.ts`)                                                                                                      |
 | MCP personal access tokens                                                                        | SHA-256 hash in `mcp_tokens`; raw value shown once                                                                           | 128-bit random                                                                                                                                                                               |
 | Bank provider tokens                                                                              | AES-256-GCM in `bank_connections`                                                                                            | No key id, so the key cannot yet be rotated                                                                                                                                                  |
 | Secrets                                                                                           | Railway environment                                                                                                          | Rotation (D-12) still open                                                                                                                                                                   |
@@ -29,26 +29,26 @@ Source: section 2 of `docs/audit/plans/E20-plan-draft.md`. This is a living summ
 
 ## Trust boundaries
 
-| ID   | Between                                                  | Credential                                                                          |
-| ---- | -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| TB1  | browser and web SSR                                      | cookie                                                                              |
-| TB2  | browser and backend directly                             | bearer plus CORS (to be removed in Phase 1)                                         |
-| TB3  | web server and backend                                   | bearer, server to server                                                            |
-| TB4  | backend and Postgres                                     | TLS                                                                                 |
-| TB5  | backend and WorkOS API                                   | API key                                                                             |
-| TB6  | backend and bank providers                               | user tokens, fixed hosts                                                            |
-| TB7  | AI client and `/mcp`                                     | PAT                                                                                 |
-| TB8  | tool output and LLM context                              | stored third-party text                                                             |
-| TB9  | CI and GitHub/Railway secrets                            |                                                                                     |
-| TB10 | marketing and web                                        | shared parent-domain cookies                                                        |
-| TB11 | backend and Frankfurter (exchange rates)                 | none; fixed host, no redirects, the answer checked and cut to the listed currencies |
-| TB12 | backend and Cloudflare Turnstile (own sign-in page, off) | secret key; fixed host, the answer checked for action and host                      |
+| ID   | Between                                                  | Credential                                                                                                    |
+| ---- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| TB1  | browser and web SSR                                      | cookie                                                                                                        |
+| TB2  | browser and backend directly                             | not used by the web app: its browser calls go to the same-origin `/api` proxy; CORS allow-list on the backend |
+| TB3  | web server and backend                                   | bearer, server to server                                                                                      |
+| TB4  | backend and Postgres                                     | TLS                                                                                                           |
+| TB5  | backend and WorkOS API                                   | API key                                                                                                       |
+| TB6  | backend and bank providers                               | user tokens, fixed hosts                                                                                      |
+| TB7  | AI client and `/mcp`                                     | PAT                                                                                                           |
+| TB8  | tool output and LLM context                              | stored third-party text                                                                                       |
+| TB9  | CI and GitHub/Railway secrets                            |                                                                                                               |
+| TB10 | marketing and web                                        | shared parent-domain cookies                                                                                  |
+| TB11 | backend and Frankfurter (exchange rates)                 | none; fixed host, no redirects, the answer checked and cut to the listed currencies                           |
+| TB12 | backend and Cloudflare Turnstile (own sign-in page, off) | secret key; fixed host, the answer checked for action and host                                                |
 
 ## Principal risks and mitigation tasks
 
 | Component              | Main risk                                                                                        | Task                                          |
 | ---------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| Web SSR and session    | CSRF from same-site origins, `GET /logout`, token readable by any script                         | Q1, Q2, Q7, Q15, Phase 1 and 2                |
+| Web SSR and session    | CSRF from same-site origins, `GET /logout`                                                       | Q1, Q2, Q7, Q15, Phase 1 and 2                |
 | Backend REST           | Bearer replay until `exp`, mass assignment, error text echoed                                    | Q4 to Q6, Phases 3 and 4                      |
 | Authorisation          | Cross-user reads and writes unproven by integration tests                                        | Phase 6                                       |
 | MCP                    | PAT theft, unlimited pre-auth guessing, leaked error text, unenforced scopes                     | Q10 (this PR), Q11, Phase 7                   |
@@ -70,4 +70,4 @@ All found on 22 Dec 2026 while fixing the receipt file parser (`receiptBody`), a
 
 ## Worst current chain (AC1)
 
-XSS, then theft of the access token from loader data, then takeover until the token expires. Phase 1 removes the token from the browser and Q7 introduces the CSP that limits XSS.
+XSS, then calls to the same-origin `/api` proxy as the signed-in person for as long as the page is open. The script cannot read the access token: no loader returns it, and the session cookie is HttpOnly. The proxy forwards only its allow-list of routes, and the enforced CSP (a nonce in `script-src`) limits XSS.
