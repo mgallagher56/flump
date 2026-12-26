@@ -66,6 +66,8 @@ bun run --cwd apps/marketing phone-pictures /tmp/site-pictures   # needs cwebp (
 
 Run both in the same checkout. The second also records what the screens' files were in `scripts/phone-pictures.json`, and `check:laws` warns once they change. Look at each picture, then change the words that describe it (`APP_PHONE_ALT` in `AppPhone.tsx`, `TOUR_SCREENS` in `AppPhoneTour.tsx`) where a figure moved.
 
+When the warning comes from a change that cannot be seen in the pictures (read the change to be sure), `bun run --cwd apps/marketing phone-pictures --look-unchanged` updates the record and keeps the pictures. Say in the commit which change it was.
+
 ### Tablet flows
 
 `flows-tablet/` holds the tablet checks (tablet plan, piece 4): the sidebar in place of the tab bar on a tablet held upright, then, turned sideways, Accounts' groups two across, Settings' list beside its page, the calculators two across and a calculator's inputs beside its outcome, and the calculator stacking again once the tablet is upright. They run only in the `tablet` set, never in `full`, because a phone has no sidebar. Run them on a 13-inch iPad Pro simulator (sideways its page is about 1,111 points beside the sidebar, upright 768) or a large Android tablet emulator, one tablet at a time: `bun run test:e2e:ios light tablet` with `IOS_UDID` naming the iPad. Each flow sets its own orientation first, so a tablet left sideways by an earlier run starts right.

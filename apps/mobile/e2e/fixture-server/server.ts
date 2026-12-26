@@ -110,6 +110,7 @@
  *                                           Scotland (refused once the device's date is in
  *                                           2027/28, which has no Scottish rates); no budget; and
  *                                           no debts (the credit card and student loan left out)
+ *   areas    all | site                     site: only the areas the website names are on
  *   backend  current | older | newer        the profile as an older backend sends it (no
  *                                           `partnerMode`), or with a field from a later one
  *   terms    agreed | required              required: authenticated /v1 answers 403

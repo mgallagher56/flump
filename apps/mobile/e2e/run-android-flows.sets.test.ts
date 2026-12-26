@@ -67,6 +67,11 @@ describe("run-android-flows.sh themes and flow sets", () => {
     const taken = calls.indexOf("maestro site-pictures light");
     expect([hidden, taken, shown].toSorted((a, b) => a - b)).toEqual([hidden, taken, shown]);
     expect(hidden).toBeGreaterThan(-1);
+    const demoAllowed = calls.filter((c) => /^shell settings (put|delete) .*demo_allowed/.test(c));
+    expect(demoAllowed).toEqual([
+      "shell settings put global sysui_demo_allowed 1",
+      "shell settings delete global sysui_demo_allowed",
+    ]);
     const missing = run({ themes: "light", flowSet: "site", skipShot: "site-budget" });
     expect(missing.result.status).toBe(1);
     expect(missing.result.stderr).toContain("Missing screenshot site-budget-light.png");

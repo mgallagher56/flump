@@ -17,9 +17,12 @@ const EVERY_PICTURE = [
   ...[
     "Button",
     "Card",
+    "GrainLayer",
     "Icon",
     "Money",
+    "OrbBand",
     "OrbCluster",
+    "OrbGroup",
     "PageTitle",
     "PageWash",
     "Screen",
@@ -37,7 +40,15 @@ const IN_VIEW_FILES: Record<PhonePicture, ReadonlyArray<string>> = {
   home: [
     ...EVERY_PICTURE,
     ...TAB_PAGE,
-    ...["HomeCard", "HomeExtraCard", "HomeGrid", "NetWorthTrendBars"].map(component),
+    ...[
+      "HomeCard",
+      "HomeExtraCard",
+      "HomeGrid",
+      "HomeLineGraph",
+      "IconTile",
+      "NetWorthTrendBars",
+      "StatusBadge",
+    ].map(component),
     "apps/mobile/src/screens/Home",
   ],
   budget: [

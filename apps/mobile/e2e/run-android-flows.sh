@@ -77,15 +77,18 @@ saved_scales=()
 for scale in "${animation_scales[@]}"; do
   saved_scales+=("$(adb shell settings get global "$scale" | tr -d '\r')")
 done
+restore_setting() {
+  # Android answers "null" for a setting never set; nothing at all is treated the same.
+  if [ "$2" = null ] || [ -z "$2" ]; then
+    adb shell settings delete global "$1" > /dev/null || true
+  else
+    adb shell settings put global "$1" "$2" || true
+  fi
+}
 restore_scales() {
   local i
   for i in "${!animation_scales[@]}"; do
-    # Android answers "null" for a scale never set; nothing at all is treated the same.
-    if [ "${saved_scales[$i]}" = null ] || [ -z "${saved_scales[$i]}" ]; then
-      adb shell settings delete global "${animation_scales[$i]}" > /dev/null || true
-    else
-      adb shell settings put global "${animation_scales[$i]}" "${saved_scales[$i]}" || true
-    fi
+    restore_setting "${animation_scales[$i]}" "${saved_scales[$i]}"
   done
 }
 # Sign-in opens the fixture server's authorize page in Chrome, at an address on the local network
@@ -97,10 +100,12 @@ local_network=android.permission.ACCESS_LOCAL_NETWORK
 chrome_granted=0
 # The website's pictures show the same status bar whatever the emulator's clock and signal say.
 demo_status_bar() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null; }
+saved_demo_allowed="$(adb shell settings get global sysui_demo_allowed | tr -d '\r')"
 restore_emulator() {
   restore_scales
   if [ "$flow_set" = site ]; then
     demo_status_bar exit || true
+    restore_setting sysui_demo_allowed "$saved_demo_allowed"
     adb shell cmd statusbar send-disable-flag none || true
   fi
   if [ "$chrome_granted" = 1 ]; then adb shell pm revoke "$chrome_id" "$local_network" || true; fi

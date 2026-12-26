@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -34,9 +34,40 @@ function staleAfter(file: string): Array<string> {
   return stale;
 }
 
+const takePictures = (folder: string) =>
+  spawnSync("bun", [join(repoRoot, "apps/marketing/scripts/phone-pictures.ts"), folder], {
+    encoding: "utf8",
+  });
+
+describe("the command that stores the pictures", () => {
+  const shots = mkdtempSync(join(tmpdir(), "phone-shots-"));
+  const shotSized = (width: number, height: number) => {
+    const png = Buffer.alloc(24);
+    png.writeUInt32BE(width, 16);
+    png.writeUInt32BE(height, 20);
+    writeFileSync(join(shots, "site-home-light.png"), png);
+  };
+  afterAll(() => rmSync(shots, { recursive: true, force: true }));
+
+  test("stops when a screenshot is missing", () => {
+    shotSized(1080, 2400);
+    const { status, stderr } = takePictures(shots);
+    expect(status).toBe(1);
+    expect(stderr).toContain("has no site-home-dark.png");
+  });
+
+  test("stops when a screenshot is from another size of phone", () => {
+    shotSized(1080, 2340);
+    const { status, stderr } = takePictures(shots);
+    expect(status).toBe(1);
+    expect(stderr).toContain("site-home-light.png is 1080 x 2340");
+  });
+});
+
 describe("the website's phone pictures", () => {
   test.each([
     ["apps/mobile/src/screens/Home/HomeBoard.tsx", ["home"]],
+    ["apps/mobile/src/components/HomeLineGraph/HomeLineGraph.tsx", ["home"]],
     ["apps/mobile/src/components/KpiStrip/KpiStrip.styles.ts", ["budget"]],
     ["apps/mobile/src/screens/CheckIn/CheckIn.tsx", ["check-in"]],
     ["apps/mobile/src/components/TabBar/TabBar.tsx", ["home", "budget"]],
