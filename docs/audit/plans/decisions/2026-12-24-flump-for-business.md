@@ -79,3 +79,12 @@ What the code for people relies on:
 - **`paidByMemberId` of null means the owner.** A hand-over swaps the two and gives each payment a new version, so a form from before it is refused.
 - **`forgetLeavers` runs after a payment is changed or deleted,** because that can remove the last reason to keep a name.
 - **The invitation cookie can be replaced by a link in another tab.** The page sends back which link it is about, never the token.
+
+Guard changes that came with people (AGENTS.md section 15), approved by a Claude Fable 5.2 decider on 25 December 2026 on conditions that are met:
+
+- **Data:** the migration `AddBusinessPeople1799100000000`, the user data registry and its erasure check that can refuse, `Business.ownerName` in the columns that do not link a user, a retention rule for invitations, and the synthetic seed list.
+- **Permissions:** ten rows in the permission matrix, and rate limits on making, reading and accepting an invitation.
+- **Requests:** `business.createInvitation` left out of idempotent replay, because a stored reply would hold the link; the lists of routes that answer 201 and of write conventions.
+- **Sign-in:** `/business/join` in the area gate, the terms gate and the return paths, and its token hidden from the access log and from error reports.
+- **Structure:** the business module may import privacy, the web feature may import invites and sign-in, two layer labels, three page weight entries, and the AI connection's recorded surface.
+- **Words:** `flump_business_invite` stays off the cookies page, and the new pages out of the public feature list, while only testers can see them.
