@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HELP_ARTICLES } from "../packages/copy/src/help/articles";
-import { copyFilesUsedBy, wordsInFiles } from "./lib/app-words";
+import { sharedFilesUsedBy, wordsInFiles } from "./lib/app-words";
 import type { SourceFile } from "./lib/app-words";
 import { loadFunctionalityMap } from "./lib/functionality-map-fs";
 import {
@@ -27,15 +27,19 @@ const filesIn = (dirs: Array<string>): Array<SourceFile> =>
       ? []
       : [{ path, source: readSource(repoRoot, path) }],
   );
-const copy = filesIn(["packages/copy/src"]);
+const FORM_WORDS = /^packages\/finance-engine\/src\/[\w-]+-(?:entry|form)\.ts$/;
+const shared = [
+  ...filesIn(["packages/copy/src"]),
+  ...filesIn(["packages/finance-engine/src"]).filter(({ path }) => FORM_WORDS.test(path)),
+];
 const phone = filesIn(MOBILE_SCAN_DIRS);
 const web = filesIn(["apps/web/app", "packages/ui/src"]);
 const locale = readSource(repoRoot, "apps/web/public/locales/en/common.json");
 const words = {
-  phone: wordsInFiles([...phone, ...copyFilesUsedBy(phone, copy)]),
+  phone: wordsInFiles([...phone, ...sharedFilesUsedBy(phone, shared)]),
   web: wordsInFiles([
     ...web,
-    ...copyFilesUsedBy(web, copy),
+    ...sharedFilesUsedBy(web, shared),
     { path: "common.ts", source: `export default ${locale}` },
   ]),
 };

@@ -11,6 +11,7 @@ import {
   Download,
   KeyRound,
   ListChecks,
+  PiggyBank,
   Scale,
   Settings,
   ShieldCheck,
@@ -79,6 +80,8 @@ const TOPIC_ICONS = {
   scale: Scale,
   wallet: Wallet,
   banknote: Banknote,
+  "piggy-bank": PiggyBank,
+  "credit-card": CreditCard,
   "shield-check": ShieldCheck,
 } as const satisfies Record<(typeof TOPIC_LOOK)[keyof typeof TOPIC_LOOK]["icon"], IconComponent>;
 

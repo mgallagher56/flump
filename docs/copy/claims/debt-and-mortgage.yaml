@@ -17,6 +17,7 @@
     - "List your credit cards, loans and overdrafts with their balances and rates."
     - "See an estimate of your debt-free date and when any 0% deal ends."
     - "Add what you owe to compare payment strategies and see an estimate of when it could be paid off."
+    - "Add what you owe on the Cards and loans page. With its rate and minimum payment, Flump estimates when it could be paid off."
 - id: payoff-order
   fact: "A person can try an extra payment, and compare paying the highest rate first with the smallest balance first, with the interest for each."
   proof:
@@ -39,9 +40,13 @@
   proof:
     - test: packages/finance-engine/src/debt-payoff-goal.test.ts
       has: "takes cards, loans and mortgages, and no other type"
+    - test: packages/finance-engine/src/debt-payoff-goal.test.ts
+      has: "needs a rate, a balance and a date"
   lines:
     - "Choose a month to have a card or loan paid off by"
     - "Pick a month to finish by"
+    - "Pick a month for a card, loan or mortgage on its own page. If its interest rate is saved, Flump estimates the monthly payment it takes."
+    - "Open Accounts, select the mortgage and find **Paid off by** on its page."
 - id: goals-in-order
   fact: "Goals in order puts what the budget leaves into the first goal or debt not reached, in the order the person set. A cleared debt's own payment stops."
   proof:
@@ -227,3 +232,64 @@
     - "These are estimates. They assume the rates and payments stay the same."
     - "What is owed from November 2026: paid off in {…} at {…} a month, or in {…} at {…} a month"
     - "What a {…} card at {…}% would take each month"
+- id: debt-without-a-rate
+  fact: "A debt can be added with no rate or minimum payment. No debt-free date shows until each debt has a rate."
+  proof:
+    - test: apps/web/app/features/debt/components/AddDebtDialog/AddDebtDialog.test.tsx
+      has: "needs only a name and balance; blank APR and minimum are flagged unknown"
+    - test: apps/web/app/containers/debt/DebtContainer.test.tsx
+      has: "missing APRs give one prompt with one button, and no 'Not set' cards"
+  lines:
+    - "Leave them blank and add them later. The debt-free date shows once every debt has its rate."
+- id: overdraft-on-its-account
+  fact: "An overdraft is saved on its current account, with its limit and rate."
+  proof:
+    - test: apps/mobile/src/screens/AccountForm/AccountForm.test.tsx
+      has: "a current account takes an arranged overdraft limit and rate in its own section"
+    - test: apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.fields.test.tsx
+      has: "shows the arranged overdraft limit and rate, never a 0% date, and a below-zero hint"
+  lines:
+    - "On the current account it belongs to. Edit that account in Accounts to add its limit and rate."
+- id: payoff-month-changes-no-payment
+  fact: "A paid-off-by month saves the month alone, and it can be changed or removed."
+  proof:
+    - test: apps/web/app/features/debt/components/PayoffGoal/PayoffGoal.test.tsx
+      has: "saves the first day of the chosen month"
+    - test: apps/web/app/features/debt/components/PayoffGoal/PayoffGoal.test.tsx
+      has: "shows what it takes against the saved payment"
+    - test: apps/web/app/features/debt/components/PayoffGoal/PayoffGoal.test.tsx
+      has: "changes the month, starting from the saved one"
+    - test: apps/web/app/features/debt/components/PayoffGoal/PayoffGoal.test.tsx
+      has: "removes the month and says so once saved"
+    - test: apps/backend/src/modules/finance/account-goal.service.spec.ts
+      has: "adds a paid-off-by month to a card, a loan and a mortgage"
+  lines:
+    - "No. It is an estimate, and your saved payment stays as it is."
+    - "Yes. Select **Change month** or **Remove** under **Paid off by**."
+- id: add-a-mortgage-with-its-home
+  fact: "A mortgage and the home it is on are added in one form, from the Mortgage page or from Accounts. With no payment saved, the page estimates it."
+  proof:
+    - test: apps/mobile/src/screens/AccountForm/AccountForm.test.tsx
+      has: "the Mortgage page's add opens the home form with the mortgage switched on"
+    - test: apps/mobile/src/screens/AccountForm/AccountForm.test.tsx
+      has: "Home or property with a mortgage and a value adds both through the pair route"
+    - test: apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.home.test.tsx
+      has: "an add asked for as a Mortgage opens with the mortgage switched on"
+    - test: apps/web/app/components/dialogs/addEditAccountsDialog/AddEditAccountsDialog.home.test.tsx
+      has: "with a mortgage and a value, both are added linked, and the equity line shows"
+    - test: apps/mobile/src/screens/Mortgage/Mortgage.test.tsx
+      has: "no saved payment: the balance is the hero and the estimate sits in the strip"
+  lines:
+    - "Add your mortgage and what your home is worth in one form on the Mortgage page. With its rate and the years left, the page estimates your payment."
+    - "Add it on the Accounts page. Choose **Home or property** as the account type, then turn on **There is a mortgage on it**."
+- id: change-mortgage-details
+  fact: "The Mortgage page has Edit beside the saved details. With a figure missing it asks for that one, with Add mortgage details."
+  proof:
+    - test: apps/mobile/src/screens/Mortgage/Mortgage.test.tsx
+      has: "partial: at most two plain figures, the one prompt and Add mortgage details"
+    - test: apps/web/app/containers/mortgage/MortgageContainer.test.tsx
+      has: "balance and rate: two plain figures, one prompt, no Not set and no scenario zone"
+    - test: apps/mobile/src/screens/Mortgage/Mortgage.test.tsx
+      has: "opens the mortgage's short form, and sends only what changed"
+  lines:
+    - "On the Mortgage page, select **Edit** beside **Your details**. If the rate or years left are missing, select **Add mortgage details** instead."

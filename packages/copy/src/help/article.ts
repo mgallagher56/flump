@@ -15,6 +15,12 @@ export const HELP_TOPICS = [
     line: "Take-home pay, tax records and receipts",
   },
   {
+    key: "savings",
+    title: "Savings and retirement",
+    line: "Goals, pension pots and your retirement plan",
+  },
+  { key: "debt", title: "Debt and borrowing", line: "Cards, loans and your mortgage" },
+  {
     key: "you",
     title: "Your account and privacy",
     line: "Sign-in, app lock, export and deleting",

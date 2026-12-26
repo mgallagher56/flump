@@ -2,7 +2,9 @@ import type { FeatureKey } from "@flump/api-contract";
 import { ACCOUNTS_ARTICLES } from "./accountsArticles.js";
 import type { HelpArticle } from "./article.js";
 import { BUDGET_ARTICLES } from "./budgetArticles.js";
+import { DEBT_ARTICLES } from "./debtArticles.js";
 import { INCOME_ARTICLES } from "./incomeArticles.js";
+import { SAVINGS_ARTICLES } from "./savingsArticles.js";
 import { START_ARTICLES } from "./startArticles.js";
 import { YOU_ARTICLES } from "./youArticles.js";
 
@@ -12,6 +14,8 @@ export const HELP_ARTICLES: ReadonlyArray<HelpArticle> = [
   ...ACCOUNTS_ARTICLES,
   ...BUDGET_ARTICLES,
   ...INCOME_ARTICLES,
+  ...SAVINGS_ARTICLES,
+  ...DEBT_ARTICLES,
   ...YOU_ARTICLES,
 ];
 

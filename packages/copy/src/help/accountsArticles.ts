@@ -7,7 +7,8 @@ export const ACCOUNTS_ARTICLES = [
     title: "Add an account",
     answer:
       "Add your bank accounts, savings, pensions, property and debts on the Accounts page. Pensions count towards your net worth once you turn them on in Settings.",
-    words: "new bank create isa credit card loan mortgage house car asset balance link connect",
+    words:
+      "new bank savings account create isa credit card loan mortgage house car asset balance link connect",
     phone: {
       open: { label: "Open Accounts", path: "/accounts" },
       steps: [
@@ -112,6 +113,91 @@ export const ACCOUNTS_ARTICLES = [
       "mobile/check-in.summary",
     ],
     feature: "checkIn",
+  },
+  {
+    id: "update-a-balance",
+    topic: "accounts",
+    title: "Update a balance",
+    answer:
+      "Open the account and type its new balance. You can do this at any time, without waiting for your check-in.",
+    words: "change edit correct wrong amount owed figure paid money in out today",
+    phone: {
+      open: { label: "Open Accounts", path: "/accounts" },
+      steps: [
+        "Open **More**, then **Accounts**, and select the account.",
+        "Select **Update balance**. For a debt, select **Update amount owed**.",
+        "Type the new figure, then select **Save**.",
+      ],
+    },
+    web: {
+      open: { label: "Open Accounts", path: "/app/accounts" },
+      steps: [
+        "Open **Accounts** and select the account.",
+        "Select **Update balance**. For a debt, select **Update amount owed**.",
+        "Type the new figure, then select **Save**.",
+      ],
+    },
+    questions: [
+      {
+        question: "Can I correct a balance from an earlier month?",
+        answer:
+          "Yes. Open your net worth history and select **Add earlier months**. Choose the month and type the right balance over the old one.",
+        feature: "netWorthHistory",
+      },
+    ],
+    related: ["do-your-monthly-check-in", "add-earlier-months"],
+    parts: [
+      "web/account-detail.quick-balance-update",
+      "mobile/mobile-account-detail.quick-balance-update",
+    ],
+    feature: "accountsList",
+  },
+  {
+    id: "add-earlier-months",
+    topic: "accounts",
+    title: "Add balances from earlier months",
+    answer:
+      "Add the balances you had in past months to fill in your net worth history. You can go back as far as January 2000.",
+    words: "history past old backfill previous year chart graph net worth over time spreadsheet",
+    phone: {
+      open: { label: "Open Net worth history", path: "/accounts/history" },
+      steps: [
+        "Open **More**, then **Accounts**, and select **See how it has changed**.",
+        "Select **Add earlier months**.",
+        "Choose the **Month** and **Year**.",
+        "Type the balance each account had then. Leave an account empty to skip it.",
+        "Select **Save balances**. The form moves on to another month, so you can carry on.",
+        "Select **Done** when you have finished.",
+      ],
+    },
+    web: {
+      open: { label: "Open Net worth history", path: "/app/accounts/history" },
+      steps: [
+        "Open **Accounts** and select **See how it has changed**.",
+        "Select **Add earlier months**.",
+        "Choose the **Month** and **Year**.",
+        "Type the balance each account had then. Leave an account empty to skip it.",
+        "Select **Save balances**. The form moves on to another month, so you can carry on.",
+        "Select **Done** when you have finished.",
+      ],
+    },
+    questions: [
+      {
+        question: "What if a month already has balances?",
+        answer:
+          "The form says so. Saving replaces the ones you type and leaves the empty ones as they are.",
+      },
+    ],
+    related: ["update-a-balance", "do-your-monthly-check-in"],
+    parts: [
+      "web/history.empty-state",
+      "web/history.check-in-sheet",
+      "web/history.history-chart",
+      "mobile/mobile-net-worth-history.earlier-month-sheet",
+      "mobile/mobile-net-worth-history.empty-state",
+    ],
+    feature: "netWorthHistory",
+    alsoNeeds: "accountsList",
   },
   {
     id: "close-an-account",

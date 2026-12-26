@@ -90,6 +90,7 @@
   lines:
     - "Set a target for your savings"
     - "Set a savings target or another goal on an account and see how far along it is."
+    - "Add a goal to a savings or investment account on the Savings page. Flump estimates when you could reach it from the balance, monthly saving and interest rate."
 - id: quick-balance-update
   fact: "A balance can be changed from the account's own page."
   proof:
@@ -97,6 +98,7 @@
       has: "posts the new balance to the route's update action, with no dialog"
   lines:
     - "Update a balance in a moment from the account's own page."
+    - "Open the account and type its new balance. You can do this at any time, without waiting for your check-in."
 - id: joint-accounts
   fact: "With Partner mode on, an account or bill can be marked joint, and every total counts the share the person enters."
   proof:
@@ -135,6 +137,7 @@
     - "Pensions are left out until you turn them on."
     - "Change it in Settings, and every page follows."
     - "You choose what counts"
+    - "Pensions count towards your net worth once you turn them on in Settings."
 - id: set-up-steps
   fact: "Set-up has four steps, and a person can leave it and come back."
   proof:
@@ -245,3 +248,34 @@
       has: "round-trips a draft from outside the UK, where take-home pay is typed"
   lines:
     - "Set-up asks for your **Monthly take-home pay** in place of your salary."
+- id: add-earlier-months
+  fact: "Balances can be recorded for any month before this one, back to January 2000. Saving a month that has balances replaces the ones typed and leaves the empty ones."
+  proof:
+    - test: apps/mobile/src/components/EarlierMonthForm/EarlierMonthForm.test.tsx
+      has: "offers this year up to last month, every month of an earlier year, and years back to 2000"
+    - test: apps/mobile/src/components/EarlierMonthForm/EarlierMonthForm.test.tsx
+      has: "asks for a closed account only in the months before it closed, and says a filled month replaces"
+    - test: apps/mobile/src/components/EarlierMonthForm/EarlierMonthForm.test.tsx
+      has: "saves only the figure typed, never the earlier one shown beside an empty box"
+    - test: apps/web/app/features/snapshot/components/CheckInSheet/CheckInSheet.test.tsx
+      has: "says when the chosen month already has balances, and not otherwise"
+  lines:
+    - "Yes. Open your net worth history and select **Add earlier months**. Choose the month and type the right balance over the old one."
+    - "Add the balances you had in past months to fill in your net worth history. You can go back as far as January 2000."
+    - "The form says so. Saving replaces the ones you type and leaves the empty ones as they are."
+- id: changing-goals
+  fact: "A goal can be changed or removed, an account can hold several, and removing one removes the goal alone."
+  proof:
+    - test: packages/finance-engine/src/savings-goals.test.ts
+      has: "adds up several goals on one account and leaves out goals on other account types"
+    - test: apps/web/app/features/savings/components/GoalCard/GoalCard.test.tsx
+      has: "changes and removes the goal it shows"
+    - test: apps/web/app/features/accounts/components/GoalForm/GoalForm.test.tsx
+      has: "saves what the goal is for, its amount, date and account"
+    - test: apps/mobile/src/components/SavingsGoals/SavingsGoals.test.tsx
+      has: "remove asks first; Cancel sends nothing and the remove button removes it"
+    - test: apps/backend/src/modules/finance/account-goal.service.spec.ts
+      has: "deletes only the user's goal, in a transaction, after a locked read of it"
+  lines:
+    - "Yes. Select **Change** or **Remove** under the goal. Removing a goal leaves your account and its balance as they are."
+    - "Yes. Each goal has its own amount and date."

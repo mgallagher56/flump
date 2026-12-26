@@ -89,5 +89,7 @@ export const TOPIC_LOOK = {
   accounts: { icon: "scale", tone: "sky" },
   budget: { icon: "wallet", tone: "rose" },
   income: { icon: "banknote", tone: "rose" },
+  savings: { icon: "piggy-bank", tone: "sage" },
+  debt: { icon: "credit-card", tone: "apricot" },
   you: { icon: "shield-check", tone: "teal" },
 } as const satisfies Record<HelpTopicKey, { readonly icon: string; readonly tone: string }>;

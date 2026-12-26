@@ -107,6 +107,8 @@
     - "Plan with an estimate of your income in retirement"
     - "Set your own target and see an estimate of your yearly retirement income in today's prices."
     - "The assumptions are listed, and you can change them."
+    - "Enter when you want to retire and what you want to spend each year. Flump compares that target with an estimate of your income in retirement."
+    - "No. It is an estimate in today's prices, and you can change the growth and inflation rates behind it."
 - id: student-loan-extra-payments
   fact: "The Student Loans Company does not refund extra repayments."
   proof:
@@ -139,3 +141,37 @@
       has: "shows the first year, then the change, on the page and in the what-if"
   lines:
     - "Spending that changes with age"
+- id: pension-pot-form
+  fact: "A pension pot is added with its value and whether it is a current or past pot. Its form asks for payments made straight into it. Pay contributions are saved with the salary."
+  proof:
+    - test: apps/web/app/containers/pension/PensionContainer.test.tsx
+      has: "opens the add pot dialog from the ?add=1 deep link, filled or empty"
+    - test: apps/web/app/features/pension/components/AddPensionAccountDialog/AddPensionAccountDialog.test.tsx
+      has: "keeps Add pot on and asks for a missing name (RC-12), then submits the create intent and closes once it is saved"
+    - test: apps/web/app/containers/pension/PensionContainer.test.tsx
+      has: "filled: the details card holds salary, both contributions and method, then the pots"
+    - test: apps/web/app/features/pension/components/AddPensionAccountDialog/AddPensionAccountDialog.test.tsx
+      has: "disables the regular payment when Past pot is selected"
+  lines:
+    - "Add each pension on the Pension page with its value today. Past pots from old jobs can go in too."
+    - "If you have a salary, use **Salary and contributions** on the Pension page. The pot's own form only asks for extra payments made straight into it."
+- id: state-pension-in-the-plan
+  fact: "The estimate leaves the State Pension out until its age and an amount are entered, and the page links to the GOV.UK checker."
+  proof:
+    - test: apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.test.tsx
+      has: "says the State Pension is not included until its age is entered, and links to the GOV.UK checker"
+    - test: apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.test.tsx
+      has: "a missing State Pension forecast opens the closed form at its box"
+    - test: packages/finance-engine/src/retirement-input.plan.test.ts
+      has: "includes the State Pension from qualifying years when no forecast is saved"
+  lines:
+    - "Only once you enter your State Pension age and either your forecast or your qualifying years. The page links to GOV.UK, where you can check your State Pension age."
+- id: try-a-retirement-change
+  fact: "Trying a change to the retirement plan never saves it."
+  proof:
+    - test: apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.test.tsx
+      has: "changing the scenario growth case never saves"
+    - test: apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.test.tsx
+      has: "moving your contribution shows the change from the saved plan and never saves"
+  lines:
+    - "Yes. Open **Show estimate: change your plan** once your plan is saved. Your saved plan stays as it is."

@@ -11,7 +11,7 @@ export interface AppWords {
   readonly templates: ReadonlyArray<RegExp>;
 }
 
-const COPY_SRC = "packages/copy/src";
+const SHARED_IMPORT = /["']@flump\/(copy|finance-engine)\/([^"']+)["']/g;
 const NEVER_ON_SCREEN = /^(?:aria-.*|data-.*|accessibility.*|testID|id|key|className|name)$/;
 
 const NEVER_IN_AN_OBJECT = /^(?:aria-.*|accessibility.*|testID)$/;
@@ -101,11 +101,11 @@ export const shows = (words: AppWords, label: string): boolean =>
     return values?.every((value) => words.exact.has(value)) ?? false;
   });
 
-export function copyFilesUsedBy(
+export function sharedFilesUsedBy(
   app: ReadonlyArray<SourceFile>,
-  copy: ReadonlyArray<SourceFile>,
+  shared: ReadonlyArray<SourceFile>,
 ): Array<SourceFile> {
-  const byPath = new Map(copy.map((file) => [file.path, file]));
+  const byPath = new Map(shared.map((file) => [file.path, file]));
   const used = new Set<SourceFile>();
   const follow = (path: string) => {
     const file = byPath.get(path);
@@ -116,11 +116,17 @@ export function copyFilesUsedBy(
     for (const match of file.source.matchAll(/from "(\.[^"]+)\.js"/g)) {
       follow(posix.join(posix.dirname(path), `${match[1] ?? ""}.ts`));
     }
+    followPackages(file.source);
+  };
+  const followPackages = (source: string) => {
+    for (const [, name = "", entry = ""] of source.matchAll(SHARED_IMPORT)) {
+      for (const ending of [".ts", "-entry.ts"]) {
+        follow(`packages/${name}/src/${entry}${ending}`);
+      }
+    }
   };
   for (const { source } of app) {
-    for (const match of source.matchAll(/["']@flump\/copy\/([^"']+)["']/g)) {
-      follow(`${COPY_SRC}/${match[1] ?? ""}.ts`);
-    }
+    followPackages(source);
   }
   return [...used];
 }
