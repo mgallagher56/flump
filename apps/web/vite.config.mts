@@ -16,6 +16,7 @@ import { defineBrowserCommand, playwright } from "vite-plus/test/browser-playwri
 import { resolveAppVersion } from "../../scripts/lib/app-version";
 import { oneStyledSystem } from "../../scripts/lib/one-styled-system";
 import { sentrySourceMaps } from "./server/sentrySourceMaps";
+import { shortClassNames, shortSelectors } from "./server/shortClassNames";
 
 /**
  * A Storybook test's forced colours: Playwright emulates `forced-colors` on the test page, which
@@ -82,7 +83,8 @@ const appVersion = resolveAppVersion({
   env: process.env,
 });
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
+  const shortNames = command === "build" && !process.env.VITEST && !process.env.STORYBOOK;
   // Hidden browser source maps uploaded to Sentry and then deleted (BE-07, L14). Without
   // SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT (local, CI) this is a silent no-op.
   const sentry =
@@ -109,6 +111,7 @@ export default defineConfig(({ mode }) => {
       postcss: {
         plugins: [
           pandacss,
+          ...(shortNames ? [shortSelectors()] : []),
           // A browser without cascade layers ignores the components' styles, so it needs no prefixes.
           autoprefixer({ overrideBrowserslist: "defaults and supports css-cascade-layers" }),
         ],
@@ -116,6 +119,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: lazyPlugins(() => [
       oneStyledSystem(configDir),
+      ...(shortNames ? [shortClassNames()] : []),
       !process.env.VITEST && !process.env.STORYBOOK ? reactRouter() : react(),
       visualizer({ emitFile: true }),
       ...(mode === "development"
