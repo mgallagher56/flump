@@ -33,6 +33,8 @@ vi.mock("./pages/FiguresPage/FiguresPage", stub("FiguresPage"));
 vi.mock("./pages/GroupExpensesPage/GroupExpensesPage", stub("GroupExpensesPage"));
 vi.mock("./pages/SelfEmployedPage/SelfEmployedPage", stub("SelfEmployedPage"));
 vi.mock("./pages/ForTwoPage/ForTwoPage", stub("ForTwoPage"));
+vi.mock("./pages/HelpPage/HelpPage", stub("HelpPage"));
+vi.mock("./pages/HelpArticlePage/HelpArticlePage", stub("HelpArticlePage"));
 vi.mock("./pages/MobileAppPage/MobileAppPage", stub("MobileAppPage"));
 vi.mock("./pages/ContactPage/ContactPage", stub("ContactPage"));
 vi.mock("./pages/PrivacyPage/PrivacyPage", stub("PrivacyPage"));
@@ -52,6 +54,8 @@ const NAMES: Array<PageName> = [
   "GroupExpensesPage",
   "SelfEmployedPage",
   "ForTwoPage",
+  "HelpPage",
+  "HelpArticlePage",
   "MobileAppPage",
   "ContactPage",
   "PrivacyPage",

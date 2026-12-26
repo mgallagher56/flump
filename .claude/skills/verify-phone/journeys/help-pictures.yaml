@@ -1,4 +1,4 @@
-# Follows the phone steps of the help articles in packages/copy/src/help/, taking a picture at the steps that need one.
+# needs: closed areas. Follows the phone steps of the help articles in packages/copy/src/help/, taking a picture at the steps that need one.
 # Run it on the default iPhone, whose screen size scripts/help-pictures.ts expects, then turn both folders into pictures:
 #   V up ios
 #   V drive help-pictures
@@ -587,20 +587,20 @@ appId: io.flump.app
     env:
       FIELD: "onboarding-gross"
       VALUE: "36000"
+# By id, so it is scrolled to the middle: half behind the panel at the foot counts as visible, and the panel takes the tap.
 - runFlow:
-    file: steps/scroll-to.yaml
+    file: steps/press.yaml
     env:
-      TARGET: "onboarding-gross"
+      BUTTON: "onboarding-region-ENGLAND"
+- runFlow:
+    file: ../../../../apps/mobile/e2e/subflows/assert-radio-checked.yaml
+    env:
+      ID: "onboarding-region-ENGLAND"
 - runFlow:
     file: steps/help-picture.yaml
     env:
       NAME: "set-up-flump-phone-2"
       TARGET: "onboarding-gross"
-- scrollUntilVisible:
-    element: "England"
-    direction: DOWN
-    timeout: 15000
-- tapOn: "England"
 - runFlow:
     file: steps/press.yaml
     env:

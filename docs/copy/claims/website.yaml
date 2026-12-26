@@ -360,3 +360,13 @@
   lines:
     - "Look around with an example"
     - "No account needed. See the app filled in with example figures."
+- id: help-centre
+  fact: "The help centre has step by step articles on setting up, accounts, budget, income, Self Assessment and the person's account. The money guides cover payslips, debt and pensions."
+  proof:
+    - test: apps/marketing/src/pages/HelpPage/HelpPage.test.tsx
+      has: "lists every topic with its articles, and the ways on"
+    - code: packages/ui/src/learn/learnSlugs.ts
+      has: "reading-your-payslip"
+  lines:
+    - "Step by step help for Flump: setting up, accounts, budget, income, Self Assessment and your account."
+    - "Guides on payslips, debt, pensions and more."

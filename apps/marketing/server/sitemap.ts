@@ -1,7 +1,8 @@
 import { SITE_TAGLINE } from "@flump/copy/brand";
 import express from "express";
 import type { Router } from "express";
-import { canonicalPath, realPaths } from "../src/utils/toolSlugs";
+import { sitePaths } from "../src/utils/sitePaths";
+import { canonicalPath } from "../src/utils/toolSlugs";
 
 export { canonicalPath };
 
@@ -48,7 +49,7 @@ export function normaliseSiteUrl(raw: string | undefined): string | undefined {
 }
 
 export function buildSitemap(origin: string): string {
-  const urls = realPaths()
+  const urls = sitePaths()
     .map((p) => `  <url><loc>${origin}${p}</loc></url>`)
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
@@ -67,7 +68,7 @@ const escapeAttr = (s: string) =>
  */
 export function canonicalLinkTag(siteUrl: string | undefined, requestUrl: string): string {
   const origin = normaliseSiteUrl(siteUrl);
-  const path = canonicalPath(requestUrl);
+  const path = canonicalPath(requestUrl, sitePaths());
   if (!origin || !path) {
     return "";
   }
@@ -77,7 +78,7 @@ export function canonicalLinkTag(siteUrl: string | undefined, requestUrl: string
 /** `<meta property="og:url">` for a request URL; same rules as the canonical (needs SITE_URL, real page). */
 export function ogUrlTag(siteUrl: string | undefined, requestUrl: string): string {
   const origin = normaliseSiteUrl(siteUrl);
-  const path = canonicalPath(requestUrl);
+  const path = canonicalPath(requestUrl, sitePaths());
   if (!origin || !path) {
     return "";
   }

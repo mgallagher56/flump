@@ -33,6 +33,7 @@ const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
   "driveReceipts",
   "exampleView",
   "goalsInOrder",
+  "helpCentre",
   "helpSignposts",
   "homeCharts",
   "homeWidget",

@@ -358,6 +358,26 @@ describe("reauthenticate", () => {
     expect(readQuery(url.split("?")[1] ?? "").max_age).toBe("0");
   });
 
+  it("the same person: nothing saved on the phone is wiped", async () => {
+    const h = harness();
+    const clearCache = jest.fn(async () => {});
+    const clearEdits = jest.fn(async () => {});
+    Object.assign(h.deps, { clearCache, clearEdits });
+    const session = await signedIn(h);
+    const wipes = [clearCache, clearEdits, h.wipeDevice, h.clearReminders];
+    for (const wipe of wipes) {
+      wipe.mockClear();
+    }
+
+    expect(await session.reauthenticate()).toBe("confirmed");
+    for (const wipe of wipes) {
+      expect(wipe).not.toHaveBeenCalled();
+    }
+    await session.signOut();
+    expect(clearCache).toHaveBeenCalled();
+    expect(clearEdits).toHaveBeenCalled();
+  });
+
   it("a different account: drops the new tokens unsaved and keeps the current session", async () => {
     const h = harness();
     const first = tokensFor("user_a");

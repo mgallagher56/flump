@@ -42,11 +42,17 @@
       has: "keeps every balance in one save, says how many, and shows the summary"
     - test: apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.test.tsx
       has: "offers the 1st to the 31st and shows the 1st when no day is chosen"
+    - test: apps/web/app/features/settings/components/GeneralTab/GeneralTab.test.tsx
+      has: "holds the net worth choices, the check-in day and Motion, then the two for phones, in that order"
+    - test: apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.test.tsx
+      has: "the check-in day is one row with web's hint, opening the 1st to the 31st in a sheet, and saves the one chosen"
     - test: apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.test.tsx
       has: "waits for the saved check-in day, and shows at once if last month was missed"
     - test: apps/web/app/features/snapshot/components/CheckInSummary/CheckInSummary.test.tsx
       has: "states it is saved, what changed and net worth against last month"
   lines:
+    - "Once a month, go through your accounts and update each balance or keep it as it is. Flump then shows what changed."
+    - "Yes. Choose your **Check-in day** in Settings. On your phone it is under Preferences, and on the website it is under General."
     - "Check in once a month"
     - "A short check-in asks for the new balances, and the history page shows how they have changed."
     - "A short check-in each month keeps your figures current and shows how they change."
@@ -123,6 +129,7 @@
     - test: packages/finance-engine/src/net-worth-basis.test.ts
       has: "is today's behaviour when the profile or a field is missing"
   lines:
+    - "Add your bank accounts, savings, pensions, property and debts on the Accounts page. Pensions count towards your net worth once you turn them on in Settings."
     - "Choose whether your home, pension and student loan count"
     - "Count your pensions, your student loan and property you own minus its mortgage, or leave any of them out."
     - "Pensions are left out until you turn them on."
@@ -136,6 +143,8 @@
     - test: apps/web/app/features/dashboard/components/HomeDashboard/HomeDashboard.test.tsx
       has: "leads back to set-up in place of the check-in and the checklist until it is finished"
   lines:
+    - "Set-up asks about your pay, your housing costs, and your savings and debts. Start with your pay and add the rest later if you like."
+    - "Yes. Select **Save and exit**. When you are ready, open Home and select **Finish setting up**."
     - "Add your figures in four short steps"
     - "Enter your income, housing, savings and any debts in four steps. Ballpark figures are enough."
     - "You can save and come back to it later."
@@ -179,3 +188,60 @@
       has: "shows the change over the year between its recorded months, and every part"
   lines:
     - "Net worth from your recorded balances"
+- id: closed-accounts
+  fact: "Closing an account sets it to £0 today and keeps its earlier months. It can be reopened from £0, and a budget line linked to it becomes an unlinked £0 line."
+  proof:
+    - test: apps/backend/src/modules/finance/account-closing.integration.spec.ts
+      has: "closes at £0 today and leaves every earlier month as it was"
+    - test: apps/backend/src/modules/finance/account-closing.integration.spec.ts
+      has: "turns the budget line that read it into a £0 line, and leaves the others alone"
+    - test: apps/backend/src/modules/finance/account-closing.integration.spec.ts
+      has: "reopens at £0, or at the balance sent with it, with its history"
+  lines:
+    - "Closing sets the account's balance to zero today and keeps its past months in your net worth history."
+    - "Yes. Open **Closed accounts** under your list of accounts and select **Reopen**. It starts again from zero."
+    - "The line goes to zero and is no longer linked to the account."
+- id: deleted-accounts
+  fact: "Deleting an account deletes its history too."
+  proof:
+    - test: apps/backend/src/modules/finance/finance.service.spec.ts
+      has: "checks ownership, then deletes transactions, history and the account in one transaction"
+  lines:
+    - "Deleting an account takes its past months out of your net worth history too. It cannot be undone."
+- id: money-already-held
+  fact: "An account the person already had counts in the months before it was added."
+  proof:
+    - test: packages/finance-engine/src/snapshots.test.ts
+      has: "counts an account held before it was added at its first value in every earlier month"
+  lines:
+    - "When it is on, the balance counts in your earlier months too, so your net worth does not jump. Turn it off for new money, such as a bonus."
+- id: check-in-on-home
+  fact: "Home offers the check-in until the first one is done, then on the check-in day each month. A part-done check-in keeps its balances and can be continued."
+  proof:
+    - test: apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.test.tsx
+      has: "offers to start check-in when there has never been one"
+    - test: apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.test.tsx
+      has: "offers Continue check-in when part done (Rule B17)"
+    - test: apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.test.tsx
+      has: "waits for the saved check-in day, and shows at once if last month was missed"
+  lines:
+    - "Yes. The balances you updated are saved, and Home shows **Continue check-in**."
+    - "Add an account first. Home then shows it until your first check-in is done. After that, it comes back on your check-in day each month."
+- id: what-you-use
+  fact: "Turning a feature off hides it and keeps its figures. Income, budget, savings and accounts have no switch."
+  proof:
+    - test: apps/web/app/features/settings/components/WhatYouUseTab/WhatYouUseTab.test.tsx
+      has: "switched off, it says what is kept, until another switch changes"
+    - test: apps/web/app/features/settings/components/WhatYouUseTab/WhatYouUseTab.test.tsx
+      has: "lists every switch in its group, Group expenses marked New"
+  lines:
+    - "Turn features on or off to choose what shows in your menu and on Home. Turning one off hides it and deletes nothing."
+    - "They are kept. Turn the feature on again and they are still there."
+    - "Everyone keeps four pages. They are the ones for income, budget, savings and accounts."
+- id: set-up-outside-the-uk
+  fact: "Set-up outside the UK asks for take-home pay, not a salary before tax."
+  proof:
+    - test: apps/web/app/features/onboarding/draft.test.ts
+      has: "round-trips a draft from outside the UK, where take-home pay is typed"
+  lines:
+    - "Set-up asks for your **Monthly take-home pay** in place of your salary."

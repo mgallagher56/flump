@@ -101,6 +101,8 @@
     - test: apps/mobile/src/screens/hideAmountsScreens.test.tsx
       has: "hide amounts on Home and the Accounts list (E12 S18)"
   lines:
+    - "No. It is on for everyone, because the app shows your money."
+    - "Yes. In Settings, open the page for this phone and turn on **Hide amounts**. It hides the figures on Home and Accounts."
     - "On your phone, saved figures are encrypted, and you can lock the app and hide amounts."
     - "When someone can see your screen, Hide amounts covers every figure on Home and the Accounts list."
     - "App lock is always on: Flump asks for your PIN, fingerprint or face when you open it."
@@ -202,6 +204,8 @@
     - test: apps/web/app/features/settings/components/DataTab/DataTab.test.tsx
       has: "offers a data download and account deletion alongside the data deletion"
   lines:
+    - "You can download a copy of your Flump data at any time. Choose a spreadsheet or one full file."
+    - "The spreadsheet leaves out your receipt files. The full file holds all your data in a format other software can read."
     - "You can download a copy of your saved figures from Settings at any time."
     - "Download your data as one file, or as a spreadsheet"
     - "Download everything you have saved in Flump as one file, or as a spreadsheet without your receipt files."
@@ -215,6 +219,7 @@
     - test: apps/web/app/features/settings/components/DataTab/DataTab.test.tsx
       has: "does nothing until the reset is confirmed"
   lines:
+    - "Yes. Choose **Delete financial data** on the same page. Your sign-in stays, and you set up Flump again."
     - "Delete your figures and keep your login"
     - "Delete all your saved figures and start again with an empty account."
     - "Your login stays. This cannot be undone."
@@ -344,6 +349,7 @@
     - legal: packages/copy/src/legalPrivacy.ts
       has: "When you delete your account:"
   lines:
+    - "Deleting your account removes your sign-in and all your data. It cannot be undone, and you are signed out straight away."
     - "This deletes your Flump account and all your data. To keep a copy, download your data first."
     - "This deletes the following for good:"
     - "Your profile and settings"
@@ -354,3 +360,56 @@
     - "Your AI connections and their activity log"
     - "We keep a short record that an account was deleted, with no personal details, for 24 months."
     - "This cannot be undone. You are signed out straight away."
+- id: app-lock-timing
+  fact: "The phone app asks for its PIN, or a face or fingerprint the person chose to use, on opening and after 60 seconds away."
+  proof:
+    - test: apps/mobile/src/auth/deviceLock.test.ts
+      has: "is covered until the PIN is read, then locked, always"
+    - test: apps/mobile/src/auth/deviceLock.test.ts
+      has: "back after exactly 60 seconds, or more: locked"
+    - test: apps/mobile/src/screens/SessionGate/SessionGate.account.test.tsx
+      has: "a cold start covers the shell; Use Face ID uncovers it"
+  lines:
+    - "The phone app locks itself. It asks for your PIN, face or fingerprint when you open it, and after a minute away."
+- id: app-pin-chosen-and-changed
+  fact: "A person chooses a 6 digit PIN after signing in and can change it on Security. While face or fingerprint is off, a changed PIN offers it. A PIN chosen after a sign-in, or after a forgotten one, offers it too, and Not now leaves it off."
+  proof:
+    - test: apps/mobile/src/screens/SessionGate/SessionGate.account.test.tsx
+      has: "someone just signed in chooses a PIN, is offered Face ID, and only then sees the shell"
+    - test: apps/mobile/src/components/PinField/PinField.test.tsx
+      has: "sends the PIN once with the last digit, then empties"
+    - test: apps/mobile/src/navigation/routes.test.tsx
+      has: "Profile's Security row opens Security, where the PIN is changed, and Back returns"
+    - test: apps/mobile/src/screens/ChangePin/ChangePin.test.tsx
+      has: "offers a face or fingerprint the phone has with the new PIN; a no can be tried again"
+    - test: apps/mobile/src/auth/deviceLock.test.ts
+      has: "Not now opens it with biometrics off, and asks the phone nothing"
+    - test: apps/mobile/src/auth/deviceLock.test.ts
+      has: "from %s, only a sign-in that went through goes on to a new one"
+  lines:
+    - "Type the 6 digits you chose when you signed in."
+    - "Open **More**, then **Profile**, then **Security**, and select **Change PIN**."
+    - "To start, change your PIN, and Flump then asks if you want it. To stop, select **Forgotten your PIN?** when Flump is locked and sign in again. Choose a PIN, then select **Not now**."
+- id: app-pin-forgotten
+  fact: "A forgotten PIN is replaced by signing in again as the same person. The session carries on and nothing on the phone is wiped."
+  proof:
+    - test: apps/mobile/src/screens/SessionGate/SessionGate.account.test.tsx
+      has: "a forgotten PIN: signing in again as the same person goes on to a new one"
+    - test: apps/mobile/src/auth/sessionAccount.test.ts
+      has: "the same person: nothing saved on the phone is wiped"
+  lines:
+    - "Select **Forgotten your PIN?** and sign in again. You can then choose a new one. Nothing you have saved in Flump is lost."
+- id: change-email-code
+  fact: "Changing the sign-in email sends a code to the new address first."
+  proof:
+    - test: apps/backend/src/modules/profile/email-change.service.spec.ts
+      has: "sends the code to the new address and changes nothing yet"
+  lines:
+    - "Change the email you sign in with from Profile. We send a code to the new address to check that it is yours."
+- id: downloads-are-readable
+  fact: "A download is a plain file with the person's figures in it, with no password."
+  proof:
+    - test: apps/backend/src/modules/privacy/account-export.service.spec.ts
+      has: "starts the whole spreadsheet with a byte order mark and the JSON document's notes"
+  lines:
+    - "No. Anyone you share it with can read your figures."

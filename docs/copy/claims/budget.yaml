@@ -9,6 +9,7 @@
     - test: apps/web/app/containers/budget/BudgetContainer.test.tsx
       has: "with take-home pay unknown, left over starts from the typed income line"
   lines:
+    - "Open Edit budget, choose the category and add the cost with how often you pay it. What is left over each month updates."
     - "Enter a few ballpark figures: your salary, rent or mortgage, bills, savings, pension and any debts. Flump shows your net worth, what is left over each month and your breathing room straight away. You can add detail whenever you want."
     - "Estimated take-home pay of {…} less what goes out."
     - "Take-home pay less what goes out."
@@ -78,6 +79,15 @@
     - "Mark which costs are essential"
     - "Tag each spending line as essential or flexible."
     - "Breathing room uses the essential lines only."
+- id: housing-and-debt-always-count
+  fact: "The housing cost from the housing details, and every debt payment, always count towards breathing room and have no switch."
+  proof:
+    - test: packages/finance-engine/src/budget-page.test.ts
+      has: "draws on current, savings and investment accounts at no less than £0, and counts essential, housing and debt rows"
+    - test: apps/web/app/features/budget/components/BreathingRoomChoicesDialog/BreathingRoomChoicesDialog.test.tsx
+      has: "changes an entry's Essential flag through the entry's own save, and a debt payment always counts"
+  lines:
+    - "They are essential spending, so they are counted for everyone."
 - id: income-stopping
   fact: "A person can model their income stopping, and it changes nothing they have saved."
   proof:
@@ -148,3 +158,24 @@
     - "See a whole year of your budget added up by group"
     - "Flump adds up the twelve months in your year plan."
     - "It shows what comes in and how much goes on each group, such as housing and bills."
+- id: breathing-room-choices
+  fact: "A person chooses which current, savings and investment accounts breathing room draws on."
+  proof:
+    - test: packages/finance-engine/src/breathing-room-choices.test.ts
+      has: "leaves the figure as it always was by default"
+    - test: packages/finance-engine/src/breathing-room-choices.test.ts
+      has: "does not draw on the accounts left out"
+  lines:
+    - "Breathing room is an estimate of how long your savings would cover the essentials. You choose the spending and accounts it counts."
+    - "Your current, savings and investment accounts. Pensions are not counted."
+- id: payment-dates
+  fact: "A cost can have a payment date on the website and in the phone app, except a weekly one or a yearly one with no month set, and Budget lists this month's costs with a date."
+  proof:
+    - test: apps/web/app/containers/budget/BudgetContainer.test.tsx
+      has: "lists what comes out when once a cost has a payment date, and not before"
+    - test: apps/web/app/features/budget/components/EntryDates/EntryDates.test.tsx
+      has: "offers no day on money in, a weekly cost or a yearly one with no months"
+    - test: apps/mobile/src/screens/Budget/Budget.test.tsx
+      has: "sends only the payment date picked, and lists what comes out when"
+  lines:
+    - "Yes. On the website, open Edit budget, select **Set payment dates** and choose a date for each cost. In the phone app, open the cost to choose its date. Budget then lists this month's costs under **What comes out when**. Weekly costs have no payment date, and nor does a yearly cost with no month set."

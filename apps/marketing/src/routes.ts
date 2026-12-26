@@ -1,4 +1,4 @@
-import { realPaths } from "./utils/toolSlugs";
+import { sitePaths } from "./utils/sitePaths";
 
 /**
  * True when the URL maps to a real page. Everything else renders NotFoundPage with HTTP 404.
@@ -7,7 +7,7 @@ import { realPaths } from "./utils/toolSlugs";
 export function isKnownPath(url: string): boolean {
   const pathname = (url.split(/[?#]/)[0] || "/").toLowerCase();
   const normalised = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  return realPaths().includes(normalised);
+  return sitePaths().includes(normalised);
 }
 
 export function resolveStatus(url: string): 200 | 404 {

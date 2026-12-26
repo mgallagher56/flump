@@ -7,6 +7,8 @@ import {
 } from "./utils/featureLinks";
 import type { MoneyAreaKey } from "./utils/featureLinks";
 import { FIGURES_PAGE } from "./utils/figuresPage";
+import { HELP_LINK, isHelpPath } from "./utils/helpLink";
+import { isHelpOpen } from "./utils/openAreas";
 import { openPages } from "./utils/switchedPages";
 
 /**
@@ -26,6 +28,8 @@ export interface PageSet {
   GroupExpensesPage: ComponentType;
   SelfEmployedPage: ComponentType;
   ForTwoPage: ComponentType;
+  HelpPage: ComponentType;
+  HelpArticlePage: ComponentType;
   MobileAppPage: ComponentType;
   ContactPage: ComponentType;
   PrivacyPage: ComponentType;
@@ -37,33 +41,12 @@ export interface PageSet {
 
 export type PageName = keyof PageSet;
 
-/** Every page name, once (the type checker keeps it complete). */
-const EVERY_PAGE: Record<PageName, true> = {
-  HomePage: true,
-  FeaturesIndexPage: true,
-  AreaPage: true,
-  AiConnectionPage: true,
-  PricingPage: true,
-  SecurityPage: true,
-  FiguresPage: true,
-  GroupExpensesPage: true,
-  SelfEmployedPage: true,
-  ForTwoPage: true,
-  MobileAppPage: true,
-  ContactPage: true,
-  PrivacyPage: true,
-  TermsPage: true,
-  CookiesPage: true,
-  AccessibilityPage: true,
-  NotFoundPage: true,
-};
-const isPageName = (name: string): name is PageName => Object.hasOwn(EVERY_PAGE, name);
-export const PAGE_NAMES = Object.keys(EVERY_PAGE).filter(isPageName);
+type PlainPageName = Exclude<PageName, "AreaPage">;
 
 /** Each page's module, relative to the app root: the key Vite's build manifest uses. */
 export const pageSource = (name: PageName) => `src/pages/${name}/${name}.tsx`;
 
-const FIXED: Record<string, PageName> = {
+export const FIXED_PAGES: Readonly<Record<string, PlainPageName>> = {
   "/": "HomePage",
   [FEATURES_INDEX_LINK.path]: "FeaturesIndexPage",
   [AI_CONNECTION_LINK.path]: "AiConnectionPage",
@@ -92,12 +75,15 @@ export function pageForPath(pathname: string): PageName {
   }
   const lower = decoded.toLowerCase();
   const path = lower.length > 1 ? lower.replace(/\/+$/, "") : lower;
-  const fixed = FIXED[path];
+  const fixed = FIXED_PAGES[path];
   if (fixed) {
     return fixed;
   }
   if (Object.values(MONEY_AREA_LINKS).some((area) => area.path === path)) {
     return "AreaPage";
+  }
+  if (isHelpOpen() && isHelpPath(path)) {
+    return path === HELP_LINK.path ? "HelpPage" : "HelpArticlePage";
   }
   return openPages().find((page) => page.path === path)?.page ?? "NotFoundPage";
 }

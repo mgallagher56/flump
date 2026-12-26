@@ -6,6 +6,7 @@ import {
   trackUmamiPageView,
 } from "@repo/ui/analytics";
 import type { PrivacySignals, UmamiPayload } from "@repo/ui/analytics";
+import { HELP_LINK, isHelpPath } from "./helpLink";
 import { plusSignUpHref, SIGN_UP_LABEL, signUpHref } from "./site";
 import { canonicalPath } from "./toolSlugs";
 
@@ -18,7 +19,8 @@ import { canonicalPath } from "./toolSlugs";
  */
 
 /** A counted page: its canonical path (`/pricing`), or `other` for anything that is not a page. */
-export const pageKey = (pathname: string): string => canonicalPath(pathname) ?? "other";
+export const pageKey = (pathname: string): string =>
+  canonicalPath(isHelpPath(pathname) ? HELP_LINK.path : pathname) ?? "other";
 
 /**
  * The `data-before-send` hook. Sends nothing when the browser sends Global Privacy Control (the

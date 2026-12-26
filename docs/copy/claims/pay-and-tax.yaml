@@ -13,6 +13,8 @@
     - code: packages/finance-engine/src/tax-rules.ts
       has: "plan5?: UKStudentLoanPlan;"
   lines:
+    - "Add your salary and Flump estimates what reaches you each month. It takes off tax, National Insurance, pension and student loan."
+    - "It is an estimate for a normal month. A bonus, overtime or a different tax code changes what you are paid."
     - "Flump is built for UK personal finance. It covers Income Tax bands, National Insurance, student loan plans 1, 2, 4, 5 and Postgraduate, pension contributions and salary sacrifice. It also shows the thresholds where take-home pay changes. It works the same whether you rent or pay a mortgage."
     - "Student loan plans and pension, including salary sacrifice"
     - "See your take-home pay, estimate how a change would affect it and use other income tools like Self Assessment."
@@ -64,6 +66,7 @@
     - test: apps/marketing/src/components/PayRiseTeaser/PayRiseTeaser.test.tsx
       has: "updates the estimate when the rise changes and explains the taper if reached"
   lines:
+    - "Yes. On the Income page, open **Estimate a change**. Your saved figures stay as they are."
     - "Move the sliders to see an estimate of how much of a rise reaches your pay after Income Tax and National Insurance."
     - "See your take-home pay, estimate how a change would affect it and use other income tools like Self Assessment."
     - "See how much of a pay rise you would keep."
@@ -95,6 +98,7 @@
     - test: apps/web/app/containers/tax/TaxContainer.test.tsx
       has: "files a record dated 1 April under the tax year ending that 5 April"
   lines:
+    - "Record income outside PAYE, such as self-employment or rent, and its expenses. Flump estimates the tax bill for each tax year."
     - "The Self Assessment page shows your income and costs for each tax year and an estimate of your tax bill."
     - "See your take-home pay, estimate how a change would affect it and use other income tools like Self Assessment."
     - "Records by tax year and an estimate of your bill, if you are self-employed or let property. Flump does not file anything with HMRC."
@@ -114,6 +118,7 @@
     - absent: apps/web/app
       word: "api.service.hmrc.gov.uk"
   lines:
+    - "No. It keeps your records and an estimate. You file your return with HMRC."
     - "Records by tax year and an estimate of your bill, if you are self-employed or let property. Flump does not file anything with HMRC."
     - "Keep income and costs for each tax year and see an estimate of your tax bill. Flump does not file anything with HMRC."
     - "Flump does not send anything to HMRC."

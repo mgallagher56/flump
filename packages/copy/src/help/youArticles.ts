@@ -15,6 +15,9 @@ export const YOU_ARTICLES = [
         "Under **Download your data**, choose **Spreadsheet** or **All your data**.",
         "Choose where to save or send the file.",
       ],
+      pictures: {
+        2: "The Spreadsheet button is marked on the Data page.",
+      },
     },
     web: {
       open: { label: "Open Data", path: "/app/settings?tab=data" },
@@ -54,6 +57,10 @@ export const YOU_ARTICLES = [
         "Type your **New email address** and select **Send code**.",
         "Enter the **Code from the email** and select **Change email**.",
       ],
+      pictures: {
+        1: "The Change email button is marked under the account email in Profile.",
+        2: "The Send code button is marked under the new email address.",
+      },
     },
     web: {
       open: { label: "Open Profile", path: "/app/profile" },
@@ -114,7 +121,7 @@ export const YOU_ARTICLES = [
       {
         question: "Can I start or stop using my face or fingerprint?",
         answer:
-          "To start, change your PIN, and Flump then asks if you want it. To stop, sign out and in again, choose a PIN, then select **Not now**.",
+          "To start, change your PIN, and Flump then asks if you want it. To stop, select **Forgotten your PIN?** when Flump is locked and sign in again. Choose a PIN, then select **Not now**.",
       },
       {
         question: "Can I hide my figures as well?",
@@ -144,6 +151,10 @@ export const YOU_ARTICLES = [
         "Select **Delete account** and read what is deleted.",
         "Type **DELETE**, then select **Delete my account**.",
       ],
+      pictures: {
+        3: "The Delete account button is marked on the Data page.",
+        4: "The Delete my account button is marked under the box where you type DELETE.",
+      },
     },
     web: {
       open: { label: "Open Data", path: "/app/settings?tab=data" },

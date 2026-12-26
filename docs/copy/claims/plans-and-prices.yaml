@@ -107,6 +107,30 @@
       has: "offers mint, five other colours and your own, and saves a named one as soon as it is picked"
   lines:
     - "Changing the colour is part of Flump Plus."
+    - "With Flump Plus, you can pick the colour of your Flump. Choose one of six, or any colour of your own."
+- id: plus-app-colour-brand-only
+  fact: "A chosen colour changes the brand's parts, and never a chart's or an account's."
+  proof:
+    - test: packages/tokens/src/appColours.test.ts
+      has: "%s replaces real tokens, and only the brand's own"
+  lines:
+    - "Charts keep their own colours, so each kind of account looks the same everywhere."
+- id: plus-app-colour-readable
+  fact: "A colour of the person's own is made lighter or darker until its words pass the contrast that mint does."
+  proof:
+    - test: packages/tokens/src/ownColour.test.ts
+      has: "passes every contrast pair that mint does all the way round the wheel, at strength %s"
+  lines:
+    - "Flump changes how light it is where it needs to, so you can read every word."
+- id: plus-app-colour-after
+  fact: "The saved colour shows only while the person has Flump Plus, and stays saved."
+  proof:
+    - test: apps/web/app/features/app-colours/appColour.test.ts
+      has: "show the saved colour only while the person has Plus"
+    - test: apps/backend/src/modules/profile/user-profile.service.spec.ts
+      has: "saves the app's colour, leaves it alone when absent, clears it with null and starts as mint"
+  lines:
+    - "Flump goes back to mint. Your colour is kept, and it comes back if you have Flump Plus again."
 - id: plus-prices
   fact: "The prices shown are the ones Stripe charges, read from one place."
   proof:

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   appLineIsPromise,
+  isHelpStep,
   parseClaims,
   proofText,
   siteLineNeedsSorting,
@@ -200,4 +201,32 @@ test("puts each fact and its proof beside its lines in the copy map", () => {
   expect(proofText({ kind: "absent", path: "src/pay", word: "payment" })).toBe(
     `Code: nothing in src/pay has "payment"`,
   );
+});
+
+describe("isHelpStep", () => {
+  const FILE = "packages/copy/src/help/budgetArticles.ts";
+  const claims = [
+    "Flump is regulated by the FCA.",
+    "The Budget page, which HMRC has approved.",
+    "It costs £4.99 a month.",
+    "Your figures have bank-level security.",
+  ];
+  const steps = ["Open **Budget**.", ...claims];
+  const pictures = { 1: "Budget is marked." };
+  const articles = [{ web: { open: { label: "Open", path: "/" }, steps, pictures } }];
+  const isStep = (text: string, file = FILE) => isHelpStep(articles, { file, text });
+
+  test("leaves the steps and their pictures to the help check", () => {
+    expect(isStep("Open **Budget**.")).toBe(true);
+    expect(isStep("Budget is marked.")).toBe(true);
+  });
+
+  test("asks for proof of a step that makes a claim", () => {
+    expect(claims.filter((text) => isStep(text))).toEqual([]);
+  });
+
+  test("asks for proof of an answer, and of the same words in another file", () => {
+    expect(isStep("Your budget is kept for ten years.")).toBe(false);
+    expect(isStep("Open **Budget**.", "packages/copy/src/budget.ts")).toBe(false);
+  });
 });

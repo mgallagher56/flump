@@ -24,6 +24,7 @@ Marketing site (apps/marketing)
 ├── /features/self-employed         # Working for yourself: only while the workLog rollout area is on for everyone, else 404
 ├── /features/group-expenses        # Group expenses: only while the splitCosts rollout area is on for everyone, else 404
 ├── /features/for-two               # A budget for two: only while the household rollout area is on for everyone, else 404
+├── /help, /help/:article            # Help centre: topics, search and step by step articles; only while the helpCentre rollout area is on for everyone, else 404
 ├── /pricing                        # One plan (Flump, Free) until Flump Plus opens, then both with their prices
 ├── /security                       # Six facts about what Flump can and cannot do, and the disclosure policy
 ├── /how-we-check-our-figures       # Where the rules come from, six worked examples, what the figures cover, corrections
@@ -237,6 +238,21 @@ Component: `MobileAppPage`. Status: Usable.
 
 The mobile app, coming soon to Android and iOS (owner, 9 Dec 2026): `HeroBand` with `StoreBadges` (the official App Store and Google Play badges as pictures, not links, "Coming soon to both stores" (the stores' trademark credit is in every page's footer, owner, 20 Dec 2026), and "Get started" to the web app's `/signup`); "What the app does", six facts true today beside the app's Home, Budget and check-in screens, captured on a Pixel 8 with example figures, in a drawn Android phone that goes through them once, with a choice of screen and a pause button (`AppPhoneTour`, `PhoneFrame`); while `workLog` is on for everyone, "However you are paid" (`WaysOfWorking`), one column for people paid through PAYE and one for people who work for themselves, three features each (Reminders take the place of the monthly check-in once `dateReminders` is on); "Until the app is out", saying the website works in a phone's browser.
 The header's Features menu and the footer's Product column link it.
+
+#### `/help`
+
+Component: `HelpPage`. Closed until the `helpCentre` rollout flag is on for everyone and the site is built again.
+
+- **Search** (`HelpSearch`): finds articles in the browser as somebody types, with small spelling mistakes allowed. The words typed are never sent anywhere.
+- **Topics**: five cards, each listing its articles. An article whose own area is not open is left out, and so is a topic with none.
+- Links to the money guides and to Contact.
+
+#### `/help/:article`
+
+Component: `HelpArticlePage`. Closed with `/help`. One article from `packages/copy/src/help/`, which the functionality map ties to the parts of the app it explains.
+
+- **Steps** (`HelpSteps`): numbered steps for the web or the phone, with a picture under its own step, and **Open in Flump** to the page in the web app.
+- **Common questions**, related articles, the other articles in the topic, and a link to Contact.
 
 #### `/contact`
 

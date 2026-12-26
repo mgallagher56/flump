@@ -7,6 +7,8 @@ import { FeaturesIndexPage } from "./pages/FeaturesIndexPage/FeaturesIndexPage";
 import { FiguresPage } from "./pages/FiguresPage/FiguresPage";
 import { ForTwoPage } from "./pages/ForTwoPage/ForTwoPage";
 import { GroupExpensesPage } from "./pages/GroupExpensesPage/GroupExpensesPage";
+import { HelpArticlePage } from "./pages/HelpArticlePage/HelpArticlePage";
+import { HelpPage } from "./pages/HelpPage/HelpPage";
 import { HomePage } from "./pages/HomePage/HomePage";
 import { MobileAppPage } from "./pages/MobileAppPage/MobileAppPage";
 import { NotFoundPage } from "./pages/NotFoundPage/NotFoundPage";
@@ -29,6 +31,8 @@ export const eagerPages: PageSet = {
   GroupExpensesPage,
   SelfEmployedPage,
   ForTwoPage,
+  HelpPage,
+  HelpArticlePage,
   MobileAppPage,
   ContactPage,
   PrivacyPage,

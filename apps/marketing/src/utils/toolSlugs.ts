@@ -1,6 +1,8 @@
 import { LEGAL_PAGE_LINKS } from "@flump/business-details";
 import { FEATURE_LINKS, FEATURES_INDEX_LINK, MOBILE_APP_LINK } from "./featureLinks";
 import { FIGURES_PAGE } from "./figuresPage";
+import { HELP_LINK } from "./helpLink";
+import { isHelpOpen } from "./openAreas";
 import { openPages } from "./switchedPages";
 
 /**
@@ -20,10 +22,11 @@ export const STATIC_PATHS: ReadonlyArray<string> = [
   ...LEGAL_PAGE_LINKS.map((page) => page.path),
 ];
 
-/** Every real page now: those that always show, then those whose rollout switch is on. */
+/** Every real page now but the help articles, which `sitePaths.ts` adds. */
 export const realPaths = (): ReadonlyArray<string> => [
   ...STATIC_PATHS,
   ...openPages().map((page) => page.path),
+  ...(isHelpOpen() ? [HELP_LINK.path] : []),
 ];
 
 /**
@@ -31,7 +34,10 @@ export const realPaths = (): ReadonlyArray<string> => [
  * duplicate and trailing slashes, case and percent-encoding are normalised. The result always comes
  * from the known route list.
  */
-export function canonicalPath(requestUrl: string): string | undefined {
+export function canonicalPath(
+  requestUrl: string,
+  paths: ReadonlyArray<string> = realPaths(),
+): string | undefined {
   let raw = requestUrl.split(/[?#]/)[0] || "/";
   try {
     raw = decodeURIComponent(raw);
@@ -40,5 +46,5 @@ export function canonicalPath(requestUrl: string): string | undefined {
   }
   const lower = raw.toLowerCase().replaceAll(/\/{2,}/g, "/");
   const path = lower.length > 1 ? lower.replace(/\/+$/, "") || "/" : lower;
-  return realPaths().includes(path) ? path : undefined;
+  return paths.includes(path) ? path : undefined;
 }

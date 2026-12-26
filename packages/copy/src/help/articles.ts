@@ -15,13 +15,20 @@ export const HELP_ARTICLES: ReadonlyArray<HelpArticle> = [
   ...YOU_ARTICLES,
 ];
 
+type IsOpen = (feature: FeatureKey) => boolean;
+
+/** Whether everything an article or a question is about is open. */
+export const isHelpOpenTo = (
+  { feature, alsoNeeds }: Pick<HelpArticle, "feature" | "alsoNeeds">,
+  isOpen: IsOpen,
+): boolean => [feature, alsoNeeds].every((key) => key === undefined || isOpen(key));
+
 /** The articles a person can read, with the questions that are about something open to them. */
-export const openHelpArticles = (
-  isOpen: (feature: FeatureKey) => boolean,
-): ReadonlyArray<HelpArticle> => {
-  const isShown = ({ feature }: { readonly feature?: FeatureKey }) =>
-    feature === undefined || isOpen(feature);
-  const withOpenQuestions = (article: HelpArticle): HelpArticle =>
-    article.questions ? { ...article, questions: article.questions.filter(isShown) } : article;
-  return HELP_ARTICLES.flatMap((article) => (isShown(article) ? [withOpenQuestions(article)] : []));
-};
+export const openHelpArticles = (isOpen: IsOpen): ReadonlyArray<HelpArticle> =>
+  HELP_ARTICLES.flatMap((article) => {
+    if (!isHelpOpenTo(article, isOpen)) {
+      return [];
+    }
+    const questions = article.questions?.filter((one) => isHelpOpenTo(one, isOpen));
+    return [questions ? { ...article, questions } : article];
+  });

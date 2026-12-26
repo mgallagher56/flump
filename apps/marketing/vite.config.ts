@@ -46,7 +46,7 @@ const PAGE_PARTS = new RegExp(
     "packages/tokens/src/motion",
     "packages/ui/src/hooks/marketingTiming",
     "packages/ui/src/patterns/SectionBand/",
-    "packages/ui/src/primitives/(Card|IconTile)/",
+    "packages/ui/src/primitives/(Card|IconTile|TextInput)/",
     "packages/ui/src/patterns/ProjectionNotice/",
     "packages/ui/src/patterns/TakeHomeDeltaPanel/copy",
   ].join("|"),
@@ -65,6 +65,26 @@ const LATE_PART = /marketing\/src\/utils\/latePart[.]/;
 // as pages with no live scene load it too.
 const HERO_PARTS =
   /marketing\/src\/(components\/(LitCtas|SceneStage)\/|utils\/areaOrbTones)|packages\/ui\/src\/(primitives\/StatusBadge\/|hooks\/useScenePower)/;
+
+const SITE_FRAME = new RegExp(
+  [
+    "marketing/src/components/(Header|Footer|GlassOrb|MotionToggle|PageMeta|StoreBadges)/",
+    "marketing/styled-system/(css/(css|cva|cx|conditions)|helpers)[.]",
+    "packages/ui/src/patterns/(AppShell/AppNav[.]types|TopBar|NavDrawer|SiteFooter|ThemeToggle|HomeLogo|StoreBadgeList)",
+    "packages/ui/src/primitives/(Button|FlumpLogo|Heading|Icon|LiveRegion|Text|VisuallyHidden)/",
+    "packages/ui/src/primitives/Dialog/(useDialogFocusReturn|modalMotion)",
+    "packages/icons/",
+    "@radix-ui/react-(dialog|dismissable-layer|focus-scope|presence|slot|context|primitive|id)/",
+    "@radix-ui/react-(use-(controllable-state|effect-event|layout-effect|callback-ref)|compose-refs)/",
+    "@radix-ui/utils/dist/(can-use-dom|dom|react)[.]",
+    "node_modules/(react-remove-scroll|react-remove-scroll-bar|react-style-singleton|get-nonce)/",
+    "node_modules/(use-sidecar|use-callback-ref|tslib)/",
+    "lucide-react/dist/esm/(Icon|shared|context|createLucideIcon)",
+    "lucide-react/dist/esm/icons/(x|chevron-down|circle-pause|circle-play|external-link)[.]",
+    "packages/copy/(src|dist)/(appStores|brand)[.]",
+    "packages/finance-engine/(src|dist)/session-presence[.]",
+  ].join("|"),
+);
 
 export default defineConfig(({ command, isSsrBuild }) => ({
   plugins: lazyPlugins(() => [oneStyledSystem(__dirname), react(), themeInitScript()]),
@@ -116,6 +136,7 @@ export default defineConfig(({ command, isSsrBuild }) => ({
             codeSplitting: {
               includeDependenciesRecursively: false,
               groups: [
+                { name: "site-frame", test: SITE_FRAME },
                 { name: "page-parts", test: PAGE_PARTS },
                 { name: "late-part", test: LATE_PART },
                 { name: "feature-close", test: FEATURE_CLOSE },

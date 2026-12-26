@@ -1,0 +1,25 @@
+id: help-article
+app: marketing
+route: /help/:article
+title: Flump help
+auth: public
+purpose: |-
+  Show how to do one thing in Flump, step by step for the web and the phone, with pictures, common questions and related articles.
+  Shown only while the helpCentre rollout area and the article's own area are on for everyone, and the not-found page (404) until then.
+route_file: apps/marketing/src/pages/HelpArticlePage/HelpArticlePage.tsx
+
+sections:
+  - id: site-header
+    component: apps/marketing/src/components/Header/Header.tsx
+
+  - id: search
+    component: apps/marketing/src/components/HelpSearch/HelpSearch.tsx
+
+  - id: steps
+    component: apps/marketing/src/components/HelpSteps/HelpSteps.tsx
+
+  - id: questions
+    component: apps/marketing/src/pages/HelpArticlePage/HelpArticlePage.tsx
+
+  - id: site-footer
+    component: apps/marketing/src/components/Footer/Footer.tsx

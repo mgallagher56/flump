@@ -1,4 +1,4 @@
-import { hasSessionPresenceCookie } from "@flump/finance-engine/session-presence";
+import { isSessionInCookies } from "@flump/finance-engine/session-presence";
 import {
   Button,
   HomeLogo,
@@ -18,6 +18,8 @@ import type { FC } from "react";
 import { Link, useLocation } from "react-router";
 import { useThemeContext } from "../../context/ThemeContext";
 import { FEATURE_LINKS, FEATURES_INDEX_LINK, MOBILE_APP_LINK } from "../../utils/featureLinks";
+import { HELP_LINK, isHelpPath } from "../../utils/helpLink";
+import { isHelpOpen } from "../../utils/openAreas";
 import { openPages } from "../../utils/switchedPages";
 import { getAppUrl } from "../../utils/url";
 import { MotionToggle } from "../MotionToggle/MotionToggle";
@@ -122,6 +124,9 @@ const MENU_KEYS: Readonly<Record<string, string>> = {
 const activeKeyFor = (pathname: string): string | undefined => {
   const lower = pathname.toLowerCase();
   const path = lower.length > 1 ? lower.replace(/\/+$/, "") : lower;
+  if (isHelpPath(path)) {
+    return "help";
+  }
   return Object.hasOwn(MENU_KEYS, path)
     ? MENU_KEYS[path]
     : openPages().find((page) => page.path === path)?.path;
@@ -151,6 +156,7 @@ export const Header: FC = () => {
         children: links,
       },
       { key: "pricing", label: "Pricing", href: "/pricing" },
+      ...(isHelpOpen() ? [{ key: "help", label: HELP_LINK.name, href: HELP_LINK.path }] : []),
     ],
     [links],
   );
@@ -160,13 +166,16 @@ export const Header: FC = () => {
   const drawerItems = useMemo<Array<MarketingNavItem>>(
     () => [
       { key: "pricing", label: "Pricing", href: "/pricing", hint: "Free to use" },
+      ...(isHelpOpen()
+        ? [{ key: "help", label: HELP_LINK.name, href: HELP_LINK.path, hint: "How to do things" }]
+        : []),
       { key: "contact", label: "Contact", href: "/contact", hint: "Email us" },
     ],
     [],
   );
 
   useEffect(() => {
-    setHasSession(hasSessionPresenceCookie());
+    setHasSession(isSessionInCookies(document.cookie));
   }, []);
 
   // Close the drawer on every route change.
@@ -176,6 +185,9 @@ export const Header: FC = () => {
 
   const closeMenu = useCallback(() => setMobileMenuOpen(false), []);
 
+  const currentFor = (href: string) =>
+    href === HELP_LINK.path && location.pathname !== href ? "true" : "page";
+
   const renderLink: AppNavRenderLink = (item, className, children, ariaCurrent) =>
     (item as MarketingNavItem).external ? (
       <a className={className} href={item.href} rel="noreferrer" target="_blank">
@@ -183,7 +195,11 @@ export const Header: FC = () => {
         <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
       </a>
     ) : (
-      <Link aria-current={ariaCurrent} className={className} to={item.href}>
+      <Link
+        aria-current={ariaCurrent && currentFor(item.href)}
+        className={className}
+        to={item.href}
+      >
         {children}
       </Link>
     );
@@ -329,7 +345,7 @@ export const Header: FC = () => {
               </a>
             ) : (
               <Link
-                aria-current={item.key === activeKey ? "page" : undefined}
+                aria-current={item.key === activeKey ? currentFor(item.href) : undefined}
                 className={className}
                 key={item.key}
                 to={item.href}

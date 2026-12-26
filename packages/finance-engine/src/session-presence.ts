@@ -18,6 +18,10 @@ export function hasSessionPresenceCookie(rawCookie?: string): boolean {
   return getStorageDriver().getCookie(SESSION_PRESENCE_COOKIE) === "1";
 }
 
+/** The same check on `document.cookie`, with no storage driver to load. */
+export const isSessionInCookies = (cookies: string): boolean =>
+  cookies.split("; ").includes(`${SESSION_PRESENCE_COOKIE}=1`);
+
 /**
  * Sets or clears the presence cookie (flump_has_session=1), host-only unless a domain is passed.
  */

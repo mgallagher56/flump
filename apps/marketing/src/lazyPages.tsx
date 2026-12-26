@@ -35,6 +35,10 @@ const chunks = {
     import("./pages/SelfEmployedPage/SelfEmployedPage").then((m) => m.SelfEmployedPage),
   ),
   ForTwoPage: pageChunk(() => import("./pages/ForTwoPage/ForTwoPage").then((m) => m.ForTwoPage)),
+  HelpPage: pageChunk(() => import("./pages/HelpPage/HelpPage").then((m) => m.HelpPage)),
+  HelpArticlePage: pageChunk(() =>
+    import("./pages/HelpArticlePage/HelpArticlePage").then((m) => m.HelpArticlePage),
+  ),
   MobileAppPage: pageChunk(() =>
     import("./pages/MobileAppPage/MobileAppPage").then((m) => m.MobileAppPage),
   ),
@@ -68,6 +72,8 @@ export const lazyPages: PageSet = {
   GroupExpensesPage: () => <ChunkPage chunk={chunks.GroupExpensesPage} props={{}} />,
   SelfEmployedPage: () => <ChunkPage chunk={chunks.SelfEmployedPage} props={{}} />,
   ForTwoPage: () => <ChunkPage chunk={chunks.ForTwoPage} props={{}} />,
+  HelpPage: () => <ChunkPage chunk={chunks.HelpPage} props={{}} />,
+  HelpArticlePage: () => <ChunkPage chunk={chunks.HelpArticlePage} props={{}} />,
   MobileAppPage: () => <ChunkPage chunk={chunks.MobileAppPage} props={{}} />,
   ContactPage: () => <ChunkPage chunk={chunks.ContactPage} props={{}} />,
   PrivacyPage: () => <ChunkPage chunk={chunks.PrivacyPage} props={{}} />,

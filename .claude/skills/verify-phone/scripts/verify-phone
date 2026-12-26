@@ -468,6 +468,8 @@ cmd_drive() {
   [ "$keep" = 1 ] || reset_data
   # A journey whose first line says so starts with Alex and Sam in one household.
   if [ "$keep" = 0 ] && head -n 1 "$flow" | grep -q "needs: household"; then need_household; seed household; fi
+  # Pictures for the public must not show an area that is not open yet.
+  if [ "$keep" = 0 ] && head -n 1 "$flow" | grep -q "needs: closed areas"; then seed closed; fi
   loads_from_run || die "this run's Metro has gone: down, then up"
   local from status=0
   from="$(wc -l <"$EVIDENCE_DIR/logs/backend.log")"

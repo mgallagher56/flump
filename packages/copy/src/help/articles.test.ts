@@ -68,11 +68,20 @@ const deletingQuestions = (isOpen: boolean) =>
     .find((article) => article.id === "delete-your-account")
     ?.questions?.map((one) => one.question);
 
+const openWith = (...on: ReadonlyArray<string>) =>
+  ids(openHelpArticles((feature) => on.includes(feature)));
+
 describe("openHelpArticles", () => {
   it("leaves out the articles of an area that is off", () => {
     const open = ids(openHelpArticles((feature) => feature !== "selfAssessment"));
     expect(open).not.toContain("add-self-assessment-records");
     expect(open).toContain("add-a-bill");
+  });
+
+  it("leaves out what only Flump Plus has until both are on", () => {
+    expect(openWith("appColours")).not.toContain("change-the-colour");
+    expect(openWith("plus")).not.toContain("change-the-colour");
+    expect(openWith("appColours", "plus")).toContain("change-the-colour");
   });
 
   it("keeps the articles that belong to no area", () => {

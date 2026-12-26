@@ -3,8 +3,10 @@ import { existingUserSwitches, HOMEOWNER, RENTER } from "../../../../apps/e2e/su
  * Writes the run's starting data through the real backend's own API, as each person:
  *   seed.ts start      opens the areas that are off by default, then sets up Alex and Sam
  *   seed.ts household  Alex invites Sam and Sam accepts, which people do on the website
+ *   seed.ts closed     closes those areas again, for pictures the public will see
  * Called by verify-phone. Journeys do everything else on the phone itself.
  */
+import type { AdminFeatureListResponse } from "../../../../packages/api-contract/src/domains/features";
 import { getUkCalendarDate } from "../../../../packages/format/src/index";
 import { requireEnv } from "../../verify-flump/scripts/env.ts";
 import type { PersonKey } from "./people.ts";
@@ -32,10 +34,19 @@ function alexMonths(): Array<[string, number, number, number]> {
 async function as(person: PersonKey) {
   const minted = await fetch(`${outsideUrl}/verify/token/${person}`, { method: "POST" });
   const { token } = (await minted.json()) as { token: string };
-  return async <T>(method: string, path: string, body?: object): Promise<T> => {
+  return async <T>(
+    method: string,
+    path: string,
+    body?: object,
+    version?: string | null,
+  ): Promise<T> => {
     const res = await fetch(`${backendUrl}/v1${path}`, {
       method,
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+        ...(version && { "if-match": `"${version}"` }),
+      },
       body: body && JSON.stringify(body),
     });
     if (!res.ok) {
@@ -72,12 +83,18 @@ async function setUp(person: PersonKey, profile: Profile): Promise<Call> {
   return call;
 }
 
+async function setAreas(owner: Call, state: "on" | "off") {
+  const { features } = await owner<AdminFeatureListResponse>("GET", "/features/admin");
+  for (const area of AREAS) {
+    const saved = features.find(({ key }) => key === area)?.updatedAt;
+    await owner("PUT", `/features/admin/${area}/state`, { state }, saved);
+  }
+}
+
 async function start() {
   const owner = await as("owner");
   await agreeToTerms(owner);
-  for (const area of AREAS) {
-    await owner("PUT", `/features/admin/${area}/state`, { state: "on" });
-  }
+  await setAreas(owner, "on");
 
   // Alex has chosen both pages in "Add or remove features". Sam has chosen neither.
   const alex = await setUp("alex", {
@@ -117,6 +134,14 @@ async function household() {
   )("POST", "/household/invitations/accept", { token });
 }
 
+const STEPS = { start, household, closed: async () => setAreas(await as("owner"), "off") };
+
+const isStep = (name: string | undefined): name is keyof typeof STEPS =>
+  name !== undefined && Object.hasOwn(STEPS, name);
+
 const what = process.argv[2];
-await (what === "household" ? household() : start());
+if (!isStep(what)) {
+  throw new Error(`usage: seed.ts ${Object.keys(STEPS).join("|")}`);
+}
+await STEPS[what]();
 console.log(`seeded: ${what}`);
