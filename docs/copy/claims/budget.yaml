@@ -168,3 +168,14 @@
   lines:
     - "Breathing room is an estimate of how long your savings would cover the essentials. You choose the spending and accounts it counts."
     - "Your current, savings and investment accounts. Pensions are not counted."
+- id: payment-dates
+  fact: "A cost can have a payment date on the website and in the phone app, except a weekly one, and Budget lists this month's costs with a date."
+  proof:
+    - test: apps/web/app/containers/budget/BudgetContainer.test.tsx
+      has: "lists what comes out when once a cost has a payment date, and not before"
+    - test: apps/web/app/features/budget/components/EntryDates/EntryDates.test.tsx
+      has: "offers no day on money in, a weekly cost or a yearly one with no months"
+    - test: apps/mobile/src/screens/Budget/Budget.test.tsx
+      has: "sends only the payment date picked, and lists what comes out when"
+  lines:
+    - "Yes. On the website, open Edit budget, select **Set payment dates** and choose a date for each cost. In the phone app, open the cost to choose its date. Budget then lists this month's costs under **What comes out when**. A weekly cost has no payment date."
