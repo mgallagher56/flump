@@ -1,6 +1,5 @@
 /**
- * Proves from the `expo prebuild` output that Android backup is off, and that device transfer, which
- * some phones do from Android 12 even when it is off, leaves out the
+ * Proves from the `expo prebuild` output that Android Auto Backup and device transfer leave out the
  * secure store, where the app keeps the refresh token (E12 S2a, storage design condition), and
  * expo-widgets' preferences, where what a home screen widget shows is kept unsealed:
  *

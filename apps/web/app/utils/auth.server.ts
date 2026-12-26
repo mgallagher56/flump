@@ -18,7 +18,7 @@ export const DEV_SESSION_USER = { id: "dev_user_123", email: "dev@flump.com" };
 
 /**
  * Mirrors the backend: bypass only when AUTH_DEV_BYPASS=true AND NODE_ENV=development.
- * Throws if the flag is set in production, on Railway or beside a WorkOS key; any other NODE_ENV ignores the flag (fail closed).
+ * Throws if the flag is set in production; any other NODE_ENV ignores the flag (fail closed).
  */
 export function isDevBypass(env: Record<string, string | undefined>): boolean {
   if (env.AUTH_DEV_BYPASS !== "true") {

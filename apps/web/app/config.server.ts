@@ -43,10 +43,9 @@ function isPrivateHttpHost(hostname: string): boolean {
 /**
  * - VITE_API_URL is trimmed; when set it must be an http or https URL. Unset: an error in
  *   production, otherwise the local backend default.
- * - BACKEND_INTERNAL_URL is optional and server-only, validated the same way.
- * - In production the one the server calls may be plain http only for a `*.railway.internal` host
- *   (Railway's private network has no TLS) or loopback; any other host must be https, since the
- *   call carries the user's bearer token.
+ * - BACKEND_INTERNAL_URL is optional and server-only, validated the same way. In production it
+ *   may be plain http only for a `*.railway.internal` host (Railway's private network has no TLS)
+ *   or loopback; any other host must be https, since the call carries the user's bearer token.
  * - Trailing slashes are stripped.
  */
 export function loadApiConfig(env: Record<string, string | undefined>): ApiConfig {

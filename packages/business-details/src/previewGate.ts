@@ -158,10 +158,7 @@ interface GateResponse {
   send(body: string): void;
 }
 
-/**
- * `previewGate` as Express middleware, shared by the marketing site and the web app. An address that
- * gives ten wrong passwords gets a 429 to every password for the rest of its 15 minutes.
- */
+/** `previewGate` as Express middleware, shared by the marketing site and the web app. */
 export function previewGateMiddleware(env: Env = process.env) {
   const wrong = wrongAnswers();
   return (req: GateRequest, res: GateResponse, next: () => void): void => {

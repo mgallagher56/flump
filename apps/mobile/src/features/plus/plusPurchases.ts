@@ -42,7 +42,7 @@ export interface PurchasesSdk<Pkg> {
 /** The RevenueCat offering that holds the plans for two (docs/runbooks/plus-for-two.md). */
 const TWO_OFFERING = "two";
 
-/** The SDK key for this platform, or null where none is usable (or on any other platform). */
+/** The SDK key for this platform, or null where none is set (or on any other platform). */
 export function revenueCatApiKey(os: string, source: RevenueCatKeySource): string | null {
   if (os !== "ios" && os !== "android") {
     return null;

@@ -26,10 +26,10 @@ export interface CreateAppOptions {
 }
 
 /**
- * A near-verbatim port of `react-router-serve` (7.18.5) with six additions: the pre-launch password gate, the security headers
+ * A near-verbatim port of `react-router-serve` (7.18.5) with additions: the pre-launch password gate, the security headers
  * on every response (including static files and responses React Router builds outside any hook),
  * a query-free access log (with the request id context) in place of morgan("tiny"), a 404 for
- * every `*.map` path, a request body limit, and `trust proxy` for the Railway hop.
+ * every `*.map` path, and `trust proxy` for the Railway hop.
  */
 export function createApp({
   build,
