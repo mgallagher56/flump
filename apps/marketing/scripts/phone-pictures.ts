@@ -1,9 +1,3 @@
-/**
- * Puts new screenshots into the site's phone (AppPhone and AppPhoneTour):
- *   bun run --cwd apps/marketing phone-pictures <the folder E2E_OUT named>
- * Run it in the checkout the app was built from: it records what the screens' files were, so
- * check-phone-pictures can say when they change. How to take them: apps/mobile/e2e/README.md, "Take the website's phone pictures".
- */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import {
@@ -18,10 +12,11 @@ const PICTURES = {
   "site-budget": "AppPhoneTour/budget",
   "site-check-in": "AppPhoneTour/check-in",
 };
-/** The size `PhoneShot` draws, 9:20 as the Pixel 8's screen is. */
-const WIDTH = 720;
-const HEIGHT = 1600;
+const SHOWN_WIDTH = 720;
+const SHOWN_HEIGHT = 1600;
 const QUALITY = 82;
+const PNG_WIDTH_BYTE = 16;
+const PNG_HEIGHT_BYTE = 20;
 
 const [folder] = process.argv.slice(2);
 if (!folder) {
@@ -29,7 +24,7 @@ if (!folder) {
 }
 const files = readdirSync(folder, { recursive: true, encoding: "utf8" });
 
-const jobs = Object.entries(PICTURES).flatMap(([shot, picture]) =>
+const checkedPictures = Object.entries(PICTURES).flatMap(([shot, picture]) =>
   ["light", "dark"].map((theme) => {
     const name = `${shot}-${theme}.png`;
     const file = files.find((path) => basename(path) === name);
@@ -37,19 +32,17 @@ const jobs = Object.entries(PICTURES).flatMap(([shot, picture]) =>
       throw new Error(`${folder} has no ${name}`);
     }
     const from = join(folder, file);
-    // A PNG's width and height are the two 32-bit numbers from byte 16.
     const png = readFileSync(from);
-    const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
-    if (width * HEIGHT !== height * WIDTH || width < WIDTH) {
+    const [width, height] = [png.readUInt32BE(PNG_WIDTH_BYTE), png.readUInt32BE(PNG_HEIGHT_BYTE)];
+    if (width * SHOWN_HEIGHT !== height * SHOWN_WIDTH || width < SHOWN_WIDTH) {
       throw new Error(`${name} is ${width} x ${height}: take it on a Pixel 8 (1080 x 2400)`);
     }
     return { from, to: join(COMPONENTS, `${picture}-${theme}.webp`) };
   }),
 );
 
-// Every picture is found and measured before the first one is replaced, so the set stays together.
-for (const { from, to } of jobs) {
-  const size = ["-resize", String(WIDTH), String(HEIGHT)];
+for (const { from, to } of checkedPictures) {
+  const size = ["-resize", String(SHOWN_WIDTH), String(SHOWN_HEIGHT)];
   const made = Bun.spawnSync([
     "cwebp",
     "-quiet",

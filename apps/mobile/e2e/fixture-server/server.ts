@@ -121,8 +121,6 @@
  *   deletion ok | recent-login              the delete answers deleted; 403 recent_login_required
  *            | identity-pending             until a new sign-in; identity_pending once, then
  *            | unavailable | rate-limited    deleted; 503 account_deletion_unavailable; 429 (S9)
- *   areas    all | site                     site: GET /features answers only the areas the website
- *                                           names whatever is switched on, for its phone pictures
  *   signInAs fixture | other                other: the next sign-ins are a different person (a
  *                                           different `sub`), for the re-authentication (S9)
  * Issued access tokens carry `auth_time`, the sign-in time, unchanged by refreshes (S9).
@@ -274,11 +272,7 @@ const REFRESH_GRACE_MS = 30 * 1000;
 /** How long a stats request waits for an expected sign-out (real time: the app's call is real). */
 const SIGN_OUT_WAIT_MS = 10 * 1000;
 
-/**
- * The areas the website names whatever is switched on. A newer area joins once it is on for
- * everyone, so the site's phone pictures never show something people cannot open.
- */
-const SITE_AREAS: ReadonlyArray<FeatureKey> = [
+const AREAS_THE_WEBSITE_NAMES: ReadonlyArray<FeatureKey> = [
   "pay",
   "budget",
   "checkIn",
@@ -473,7 +467,6 @@ interface Scenario {
   deletion: "ok" | "recent-login" | "identity-pending" | "unavailable" | "rate-limited";
   /** `other`: sign-ins from now are a different person, for the re-authentication (S9). */
   signInAs: "fixture" | "other";
-  /** The areas switched on: every one, or those the website names (its phone pictures). */
   areas: "all" | "site";
 }
 
@@ -1087,11 +1080,13 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       return json(res, 200, { plan });
     }
     if (req.method === "GET" && path === "/features") {
-      // The rollout flags: every area open, as the backend's defaults have them, unless `areas` says.
+      // The rollout flags: every area open, as the backend's defaults have them.
       if (!agreedSession(req, res)) {
         return;
       }
-      return json(res, 200, { features: scenario.areas === "site" ? SITE_AREAS : FEATURE_KEYS });
+      return json(res, 200, {
+        features: scenario.areas === "site" ? AREAS_THE_WEBSITE_NAMES : FEATURE_KEYS,
+      });
     }
     if (req.method === "PUT" && path === "/retirement-plan") {
       const session = agreedSession(req, res);
