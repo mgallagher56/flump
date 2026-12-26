@@ -2,7 +2,8 @@
  * Turns the screenshots of the help-pictures journey into the website's help pictures:
  *   bun .claude/skills/verify-phone/scripts/help-pictures.ts <light folder> <dark folder> [out]
  * It finds each NAME-mark.png in NAME.png, rings that place and keeps the part of the screen around
- * it. Look at every picture before committing, as each one stays in the repo's history for good.
+ * it. EXTRA_POINTS widens the ring where the marked part is smaller than the box a reader sees. Look
+ * at every picture before committing, as each one stays in the repo's history for good.
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -16,6 +17,14 @@ const STATUS_BAR_POINTS = 62;
 const QUALITY = 0.55;
 const RING = { light: "#b06a10", dark: "#e0a04a" } as const;
 const MARK = "-mark.png";
+const AMOUNT_BOX = { left: 29, right: 16, bottom: 0 };
+const NO_EXTRA = { left: 0, right: 0, bottom: 0 };
+const EXTRA_POINTS: Readonly<Record<string, typeof NO_EXTRA>> = {
+  "add-a-bill-phone-3": AMOUNT_BOX,
+  "see-your-take-home-pay-phone-2": AMOUNT_BOX,
+  "set-up-flump-phone-2": { left: 23, right: 43, bottom: 0 },
+  "change-your-breathing-room-phone-3": { left: 3, right: 138, bottom: 26 },
+};
 
 const [
   light,
@@ -28,9 +37,9 @@ if (!light || !dark) {
 
 const dataUrl = (file: string) => `data:image/png;base64,${readFileSync(file).toString("base64")}`;
 
-const draw = (page: Page, shot: string, mark: string, colour: string) =>
+const draw = (page: Page, name: string, shot: string, mark: string, colour: string) =>
   page.evaluate(
-    async ({ sources, width, height, screenPoints, statusBar, quality, colour }) => {
+    async ({ sources, width, height, screenPoints, statusBar, quality, colour, extra }) => {
       const [screen, part] = await Promise.all(
         sources.map(async (source) => {
           const image = new Image();
@@ -86,10 +95,16 @@ const draw = (page: Page, shot: string, mark: string, colour: string) =>
       pen.drawImage(screen.canvas, 0, from, wide, tall, 0, 0, width, height);
       const gap = 5 * point;
       const edge = 2 * point * scale;
-      const left = Math.max((place.left - gap) * scale, edge);
+      const left = Math.max((place.left - gap - extra.left * point) * scale, edge);
       const top = Math.max((place.top - from - gap) * scale, edge);
-      const right = Math.min((place.left + markWide + gap) * scale, width - edge);
-      const bottom = Math.min((place.top - from + markHigh + gap) * scale, height - edge);
+      const right = Math.min(
+        (place.left + markWide + gap + extra.right * point) * scale,
+        width - edge,
+      );
+      const bottom = Math.min(
+        (place.top - from + markHigh + gap + extra.bottom * point) * scale,
+        height - edge,
+      );
       pen.strokeStyle = colour;
       for (const [line, alpha] of [
         [edge * 3, 0.25],
@@ -111,6 +126,7 @@ const draw = (page: Page, shot: string, mark: string, colour: string) =>
       statusBar: STATUS_BAR_POINTS,
       quality: QUALITY,
       colour,
+      extra: EXTRA_POINTS[name] ?? NO_EXTRA,
     },
   );
 
@@ -129,7 +145,7 @@ try {
     }
     for (const mark of marks) {
       const name = mark.slice(0, -MARK.length);
-      const webp = await draw(page, join(from, `${name}.png`), join(from, mark), RING[theme]);
+      const webp = await draw(page, name, join(from, `${name}.png`), join(from, mark), RING[theme]);
       if (!webp) {
         throw new Error(
           `${name} ${theme}: the marked part is not in the screenshot. Take it again.`,
