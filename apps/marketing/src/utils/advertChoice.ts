@@ -15,7 +15,6 @@ export const readAdvertAnswer = (): AdvertAnswer | null => advertChoice(document
 export function saveAdvertAnswer(answer: AdvertAnswer | null): void {
   const days = answer === null ? 0 : answer === "no" ? REFUSED_DAYS : ACCEPTED_DAYS;
   const { hostname, protocol } = window.location;
-  // oxlint-disable-next-line unicorn/no-document-cookie -- the Cookie Store API is not in every browser we support
   document.cookie = advertCookie(answer ?? "", days, { hostname, protocol, site: SITE });
   window.dispatchEvent(new Event(EVENT));
 }
