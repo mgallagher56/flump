@@ -189,3 +189,9 @@ A branch may not add comments to TypeScript or JavaScript files (owner, 23 Decem
 - one line of `/** */` on something a shared package in `packages/*/src` exports, for a unit or a format.
 
 Put anything else where it can be checked: a clearer name, a type, a test that fails without the code, an error message, a decision file or the commit message. To clear old comments from the files a change touches, use the `clear-comments` skill, not pstack's `no-comments`, which deletes the allowed kinds. Never delete one of the four kinds to make room.
+
+## 23. EFFECTS IN NAMED HOOKS LAW
+
+A page or component does not call `useEffect`, `useLayoutEffect`, `useInsertionEffect` or Expo Router's `useFocusEffect` (owner, 23 December 2026). Work a value out while rendering, act in the event handler that caused it, or load it in a route `loader` or a query. What is left (listening, focus, timers, speaking to a screen reader) goes in a named hook: a `use*.ts` file, or a `.ts` file in a `hooks/` folder or `apps/mobile/src/device`. Look there for one first. A new hook has its own test, and never copies saved data into state: a page derives what it shows from the saved rows.
+
+`flump/no-effect-outside-hooks` in the lint ratchet counts the older ones, and the count only falls. Moving a component's effect into a hook file beside it, unchanged, to pass the check is not a fix.

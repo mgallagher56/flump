@@ -29,6 +29,7 @@ import {
   ProgressBar,
   Switch,
   TextInput,
+  useEventListener,
 } from "@repo/ui";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -459,14 +460,12 @@ export const BudgetSetupWizard: FC<BudgetSetupWizardProps> = ({
   }, [blocker]);
 
   // Closing or reloading the tab cannot show the dialog; the browser asks its own question.
-  useEffect(() => {
-    if (!hasUnsaved && !addingNow) {
-      return;
-    }
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [hasUnsaved, addingNow]);
+  useEventListener(
+    "window",
+    "beforeunload",
+    (event) => event.preventDefault(),
+    hasUnsaved || addingNow,
+  );
 
   const requestExit = () => {
     if (hasUnsaved) {

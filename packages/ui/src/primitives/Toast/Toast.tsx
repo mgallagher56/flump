@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { FC, FocusEvent, KeyboardEvent, PointerEvent, ReactNode, Ref } from "react";
 import { cx } from "../../../styled-system/css";
+import { useEventListener } from "../../hooks/useEventListener";
 import { Icon } from "../Icon/Icon";
 import { INLINE_ALERT_TONE_META } from "../InlineAlert/InlineAlert";
 import type { InlineAlertTone } from "../InlineAlert/InlineAlert";
@@ -135,11 +136,7 @@ const ToastItem: FC<ToastItemProps> = ({
     return () => onGone(entry.id);
   }, [entry.id, onShown, onGone]);
 
-  useEffect(() => {
-    const onVisibility = () => setDocHidden(document.hidden);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, []);
+  useEventListener("document", "visibilitychange", () => setDocHidden(document.hidden));
 
   // Pausing keeps the unspent time, so the toast resumes where it left off.
   useEffect(() => {
@@ -236,7 +233,7 @@ const useAnnouncer = () => {
   const lastEmitted = useRef("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const drain = useCallback(() => {
+  const drain = useCallback(function drainNext() {
     const next = queue.current.shift();
     if (next === undefined) {
       busy.current = false;
@@ -250,7 +247,7 @@ const useAnnouncer = () => {
     lastRaw.current = next;
     lastEmitted.current = text;
     setMessage(text);
-    timer.current = setTimeout(drain, TOAST_ANNOUNCE_SLOT_MS);
+    timer.current = setTimeout(drainNext, TOAST_ANNOUNCE_SLOT_MS);
   }, []);
 
   const announce = useCallback(

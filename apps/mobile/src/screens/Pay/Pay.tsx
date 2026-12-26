@@ -30,7 +30,6 @@ import { getUkCalendarDate } from "@flump/finance-engine/pay";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { AccessibilityInfo } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { ChildBenefit } from "../../components/ChildBenefit/ChildBenefit";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
@@ -72,6 +71,7 @@ import { isHoursOverlap, usePayHoursChanges, usePayHoursList } from "../../data/
 import { useProfile, useSaveProfile } from "../../data/profile";
 import { queryKeys } from "../../data/queryKeys";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { useReduceMotion } from "../../device/useReduceMotion";
 import { usePayData } from "../../features/pay/usePayData";
 import type { PayDataState } from "../../features/pay/usePayData";
 import { ShellContext } from "../../navigation/shell";
@@ -715,27 +715,6 @@ function PayRise({ page, savedSalary }: { page: PayPage; savedSalary: number }) 
       />
     </ScenarioZone>
   );
-}
-
-/** Whether the phone asks for less motion: the sheet then appears without sliding. */
-function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((on) => {
-        if (live) {
-          setReduce(on);
-        }
-      })
-      .catch(() => undefined);
-    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduce);
-    return () => {
-      live = false;
-      sub.remove();
-    };
-  }, []);
-  return reduce;
 }
 
 /** The pay details form in a native sheet. Each opening starts from the saved facts. */

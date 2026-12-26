@@ -1,5 +1,6 @@
 import { NO_BUDGET_DATES } from "@flump/finance-engine";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { EntryDates } from "./EntryDates";
 import type { EntryDatesProps } from "./EntryDates";
@@ -19,6 +20,19 @@ const setup = (props: Partial<EntryDatesProps> = {}) => {
   );
   return { onSave, view };
 };
+
+function UnsavedRent({ calls, made }: { calls: Array<string>; made: Promise<void> }) {
+  const [rowId, setRowId] = useState<string | null>(null);
+  const save = async (day: number | null) => {
+    calls.push(rowId ? `change ${rowId} to ${day}` : `make a row with ${day}`);
+    if (!rowId) {
+      await made;
+      setRowId("rent");
+    }
+    return true;
+  };
+  return <EntryDates canSetDates entry={plain} idPrefix="row" month="2026-12" onSaveDay={save} />;
+}
 
 describe("EntryDates", () => {
   it("opens the entry's dates and saves them", async () => {
@@ -146,6 +160,27 @@ describe("EntryDates", () => {
     first.resolve(true);
     await waitFor(() => expect(onSaveDay.mock.calls).toEqual([[1], [3]]));
     expect(day).toHaveProperty("value", "3");
+  });
+
+  it("sends a waiting day to the row the first save made, never making a second", async () => {
+    const calls: Array<string> = [];
+    const made = Promise.withResolvers<void>();
+    render(<UnsavedRent calls={calls} made={made.promise} />);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "1" } });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "2" } });
+    made.resolve();
+    await waitFor(() => expect(calls).toEqual(["make a row with 1", "change rent to 2"]));
+  });
+
+  it("still sends a waiting day when the line goes away", async () => {
+    const first = Promise.withResolvers<boolean>();
+    const onSaveDay = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue(true);
+    const { view } = setup({ onSaveDay });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "1" } });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "2" } });
+    view.unmount();
+    first.resolve(true);
+    await waitFor(() => expect(onSaveDay.mock.calls).toEqual([[1], [2]]));
   });
 
   it("takes the day off, and says what the 31st means in a shorter month", () => {

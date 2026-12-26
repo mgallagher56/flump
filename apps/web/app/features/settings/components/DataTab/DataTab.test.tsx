@@ -170,7 +170,10 @@ describe("<DataTab />", () => {
   it("resets once even when confirm is clicked twice quickly", async () => {
     let release: () => void = () => {};
     mockResetFinancialData.mockImplementationOnce(
-      () => new Promise<void>((resolve) => (release = resolve)),
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
     );
     render(<DataTab />);
     fireEvent.click(screen.getByTestId("reset-financial-data-trigger"));

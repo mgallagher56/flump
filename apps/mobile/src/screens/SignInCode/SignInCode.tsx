@@ -3,7 +3,7 @@ import type { SignInProvider } from "@flump/api-contract";
 import { SIGN_IN_CODE, SIGN_IN_PROBLEMS, signInSentBody } from "@flump/copy/signIn";
 import type { SignInProblem } from "@flump/copy/signIn";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, BackHandler, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, useWindowDimensions, View } from "react-native";
 import type { SignInNotice } from "../../auth/sessionMachine";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
@@ -20,6 +20,7 @@ import { SIGN_IN_NOTICES } from "../../copy/auth";
 import type { OwnSignInMode, SignInCodes } from "../../data/signInCodes";
 import type { TokenResult } from "../../data/workos";
 import { focusScreenReader } from "../../device/focusScreenReader";
+import { useHardwareBack } from "../../device/useHardwareBack";
 import { ButtonsFillContext, MOBILE_WIDTH_STEPS } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { HumanCheck } from "../HumanCheck/HumanCheck";
@@ -146,15 +147,11 @@ export function SignInCode({
   const isAsking = working === "held" || working === "send";
   const busy = pending || working === "send" || working === "check";
   // Android's own Back does what the button does: no stack is under this page, so it would close the app.
-  useEffect(() => {
-    const back = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (!busy) {
-        onBack();
-      }
-      return true;
-    });
-    return () => back.remove();
-  }, [busy, onBack]);
+  useHardwareBack(() => {
+    if (!busy) {
+      onBack();
+    }
+  });
   const errorFor = (field: SignInProblem) => (problem === field ? SIGN_IN_PROBLEMS[field] : null);
   const message =
     problem && problem !== "email" && problem !== "code_refused"

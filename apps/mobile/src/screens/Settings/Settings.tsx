@@ -8,7 +8,7 @@ import { ListRow } from "../../components/ListRow/ListRow";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import type { TextRef } from "../../components/Text/Text";
-import { focusScreenReader } from "../../device/focusScreenReader";
+import { useScreenReaderFocus } from "../../device/useScreenReaderFocus";
 import { useScreenFocused } from "../../navigation/screenFocus";
 import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -177,11 +177,7 @@ function SettingsBody({
   // A picked row changes the page beside the list: move screen-reader focus to the new page's
   // heading so the change is announced. Not on first draw, and not when the page only widens.
   const heading = useRef<TextRef>(null);
-  useEffect(() => {
-    if (picked !== null) {
-      focusScreenReader(heading.current);
-    }
-  }, [picked]);
+  useScreenReaderFocus(heading, picked);
   const list = (
     <Card variant="glass" padding="sm" testID="settings-pages">
       {pages.map((page) => {

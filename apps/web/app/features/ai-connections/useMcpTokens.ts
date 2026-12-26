@@ -54,7 +54,7 @@ export function useMcpTokens(): McpTokensApi {
   const changes = useRef(0);
 
   /** Reads the list; `onError` says what a failed read leaves in place. */
-  const load = useCallback((signal: AbortSignal, onError: () => void) => {
+  const load = useCallback(function read(signal: AbortSignal, onError: () => void) {
     const startedAt = changes.current;
     apiFetchAll("/mcp-tokens", { signal, schema: McpTokenListResponse })
       .then((list) => {
@@ -62,7 +62,7 @@ export function useMcpTokens(): McpTokensApi {
           return;
         }
         if (changes.current !== startedAt) {
-          load(signal, onError);
+          read(signal, onError);
         } else {
           setTokens(toItems(list));
           setLoadFailed(false);

@@ -1,7 +1,7 @@
 import { HOME_ARRANGE } from "@flump/copy/homeArrange";
 import { Plus } from "@flump/icons/web";
-import { Button, Icon } from "@repo/ui";
-import { useEffect, useRef } from "react";
+import { Button, Icon, useFocusWhen } from "@repo/ui";
+import { useRef } from "react";
 import type { FC } from "react";
 import { arrangeBar, arrangeHint } from "./ArrangeBar.styles";
 
@@ -18,9 +18,7 @@ const ARRANGE_ADD_ID = "home-arrange-add";
 /** The bar over Home while it is being changed. Takes focus as it opens, so its hint is read out. */
 export const ArrangeBar: FC<ArrangeBarProps> = ({ canReset, onAdd, onReset, onDone }) => {
   const bar = useRef<HTMLElement>(null);
-  useEffect(() => {
-    bar.current?.focus({ preventScroll: true });
-  }, []);
+  useFocusWhen(bar, true, { preventScroll: true });
   return (
     <section
       aria-describedby="home-arrange-hint"

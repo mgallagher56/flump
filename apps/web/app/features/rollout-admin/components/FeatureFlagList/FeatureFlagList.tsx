@@ -1,7 +1,15 @@
 import { FEATURE_STATES } from "@flump/api-contract";
 import type { AdminFeatureDto, FeatureKey, FeatureState } from "@flump/api-contract";
-import { Button, Card, Checkbox, InlineAlert, SegmentedControl, TableToolbar } from "@repo/ui";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Button,
+  Card,
+  Checkbox,
+  InlineAlert,
+  SegmentedControl,
+  TableToolbar,
+  useFocusWhen,
+} from "@repo/ui";
+import { useCallback, useRef, useState } from "react";
 import type { FC } from "react";
 import { useFetcher, useFetchers } from "react-router";
 import {
@@ -98,11 +106,7 @@ export const FeatureFlagList: FC<FeatureFlagListProps> = ({ features, today, sig
   const [dismissed, setDismissed] = useState<BulkAnswer | undefined>(undefined);
   const result = answer === dismissed ? undefined : answer;
   // The button that was pressed has gone: the result takes the focus.
-  useEffect(() => {
-    if (answer) {
-      resultRef.current?.focus({ preventScroll: true });
-    }
-  }, [answer]);
+  useFocusWhen(resultRef, answer, { preventScroll: true });
 
   const shown = features.filter(
     ({ key, state }) =>

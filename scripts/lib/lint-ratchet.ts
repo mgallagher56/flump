@@ -83,7 +83,6 @@ const JUDGEMENT: Array<RatchetRule> = [
     "quality(no-conditional-empty-object-spread)",
   ),
   plain("quality/no-unknown-returns", "quality(no-unknown-returns)"),
-  plain("no-promise-executor-return", "eslint(no-promise-executor-return)"),
   plain("quality/no-array-filter-map", "quality(no-array-filter-map)"),
   plain("react/refs", "react(refs)"),
   {
@@ -93,7 +92,6 @@ const JUDGEMENT: Array<RatchetRule> = [
     options: { ignore: ["@radix-ui/*", "@sentry/*", "expo-*", "three"] },
   },
   plain("react/set-state-in-effect", "react(set-state-in-effect)"),
-  plain("unicorn/prefer-single-call", "unicorn(prefer-single-call)"),
   plain("unicorn/prefer-at", "unicorn(prefer-at)"),
 ];
 
@@ -104,35 +102,22 @@ const JUDGEMENT: Array<RatchetRule> = [
 const HAND_FIX_LEFT: Array<RatchetRule> = [
   plain("react/exhaustive-deps", "react-hooks(exhaustive-deps)"),
   plain("react/purity", "react(purity)"),
-  plain("react/immutability", "react(immutability)"),
-  plain("react/preserve-manual-memoization", "react(preserve-manual-memoization)"),
-  plain("react/static-components", "react(static-components)"),
   plain("quality/no-reflect-get", "quality(no-reflect-get)"),
   plain("unicorn/no-useless-spread", "unicorn(no-useless-spread)"),
-  plain("unicorn/prefer-set-has", "unicorn(prefer-set-has)"),
   // The JSON round trips copy the wire format on purpose: Dates become strings, undefined drops.
   plain("unicorn/prefer-structured-clone", "unicorn(prefer-structured-clone)"),
 ];
 
-/**
- * Rules whose autofix is not safe, kept out of the scripted lint:fix (Vite+ migration, 3 Dec 2026):
- * catch-error-name renames a shorthand `{ cause }` to `{ error }` and can shadow an outer `error`;
- * prefer-dom-node-append turns `const el = parent.appendChild(child)` into `append`, which
- * returns undefined.
- */
-const UNSAFE_FIX: Array<RatchetRule> = [
-  plain("unicorn/catch-error-name", "unicorn(catch-error-name)"),
-  plain("unicorn/prefer-dom-node-append", "unicorn(prefer-dom-node-append)"),
-];
-
 /** Our own rules with findings left from before the rule (AGENTS.md section 17, 23 Dec 2026). */
-const OWN_RULES: Array<RatchetRule> = [plain("flump/no-weak-test", "flump(no-weak-test)")];
+const OWN_RULES: Array<RatchetRule> = [
+  plain("flump/no-effect-outside-hooks", "flump(no-effect-outside-hooks)"),
+  plain("flump/no-weak-test", "flump(no-weak-test)"),
+];
 
 export const RATCHET_RULES: ReadonlyArray<RatchetRule> = [
   ...TYPE_AWARE,
   ...JUDGEMENT,
   ...HAND_FIX_LEFT,
-  ...UNSAFE_FIX,
   ...OWN_RULES,
 ];
 

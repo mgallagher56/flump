@@ -28,6 +28,7 @@ import {
   PageHeader,
   SimulatorSplitLayout,
   useToast,
+  useEventListener,
 } from "@repo/ui";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { FC } from "react";
@@ -165,14 +166,7 @@ export const PlanEditor: FC<PlanEditorProps> = ({
       blocker.reset();
     }
   }, [blocker]);
-  useEffect(() => {
-    if (!hasUnsaved) {
-      return;
-    }
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [hasUnsaved]);
+  useEventListener("window", "beforeunload", (event) => event.preventDefault(), hasUnsaved);
 
   const onAnswer = (answer: PlanSaveAnswer) => {
     setNaming(false);

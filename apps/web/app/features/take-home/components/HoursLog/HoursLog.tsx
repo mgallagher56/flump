@@ -34,8 +34,9 @@ import {
   PageSection,
   Select,
   Tabs,
+  useFocusWhen,
 } from "@repo/ui";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { FC } from "react";
 import type { PayHoursList } from "../../usePayHours";
 import {
@@ -100,11 +101,7 @@ export const HoursLog: FC<HoursLogProps> = ({
   // "Month saved."): the form only empties, and a removed row's button takes focus with it.
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const statusRef = useRef<HTMLOutputElement>(null);
-  useEffect(() => {
-    if (statusNote) {
-      statusRef.current?.focus();
-    }
-  }, [statusNote]);
+  useFocusWhen(statusRef, statusNote);
 
   const submit = async () => {
     const day = kind === "week" ? weekStart : monthStart;

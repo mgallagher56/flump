@@ -25,7 +25,7 @@ function fakeNetwork(first: { isConnected?: boolean; isInternetReachable?: boole
   const remove = jest.fn();
   return {
     remove,
-    push: (s: { isConnected?: boolean; isInternetReachable?: boolean }) => push(s),
+    report: (s: { isConnected?: boolean; isInternetReachable?: boolean }) => push(s),
     network: {
       getNetworkStateAsync: jest.fn(async () => first),
       addNetworkStateListener: jest.fn((listener: typeof push) => {
@@ -74,9 +74,9 @@ describe("createConnectivity", () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(listener.mock.calls).toEqual([[true]]);
-    fake.push({ isConnected: false });
-    fake.push({ isConnected: false, isInternetReachable: false });
-    fake.push({ isConnected: true });
+    fake.report({ isConnected: false });
+    fake.report({ isConnected: false, isInternetReachable: false });
+    fake.report({ isConnected: true });
     expect(listener.mock.calls).toEqual([[true], [false], [true]]);
   });
 
@@ -86,7 +86,7 @@ describe("createConnectivity", () => {
     createConnectivity(fake.network).subscribe(listener);
     await Promise.resolve();
     await Promise.resolve();
-    fake.push({});
+    fake.report({});
     expect(listener).not.toHaveBeenCalled();
   });
 
@@ -108,7 +108,7 @@ describe("createConnectivity", () => {
     createConnectivity(fake.network).subscribe(listener);
     await Promise.resolve();
     await Promise.resolve();
-    fake.push({ isConnected: false });
+    fake.report({ isConnected: false });
     expect(listener.mock.calls).toEqual([[false]]);
   });
 
@@ -116,7 +116,7 @@ describe("createConnectivity", () => {
     it("a lost network is not passed on, and nothing changes on the way back", async () => {
       const app = await away({ isConnected: true });
       await app.move("background");
-      app.push({ isConnected: false });
+      app.report({ isConnected: false });
       await app.move("active");
       expect(app.listener.mock.calls).toEqual([[true]]);
     });
@@ -124,7 +124,7 @@ describe("createConnectivity", () => {
     it("a phone that really is offline on the way back is reported then", async () => {
       const app = await away({ isConnected: true });
       await app.move("background");
-      app.push({ isConnected: false });
+      app.report({ isConnected: false });
       app.network.getNetworkStateAsync.mockResolvedValueOnce({ isConnected: false });
       await app.move("active");
       expect(app.listener.mock.calls).toEqual([[true], [false]]);
@@ -133,7 +133,7 @@ describe("createConnectivity", () => {
     it("a network that comes back is passed on at once", async () => {
       const app = await away({ isConnected: false });
       await app.move("background");
-      app.push({ isConnected: true });
+      app.report({ isConnected: true });
       expect(app.listener.mock.calls).toEqual([[false], [true]]);
     });
 

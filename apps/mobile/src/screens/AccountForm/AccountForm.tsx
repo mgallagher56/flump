@@ -32,7 +32,7 @@ import type {
 import { accountKindOptions } from "@flump/finance-engine/account-form";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { AccessibilityInfo, View } from "react-native";
+import { View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
@@ -59,6 +59,7 @@ import { useUkRules } from "../../country/ukRules";
 import { useAccounts } from "../../data/checkIn";
 import { useProfile } from "../../data/profile";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { useAnnounce } from "../../device/useAnnounce";
 import type { AccountFormMode, FormAccount } from "../../features/accounts/useAccountForm";
 import { useAccountForm } from "../../features/accounts/useAccountForm";
 import type { AccountForm as Form } from "../../features/accounts/useAccountForm";
@@ -248,13 +249,7 @@ function AccountForm(props: AccountFormProps) {
   // other's save landed: once one may have, the form it changes to saves nothing and says why.
   const [blocked, setBlocked] = useState<string | null>(null);
   // Read out a moment later: the list the type was chosen from is still closing.
-  useEffect(() => {
-    if (!blocked) {
-      return;
-    }
-    const timer = setTimeout(() => AccessibilityInfo.announceForAccessibility(blocked), 500);
-    return () => clearTimeout(timer);
-  }, [blocked]);
+  useAnnounce(blocked, { afterMs: 500 });
   const changeTo = (type: string, left: { name: string; blocks: string | null }) => {
     setAddName(left.name);
     setAddType(type);

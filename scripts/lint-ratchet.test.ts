@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import cloudflare from "@cloudflare/oxlint-config";
 import {
   compareRatchet,
   countRatchet,
@@ -127,6 +128,20 @@ test("ratchetOverride turns every ratcheted rule off, and leaves the base's sett
       },
     ],
   });
+});
+
+test.each([
+  "no-promise-executor-return",
+  "react/immutability",
+  "react/preserve-manual-memoization",
+  "react/static-components",
+  "unicorn/catch-error-name",
+  "unicorn/prefer-dom-node-append",
+  "unicorn/prefer-set-has",
+  "unicorn/prefer-single-call",
+])("%s is cleared: refused by the everyday lint, not counted here", (rule) => {
+  expect(JSON.stringify(cloudflare.rules?.[rule])).toMatch(/^"error"|^\["error"/);
+  expect(RATCHET_RULES.map((r) => r.rule)).not.toContain(rule);
 });
 
 test("each rule's code is its config key in Oxlint's report form", () => {

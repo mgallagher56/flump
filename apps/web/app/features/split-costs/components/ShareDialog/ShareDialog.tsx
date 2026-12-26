@@ -8,8 +8,9 @@ import {
   InlineAlert,
   LiveRegion,
   TextInput,
+  useFocusWhen,
 } from "@repo/ui";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { FC } from "react";
 import type { SaveState } from "~/hooks/useIntentSave";
 import { SPLIT_LINK_ROUTE } from "../../splitCosts";
@@ -55,11 +56,7 @@ const ShareForm: FC<Omit<ShareDialogProps, "open">> = ({
   const linkRef = useRef<HTMLInputElement>(null);
   const [hadLink] = useState(link !== null);
   const isNew = !hadLink && link !== null;
-  useEffect(() => {
-    if (isNew) {
-      linkRef.current?.focus();
-    }
-  }, [isNew]);
+  useFocusWhen(linkRef, isNew);
   const canSend = typeof navigator.share === "function";
 
   const copyLink = async (url: string) => {

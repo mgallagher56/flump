@@ -1,6 +1,6 @@
 import type { CheckInMonth, CheckInSummary } from "@flump/finance-engine/check-in";
-import { useEffect, useMemo } from "react";
-import { AccessibilityInfo, View } from "react-native";
+import { useMemo } from "react";
+import { View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
 import { Money, spokenPounds } from "../../components/Money/Money";
@@ -16,6 +16,7 @@ import {
   netWorthChangeText,
 } from "../../copy/checkIn";
 import { OFFLINE_EDITS } from "../../copy/offline";
+import { useAnnounce } from "../../device/useAnnounce";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./CheckInDone.styles";
 
@@ -53,9 +54,7 @@ export function CheckInDone({
   // Said with the heading, so "checked in" is never heard without "not sent yet" beside it.
   const announced = waiting ? `${heading} ${OFFLINE_EDITS.checkInWaiting}` : heading;
 
-  useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(announced);
-  }, [announced]);
+  useAnnounce(announced);
 
   return (
     <Screen edges={["bottom", "left", "right"]} testID="check-in-summary">

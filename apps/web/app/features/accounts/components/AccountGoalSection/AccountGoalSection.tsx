@@ -5,7 +5,7 @@ import {
   legacyProgressLine,
   legacyReachedLine,
 } from "@flump/copy/savingsGoals";
-import { Button, InlineAlert } from "@repo/ui";
+import { Button, InlineAlert, useFocusWhen } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
@@ -69,11 +69,7 @@ export const AccountGoalSection: FC<AccountGoalSectionProps> = ({
 
   // After a save the form is gone, so focus moves to the line that says what happened (A3).
   const statusRef = useRef<HTMLOutputElement>(null);
-  useEffect(() => {
-    if (statusNote) {
-      statusRef.current?.focus();
-    }
-  }, [statusNote]);
+  useFocusWhen(statusRef, statusNote);
 
   if (goals.length === 0 && !statusNote) {
     return null;

@@ -1,5 +1,5 @@
 import { LogOut, Settings, UserRound } from "@flump/icons/web";
-import { FloatingPanel, focusWithoutJump, Icon } from "@repo/ui";
+import { FloatingPanel, focusWithoutJump, Icon, useEventListener } from "@repo/ui";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FC, KeyboardEvent, MouseEvent } from "react";
@@ -49,28 +49,27 @@ const AvatarMenu: FC<AvatarMenuProps> = ({ user }) => {
 
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const onPointerDown = (event: PointerEvent) => {
+  useEventListener(
+    "document",
+    "pointerdown",
+    (event) => {
       if (!(event.target instanceof Node) || !rootRef.current?.contains(event.target)) {
         setOpenBy(null);
       }
-    };
-    // A menu opened by hover has no focus inside it, so Escape is heard on the page (WCAG 1.4.13).
-    const onEscape = (event: globalThis.KeyboardEvent) => {
+    },
+    open,
+  );
+  // A menu opened by hover has no focus inside it, so Escape is heard on the page (WCAG 1.4.13).
+  useEventListener(
+    "document",
+    "keydown",
+    (event) => {
       if (event.key === "Escape") {
         setOpenBy(null);
       }
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onEscape);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onEscape);
-    };
-  }, [open]);
+    },
+    open,
+  );
 
   useEffect(() => {
     if (openBy === "press") {

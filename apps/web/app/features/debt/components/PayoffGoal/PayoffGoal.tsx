@@ -2,8 +2,16 @@ import type { AccountGoalDto } from "@flump/api-contract";
 import { payoffGoalLines, payoffGoalMonthLabel } from "@flump/finance-engine";
 import type { PayoffGoalMonth, PayoffGoalOutcome, PayoffGoalPounds } from "@flump/finance-engine";
 import { CalendarCheck } from "@flump/icons/web";
-import { Button, controlProps, FormField, InlineAlert, PageSection, Select } from "@repo/ui";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  Button,
+  controlProps,
+  FormField,
+  InlineAlert,
+  PageSection,
+  Select,
+  useFocusWhen,
+} from "@repo/ui";
+import { useId, useRef, useState } from "react";
 import type { FC, FormEvent } from "react";
 import type { FetcherOutcomeStatus } from "~/features/feedback/hooks/useFetcherOutcome";
 import { useSaidNotSaved } from "~/hooks/useExample";
@@ -93,11 +101,7 @@ export const PayoffGoal: FC<PayoffGoalProps> = ({
           : null;
 
   const statusRef = useRef<HTMLOutputElement>(null);
-  useEffect(() => {
-    if (statusNote) {
-      statusRef.current?.focus();
-    }
-  }, [statusNote]);
+  useFocusWhen(statusRef, statusNote);
 
   const saidNotSaved = useSaidNotSaved();
   const open = () => {

@@ -1,8 +1,9 @@
 import { SCENARIO } from "@flump/copy/budget";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { AccessibilityInfo, View } from "react-native";
-import { focusScreenReader } from "../../device/focusScreenReader";
+import { View } from "react-native";
+import { useAnnounce } from "../../device/useAnnounce";
+import { useScreenReaderFocus } from "../../device/useScreenReaderFocus";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { DisclosurePill } from "../DisclosurePill/DisclosurePill";
@@ -117,20 +118,12 @@ export function ScenarioZone({
     onOpenChange?.(!opened);
   };
 
-  useEffect(() => {
-    if (announcement) {
-      AccessibilityInfo.announceForAccessibility(`${SCENARIO.announcementPrefix} ${announcement}`);
-    }
-  }, [announcement]);
+  useAnnounce(announcement ? `${SCENARIO.announcementPrefix} ${announcement}` : null);
 
   // Reset goes once it is pressed, so a screen reader's focus moves to the zone's heading, as on
   // web. Nothing is announced with it: the two would talk over each other.
   const heading = useRef<TextRef>(null);
-  useEffect(() => {
-    if (resets > 0) {
-      focusScreenReader(heading.current);
-    }
-  }, [resets]);
+  useScreenReaderFocus(heading, resets);
 
   const inputs = (
     <View style={styles.inputs}>

@@ -1,6 +1,6 @@
 import { SIGN_UP_ADVERT } from "@flump/copy/settings";
-import { Button } from "@repo/ui";
-import { useEffect, useRef } from "react";
+import { Button, useFocusWhen } from "@repo/ui";
+import { useRef } from "react";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
 import { statusText } from "~/features/settings/settings.styles";
@@ -16,11 +16,7 @@ export const SignUpAdvertSetting: FC<SignUpAdvertSettingProps> = ({ advert }) =>
   const fetcher = useFetcher<SignUpAdvertActionData>();
   const removed = fetcher.data?.ok === true;
   const removedRef = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (removed) {
-      removedRef.current?.focus();
-    }
-  }, [removed]);
+  useFocusWhen(removedRef, removed);
   if (advert === null && !removed) {
     return null;
   }

@@ -5,7 +5,7 @@ import {
   VIEW_ACCESS_FORM,
   VIEW_ACCESS_SETTINGS,
 } from "@flump/copy/viewAccess";
-import { Button, InlineAlert, PageBody, PageHeader } from "@repo/ui";
+import { Button, InlineAlert, PageBody, PageHeader, useFocusWhen } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
@@ -52,7 +52,7 @@ export interface ChangeViewAccessPageProps {
 /** What was done, in the form's place, and the way back to the list. */
 const Done: FC<{ words: string; more?: string }> = ({ words, more }) => {
   const message = useRef<HTMLDivElement>(null);
-  useEffect(() => message.current?.focus(), []);
+  useFocusWhen(message, true);
   return (
     <>
       <div className={focused()} ref={message} tabIndex={-1}>

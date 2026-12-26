@@ -8,7 +8,7 @@ import { wheelColour, wheelPoint } from "@flump/tokens/own-colour";
 import type { WheelPoint } from "@flump/tokens/own-colour";
 import { useDeferredValue, useMemo, useState } from "react";
 import { View } from "react-native";
-import { useBackSwipeFromEdgeOnly } from "../../navigation/backSwipe";
+import { useBackSwipeFromEdgeOnly } from "../../navigation/useBackSwipeFromEdgeOnly";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Button } from "../Button/Button";
 import { ColourSlider } from "../ColourSlider/ColourSlider";

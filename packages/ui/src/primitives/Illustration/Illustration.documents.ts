@@ -356,13 +356,15 @@ function rows(
     // The tick is 16 wide; its label starts 10 after it.
     const labelX = row.tick ? x + 26 : x;
     if (row.tick) {
-      out.push({ kind: "circle", cx: x + 8, cy: y - 5, r: 8, fill: "primary" });
-      out.push({
-        kind: "path",
-        d: `M${x + 4.5} ${y - 5}l2.5 2.5 4.5-5`,
-        stroke: "onBand",
-        strokeWidth: 2,
-      });
+      out.push(
+        { kind: "circle", cx: x + 8, cy: y - 5, r: 8, fill: "primary" },
+        {
+          kind: "path",
+          d: `M${x + 4.5} ${y - 5}l2.5 2.5 4.5-5`,
+          stroke: "onBand",
+          strokeWidth: 2,
+        },
+      );
     }
     out.push(
       text(labelX, y, row.label, 14, "ink", { weight: row.total ? 600 : 400 }),

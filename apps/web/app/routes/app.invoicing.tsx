@@ -26,6 +26,7 @@ import {
   workTimerSavedLine,
 } from "@flump/finance-engine/invoicing";
 import { selectInvoicesInSelfAssessment } from "@flump/finance-engine/self-assessment";
+import { useEventListener } from "@repo/ui";
 import { useEffect } from "react";
 import type { ReactElement } from "react";
 import {
@@ -428,15 +429,11 @@ export default function InvoicingRoute(): ReactElement {
   // The timer can be started or stopped on the phone: coming back to this tab reads it again,
   // so the card never shows a timer that is no longer running.
   const revalidator = useRevalidator();
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === "visible" && revalidator.state === "idle") {
-        void revalidator.revalidate();
-      }
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [revalidator]);
+  useEventListener("document", "visibilitychange", () => {
+    if (document.visibilityState === "visible" && revalidator.state === "idle") {
+      void revalidator.revalidate();
+    }
+  });
 
   const submitAction = (
     intent: string,

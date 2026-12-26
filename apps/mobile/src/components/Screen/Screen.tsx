@@ -354,6 +354,14 @@ const PRESS_ANSWER_MS = 5000;
  */
 const ANSWER_SETTLES_MS = 1000;
 
+function giveRef(ref: Ref<ScrollViewInstance> | undefined, node: ScrollViewInstance | null) {
+  if (typeof ref === "function") {
+    ref(node);
+  } else if (ref) {
+    ref.current = node;
+  }
+}
+
 /**
  * The page around every screen: the canvas colour, safe areas, the gutter and spacing. On a tablet
  * the content is one column of at most `PAGE_COLUMN_MAX` in the middle of the page, or up to
@@ -583,11 +591,7 @@ export function Screen({
   const setScroller = useCallback(
     (node: ScrollViewInstance | null) => {
       own.current = node;
-      if (typeof scrollRef === "function") {
-        scrollRef(node);
-      } else if (scrollRef) {
-        scrollRef.current = node;
-      }
+      giveRef(scrollRef, node);
     },
     [scrollRef],
   );

@@ -11,8 +11,9 @@ import type {
   BudgetDatesValues,
   BudgetMonth,
 } from "@flump/finance-engine/budget";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, View } from "react-native";
+import { useAnnounce } from "../../device/useAnnounce";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { BudgetMonthField } from "../BudgetMonthField/BudgetMonthField";
 import { Button } from "../Button/Button";
@@ -81,9 +82,7 @@ export function BudgetDatesForm({
   const [checked, setChecked] = useState<ReadonlySet<number> | null>(null);
   const title = DATES.title(entryName);
   // The form takes the entry's place in the sheet, so its name is said without moving focus.
-  useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(title);
-  }, [title]);
+  useAnnounce(title);
 
   const problems = budgetDatesDraftProblems(startMonth, endMonth, drafts);
   const amountError = ({ amount, text }: Draft): string | null =>

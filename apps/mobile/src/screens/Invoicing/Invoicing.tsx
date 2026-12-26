@@ -45,7 +45,7 @@ import { formatDate } from "@flump/format";
 import * as Crypto from "expo-crypto";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
-import { AccessibilityInfo, Linking, View } from "react-native";
+import { Linking, View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
@@ -97,6 +97,7 @@ import type { CsvShareDeps, PdfShareDeps } from "../../data/invoicingExport";
 import { useOutboxContext, useWaitingRows } from "../../data/OutboxProvider";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
 import { useWorkTimer, useWorkTimerChanges, workTimerRefusal } from "../../data/workTimer";
+import { useReduceMotion } from "../../device/useReduceMotion";
 import { useSectionIntroProfile } from "../../features/intro/useSectionIntroProfile";
 import { useInvoicingData } from "../../features/invoicing/useInvoicingData";
 import type { InvoicingDataState } from "../../features/invoicing/useInvoicingData";
@@ -184,26 +185,6 @@ export interface InvoicingProps {
 }
 
 type CsvKind = "work-log" | "invoices";
-
-function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((on) => {
-        if (live) {
-          setReduce(on);
-        }
-      })
-      .catch(() => undefined);
-    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduce);
-    return () => {
-      live = false;
-      sub.remove();
-    };
-  }, []);
-  return reduce;
-}
 
 /** The line for a write that did not save; `failed` (outcome unknown) gets the caller's own. */
 const writeLine = (result: Exclude<InvoicingWriteResult, "saved">, failedMessage: string) =>

@@ -6,7 +6,7 @@ import { PLAN } from "@flump/copy/plan";
 import { SETTINGS } from "@flump/copy/settings";
 import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
-import { BackHandler, Platform, ScrollView, View } from "react-native";
+import { Platform, ScrollView, View } from "react-native";
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
@@ -14,6 +14,7 @@ import { SIGN_OUT } from "../../copy/auth";
 import { SEND_FEEDBACK, SIDEBAR } from "../../copy/navigation";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import { SafeArea } from "../../device/safeArea";
+import { useHardwareBack } from "../../device/useHardwareBack";
 import { useExample } from "../../navigation/exampleMode";
 import {
   HOME_TAB_ITEM,
@@ -369,16 +370,7 @@ export function Sidebar({
       focusScreenReader(addRef.current);
     }
   }, [open]);
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      dismiss();
-      return true;
-    });
-    return () => subscription.remove();
-  }, [open, dismiss]);
+  useHardwareBack(open ? dismiss : null);
 
   /** The props marking the row for `key` as the current place, and whether its own page is open. */
   const place = (key: string) => {

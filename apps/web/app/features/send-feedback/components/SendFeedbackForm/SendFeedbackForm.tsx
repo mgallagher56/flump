@@ -1,7 +1,15 @@
 import { FEEDBACK_MESSAGE_MAX, FeedbackKind } from "@flump/api-contract";
 import { FEEDBACK, FEEDBACK_KIND_OPTIONS } from "@flump/copy/feedback";
-import { Button, controlProps, FormActions, FormField, InlineAlert, Select } from "@repo/ui";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  Button,
+  controlProps,
+  FormActions,
+  FormField,
+  InlineAlert,
+  Select,
+  useFocusWhen,
+} from "@repo/ui";
+import { useId, useRef, useState } from "react";
 import type { FC, FormEvent } from "react";
 import {
   sendFeedbackForm,
@@ -53,11 +61,7 @@ export const SendFeedbackForm: FC<SendFeedbackFormProps> = ({
 
   // The form (and the focused send button) unmounts once sent: focus Close, which reads the
   // confirmation as its description.
-  useEffect(() => {
-    if (sent) {
-      closeRef.current?.focus();
-    }
-  }, [sent]);
+  useFocusWhen(closeRef, sent);
 
   if (sent) {
     return (

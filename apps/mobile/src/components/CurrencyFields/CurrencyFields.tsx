@@ -6,8 +6,7 @@ import {
   SPLIT_COST_FORM as COPY,
   splitCurrencyOptions,
 } from "@flump/copy/splitCosts";
-import { useEffect } from "react";
-import { AccessibilityInfo } from "react-native";
+import { useAnnounce } from "../../device/useAnnounce";
 import { CurrencyInput } from "../CurrencyInput/CurrencyInput";
 import { FormField } from "../FormField/FormField";
 import { OptionList } from "../OptionList/OptionList";
@@ -39,11 +38,7 @@ export function CurrencyFields({ price, shown, chargedHint, testID }: CurrencyFi
   const { ownCurrency, currency, converted, lines } = price;
   const news =
     price.abroad && price.byRate ? rateNews(price.offered, rateLabel(currency, ownCurrency)) : "";
-  useEffect(() => {
-    if (news) {
-      AccessibilityInfo.announceForAccessibility(news);
-    }
-  }, [news]);
+  useAnnounce(news);
   return (
     <>
       <FormField label={COPY.currency}>
