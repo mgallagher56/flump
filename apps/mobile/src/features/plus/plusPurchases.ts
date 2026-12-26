@@ -17,6 +17,8 @@ import { Platform } from "react-native";
  */
 import Purchases from "react-native-purchases";
 import type { PurchasesPackage } from "react-native-purchases";
+import { readRevenueCatKey } from "../../config";
+import type { RevenueCatKeySource } from "../../config";
 import { devicePlusCustomerMark } from "../../device/plusCustomerMark";
 import type { PlusCustomerMark } from "../../device/plusCustomerMark";
 
@@ -40,21 +42,16 @@ export interface PurchasesSdk<Pkg> {
 /** The RevenueCat offering that holds the plans for two (docs/runbooks/plus-for-two.md). */
 const TWO_OFFERING = "two";
 
-export interface RevenueCatKeySource {
-  readonly EXPO_PUBLIC_REVENUECAT_IOS_KEY?: string;
-  readonly EXPO_PUBLIC_REVENUECAT_ANDROID_KEY?: string;
-}
-
-/** The SDK key for this platform, or null where none is set (or on any other platform). */
+/** The SDK key for this platform, or null where none is usable (or on any other platform). */
 export function revenueCatApiKey(os: string, source: RevenueCatKeySource): string | null {
-  const raw =
-    os === "ios"
-      ? source.EXPO_PUBLIC_REVENUECAT_IOS_KEY
-      : os === "android"
-        ? source.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY
-        : undefined;
-  const key = raw?.trim() ?? "";
-  return key.length > 0 ? key : null;
+  if (os !== "ios" && os !== "android") {
+    return null;
+  }
+  try {
+    return readRevenueCatKey(os, source);
+  } catch {
+    return null;
+  }
 }
 
 export type PurchaseOutcome =

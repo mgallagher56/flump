@@ -86,7 +86,9 @@ export const FONTS = {
 };
 
 /**
- * The Android shared preferences that never leave the phone: expo-secure-store's (the refresh token
+ * The Android shared preferences that never leave the phone. Backup is off for the whole app
+ * (`allowBackup` below), but from Android 12 some phones still copy an app to a new phone when it
+ * is, so the rules stay for that. They leave out expo-secure-store's (the refresh token
  * and the keys), and expo-widgets', which holds what a home screen widget shows, unsealed.
  */
 export const BACKUP_EXCLUDED_PREFERENCES = ["SecureStore", "expo.modules.widgets"] as const;
@@ -290,7 +292,11 @@ const baseConfig: ExpoConfig = {
   android: {
     package: APP_ID,
     // Drawing over other apps comes from Expo's template. Flump never does it, and Google asks why.
-    blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW"],
+    blockedPermissions: [
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.READ_EXTERNAL_STORAGE",
+    ],
+    allowBackup: false,
     // The logo inside Android's safe zone, on the Midnight canvas, for every launcher mask.
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
@@ -301,9 +307,9 @@ const baseConfig: ExpoConfig = {
   updates: { enabled: false },
   // The Expo (EAS) project this app builds under. Not a secret: `eas init` prints the same ID.
   extra: { eas: { projectId: "8f0b03a4-4055-4c7a-8d6b-dbd9a8ba23f6" } },
-  // expo-secure-store's plugin points Android Auto Backup and device transfer at rules that leave
-  // out the secure store (the refresh token). scripts/check-android-backup.ts checks the prebuild
-  // output in CI. Both it and expo-local-authentication (app lock, E12 S9) write iOS's Face ID
+  // expo-secure-store's plugin points Android's backup and device transfer at rules that leave out
+  // the secure store (the refresh token). scripts/check-android-backup.ts checks the prebuild
+  // output. Both it and expo-local-authentication (app lock, E12 S9) write iOS's Face ID
   // sentence, so both are given the same neutral one; the last plugin to run wins.
   // expo-router: no `_sitemap` route, which in a development build lists every route; unknown
   // links land on app/(app)/+not-found.tsx inside the session gate (E12 S4).

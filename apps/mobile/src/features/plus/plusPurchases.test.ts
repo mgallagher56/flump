@@ -1,7 +1,8 @@
+import type { RevenueCatKeySource } from "../../config";
 import { memoryPlusCustomerMark } from "../../device/plusCustomerMark";
 import type { PlusCustomerMark } from "../../device/plusCustomerMark";
 import { createPlusPurchases, revenueCatApiKey } from "./plusPurchases";
-import type { PurchasesSdk, RevenueCatKeySource } from "./plusPurchases";
+import type { PurchasesSdk } from "./plusPurchases";
 
 jest.mock("react-native-purchases", () => ({ __esModule: true, default: {} }));
 
@@ -61,6 +62,13 @@ describe("revenueCatApiKey", () => {
     expect(revenueCatApiKey("ios", { EXPO_PUBLIC_REVENUECAT_IOS_KEY: "  " })).toBeNull();
     expect(revenueCatApiKey("android", { EXPO_PUBLIC_REVENUECAT_IOS_KEY: IOS_KEY })).toBeNull();
     expect(revenueCatApiKey("web", keys)).toBeNull();
+  });
+
+  it("never uses a secret key, a test store key or the other store's key", () => {
+    for (const key of [["sk", "example"].join("_"), ["test", "example"].join("_"), ANDROID_KEY]) {
+      expect(revenueCatApiKey("ios", { EXPO_PUBLIC_REVENUECAT_IOS_KEY: key })).toBeNull();
+    }
+    expect(revenueCatApiKey("android", { EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: IOS_KEY })).toBeNull();
   });
 });
 

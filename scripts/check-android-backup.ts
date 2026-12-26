@@ -1,11 +1,12 @@
 /**
- * Proves from the `expo prebuild` output that Android Auto Backup and device transfer leave out the
+ * Proves from the `expo prebuild` output that Android backup is off, and that device transfer, which
+ * some phones do from Android 12 even when it is off, leaves out the
  * secure store, where the app keeps the refresh token (E12 S2a, storage design condition), and
  * expo-widgets' preferences, where what a home screen widget shows is kept unsealed:
  *
  *   bun scripts/check-android-backup.ts apps/mobile/android
  *
- * Passes when the app's manifest turns backup off, or when it names both rule files and each one
+ * Passes when the app's manifest turns backup off and names both rule files, and each one
  * excludes both shared preferences files (Android adds ".xml" to a sharedpref path) in every
  * section that includes shared preferences. The rule files are looked up in the app's resources,
  * then in expo-secure-store's, which Gradle merges into the app.
@@ -60,10 +61,10 @@ export function checkBackup(
   manifest: string,
   readRule: (name: string) => string | undefined,
 ): Array<BackupFinding> {
-  if (attr(manifest, "allowBackup") === "false") {
-    return [];
-  }
   const findings: Array<BackupFinding> = [];
+  if (attr(manifest, "allowBackup") !== "false") {
+    findings.push({ problem: "the manifest does not turn backup off (android:allowBackup)" });
+  }
   const pairs = [
     ["fullBackupContent", ["full-backup-content"]],
     ["dataExtractionRules", ["cloud-backup", "device-transfer"]],
@@ -73,7 +74,7 @@ export function checkBackup(
     const file = ref?.match(/^@xml\/([\w]+)$/)?.[1];
     if (!file) {
       findings.push({
-        problem: `the manifest has no android:${name}, so backup copies everything`,
+        problem: `the manifest has no android:${name}, so a copy holds everything`,
       });
       continue;
     }
@@ -118,6 +119,6 @@ if (import.meta.main) {
     process.exit(1);
   }
   console.log(
-    "check-android-backup: OK (Auto Backup and device transfer leave out the secure store and the widget)",
+    "check-android-backup: OK (backup is off, and device transfer leaves out the secure store and the widget)",
   );
 }

@@ -1604,6 +1604,28 @@ printf '%s' "$RUNS" | jq -r "\${@: -1}"
     expect(checkStoreConfig({ EAS_BUILD_PROFILE: "e2e" })).toBe(0);
   });
 
+  test("a store build takes only RevenueCat's public key for each store", () => {
+    const base = {
+      EAS_BUILD_PROFILE: "production",
+      EXPO_PUBLIC_API_URL: "https://api.example.com",
+      EXPO_PUBLIC_WORKOS_CLIENT_ID: "client_EXAMPLE",
+      EXPO_PUBLIC_MARKETING_URL: "https://www.example.com",
+      EXPO_PUBLIC_WEB_APP_URL: "https://app.example.com",
+    };
+    const publicKeys = {
+      EXPO_PUBLIC_REVENUECAT_IOS_KEY: ["appl", "example"].join("_"),
+      EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: ["goog", "example"].join("_"),
+    };
+    expect(checkStoreConfig({ ...base, ...publicKeys })).toBe(0);
+    for (const name of Object.keys(publicKeys)) {
+      for (const start of ["sk", "test"]) {
+        expect(
+          checkStoreConfig({ ...base, ...publicKeys, [name]: [start, "example"].join("_") }),
+          start,
+        ).not.toBe(0);
+      }
+    }
+  });
 });
 
 describe("mobile device APK workflow (E12 S2a)", () => {

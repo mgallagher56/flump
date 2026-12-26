@@ -19,7 +19,8 @@ export type MobileConfigErrorCode =
   | "http-not-local"
   | "missing-client-id"
   | "invalid-client-id"
-  | "workos-override-in-release";
+  | "workos-override-in-release"
+  | "invalid-revenuecat-key";
 
 export class MobileConfigError extends Error {
   override readonly name = "MobileConfigError";
@@ -262,4 +263,32 @@ export function loadUmamiConfig(): UmamiConfig | null {
     EXPO_PUBLIC_UMAMI_URL: process.env.EXPO_PUBLIC_UMAMI_URL,
     EXPO_PUBLIC_UMAMI_APP_ID: process.env.EXPO_PUBLIC_UMAMI_APP_ID,
   });
+}
+
+export interface RevenueCatKeySource {
+  readonly EXPO_PUBLIC_REVENUECAT_IOS_KEY?: string;
+  readonly EXPO_PUBLIC_REVENUECAT_ANDROID_KEY?: string;
+}
+
+const REVENUECAT_KEYS = {
+  ios: { name: "EXPO_PUBLIC_REVENUECAT_IOS_KEY", shape: /^appl_\w+$/ },
+  android: { name: "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY", shape: /^goog_\w+$/ },
+} as const;
+
+export function readRevenueCatKey(
+  store: keyof typeof REVENUECAT_KEYS,
+  source: RevenueCatKeySource,
+): string | null {
+  const { name, shape } = REVENUECAT_KEYS[store];
+  const key = source[name]?.trim() ?? "";
+  if (key === "") {
+    return null;
+  }
+  if (!shape.test(key)) {
+    throw new MobileConfigError(
+      "invalid-revenuecat-key",
+      `${name} is not RevenueCat's public SDK key for this store`,
+    );
+  }
+  return key;
 }
