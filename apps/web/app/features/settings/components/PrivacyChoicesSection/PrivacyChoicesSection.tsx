@@ -18,12 +18,6 @@ export interface PrivacyChoicesSectionProps {
   signUpAdvert?: string | null;
 }
 
-/**
- * Privacy and browser storage (E19): "Privacy choices", which opens the switch that stops counting
- * visits (the way to object that the privacy notice promises) and, for somebody who came from an
- * advert, its removal; and links to the four legal pages on the marketing site
- * at every width, since the one-line footer has room for two of them from 1024px only.
- */
 export const PrivacyChoicesSection: FC<PrivacyChoicesSectionProps> = ({ signUpAdvert = null }) => {
   const marketingOrigin = useMarketingOrigin();
   const [choicesOpen, setChoicesOpen] = useState(false);

@@ -34,10 +34,6 @@ export interface SecurityTabProps {
   advertReport?: AdvertReportResponse["adverts"] | null;
 }
 
-/**
- * How you sign in (password reset by email) and, for a beta admin, three sections nobody else
- * sees: the feedback inbox and rollout, what each advert brought, and the legal change emails.
- */
 export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false, advertReport }) => {
   const { sendPasswordResetEmail } = useUserProfile();
   // A toast as well as the status line; a no-op when rendered without a ToastProvider.

@@ -177,13 +177,6 @@ const Items: FC<{ items: Array<StoredItem>; label: string }> = ({ items, label }
   </dl>
 );
 
-/**
- * Cookie and browser storage statement (E19 C3). Only the advert cookie needs consent under PECR
- * regulation 6 and Schedule A1, so only somebody who came from an advert is asked. Counting visits with Flump's own Umami (0.5) rests on
- * paragraph 5 (statistical purposes): first party, explained here, with the button below as the
- * simple, free way to object, and shared with no one but the hosting processor. The evidence and the reviewer's verdict are in
- * docs/legal/legal-pages-review.md.
- */
 export const CookiesPage: FC = () => (
   <LegalPage
     description="Every cookie and browser storage item Flump uses, what each is for, how long it lasts, and how to stop your visits being counted."
