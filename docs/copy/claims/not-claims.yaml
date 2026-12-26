@@ -340,7 +340,6 @@
     - "Close an account"
     - "Delete your Flump account"
     - "Do your monthly check-in"
-    - "Flump asks me to set a screen lock. Why?"
     - "I cannot see it on Home. Where is it?"
     - "My budget is empty. Where do I start?"
     - "Open Change email"
@@ -393,8 +392,6 @@
     - "Your account with them needs to have the new address too."
     - "Under **How we work out your tax**, choose where you pay tax and your **Student loan plan**."
     - "Sign in and select **Get started**. Pick what you would like Flump to help with, look through the example pages and select **Start setting up**. Select **Skip** to miss them out."
-    - "Open Flump and use your face, fingerprint or passcode when your phone asks."
-    - "If it does not ask, select the large button under **Flump is locked**."
 - reason: "Example figures, labelled as an example where they show, or a picture's description."
   lines:
     - "The Flump app's Home screen on an Android phone. It shows example figures: net worth £40,000 including the home estimate, up £811 since November, and an estimated debt-free date of February 2030."
