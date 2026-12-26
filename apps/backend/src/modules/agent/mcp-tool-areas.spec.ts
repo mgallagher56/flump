@@ -3,6 +3,8 @@ import { FLUMP_TOOLS, KIND_READ_TOOLS } from "@flump/mcp";
 import { describe, expect, it } from "vite-plus/test";
 import { MCP_TOOL_AREAS, mcpToolArea, mcpToolFilter } from "./mcp-tool-areas";
 
+const NOTICE_DAY = new Date("2027-01-12T00:00:00Z");
+
 describe("MCP_TOOL_AREAS", () => {
   it("names only tools the MCP server has", () => {
     const names = new Set(FLUMP_TOOLS.map((t) => t.name));
@@ -27,15 +29,26 @@ describe("MCP_TOOL_AREAS", () => {
 
 describe("mcpToolFilter", () => {
   it("keeps every tool while every area is on", () => {
-    const keep = mcpToolFilter(FEATURE_KEYS);
+    const keep = mcpToolFilter(FEATURE_KEYS, NOTICE_DAY);
     expect(FLUMP_TOOLS.every((t) => keep(t.name))).toBe(true);
   });
 
   it("drops an off area's tools and keeps the shared ones", () => {
-    const keep = mcpToolFilter(FEATURE_KEYS.filter((k) => k !== "workLog"));
+    const keep = mcpToolFilter(
+      FEATURE_KEYS.filter((k) => k !== "workLog"),
+      NOTICE_DAY,
+    );
     expect(keep("list_work_log")).toBe(false);
     expect(keep("list_invoices")).toBe(false);
     expect(keep("list_accounts")).toBe(true);
     expect(keep("get_financial_snapshot")).toBe(true);
+  });
+
+  it("offers past pay from the day the notice that says so applies", () => {
+    const dayBefore = mcpToolFilter(FEATURE_KEYS, new Date("2027-01-11T23:59:59Z"));
+    expect(dayBefore("get_pay_history")).toBe(false);
+    expect(dayBefore("get_profile_and_plan")).toBe(true);
+    expect(mcpToolFilter(FEATURE_KEYS, NOTICE_DAY)("get_pay_history")).toBe(true);
+    expect(mcpToolFilter(FEATURE_KEYS, new Date("2028-06-01"))("get_pay_history")).toBe(true);
   });
 });

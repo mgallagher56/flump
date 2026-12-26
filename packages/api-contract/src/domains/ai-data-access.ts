@@ -56,14 +56,15 @@ const AI_DATA_SET_DESCRIPTION: Readonly<Record<AiDataSet, string>> = {
   savingsGoals: "Your savings goals and how far along each one is.",
   retirement:
     "Your retirement plan. Pension pots and income estimates also need Accounts and net worth.",
-  profile: "Your income, tax code and other details from your profile.",
+  profile:
+    "Your income, tax code and other details from your profile. From 12 January 2027, your past pay too.",
   business: "Your business name, its costs and the payments you have recorded for it.",
 };
 
 /** A data set's line for this person (`ukRules`: their country uses UK rules). Tax codes are the UK's. */
 export const aiDataSetDescription = (set: AiDataSet, ukRules: boolean): string =>
   set === "profile" && !ukRules
-    ? "Your income and other details from your profile."
+    ? "Your income and other details from your profile. From 12 January 2027, your past pay too."
     : AI_DATA_SET_DESCRIPTION[set];
 
 /**

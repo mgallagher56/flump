@@ -80,6 +80,7 @@ const noDataProvider: McpUserDataProvider = {
   getCheckIns: notUsed,
   getCheckInDay: notUsed,
   getYearPlanChoices: notUsed,
+  getPayHistory: notUsed,
 };
 
 const newHandler = () => new HttpMcpHandler({ dataProvider: noDataProvider });

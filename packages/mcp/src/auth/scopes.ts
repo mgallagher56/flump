@@ -95,6 +95,7 @@ export const TOOL_SCOPES: Readonly<Record<string, ScopeRequirement>> = {
   get_profile_and_plan: READ,
   list_hours_log: READ,
   list_business: READ,
+  get_pay_history: READ,
   get_tax_allowances: READ,
   get_year_plan: READ,
   get_year_history: READ,

@@ -75,6 +75,7 @@ describe("read tools v2: registration", () => {
       "get_retirement_picture",
       "get_profile_and_plan",
       "list_hours_log",
+      "get_pay_history",
       "list_business",
       "get_tax_allowances",
       "get_year_plan",

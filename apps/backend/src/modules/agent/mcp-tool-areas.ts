@@ -1,4 +1,5 @@
 import type { FeatureKey } from "@flump/api-contract";
+import { LEGAL_PAGES, pageIn, versionInEffect } from "@flump/business-details/legal-pages";
 
 /**
  * The AI connection tools that belong to one area, by tool name. While that area is off for the
@@ -35,11 +36,25 @@ export function mcpToolArea(toolName: string): FeatureKey | undefined {
   return AREA_BY_TOOL.get(toolName);
 }
 
+const TOOL_NOTICE_VERSION = new Map([["get_pay_history", "0.26"]]);
+
+function noticeApplies(version: string, now: Date): boolean {
+  const { history } = pageIn(LEGAL_PAGES, "privacy");
+  const place = history.findIndex((entry) => entry.version === version);
+  return place >= history.indexOf(versionInEffect("privacy", now));
+}
+
 /** The tool filter for a caller whose areas on are `enabled`. */
-export function mcpToolFilter(enabled: ReadonlyArray<FeatureKey>): (toolName: string) => boolean {
+export function mcpToolFilter(
+  enabled: ReadonlyArray<FeatureKey>,
+  now: Date,
+): (toolName: string) => boolean {
   const on = new Set(enabled);
   return (toolName) => {
     const area = mcpToolArea(toolName);
-    return area === undefined || on.has(area);
+    const notice = TOOL_NOTICE_VERSION.get(toolName);
+    return (
+      (area === undefined || on.has(area)) && (notice === undefined || noticeApplies(notice, now))
+    );
   };
 }

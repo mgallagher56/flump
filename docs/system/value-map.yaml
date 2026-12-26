@@ -1285,6 +1285,7 @@ facts:
         }
     readers:
       - { surface: export, path: apps/backend/src/modules/profile/user-data.ts }
+      - { surface: mcp-read, path: packages/mcp/src/tools/read/getPayHistory.ts }
     links: []
     verdict: holds
     findings: []

@@ -34,7 +34,10 @@ function agentData(
     findOne: async () => null,
   },
   goals: ConstructorParameters<typeof AgentDataService>[11] = { find: async () => [] },
-  profiles: ConstructorParameters<typeof AgentDataService>[12] = { findOne: async () => null },
+  profiles: ConstructorParameters<typeof AgentDataService>[12] = {
+    findOne: async () => null,
+    manager: new DataSource({ type: "postgres" }).manager,
+  },
   features: FeatureStatesService = ALL_AREAS_ON,
 ): AgentDataService {
   const picture = new FinancialPictureService(budget, tax, finance, profile);

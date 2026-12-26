@@ -69,7 +69,8 @@ describe("AiDataAccessSection", () => {
   });
 
   it("names the tax code in the UK and not outside it", async () => {
-    const line = "Your income, tax code and other details from your profile.";
+    const line =
+      "Your income, tax code and other details from your profile. From 12 January 2027, your past pay too.";
     await renderDetail(aiDataAccessSectionStates.nothingShared);
     expect(screen.getByText(line)).toBeOnTheScreen();
     await screen.unmount();
@@ -81,7 +82,11 @@ describe("AiDataAccessSection", () => {
       </CountryContext.Provider>,
     );
     await openDetail();
-    expect(screen.getByText("Your income and other details from your profile.")).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        "Your income and other details from your profile. From 12 January 2027, your past pay too.",
+      ),
+    ).toBeOnTheScreen();
     expect(screen.queryByText(line)).toBeNull();
   });
 

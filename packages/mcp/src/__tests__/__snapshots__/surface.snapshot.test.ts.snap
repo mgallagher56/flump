@@ -55,6 +55,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tool names 1`] = `
   "get_debt_overview",
   "get_financial_snapshot",
   "get_import_status",
+  "get_pay_history",
   "get_profile_and_plan",
   "get_retirement_picture",
   "get_tax_allowances",
@@ -6394,6 +6395,211 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
+    "description": "Each change of the user's own pay that Flump has kept, oldest first, up to 100, as on the Income page. kind says what amountGbp is: salary (a year before tax), hourly (an hour before tax) or take_home (a month after tax). Compare only rows of the same kind. fromMonth is the month it was first paid, YYYY-MM, or null on the oldest when the user has not said. current marks the pay on the profile now. No rows means no change has been kept, not that pay never changed. This only reads: past pay cannot be added, changed or removed here, and a new amount is proposed as a profile_finance edit in stage_changes.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "responseFormat": {
+          "default": "concise",
+          "description": "concise (default) keeps the answer short; detailed returns the full breakdown",
+          "enum": [
+            "concise",
+            "detailed",
+          ],
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "get_pay_history",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "asOf": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string",
+        },
+        "assumptions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+              },
+              "reason": {
+                "type": "string",
+              },
+              "source": {
+                "enum": [
+                  "agent_supplied",
+                  "default",
+                  "user_profile",
+                  "derived",
+                ],
+                "type": "string",
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                ],
+              },
+            },
+            "required": [
+              "field",
+              "source",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "currency": {
+          "type": "string",
+        },
+        "missing": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "askUser": {
+                "type": "string",
+              },
+              "field": {
+                "type": "string",
+              },
+              "why": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "field",
+              "why",
+              "askUser",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "notice": {
+          "type": "string",
+        },
+        "provenance": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "result": {
+          "additionalProperties": false,
+          "properties": {
+            "rows": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "amountGbp": {
+                    "type": "number",
+                  },
+                  "current": {
+                    "type": "boolean",
+                  },
+                  "fromMonth": {
+                    "type": [
+                      "string",
+                      "null",
+                    ],
+                  },
+                  "kind": {
+                    "enum": [
+                      "salary",
+                      "hourly",
+                      "take_home",
+                    ],
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "fromMonth",
+                  "kind",
+                  "amountGbp",
+                  "current",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+          },
+          "required": [
+            "rows",
+          ],
+          "type": "object",
+        },
+        "schemaVersion": {
+          "const": "2.0",
+          "type": "string",
+        },
+        "taxYear": {
+          "type": "string",
+        },
+        "truncated": {
+          "type": "boolean",
+        },
+        "verification": {
+          "additionalProperties": false,
+          "properties": {
+            "detail": {
+              "type": "string",
+            },
+            "status": {
+              "enum": [
+                "verified",
+                "unverified",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "status",
+            "detail",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "schemaVersion",
+        "asOf",
+        "currency",
+        "result",
+        "provenance",
+        "assumptions",
+        "missing",
+        "truncated",
+        "nextCursor",
+      ],
+      "type": "object",
+    },
+    "title": "Pay over time",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
     "description": "What the user's own company pays for, kept apart from their own money: its costs, oldest first, and the payments they have recorded for it, latest first, up to 500. fromDate and toDate narrow the payments by the day they were paid, never the costs. Counts cover everything asked for, and the truncated flags are true when fewer rows came back. Amounts are in the user's own currency, and original holds the price when it was in another. paidBy owner means the user paid with their own money, which the business owes them until repaidOn. A cost is not a payment: Flump never assumes that one was paid. Each row has the id and version that stage_changes takes to propose an edit or delete (kinds business_cost and business_payment). hasBusiness is false until the user has named their business in Flump. Names, and who was paid, appear only when the user has turned on personal details. Notes and receipts never do.",
     "execution": {
       "taskSupport": "forbidden",
@@ -9517,6 +9723,7 @@ exports[`per-tool output size (E17-N1) > calls every registered tool and pins th
   "get_debt_overview": 1500,
   "get_financial_snapshot": 1500,
   "get_import_status": 1500,
+  "get_pay_history": 500,
   "get_profile_and_plan": 1000,
   "get_retirement_picture": 2500,
   "get_tax_allowances": 1500,
