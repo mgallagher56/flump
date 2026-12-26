@@ -64,7 +64,6 @@ describe("RateLimitStore", () => {
       store.hit(key, windows, 0);
       store.hit(key, windows, 0);
     }
-    // Two new keys use up the two shared hits; the third new key is refused.
     expect(store.hit("d", windows, 1).allowed).toBe(true);
     expect(store.hit("e", windows, 1).allowed).toBe(true);
     expect(store.hit("f", windows, 1).allowed).toBe(false);
@@ -81,6 +80,21 @@ describe("RateLimitStore", () => {
     expect(store.hit("b", [{ limit: 1, windowMs: MIN }], 0).allowed).toBe(true);
     expect(store.hit("c", [{ limit: 1, windowMs: MIN }], 0).allowed).toBe(false);
     expect(store.hit("d", [{ limit: 2, windowMs: MIN }], 0).allowed).toBe(true);
+  });
+
+  it("keeps people's counters apart from a full address store, and admits new addresses", () => {
+    const store = new RateLimitStore(1);
+    const windows = [{ limit: 1, windowMs: MIN }];
+    for (const key of ["ip:192.0.2.1", "ip:192.0.2.2", "ip:192.0.2.2"]) {
+      expect(store.hit(key, windows, 0).allowed).toBe(true);
+    }
+    expect(store.peek("ip:192.0.2.2", { limit: 1, windowMs: MIN }, 0).allowed).toBe(true);
+    expect(store.hit("ip:192.0.2.1", windows, 0).allowed).toBe(false);
+    expect(store.hit("user:a:read", windows, 0).allowed).toBe(true);
+    expect(store.hit("user:a:read", windows, 0).allowed).toBe(false);
+    expect(store.size()).toBe(2);
+    expect(store.hit("ip:192.0.2.2", windows, MIN).allowed).toBe(true);
+    expect(store.hit("ip:192.0.2.2", windows, MIN).allowed).toBe(false);
   });
 
   it("gives new keys their own counters again once buckets expire", () => {
