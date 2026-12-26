@@ -1,6 +1,7 @@
 import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
+import { EXAMPLE_TAX_BARS } from "../../utils/moreDetailExample";
 import {
   EXAMPLE_HOURS,
   EXAMPLE_POT_BARS,
@@ -54,5 +55,17 @@ export const Target: Story = {
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText("Estimated bill: £3,492")).toBeVisible();
     await expect(canvasElement.querySelectorAll("[data-bar]")).toHaveLength(14);
+  },
+};
+
+export const Stacked: Story = {
+  args: { label: "Income by tax year", bars: EXAMPLE_TAX_BARS, format: undefined },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("img", {
+        name: /^Income by tax year: 2024\/25 £22,000 \(costs/,
+      }),
+    ).toBeVisible();
+    await expect(canvasElement.querySelectorAll("[data-part]")).toHaveLength(9);
   },
 };

@@ -11,7 +11,7 @@ import { WEBGL_PROJECT, WEBGL_TAG } from "../support/webglLane";
  * in apps/marketing). Each is named, so any other late script still fails, the motion library above all.
  */
 const LATE_PART =
-  /\/assets\/(AmountBars|AreaCharts|BarChart|CurrencyInput|ExampleInset|ExampleLines|SplitBar|TryItSection|UnverifiedLabel|ring|selfEmployedExample)-[\w-]+\.js$/;
+  /\/assets\/(AmountBars|AreaCharts|BarChart|CurrencyInput|ExampleInset|ExampleLines|LineChart|SplitBar|TryItSection|UnverifiedLabel|ring|selfEmployedExample)-[\w-]+\.js$/;
 
 /**
  * WebGL is off in this spec's browsers, except in the WebGL project (support/webglLane.ts), which

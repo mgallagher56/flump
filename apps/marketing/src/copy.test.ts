@@ -55,6 +55,7 @@ const PR12_SOURCES = [
   "components/TryItSection/TryItSection.tsx",
   "components/HomeSecurity/HomeSecurity.tsx",
   "components/HomeMoreDetail/HomeMoreDetail.tsx",
+  "components/DepthPicture/DepthPicture.tsx",
   "components/HomeFAQ/HomeFAQ.tsx",
   "components/HomeClose/HomeClose.tsx",
   "components/DisclosurePolicySection/DisclosurePolicySection.tsx",

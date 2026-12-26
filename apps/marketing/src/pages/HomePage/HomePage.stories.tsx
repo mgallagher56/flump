@@ -3,12 +3,14 @@ import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { expect, within } from "storybook/test";
 import { StillMotionProvider } from "../../context/StillMotionContext";
+import { loadLateParts } from "../../utils/pageChunk";
 import { HomePage } from "./HomePage";
 
 const meta: Meta<typeof HomePage> = {
   title: "6. Pages/Marketing/HomePage",
   tags: ["visual"],
   component: HomePage,
+  loaders: [async () => ({ late: await loadLateParts() })],
   parameters: { layout: "fullscreen" },
   decorators: [
     // The rest state, as with reduced motion: axe checks what a reader sees once a moment ends.

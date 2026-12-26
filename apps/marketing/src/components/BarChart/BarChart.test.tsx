@@ -62,6 +62,27 @@ describe("BarChart", () => {
     expect(texts(container)).toContain("Bill, £5,000");
   });
 
+  it("stacks a bar's parts from £0 up, and says each one", () => {
+    const parts = [
+      { name: "costs", value: 1000, tone: "slate" },
+      { name: "remaining", value: 3000, tone: "teal" },
+    ] as const;
+    const { container } = render(
+      <BarChart bars={[{ name: "2026/27", value: 4000, parts }]} label="Income" />,
+    );
+    expect(
+      [...container.querySelectorAll("[data-part]")].map((part) =>
+        ["data-part", "y", "height", "rx"].map((name) => part.getAttribute(name)),
+      ),
+    ).toEqual([
+      ["remaining", "0.00%", "200%", "6"],
+      ["costs", "75.00%", "25.00%", null],
+    ]);
+    expect(screen.getByRole("img").getAttribute("aria-label")).toBe(
+      "Income: 2026/27 £4,000 (costs £1,000, remaining £3,000)",
+    );
+  });
+
   it("names only the first and last bar of a long run when asked", () => {
     const bars = ["Dec", "Jan", "Feb"].map((name) => ({ name, value: 2 }));
     const { container } = render(<BarChart bars={bars} label="Pot" names="ends" />);

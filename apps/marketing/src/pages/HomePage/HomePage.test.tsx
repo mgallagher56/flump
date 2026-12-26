@@ -3,9 +3,14 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { HOME_FAQS } from "../../components/HomeFAQ/HomeFAQ";
+import { loadLateParts } from "../../utils/pageChunk";
 import { HomePage } from "./HomePage";
+
+beforeAll(async () => {
+  await loadLateParts();
+});
 
 const page = (
   <HelmetProvider>
@@ -57,7 +62,7 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     expect(document.querySelector('a[href*="/sandbox"]')).toBeNull();
   });
 
-  it("orders the bands hero, features, journey, start in minutes, mobile app, security, the pair, close", () => {
+  it("orders the bands hero, features, journey, start in minutes, mobile app, security, more detail, questions, close", () => {
     renderHome();
     const bands = Array.from(main().children);
     expect(bands.map((el) => el.id || el.getAttribute("data-testid") || el.tagName)).toEqual([
@@ -67,14 +72,9 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
       "start",
       "mobile-app",
       "security",
-      "DIV",
+      "more-detail",
+      "faq",
       "get-started",
-    ]);
-    // More detail beside the questions: canvas and card stacked, one card band side by side.
-    const pair = Array.from(bands[6]?.children ?? []);
-    expect(pair.map((s) => [s.id, s.getAttribute("data-tone-band")])).toEqual([
-      ["more-detail", "canvas"],
-      ["faq", "card"],
     ]);
   });
 
@@ -84,11 +84,11 @@ describe("Marketing HomePage (ROLLOUT-PLAN M1, prototype 11)", () => {
     const tones = Array.from(main().children)
       .slice(1)
       .filter((el) => el.id !== "journey")
-      .map((el) => el.getAttribute("data-tone-band") ?? "pair");
+      .map((el) => el.getAttribute("data-tone-band"));
     // Prototype 11's tones, then the owner's move of the mobile app (11 Dec 2026) and the merge of
     // "Try it" into Start in minutes (16 Dec 2026), which removed the card band between the mobile
-    // app and security: security turns card so they alternate; the pair is canvas then card.
-    expect(tones).toEqual(["card", "card", "canvas", "card", "pair", "canvas"]);
+    // app and security: security turns card so they alternate, down to the close.
+    expect(tones).toEqual(["card", "card", "canvas", "card", "canvas", "card", "canvas"]);
     // The owner's rulings: no solid mint band, no dark closing band, no tinted band.
     expect(main().querySelector('[data-tone-band="hero"], [data-tone-band="contrast"]')).toBeNull();
     expect(main().querySelector('[data-tone-band="teal"]')).toBeNull();

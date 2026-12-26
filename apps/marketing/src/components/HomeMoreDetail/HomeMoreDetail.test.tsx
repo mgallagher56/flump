@@ -14,7 +14,7 @@ const renderDetail = () =>
   );
 
 describe("HomeMoreDetail", () => {
-  it("lists the four deeper tools, each linked to its area, on the card band (prototype 11)", () => {
+  it("lists the four deeper tools, each linked to its area, on the canvas band (prototype 11)", () => {
     renderDetail();
     const band = screen.getByRole("region", { name: "More detail when you want it" });
     expect(band.getAttribute("data-tone-band")).toBe("canvas");

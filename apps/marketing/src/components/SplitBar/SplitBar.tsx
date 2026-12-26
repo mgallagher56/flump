@@ -21,6 +21,7 @@ export interface SplitPart {
   mark?: string;
   /** The part's entry in the key under the bar, for words that do not fit on it. */
   keyLabel?: string;
+  faint?: boolean;
 }
 
 export interface SplitBarProps {
@@ -31,14 +32,19 @@ export interface SplitBarProps {
   format?: (amount: number) => string;
   /** Lists every part and its amount under the bar. The list is then the bar's text. */
   list?: boolean;
+  of?: { name: string; amount: number };
+  grow?: boolean;
 }
 
 /** The space between two parts, as a percentage of the bar. */
 const GAP = 1;
 
 /** Where each part starts and how wide it is, as percentages of the bar. */
-function placeParts(parts: ReadonlyArray<SplitPart>) {
-  const total = parts.reduce((sum, part) => sum + part.amount, 0);
+function placeParts(parts: ReadonlyArray<SplitPart>, whole = 0) {
+  const total = Math.max(
+    whole,
+    parts.reduce((sum, part) => sum + part.amount, 0),
+  );
   const room = 100 - GAP * (parts.length - 1);
   const placed: Array<{ part: SplitPart; x: number; width: number }> = [];
   let x = 0;
@@ -60,26 +66,29 @@ export const SplitBar: FC<SplitBarProps> = ({
   parts,
   format = formatGbpPence,
   list = false,
+  of,
+  grow = false,
 }) => {
-  const drawn = placeParts(parts);
-  const words = parts.map((part) => `${part.name} ${format(part.amount)}`).join(", ");
+  const drawn = placeParts(parts, of?.amount);
+  const named = parts.map((part) => `${part.name} ${format(part.amount)}`).join(", ");
+  const words = of ? `${named}. ${of.name} ${format(of.amount)}` : named;
   const keyed = parts.filter((part) => part.keyLabel);
   const large = parts.some(
     (part) => part.mark?.length === 1 || (part.mark && part.tone !== "teal"),
   );
   return (
-    <div className={picture}>
+    <div className={picture({ grow })}>
       <svg
         aria-hidden={list || undefined}
         aria-label={list ? undefined : `${label}: ${words}`}
-        className={bar}
+        className={bar({ grow, track: Boolean(of) })}
         focusable="false"
         role={list ? undefined : "img"}
       >
         {drawn.map(({ part, x, width }) => (
           <g className={chartTone({ tone: part.tone })} key={part.id}>
             <rect
-              className={segment}
+              className={segment({ faint: part.faint })}
               data-split-part={part.id}
               height="100%"
               width={`${width.toFixed(2)}%`}
@@ -87,7 +96,7 @@ export const SplitBar: FC<SplitBarProps> = ({
             />
             {part.mark && (
               <text
-                className={mark({ size: large ? "large" : "small" })}
+                className={mark({ size: large ? "large" : "small", faint: part.faint })}
                 dominantBaseline="central"
                 textAnchor="middle"
                 x={`${(x + width / 2).toFixed(2)}%`}
@@ -117,6 +126,7 @@ export const SplitBar: FC<SplitBarProps> = ({
             label: part.name,
             // A part with nothing written on it is found by its colour.
             swatch: parts.every((other) => other.mark) ? undefined : part.tone,
+            faint: part.faint,
             value: format(part.amount),
           }))}
           ruleAbove

@@ -91,6 +91,39 @@ describe("SplitBar", () => {
     expect(container.querySelector("p")?.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("leaves the rest of the whole empty when the parts come to less", () => {
+    const { container } = render(
+      <SplitBar
+        format={formatGbp}
+        label="Income"
+        of={{ name: "Target", amount: 400 }}
+        parts={[{ id: "a", name: "Pension", amount: 300, tone: "teal" }]}
+      />,
+    );
+    // 300 of 400 is 75%.
+    expect(places(container)).toEqual([["0.00%", "75.00%"]]);
+    expect(screen.getByRole("img").getAttribute("aria-label")).toBe(
+      "Income: Pension £300. Target £400",
+    );
+  });
+
+  it("never draws parts past the end when they come to more than the whole", () => {
+    const { container } = render(
+      <SplitBar
+        label="Income"
+        of={{ name: "Target", amount: 200 }}
+        parts={[{ id: "a", name: "Pension", amount: 300, tone: "teal" }]}
+      />,
+    );
+    expect(places(container)).toEqual([["0.00%", "100.00%"]]);
+  });
+
+  it("writes on a pale part in the page's own ink", () => {
+    const part: SplitPart = { id: "a", name: "Other", amount: 1, tone: "slate", mark: "£1" };
+    expect(markClasses([{ ...part, faint: true }])).toEqual([mark({ size: "large", faint: true })]);
+    expect(mark({ size: "large", faint: true })).not.toBe(mark({ size: "large" }));
+  });
+
   it("draws nothing of a split of nothing, not a broken width", () => {
     const { container } = render(
       <SplitBar label="Nothing" parts={[{ id: "a", name: "Asha", amount: 0, tone: "teal" }]} />,

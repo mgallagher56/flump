@@ -1,10 +1,30 @@
-import { cx } from "@repo/ui/styled-system/css";
-import type { FC } from "react";
-import { chartTone } from "../../utils/chartTone";
-import type { ChartTone } from "../../utils/chartTone";
+import { ExampleTag } from "@repo/ui";
+import type { FC, ReactNode } from "react";
+import {
+  EXAMPLE_JOINT,
+  EXAMPLE_LATEST_TAX_YEAR,
+  EXAMPLE_OVERPAYMENT,
+  EXAMPLE_RETIREMENT,
+  EXAMPLE_TAX_BARS,
+} from "../../utils/moreDetailExample";
+import { formatGbp } from "../../utils/pounds";
+import { BarChart } from "../BarChart/BarChart";
+import { ExampleInset } from "../ExampleInset/ExampleInset";
+import { ExampleLines } from "../ExampleLines/ExampleLines";
+import type { ExampleLinesProps } from "../ExampleLines/ExampleLines";
+import { LineChart } from "../LineChart/LineChart";
 import { SplitBar } from "../SplitBar/SplitBar";
-import type { SplitPart } from "../SplitBar/SplitBar";
-import { bar, line, picture, target } from "./DepthPicture.styles";
+import { UnverifiedLabel } from "../UnverifiedLabel/UnverifiedLabel";
+import {
+  drawing,
+  figureLine,
+  figureText,
+  head,
+  panel,
+  quiet,
+  sub,
+  title,
+} from "./DepthPicture.styles";
 
 export type DepthPictureKind = "tax-years" | "retirement" | "overpayment" | "joint-share";
 
@@ -12,102 +32,158 @@ export interface DepthPictureProps {
   kind: DepthPictureKind;
 }
 
-/** Heights out of 100: income, then costs, for each of four tax years. */
-const TAX_YEARS = [
-  { x: 0, income: 58, costs: 20 },
-  { x: 26, income: 66, costs: 26 },
-  { x: 52, income: 80, costs: 24 },
-  { x: 78, income: 96, costs: 34 },
-];
+interface Picture {
+  title: string;
+  sub: string;
+  figure?: string;
+  beside?: string;
+  drawing: ReactNode;
+  rows: ExampleLinesProps["rows"];
+  taxed?: boolean;
+  assumes?: string;
+}
 
-const LINES: Record<
-  "retirement" | "overpayment",
-  ReadonlyArray<{ d: string; tone: ChartTone; dash: "dotted" | "dashed" }>
-> = {
-  retirement: [{ d: "M0 98 Q55 88 100 38", tone: "sky", dash: "dotted" }],
-  overpayment: [
-    { d: "M0 6 Q55 34 100 98", tone: "apricot", dash: "dotted" },
-    { d: "M0 6 Q42 34 72 98", tone: "teal", dash: "dashed" },
-  ],
+const { now, more } = EXAMPLE_OVERPAYMENT;
+const perMonth = (amount: number) => `${formatGbp(amount)} a month`;
+
+const PICTURES: Record<DepthPictureKind, Picture> = {
+  "tax-years": {
+    title: "Income by tax year",
+    sub: "One person who works for themselves",
+    drawing: <BarChart bars={EXAMPLE_TAX_BARS} label="Income by tax year" />,
+    rows: [
+      {
+        id: "costs",
+        label: `Costs in ${EXAMPLE_LATEST_TAX_YEAR.name}`,
+        swatch: "slate",
+        value: formatGbp(EXAMPLE_LATEST_TAX_YEAR.costs),
+      },
+      {
+        id: "bill",
+        label: `Tax bill for ${EXAMPLE_LATEST_TAX_YEAR.name}`,
+        swatch: "apricot",
+        value: formatGbp(EXAMPLE_LATEST_TAX_YEAR.bill),
+      },
+      {
+        id: "remaining",
+        label: "Remaining",
+        swatch: "teal",
+        value: formatGbp(EXAMPLE_LATEST_TAX_YEAR.remaining),
+      },
+    ],
+    taxed: true,
+  },
+  retirement: {
+    title: `Yearly income from ${EXAMPLE_RETIREMENT.age}`,
+    sub: "After tax, in today's prices",
+    figure: `${formatGbp(EXAMPLE_RETIREMENT.total)} a year`,
+    beside: `Target: ${formatGbp(EXAMPLE_RETIREMENT.target)}`,
+    drawing: (
+      <SplitBar
+        format={formatGbp}
+        grow
+        label="Yearly income"
+        of={{ name: "Target", amount: EXAMPLE_RETIREMENT.target }}
+        parts={EXAMPLE_RETIREMENT.parts}
+      />
+    ),
+    rows: EXAMPLE_RETIREMENT.parts.map(({ id, name, amount, tone }) => ({
+      id,
+      label: name,
+      swatch: tone,
+      value: formatGbp(amount),
+    })),
+    taxed: true,
+    assumes: `Assumes ${EXAMPLE_RETIREMENT.growthPercent}% growth and ${EXAMPLE_RETIREMENT.inflationPercent}% inflation a year, and a full State Pension.`,
+  },
+  overpayment: {
+    title: `${formatGbp(EXAMPLE_OVERPAYMENT.extra)} more a month`,
+    sub: `What is owed on a £155,000 mortgage at ${EXAMPLE_OVERPAYMENT.ratePercent}%`,
+    drawing: (
+      <LineChart
+        label={`What is owed: £155,000 now, paid off in ${now.ends} at ${perMonth(now.monthly)} or ${more.ends} at ${perMonth(more.monthly)}`}
+        lines={[
+          { id: "now", points: now.points, tone: "apricot", dash: "dotted" },
+          { id: "more", points: more.points, tone: "teal", dash: "dashed" },
+        ]}
+        max={155_000}
+        ticks={["Nov 2026", "Nov 2053"]}
+      />
+    ),
+    rows: [
+      {
+        id: "now",
+        label: perMonth(now.monthly),
+        swatch: "apricot",
+        dash: "dotted",
+        value: `Ends ${now.ends}`,
+      },
+      {
+        id: "more",
+        label: perMonth(more.monthly),
+        swatch: "teal",
+        dash: "dashed",
+        value: `Ends ${more.ends}`,
+      },
+    ],
+    assumes: "These are estimates. They assume the rates and payments stay the same.",
+  },
+  "joint-share": {
+    title: "Joint savings",
+    sub: "Held in equal shares",
+    figure: `${formatGbp(EXAMPLE_JOINT.counted)} counts`,
+    beside: `Balance: ${formatGbp(EXAMPLE_JOINT.balance)}`,
+    drawing: <SplitBar format={formatGbp} grow label="Joint savings" parts={EXAMPLE_JOINT.parts} />,
+    rows: [
+      { id: "you", label: "Your share", swatch: "teal", value: formatGbp(EXAMPLE_JOINT.counted) },
+      {
+        id: "other",
+        label: "Other person",
+        swatch: "slate",
+        faint: true,
+        value: "Not counted",
+      },
+    ],
+  },
 };
 
-const JOINT: ReadonlyArray<SplitPart> = [
-  { id: "you", name: "You", amount: 50, tone: "teal", mark: "50%", keyLabel: "You" },
-  {
-    id: "other",
-    name: "Other person",
-    amount: 50,
-    tone: "sky",
-    mark: "50%",
-    keyLabel: "Other person",
-  },
-];
-
 /**
- * A small picture of one of the deeper tools on the home page. Its shapes stand for no figures and
- * the sentence under it says what it shows, so it is hidden from a screen reader.
+ * One of the deeper tools on the home page, drawn with example figures as the area pages draw
+ * theirs: what the chart is of, the chart, and its key with the amounts.
  */
 export const DepthPicture: FC<DepthPictureProps> = ({ kind }) => {
-  if (kind === "joint-share") {
-    return (
-      <div aria-hidden="true" data-depth-picture={kind}>
-        <SplitBar format={(share) => `${share}%`} label="A joint account" parts={JOINT} />
-      </div>
-    );
-  }
-  if (kind === "tax-years") {
-    return (
-      <svg aria-hidden="true" className={picture} data-depth-picture={kind} focusable="false">
-        {TAX_YEARS.map(({ x, income, costs }) => (
-          <g key={x}>
-            <rect
-              className={cx(bar, chartTone({ tone: "teal" }))}
-              height={`${income}%`}
-              rx="4"
-              width="10%"
-              x={`${x}%`}
-              y={`${100 - income}%`}
-            />
-            <rect
-              className={cx(bar, chartTone({ tone: "sky" }))}
-              height={`${costs}%`}
-              rx="4"
-              width="10%"
-              x={`${x + 11}%`}
-              y={`${100 - costs}%`}
-            />
-          </g>
-        ))}
-      </svg>
-    );
-  }
+  const {
+    title: name,
+    sub: about,
+    figure,
+    beside,
+    drawing: chart,
+    rows,
+    taxed = false,
+    assumes,
+  } = PICTURES[kind];
   return (
-    <svg
-      aria-hidden="true"
-      className={picture}
-      data-depth-picture={kind}
-      focusable="false"
-      preserveAspectRatio="none"
-      viewBox="0 0 100 100"
-    >
-      {kind === "retirement" && (
-        <line
-          className={target}
-          vectorEffect="non-scaling-stroke"
-          x1="0"
-          x2="100"
-          y1="14"
-          y2="14"
-        />
-      )}
-      {LINES[kind].map(({ d, tone, dash }) => (
-        <path
-          className={cx(line({ dash }), chartTone({ tone }))}
-          d={d}
-          key={tone}
-          vectorEffect="non-scaling-stroke"
-        />
-      ))}
-    </svg>
+    <div data-depth-picture={kind}>
+      <ExampleInset className={panel}>
+        <div className={head}>
+          <div>
+            <h3 className={title}>{name}</h3>
+            <p className={sub}>{about}</p>
+          </div>
+          <ExampleTag variant="paper" />
+        </div>
+        <div className={drawing}>
+          {figure && (
+            <p className={figureLine}>
+              <strong className={figureText}>{figure}</strong> <span>{beside}</span>
+            </p>
+          )}
+          {chart}
+        </div>
+        <ExampleLines rows={rows} ruleAbove />
+        {assumes && <p className={quiet}>{assumes}</p>}
+        {taxed && <UnverifiedLabel className={quiet} />}
+      </ExampleInset>
+    </div>
   );
 };

@@ -9,14 +9,14 @@ import { HomeFeatures } from "../../components/HomeFeatures/HomeFeatures";
 import { HomeHero } from "../../components/HomeHero/HomeHero";
 import { HomeJourney } from "../../components/HomeJourney/HomeJourney";
 import { HomeMobileApp } from "../../components/HomeMobileApp/HomeMobileApp";
-import { HomeMoreDetail } from "../../components/HomeMoreDetail/HomeMoreDetail";
+import { LateHomeMoreDetail } from "../../components/HomeMoreDetail/LateHomeMoreDetail";
 import { HomeRoughFigures } from "../../components/HomeRoughFigures/HomeRoughFigures";
 import { HomeSecurity } from "../../components/HomeSecurity/HomeSecurity";
 import { HomeStopControl } from "../../components/HomeStopControl/HomeStopControl";
 import { MarketingPageShell } from "../../components/MarketingPageShell/MarketingPageShell";
 import { PageMeta } from "../../components/PageMeta/PageMeta";
 import { isExampleOpen } from "../../utils/openAreas";
-import { mainContent, pairBands } from "./HomePage.styles";
+import { mainContent } from "./HomePage.styles";
 import { useMeasuredBands } from "./useMeasuredBands";
 
 /**
@@ -27,11 +27,11 @@ import { useMeasuredBands } from "./useMeasuredBands";
  * figures" merged into the steps, owner, 16 Dec 2026; it had replaced the pay rise tool on 4 Dec
  * 2026, which the Pay page keeps); the mobile app, coming soon to Android and iOS (feature review,
  * owner, 9 Dec 2026; moved up to here, owner, 11 Dec 2026); security as a card like its
- * neighbours; More detail beside the questions; the calm close. Bands alternate `card` and
+ * neighbours; More detail, four example charts two to a row; the questions; the calm close. Bands alternate `card` and
  * `canvas` with no solid band (UX-GUIDELINES 12.2): features card, journey canvas, Start in minutes
  * card, mobile app canvas, security card, More detail canvas, the questions card, close canvas.
- * Merging "Try it" removed a card band, so security and the pair turned over. From 75rem the pair
- * is one card band, which meets the card security band above it. The server render is
+ * More detail and the questions shared one band from 75rem until More detail's charts were redrawn
+ * with figures and needed the width (26 Dec 2026). The server render is
  * the finished, still page (MK1): every motion is an enhancement loaded after first paint, and
  * none plays with reduced motion.
  *
@@ -67,11 +67,8 @@ export const HomePage: FC = () => {
         <HomeRoughFigures />
         <HomeMobileApp />
         <HomeSecurity />
-        {/* Side by side on wide screens: two short lists that deal in, in order. */}
-        <div className={pairBands()}>
-          <HomeMoreDetail />
-          <HomeFAQ />
-        </div>
+        <LateHomeMoreDetail />
+        <HomeFAQ />
         <HomeClose />
       </main>
 

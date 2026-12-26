@@ -4,7 +4,10 @@ import type { MoneyAreaKey } from "./utils/featureLinks";
 import { ChunkPage, pageChunk } from "./utils/pageChunk";
 
 const chunks = {
-  HomePage: pageChunk(() => import("./pages/HomePage/HomePage").then((m) => m.HomePage)),
+  HomePage: pageChunk(
+    () => import("./pages/HomePage/HomePage").then((m) => m.HomePage),
+    () => ["more-detail"],
+  ),
   FeaturesIndexPage: pageChunk(() =>
     import("./pages/FeaturesIndexPage/FeaturesIndexPage").then((m) => m.FeaturesIndexPage),
   ),

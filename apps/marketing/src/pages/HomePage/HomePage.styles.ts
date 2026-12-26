@@ -16,7 +16,7 @@ import { cva } from "@repo/ui/styled-system/css";
  * padded band arrive 96 to 128px shorter than reserved, and the page shrank as it was read). The journey reserves its still height (the plain list: reduced motion,
  * no JavaScript, paused); live, it pins each stop for a screen and a half and runs about 8,500px,
  * so its real size replaces the reserve as it nears the screen, below the viewport. The order
- * follows `HomePage.tsx`: features, journey, Start in minutes, the mobile app, security, the pair, the close; every band but the first two, the journey and the pair is keyed by id, so a move needs no renumbering. `useGsapMoment` refreshes ScrollTrigger when
+ * follows `HomePage.tsx`: features, journey, Start in minutes, the mobile app, security, more detail, the questions, the close; every band but the first two and the journey is keyed by id, so a move needs no renumbering. `useGsapMoment` refreshes ScrollTrigger when
  * a band's real size arrives.
  *
  * These reserves are a first guess, right only at the widths above. Soon after load
@@ -44,14 +44,14 @@ export const mainContent = cva({
     // Then the shorter area facts (same day): -101.4 at 390, -74.3 at 768, 0 at 1000, -5.7 at
     // 1280 and 1440 (the 60rem range keeps its reserve, between the two).
     "& > :nth-child(3)": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 4673px" },
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 5345px" },
       "@media (min-width: 48rem) and (max-width: 59.99rem)": {
-        containIntrinsicSize: "auto 4597px",
+        containIntrinsicSize: "auto 5783px",
       },
       "@media (min-width: 60rem) and (max-width: 89.99rem)": {
-        containIntrinsicSize: "auto 3325px",
+        containIntrinsicSize: "auto 4119px",
       },
-      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 3460px" },
+      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 4116px" },
     },
     // Start in minutes (16 Dec 2026, owner): the four steps with "Try it with ballpark figures"
     // merged in, the five fields in the first step and the three figures in the second, and no
@@ -106,24 +106,25 @@ export const mainContent = cva({
       "@media (min-width: 48rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 262px" },
       "@media (min-width: 90rem)": { containIntrinsicSize: "auto 286px" },
     },
-    // More detail and the questions (the pair), seventh since "Try it" merged into Start in minutes.
-    // 24 Dec 2026: each More detail card gained a picture and longer words, measured at 1747.2 at 390,
-    // 1525.7 at 768, 1488.7 at 960, 1469.5 at 1024, 1052.5 at 1280 and 1156.2 at 1440.
-    "& > :nth-child(7)": {
-      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 1747px" },
-      "@media (min-width: 48rem) and (max-width: 59.99rem)": {
-        containIntrinsicSize: "auto 1525px",
-      },
-      "@media (min-width: 60rem) and (max-width: 63.99rem)": {
-        containIntrinsicSize: "auto 1489px",
+    "& > #more-detail": {
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 2229px" },
+      "@media (min-width: 48rem) and (max-width: 63.99rem)": {
+        containIntrinsicSize: "auto 1215px",
       },
       "@media (min-width: 64rem) and (max-width: 74.99rem)": {
-        containIntrinsicSize: "auto 1469px",
+        containIntrinsicSize: "auto 1205px",
       },
       "@media (min-width: 75rem) and (max-width: 89.99rem)": {
-        containIntrinsicSize: "auto 1052px",
+        containIntrinsicSize: "auto 1306px",
       },
-      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 1156px" },
+      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 1331px" },
+    },
+    "& > #faq": {
+      "@media (max-width: 47.99rem)": { containIntrinsicSize: "auto 548px" },
+      "@media (min-width: 48rem) and (max-width: 63.99rem)": { containIntrinsicSize: "auto 461px" },
+      "@media (min-width: 64rem) and (max-width: 74.99rem)": { containIntrinsicSize: "auto 462px" },
+      "@media (min-width: 75rem) and (max-width: 89.99rem)": { containIntrinsicSize: "auto 464px" },
+      "@media (min-width: 90rem)": { containIntrinsicSize: "auto 514px" },
     },
     // The close, keyed by its id (16 Dec 2026), was ninth. 23 Dec 2026: shorter since "Get started"
     // is the one thing to press, 440.6 at 390 and 464.2 at 1280 (measured with reduced motion).
@@ -155,30 +156,5 @@ export const mainContent = cva({
         },
       },
     },
-  },
-});
-
-/**
- * More detail and the questions (prototype 11): stacked, each on its own tone, then from 75rem
- * side by side on one card band. The pair sits in one centred column, wider than a single band and
- * never edge to edge, with a clear gutter between the two lists; the outer gutters belong to the
- * bands, so each band's bubbles reach the page's edge. From 90rem the headings step up with the
- * page. Each half keeps its own heading and stop.
- */
-export const pairBands = cva({
-  base: {
-    "@media (min-width: 75rem)": {
-      "--pair-max": "clamp(72rem, 64rem + 14vw, 100rem)",
-      "--pair-gutter": "max(token(spacing.6), calc((100vw - var(--pair-max)) / 2))",
-      display: "grid",
-      gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
-      columnGap: "clamp(40px, 4vw, 96px)",
-      backgroundColor: "surface.card",
-      "& > section": { backgroundColor: "transparent", px: "0" },
-      "& > section:first-child": { pl: "var(--pair-gutter)" },
-      "& > section:last-child": { pr: "var(--pair-gutter)" },
-      "& > section > div": { maxWidth: "none", px: "0" },
-    },
-    "@media (min-width: 90rem)": { "& > section h2": { fontSize: "4xl" } },
   },
 });

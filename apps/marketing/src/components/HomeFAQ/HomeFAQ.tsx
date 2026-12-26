@@ -94,10 +94,9 @@ export const HOME_FAQS: Array<HomeFaqEntry> = homeFaqs({
 export const faqMoment = unstackMoment("[data-deal-item]");
 
 /**
- * "Frequently asked questions" (ROLLOUT-PLAN M1, from prototype 11), beside More detail on wide
- * screens (`pairBands` on the home page). One answer open at a time, the first on arrival. Every
- * answer is in the page; each opens in place and in order, and what follows moves down smoothly,
- * never overlapping (MK9).
+ * "Frequently asked questions" (ROLLOUT-PLAN M1, from prototype 11). One answer open at a time, the
+ * first on arrival. Every answer is in the page; each opens in place and in order, and what follows
+ * moves down smoothly, never overlapping (MK9).
  */
 export const HomeFAQ: FC = () => {
   const [openId, setOpenId] = useState<string | null>(HOME_FAQS[0]?.id ?? null);

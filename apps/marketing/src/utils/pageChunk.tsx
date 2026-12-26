@@ -58,7 +58,7 @@ export function ChunkPage<P extends object>({ chunk, props }: { chunk: PageChunk
 }
 
 /** The `id` of a late part's own element, by which the server's drawing of it is found. */
-export type LatePartId = "charts" | "try-it";
+export type LatePartId = "charts" | "more-detail" | "try-it";
 
 /** The late parts of every page whose code has loaded: each adds itself as its module runs. */
 export const lateParts = new Map<LatePartId, () => Promise<object | null>>();

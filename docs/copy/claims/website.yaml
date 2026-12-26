@@ -140,7 +140,10 @@
       has: "leads with a range a point either side of the rate, and says what it assumes"
     - test: apps/web/app/features/retirement/components/RetirementPlanner/RetirementPlanner.test.tsx
       has: "labels the growth cases with the saved rates, not fixed figures"
+    - test: apps/marketing/src/utils/moreDetailExample.test.ts
+      has: "is what the app estimates for the example household's pension, at its middle growth"
   lines:
+    - "Assumes {…}% growth and {…}% inflation a year, and a full State Pension."
     - "Growth, interest and inflation in later years are assumptions, not rules. Flump shows the ones it used with the estimate."
     - "In today's money. Assumes"
     - "% inflation a year."

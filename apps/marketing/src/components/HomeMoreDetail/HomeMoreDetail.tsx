@@ -51,9 +51,9 @@ const areaFor = (key: MoneyAreaKey) => MONEY_AREAS.find((area) => area.key === k
 export const moreDetailMoment = unstackMoment("[data-deal-item]", ":scope > *");
 
 /**
- * "More detail when you want it" (ROLLOUT-PLAN M1, from prototype 11): beside the questions from
- * 75rem (`pairBands` on the home page), the four deeper tools dealt in, in order, each a sheet with
- * a small picture of the tool and the tilt-and-light hover.
+ * "More detail when you want it" (ROLLOUT-PLAN M1, from prototype 11): the four deeper tools dealt
+ * in, in order, two to a row from 48rem, each a sheet with an example chart of the tool and the
+ * tilt-and-light hover.
  */
 export const HomeMoreDetail: FC = () => {
   const listRef = useRef<HTMLUListElement>(null);
@@ -74,7 +74,7 @@ export const HomeMoreDetail: FC = () => {
           const area = areaFor(item.area);
           return (
             <TiltLight as="li" data-deal-item="" key={item.area}>
-              <SoftCard className={detailItem} edge="strong" radius="panel">
+              <SoftCard band="canvas" className={detailItem} edge="strong" radius="panel">
                 <DepthPicture kind={item.picture} />
                 <span className={detailText}>{item.text}</span>
                 {area && (

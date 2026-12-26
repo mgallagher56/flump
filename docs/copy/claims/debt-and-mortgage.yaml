@@ -221,6 +221,8 @@
       has: "draws the engine's balances for both payments, and the months they end"
     - test: apps/marketing/src/utils/areaChartsExample.test.ts
       has: "works out each payment as the app's paid-off-by month does"
+    - test: apps/marketing/src/utils/moreDetailExample.test.ts
+      has: "names each payment and the month it ends"
   lines:
     - "These are estimates. They assume the rates and payments stay the same."
     - "What is owed from November 2026: paid off in {…} at {…} a month, or in {…} at {…} a month"

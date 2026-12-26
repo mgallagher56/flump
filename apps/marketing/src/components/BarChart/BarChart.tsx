@@ -1,3 +1,4 @@
+import { cx } from "@repo/ui/styled-system/css";
 import type { FC } from "react";
 import { chartTone } from "../../utils/chartTone";
 import type { ChartTone } from "../../utils/chartTone";
@@ -13,6 +14,7 @@ export interface ChartBar {
   mark?: string;
   /** Paler: an earlier year, or an estimate beside a figure for now. */
   faint?: boolean;
+  parts?: ReadonlyArray<{ name: string; value: number; tone: ChartTone }>;
 }
 
 export interface BarChartProps {
@@ -43,6 +45,17 @@ function columns(count: number) {
   return { width, at: (index: number) => index * (width + gap) };
 }
 
+function stack({ value, parts = [] }: ChartBar) {
+  let below = 0;
+  return parts
+    .map(({ name, value: amount, tone }, index) => {
+      const height = value > 0 ? (amount / value) * 100 : 0;
+      below += height;
+      return { name, tone, height, from: 100 - below, isTop: index === parts.length - 1 };
+    })
+    .reverse();
+}
+
 /**
  * Upright bars from £0, with an optional amount over each bar and an optional target line. Heights
  * and words come from the same values. It is one image to a screen reader, which hears every bar,
@@ -63,7 +76,11 @@ export const BarChart: FC<BarChartProps> = ({
   const heightOf = (value: number) => (top > 0 ? (value / top) * 100 : 0);
   const { width, at } = columns(bars.length);
   const last = bars.length - 1;
-  const words = summary ?? bars.map((bar) => `${bar.name} ${format(bar.value)}`).join(", ");
+  const wordsFor = ({ name, value, parts }: ChartBar) =>
+    parts
+      ? `${name} ${format(value)} (${parts.map((part) => `${part.name} ${format(part.value)}`).join(", ")})`
+      : `${name} ${format(value)}`;
+  const words = summary ?? bars.map(wordsFor).join(", ");
   return (
     <svg
       aria-label={`${label}: ${words}${target ? `. ${target.label}` : ""}`}
@@ -89,7 +106,21 @@ export const BarChart: FC<BarChartProps> = ({
               x={pct(at(index))}
               y={pct(100 - height)}
             >
-              <rect className={barFill({ faint: bar.faint })} height="200%" rx="6" width="100%" />
+              {bar.parts ? (
+                stack(bar).map((part) => (
+                  <rect
+                    className={cx(barFill({ faint: bar.faint }), chartTone({ tone: part.tone }))}
+                    data-part={part.name}
+                    height={part.isTop ? "200%" : pct(part.height)}
+                    key={part.name}
+                    rx={part.isTop ? "6" : undefined}
+                    width="100%"
+                    y={pct(part.from)}
+                  />
+                ))
+              ) : (
+                <rect className={barFill({ faint: bar.faint })} height="200%" rx="6" width="100%" />
+              )}
             </svg>
             {bar.mark && (
               <text
