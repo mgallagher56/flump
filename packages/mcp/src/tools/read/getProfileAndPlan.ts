@@ -59,7 +59,6 @@ const result = z.object({
       /** The share of a property the person owns, as a percentage (50 is half). */
       propertyOwnershipShare: z.number(),
       monthlyOtherOutgoingsGbp: z.number().nullable(),
-      /** The account counted as the tax pot, as its list_accounts id. */
       taxPotAccountId: z.string().nullable(),
       taxPotPaymentsOnAccount: z.boolean(),
       breathingRoomTargetMonths: z.number().nullable(),
