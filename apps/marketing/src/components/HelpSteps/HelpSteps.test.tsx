@@ -3,18 +3,24 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { HelpSteps } from "./HelpSteps";
 
+const WEB = {
+  open: { label: "Open Budget", path: "/app/budget" },
+  steps: ["Open **Budget**.", "Select **Add**."],
+  pictures: { 2: "The Add button is marked." },
+};
+
 const BOTH: HelpArticle = {
   id: "add-a-bill",
   topic: "budget",
   title: "Add a bill",
   answer: "Add it in Budget.",
   words: "",
-  phone: { open: { label: "Open Budget", path: "/budget" }, steps: ["Open **More**."] },
-  web: {
-    open: { label: "Open Budget", path: "/app/budget" },
-    steps: ["Open **Budget**.", "Select **Add**."],
-    pictures: { 2: "The Add button is marked." },
+  phone: {
+    open: { label: "Open Budget", path: "/budget" },
+    steps: ["Open **More**."],
+    pictures: { 1: "More is marked." },
   },
+  web: WEB,
   related: [],
   parts: [],
 };
@@ -41,6 +47,19 @@ describe("HelpSteps", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Phone" }));
     expect(steps()).toEqual(["1Open More."]);
     expect(screen.queryByRole("link")).toBeNull();
+    const [picture] = screen.getAllByAltText("More is marked.");
+    expect(picture?.getAttribute("src")).toBe("/help-pictures/add-a-bill-phone-1-light.webp");
+    expect([picture?.getAttribute("width"), picture?.getAttribute("height")]).toEqual([
+      "780",
+      "900",
+    ]);
+  });
+
+  it("says nothing about pictures when the steps have none", () => {
+    render(
+      <HelpSteps article={{ ...BOTH, phone: undefined, web: { ...WEB, pictures: undefined } }} />,
+    );
+    expect(screen.queryByRole("img")).toBeNull();
     expect(screen.queryByText("The pictures show example figures.")).toBeNull();
   });
 

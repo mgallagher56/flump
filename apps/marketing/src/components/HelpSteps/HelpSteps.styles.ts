@@ -35,8 +35,11 @@ export const picture = css({
   borderStyle: "solid",
   borderColor: "border",
   borderRadius: "xl",
-  "@media (max-width: 47.99rem)": { ms: "-44px" },
 });
+
+export const webPicture = css({ "@media (max-width: 47.99rem)": { ms: "-44px" } });
+
+export const phonePicture = css({ width: "full", maxWidth: "sm" });
 
 const shot = { width: "full", height: "auto" } as const;
 

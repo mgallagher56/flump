@@ -1,14 +1,9 @@
 import { Suspense } from "react";
 import { Route, Routes } from "react-router";
 import { ThemeProvider } from "./context/ThemeContext";
+import { FIXED_PAGES } from "./pageSet";
 import type { PageSet } from "./pageSet";
-import {
-  AI_CONNECTION_LINK,
-  FEATURES_INDEX_LINK,
-  MOBILE_APP_LINK,
-  MONEY_AREA_LINKS,
-} from "./utils/featureLinks";
-import { FIGURES_PAGE } from "./utils/figuresPage";
+import { MONEY_AREA_LINKS } from "./utils/featureLinks";
 import { HELP_LINK, helpArticlePath } from "./utils/helpLink";
 import { isHelpOpen } from "./utils/openAreas";
 import { openPages } from "./utils/switchedPages";
@@ -19,32 +14,19 @@ import { openPages } from "./utils/switchedPages";
  * routes so the current page's chunk loads before hydration.
  */
 export default function App({ pages }: { pages: PageSet }) {
-  const {
-    HomePage,
-    FeaturesIndexPage,
-    AreaPage,
-    AiConnectionPage,
-    PricingPage,
-    SecurityPage,
-    FiguresPage,
-    HelpPage,
-    HelpArticlePage,
-    MobileAppPage,
-    ContactPage,
-    PrivacyPage,
-    TermsPage,
-    CookiesPage,
-    AccessibilityPage,
-    NotFoundPage,
-  } = pages;
+  const { AreaPage, HelpPage, HelpArticlePage, NotFoundPage } = pages;
   return (
     <ThemeProvider>
       {/* A page reached by a link suspends while its chunk loads; the router's transition keeps
           the old page on screen, so the fallback is never seen in practice. */}
       <Suspense fallback={null}>
         <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path={FEATURES_INDEX_LINK.path} element={<FeaturesIndexPage />} />
+          {/* /mcp answers 301 to the AI connection page, and /tools and the former calculator pages
+            to the web app's calculators (server/redirects.ts). */}
+          {Object.entries(FIXED_PAGES).map(([path, page]) => {
+            const Page = pages[page];
+            return <Route element={<Page />} key={path} path={path} />;
+          })}
           {Object.values(MONEY_AREA_LINKS).map((area) => (
             <Route
               key={area.key}
@@ -61,18 +43,6 @@ export default function App({ pages }: { pages: PageSet }) {
           {isHelpOpen() && (
             <Route element={<HelpArticlePage />} path={helpArticlePath(":article")} />
           )}
-          {/* /mcp answers 301 here, and /tools and the former calculator pages to the web app's
-            calculators (server/redirects.ts). */}
-          <Route path={AI_CONNECTION_LINK.path} element={<AiConnectionPage />} />
-          <Route path="/pricing" element={<PricingPage />} />
-          <Route path="/security" element={<SecurityPage />} />
-          <Route path={FIGURES_PAGE.path} element={<FiguresPage />} />
-          <Route path={MOBILE_APP_LINK.path} element={<MobileAppPage />} />
-          <Route path="/contact" element={<ContactPage />} />
-          <Route path="/privacy" element={<PrivacyPage />} />
-          <Route path="/terms" element={<TermsPage />} />
-          <Route path="/cookies" element={<CookiesPage />} />
-          <Route path="/accessibility" element={<AccessibilityPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>

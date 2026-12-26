@@ -18,6 +18,11 @@ export const INCOME_ARTICLES = [
         "Add your pension contribution, then select **Save**.",
         "See the monthly figure at the top, and each deduction under **Where your pay goes**.",
       ],
+      pictures: {
+        1: "The Edit pay details button is marked on the Income page.",
+        2: "The yearly salary box is marked in the pay details.",
+        5: "The monthly take-home pay is marked at the top of the Income page.",
+      },
     },
     web: {
       open: { label: "Open Profile", path: "/app/profile" },
@@ -76,6 +81,10 @@ export const INCOME_ARTICLES = [
         "Add a **Receipt (optional)** if you have one.",
         "Select **Add income** or **Add expense**.",
       ],
+      pictures: {
+        3: "Self-employed income is marked in the list of kinds.",
+        4: "The How often choice is marked in the form for a new record.",
+      },
     },
     web: {
       open: { label: "Open Self Assessment", path: "/app/self-assessment" },

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { PAGE_NAMES } from "../apps/marketing/src/pageSet";
+import { PAGE_NAMES } from "../apps/marketing/src/pageNames";
 import {
   BASELINE_FILE,
   budgetFor,

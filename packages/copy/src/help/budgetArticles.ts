@@ -18,6 +18,11 @@ export const BUDGET_ARTICLES = [
         "Turn **Essential spending** on if you would keep paying it whatever happens, or off if not.",
         "Select **Save**, then **Finish editing**.",
       ],
+      pictures: {
+        1: "The Edit budget button is marked on the Budget page.",
+        2: "The Add to bills button is marked under the list of bills.",
+        3: "The Amount box is marked in the form for a new bill.",
+      },
     },
     web: {
       open: { label: "Open Budget", path: "/app/budget" },
@@ -82,6 +87,10 @@ export const BUDGET_ARTICLES = [
         "Choose the **Essential spending it covers** and the **Accounts it draws on**.",
         "Choose any **Income you would keep** if your pay stopped, then select **Done**.",
       ],
+      pictures: {
+        2: "The pencil is marked beside How long your money lasts.",
+        3: "An account is marked in the list of accounts it draws on.",
+      },
     },
     web: {
       open: { label: "Open Budget", path: "/app/budget" },

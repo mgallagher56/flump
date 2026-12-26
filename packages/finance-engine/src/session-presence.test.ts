@@ -24,6 +24,19 @@ describe("the session presence entry", () => {
     expect(files.sort()).toEqual(["session-presence.ts", "storage-driver.ts"]);
   });
 
+  it("reads the cookie from the browser's own string, and takes no other for it", () => {
+    expect(presence.isSessionInCookies("theme=dark; flump_has_session=1; a=b")).toBe(true);
+    expect(presence.isSessionInCookies("flump_has_session=1")).toBe(true);
+    for (const none of [
+      "",
+      "flump_has_session=0",
+      "not_flump_has_session=1",
+      "flump_has_session=%",
+    ]) {
+      expect(presence.isSessionInCookies(none)).toBe(false);
+    }
+  });
+
   it("is the same code the package root exports, not a copy", () => {
     expect(persistence.hasSessionPresenceCookie).toBe(presence.hasSessionPresenceCookie);
     expect(persistence.setSessionPresenceCookie).toBe(presence.setSessionPresenceCookie);

@@ -1,4 +1,4 @@
-import { hasSessionPresenceCookie } from "@flump/finance-engine/session-presence";
+import { isSessionInCookies } from "@flump/finance-engine/session-presence";
 import {
   Button,
   HomeLogo,
@@ -175,7 +175,7 @@ export const Header: FC = () => {
   );
 
   useEffect(() => {
-    setHasSession(hasSessionPresenceCookie());
+    setHasSession(isSessionInCookies(document.cookie));
   }, []);
 
   // Close the drawer on every route change.

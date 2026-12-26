@@ -19,6 +19,13 @@ export function hasSessionPresenceCookie(rawCookie?: string): boolean {
 }
 
 /**
+ * The same check on the browser's own cookie string. It needs no storage driver, so the marketing
+ * site, which reads the cookie on every page, does not load one.
+ */
+export const isSessionInCookies = (cookies: string): boolean =>
+  cookies.split("; ").includes(`${SESSION_PRESENCE_COOKIE}=1`);
+
+/**
  * Sets or clears the presence cookie (flump_has_session=1), host-only unless a domain is passed.
  */
 export function setSessionPresenceCookie(active: boolean): void {

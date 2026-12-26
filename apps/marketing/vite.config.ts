@@ -66,6 +66,29 @@ const LATE_PART = /marketing\/src\/utils\/latePart[.]/;
 const HERO_PARTS =
   /marketing\/src\/(components\/(LitCtas|SceneStage)\/|utils\/areaOrbTones)|packages\/ui\/src\/(primitives\/StatusBadge\/|hooks\/useScenePower)/;
 
+// What every page loads round its own words, in one file: the header, the footer and all they are made
+// of. Left to itself the build cuts it by what other pages happen to share, and each cut costs every
+// page about 0.4 KB. Name only what those parts use: anything named here loads on every page.
+const SITE_FRAME = new RegExp(
+  [
+    "marketing/src/components/(Header|Footer|GlassOrb|MotionToggle|PageMeta|StoreBadges)/",
+    "marketing/styled-system/(css/(css|cva|cx|conditions)|helpers)[.]",
+    "packages/ui/src/patterns/(AppShell/AppNav[.]types|TopBar|NavDrawer|SiteFooter|ThemeToggle|HomeLogo|StoreBadgeList)",
+    "packages/ui/src/primitives/(Button|FlumpLogo|Heading|Icon|LiveRegion|Text|VisuallyHidden)/",
+    "packages/ui/src/primitives/Dialog/(useDialogFocusReturn|modalMotion)",
+    "packages/icons/",
+    "@radix-ui/react-(dialog|dismissable-layer|focus-scope|presence|slot|context|primitive|id)/",
+    "@radix-ui/react-(use-(controllable-state|effect-event|layout-effect|callback-ref)|compose-refs)/",
+    "@radix-ui/utils/dist/(can-use-dom|dom|react)[.]",
+    "node_modules/(react-remove-scroll|react-remove-scroll-bar|react-style-singleton|get-nonce)/",
+    "node_modules/(use-sidecar|use-callback-ref|tslib)/",
+    "lucide-react/dist/esm/(Icon|shared|context|createLucideIcon)",
+    "lucide-react/dist/esm/icons/(x|chevron-down|circle-pause|circle-play|external-link)[.]",
+    "packages/copy/(src|dist)/(appStores|brand)[.]",
+    "packages/finance-engine/(src|dist)/session-presence[.]",
+  ].join("|"),
+);
+
 export default defineConfig(({ command, isSsrBuild }) => ({
   plugins: lazyPlugins(() => [oneStyledSystem(__dirname), react(), themeInitScript()]),
   define: {
@@ -116,6 +139,7 @@ export default defineConfig(({ command, isSsrBuild }) => ({
             codeSplitting: {
               includeDependenciesRecursively: false,
               groups: [
+                { name: "site-frame", test: SITE_FRAME },
                 { name: "page-parts", test: PAGE_PARTS },
                 { name: "late-part", test: LATE_PART },
                 { name: "feature-close", test: FEATURE_CLOSE },

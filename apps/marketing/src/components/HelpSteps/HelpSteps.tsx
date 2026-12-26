@@ -1,6 +1,7 @@
 import { helpPictureName } from "@flump/copy/help/article";
 import type { HelpArticle, HelpWay } from "@flump/copy/help/article";
 import { Button, SegmentedControl } from "@repo/ui";
+import { cx } from "@repo/ui/styled-system/css";
 import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
 import type { FC } from "react";
@@ -8,6 +9,7 @@ import { getAppUrl } from "../../utils/url";
 import { HelpText } from "../HelpText/HelpText";
 import { StepNumber } from "../StepRail/StepRail";
 import {
+  phonePicture,
   picture,
   pictureDark,
   pictureLight,
@@ -17,6 +19,7 @@ import {
   stepList,
   stepText,
   ways,
+  webPicture,
 } from "./HelpSteps.styles";
 
 type HelpApp = "phone" | "web";
@@ -26,15 +29,15 @@ const APPS = [
   { value: "web", label: "Web" },
 ] as const;
 
-const StepPicture: FC<{ name: string; alt: string }> = ({ name, alt }) => {
-  const shared = {
-    decoding: "async",
-    height: 750,
-    loading: "lazy",
-    width: 1280,
-  } as const;
+const SIZES = {
+  phone: { width: 780, height: 900 },
+  web: { width: 1280, height: 750 },
+} as const;
+
+const StepPicture: FC<{ app: HelpApp; name: string; alt: string }> = ({ app, name, alt }) => {
+  const shared = { ...SIZES[app], decoding: "async", loading: "lazy" } as const;
   return (
-    <span className={picture}>
+    <span className={cx(picture, app === "phone" ? phonePicture : webPicture)}>
       <img
         {...shared}
         alt={alt}
@@ -58,7 +61,9 @@ const Steps: FC<{ article: HelpArticle; app: HelpApp; way: HelpWay }> = ({ artic
               <p className={stepText}>
                 <HelpText text={step} />
               </p>
-              {alt && <StepPicture alt={alt} name={helpPictureName(article, app, index + 1)} />}
+              {alt && (
+                <StepPicture alt={alt} app={app} name={helpPictureName(article, app, index + 1)} />
+              )}
             </div>
           </li>
         );
