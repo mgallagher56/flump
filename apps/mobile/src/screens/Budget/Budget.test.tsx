@@ -26,6 +26,7 @@ import { TOAST_MS } from "../../components/Toast/Toast";
 import { OFFLINE_EDITS } from "../../copy/offline";
 import type { AppBudgetEntry } from "../../data/budget";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import { PROFILE_ROW } from "../../data/outbox";
 import type { QueuedEdit } from "../../data/outbox";
 import { OutboxProvider } from "../../data/OutboxProvider";
 import { queryKeys } from "../../data/queryKeys";
@@ -2737,8 +2738,8 @@ async function offlineBudget(api: Api, saved: ReadonlyArray<QueuedEdit> = []) {
 }
 
 /** The network is up, so the shell is online, and only a save finds Flump out of reach. */
-async function unreachableBudget(api: Api) {
-  const phone = memoryOutboxDevice();
+async function unreachableBudget(api: Api, saved: ReadonlyArray<QueuedEdit> = []) {
+  const phone = memoryOutboxDevice(saved);
   const queryClient = testQueryClient();
   const { ui } = withApi(
     <OutboxProvider
@@ -2764,6 +2765,56 @@ async function unreachableBudget(api: Api) {
   );
   await render(ui);
   await settle();
+  return phone;
+}
+
+async function leftAfterRefusal({
+  ticked = ["Rent or mortgage", "Home insurance"],
+  resent = "unreachable",
+  older = [],
+}: {
+  ticked?: ReadonlyArray<string>;
+  resent?: "sent" | "refused" | "unreachable";
+  older?: ReadonlyArray<QueuedEdit>;
+}) {
+  const h = renterHousehold([]);
+  const names: Array<unknown> = [];
+  const phone = await unreachableBudget(
+    fakeApi({
+      ...wizardRoutes(h),
+      "POST /budget-entries": (body) => {
+        names.push(bodyField(body, "name"));
+        if (names.at(-1) === "Home insurance") {
+          return fail("server", 500);
+        }
+        if (names.length === 1 || resent === "unreachable") {
+          return fail("unavailable");
+        }
+        return resent === "refused"
+          ? fail("client", 400)
+          : savedFrom({ ...h.budgetEntries[0] }, body, {
+              id: "6f1c2a8e-0000-4000-8000-000000000101",
+            });
+      },
+      "PATCH /user-profile": () => fail("unavailable"),
+    }),
+    older,
+  );
+  const u = user();
+  await u.press(await screen.findByRole("button", { name: "Add common budget items" }));
+  await u.press(screen.getByRole("button", { name: "Next" }));
+  for (const name of ticked) {
+    await u.press(screen.getByRole("checkbox", { name }));
+  }
+  await u.press(screen.getByTestId("budget-wizard-add"));
+  await settle();
+  expect(screen.getByTestId("budget-wizard-error")).toBeOnTheScreen();
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  await u.press(screen.getByRole("button", { name: "Back to budget" }));
+  await confirmAlert(alert, "Leave without adding");
+  await settle();
+  alert.mockRestore();
+  expect(screen.queryByTestId("budget-wizard")).toBeNull();
   return phone;
 }
 
@@ -2873,6 +2924,82 @@ describe("budget edits kept on this phone while offline (11 December 2026)", () 
     expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
     scrollTo.mockRestore();
     expect(screen.getByTestId("budget-toast")).not.toHaveTextContent(EDITOR.saved);
+  });
+
+  it("costs ticked while Flump cannot be reached: the top of the page says they are kept", async () => {
+    const h = renterHousehold([]);
+    const api = fakeApi({
+      ...wizardRoutes(h),
+      "POST /budget-entries": () => fail("unavailable"),
+    });
+    const phone = await unreachableBudget(api);
+    const u = user();
+    await u.press(await screen.findByRole("button", { name: "Add common budget items" }));
+    await u.press(screen.getByRole("button", { name: "Next" }));
+    await u.press(screen.getByRole("checkbox", { name: "Rent or mortgage" }));
+    await u.press(screen.getByRole("checkbox", { name: "Home insurance" }));
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    scrollTo.mockClear();
+    await u.press(screen.getByRole("button", { name: "Add 2 items" }));
+    await settle();
+    expect(phone.saved()).toHaveLength(2);
+    expect(screen.getByTestId("budget-editor")).toBeOnTheScreen();
+    expect(screen.getByTestId("budget-toast")).toHaveTextContent(OFFLINE_EDITS.kept);
+    expect(scrollTo).toHaveBeenCalled();
+    for (const [to] of scrollTo.mock.calls) {
+      expect(to).toMatchObject({ y: 0 });
+    }
+    scrollTo.mockRestore();
+  });
+
+  it("left after one was kept and the next refused: says one is kept", async () => {
+    const phone = await leftAfterRefusal({});
+    expect(phone.saved()).toHaveLength(1);
+    expect(screen.getByTestId("budget-toast")).toHaveTextContent(OFFLINE_EDITS.kept);
+  });
+
+  it("a kept cost that was sent before the list was left brings no message", async () => {
+    const phone = await leftAfterRefusal({ resent: "sent" });
+    expect(phone.saved()).toEqual([]);
+    expect(screen.queryByTestId("budget-toast")).toBeNull();
+  });
+
+  it("a kept cost that Flump then refused is not said to be on its way", async () => {
+    const phone = await leftAfterRefusal({ resent: "refused" });
+    expect(phone.saved()).toEqual([
+      expect.objectContaining({ check: expect.objectContaining({ reason: "refused" }) }),
+    ]);
+    expect(screen.queryByTestId("budget-toast")).toBeNull();
+  });
+
+  it("an older change still waiting is not taken for a cost from the list", async () => {
+    const phone = await leftAfterRefusal({
+      ticked: ["Home insurance"],
+      older: [
+        {
+          id: "older",
+          kind: "profile.update",
+          queuedAt: 0,
+          target: PROFILE_ROW,
+          body: { breathingRoomTargetMonths: 3 },
+          base: { breathingRoomTargetMonths: null },
+        },
+      ],
+    });
+    expect(phone.saved().map(({ id }) => id)).toEqual(["older"]);
+    expect(screen.queryByTestId("budget-toast")).toBeNull();
+  });
+
+  it("costs that were saved bring no message", async () => {
+    await unreachableBudget(fakeApi(wizardRoutes(renterHousehold([]))));
+    const u = user();
+    await u.press(await screen.findByRole("button", { name: "Add common budget items" }));
+    await u.press(screen.getByRole("button", { name: "Next" }));
+    await u.press(screen.getByRole("checkbox", { name: "Home insurance" }));
+    await u.press(screen.getByRole("button", { name: "Add 1 item" }));
+    await settle();
+    expect(screen.getByTestId("budget-editor")).toBeOnTheScreen();
+    expect(screen.queryByTestId("budget-toast")).toBeNull();
   });
 
   it("says it is still to be sent only while it waits: once sent, the line goes", async () => {
