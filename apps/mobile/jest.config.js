@@ -26,6 +26,7 @@ module.exports = {
     {
       displayName: "app",
       preset: "jest-expo",
+      clearMocks: true,
       // Bun's isolated installs put packages under node_modules/.bun/<name>@<version>/node_modules.
       // React Native and Expo packages ship untranspiled source, so they are transformed wherever they sit.
       // standard-navigation is Expo Router's ES module navigator core, reached by its route tests (S4).
