@@ -188,6 +188,7 @@
     - test: apps/web/app/components/navigation/navConfig.test.ts
       has: "shows Work log and invoicing under Pay by the invoicing switch alone (owner, 16 Dec 2026), keeping Pay as a group when Self Assessment is off"
   lines:
+    - "Record the hours you work and your hourly rate. You can also run a timer and save the time from it."
     - "Log your hours, or run a timer while you work"
     - "Add each piece of work with its client, date, hours and rate, or start a timer and save the time."
     - "Find it with the Income pages. It is on from the start if you are mainly self-employed, and you can switch it on in Settings."
@@ -204,6 +205,7 @@
     - test: apps/mobile/src/data/invoicePdfDevice.test.tsx
       has: "prints A4, moves the file into exports, shares it as a PDF and deletes both files"
   lines:
+    - "Yes. Type it under **Invoice number (optional)** when you create the invoice. Leave it empty to use the next number."
     - "Turn logged work into numbered invoices"
     - "Pick the work to bill and use your own invoice number."
     - "Print the invoice or save it as a PDF."
@@ -218,6 +220,8 @@
     - absent: apps/backend/src/modules/invoicing
       word: "mailer"
   lines:
+    - "Turn logged work into a numbered invoice. Flump does not send it to your client, so save it as a PDF and send it yourself."
+    - "Use the restore button beside its status to make it a draft again. **Edit draft** changes the number, client name, VAT rate and notes."
     - "An issued invoice cannot be edited unless you restore it to draft. Flump does not send it to your client."
 - id: child-benefit-kept
   fact: "Flump estimates the Child Benefit kept after the tax charge, which starts above £60,000 and takes all of it at £80,000. It does not check who can get Child Benefit."
@@ -239,6 +243,7 @@
     - test: apps/backend/src/modules/invoicing/invoicing.service.spec.ts
       has: "marks paid and adds to Self Assessment in one step when asked"
   lines:
+    - "Record the date the money reached you. If you use Self Assessment, you can add the income there in the same step."
     - "Add the income to your Self Assessment records in the same step."
 - id: receipt-photo
   fact: "The phone app takes a photo of a receipt and keeps it with the record."
@@ -292,3 +297,39 @@
   lines:
     - "Keep track of what it pays for and what it owes you. Each payment can have its receipt."
     - "This is your own record, not the company's accounts."
+- id: work-timer-runs-on
+  fact: "The work timer is kept on the server and runs until the person stops or discards it. Stopping it saves the time to the work log."
+  proof:
+    - test: apps/backend/src/modules/invoicing/work-timer.integration.spec.ts
+      has: "stops and discards only the timer the screen showed"
+    - test: apps/web/app/features/invoicing/components/WorkTimerCard/WorkTimerCard.test.tsx
+      has: "shows the running time from the start and ticks each second"
+    - test: apps/mobile/src/screens/Invoicing/Invoicing.test.tsx
+      has: "stops a running timer: the time is saved, said once, and the timer and work log read again"
+  lines:
+    - "Select **Start timer** and say what you are working on. When you finish, select **Stop and save** to add the time to your work log."
+    - "Yes. It runs until you stop it or discard it."
+- id: invoicing-settings
+  fact: "The default hourly rate and the business details on invoices are saved in the invoicing settings."
+  proof:
+    - test: apps/mobile/src/screens/Invoicing/Invoicing.test.tsx
+      has: "saves the settings with If-Match and the strict body, then shows the saved next number"
+    - test: apps/web/app/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace.test.tsx
+      has: "submits a new work log entry with pre-filled default hourly rate and live line amount"
+  lines:
+    - "Open the invoicing settings on the same page. Enter your default hourly rate, then select **Save invoicing settings**."
+    - "Open the invoicing settings on the same page and fill in your details. Then select **Save invoicing settings**."
+- id: change-an-invoice-payment
+  fact: "A paid date can change, and an invoice can go back to not paid. The income it added to Self Assessment moves or goes with it, unless that income was changed by hand or, for not paid, has a receipt."
+  proof:
+    - test: apps/backend/src/modules/invoicing/invoicing.service.spec.ts
+      has: "moves the paid date and its income across the end of the tax year together"
+    - test: apps/backend/src/modules/invoicing/invoicing.service.spec.ts
+      has: "marks a paid invoice as not paid and takes its income out of Self Assessment"
+    - test: apps/backend/src/modules/invoicing/invoicing.service.spec.ts
+      has: "never deletes a receipt: marking as not paid is refused, moving the date is not"
+    - code: apps/backend/src/modules/invoicing/invoicing.service.ts
+      has: "throw invoiceStateConflict(INVOICE_REFUSALS.recordChanged);"
+  lines:
+    - "Select **Change paid date** on the invoice. If it added income to Self Assessment, that moves to the new date too."
+    - "Select **Mark as not paid**. The invoice goes back to issued, and any income it added to Self Assessment is removed. If you have since changed that income or added a receipt, Flump asks you to sort that out first."

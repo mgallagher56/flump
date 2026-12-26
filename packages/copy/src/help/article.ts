@@ -14,12 +14,14 @@ export const HELP_TOPICS = [
     title: "Income and Self Assessment",
     line: "Take-home pay, tax records and receipts",
   },
+  { key: "work", title: "Work log and invoices", line: "Hours, invoices and payments" },
   {
     key: "savings",
     title: "Savings and retirement",
     line: "Goals, pension pots and your retirement plan",
   },
   { key: "debt", title: "Debt and borrowing", line: "Cards, loans and your mortgage" },
+  { key: "ai", title: "Connect AI", line: "Use an AI app with your figures" },
   {
     key: "you",
     title: "Your account and privacy",

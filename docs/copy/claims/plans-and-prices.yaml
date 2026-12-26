@@ -45,6 +45,7 @@
   lines:
     - "Yes. Flump is free to use, with up to {…}. Flump Plus costs {…} and has no limit on them.{…}"
     - "No limit on invoices or receipts"
+    - "The free plan has a monthly limit on the invoices you issue. Plus has no limit."
     - "{…} invoices a month and {…} receipts a tax year"
     - "On the free plan you can issue {…} invoices a month and attach {…} receipts each tax year. Plus has no limit on either."
     - "On the free plan you can issue {…} invoices a month. Plus has no limit."
@@ -94,6 +95,7 @@
     - decision: docs/audit/plans/decisions/2026-12-24-marketing-site-worded-as-launched.md
       has: "Connect AI is called part of Flump Plus only when both are open to everyone."
   lines:
+    - "Yes. Connect AI is part of Flump Plus."
     - "It is part of Flump Plus."
     - "Connect AI is part of Flump Plus."
     - "Connect AI: ask Claude, ChatGPT or another AI assistant about the figures you have saved"
