@@ -372,29 +372,31 @@
   lines:
     - "The phone app locks itself. It asks for your PIN, face or fingerprint when you open it, and after a minute away."
 - id: app-pin-chosen-and-changed
-  fact: "A person chooses a 6 digit PIN after signing in and can change it on Security. Each new PIN offers the phone's face or fingerprint, and Not now leaves it off."
+  fact: "A person chooses a 6 digit PIN after signing in and can change it on Security. While face or fingerprint is off, a changed PIN offers it. A PIN chosen after a sign-in, or after a forgotten one, offers it too, and Not now leaves it off."
   proof:
     - test: apps/mobile/src/screens/SessionGate/SessionGate.account.test.tsx
       has: "someone just signed in chooses a PIN, is offered Face ID, and only then sees the shell"
     - test: apps/mobile/src/components/PinField/PinField.test.tsx
       has: "sends the PIN once with the last digit, then empties"
-    - test: apps/mobile/src/screens/SettingsSecurity/SettingsSecurity.test.tsx
-      has: "holds the app lock, and Change password, which opens the website"
+    - test: apps/mobile/src/navigation/routes.test.tsx
+      has: "Profile's Security row opens Security, where the PIN is changed, and Back returns"
     - test: apps/mobile/src/screens/ChangePin/ChangePin.test.tsx
       has: "offers a face or fingerprint the phone has with the new PIN; a no can be tried again"
     - test: apps/mobile/src/auth/deviceLock.test.ts
       has: "Not now opens it with biometrics off, and asks the phone nothing"
+    - test: apps/mobile/src/auth/deviceLock.test.ts
+      has: "from %s, only a sign-in that went through goes on to a new one"
   lines:
     - "Type the 6 digits you chose when you signed in."
     - "Open **More**, then **Profile**, then **Security**, and select **Change PIN**."
-    - "To start, change your PIN, and Flump then asks if you want it. To stop, sign out and in again, choose a PIN, then select **Not now**."
+    - "To start, change your PIN, and Flump then asks if you want it. To stop, select **Forgotten your PIN?** when Flump is locked and sign in again. Choose a PIN, then select **Not now**."
 - id: app-pin-forgotten
   fact: "A forgotten PIN is replaced by signing in again as the same person. The session carries on and nothing on the phone is wiped."
   proof:
     - test: apps/mobile/src/screens/SessionGate/SessionGate.account.test.tsx
       has: "a forgotten PIN: signing in again as the same person goes on to a new one"
     - test: apps/mobile/src/auth/sessionAccount.test.ts
-      has: "the same person: saves the new refresh token first, swaps the access token, revokes the old session"
+      has: "the same person: nothing saved on the phone is wiped"
   lines:
     - "Select **Forgotten your PIN?** and sign in again. You can then choose a new one. Nothing you have saved in Flump is lost."
 - id: change-email-code

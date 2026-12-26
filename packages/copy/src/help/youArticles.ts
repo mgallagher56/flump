@@ -121,7 +121,7 @@ export const YOU_ARTICLES = [
       {
         question: "Can I start or stop using my face or fingerprint?",
         answer:
-          "To start, change your PIN, and Flump then asks if you want it. To stop, sign out and in again, choose a PIN, then select **Not now**.",
+          "To start, change your PIN, and Flump then asks if you want it. To stop, select **Forgotten your PIN?** when Flump is locked and sign in again. Choose a PIN, then select **Not now**.",
       },
       {
         question: "Can I hide my figures as well?",
