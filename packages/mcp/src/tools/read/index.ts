@@ -6,7 +6,10 @@ import { getDebtOverview } from "./getDebtOverview.js";
 import { getFinancialSnapshot } from "./getFinancialSnapshot.js";
 import { getProfileAndPlan } from "./getProfileAndPlan.js";
 import { getRetirementPicture } from "./getRetirementPicture.js";
+import { getTaxAllowances } from "./getTaxAllowances.js";
 import { getTaxYearPosition } from "./getTaxYearPosition.js";
+import { getYearHistory } from "./getYearHistory.js";
+import { getYearPlan } from "./getYearPlan.js";
 import { listAccounts } from "./listAccounts.js";
 import { listBalances } from "./listBalances.js";
 import { listBudgetEntries } from "./listBudgetEntries.js";
@@ -38,4 +41,7 @@ export const READ_TOOLS: ReadonlyArray<DefinedFlumpTool> = [
   getProfileAndPlan,
   listHoursLog,
   listBusiness,
+  getTaxAllowances,
+  getYearPlan,
+  getYearHistory,
 ];

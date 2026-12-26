@@ -196,6 +196,14 @@ const FIELD_LABEL = new Map([
   ["category", "Category"],
   ["frequency", "How often"],
   ["endDate", "End date"],
+  ["oneOff", "Happens once"],
+  ["dueMonths", "Paid in"],
+  ["startMonth", "Starts"],
+  ["endMonth", "Ends"],
+  ["setAsideFrom", "Set aside from"],
+  ["dueMonth", "Due"],
+  ["amountChanges", "Changes of amount"],
+  ["paymentDay", "Payment date"],
   ["isIncome", "Income"],
   ["isEssential", "Essential spending"],
   ["ownership", "Ownership"],
@@ -264,8 +272,14 @@ const FIELD_LABEL = new Map([
   ["targetStoppingLines", "Budget lines that stop in retirement"],
   ["targetChangingLines", "Budget lines with their own amount in retirement"],
   ["excludedAccounts", "Accounts that do not count towards retirement"],
+  ["spendingSteps", "Spending that changes with age"],
+  ["finalSalaryPensions", "Final salary or career average pensions"],
   // Your details, as Settings and the pension details form say.
   ["birthYear", "Year of birth"],
+  ["taxPotAccount", "Account that counts as your tax pot"],
+  ["taxPotPaymentsOnAccount", "Payments on account in the tax pot"],
+  ["breathingRoomTargetMonths", "Breathing room target (months of essentials)"],
+  ["goalOrder", "Order of your goals and debts"],
   ["payPaidFrom", "Paid from"],
   ["employmentType", "Employment type"],
   ["annualSalary", "Yearly salary before tax"],
@@ -397,7 +411,17 @@ const VALUE_LABEL = new Map<string, ReadonlyMap<string, (value: string) => strin
 
 /** Rows whose empty value means an empty list, so the page says "None" rather than "Not set". */
 const EMPTY_LIST_FIELDS = new Map([
-  ["retirement_plan", new Set(["targetStoppingLines", "targetChangingLines", "excludedAccounts"])],
+  [
+    "retirement_plan",
+    new Set([
+      "targetStoppingLines",
+      "targetChangingLines",
+      "excludedAccounts",
+      "spendingSteps",
+      "finalSalaryPensions",
+    ]),
+  ],
+  ["profile_finance", new Set(["taxPotAccount", "goalOrder"])],
 ]);
 
 /** The copy for an empty value in one kind's review table. */
@@ -512,6 +536,15 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
   }
   if (row.code === "account_not_countable" && row.kind === "tax_record") {
     return "The account this record is about is deleted or does not fit it, so this change cannot be saved.";
+  }
+  if (row.code === "retyped_in_set" && row.kind === "profile_finance") {
+    return "Another change in this list changes or deletes a tax pot account, so the two cannot be saved together.";
+  }
+  if (row.code === "account_not_countable" && row.kind === "profile_finance") {
+    return "The account chosen as your tax pot is closed, deleted or cannot be one, so this change cannot be saved.";
+  }
+  if (row.code === "target_not_found" && row.kind === "profile_finance") {
+    return "A goal or debt in this order is gone, or another change in this list removes it, so this change cannot be saved.";
   }
   if (row.code === "retyped_in_set" && row.kind === "budget_entry") {
     return "Another change in this list changes the type of an account this entry uses, so the two cannot be saved together.";
@@ -629,6 +662,8 @@ export const changesExpiryLine = (days: number) =>
 export const invalidChangesLine = (n: number) =>
   `${n === 1 ? "1 change was" : `${formatCount(n)} changes were`} not valid and will not be saved.`;
 
+export const CHANGES_NEED_PLUS =
+  "Nothing was saved, because keeping an order of your goals is part of Flump Plus. Untick that change to save the rest.";
 export const CHANGES_COMMIT_ERROR =
   "The changes could not be saved, so your records are as they were. Try again in a moment.";
 export const CHANGES_STILL_ARRIVING =

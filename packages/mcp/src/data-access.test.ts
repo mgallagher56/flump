@@ -131,6 +131,7 @@ describe("through the MCP server", () => {
         "get_budget_summary",
         "get_debt_overview",
         "get_import_status",
+        "get_year_plan",
         "list_budget_entries",
         "stage_changes",
       ].sort(),
@@ -228,11 +229,15 @@ describe("through the MCP server", () => {
       "linkAccountId",
     ],
     [["budget", "accounts"], "budget_entry", { linkAccountId: null }, "linkAccountId"],
+    [["profile"], "profile_finance", { taxPotAccountId: null }, "taxPotAccountId"],
+    [["profile", "debt"], "profile_finance", { goalOrder: null }, "goalOrder"],
+    [["profile", "savingsGoals"], "profile_finance", { goalOrder: null }, "goalOrder"],
   ] as const)(
     "with %j shared, stage_changes says nothing of a hidden link (%s %j)",
     async (sets, kind, fields, field) => {
       h = await connectTestClient(mixedAccountsWithHistory, { dataAccess: access([...sets]) });
-      const change = { ref: "e", kind, action: "edit", id: "tax_0123456789ab", version: "v" };
+      const id = kind === "profile_finance" ? undefined : "tax_0123456789ab";
+      const change = { ref: "e", kind, action: "edit", id, version: "v" };
       const answer: unknown = await h.callJson("stage_changes", {
         idempotencyKey: "hidden-link-1",
         changes: [{ ...change, fields }],

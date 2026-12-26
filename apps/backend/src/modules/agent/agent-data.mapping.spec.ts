@@ -451,6 +451,17 @@ describe("getCheckInDay", () => {
   });
 });
 
+describe("getYearPlanChoices", () => {
+  it.each([
+    [{ yearStartMonth: 4 }, 4],
+    [{ yearStartMonth: null }, null],
+    [null, null],
+  ])("reads the month a year starts in from %j", async (profileRow, startMonth) => {
+    const { service } = await build({ profileRow });
+    expect(await service.getYearPlanChoices("u1")).toMatchObject({ startMonth });
+  });
+});
+
 const nullProfile = {
   birthYear: null,
   employmentType: null,
@@ -477,6 +488,10 @@ const nullProfile = {
   hasMortgage: false,
   propertyOwnershipShare: 100,
   monthlyOtherOutgoings: null,
+  taxPotAccountId: null,
+  taxPotPaymentsOnAccount: false,
+  breathingRoomTargetMonths: null,
+  goalOrder: [],
   updatedAt: "2026-03-04T05:06:07.008Z",
 };
 
@@ -492,6 +507,8 @@ const emptyPlan = {
   statePensionQualifyingYears: null,
   growthRates: { lower: 0.02, middle: 0.05, higher: 0.08 },
   inflationRate: 0.02,
+  spendingSteps: [],
+  finalSalaryPensions: [],
   updatedAt: null,
 };
 
@@ -522,12 +539,28 @@ describe("getEditableDetails", () => {
       hasMortgage: true,
       propertyOwnershipShare: "60",
       monthlyOtherOutgoings: "250",
+      taxPotAccountId: "11111111-1111-4111-8111-111111111111",
+      taxPotPaymentsOnAccount: true,
+      breathingRoomTargetMonths: 6,
+      goalOrder: [
+        { kind: "debt", id: "d1" },
+        { kind: "goal", id: "g1" },
+        { kind: "goal", id: "gone" },
+      ],
       updatedAt: WHEN,
     };
-    const { service, profileFind, planFind } = await build({ profileRow: saved });
+    const { service, profileFind, planFind } = await build({
+      profileRow: saved,
+      goalRows: [{ id: "g1", accountId: "a1", label: null, targetAmount: 500 }],
+      accounts: [
+        { id: "a1", name: "Saver", type: "Saving" },
+        { id: "d1", name: "Card", type: "Credit Card" },
+      ],
+    });
     const out = await service.getEditableDetails("u1");
     expect(out.profile).toStrictEqual({
       ...saved,
+      goalOrder: saved.goalOrder.slice(0, 2),
       paidTwiceAMonth: false,
       annualSalary: 41_000,
       hourlyRate: 21,
@@ -596,6 +629,7 @@ describe("getEditableDetails", () => {
         statePensionQualifyingYears: 31,
         growthRates: { lower: "0.01", middle: "0.04", higher: "0.07" },
         inflationRate: "0.031",
+        spendingSteps: [{ fromAge: 75, yearlyAmount: 18_000 }],
         updatedAt: WHEN,
       },
     });
@@ -614,6 +648,8 @@ describe("getEditableDetails", () => {
       statePensionQualifyingYears: 31,
       growthRates: { lower: 0.01, middle: 0.04, higher: 0.07 },
       inflationRate: 0.031,
+      spendingSteps: [{ fromAge: 75, yearlyAmount: 18_000 }],
+      finalSalaryPensions: [],
       updatedAt: "2026-03-04T05:06:07.008Z",
     });
     expect(accountFind.mock.calls).toMatchObject([
@@ -641,6 +677,42 @@ describe("getEditableDetails", () => {
       updatedAt: "2026-03-04T05:06:07.008Z",
     });
     expect(budgetFind).not.toHaveBeenCalled();
+  });
+});
+
+describe("getEditableDetails while an area is off", () => {
+  it("leaves out the tax pot, the target and the order saved before it closed", async () => {
+    const { service } = await build({
+      areaOn: false,
+      profileRow: {
+        taxPotAccountId: "11111111-1111-4111-8111-111111111111",
+        taxPotPaymentsOnAccount: true,
+        breathingRoomTargetMonths: 6,
+        goalOrder: [{ kind: "debt", id: "d1" }],
+        updatedAt: WHEN,
+      },
+      accounts: [{ id: "d1", name: "Card", type: "Credit Card" }],
+    });
+    expect((await service.getEditableDetails("u1")).profile).toStrictEqual(nullProfile);
+  });
+
+  it("leaves out the spending changes and final salary pensions saved before it closed", async () => {
+    const { service, isEnabled } = await build({
+      areaOn: false,
+      planRow: {
+        spendingSteps: [{ fromAge: 75, yearlyAmount: 18_000 }],
+        finalSalaryPensions: [
+          { fromAge: 65, yearlyAmount: 9000, risesWithPrices: true, paidFromSalary: false },
+        ],
+        updatedAt: WHEN,
+      },
+    });
+    expect((await service.getEditableDetails("u1")).retirementPlan).toMatchObject({
+      spendingSteps: [],
+      finalSalaryPensions: [],
+    });
+    expect(isEnabled).toHaveBeenCalledWith("retirementSpendingByAge", "u1");
+    expect(isEnabled).toHaveBeenCalledWith("retirementFinalSalary", "u1");
   });
 });
 

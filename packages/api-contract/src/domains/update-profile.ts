@@ -267,6 +267,8 @@ export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
  * - hasMortgage, propertyOwnershipShare: the mortgage answer and the share of a property the
  *   person owns, which the property tax figures read.
  * - monthlyOtherOutgoings: other spending each month, before it is split into budget lines.
+ * - taxPotAccountId, taxPotPaymentsOnAccount: the account the tax pot counts and what it covers.
+ * - goalOrder: the person's own order of their goals and debts, which Flump never suggests.
  * Never names, the email, the picture, the currency or country, page and phone preferences,
  * custom budget categories, the check-in day, onboarding, partner mode or the net worth choices
  * (display settings: what the net worth figure counts, not financial data), never the profile's
@@ -298,6 +300,10 @@ export const PROFILE_FINANCE_FIELDS = [
   "hasMortgage",
   "propertyOwnershipShare",
   "monthlyOtherOutgoings",
+  "taxPotAccountId",
+  "taxPotPaymentsOnAccount",
+  "breathingRoomTargetMonths",
+  "goalOrder",
 ] as const satisfies ReadonlyArray<keyof typeof UpdateProfileRequest.shape>;
 export type ProfileFinanceField = (typeof PROFILE_FINANCE_FIELDS)[number];
 
@@ -326,14 +332,11 @@ const REFUSED_PROFILE_FIELDS = {
   onboardingCompleted: refused,
   checkInDay: refused,
   childBenefitChildren: refused,
-  taxPotAccountId: refused,
-  taxPotPaymentsOnAccount: refused,
   netWorthCountsProperty: refused,
   netWorthCountsStudentLoan: refused,
   netWorthCountsPension: refused,
   breathingRoomExcludedAccountIds: refused,
   breathingRoomKeptIncomeIds: refused,
-  breathingRoomTargetMonths: refused,
   // Unused: the mortgage account holds the repayment type the mortgage page reads and writes.
   mortgageType: refused,
   partnerMode: refused,
@@ -349,7 +352,6 @@ const REFUSED_PROFILE_FIELDS = {
   // A correction removes past pay, which an agent is never shown.
   payCorrection: refused,
   yearStartMonth: refused,
-  goalOrder: refused,
 } satisfies Record<RefusedProfileField, typeof refused>;
 
 /**
@@ -387,6 +389,10 @@ export const AgentUpdateProfileFinanceRequest = UpdateProfileRequest.pick({
   hasMortgage: true,
   propertyOwnershipShare: true,
   monthlyOtherOutgoings: true,
+  taxPotAccountId: true,
+  taxPotPaymentsOnAccount: true,
+  breathingRoomTargetMonths: true,
+  goalOrder: true,
 } satisfies Record<ProfileFinanceField, true>)
   .extend({
     // Every amount on the profile is never negative: the forms take 0 and up, and the profile's

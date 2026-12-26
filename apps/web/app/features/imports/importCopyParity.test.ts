@@ -155,6 +155,7 @@ describe("constants and labels in importCopy.ts", () => {
     "CHANGED_BADGE",
     "CHANGES_TITLE",
     "CHANGES_COMMIT_ERROR",
+    "CHANGES_NEED_PLUS",
     "CHANGES_STILL_ARRIVING",
     "CHANGES_PREVIEW_ERROR",
     "CHANGES_REVERT_ERROR",
@@ -383,11 +384,15 @@ describe("the names of fields and of the choices in them", () => {
         "targetStoppingLines",
         "targetChangingLines",
         "excludedAccounts",
+        "spendingSteps",
+        "finalSalaryPensions",
       ]) {
         expect(mobile.emptyValueLabel(kind, name)).toBe(web.emptyValueLabel(kind, name));
       }
     }
     expect(web.emptyValueLabel("retirement_plan", "excludedAccounts")).toBe("None");
+    expect(web.emptyValueLabel("retirement_plan", "spendingSteps")).toBe("None");
+    expect(web.emptyValueLabel("retirement_plan", "finalSalaryPensions")).toBe("None");
   });
 
   const CHOICES = {

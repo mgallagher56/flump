@@ -68,6 +68,12 @@ export function localScopes(scopes: ReadonlyArray<string>): Array<McpScope> {
   return filterKnownScopes(scopes).filter((scope) => scope !== WRITE_STAGE_SCOPE);
 }
 
+const ROLLOUT_TOOLS: ReadonlySet<string> = new Set([
+  "get_tax_allowances",
+  "get_year_plan",
+  "get_year_history",
+]);
+
 type Connect = (server: ReturnType<typeof createFlumpMcpServer>) => Promise<void>;
 
 const connectStdio: Connect = async (server) => {
@@ -180,6 +186,7 @@ export async function runStdio(
     // Every tool in the UK, the retirement ones included: Retirement is open to everyone the beta
     // lets in (owner, 20 Nov 2026, superseding RD9). `retirementAvailable` in the input is ignored.
     // Fixed at start, like the token's rules.
+    isToolAvailable: (toolName) => !ROLLOUT_TOOLS.has(toolName),
     ukRules: initial.input.profileFacts.ukRules !== false,
   });
   await connect(server);

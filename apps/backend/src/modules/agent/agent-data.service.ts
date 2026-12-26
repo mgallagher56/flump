@@ -50,6 +50,7 @@ import type {
   McpTaxRecord,
   McpUserDataProvider,
   McpWorkLogPage,
+  McpYearPlanChoices,
   MonthRange,
 } from "@flump/mcp";
 import { Injectable } from "@nestjs/common";
@@ -72,6 +73,7 @@ import { Transaction } from "../../entities/transaction.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { FeatureStatesService } from "../../features/feature-states.service";
+import { goalOrderNames } from "../profile/goal-order-names";
 import { UserProfileService } from "../profile/user-profile.service";
 import { defaultPlanFields } from "../retirement/retirement-plan-writes";
 import { savedPlanInputFromRow } from "../retirement/retirement.service";
@@ -151,6 +153,10 @@ const PROFILE_DETAIL_COLUMNS = {
   hasMortgage: true,
   propertyOwnershipShare: true,
   monthlyOtherOutgoings: true,
+  taxPotAccountId: true,
+  taxPotPaymentsOnAccount: true,
+  breathingRoomTargetMonths: true,
+  goalOrder: true,
   updatedAt: true,
 } as const satisfies FindOptionsSelect<UserProfile>;
 
@@ -574,6 +580,17 @@ export class AgentDataService implements McpUserDataProvider {
     return profile?.checkInDay ?? null;
   }
 
+  async getYearPlanChoices(userId: string): Promise<McpYearPlanChoices> {
+    const [profile, moneyInOut] = await Promise.all([
+      this.userProfileRepository.findOne({
+        where: { userId },
+        select: { userId: true, yearStartMonth: true },
+      }),
+      this.features.isEnabled("moneyInOut", userId),
+    ]);
+    return { startMonth: profile?.yearStartMonth ?? null, moneyInOut };
+  }
+
   async getEditableDetails(userId: string): Promise<McpEditableDetails> {
     // Read only: no row means no profile yet (null) and no saved plan (the default plan, with no
     // version), never a created one.
@@ -622,6 +639,7 @@ export class AgentDataService implements McpUserDataProvider {
             hasMortgage: Boolean(profile.hasMortgage),
             propertyOwnershipShare: numberOrNull(profile.propertyOwnershipShare) ?? 100,
             monthlyOtherOutgoings: numberOrNull(profile.monthlyOtherOutgoings),
+            ...(await this.profileChoicesWhileOn(userId, profile)),
             updatedAt: profile.updatedAt.toISOString(),
           }
         : null,
@@ -653,6 +671,7 @@ export class AgentDataService implements McpUserDataProvider {
           higher: Number(rates.higher),
         },
         inflationRate: Number(plan.inflationRate ?? 0.02),
+        ...(await this.planListsWhileOn(userId, plan)),
         updatedAt: planRow ? planRow.updatedAt.toISOString() : null,
       },
     };
@@ -1047,10 +1066,44 @@ export class AgentDataService implements McpUserDataProvider {
     row: RetirementPlan,
   ): Promise<RetirementSavedPlanInput> {
     const plan = savedPlanInputFromRow(row);
-    const whileOn = async <T>(key: FeatureKey, saved: ReadonlyArray<T> | null | undefined) =>
-      saved?.length && (await this.features.isEnabled(key, userId)) ? saved : [];
+    return { ...plan, ...(await this.planListsWhileOn(userId, plan)) };
+  }
+
+  private async profileChoicesWhileOn(
+    userId: string,
+    saved: Pick<
+      UserProfile,
+      "taxPotAccountId" | "taxPotPaymentsOnAccount" | "breathingRoomTargetMonths" | "goalOrder"
+    >,
+  ) {
+    const [taxPot, target, inOrder] = await Promise.all([
+      this.features.isEnabled("taxPot", userId),
+      this.features.isEnabled("breathingRoomTarget", userId),
+      this.features.isEnabled("goalsInOrder", userId),
+    ]);
+    const order = inOrder ? (saved.goalOrder ?? []) : [];
+    const names = await goalOrderNames(
+      { goals: this.accountGoalRepository, accounts: this.accountRepository },
+      userId,
+      order,
+    );
     return {
-      ...plan,
+      taxPotAccountId: taxPot ? (saved.taxPotAccountId ?? null) : null,
+      taxPotPaymentsOnAccount: taxPot && Boolean(saved.taxPotPaymentsOnAccount),
+      breathingRoomTargetMonths: target ? (saved.breathingRoomTargetMonths ?? null) : null,
+      goalOrder: order.flatMap(({ kind, id }) =>
+        names.has(`${kind}:${id}`) ? [{ kind, id }] : [],
+      ),
+    };
+  }
+
+  private async planListsWhileOn(
+    userId: string,
+    plan: Pick<RetirementSavedPlanInput, "spendingSteps" | "finalSalaryPensions">,
+  ) {
+    const whileOn = async <T>(key: FeatureKey, saved: ReadonlyArray<T> | null | undefined) =>
+      saved?.length && (await this.features.isEnabled(key, userId)) ? [...saved] : [];
+    return {
       spendingSteps: await whileOn("retirementSpendingByAge", plan.spendingSteps),
       finalSalaryPensions: await whileOn("retirementFinalSalary", plan.finalSalaryPensions),
     };

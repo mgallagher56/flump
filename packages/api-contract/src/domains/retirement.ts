@@ -133,13 +133,15 @@ const stepsInsidePlan = (v: {
     ({ fromAge }) => fromAge > (v.retirementAge ?? 0) && fromAge < (v.planToAge ?? Infinity),
   );
 
+const STEPS_INSIDE_PLAN = {
+  message: "Each spending change must be after retirementAge and before planToAge",
+  path: ["spendingSteps"],
+};
+
 export const UpsertRetirementPlanRequest = RetirementPlanFields.refine(
   agesInOrder,
   AGE_ORDER,
-).refine(stepsInsidePlan, {
-  message: "Each spending change must be after retirementAge and before planToAge",
-  path: ["spendingSteps"],
-});
+).refine(stepsInsidePlan, STEPS_INSIDE_PLAN);
 export type UpsertRetirementPlanRequest = z.infer<typeof UpsertRetirementPlanRequest>;
 
 /**
@@ -171,8 +173,7 @@ const AgentBudgetTargetSchema = z.strictObject({
  * details form's own fields and rules. The target is a typed yearly figure, budget lines that
  * continue or stop (as the form's buttons set them), or none. The accounts left out of the plan
  * are listed once each. The housing override, cash savings rate and rent growth are not on the
- * form at all (the form keeps what is saved), so an agent never sets them. Nor does it set the
- * spending changes or the final salary pensions, which are behind switches that are off. Each refused field
+ * form at all (the form keeps what is saved), so an agent never sets them. Each refused field
  * fails on its own key (`invalid_fields` naming it), never as an unknown key. Whose budget lines
  * and accounts the ids name is checked by the change handler.
  */
@@ -183,6 +184,8 @@ export const AgentUpdateRetirementPlanRequest = RetirementPlanFields.pick({
   statePensionQualifyingYears: true,
   growthRates: true,
   inflationRate: true,
+  spendingSteps: true,
+  finalSalaryPensions: true,
 })
   .extend({
     // The form's amount parser (parseRetirementAmount) keeps a figure of 0 or more only.
@@ -204,10 +207,9 @@ export const AgentUpdateRetirementPlanRequest = RetirementPlanFields.pick({
     housingOverride: z.never().optional(),
     cashSavingsNominalRate: z.never().optional(),
     realRentGrowthRate: z.never().optional(),
-    spendingSteps: z.never().optional(),
-    finalSalaryPensions: z.never().optional(),
   })
-  .refine(agesInOrder, AGE_ORDER);
+  .refine(agesInOrder, AGE_ORDER)
+  .refine(stepsInsidePlan, STEPS_INSIDE_PLAN);
 export type AgentUpdateRetirementPlanRequest = z.infer<typeof AgentUpdateRetirementPlanRequest>;
 
 /**

@@ -7,6 +7,9 @@ import {
 
 const rent = { category: "housing", name: "Rent", amount: 900 };
 
+const takes = (paymentDay: number) =>
+  CreateBudgetEntryChangeRequest.safeParse({ ...rent, paymentDay }).success;
+
 describe("the day a cost is paid in a request", () => {
   it("accepts 1 to 31, and null to take it off", () => {
     for (const paymentDay of [1, 31, null]) {
@@ -22,10 +25,7 @@ describe("the day a cost is paid in a request", () => {
     }
   });
 
-  it("is not part of an assistant's change: the person says when a cost is paid", () => {
-    expect(CreateBudgetEntryChangeRequest.safeParse(rent).success).toBe(true);
-    expect(CreateBudgetEntryChangeRequest.safeParse({ ...rent, paymentDay: 1 }).success).toBe(
-      false,
-    );
+  it("can be part of an assistant's change", () => {
+    expect([takes(1), takes(31), takes(32)]).toEqual([true, true, false]);
   });
 });

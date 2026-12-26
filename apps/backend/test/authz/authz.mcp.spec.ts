@@ -1020,7 +1020,9 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       expect(Object.keys(mine.profile ?? {}).sort()).toEqual([
         "annualSalary",
         "birthYear",
+        "breathingRoomTargetMonths",
         "employmentType",
+        "goalOrder",
         "hasMortgage",
         "hasRentalIncome",
         "hourlyRate",
@@ -1041,6 +1043,8 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         "rentalIncomeMonthly",
         "secondIncomeMonthly",
         "studentLoanPlans",
+        "taxPotAccountId",
+        "taxPotPaymentsOnAccount",
         "taxRegion",
         "updatedAt",
         "usualHoursAWeek",

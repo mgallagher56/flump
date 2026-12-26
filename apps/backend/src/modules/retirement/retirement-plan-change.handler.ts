@@ -2,11 +2,13 @@ import {
   AgentUpdateRetirementPlanRequest,
   etagFor,
   Money,
+  RetirementFinalSalaryPensionSchema,
   RetirementGrowthRatesSchema,
+  RetirementSpendingStepSchema,
   RetirementTargetSchema,
   Uuid,
 } from "@flump/api-contract";
-import type { RetirementGrowthRates, RetirementTargetDto } from "@flump/api-contract";
+import type { FeatureKey, RetirementGrowthRates, RetirementTargetDto } from "@flump/api-contract";
 import { isHousingBudgetLine, isPlanListedAccount } from "@flump/finance-engine";
 import { moneyFormat } from "@flump/format";
 import { In } from "typeorm";
@@ -53,8 +55,13 @@ const EDITABLE = [
   "growthRates",
   "inflationRate",
   "excludedAccountIds",
+  "spendingSteps",
+  "finalSalaryPensions",
 ] as const satisfies ReadonlyArray<keyof Edit & keyof RetirementPlan>;
 type EditableField = (typeof EDITABLE)[number];
+
+const SpendingSteps = z.array(RetirementSpendingStepSchema);
+const FinalSalaryPensions = z.array(RetirementFinalSalaryPensionSchema);
 
 /**
  * An edit's undo data: the edited fields as they were just before the commit wrote them, through
@@ -71,6 +78,8 @@ const RetirementUndoSnapshot = z.strictObject({
   growthRates: RetirementGrowthRatesSchema.optional(),
   inflationRate: z.number().finite().min(-0.2).max(0.5).optional(),
   excludedAccountIds: z.array(Uuid).max(200).optional(),
+  spendingSteps: SpendingSteps.optional(),
+  finalSalaryPensions: FinalSalaryPensions.optional(),
   created: z.literal(true).optional(),
 });
 
@@ -100,6 +109,8 @@ function toPrior(row: RetirementPlan | null): JsonObject {
     excludedAccountIds: Array.isArray(plan.excludedAccountIds)
       ? plan.excludedAccountIds.map(String)
       : [],
+    spendingSteps: SpendingSteps.parse(plan.spendingSteps ?? []),
+    finalSalaryPensions: FinalSalaryPensions.parse(plan.finalSalaryPensions ?? []),
   };
 }
 
@@ -407,6 +418,27 @@ function growthRows(before: JsonValue | undefined, after: JsonValue | undefined)
   }));
 }
 
+const fromAgeLine = ({ fromAge, yearlyAmount }: { fromAge: number; yearlyAmount: number }) =>
+  `${POUNDS().format(yearlyAmount)} a year from age ${fromAge}`;
+
+const spendingLines = (value: JsonValue | undefined): ReviewValue =>
+  SpendingSteps.parse(value ?? [])
+    .map(fromAgeLine)
+    .join("\n") || null;
+
+const pensionLines = (value: JsonValue | undefined): ReviewValue => {
+  const lines = FinalSalaryPensions.parse(value ?? []).map((pension) => {
+    const how = pension.risesWithPrices ? "goes up with prices" : "stays the same";
+    return `${fromAgeLine(pension)} (${pension.paidFromSalary ? `${how}, paid into from salary` : how})`;
+  });
+  return lines.join("\n") || null;
+};
+
+const AREA_FIELDS = [
+  ["spendingSteps", "retirementSpendingByAge"],
+  ["finalSalaryPensions", "retirementFinalSalary"],
+] as const satisfies ReadonlyArray<readonly [EditableField, FeatureKey]>;
+
 const PLAIN_FORMATS = {
   retirementAge: "number",
   planToAge: "number",
@@ -414,6 +446,13 @@ const PLAIN_FORMATS = {
   statePensionAnnualForecastGbp: "money",
   statePensionQualifyingYears: "number",
 } as const satisfies Partial<Record<EditableField, ReviewField["format"]>>;
+
+const stepsInsideAges = (
+  steps: NonNullable<Edit["spendingSteps"]>,
+  retirementAge: number | null,
+  planToAge: number | null,
+) =>
+  steps.every(({ fromAge }) => fromAge > (retirementAge ?? 0) && fromAge < (planToAge ?? Infinity));
 
 /** The saved plan row, or null when the user has none yet. */
 const savedPlan = (em: EntityManager, userId: string) =>
@@ -434,6 +473,10 @@ export const retirementPlanHandler: ChangeHandler<never, Edit, never> = {
   nestedRefs: [
     { field: "target", list: "lineSettings", key: "budgetEntryId", kind: "budget_entry" },
   ],
+
+  areasSet({ fields = {} }) {
+    return AREA_FIELDS.flatMap(([field, area]) => (fields[field] === undefined ? [] : [area]));
+  },
 
   async listIds() {
     return [];
@@ -460,6 +503,9 @@ export const retirementPlanHandler: ChangeHandler<never, Edit, never> = {
       fields.planToAge !== undefined ? fields.planToAge : numberOrNull(prior.planToAge);
     if (!agesInOrder(retirementAge, planToAge)) {
       return { field: "planToAge" };
+    }
+    if (!stepsInsideAges(fields.spendingSteps ?? [], retirementAge, planToAge)) {
+      return { field: "spendingSteps" };
     }
     // The staging check compares plain values; the target and growth band are objects, and the
     // accounts left out are a set.
@@ -590,6 +636,14 @@ export const retirementPlanHandler: ChangeHandler<never, Edit, never> = {
             context?.accounts,
             MISSING_ACCOUNT,
           ),
+          format: "text",
+        });
+      } else if (key === "spendingSteps" || key === "finalSalaryPensions") {
+        const lines = key === "spendingSteps" ? spendingLines : pensionLines;
+        rows.push({
+          name: key,
+          before: lines(before[key]),
+          after: lines(fields[key]),
           format: "text",
         });
       } else if (key === "growthRates") {

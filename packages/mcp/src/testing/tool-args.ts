@@ -21,6 +21,9 @@ export const MINIMAL_TOOL_ARGS: Readonly<Record<string, Record<string, unknown>>
   get_profile_and_plan: {},
   list_hours_log: { fromDate: "2026-01-01", toDate: "2026-12-31" },
   list_business: {},
+  get_tax_allowances: {},
+  get_year_plan: {},
+  get_year_history: {},
   stage_import: {
     idempotencyKey: "minimal-key-0001",
     accounts: [{ ref: "acc1", name: "Everyday account", type: "Current" }],

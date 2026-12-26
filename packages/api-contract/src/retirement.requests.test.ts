@@ -13,6 +13,10 @@ import {
 
 const ok = (body: unknown) => UpsertRetirementPlanRequest.safeParse(body).success;
 
+const agent = (fields: unknown) => AgentUpdateRetirementPlanRequest.safeParse(fields);
+const agentPensions = (...finalSalaryPensions: Array<unknown>) => agent({ finalSalaryPensions });
+const accepts = (fields: unknown) => profile(fields).success;
+
 describe("UpsertRetirementPlanRequest ages", () => {
   it("needs the plan-to age to be after the retirement age", () => {
     // The rule: planToAge must be greater than retirementAge, so 68 after 67 passes, and the same
@@ -57,9 +61,13 @@ describe("UpsertRetirementPlanRequest spending changes", () => {
     expect(MAX_RETIREMENT_SPENDING_STEPS).toBe(3);
   });
 
-  it("is never an agent's to set", () => {
-    const result = AgentUpdateRetirementPlanRequest.safeParse({ spendingSteps: [step(75)] });
-    expect(result.error?.issues[0]?.path).toEqual(["spendingSteps"]);
+  it("holds an agent's edit to the same rules", () => {
+    expect(agent({ ...ages, spendingSteps: [step(75), step(85)] }).success).toBe(true);
+    expect(agent({ spendingSteps: [] }).success).toBe(true);
+    for (const spendingSteps of [[step(67)], [step(90)], [step(85), step(75)]]) {
+      const result = agent({ ...ages, spendingSteps });
+      expect(result.error?.issues[0]?.path).toEqual(["spendingSteps"]);
+    }
   });
 
   it("reads a plan from a backend older than the changes as having none", () => {
@@ -86,9 +94,10 @@ describe("final salary pensions", () => {
     expect(takes({ ...other, name: "Scheme" })).toBe(false);
   });
 
-  it("holds as many as the engine's form offers, and is never an agent's to set", () => {
+  it("holds as many as the engine's form offers, for a person and an agent", () => {
     expect(MAX_RETIREMENT_FINAL_SALARY_PENSIONS).toBe(3);
-    const result = AgentUpdateRetirementPlanRequest.safeParse({ finalSalaryPensions: [other] });
+    expect(agentPensions(other, other, other).success).toBe(true);
+    const result = agentPensions(other, other, other, other);
     expect(result.error?.issues[0]?.path).toEqual(["finalSalaryPensions"]);
     expect(RetirementPlanDto.shape.finalSalaryPensions.parse(undefined)).toEqual([]);
   });
@@ -194,6 +203,17 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
     expect(profile({ rentalIncomeMonthly: -1 }).success).toBe(false);
   });
 
+  it("takes the tax pot, the Breathing room target and the order of goals by the form's rules", () => {
+    expect(accepts({ taxPotAccountId: UUID_A, taxPotPaymentsOnAccount: true })).toBe(true);
+    expect(accepts({ taxPotAccountId: null, breathingRoomTargetMonths: null })).toBe(true);
+    expect(accepts({ taxPotAccountId: "acc_1" })).toBe(false);
+    expect([1, 120].map((n) => accepts({ breathingRoomTargetMonths: n }))).toEqual([true, true]);
+    expect([0, 121].map((n) => accepts({ breathingRoomTargetMonths: n }))).toEqual([false, false]);
+    const goal = { kind: "goal", id: UUID_A };
+    expect(accepts({ goalOrder: [goal, { kind: "debt", id: UUID_B }] })).toBe(true);
+    expect(accepts({ goalOrder: [goal, goal] })).toBe(false);
+  });
+
   it("keeps preferences and the net worth choices refused, each on its own key", () => {
     for (const [key, value] of [
       ["currency", "EUR"],
@@ -203,9 +223,7 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
       ["onboardingCompleted", true],
       ["checkInDay", 5],
       ["childBenefitChildren", 2],
-      ["breathingRoomTargetMonths", 6],
-      ["taxPotAccountId", "6f1c2b52-3f0a-4d0e-9a53-0f2f6f0c7a11"],
-      ["taxPotPaymentsOnAccount", true],
+      ["breathingRoomKeptIncomeIds", []],
       ["partnerMode", true],
       ["netWorthCountsProperty", false],
       ["netWorthCountsStudentLoan", false],

@@ -40,7 +40,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("pay history (real Po
     await between();
     await ds.transaction(async (em) => {
       const body = { annualSalary: before.annualSalary };
-      await updateProfileIn(em, PERSON, body, undefined, { recordPay: false });
+      await updateProfileIn(em, PERSON, body, undefined, { undoing: true });
       if (payHistory) {
         await undoPayChangeIn(em, PERSON, payHistory);
       }

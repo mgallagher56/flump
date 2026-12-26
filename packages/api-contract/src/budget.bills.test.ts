@@ -11,6 +11,9 @@ const once = { ...yearly, oneOff: true, startMonth: "2027-01", endMonth: "2027-0
 const refusal = (line: object): string | undefined =>
   CreateBudgetEntryRequest.safeParse(line).error?.issues[0]?.message;
 
+const takes = (field: object) =>
+  CreateBudgetEntryChangeRequest.safeParse({ ...yearly, ...field }).success;
+
 describe("yearly and one-off bills in a request", () => {
   it("accepts the months a yearly line is paid in, and a one-off with both its months", () => {
     const paid = { ...yearly, dueMonths: [3, 9] };
@@ -38,10 +41,10 @@ describe("yearly and one-off bills in a request", () => {
     );
   });
 
-  it("is not part of an assistant's change: the person says when a bill is paid", () => {
-    expect(CreateBudgetEntryChangeRequest.safeParse(yearly).success).toBe(true);
-    for (const field of [{ dueMonths: [3] }, { oneOff: true }]) {
-      expect(CreateBudgetEntryChangeRequest.safeParse({ ...yearly, ...field }).success).toBe(false);
-    }
+  it("can be part of an assistant's change, by the same rules", () => {
+    expect(takes({ dueMonths: [3] })).toBe(true);
+    expect(takes({ dueMonths: [13] })).toBe(false);
+    expect(takes({ oneOff: true })).toBe(false);
+    expect(takes({ oneOff: true, startMonth: "2027-01", endMonth: "2027-06" })).toBe(true);
   });
 });

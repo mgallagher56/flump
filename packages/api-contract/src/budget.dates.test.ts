@@ -53,10 +53,11 @@ describe("budget line dates in a request", () => {
     expect(message({ amountChanges: changes(MAX_BUDGET_AMOUNT_CHANGES + 1) })).toBeDefined();
   });
 
-  it("is not part of an assistant's change: the person sets a line's dates", () => {
-    expect(CreateBudgetEntryChangeRequest.safeParse(line).success).toBe(true);
-    expect(
-      CreateBudgetEntryChangeRequest.safeParse({ ...line, startMonth: "2027-01" }).success,
-    ).toBe(false);
+  it("can be part of an assistant's change, by the same rules", () => {
+    const from = { ...line, startMonth: "2027-01" };
+    expect(CreateBudgetEntryChangeRequest.safeParse(from).success).toBe(true);
+    expect(CreateBudgetEntryChangeRequest.safeParse({ ...from, endMonth: "2026-12" }).success).toBe(
+      false,
+    );
   });
 });

@@ -296,6 +296,11 @@ export interface McpCheckIn {
   accountsWithBalance: number;
 }
 
+export interface McpYearPlanChoices {
+  startMonth: number | null;
+  moneyInOut: boolean;
+}
+
 /** The most check-ins one read returns (list_check_ins): ten years of months. */
 export const MAX_CHECK_IN_ROWS = 120;
 
@@ -337,6 +342,10 @@ export interface McpProfileDetails {
   /** The share of a property the person owns, 1 to 100. */
   propertyOwnershipShare: number;
   monthlyOtherOutgoings: number | null;
+  taxPotAccountId?: string | null;
+  taxPotPaymentsOnAccount?: boolean;
+  breathingRoomTargetMonths?: number | null;
+  goalOrder?: Array<{ kind: "goal" | "debt"; id: string }>;
   /** ISO timestamp of the last change; the tool turns it into the version an edit sends back. */
   updatedAt: string;
 }
@@ -364,6 +373,13 @@ export interface McpRetirementPlanDetails {
   statePensionQualifyingYears: number | null;
   growthRates: { lower: number; middle: number; higher: number };
   inflationRate: number;
+  spendingSteps?: Array<{ fromAge: number; yearlyAmount: number }>;
+  finalSalaryPensions?: Array<{
+    fromAge: number;
+    yearlyAmount: number;
+    risesWithPrices: boolean;
+    paidFromSalary: boolean;
+  }>;
   updatedAt: string | null;
 }
 
@@ -490,6 +506,7 @@ export interface McpUserDataProvider {
   /** The user's monthly check-ins, newest month first, at most `limit` (MAX_CHECK_IN_ROWS). */
   getCheckIns(userId: string, options: { limit: number }): Promise<Array<McpCheckIn>>;
   getCheckInDay(userId: string): Promise<number | null>;
+  getYearPlanChoices(userId: string): Promise<McpYearPlanChoices>;
   /**
    * The profile's financial details and the retirement plan, as stage_changes edits them, each
    * with its version. Reads only the listed columns: never a name, the email or the picture.

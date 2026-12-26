@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { ChangeKind, etagFor, parseEtag, StageChangesRequest } from "@flump/api-contract";
-import type { ChangeValidationCode } from "@flump/api-contract";
+import type { ChangeValidationCode, FeatureKey } from "@flump/api-contract";
 import {
   BadRequestException,
   ConflictException,
@@ -132,14 +132,17 @@ function fieldsError(ref: string, schema: z.ZodType, error: ZodError): ChangeErr
 
 /**
  * A field value as the form would store it: text trimmed, empty text and absence as null, and a
- * list of ids (an invoice's work log entries) as the set it names, in any order.
+ * list of ids (an invoice's work log entries) as the set it names, in any order. A list of records
+ * (the order of the person's goals) keeps its order.
  */
 const normalise = (value: JsonValue | undefined): JsonValue => {
   if (value === undefined) {
     return null;
   }
   if (Array.isArray(value)) {
-    return JSON.stringify([...new Set(value.map(String))].sort());
+    const items = value.map((item) => String(normalise(item)));
+    const records = value.some((item) => typeof item === "object");
+    return JSON.stringify(records ? items : [...new Set(items)].sort());
   }
   if (typeof value === "string") {
     const trimmed = value.trim();
@@ -275,6 +278,21 @@ export async function validateChanges(
   // Back in the order sent: drafts take their numbers, and the review lists rows, in that order.
   return { accepted: inSentOrder(accepted, incoming), errors: inSentOrder(errors, incoming) };
 }
+
+export const areasSet = (
+  handlers: ChangeHandlers,
+  changes: ReadonlyArray<StagedChange>,
+): ReadonlyArray<FeatureKey> =>
+  changes.flatMap((change) => handlerFor(handlers, change.kind)?.areasSet?.(change) ?? []);
+
+export const areasAsked = (
+  handlers: ChangeHandlers,
+  incoming: ParsedStageChanges["changes"],
+): ReadonlyArray<FeatureKey> =>
+  areasSet(
+    handlers,
+    asPreloaded(incoming).filter(({ kind }) => handlerFor(handlers, kind)?.singleton === true),
+  );
 
 const importError = (
   handlers: ChangeHandlers,

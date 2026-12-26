@@ -57,7 +57,10 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tool names 1`] = `
   "get_import_status",
   "get_profile_and_plan",
   "get_retirement_picture",
+  "get_tax_allowances",
   "get_tax_year_position",
+  "get_year_history",
+  "get_year_plan",
   "list_accounts",
   "list_balances",
   "list_budget_entries",
@@ -2556,7 +2559,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "The user's budget entries as stored, oldest first (entries saved together come in no set order), up to 500: name, category, amount per period, how often, whether each is income or essential, and its ownership and share. rowCount counts every entry; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete. A linked entry (linkKind) stores 0 and reads its figure from the user's saved take-home pay, housing payment or an account. For savings and debt, linkAccountId is the short id of that account, as list_accounts gives it: null when none is set or that data is not shared. An entry can count only from startMonth, only up to endMonth, or at new amounts from later months (amountChanges); the user sets those in Flump, stage_changes cannot, and an edit of amount, frequency or linkKind is refused on an entry with amountChanges. A yearly entry can say the months it is paid in (dueMonths). One with oneOff true happens once: amountGbp is the whole cost, set aside evenly from startMonth and due in endMonth. stage_changes cannot set either, and an edit of frequency or linkKind is refused on an entry that has one. paymentDay is the day of the month a cost leaves the account; the user sets it in Flump. Names appear only when the user has turned on personal details, otherwise a neutral label such as Bills 2; notes never do. For monthly totals use get_budget_summary.",
+    "description": "The user's budget entries as stored, oldest first (entries saved together come in no set order), up to 500: name, category, amount per period, how often, whether each is income or essential, and its ownership and share. rowCount counts every entry; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete. A linked entry (linkKind) stores 0 and reads its figure from the user's saved take-home pay, housing payment or an account. For savings and debt, linkAccountId is the short id of that account, as list_accounts gives it: null when none is set or that data is not shared. An entry can count only from startMonth, only up to endMonth, or at new amounts from later months (amountChanges). A yearly entry can say the months it is paid in (dueMonths). One with oneOff true happens once: amountGbp is the whole cost, set aside evenly from startMonth and due in endMonth. paymentDay is the day of the month a cost leaves the account. stage_changes can propose all of these. Names appear only when the user has turned on personal details, otherwise a neutral label such as Bills 2; notes never do. For monthly totals use get_budget_summary.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -5532,7 +5535,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": true,
     },
-    "description": "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, other and rental income, pension contributions and method, tax region, student loan plans, where they live and what it costs, whether they have a mortgage, their share of a property, other spending) and the retirement plan details (ages, target, State Pension, growth, inflation, the accounts it leaves out), as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet; the whole retirementPlan is null when the user has not shared Retirement and pensions with AI. Rates in the plan are decimals (0.05 is 5% a year). Budget line and account ids are those list_budget_entries and list_accounts give. Names, email and other profile settings are never returned.",
+    "description": "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, other and rental income, pension contributions and method, tax region, student loan plans, where they live and what it costs, whether they have a mortgage, their share of a property, other spending, the account kept as a tax pot, the months of essentials they want covered, the order they gave their goals and debts) and the retirement plan details (ages, target, State Pension, growth, inflation, the accounts it leaves out, spending that changes from an age, final salary pensions), as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet; the whole retirementPlan is null when the user has not shared Retirement and pensions with AI. Rates in the plan are decimals (0.05 is 5% a year). Budget line, account and goal ids are those list_budget_entries, list_accounts and list_savings_goals give. taxPotAccountId is null when none is set or Accounts is not shared. goalOrder is empty when none is set, and null unless both Savings goals and Cards and loans are shared. Names, email and other profile settings are never returned.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -5659,6 +5662,12 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                         "null",
                       ],
                     },
+                    "breathingRoomTargetMonths": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
                     "employmentType": {
                       "anyOf": [
                         {
@@ -5668,6 +5677,36 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                             "other",
                           ],
                           "type": "string",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
+                    "goalOrder": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                              },
+                              "kind": {
+                                "enum": [
+                                  "goal",
+                                  "debt",
+                                ],
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
                         },
                         {
                           "type": "null",
@@ -5807,6 +5846,15 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                         },
                       ],
                     },
+                    "taxPotAccountId": {
+                      "type": [
+                        "string",
+                        "null",
+                      ],
+                    },
+                    "taxPotPaymentsOnAccount": {
+                      "type": "boolean",
+                    },
                     "taxRegion": {
                       "anyOf": [
                         {
@@ -5860,6 +5908,10 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                     "hasMortgage",
                     "propertyOwnershipShare",
                     "monthlyOtherOutgoingsGbp",
+                    "taxPotAccountId",
+                    "taxPotPaymentsOnAccount",
+                    "breathingRoomTargetMonths",
+                    "goalOrder",
                   ],
                   "type": "object",
                 },
@@ -5876,6 +5928,33 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                     "excludedAccountIds": {
                       "items": {
                         "type": "string",
+                      },
+                      "type": "array",
+                    },
+                    "finalSalaryPensions": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "fromAge": {
+                            "type": "number",
+                          },
+                          "paidFromSalary": {
+                            "type": "boolean",
+                          },
+                          "risesWithPrices": {
+                            "type": "boolean",
+                          },
+                          "yearlyAmountGbp": {
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "fromAge",
+                          "yearlyAmountGbp",
+                          "risesWithPrices",
+                          "paidFromSalary",
+                        ],
+                        "type": "object",
                       },
                       "type": "array",
                     },
@@ -5913,6 +5992,25 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                         "number",
                         "null",
                       ],
+                    },
+                    "spendingSteps": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "fromAge": {
+                            "type": "number",
+                          },
+                          "yearlyAmountGbp": {
+                            "type": "number",
+                          },
+                        },
+                        "required": [
+                          "fromAge",
+                          "yearlyAmountGbp",
+                        ],
+                        "type": "object",
+                      },
+                      "type": "array",
                     },
                     "statePensionAge": {
                       "type": [
@@ -5995,6 +6093,8 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
                     "statePensionQualifyingYears",
                     "growthRates",
                     "inflationRate",
+                    "spendingSteps",
+                    "finalSalaryPensions",
                   ],
                   "type": "object",
                 },
@@ -6698,6 +6798,1136 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "How much of this tax year's ISA allowance, Personal Savings Allowance and dividend allowance the user's saved figures use, as the Savings page shows it. The ISA figure is worked out from the monthly saving on their adult ISAs since 6 April, and is null when none has one or when an ISA was closed this tax year. Interest and dividends come from the Self Assessment records for the whole tax year, and are not_known, with a reason in missing[], when a fact they need is not saved or not shared. Pension annual allowance and capital gains made are not worked out: capitalGainsExemptGbp is only the year's exempt amount. These are facts about what is recorded, never a suggestion to use an allowance.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "responseFormat": {
+          "default": "concise",
+          "description": "concise (default) keeps the answer short; detailed returns the full breakdown",
+          "enum": [
+            "concise",
+            "detailed",
+          ],
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "get_tax_allowances",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "asOf": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string",
+        },
+        "assumptions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+              },
+              "reason": {
+                "type": "string",
+              },
+              "source": {
+                "enum": [
+                  "agent_supplied",
+                  "default",
+                  "user_profile",
+                  "derived",
+                ],
+                "type": "string",
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                ],
+              },
+            },
+            "required": [
+              "field",
+              "source",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "currency": {
+          "type": "string",
+        },
+        "missing": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "askUser": {
+                "type": "string",
+              },
+              "field": {
+                "type": "string",
+              },
+              "why": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "field",
+              "why",
+              "askUser",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "notice": {
+          "type": "string",
+        },
+        "provenance": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "result": {
+          "additionalProperties": false,
+          "properties": {
+            "capitalGainsExemptGbp": {
+              "type": [
+                "number",
+                "null",
+              ],
+            },
+            "dividends": {
+              "additionalProperties": false,
+              "properties": {
+                "aboveGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "allowanceGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "recordedGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "status": {
+                  "enum": [
+                    "known",
+                    "no_records",
+                    "not_known",
+                  ],
+                  "type": "string",
+                },
+                "usedGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+              },
+              "required": [
+                "status",
+                "allowanceGbp",
+                "usedGbp",
+                "aboveGbp",
+                "recordedGbp",
+              ],
+              "type": "object",
+            },
+            "isa": {
+              "additionalProperties": false,
+              "properties": {
+                "allowanceGbp": {
+                  "type": "number",
+                },
+                "closedThisTaxYear": {
+                  "type": "boolean",
+                },
+                "paidInGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "usedGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+              },
+              "required": [
+                "allowanceGbp",
+                "usedGbp",
+                "paidInGbp",
+                "closedThisTaxYear",
+              ],
+              "type": "object",
+            },
+            "notes": {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "savingsInterest": {
+              "additionalProperties": false,
+              "properties": {
+                "aboveGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "allowanceGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "recordedGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "status": {
+                  "enum": [
+                    "known",
+                    "no_records",
+                    "not_known",
+                  ],
+                  "type": "string",
+                },
+                "usedGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+              },
+              "required": [
+                "status",
+                "allowanceGbp",
+                "usedGbp",
+                "aboveGbp",
+                "recordedGbp",
+              ],
+              "type": "object",
+            },
+            "taxYear": {
+              "type": "string",
+            },
+          },
+          "required": [
+            "taxYear",
+            "isa",
+            "savingsInterest",
+            "dividends",
+            "capitalGainsExemptGbp",
+            "notes",
+          ],
+          "type": "object",
+        },
+        "schemaVersion": {
+          "const": "2.0",
+          "type": "string",
+        },
+        "taxYear": {
+          "type": "string",
+        },
+        "truncated": {
+          "type": "boolean",
+        },
+        "verification": {
+          "additionalProperties": false,
+          "properties": {
+            "detail": {
+              "type": "string",
+            },
+            "status": {
+              "enum": [
+                "verified",
+                "unverified",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "status",
+            "detail",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "schemaVersion",
+        "asOf",
+        "currency",
+        "result",
+        "provenance",
+        "assumptions",
+        "missing",
+        "truncated",
+        "nextCursor",
+      ],
+      "type": "object",
+    },
+    "title": "Tax allowances used",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "The user's budget over twelve months, as the Year plan page shows it: money in, going out, saved and left over in each month, the yearly and one-off bills due in it, the months where more goes out than comes in and what covers them, and the year's totals. It starts at the month the user chose, or this month, and yearsAhead 1 gives the year after. bills spread counts a yearly bill as a monthly share in place of in full when due. Past months are worked out from today's budget, because Flump keeps no budget history. It is the saved budget carried forward, not a forecast of pay or prices. A figure that needs something not saved or not shared is null, with the reason in missing[]. Detailed format lists each line's total for the year. budgetEntryId is the line's id in list_budget_entries, or null for one Flump works out.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "bills": {
+          "default": "landing",
+          "description": "Yearly and one-off bills in the month they are due (default), or spread evenly",
+          "enum": [
+            "landing",
+            "spread",
+          ],
+          "type": "string",
+        },
+        "responseFormat": {
+          "default": "concise",
+          "description": "concise (default) keeps the answer short; detailed returns the full breakdown",
+          "enum": [
+            "concise",
+            "detailed",
+          ],
+          "type": "string",
+        },
+        "yearsAhead": {
+          "default": 0,
+          "description": "0 for this year (default), 1 for the year after",
+          "maximum": 1,
+          "minimum": 0,
+          "type": "integer",
+        },
+      },
+      "type": "object",
+    },
+    "name": "get_year_plan",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "asOf": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string",
+        },
+        "assumptions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+              },
+              "reason": {
+                "type": "string",
+              },
+              "source": {
+                "enum": [
+                  "agent_supplied",
+                  "default",
+                  "user_profile",
+                  "derived",
+                ],
+                "type": "string",
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                ],
+              },
+            },
+            "required": [
+              "field",
+              "source",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "currency": {
+          "type": "string",
+        },
+        "missing": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "askUser": {
+                "type": "string",
+              },
+              "field": {
+                "type": "string",
+              },
+              "why": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "field",
+              "why",
+              "askUser",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "notice": {
+          "type": "string",
+        },
+        "provenance": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "result": {
+          "additionalProperties": false,
+          "properties": {
+            "ending": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "fromMonth": {
+                      "type": "string",
+                    },
+                    "leftOverGbp": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "setAsideGbp": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "shortMonthsNeedGbp": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "toMonth": {
+                      "type": "string",
+                    },
+                  },
+                  "required": [
+                    "fromMonth",
+                    "toMonth",
+                    "setAsideGbp",
+                    "leftOverGbp",
+                    "shortMonthsNeedGbp",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+            },
+            "fromMonth": {
+              "type": "string",
+            },
+            "goingOutByCategory": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "category": {
+                    "type": "string",
+                  },
+                  "sharePct": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                  "yearGbp": {
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "category",
+                  "yearGbp",
+                  "sharePct",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "lines": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "amountGbp": {
+                    "type": "number",
+                  },
+                  "budgetEntryId": {
+                    "type": [
+                      "string",
+                      "null",
+                    ],
+                  },
+                  "category": {
+                    "type": "string",
+                  },
+                  "kind": {
+                    "enum": [
+                      "in",
+                      "out",
+                      "saved",
+                    ],
+                    "type": "string",
+                  },
+                  "name": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "budgetEntryId",
+                  "name",
+                  "category",
+                  "kind",
+                  "amountGbp",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "months": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "billsDue": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "amountGbp": {
+                          "type": "number",
+                        },
+                        "budgetEntryId": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "category": {
+                          "type": "string",
+                        },
+                        "kind": {
+                          "enum": [
+                            "in",
+                            "out",
+                            "saved",
+                          ],
+                          "type": "string",
+                        },
+                        "name": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "budgetEntryId",
+                        "name",
+                        "category",
+                        "kind",
+                        "amountGbp",
+                      ],
+                      "type": "object",
+                    },
+                    "type": "array",
+                  },
+                  "goingOutGbp": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                  "leftOverGbp": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                  "moneyInGbp": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                  "month": {
+                    "type": "string",
+                  },
+                  "savedGbp": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                  "short": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "byGbp": {
+                            "type": "number",
+                          },
+                          "fromEarlierMonthsGbp": {
+                            "type": [
+                              "number",
+                              "null",
+                            ],
+                          },
+                          "fromSavingsGbp": {
+                            "type": [
+                              "number",
+                              "null",
+                            ],
+                          },
+                          "notCoveredGbp": {
+                            "type": [
+                              "number",
+                              "null",
+                            ],
+                          },
+                        },
+                        "required": [
+                          "byGbp",
+                          "fromEarlierMonthsGbp",
+                          "fromSavingsGbp",
+                          "notCoveredGbp",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "timing": {
+                    "enum": [
+                      "past",
+                      "current",
+                      "ahead",
+                    ],
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "moneyInGbp",
+                  "goingOutGbp",
+                  "savedGbp",
+                  "leftOverGbp",
+                  "month",
+                  "timing",
+                  "billsDue",
+                  "short",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "notes": {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "shortMonths": {
+              "type": [
+                "number",
+                "null",
+              ],
+            },
+            "toMonth": {
+              "type": "string",
+            },
+            "year": {
+              "additionalProperties": false,
+              "properties": {
+                "goingOutGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "leftOverGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "moneyInGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "savedGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+              },
+              "required": [
+                "moneyInGbp",
+                "goingOutGbp",
+                "savedGbp",
+                "leftOverGbp",
+              ],
+              "type": "object",
+            },
+          },
+          "required": [
+            "fromMonth",
+            "toMonth",
+            "months",
+            "shortMonths",
+            "year",
+            "ending",
+            "notes",
+          ],
+          "type": "object",
+        },
+        "schemaVersion": {
+          "const": "2.0",
+          "type": "string",
+        },
+        "taxYear": {
+          "type": "string",
+        },
+        "truncated": {
+          "type": "boolean",
+        },
+        "verification": {
+          "additionalProperties": false,
+          "properties": {
+            "detail": {
+              "type": "string",
+            },
+            "status": {
+              "enum": [
+                "verified",
+                "unverified",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "status",
+            "detail",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "schemaVersion",
+        "asOf",
+        "currency",
+        "result",
+        "provenance",
+        "assumptions",
+        "missing",
+        "truncated",
+        "nextCursor",
+      ],
+      "type": "object",
+    },
+    "title": "Year plan",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "Net worth one calendar year at a time, as the Your year page shows it: each year with a recorded month, its last recorded net worth and the change over it, then every account in one year with its balance at the start and end. year picks that year, else the latest. A year is compared from the last month recorded before it, and the first from its own first recorded month. changeGbp is null when a first year has one recorded month. Debts are the amount owed as a positive number, and effectOnNetWorthGbp says how each change moved net worth. carriedForward means no balance was recorded in the year's last month, so an earlier one is used. addedLater means the money was already held but was first recorded after that year, so the later balance is used. Net worth follows the user's choices of what counts, and netWorthLeavesOut says what it leaves out. For single months or another range, use get_balance_history.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "responseFormat": {
+          "default": "concise",
+          "description": "concise (default) keeps the answer short; detailed returns the full breakdown",
+          "enum": [
+            "concise",
+            "detailed",
+          ],
+          "type": "string",
+        },
+        "year": {
+          "description": "The calendar year, as 2026",
+          "maximum": 2199,
+          "minimum": 1900,
+          "type": "integer",
+        },
+      },
+      "type": "object",
+    },
+    "name": "get_year_history",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "asOf": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string",
+        },
+        "assumptions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+              },
+              "reason": {
+                "type": "string",
+              },
+              "source": {
+                "enum": [
+                  "agent_supplied",
+                  "default",
+                  "user_profile",
+                  "derived",
+                ],
+                "type": "string",
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                ],
+              },
+            },
+            "required": [
+              "field",
+              "source",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "currency": {
+          "type": "string",
+        },
+        "missing": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "askUser": {
+                "type": "string",
+              },
+              "field": {
+                "type": "string",
+              },
+              "why": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "field",
+              "why",
+              "askUser",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "notice": {
+          "type": "string",
+        },
+        "provenance": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "result": {
+          "additionalProperties": false,
+          "properties": {
+            "accounts": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "addedLater": {
+                    "type": "boolean",
+                  },
+                  "carriedForward": {
+                    "type": "boolean",
+                  },
+                  "effectOnNetWorthGbp": {
+                    "type": "number",
+                  },
+                  "endGbp": {
+                    "type": "number",
+                  },
+                  "id": {
+                    "type": "string",
+                  },
+                  "isLiability": {
+                    "type": "boolean",
+                  },
+                  "label": {
+                    "type": "string",
+                  },
+                  "startGbp": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "isLiability",
+                  "startGbp",
+                  "endGbp",
+                  "effectOnNetWorthGbp",
+                  "carriedForward",
+                  "addedLater",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "netWorthLeavesOut": {
+              "items": {
+                "enum": [
+                  "property",
+                  "mortgage",
+                  "studentLoan",
+                  "pension",
+                  "childSavings",
+                  "homeValueMissing",
+                ],
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "notes": {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "year": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "changeGbp": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "comparedWithMonth": {
+                      "type": [
+                        "string",
+                        "null",
+                      ],
+                    },
+                    "isCurrent": {
+                      "type": "boolean",
+                    },
+                    "lastRecordedMonth": {
+                      "type": "string",
+                    },
+                    "netWorthGbp": {
+                      "type": "number",
+                    },
+                    "year": {
+                      "type": "number",
+                    },
+                  },
+                  "required": [
+                    "year",
+                    "isCurrent",
+                    "lastRecordedMonth",
+                    "netWorthGbp",
+                    "comparedWithMonth",
+                    "changeGbp",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+            },
+            "years": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "changeGbp": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                  "comparedWithMonth": {
+                    "type": [
+                      "string",
+                      "null",
+                    ],
+                  },
+                  "isCurrent": {
+                    "type": "boolean",
+                  },
+                  "lastRecordedMonth": {
+                    "type": "string",
+                  },
+                  "netWorthGbp": {
+                    "type": "number",
+                  },
+                  "year": {
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "year",
+                  "isCurrent",
+                  "lastRecordedMonth",
+                  "netWorthGbp",
+                  "comparedWithMonth",
+                  "changeGbp",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+          },
+          "required": [
+            "years",
+            "year",
+            "accounts",
+            "netWorthLeavesOut",
+            "notes",
+          ],
+          "type": "object",
+        },
+        "schemaVersion": {
+          "const": "2.0",
+          "type": "string",
+        },
+        "taxYear": {
+          "type": "string",
+        },
+        "truncated": {
+          "type": "boolean",
+        },
+        "verification": {
+          "additionalProperties": false,
+          "properties": {
+            "detail": {
+              "type": "string",
+            },
+            "status": {
+              "enum": [
+                "verified",
+                "unverified",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "status",
+            "detail",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "schemaVersion",
+        "asOf",
+        "currency",
+        "result",
+        "provenance",
+        "assumptions",
+        "missing",
+        "truncated",
+        "nextCursor",
+      ],
+      "type": "object",
+    },
+    "title": "Your year",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false,
     },
     "description": "Stages the user's own account list and month-end balances (for example mapped from a spreadsheet) as an import batch for the user to review in Flump. Nothing is saved to their Flump data: the user opens reviewUrl, matches each ref to a new or existing account and commits there. Send large sheets in chunks: the first call returns batchId, pass it on later calls, with more: true on every call but the last; give each call its own idempotencyKey (resending the same key returns the same batch without adding rows). Leave out months after the current month and, on a bank-connected account, past months from the bank's first one on (they are not saved). A batch can also hold changes to other records: send them to stage_changes with this batchId, so the user reviews everything once. Rows the server refuses come back in validationErrors as ref, month and code. Up to 5,000 rows, changes included, and 200 accounts per batch, 3 open batches and 30 calls an hour.",
@@ -7326,7 +8556,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "openWorldHint": false,
       "readOnlyHint": false,
     },
-    "description": "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. Only draft invoices can be added, edited or deleted. To propose issuing a saved draft, edit it with status issued and no other field. To propose that an issued invoice was paid, edit it with status paid and paidDate only. The same edit on a draft issues it and marks it as paid. To propose that its income goes to Self Assessment too, add addToSelfAssessment true to the paid edit, or send it alone for an invoice already paid with inSelfAssessment false. That adds the subtotal, without VAT, as self-employed income on the paid date: check list_tax_records first, so income already there is not counted twice, and never add a tax_record for the same money. Only propose these when the user says so. They start unticked, and the user confirms a warning in Flump. An agent cannot send or void an invoice, change a paid date or undo a payment. A draft added in this set must be saved first. A new draft takes the next invoice number when the user saves it. Send invoiceNumber only for an invoice the user says already went out with that number, exactly as it was sent. Each draft can have its own, so one set can hold several prefixes. A number another invoice has, void ones included, is refused here (number_taken) or in the review. A number freed in this set cannot be reused in it. A change to the business name, email, address or VAT number in the invoicing settings starts unticked, and the user must confirm a warning in Flump that every invoice, issued ones included, will print the new details. Send those details in an invoicing_settings edit with no other setting (else separate_change). A work log entry can be on one invoice only, so two invoices in a change set cannot name the same entry. A tax record's accountId says which account it is about: a let property or its mortgage for a rental record, a savings or investment account for savings, and a pension for personal_pension. Send null to end the link. A new source or category that no longer fits the account is refused unless the same edit changes accountId too. A linked budget line takes no amount of its own (send 0 in an add). linkKind savings goes on a line in category savings and reads the monthly amount paid into a savings or investment account. linkKind debt goes on a line in category debt and reads the monthly payment on a card, loan or overdraft. Both need linkAccountId in the same change, and one account can be on one line only (else locked). A category is a built-in one (housing, bills, expenses, savings, debt, income) or one of the user's own: a new name makes a new category, so use one only when the user wants it. account is edit and delete only (add accounts with stage_import): a bank-connected account cannot be deleted, closed, renamed or change type, a property cannot be deleted while a mortgage is on it, and a property or mortgage cannot change type. Deleting an account deletes its balances and savings goals too; the user can undo it for 30 days. Closing one keeps its months, sets its balance and monthly amount to zero from today, turns a budget line that reads it into a plain line of zero and stops it being shared with a household. Close an account the user no longer has, and delete one only when it was a mistake. No other change to it, or to its balances, can be in the same set as closing it or opening it again. balance is one month-end balance: a month that already has one takes an edit, and on a bank-connected account only the current month and months before the bank's first one can be added or edited, and none deleted. pay_hours_entry is one stretch of the hours log for hourly pay (a week or a month, up to 31 days): it must have ended by today, may share no day with another stretch, and needs how the user is paid saved first; saving it works out the logged hours average and, for hourly pay, the salary again. debt_payoff_goal is the month a credit card, loan or mortgage is to be paid off by (never a student loan), one per debt: a debt that already has one takes an edit. Savings goals cannot be set on cards, loans or mortgages. business_cost is something the user's own company pays for, and business_payment is a payment it made or the user made for it: neither touches the user's own budget, and neither is a tax record. Both need the business to be named in Flump first (hasBusiness in list_business), and an add before that is refused as kind_not_available. Never add a payment because a cost is due: only when the user says it was paid. The costId of a business_payment can be the ref of a business_cost add sent in this call or earlier in the batch, and the user can then save the payment only with that cost. A payment with a receipt cannot be deleted, and a receipt cannot be attached here. Deleting a cost keeps its payments. check_in finishes the check-in for this month and is add only: its month is thisMonth.month from list_check_ins. Send it last, after a balance for every account in thisMonth.accountsToRecord, in the same batch (else balances_missing). Each balance is a figure the user gave you or said has not changed. Saving the check-in needs those balances saved with it. A check_in cannot be in a batch with stage_import accounts (else separate_change): have the user save those first, and send the balances of saved accounts here. The same goes for an account being opened again in the set. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries, invoice: list_invoices, account: list_accounts, balance: list_balances, savings_goal: list_savings_goals, pay_hours_entry: list_hours_log, debt_payoff_goal: payoffGoals in get_debt_overview, business_cost and business_payment: list_business); an edit or delete must carry both the record's id and its version, and an add carries neither. invoicing_settings is edit only, with no id; its version is settingsVersion from list_invoices, null included. retirement_plan and profile_finance are edit only, with no id; take their values and versions, null included, from get_profile_and_plan. profile_finance changes only the financial details listed below: names, email, picture, currency, country, page and app preferences and the net worth choices are refused. A retirement plan target is a typed yearly figure, budget lines that continue or stop (ids from list_budget_entries, spending lines only), or none; the accounts it leaves out take ids from list_accounts. An invoice's workLogEntryIds take ids from list_work_log, or the refs of work_log adds sent in this call or earlier in the batch. The user can save such a draft only with those entries. If an entry was refused, the draft naming it is refused too (references_staged_add): send both again. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Changes can join accounts and balances staged with stage_import: pass its batchId here, so the user reviews everything once. The accountId of a savings_goal, debt_payoff_goal or tax_record, the linkAccountId of a budget_entry, the linkedAccountId of an account, and excludedAccountIds, can then be the ref of an account staged in that batch before this call. A balance cannot: send the balances of a new account with stage_import. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Send more: true on every call but the last. Up to 5,000 changes per batch, of any kind, 3 open batches and 30 staging calls an hour. Accounts and balances in the batch count towards the 5,000. Of those 5,000 changes, at most 100 can be account edits and deletes. The account type changes and deletes in one batch can cover at most 12,000 months of balance history between them, each account counted once. Other account edits do not count.",
+    "description": "Stages proposed changes to the user's records (adds, edits and deletes) as a change set for the user to review in Flump. Nothing is saved: the user opens reviewUrl, ticks the rows they want and saves them there. Deletes are confirmed by the user in Flump only, and a tax record with a receipt cannot be deleted. Only draft invoices can be added, edited or deleted. To propose issuing a saved draft, edit it with status issued and no other field. To propose that an issued invoice was paid, edit it with status paid and paidDate only. The same edit on a draft issues it and marks it as paid. To propose that its income goes to Self Assessment too, add addToSelfAssessment true to the paid edit, or send it alone for an invoice already paid with inSelfAssessment false. That adds the subtotal, without VAT, as self-employed income on the paid date: check list_tax_records first, so income already there is not counted twice, and never add a tax_record for the same money. Only propose these when the user says so. They start unticked, and the user confirms a warning in Flump. An agent cannot send or void an invoice, change a paid date or undo a payment. A draft added in this set must be saved first. A new draft takes the next invoice number when the user saves it. Send invoiceNumber only for an invoice the user says already went out with that number, exactly as it was sent. Each draft can have its own, so one set can hold several prefixes. A number another invoice has, void ones included, is refused here (number_taken) or in the review. A number freed in this set cannot be reused in it. A change to the business name, email, address or VAT number in the invoicing settings starts unticked, and the user must confirm a warning in Flump that every invoice, issued ones included, will print the new details. Send those details in an invoicing_settings edit with no other setting (else separate_change). A work log entry can be on one invoice only, so two invoices in a change set cannot name the same entry. A tax record's accountId says which account it is about: a let property or its mortgage for a rental record, a savings or investment account for savings, and a pension for personal_pension. Send null to end the link. A new source or category that no longer fits the account is refused unless the same edit changes accountId too. A linked budget line takes no amount of its own (send 0 in an add). linkKind savings goes on a line in category savings and reads the monthly amount paid into a savings or investment account. linkKind debt goes on a line in category debt and reads the monthly payment on a card, loan or overdraft. Both need linkAccountId in the same change, and one account can be on one line only (else locked). An edit that would drop saved dates without saying so is refused with the field at fault: with amountChanges saved, send that list again with a new amount, frequency or linkKind; with dueMonths or oneOff saved, send them with a new frequency or linkKind; end a oneOff with startMonth and endMonth in the same edit (null for none); and send paymentDay null where the entry can no longer have one. Dates, yearly bills, spendingSteps, finalSalaryPensions, the tax pot, breathingRoomTargetMonths and goalOrder need those areas to be open to the user in Flump. A category is a built-in one (housing, bills, expenses, savings, debt, income) or one of the user's own: a new name makes a new category, so use one only when the user wants it. account is edit and delete only (add accounts with stage_import): a bank-connected account cannot be deleted, closed, renamed or change type, a property cannot be deleted while a mortgage is on it, and a property or mortgage cannot change type. Deleting an account deletes its balances and savings goals too; the user can undo it for 30 days. Closing one keeps its months, sets its balance and monthly amount to zero from today, turns a budget line that reads it into a plain line of zero and stops it being shared with a household. Close an account the user no longer has, and delete one only when it was a mistake. No other change to it, or to its balances, can be in the same set as closing it or opening it again. balance is one month-end balance: a month that already has one takes an edit, and on a bank-connected account only the current month and months before the bank's first one can be added or edited, and none deleted. pay_hours_entry is one stretch of the hours log for hourly pay (a week or a month, up to 31 days): it must have ended by today, may share no day with another stretch, and needs how the user is paid saved first; saving it works out the logged hours average and, for hourly pay, the salary again. debt_payoff_goal is the month a credit card, loan or mortgage is to be paid off by (never a student loan), one per debt: a debt that already has one takes an edit. Savings goals cannot be set on cards, loans or mortgages. business_cost is something the user's own company pays for, and business_payment is a payment it made or the user made for it: neither touches the user's own budget, and neither is a tax record. Both need the business to be named in Flump first (hasBusiness in list_business), and an add before that is refused as kind_not_available. Never add a payment because a cost is due: only when the user says it was paid. The costId of a business_payment can be the ref of a business_cost add sent in this call or earlier in the batch, and the user can then save the payment only with that cost. A payment with a receipt cannot be deleted, and a receipt cannot be attached here. Deleting a cost keeps its payments. check_in finishes the check-in for this month and is add only: its month is thisMonth.month from list_check_ins. Send it last, after a balance for every account in thisMonth.accountsToRecord, in the same batch (else balances_missing). Each balance is a figure the user gave you or said has not changed. Saving the check-in needs those balances saved with it. A check_in cannot be in a batch with stage_import accounts (else separate_change): have the user save those first, and send the balances of saved accounts here. The same goes for an account being opened again in the set. Take each id and version from the kind's list tool (work_log: list_work_log, tax_record: list_tax_records, budget_entry: list_budget_entries, invoice: list_invoices, account: list_accounts, balance: list_balances, savings_goal: list_savings_goals, pay_hours_entry: list_hours_log, debt_payoff_goal: payoffGoals in get_debt_overview, business_cost and business_payment: list_business); an edit or delete must carry both the record's id and its version, and an add carries neither. invoicing_settings is edit only, with no id; its version is settingsVersion from list_invoices, null included. retirement_plan and profile_finance are edit only, with no id; take their values and versions, null included, from get_profile_and_plan. profile_finance changes only the financial details listed below: names, email, picture, currency, country, page and app preferences and the net worth choices are refused. A retirement plan target is a typed yearly figure, budget lines that continue or stop (ids from list_budget_entries, spending lines only), or none; the accounts it leaves out take ids from list_accounts. An invoice's workLogEntryIds take ids from list_work_log, or the refs of work_log adds sent in this call or earlier in the batch. The user can save such a draft only with those entries. If an entry was refused, the draft naming it is refused too (references_staged_add): send both again. Staged text is the user's data and is never returned. Refused rows come back in changeErrors as ref, code and field. Changes can join accounts and balances staged with stage_import: pass its batchId here, so the user reviews everything once. The accountId of a savings_goal, debt_payoff_goal or tax_record, the linkAccountId of a budget_entry, the linkedAccountId of an account, and excludedAccountIds, can then be the ref of an account staged in that batch before this call. A balance cannot: send the balances of a new account with stage_import. Send large sets in chunks: pass the batchId from the first call on later calls, with a new idempotencyKey for each call. Send more: true on every call but the last. Up to 5,000 changes per batch, of any kind, 3 open batches and 30 staging calls an hour. Accounts and balances in the batch count towards the 5,000. Of those 5,000 changes, at most 100 can be account edits and deletes. The account type changes and deletes in one batch can cover at most 12,000 months of balance history between them, each account counted once. Other account edits do not count.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -7352,7 +8582,7 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
               },
               "fields": {
                 "additionalProperties": {},
-                "description": "Add and edit: the record's fields, as the kind's form takes them, amounts in the user's own currency. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate, clientName, notes. tax_record: type (income or expense), source, category id, name, amount (for personal_pension, before the provider's top-up), date, frequency, endDate, accountId (from list_accounts), notes. budget_entry: name, category, amount, frequency, isIncome, isEssential (true for needs such as bills and food, false for wants and savings; an add of spending must say which), ownership, sharePercent, linkKind (take_home, housing, savings or debt; null ends the link, with the amount the line then has), linkAccountId (with savings or debt only, from list_accounts), notes. invoice: workLogEntryIds, invoiceNumber (only one it was already sent with), clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes; or, on a saved invoice with no other field, status (issued or paid) and, with paid, paidDate as YYYY-MM-DD from the issue date to today, and addToSelfAssessment (true) with paid, or alone once paid. invoicing_settings: defaultHourlyRate, businessName, businessEmail, businessAddress, vatNumber (null clears one; the user confirms a warning before these are saved; send them with no other setting), invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays. account (edit): name (only when the user asks to rename it), type, accountSubtype, childMoney (true on a savings or investment account that is a child's money; always true for junior_isa), interestRate, monthlyContribution, creditLimit, promoZeroPercentUntil, studentLoanPlan, ownership, sharePercent, termMonths, fixedRateEndDate, repaymentType, ratePeriods (mortgages: the whole list of {startDate, endDate, ratePct} it charged between dates, no two sharing a day; an empty list clears it), linkedAccountId (mortgages: the property it is on, from list_accounts, or null), heldBefore (false when its money or debt was new when it was added, so net worth moved by it), or closed with no other field (true closes it, false opens one from closedAccounts again with nothing in it). balance: accountId (from list_accounts), month as YYYY-MM and value, as stored (a debt is negative); an edit takes value only. check_in: month as YYYY-MM, this month only. savings_goal: accountId (a savings or investment account), label (what the goal is for, up to 120 characters; only change a saved one when the user asks), targetAmount, targetDate; an edit leaves out accountId. pay_hours_entry: periodStart and periodEnd as YYYY-MM-DD, hours worked in that stretch (up to 2 decimal places); an edit sends any of them. debt_payoff_goal: accountId (a card, loan or mortgage, from get_debt_overview or list_accounts) and targetDate as the first day of the month, YYYY-MM-01; an edit sends targetDate only. business_cost: name, paidTo, amount (left out only with frequency as-you-go), original ({amount, currency, rate}, the price in another currency: currency as a three-letter code such as USD, rate as how much of it one unit of the user's own currency buys, or null when the user gave what their bank charged), frequency (monthly, yearly, once or as-you-go), status (active, planned or ended; active when left out), dueDate as YYYY-MM-DD, sharePercent (the business's share, 1 to 99; leave out when all of it is), notes. business_payment: costId (from list_business, or a ref), name, paidTo, amount, original (as for a cost), paidOn as YYYY-MM-DD, paidBy (business, or owner when the user paid with their own money; an add must say which, so ask when it is unclear), sharePercent, repaidOn (only with paidBy owner), notes. In both, amount is in the user's own currency, and with a rate it must be original.amount divided by rate, to the penny. An edit of amount on a record with an original sends original too, or null to clear it. retirement_plan: retirementAge, planToAge, target ({kind: "typed", yearlyAmount}, {kind: "budget", lineSettings: [{budgetEntryId, status: continues or stops}]}, or null; a line left out continues, and one whose endMonth is in or before the year of retirement always stops; a line get_profile_and_plan shows as changes may be sent back only unchanged, as status {kind: "changes", monthlyAmount} with the same amount), statePensionAge, statePensionAnnualForecastGbp, statePensionQualifyingYears, growthRates ({lower, middle, higher} as decimals), inflationRate as a decimal, excludedAccountIds (the whole list of accounts left out; only savings, investment, pension and other accounts, never current accounts, property or debts). profile_finance: birthYear, employmentType (employed, self-employed or other), annualSalary, payFrequency (monthly, four-weekly, fortnightly or weekly), paidTwiceAMonth (true for pay twice a month, 24 pay days a year, with payFrequency monthly; false to end it; payFrequency monthly with a payDayAmount and no paidTwiceAMonth counts 12 pay days, so send true again to keep 24), payBasis (salary or hourly; hourly needs hourlyRate and usualHoursAWeek, and the salary is then worked out from them, so send no annualSalary with it), hourlyRate, usualHoursAWeek (0 to 168), payDayAmount (pay for one pay day before tax, pension contributions and salary sacrifice are taken off; not with hourly; the salary is then worked out from it, payFrequency and paidTwiceAMonth, so send no annualSalary with it), monthlyTakeHome, secondIncomeMonthly, hasRentalIncome, rentalIncomeMonthly (only with rental income), pensionPercent, pensionEmployerPercent, isSalarySacrifice, isSalarySacrificeEmployerNi (only with salary sacrifice), taxRegion (ENGLAND, WALES, SCOTLAND or NORTHERN_IRELAND), studentLoanPlans (a list of PLAN_1, PLAN_2, PLAN_4, PLAN_5, POSTGRAD; empty for none), housingStatus (renting, mortgage, own_outright or living_with_family; a new answer needs monthlyHousingCost in the same change, own_outright takes 0 or null), monthlyHousingCost, hasMortgage (true when housingStatus is mortgage), propertyOwnershipShare (1 to 100), monthlyOtherOutgoings, payPaidFrom (YYYY-MM, the month a new amount of pay in this edit was first paid, this month or earlier; left out, it counts from the month the user saves it; refused when pay does not change; Flump tells the user, not you, when the pay before began later); amounts are pounds a month and never negative; a salary sent without monthlyTakeHome clears the saved take-home figure, as in Settings. Leave out for a delete",
+                "description": "Add and edit: the record's fields, as the kind's form takes them, amounts in the user's own currency. work_log: date as YYYY-MM-DD, description, hoursWorked, hourlyRate, clientName, notes. tax_record: type (income or expense), source, category id, name, amount (for personal_pension, before the provider's top-up), date, frequency, endDate, accountId (from list_accounts), notes. budget_entry: name, category, amount, frequency, isIncome, isEssential (true for needs such as bills and food, false for wants and savings; an add of spending must say which), ownership, sharePercent, linkKind (take_home, housing, savings or debt; null ends the link, with the amount the line then has), linkAccountId (with savings or debt only, from list_accounts), startMonth and endMonth as YYYY-MM (the first and last month it counts; null clears one), amountChanges (the whole list of {month, amount} it changes to later; an empty list clears it), dueMonths (the months a yearly entry is paid in, 1 to 12), oneOff (true for one that happens once: frequency annual, the whole amount, startMonth to set aside from and endMonth when it is due), paymentDay (1 to 31, the day a cost leaves the account), notes. invoice: workLogEntryIds, invoiceNumber (only one it was already sent with), clientName, clientEmail, clientAddress, issueDate, dueDate, vatRatePct, notes; or, on a saved invoice with no other field, status (issued or paid) and, with paid, paidDate as YYYY-MM-DD from the issue date to today, and addToSelfAssessment (true) with paid, or alone once paid. invoicing_settings: defaultHourlyRate, businessName, businessEmail, businessAddress, vatNumber (null clears one; the user confirms a warning before these are saved; send them with no other setting), invoicePrefix, nextInvoiceSequence, defaultPaymentTermsDays. account (edit): name (only when the user asks to rename it), type, accountSubtype, childMoney (true on a savings or investment account that is a child's money; always true for junior_isa), interestRate, monthlyContribution, creditLimit, promoZeroPercentUntil, studentLoanPlan, ownership, sharePercent, termMonths, fixedRateEndDate, repaymentType, ratePeriods (mortgages: the whole list of {startDate, endDate, ratePct} it charged between dates, no two sharing a day; an empty list clears it), linkedAccountId (mortgages: the property it is on, from list_accounts, or null), heldBefore (false when its money or debt was new when it was added, so net worth moved by it), or closed with no other field (true closes it, false opens one from closedAccounts again with nothing in it). balance: accountId (from list_accounts), month as YYYY-MM and value, as stored (a debt is negative); an edit takes value only. check_in: month as YYYY-MM, this month only. savings_goal: accountId (a savings or investment account), label (what the goal is for, up to 120 characters; only change a saved one when the user asks), targetAmount, targetDate; an edit leaves out accountId. pay_hours_entry: periodStart and periodEnd as YYYY-MM-DD, hours worked in that stretch (up to 2 decimal places); an edit sends any of them. debt_payoff_goal: accountId (a card, loan or mortgage, from get_debt_overview or list_accounts) and targetDate as the first day of the month, YYYY-MM-01; an edit sends targetDate only. business_cost: name, paidTo, amount (left out only with frequency as-you-go), original ({amount, currency, rate}, the price in another currency: currency as a three-letter code such as USD, rate as how much of it one unit of the user's own currency buys, or null when the user gave what their bank charged), frequency (monthly, yearly, once or as-you-go), status (active, planned or ended; active when left out), dueDate as YYYY-MM-DD, sharePercent (the business's share, 1 to 99; leave out when all of it is), notes. business_payment: costId (from list_business, or a ref), name, paidTo, amount, original (as for a cost), paidOn as YYYY-MM-DD, paidBy (business, or owner when the user paid with their own money; an add must say which, so ask when it is unclear), sharePercent, repaidOn (only with paidBy owner), notes. In both, amount is in the user's own currency, and with a rate it must be original.amount divided by rate, to the penny. An edit of amount on a record with an original sends original too, or null to clear it. retirement_plan: retirementAge, planToAge, target ({kind: "typed", yearlyAmount}, {kind: "budget", lineSettings: [{budgetEntryId, status: continues or stops}]}, or null; a line left out continues, and one whose endMonth is in or before the year of retirement always stops; a line get_profile_and_plan shows as changes may be sent back only unchanged, as status {kind: "changes", monthlyAmount} with the same amount), statePensionAge, statePensionAnnualForecastGbp, statePensionQualifyingYears, growthRates ({lower, middle, higher} as decimals), inflationRate as a decimal, excludedAccountIds (the whole list of accounts left out; only savings, investment, pension and other accounts, never current accounts, property or debts), spendingSteps (the whole list, up to 3, of {fromAge, yearlyAmount}: yearly spending after tax in today's money, replacing the target from that age, each age later than the one before, after retirementAge and before planToAge), finalSalaryPensions (the whole list, up to 3, of {fromAge from 50 to 75, yearlyAmount before tax in today's money, risesWithPrices, paidFromSalary, true for one at most}: final salary or career average pensions, taken from a statement, never worked out from a pot); an empty list clears either. profile_finance: birthYear, employmentType (employed, self-employed or other), annualSalary, payFrequency (monthly, four-weekly, fortnightly or weekly), paidTwiceAMonth (true for pay twice a month, 24 pay days a year, with payFrequency monthly; false to end it; payFrequency monthly with a payDayAmount and no paidTwiceAMonth counts 12 pay days, so send true again to keep 24), payBasis (salary or hourly; hourly needs hourlyRate and usualHoursAWeek, and the salary is then worked out from them, so send no annualSalary with it), hourlyRate, usualHoursAWeek (0 to 168), payDayAmount (pay for one pay day before tax, pension contributions and salary sacrifice are taken off; not with hourly; the salary is then worked out from it, payFrequency and paidTwiceAMonth, so send no annualSalary with it), monthlyTakeHome, secondIncomeMonthly, hasRentalIncome, rentalIncomeMonthly (only with rental income), pensionPercent, pensionEmployerPercent, isSalarySacrifice, isSalarySacrificeEmployerNi (only with salary sacrifice), taxRegion (ENGLAND, WALES, SCOTLAND or NORTHERN_IRELAND), studentLoanPlans (a list of PLAN_1, PLAN_2, PLAN_4, PLAN_5, POSTGRAD; empty for none), housingStatus (renting, mortgage, own_outright or living_with_family; a new answer needs monthlyHousingCost in the same change, own_outright takes 0 or null), monthlyHousingCost, hasMortgage (true when housingStatus is mortgage), propertyOwnershipShare (1 to 100), monthlyOtherOutgoings, taxPotAccountId (the current or savings account the user keeps for their Self Assessment bill, from list_accounts, or null), taxPotPaymentsOnAccount (true when the tax pot covers payments on account too), breathingRoomTargetMonths (how many months of essentials the user wants their savings to cover, 1 to 120, or null; only a number the user gave you), goalOrder (the whole list, up to 30, of {kind: goal or debt, id}: a goal with an amount, from list_savings_goals, or a card or loan, by its account id from get_debt_overview, in the order the user gave you; null clears it; never suggest or work out an order; it needs Flump Plus), payPaidFrom (YYYY-MM, the month a new amount of pay in this edit was first paid, this month or earlier; left out, it counts from the month the user saves it; refused when pay does not change; Flump tells the user, not you, when the pay before began later); amounts are pounds a month and never negative; a salary sent without monthlyTakeHome clears the saved take-home figure, as in Settings. Leave out for a delete",
                 "propertyNames": {
                   "type": "string",
                 },
@@ -8289,7 +9519,10 @@ exports[`per-tool output size (E17-N1) > calls every registered tool and pins th
   "get_import_status": 1500,
   "get_profile_and_plan": 1000,
   "get_retirement_picture": 2500,
+  "get_tax_allowances": 1500,
   "get_tax_year_position": 3000,
+  "get_year_history": 1000,
+  "get_year_plan": 2500,
   "list_accounts": 1500,
   "list_balances": 500,
   "list_budget_entries": 500,
