@@ -18,6 +18,9 @@ main() {
     tested=$latest
     echo "Checking ${HEAD_SHA:0:8} on main at ${tested:0:8}"
     git checkout --quiet --force --detach "$HEAD_SHA"
+    # check:laws builds packages, and the types it reads come from a build when there is one. So a
+    # build left by the last round, made from an older main, would be checked in place of the code.
+    rm -rf packages/*/dist
     if ! git -c user.name=ci -c user.email=ci@localhost merge --quiet --no-edit "$tested"; then
       echo "::error title=Clashes with main::This branch no longer merges into main. Rebase it on main and push."
       exit 1

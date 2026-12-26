@@ -43,10 +43,12 @@ function commit(cwd: string, file: string, text: string): string {
 }
 
 // check:laws here means: a file "rule" and a file "breaks-it" must not both exist. It writes down
-// the files it saw, then moves main once if MOVE names a repository, or takes the repository in LOSE away.
+// the files it saw and leaves a build behind, as the real one does. Then it moves main once if MOVE
+// names a repository, or takes the repository in LOSE away.
 const FAKE_BUN = `#!/usr/bin/env bash
 [ "$1 $2" = "run check:laws" ] || exit 0
-echo $(ls) >> "$SEEN"
+echo $(ls) $(cd packages/a/dist 2>/dev/null && ls) >> "$SEEN"
+mkdir -p packages/a/dist && touch packages/a/dist/old-build
 if [ -n "$MOVE" ] && [ ! -e "$MOVE/later" ]; then
   touch "$MOVE/later" && git -C "$MOVE" add -A && git -C "$MOVE" -c user.name=t -c user.email=t@localhost commit -qm later
 fi
@@ -60,6 +62,7 @@ function rulesOnMain(file: string, onMain: string, during: "" | "move" | "lost" 
   const origin = join(dir, "origin");
   const clone = join(dir, "clone");
   git(dir, "init", "-q", "-b", "main", origin);
+  commit(origin, ".gitignore", "dist/\n");
   commit(origin, "base", "base");
   git(origin, "checkout", "-qb", "pr");
   const head = commit(origin, file, "from the pull request");
@@ -109,7 +112,8 @@ describe("rules-on-main.sh", () => {
 
   test("checks again when main moves while it runs", () => {
     const { status, seen } = rulesOnMain("feature", "other", "move");
-    expect(seen).toEqual(["base feature other", "base feature later other"]);
+    // No "old-build": what the first round built is from the older main (26 Dec 2026, PR 1813).
+    expect(seen).toEqual(["base feature other", "base feature later other packages"]);
     expect(status).toBe(0);
   });
 });
