@@ -520,6 +520,17 @@ The owner approved on 26 December 2026 that the website signs people out after 1
 
 Signed by an independent Fable decider on 26 December 2026, signed with changes, applied verbatim: the sign-in reference named in `flump_web_sign_in`, its kept life stated as up to 14 days, and the life of `flump_open` when a browser is kept signed in. Not verified: the WorkOS dashboard and production, and no solicitor has read the page. Not legal advice; Fable is not a solicitor.
 
+### Round 50: approving an AI app as it signs in (cookies page 0.16)
+
+A person can approve an AI app in the middle of its sign-in (`docs/audit/plans/decisions/2026-12-25-approve-during-sign-in.md`). It is off, and the page lists its cookie before it is switched on.
+
+- **One new item**, under "Items Flump needs": `flump_app_sign_in`. It carries the sign-in the person started through to the question, as `flump_split_link` carries a link, so it is strictly necessary (PECR Schedule A1 paragraph 4). It holds no name, email or figure.
+- **Privacy notice and terms:** neither says where an app is approved, so neither changes.
+- **Date:** it applies from the day it is released, so its date moves if that is later than 26 December 2026.
+- **Checked:** an independent Fable decider read the words on 26 December 2026 and signed them. Its one change, to the next line, is in.
+- **Approved:** the owner approved the exact words on 26 December 2026 at 12:33 PM, from a card.
+- **Not checked:** that `AI_APP_SIGN_IN` is off in production (the code treats unset as off), and no solicitor has read the page. Not legal advice.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

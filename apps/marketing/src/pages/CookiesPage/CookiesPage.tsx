@@ -90,6 +90,13 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
     lifetime: "1 hour, or until you open it or the link cannot be used, if that is sooner.",
   },
   {
+    name: "flump_app_sign_in",
+    kind: "Cookie set by the Flump app",
+    purpose:
+      "Holds which AI app is signing in, and the reference of that sign-in, while you choose whether to approve it. Set only when you connect an AI app. Scripts on the page cannot read it.",
+    lifetime: "1 hour, or until you approve or cancel or the sign-in ends, if that is sooner.",
+  },
+  {
     name: "flump_split_link",
     kind: "Cookie set by the Flump app",
     purpose:
@@ -337,6 +344,10 @@ export const CookiesPage: FC = () => (
     <LegalSection id="changes" title="Changes to this page">
       <p>When Flump starts or stops using an item, this page and its version change with it.</p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.16, 26 December 2026: adds the item that holds an AI app&apos;s sign-in while
+          you choose whether to approve it.
+        </li>
         <li>
           Version 0.15, 26 December 2026: adds the two items that let the Flump app sign you out by
           itself. The items that keep you signed in now go when you close your browser, unless you

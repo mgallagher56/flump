@@ -26,7 +26,7 @@ describe("AiAppSetupCard", () => {
     expect(screen.getByLabelText<HTMLSelectElement>("Your AI app").value).toBe("claude");
     expect(steps()[0]).toContain("open Customize, then Connectors");
     expect(steps().at(-1)).toBe(
-      "Then come back to this page and approve the app in step 3. It reads nothing until you do.",
+      "Flump asks you to approve the app, either as you sign in or here in step 3. It reads nothing until you do.",
     );
     const form = screen.getByTestId("ai-app-form");
     expect([...form.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual([

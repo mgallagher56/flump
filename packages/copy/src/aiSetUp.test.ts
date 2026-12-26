@@ -55,6 +55,9 @@ describe("the steps for adding Flump", () => {
     expect(steps).toHaveLength(4);
     expect(steps[0]?.title).toBe("Open claude.ai in your browser");
     expect(steps[2]?.copy).toBe(ADDRESS);
+    expect(steps[3]?.hint).toBe(
+      "Then come back here. Flump asks you to approve it if you have not yet.",
+    );
     expect(aiSetUpSteps("claude", ADDRESS, false)[0]?.title).toBe("Open claude.ai in another tab");
   });
 
@@ -63,7 +66,7 @@ describe("the steps for adding Flump", () => {
       const steps = aiSetUpSteps(id, ADDRESS, false);
       const form = steps.find((step) => step.copy === ADDRESS);
       expect([id, form?.hint?.split("\n")[0]]).toEqual([id, "Name: Flump"]);
-      expect(steps.at(-1)?.title).toBe("Come back here to approve it");
+      expect(steps.at(-1)?.title).toBe("Come back here and approve it if Flump asks");
     }
   });
 });

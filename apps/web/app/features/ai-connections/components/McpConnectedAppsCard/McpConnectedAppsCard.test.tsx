@@ -55,7 +55,7 @@ describe("McpConnectedAppsCard", () => {
       <McpConnectedAppsCard apps={[]} onApprove={vi.fn()} onDisconnect={vi.fn()} />,
     );
     expect(screen.getByTestId("connected-apps-empty").textContent).toBe(
-      "No apps connected yet. Once you sign in to Flump from your AI app, it shows here for you to approve.",
+      "No apps connected yet. An app shows here once you have signed in to Flump from it.",
     );
     unmount();
     render(<McpConnectedAppsCard apps={null} onApprove={vi.fn()} onDisconnect={vi.fn()} />);

@@ -300,6 +300,7 @@ const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageV
     { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
   ],
   cookies: [
+    { version: "0.16", updated: "26 December 2026", effectiveFrom: "2026-12-26" },
     { version: "0.15", updated: "26 December 2026", effectiveFrom: "2026-12-26" },
     { version: "0.14", updated: "26 December 2026", effectiveFrom: "2026-12-26" },
     { version: "0.13", updated: "26 December 2026", effectiveFrom: "2026-12-26" },

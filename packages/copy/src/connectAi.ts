@@ -117,10 +117,9 @@ export const REVOKE_DIALOG = {
 export const CONNECTED_APPS = {
   title: "Connected apps",
   description:
-    "AI apps you connected by signing in with Flump. Each one reads nothing until you approve it here.",
+    "AI apps you connected by signing in with Flump. Each one reads nothing until you approve it.",
   listLabel: "Connected apps",
-  empty:
-    "No apps connected yet. Once you sign in to Flump from your AI app, it shows here for you to approve.",
+  empty: "No apps connected yet. An app shows here once you have signed in to Flump from it.",
   unnamed: "Unnamed AI app",
   pending: "Waiting for approval",
   approved: "Approved",
@@ -142,7 +141,7 @@ export const CONNECTED_APPS = {
   approveDetails: "It will also see names and details.",
   approvedToast: "App approved",
   disconnectMessage:
-    "It loses access straight away. To use it again, sign in to Flump again from the AI app, then approve it here.",
+    "It loses access straight away. To use it again, sign in to Flump again from the AI app, then approve it.",
   disconnectedToast: "App disconnected",
   needsData: "Turn on at least one item in What AI can use before you approve an app.",
   approveFailed: "The app could not be approved. Try again in a moment.",

@@ -45,7 +45,7 @@ const NOT_FOUND = {
 };
 const REVOKED = {
   code: "connection_revoked",
-  message: "This AI app was disconnected. Connect it again from the app, then approve it here.",
+  message: "This AI app was disconnected. Connect it again from the app, then approve it.",
 };
 const noPlus = () =>
   allowAllPlanService({
