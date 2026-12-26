@@ -32,6 +32,7 @@
     "@flump/format": "workspace:*",
     "@flump/icons": "workspace:*",
     "@flump/observability": "workspace:*",
+    "@flump/product": "workspace:*",
     "@flump/tokens": "workspace:*",
     "@react-router/express": "8.5.4",
     "@react-router/node": "8.5.4",

@@ -1,11 +1,12 @@
 import { EXAMPLE_IDS } from "@flump/copy/example";
 import type { ExampleId } from "@flump/copy/example";
+import { COOKIES } from "@flump/product";
 
 /**
  * Which example somebody with no account is looking around with. It ends with the browser session,
  * and holds the example's name and nothing about the person.
  */
-const COOKIE_NAME = "flump_example";
+const COOKIE_NAME = COOKIES.example;
 
 function cookie(request: Request, value: string, attributes = ""): string {
   const behindHttpsProxy =

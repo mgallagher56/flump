@@ -24,6 +24,7 @@
     "@flump/business-details": "workspace:*",
     "@flump/finance-engine": "workspace:*",
     "@flump/format": "workspace:*",
+    "@flump/product": "workspace:*",
     "minisearch": "7.2.0"
   },
   "devDependencies": {

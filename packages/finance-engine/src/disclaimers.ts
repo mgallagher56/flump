@@ -4,6 +4,8 @@
  * the owner writes regulatory-status copy (E7).
  */
 
+import { PRODUCT } from "@flump/product";
+
 /**
  * The always-visible part of the projection notice (owner decision, 19 December 2026). It is the
  * first sentence of `PROJECTION_NOTICE` and is never hidden, collapsed or reworded.
@@ -11,19 +13,16 @@
 export const PROJECTION_NOTICE_SHORT = "Guidance, not advice.";
 
 /** Same text as `PROJECTION_NOTICE_TEXT` in `packages/ui` `ProjectionNotice.tsx`. */
-export const PROJECTION_NOTICE =
-  "Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.";
+export const PROJECTION_NOTICE = `Guidance, not advice. ${PRODUCT.name} works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.`;
 
 /** The standard line beside any investment return, past or assumed. */
 export const INVESTMENT_RISK_NOTICE = "Investment returns can go down as well as up.";
 
 /** Carried by every MCP tool result (E17-N8 envelope, E29-T6 policy). */
-export const MCP_NOTICE =
-  "Calculations from figures held in Flump. Guidance, not advice. Unverified.";
+export const MCP_NOTICE = `Calculations from figures held in ${PRODUCT.name}. Guidance, not advice. Unverified.`;
 
 /** Friends-beta notice (E19 C1 and C2 embed this). */
-export const BETA_NOTICE =
-  "Flump is a test service. It gives guidance and calculations, not advice. These terms are unreviewed.";
+export const BETA_NOTICE = `${PRODUCT.name} is a test service. It gives guidance and calculations, not advice. These terms are unreviewed.`;
 
 /** Standing notice for standalone mortgage affordability and payment estimates (E39 section 6). */
 export const MORTGAGE_ESTIMATE_STANDALONE_NOTICE =

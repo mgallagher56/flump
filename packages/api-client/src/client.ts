@@ -1,3 +1,4 @@
+import { HEADERS } from "@flump/product";
 import { BackendError } from "./backend-error.js";
 import { callBackend, DEFAULT_TIMEOUT_MS, stringField } from "./transport.js";
 import type {
@@ -184,7 +185,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       headers.Authorization = `Bearer ${token}`;
     }
     if (clientHeader) {
-      headers["X-Flump-Client"] = clientHeader;
+      headers[HEADERS.client] = clientHeader;
     }
     return { baseUrl: options.baseUrl, fetch: doFetch, headers: () => headers };
   }

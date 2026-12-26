@@ -1,3 +1,4 @@
+import { PRODUCT } from "@flump/product";
 import { SOURCE_LABEL } from "~/features/tax/tax-labels";
 import { APP_PAGES } from "~/utils/pageConfig";
 
@@ -26,8 +27,8 @@ const WEB_PAGE_NAME: ReadonlyMap<string, string> = new Map(
     "plan-a-change": "Plan a change",
     "plan-a-change.id": "Plan a change: one plan",
     "plan-a-change.new": "Plan a change: new plan",
-    plus: "Flump Plus",
-    "plus.return": "Flump Plus payment",
+    plus: PRODUCT.paidPlan.name,
+    "plus.return": `${PRODUCT.paidPlan.name} payment`,
     profile: "Profile",
     retirement: APP_PAGES.retirement.label,
     savings: APP_PAGES.savings.label,

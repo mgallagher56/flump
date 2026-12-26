@@ -1,4 +1,5 @@
 import { Info } from "@flump/icons/web";
+import { PRODUCT } from "@flump/product";
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import type { FC, ReactNode } from "react";
@@ -19,8 +20,7 @@ import {
  * 2026). It frames every projection as guidance, not advice. The owner and a solicitor own the
  * final text, so this is a placeholder and not a claim of legal review.
  */
-export const PROJECTION_NOTICE_TEXT =
-  "Guidance, not advice. Flump works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.";
+export const PROJECTION_NOTICE_TEXT = `Guidance, not advice. ${PRODUCT.name} works from the figures you enter and shows estimates, which can differ from what happens in practice. It is not financial, tax, investment or debt advice.`;
 
 /** The always-visible short line, as the canonical `PROJECTION_NOTICE_SHORT` (tests hold them equal). */
 export const PROJECTION_NOTICE_SHORT_TEXT = "Guidance, not advice.";

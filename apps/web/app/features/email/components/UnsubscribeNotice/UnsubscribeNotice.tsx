@@ -1,10 +1,11 @@
+import { PRODUCT } from "@flump/product";
 import { Button, Card, InlineAlert, PageBody } from "@repo/ui";
 import type { FC } from "react";
 import { Form } from "react-router";
 import { noticeCard, noticeCopy, noticeHeading, noticeWrap } from "./UnsubscribeNotice.styles";
 
 export const UNSUBSCRIBE_HEADING = "Stop check-in reminder emails";
-export const UNSUBSCRIBE_ASK = "This stops the monthly check-in reminder emails Flump sends you.";
+export const UNSUBSCRIBE_ASK = `This stops the monthly check-in reminder emails ${PRODUCT.name} sends you.`;
 export const UNSUBSCRIBE_BUTTON = "Stop reminder emails";
 export const UNSUBSCRIBE_DONE =
   "Check-in reminder emails are off. You can turn them on again in Settings.";

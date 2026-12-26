@@ -1,3 +1,4 @@
+import { COOKIES } from "@flump/product";
 import { isAllowedReturnPath } from "./account";
 import type { AllowedReturnPath } from "./account";
 
@@ -7,7 +8,7 @@ import type { AllowedReturnPath } from "./account";
  * cookie keeps it. Written by `/logout`, read and cleared by the home page, which is where WorkOS
  * sends people. One of the allowed return paths and nothing about the person.
  */
-const COOKIE_NAME = "flump_sign_in_again";
+const COOKIE_NAME = COOKIES.signInAgain;
 const MAX_AGE_SECONDS = 10 * 60;
 
 function cookie(request: Request, value: string, maxAge: number): string {

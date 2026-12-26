@@ -2,6 +2,7 @@ import { SIGN_IN_PROVIDER_NAMES } from "@flump/api-contract";
 import { legalPageLink } from "@flump/business-details";
 import { SIGN_IN_CODE, SIGN_IN_PROBLEMS, signInSentBody } from "@flump/copy/signIn";
 import type { SignInProblem } from "@flump/copy/signIn";
+import { PRODUCT } from "@flump/product";
 import { Button, Card, controlProps, FlumpLogo, FormField, InlineAlert, TextInput } from "@repo/ui";
 import { useEffect, useRef } from "react";
 import type { FC, ReactNode } from "react";
@@ -228,7 +229,7 @@ export const SignInCard: FC<SignInCardProps> = (props) => {
 
   return (
     <div className={signInScreen()}>
-      <FlumpLogo label="Flump" size="lg" />
+      <FlumpLogo label={PRODUCT.name} size="lg" />
       <Card className={signInCard()} grain="standard" radius="tray">
         {typeCode ?? askForCode}
       </Card>

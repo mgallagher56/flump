@@ -11,6 +11,7 @@ import {
   TOKENS_UNAVAILABLE,
 } from "@flump/copy/connectAi";
 import { ClipboardCopy, Copy, Download, KeyRound } from "@flump/icons/web";
+import { PRODUCT } from "@flump/product";
 import {
   Button,
   Card,
@@ -95,7 +96,7 @@ const downloadFile = (contents: string, type: string, extension: string) => {
   const url = URL.createObjectURL(new Blob([contents], { type }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = `flump-context-pack-${new Date().toISOString().slice(0, 10)}.${extension}`;
+  a.download = `${PRODUCT.fileSlug}-context-pack-${new Date().toISOString().slice(0, 10)}.${extension}`;
   a.click();
   URL.revokeObjectURL(url);
 };
@@ -166,7 +167,7 @@ export const McpConnectionCard: FC<McpConnectionCardProps> = ({
                 generatedAt: new Date().toISOString(),
               },
             },
-            markdown: `# Flump context pack\nAnonymised: ${anonymizeInstitutions ? "yes" : "no"}\n`,
+            markdown: `# ${PRODUCT.name} context pack\nAnonymised: ${anonymizeInstitutions ? "yes" : "no"}\n`,
           };
 
       if (format === "clipboard") {

@@ -1,4 +1,5 @@
 import { DeleteUserResponse as DeleteUserResponseSchema } from "@flump/api-contract";
+import { HEADERS, PRODUCT } from "@flump/product";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { data, redirectDocument } from "react-router";
 import { apiConfig } from "~/config.server";
@@ -23,12 +24,12 @@ const EXPORT_FILES = {
   json: {
     path: "/user-profile/export",
     contentType: "application/json; charset=utf-8",
-    filename: /^flump-export-\d{4}-\d{2}-\d{2}\.json$/,
+    filename: new RegExp(`^${PRODUCT.fileSlug}-export-\\d{4}-\\d{2}-\\d{2}\\.json$`),
   },
   csv: {
     path: "/user-profile/export/csv",
     contentType: "text/csv; charset=utf-8",
-    filename: /^flump-export-\d{4}-\d{2}-\d{2}\.csv$/,
+    filename: new RegExp(`^${PRODUCT.fileSlug}-export-\\d{4}-\\d{2}-\\d{2}\\.csv$`),
   },
 } as const;
 
@@ -107,7 +108,7 @@ const exportFailure = (status: number) =>
   });
 
 const fallbackFilename = (now: Date, format: keyof typeof EXPORT_FILES) =>
-  `flump-export-${now.toISOString().slice(0, 10)}.${format}`;
+  `${PRODUCT.fileSlug}-export-${now.toISOString().slice(0, 10)}.${format}`;
 
 export interface ExportDeps {
   fetchImpl?: typeof fetch;
@@ -127,7 +128,7 @@ export async function exportAccountData(
   deps: ExportDeps = {},
 ): Promise<Response> {
   const { request } = args;
-  if (request.headers.get("x-flump-request") !== "1") {
+  if (request.headers.get(HEADERS.webRequest) !== "1") {
     return exportFailure(403);
   }
   const fetchSite = request.headers.get("sec-fetch-site");

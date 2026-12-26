@@ -1,4 +1,5 @@
 import { currencySymbol, currencyWords, moneyFormat } from "@flump/format";
+import { PRODUCT } from "@flump/product";
 /**
  * The Retirement plan page's sums, rounding, choices and sentences (E12 S21 PR A), moved from web's
  * page unchanged: the loader's mapping into `buildRetirementPlanInput`, the saved figures (header
@@ -1704,8 +1705,7 @@ export function unusedPensionSavingsLines(rules: UkPensionInheritanceRules) {
       `After a death at ${rules.incomeTaxFreeBeforeAge} or over, the pension is taxed as income of the person who receives it.`,
       "Inheritance tax paid on the pension is taken off the amount taxed as income.",
     ],
-    noEstimate:
-      "Flump does not estimate inheritance tax. It does not hold details of a will, gifts or other belongings.",
+    noEstimate: `${PRODUCT.name} does not estimate inheritance tax. It does not hold details of a will, gifts or other belongings.`,
     checked: `Rules checked on ${formatRuleDate(rules.checkedOn)}.`,
   };
 }

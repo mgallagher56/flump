@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
+import { HEADERS } from "@flump/product";
 import { getClientIp } from "~/security/request-id.server";
 
 /**
@@ -15,8 +16,8 @@ import { getClientIp } from "~/security/request-id.server";
  * The key is `WEB_CLIENT_IP_HMAC_KEY`, the same value on the web and backend services. Unset, or
  * shorter than 32 characters, no headers are sent and the backend keys on the web server's IP.
  */
-export const CLIENT_IP_HEADER = "x-flump-client-ip";
-export const CLIENT_IP_SIG_HEADER = "x-flump-client-ip-sig";
+export const CLIENT_IP_HEADER = HEADERS.clientIp;
+export const CLIENT_IP_SIG_HEADER = HEADERS.clientIpSignature;
 export const CLIENT_IP_KEY_ENV = "WEB_CLIENT_IP_HMAC_KEY";
 const MIN_KEY_LENGTH = 32;
 

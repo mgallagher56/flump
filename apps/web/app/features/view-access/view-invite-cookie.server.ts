@@ -1,4 +1,5 @@
 import { ViewAccessToken } from "@flump/api-contract";
+import { COOKIES } from "@flump/product";
 import { linkTokenCookie } from "~/utils/linkTokenCookie.server";
 
 /**
@@ -7,7 +8,7 @@ import { linkTokenCookie } from "~/utils/linkTokenCookie.server";
  * browser does not count as inside `/view/join`.
  */
 export const viewInviteCookie = linkTokenCookie({
-  name: "flump_view_invite",
+  name: COOKIES.viewInvite,
   path: "/view",
   token: ViewAccessToken,
 });

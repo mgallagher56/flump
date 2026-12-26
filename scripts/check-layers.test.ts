@@ -305,9 +305,15 @@ test("a server's settings file is covered; a tool's at the top of a package is n
   expect(isCovered("packages/ui/vitest.config.ts")).toBe(false);
 });
 
-test("the settings folder is one file of values that imports nothing", () => {
+test("the settings folder holds plain values and imports nothing from the repo", () => {
   const files = trackedFiles(repoRoot, [PRODUCT_SETTINGS]).filter(isCovered);
-  expect(files).toEqual([`${PRODUCT_SETTINGS}/src/index.ts`]);
-  const source = readFileSync(resolve(repoRoot, `${PRODUCT_SETTINGS}/src/index.ts`), "utf8");
-  expect(readModule(source).imports).toEqual([]);
+  expect(files.length).toBeGreaterThan(0);
+  for (const file of files) {
+    const source = readFileSync(resolve(repoRoot, file), "utf8");
+    const { imports } = readModule(source);
+    expect(imports.filter(({ spec }) => !/^\.\/[\w.]+$/.test(spec) || spec.includes(".."))).toEqual(
+      [],
+    );
+    expect(source).not.toMatch(/=>|\bfunction\b/);
+  }
 });

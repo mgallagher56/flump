@@ -1,3 +1,4 @@
+import { PRODUCT } from "@flump/product";
 import { z } from "zod";
 
 /** True when `v` has at most 2 decimal places. The tolerance scales with magnitude, because float error grows with it. */
@@ -109,8 +110,7 @@ export function looksLikeEncryptedName(value: string): boolean {
 }
 
 /** The refusal for a typed name in the encrypted format. */
-export const ENCRYPTED_NAME_LOOKALIKE_MESSAGE =
-  "Choose a different name. This one is in a format Flump keeps for stored data.";
+export const ENCRYPTED_NAME_LOOKALIKE_MESSAGE = `Choose a different name. This one is in a format ${PRODUCT.name} keeps for stored data.`;
 
 /**
  * A name the backend stores encrypted (account names, goal labels, AI connection names and the words

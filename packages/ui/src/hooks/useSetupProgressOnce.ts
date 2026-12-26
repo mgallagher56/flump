@@ -1,3 +1,4 @@
+import { STORAGE_KEYS } from "@flump/product";
 import { durations } from "@flump/tokens/native";
 import { useRef, useState } from "react";
 import { optionalSessionStorage } from "./optionalStorage";
@@ -5,7 +6,7 @@ import { useHydratingRender } from "./useHydratingRender";
 import { useIsomorphicLayoutEffect } from "./useIsomorphicLayoutEffect";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
-const STORAGE_KEY = "flump.setup-step-count";
+const STORAGE_KEY = STORAGE_KEYS.setupStepCount;
 
 export function getStoredStepCount(): number | null {
   const storage = optionalSessionStorage();

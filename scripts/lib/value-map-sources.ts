@@ -391,6 +391,21 @@ export interface FoundKey {
   line: number;
 }
 
+/**
+ * The source with each `COOKIES.signIn` or `STORAGE_KEYS.theme` written as the name it stands for.
+ * Those names are in the product's settings (packages/product), and a key counts as used where a
+ * file reads it, not where the settings list it.
+ */
+export function inlineSettingsNames(
+  source: string,
+  groups: Readonly<Record<string, Readonly<Record<string, string>>>>,
+): string {
+  return source.replaceAll(/\b([A-Z][A-Z_]*)\.(\w+)\b/g, (text, group: string, name: string) => {
+    const value = groups[group]?.[name];
+    return value === undefined ? text : JSON.stringify(value);
+  });
+}
+
 /** `const NAME = "literal"` (exported or not) in one file: the names a storage call may use. */
 export function stringConstants(source: string): Map<string, Array<string>> {
   const out = new Map<string, Array<string>>();

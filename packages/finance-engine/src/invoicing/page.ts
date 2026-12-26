@@ -1,4 +1,5 @@
 import { currencySymbol } from "@flump/format";
+import { PRODUCT } from "@flump/product";
 /**
  * Pure invoicing page model and form helpers (E12 S23 PR A).
  *
@@ -1415,8 +1416,7 @@ export function selectInvoicingPage<
 
 /** Why a void cannot be put back to draft; the server refuses with these words and the apps show them as they are. */
 export const INVOICE_RESTORE_REFUSALS = {
-  nothingKept:
-    "This invoice was voided before Flump kept its work entries, so it cannot be restored. Create a new draft from the entries instead.",
+  nothingKept: `This invoice was voided before ${PRODUCT.name} kept its work entries, so it cannot be restored. Create a new draft from the entries instead.`,
   entryDeleted:
     "A work entry from this invoice has been deleted since it was voided, so it cannot be restored.",
   entryOnAnotherInvoice:
@@ -1451,8 +1451,7 @@ export const WORK_TIMER_COPY = {
   title: "Timer",
   startButton: "Start timer",
   startTitle: "Start a timer",
-  startDescription:
-    "The timer keeps running if you close Flump. When you stop it, the time is saved to your work log.",
+  startDescription: `The timer keeps running if you close ${PRODUCT.name}. When you stop it, the time is saved to your work log.`,
   taskLabel: "Time for",
   newTask: "A new task",
   descriptionLabel: "What are you working on?",

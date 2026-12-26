@@ -1,3 +1,5 @@
+import { STORAGE_KEYS } from "@flump/product";
+
 /**
  * Optional browser storage (E19 cookie and storage statement). Three sessionStorage keys and one
  * localStorage key only make pages look or behave the same on a return view: the scroll position of
@@ -10,16 +12,16 @@
  *
  * Storage is per origin, so the marketing site and the web app each hold their own choice.
  */
-export const OPTIONAL_STORAGE_KEY = "flump-optional-storage";
+export const OPTIONAL_STORAGE_KEY = STORAGE_KEYS.optionalStorage;
 
 /** The stored value that means "do not use optional storage". Absent means it is allowed. */
 const OFF = "off";
 
 /** Every optional sessionStorage key or key prefix. A new optional key is added here. */
 export const OPTIONAL_SESSION_KEY_PREFIXES: ReadonlyArray<string> = [
-  "flump.scene-settled.",
-  "flump.setup-step-count",
-  "flump-marketing-scroll",
+  STORAGE_KEYS.sceneSettledPrefix,
+  STORAGE_KEYS.setupStepCount,
+  STORAGE_KEYS.marketingScroll,
 ];
 
 /**
@@ -28,10 +30,10 @@ export const OPTIONAL_SESSION_KEY_PREFIXES: ReadonlyArray<string> = [
  * closed. Every optional localStorage key is in `OPTIONAL_LOCAL_KEYS`; a new one is added there and
  * to the storage statement.
  */
-export const SECTION_OPEN_STORAGE_KEY = "flump.section-open";
+export const SECTION_OPEN_STORAGE_KEY = STORAGE_KEYS.sectionOpen;
 export const OPTIONAL_LOCAL_KEYS: ReadonlyArray<string> = [SECTION_OPEN_STORAGE_KEY];
 
-const EVENT = "flump:optional-storage";
+const EVENT = "product:optional-storage";
 
 /** True when the person has switched optional storage off in this browser, for this site. */
 export function isOptionalStorageOff(): boolean {

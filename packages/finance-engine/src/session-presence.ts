@@ -3,9 +3,10 @@
  * only the storage driver, so the marketing header, on every page, carries no engine code;
  * `session-presence.test.ts` keeps it that way.
  */
+import { COOKIES } from "@flump/product";
 import { getStorageDriver, parseCookieValue } from "./storage-driver.js";
 
-export const SESSION_PRESENCE_COOKIE = "flump_has_session";
+export const SESSION_PRESENCE_COOKIE = COOKIES.sessionPresence;
 
 /**
  * Checks whether an active user session exists based on the cross-domain presence cookie.

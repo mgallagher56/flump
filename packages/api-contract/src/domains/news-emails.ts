@@ -1,3 +1,4 @@
+import { PRODUCT } from "@flump/product";
 import { z } from "zod";
 
 /**
@@ -13,7 +14,7 @@ import { z } from "zod";
  */
 export const NEWS_EMAIL_CONSENT = {
   version: "news-emails-1",
-  label: "Email me about new features, releases and offers from Flump",
+  label: `Email me about new features, releases and offers from ${PRODUCT.name}`,
   /** Under the sign-up box and the Settings switch. */
   hint: "Optional. You can stop these emails at any time, from a link in each one or in Settings.",
   /** Under the website's form, where there may be no account and so no Settings. */

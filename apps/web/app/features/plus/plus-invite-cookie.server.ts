@@ -1,4 +1,5 @@
 import { PlusInvitationToken } from "@flump/api-contract";
+import { COOKIES } from "@flump/product";
 import { linkTokenCookie } from "~/utils/linkTokenCookie.server";
 
 /**
@@ -6,7 +7,7 @@ import { linkTokenCookie } from "~/utils/linkTokenCookie.server";
  * on `/plus/join`.
  */
 export const plusInviteCookie = linkTokenCookie({
-  name: "flump_plus_invite",
+  name: COOKIES.plusInvite,
   path: "/plus",
   token: PlusInvitationToken,
 });

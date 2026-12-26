@@ -32,6 +32,18 @@ describe("extractCopyStrings", () => {
     expect(s).toMatchObject({ line: 2, text: "You owe {…} across {…} debts" });
   });
 
+  test("writes out a name from the product's settings, and no other", () => {
+    const template = [
+      "`Your $",
+      "{PRODUCT.paidPlan.name} plan in $",
+      "{PRODUCT.name} for $",
+      "{plan.name}`",
+    ];
+    expect(texts(`const m = ${template.join("")};`)).toEqual([
+      "Your Flump Plus plan in Flump for {…}",
+    ]);
+  });
+
   test("drops types, style calls, console output and thrown developer errors", () => {
     const source = `
       type Mode = "Some Mode Here" | "Other mode here";
