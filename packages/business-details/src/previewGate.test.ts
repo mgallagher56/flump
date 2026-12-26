@@ -206,6 +206,20 @@ describe("previewGateMiddleware limit on wrong passwords", () => {
     expect(run(ON, RIGHT, { gate: mapped, ip: "::ffff:203.0.113.8" }).passed).toBe(true);
   });
 
+  it.each([
+    ["2001:db8::1:0:0:1", "2001:db8::2:0:0:1", "2001:db8:0:1::1"],
+    ["2001:db8::1", "2001:DB8:0:0:ffff::", "2001:db8:1::1"],
+    ["2001:db8:1:2::", "2001:0db8:0001:0002::9", "2001:db8:1:20::"],
+    ["::1", "::2:0:0:1", "0:0:0:1::1"],
+    ["fe80::1%eth0", "fe80::2", "fe80:0:0:1::1"],
+    ["::ffff:203.0.113.7", "203.0.113.7", "203.0.113.8"],
+    ["::ffff:cb00:7107", "203.0.113.7", "::ffff:cb00:7108"],
+  ])("counts %s with %s, however it is written, and apart from %s", (ip, same, other) => {
+    const gate = gateAfter(10, ip);
+    expect(run(ON, RIGHT, { gate, ip: same }).sent.status).toBe(429);
+    expect(run(ON, RIGHT, { gate, ip: other }).passed).toBe(true);
+  });
+
   it("forgets the oldest address, never the newest, once it holds ten thousand", () => {
     const gate = gateAfter(10);
     for (let i = 0; i < 9999; i++) {

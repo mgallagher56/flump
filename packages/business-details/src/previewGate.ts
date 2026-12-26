@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { isIPv6 } from "node:net";
 
 /**
  * The pre-launch password gate (owner, 17 December 2026: the site must not be public before
@@ -85,10 +86,23 @@ const WRONG_ANSWER_WINDOW_MS = 15 * 60_000;
 const MAX_ADDRESSES = 10_000;
 
 function addressKey(ip: string | undefined): string {
-  if (!ip?.includes(":") || ip.includes(".")) {
-    return ip ?? "";
+  const bare = ip?.split("%")[0] ?? "";
+  if (!isIPv6(bare)) {
+    return bare;
   }
-  return ip.split(":").slice(0, 4).join(":");
+  const [head = "", tail = ""] = new URL(`http://[${bare}]/`).hostname.slice(1, -1).split("::");
+  const start = head ? head.split(":") : [];
+  const end = tail ? tail.split(":") : [];
+  const zeros = Array<string>(8 - start.length - end.length).fill("0");
+  const groups = [...start, ...zeros, ...end];
+  if (groups.slice(0, 6).join(":") === "0:0:0:0:0:ffff") {
+    return groups
+      .slice(6)
+      .map((group) => Number.parseInt(group, 16))
+      .flatMap((group) => [group >> 8, group & 0xff])
+      .join(".");
+  }
+  return groups.slice(0, 4).join(":");
 }
 
 function wrongAnswers() {
