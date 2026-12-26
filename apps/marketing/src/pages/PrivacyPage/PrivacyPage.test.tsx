@@ -378,6 +378,9 @@ describe("PrivacyPage", () => {
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
     expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.23, 26 December 2026");
+    // Only the version list still says "test phase", as a record of what was true then.
+    const main = screen.getByRole("main");
+    expect(main.textContent.replace(changes.textContent, "")).not.toMatch(/test phase/i);
   });
 
   it("says what a household shows the other person, how it ends and what a copy leaves out", () => {
