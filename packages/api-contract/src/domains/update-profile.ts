@@ -268,7 +268,6 @@ export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
  *   person owns, which the property tax figures read.
  * - monthlyOtherOutgoings: other spending each month, before it is split into budget lines.
  * - taxPotAccountId, taxPotPaymentsOnAccount: the account the tax pot counts and what it covers.
- * - breathingRoomTargetMonths: the person's own Breathing room target.
  * - goalOrder: the person's own order of their goals and debts, which Flump never suggests.
  * Never names, the email, the picture, the currency or country, page and phone preferences,
  * custom budget categories, the check-in day, onboarding, partner mode or the net worth choices
