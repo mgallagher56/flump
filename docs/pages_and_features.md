@@ -1124,6 +1124,7 @@ Screen: `Search`.
 
 Opened from the box at the top of More and from Search in the tablet side menu, while the `helpCentre` flag is on.
 Finds pages, settings, calculators, help answers and, where UK rules apply, money guides as the person types, on the phone itself: what is typed is not sent.
+A business someone already has is found here too, though More leaves it to the switch at the top.
 Before typing it lists the last three pages the person was on and three help answers to start with.
 When nothing matches it offers the help topics and Send feedback.
 

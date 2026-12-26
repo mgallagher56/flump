@@ -1,15 +1,14 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
 
-const FIELD_LEAST = 200;
+const FIELD_LEAST = 160;
 
 export const createStyles = (theme: Theme, largeText = false) =>
   StyleSheet.create({
     bar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: theme.spacing["2"] },
     field: {
       flexGrow: 1,
-      flexShrink: 1,
-      flexBasis: largeText ? "100%" : FIELD_LEAST,
+      width: largeText ? "100%" : FIELD_LEAST,
       flexDirection: "row",
     },
     page: { gap: theme.spacing["6"] },

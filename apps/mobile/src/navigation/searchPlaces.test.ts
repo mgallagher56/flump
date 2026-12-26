@@ -40,6 +40,12 @@ describe("searchPlaces", () => {
     expect(titles({ features: ["plus"] })).toContain("Plan");
   });
 
+  it("finds Business, which More leaves to the switch once there is one", () => {
+    const facts = { features: FEATURE_KEYS, enabledPages: ["business"] };
+    expect(titles(facts)).toContain("Business");
+    expect(titles({ ...facts, features: ["budget"] })).not.toContain("Business");
+  });
+
   it("leaves out what is switched off, and what is only for the UK abroad", () => {
     expect(titles({ enabledPages: ["budget"] })).not.toContain("Savings");
     expect(titles({ enabledPages: ["savings"] })).toContain("Savings");

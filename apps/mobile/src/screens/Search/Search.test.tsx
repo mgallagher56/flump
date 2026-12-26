@@ -1,7 +1,7 @@
 import { HELP_ARTICLES } from "@flump/copy/help/articles";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ComponentProps, ReactNode } from "react";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { searchPlaces } from "../../navigation/searchPlaces";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { Search } from "./Search";
@@ -44,13 +44,14 @@ describe("Search", () => {
   });
 
   it.each([
-    [1.2, 200],
+    [1.2, 160],
     [3, "100%"],
   ])(
     "gives the box its own line only at large text (%s times the size)",
     async (textScale, room) => {
       await show({}, textScale);
-      expect(screen.getByTestId("search-field-room")).toHaveStyle({ flexBasis: room });
+      const style = StyleSheet.flatten(screen.getByTestId("search-field-room").props.style);
+      expect(style).toEqual({ flexGrow: 1, width: room, flexDirection: "row" });
     },
   );
 

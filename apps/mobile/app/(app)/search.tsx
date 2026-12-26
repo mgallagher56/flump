@@ -13,7 +13,6 @@ import { placesAt, searchPlaces } from "../../src/navigation/searchPlaces";
 import type { SearchPlace } from "../../src/navigation/searchPlaces";
 import { useHouseholdListed } from "../../src/navigation/settingsPages";
 import { useShell } from "../../src/navigation/shell";
-import { useSpaces } from "../../src/navigation/spaces";
 import { Search } from "../../src/screens/Search/Search";
 
 const MOST_RECENT = 3;
@@ -22,14 +21,13 @@ const close = () => (router.canGoBack() ? router.back() : router.replace("/more"
 
 export default function SearchRoute() {
   const { profile, features } = usePhoneTabs();
-  const { hasBusiness } = useSpaces();
   const household = useHouseholdListed();
   const { offline } = useShell();
   const enabledPages = profile.data?.enabledPages;
   const country = profile.data?.country;
   const places = useMemo(
-    () => searchPlaces({ enabledPages, features, country, hasBusiness, household }),
-    [enabledPages, features, country, hasBusiness, household],
+    () => searchPlaces({ enabledPages, features, country, household }),
+    [enabledPages, features, country, household],
   );
   const recent = placesAt(places, recentPages()).slice(0, MOST_RECENT);
   const articles = useHelpArticles();
