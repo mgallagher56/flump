@@ -40,6 +40,7 @@ export const Results: Story = {
 
 export const Nothing: Story = {
   play: async () => {
+    await isShown();
     await userEvent.type(await field(), "zzqqxx");
     await expect(
       within(document.body).getByRole("heading", { name: "Nothing matches “zzqqxx”" }),
