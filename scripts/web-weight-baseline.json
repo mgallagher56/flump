@@ -97,6 +97,12 @@
         "cssGzip": 41406
       }
     },
+    "routes/app.business_.people": {
+      "baseline": {
+        "firstLoadJsGzip": 337700,
+        "cssGzip": 41406
+      }
+    },
     "routes/app.debt": {
       "baseline": {
         "firstLoadJsGzip": 539220,
@@ -256,6 +262,18 @@
     "routes/app.year-plan": {
       "baseline": {
         "firstLoadJsGzip": 351513,
+        "cssGzip": 41406
+      }
+    },
+    "routes/business.join.$token": {
+      "baseline": {
+        "firstLoadJsGzip": 253645,
+        "cssGzip": 41406
+      }
+    },
+    "routes/business.join._index": {
+      "baseline": {
+        "firstLoadJsGzip": 267162,
         "cssGzip": 41406
       }
     },

@@ -72,6 +72,7 @@ Web application (apps/web)
 ├── /email/news                     # Ask for news and offers by email, no account needed (404 while the mailingList rollout area is off)
 ├── /email/confirm, /email/unsubscribe  # Public pages the news confirm email and the check-in reminder email link to
 ├── /household/join, /household/join/:token  # Accept a household invitation (404 while the household switch is off)
+├── /business/join, /business/join/:token  # Accept a link into somebody's business (business rollout flag)
 ├── /plus/join, /plus/join/:token   # Accept a link to somebody's Flump Plus for two (plusForTwo rollout flag)
 ├── /app/view-access/give, /app/view-access/:id  # Give somebody view-only access, or change it (404 while the viewAccess switch is off)
 ├── /connect-app, /connect-app/approve  # Approve an AI app while signing in from it (connectAi rollout flag; not switched on yet)
@@ -359,6 +360,13 @@ Component: `household.join._index.tsx`, `household.join.$token.tsx`. Status: Beh
 
 `/household/join/:token` keeps the invitation in a cookie and redirects to `/household/join`, which says joining shares nothing and that either person can stop sharing or leave at any time without Flump telling the other, and accepts the invitation (two people who use different currencies can join, and nothing is said about currency), then opens `/app/settings?tab=household`. Accepting needs a sign-in from the last 15 minutes: an older one gets "Sign in again", which comes back here with the invitation kept.
 The ordinary 404 while the backend's household switch is off.
+
+#### `/business/join`, `/business/join/:token`
+
+Component: `business.join._index.tsx` (`BusinessJoin`), `business.join.$token.tsx`. Status: Closed (`business` rollout flag, off).
+
+`/business/join/:token` keeps the link's token in the `flump_business_invite` cookie (HttpOnly, one hour) and redirects to `/business/join`, which names the business, says who the person would be in it and what the others see, then accepts and opens the business.
+A link that cannot be used gets one message that does not say why, and somebody who already has a business is told so.
 
 #### `/plus/join`, `/plus/join/:token`
 
@@ -806,10 +814,11 @@ A person names one company, whose name is then the page title on web and phone, 
 The page leads with the active monthly and yearly costs in a year and a month (`businessCostTotals` in the finance engine), then each cost with its next date, worked out from any one date it is due.
 A cost can be priced in another currency at a typed rate or at what the bank charged, and can be partly for the business, when only that share counts.
 A person also lists each payment, on its own or for one of the costs, with who made it and its receipt (`/app/business/receipts/:id` serves the file).
-What the owner paid and has not had back is added up as "Owed back to you" (`businessPaymentTotals`), and can be marked as paid back in one go or payment by payment.
+What the owner paid and has not had back is added up as "Owed back to you", and can be marked as paid back in one go or payment by payment. With other people in the business, each has their own line (`owedByPerson`).
 Receipts count towards the same free 20 a tax year as Self Assessment ones, and share their space.
 What was paid each month shows as bars over the payments, the business's part only, for up to the last twelve months, once two of them hold a payment (web and phone).
 Dates (`/app/business/dates`) keeps the deadlines the business has to meet: the person types each one, Flump never works one out, and one that repeats is given a suggested next date once it is marked as done.
+People (`/app/business/people`) lists who is in the business: its owner, directors or partners, and bookkeepers. A person can be only a name, so a payment can say who made it. The owner can send one a link that works once for 7 days, hand the business over to a director who has joined, or close it for everybody. Anybody else can leave. Nobody sees anybody's own money or account.
 Money in (`/app/business/money-in`) lists what came in, with money the owner put in as its own kind that never counts as earned, and compares each month with what was paid.
 The balance is typed with its day; Home shows what is in the bank today, worked out from what is dated since, and how many months of the active regular costs that covers, rounded down, with a shared cost counted in full.
 "For your accountant" on Home makes a year pack for any days up to 18 months apart (`GET /business/year-pack`): one ZIP of spreadsheets (payments, money in, what the owner paid and is owed, and a summary) and every receipt, named by its payment's number. The form says what the pack will hold first, with how many payments have no receipt.

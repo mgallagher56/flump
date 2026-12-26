@@ -1,4 +1,5 @@
 import { typePhraseLabel, WEB_RESET } from "@flump/copy/accountData";
+import { BUSINESS_HAS_PEOPLE, BUSINESS_HAS_PEOPLE_LINK } from "@flump/copy/businessPeople";
 import { useQuery } from "@tanstack/react-query";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert, Dimensions } from "react-native";
@@ -25,15 +26,16 @@ const confirmButton = () => screen.getByRole("button", { name: WEB_RESET.confirm
 
 async function open(app = fakeApp(), offline = false) {
   const onReset = jest.fn();
+  const onOpenBusiness = jest.fn();
   const queryClient = testQueryClient();
   queryClient.setQueryData(queryKeys.accounts(), [{ id: "a" }]);
   await renderWithSession(
     <ApiProvider client={null} queryClient={queryClient}>
-      <ResetFinancialData offline={offline} onReset={onReset} />
+      <ResetFinancialData offline={offline} onReset={onReset} onOpenBusiness={onOpenBusiness} />
     </ApiProvider>,
     app,
   );
-  return { app, onReset, queryClient };
+  return { app, onReset, onOpenBusiness, queryClient };
 }
 
 /** An open screen's read of the accounts, as Home's: it shows what the cache holds. */
@@ -121,6 +123,7 @@ describe("ResetFinancialData", () => {
     const { app, onReset, queryClient } = await open();
     queryClient.setQueryData(queryKeys.savedPlans(), []);
     queryClient.setQueryData(queryKeys.workLogs(), []);
+    queryClient.setQueryData(queryKeys.business(), {});
     await fireEvent.changeText(field(), "RESET");
     await fireEvent.press(confirmButton());
     await pressAlert(alert, WEB_RESET.confirm);
@@ -129,6 +132,7 @@ describe("ResetFinancialData", () => {
     expect(queryClient.getQueryData(queryKeys.accounts())).toBeUndefined();
     expect(queryClient.getQueryData(queryKeys.savedPlans())).toBeUndefined();
     expect(queryClient.getQueryData(queryKeys.workLogs())).toBeUndefined();
+    expect(queryClient.getQueryData(queryKeys.business())).toBeUndefined();
     expect(queryClient.getQueryData(queryKeys.userProfile())).toEqual({
       onboardingCompleted: false,
     });
@@ -259,6 +263,19 @@ describe("ResetFinancialData", () => {
     await pressAlert(alert, WEB_RESET.confirm);
     expect(screen.getByText(WEB_RESET.recentLogin)).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: WEB_RESET.signInAgain })).toBeOnTheScreen();
+    expect(onReset).not.toHaveBeenCalled();
+  });
+
+  it("others use the business: says what to do first, and nothing changed", async () => {
+    const app = fakeApp();
+    app.accountData.resetFinancialData.mockResolvedValueOnce({ status: "businessHasPeople" });
+    const { onReset, onOpenBusiness } = await open(app);
+    await fireEvent.changeText(field(), "RESET");
+    await fireEvent.press(confirmButton());
+    await pressAlert(alert, WEB_RESET.confirm);
+    expect(screen.getByText(BUSINESS_HAS_PEOPLE)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: BUSINESS_HAS_PEOPLE_LINK }));
+    expect(onOpenBusiness).toHaveBeenCalledTimes(1);
     expect(onReset).not.toHaveBeenCalled();
   });
 

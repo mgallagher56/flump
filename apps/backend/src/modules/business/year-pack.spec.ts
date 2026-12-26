@@ -36,6 +36,7 @@ const payment = (over: Partial<BusinessPayment> = {}): BusinessPayment => {
     rate: null,
     paidOn: "2026-03-04",
     paidBy: "business",
+    paidByMemberId: null,
     sharePercent: null,
     repaidOn: null,
     notes: null,
@@ -61,6 +62,8 @@ const records = (
   period: PERIOD,
   year: businessYear({ payments, moneyIn }, PERIOD),
   costs: new Map([[HOSTING, "Hosting plan"]]),
+  ownerName: null,
+  people: new Map(),
 });
 
 async function packed(store: InMemoryReceiptObjectStore, of: YearPackRecords) {
@@ -80,6 +83,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const own = (over: Partial<BusinessPayment>) => payment({ paidBy: "owner", ...over });
+
 describe("the year pack", () => {
   it("holds four spreadsheets and each receipt, which Payments.csv names", async () => {
     const store = new InMemoryReceiptObjectStore();
@@ -95,7 +100,7 @@ describe("the year pack", () => {
       receipt,
       "Payments.csv",
       "Money in.csv",
-      "Paid by the owner.csv",
+      "Paid with own money.csv",
       "Summary.csv",
     ]);
     expect(files.get(receipt)).toBe(PDF.toString());
@@ -119,17 +124,39 @@ describe("the year pack", () => {
         payment({ paidBy: "owner", paidOn: "2026-06-01", amount: 5, repaidOn: "2027-01-10" }),
       ]),
     );
-    expect(linesOf(files, "Paid by the owner.csv").slice(1, 4)).toEqual([
-      "2025-11-01,Hosting,Railway,20,2026-02-01,0",
-      "2026-05-01,Hosting,Railway,108,,108",
-      "2026-06-01,Hosting,Railway,5,2027-01-10,5",
+    expect(linesOf(files, "Paid with own money.csv").slice(1, 4)).toEqual([
+      "2025-11-01,The owner,Hosting,Railway,20,2026-02-01,0",
+      "2026-05-01,The owner,Hosting,Railway,108,,108",
+      "2026-06-01,The owner,Hosting,Railway,5,2027-01-10,5",
     ]);
     const summary = linesOf(files, "Summary.csv");
     expect(summary).toContain("Business,Acme Ltd");
-    expect(summary).toContain("Paid by the owner with their own money,113");
+    expect(summary).toContain("Paid by people with their own money,113");
     expect(summary).toContain("Paid back between these days,20");
     expect(summary).toContain("Still owed on 2026-12-31,113");
     expect(summary).toContain("Payments with no receipt,2");
+  });
+
+  it("says who paid, and what each person is still owed", async () => {
+    const files = await packed(new InMemoryReceiptObjectStore(), {
+      ...records([
+        own({ paidOn: "2026-05-01", amount: 7 }),
+        own({ paidOn: "2026-05-02", amount: 20, paidByMemberId: HOSTING, repaidOn: "2027-01-05" }),
+        own({ paidOn: "2026-05-03", amount: 3, paidByMemberId: HOSTING, repaidOn: "2026-06-01" }),
+      ]),
+      ownerName: "Sam",
+      people: new Map([[HOSTING, "Priya"]]),
+    });
+    expect(linesOf(files, "Paid with own money.csv").slice(1, 4)).toEqual([
+      "2026-05-01,Sam (owner),Hosting,Railway,7,,7",
+      "2026-05-02,Priya,Hosting,Railway,20,2027-01-05,20",
+      "2026-05-03,Priya,Hosting,Railway,3,2026-06-01,0",
+    ]);
+    expect(linesOf(files, "Payments.csv")[2]).toContain(",Priya,");
+    const summary = linesOf(files, "Summary.csv");
+    expect(summary).toContain("Still owed on 2026-12-31,27");
+    expect(summary).toContain("Still owed to Sam (owner) on 2026-12-31,7");
+    expect(summary).toContain("Still owed to Priya on 2026-12-31,20");
   });
 
   it("names a receipt it cannot read, and still sends the rest", async () => {

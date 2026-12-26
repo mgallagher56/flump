@@ -63,7 +63,7 @@ describe("UserProfileService (Deep Module)", () => {
   let mockBankOAuthStateRepo: DeleteRepo;
   let mockIdempotencyRepo: DeleteRepo;
   let identityAdapter: InMemoryIdentityAdapter;
-  let mockDataSource: { transaction: Mock; getRepository: () => ConnectionRepo };
+  let mockDataSource: { query: Mock; transaction: Mock; getRepository: () => ConnectionRepo };
   let mockAuditInsert: Mock;
   let mockConsentUpdate: Mock;
   let mockManagerQuery: Mock;
@@ -212,6 +212,7 @@ describe("UserProfileService (Deep Module)", () => {
     identityAdapter = new InMemoryIdentityAdapter();
     mockManagerQuery = vi.fn().mockResolvedValue([]);
     mockDataSource = {
+      query: vi.fn(async () => []),
       getRepository: () => mockOAuthConnectionRepo,
       transaction: vi.fn(async <R>(cb: (manager: FakeManager) => Promise<R>): Promise<R> => {
         const fakeManager = {

@@ -94,14 +94,11 @@ export const revalidateOnConflict: ShouldRevalidateFunction = ({
 export const revalidateOnRefusal: ShouldRevalidateFunction = (args) =>
   revalidateOnConflict(args) || REFUSED_STATUS.has(args.actionStatus ?? 0);
 
-/**
- * The root route's `shouldRevalidate` (audit slice 8). The root loader holds the saved profile the
- * navigation, the header and every profile save read, so it reloads on each page change as well
- * as after a 412: a profile changed on another device or in another tab is never shown, or sent
- * as If-Match, from an older copy. A new query or hash on the same page is not a page change.
- */
+const asksForShell = (answer: unknown): boolean =>
+  typeof answer === "object" && answer !== null && "reloadShell" in answer;
+
 export const revalidateRootData: ShouldRevalidateFunction = (args) => {
-  if (revalidateOnConflict(args)) {
+  if (revalidateOnConflict(args) || asksForShell(args.actionResult)) {
     return true;
   }
   const { currentUrl, nextUrl } = args;

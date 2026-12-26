@@ -10,6 +10,7 @@ import { BankOAuthState } from "../entities/bank-oauth-state.entity";
 import { BudgetEntry } from "../entities/budget-entry.entity";
 import { BusinessCost } from "../entities/business-cost.entity";
 import { BusinessDate } from "../entities/business-date.entity";
+import { BusinessMember } from "../entities/business-member.entity";
 import { BusinessMoneyIn } from "../entities/business-money-in.entity";
 import { BusinessPayment } from "../entities/business-payment.entity";
 import { Business } from "../entities/business.entity";
@@ -87,6 +88,7 @@ export const ENTITIES: Array<EntityClass> = [
   Business,
   BusinessCost,
   BusinessDate,
+  BusinessMember,
   BusinessMoneyIn,
   BusinessPayment,
   SavedPlan,

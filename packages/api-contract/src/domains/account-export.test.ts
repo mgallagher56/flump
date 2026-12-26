@@ -441,6 +441,8 @@ const ROWS = {
   businesses: {
     id: id(28),
     name: "Example Ltd",
+    ownerName: "Sam",
+    joinedAt: AT,
     balanceAmount: 1204.5,
     balanceDate: "2026-12-24",
     ...stamps,
@@ -483,6 +485,7 @@ const ROWS = {
     rate: 1.3,
     paidOn: "2026-12-05",
     paidBy: "owner",
+    paidByMemberId: null,
     sharePercent: 80,
     repaidOn: "2026-12-19",
     notes: null,
@@ -731,7 +734,9 @@ const MORE_ROWS = {
     },
   ],
   signUpAdvert: [{ ...ROWS.signUpAdvert, accepted: false }],
-  businessPayments: [{ ...ROWS.businessPayments, id: id(50), notes: "Paid by card" }],
+  businessPayments: [
+    { ...ROWS.businessPayments, id: id(50), paidByMemberId: id(55), notes: "Paid by card" },
+  ],
   plans: [{ ...ROWS.plans, id: id(53), changes: [], updatedAt: LATER }],
 } satisfies {
   [Key in AccountExportKey]?: ReadonlyArray<z.infer<(typeof ACCOUNT_EXPORT_SECTIONS)[Key]>>;

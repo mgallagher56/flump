@@ -1,11 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import {
-  isPageEnabled,
-  sectionSwitchUpdate,
-  SPLIT_ACTIVITY_LIMIT,
-  SPLIT_COSTS_LIMITS,
-} from "@flump/api-contract";
+import { SPLIT_ACTIVITY_LIMIT, SPLIT_COSTS_LIMITS } from "@flump/api-contract";
 import type {
   AddSplitCostRequest,
   AddSplitPaymentRequest,
@@ -41,6 +36,7 @@ import { DataSource, In, IsNull } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
 import { isUniqueViolation } from "../../changes/dry-run";
+import { JoinedAreas } from "../../common/joined-areas";
 import { parseRows } from "../../common/parse-rows";
 import { personCurrency } from "../../common/person-currency";
 import { assertVersion, preconditionFailed, versionAfter } from "../../contract/etag";
@@ -236,22 +232,6 @@ function readCost(
   };
 }
 
-/**
- * Shows the area to somebody who has just joined a group, as its switch in Settings does. It is off
- * until a person picks it, and a new account may not have its profile row yet.
- */
-async function switchAreaOn(em: EntityManager, userId: string): Promise<void> {
-  const profiles = em.getRepository(UserProfile);
-  await profiles.createQueryBuilder().insert().values({ userId }).orIgnore().execute();
-  const profile = await profiles.findOneOrFail({
-    where: { userId },
-    lock: { mode: "for_no_key_update" },
-  });
-  if (!isPageEnabled(profile.enabledPages, "splitCosts")) {
-    await profiles.save(Object.assign(profile, sectionSwitchUpdate(profile, { splitCosts: true })));
-  }
-}
-
 /** Everyone in a group, in the order they were added. */
 const peopleOf = (em: EntityManager, groupId: string): Promise<Array<SplitPerson>> =>
   em
@@ -319,7 +299,10 @@ const linkDto = (link: SplitLink | null): SplitLinkResponse => ({
  */
 @Injectable()
 export class SplitCostsService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly areas: JoinedAreas,
+  ) {}
 
   async list(userId: string): Promise<SplitGroupListResponse> {
     const rows = parseRows(
@@ -761,7 +744,7 @@ export class SplitCostsService {
       await em.getRepository(SplitPerson).save(me);
       await em.getRepository(SplitGroup).save(group);
       await this.record({ em, group, me }, { kind: "personJoined", personId: me.id });
-      await switchAreaOn(em, userId);
+      await this.areas.show(em, userId, "splitCosts");
       return { groupId: group.id };
     });
   }

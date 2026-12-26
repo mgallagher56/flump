@@ -24,7 +24,7 @@ const BUSINESS_SWITCH = <SpaceSwitchHere current="business" />;
  * person's, so Back from Home goes back to them. Until the business has a name there is nothing to
  * switch between, so it is one ordinary page with Back, beside the other Income pages. A named one
  * that is switched off in Settings has Back too, and a bar of three pages, which no menu lists.
- * Money in and Dates are not on the bar: they open over it, from More and from Home.
+ * Money in, Dates and People are not on the bar: they open over it, from More.
  */
 export default function BusinessBarLayout() {
   const theme = useTheme();

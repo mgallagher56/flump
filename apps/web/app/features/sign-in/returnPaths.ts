@@ -38,6 +38,7 @@ export const PLAN_SETTINGS_PATH = "/app/settings?tab=plan";
 export const VIEW_JOIN_PATH = "/view/join";
 
 export const APPROVE_SIGN_IN_PATH = "/connect-app/approve";
+export const BUSINESS_PEOPLE_PATH = "/app/business/people";
 
 /** The only return paths `/logout` and `/login` accept, so neither is an open redirect. */
 const ALLOWED_RETURN_PATHS = [
@@ -55,6 +56,7 @@ const ALLOWED_RETURN_PATHS = [
   PLAN_SETTINGS_PATH,
   VIEW_JOIN_PATH,
   APPROVE_SIGN_IN_PATH,
+  BUSINESS_PEOPLE_PATH,
 ] as const;
 export type AllowedReturnPath = (typeof ALLOWED_RETURN_PATHS)[number];
 

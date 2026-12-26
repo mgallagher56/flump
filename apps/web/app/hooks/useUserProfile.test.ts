@@ -8,6 +8,7 @@ import { withRootLoader } from "~/test/rootLoaderRouter";
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 const {
+  BusinessHasPeopleError,
   DEFAULT_PROFILE,
   forgetWrittenProfileVersion,
   normalizeProfile,
@@ -158,6 +159,14 @@ describe("useUserProfile", () => {
     );
     const [, init] = api.fetchMock.mock.calls.at(-1) ?? [];
     expect(JSON.parse(String(init?.body))).toEqual({ confirmation: "RESET" });
+  });
+
+  test("resetFinancialData says when others use the person's business", async () => {
+    const { result } = renderProfileHook();
+    api.answer({ code: "business_has_people", message: "No" }, 409);
+    await expect(result.current.resetFinancialData()).rejects.toBeInstanceOf(
+      BusinessHasPeopleError,
+    );
   });
 
   test("resetFinancialData reports a recent-login 403 as RecentLoginRequiredError", async () => {

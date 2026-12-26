@@ -1,0 +1,17 @@
+id: business-join
+app: web
+route: /business/join
+title: Join a business
+auth: required
+purpose: |-
+  Say which business a link is into, who the person would be in it, what the others see of them and that their own money stays private, then accept it.
+  The link's token is held in the flump_business_invite cookie, set by /business/join/:token.
+  A link that cannot be used says so without saying why. Accepting switches Business on for the person.
+  Belongs to the rollout flag business.
+route_file: apps/web/app/routes/business.join._index.tsx
+
+sections:
+  - id: join-business
+    component: apps/web/app/features/business/components/BusinessJoin/BusinessJoin.tsx
+    facts_read:
+      - business-people

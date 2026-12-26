@@ -5,7 +5,7 @@ import {
   BUSINESS_PAID_BY,
   BUSINESS_PAYMENT_FORM,
   BUSINESS_STATUS,
-} from "@flump/copy/business";
+} from "@flump/copy/businessLabels";
 import { deletedNoun } from "@flump/copy/importReview";
 import { INVOICE_STATUS_LABELS } from "@flump/copy/invoicing";
 import {
@@ -391,7 +391,12 @@ const VALUE_LABEL = new Map<string, ReadonlyMap<string, (value: string) => strin
       ["status", fromRecord(BUSINESS_STATUS)],
     ]),
   ],
-  ["business_payment", new Map([["paidBy", fromRecord({ ...BUSINESS_PAID_BY, owner: "You" })]])],
+  [
+    "business_payment",
+    new Map([
+      ["paidBy", fromRecord({ ...BUSINESS_PAID_BY, owner: "You", other_person: "Somebody else" })],
+    ]),
+  ],
   [
     "retirement_plan",
     new Map([["targetFrom", fromRecord({ typed: "Typed figure", budget: "From budget lines" })]]),

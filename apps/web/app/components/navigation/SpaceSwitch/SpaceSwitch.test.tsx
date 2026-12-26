@@ -91,6 +91,7 @@ describe("the menus inside the business", () => {
     "/app/business/payments",
     "/app/business/money-in",
     "/app/business/dates",
+    "/app/business/people",
   ];
 
   it("hold the business's pages, and mark the one that is open", () => {

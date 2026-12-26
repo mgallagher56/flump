@@ -1,0 +1,38 @@
+id: mobile-business-people
+app: mobile
+route: /business/people
+title: People
+auth: required
+purpose: |-
+  See who is in the business: its owner, directors or partners, and bookkeepers, with when each joined.
+  The owner adds somebody by name, shares a link that works once for 7 days, removes them, hands the business over to a director who has joined, or closes it for everybody. Anybody else can leave.
+  Making a link, handing over and closing need a sign-in from the last 15 minutes, with Sign in again in place.
+  Reached from the business's More and the tablet's side menu.
+  Closed until the business rollout flag is on. Needs a connection.
+route_file: apps/mobile/app/(app)/business/people.tsx
+
+sections:
+  - id: people
+    component: apps/mobile/src/screens/Business/PeoplePage.tsx
+    facts_read:
+      - business-people
+
+  - id: person-form
+    component: apps/mobile/src/components/BusinessPersonForm/BusinessPersonForm.tsx
+    facts_read:
+      - business-people
+
+  - id: invitation
+    component: apps/mobile/src/components/BusinessInvite/BusinessInvite.tsx
+    facts_read:
+      - business-people
+
+  - id: confirm
+    component: apps/mobile/src/components/BusinessConfirm/BusinessConfirm.tsx
+    facts_read:
+      - business-people
+
+  - id: owner-name
+    component: apps/mobile/src/components/BusinessNameForm/BusinessNameForm.tsx
+    facts_read:
+      - business-people

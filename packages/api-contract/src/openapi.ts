@@ -194,6 +194,31 @@ const errorResponsesFor = (route: RouteDefinition) => {
       "`service_unavailable`: the caller's address could not be checked just now. The link still works.",
     );
   }
+  if (route.id === "business.addPerson") {
+    out["409"] = errorResponse("`conflict`: the business has as many people as it can.");
+  }
+  if (route.id === "business.createInvitation" || route.id === "business.handOver") {
+    out["409"] = errorResponse(
+      "`conflict`: the person has already joined, for a link. To hand over: they have not joined or are no director, the two use different currencies, or the owner has typed no name.",
+    );
+  }
+  if (route.id === "business.close") {
+    out["409"] = errorResponse("`conflict`: the business has another name by now.");
+  }
+  if (route.id === "business.leave") {
+    out["409"] = errorResponse("`conflict`: the owner hands the business over or closes it.");
+  }
+  if (route.id === "business.previewInvitation" || route.id === "business.acceptInvitation") {
+    out["409"] = errorResponse(
+      "`already_in_business`: the caller has a business or is in one already.",
+    );
+    out["410"] = errorResponse("`invite_unusable`: this link cannot be used.");
+  }
+  if (route.id === "profile.deleteUser" || route.id === "profile.resetFinancialData") {
+    out["409"] = errorResponse(
+      "`business_has_people`: others use the caller's business. They hand it over, remove the others or close it first.",
+    );
+  }
   if (route.id === "billing.portal") {
     out["404"] = errorResponse("`no_billing_customer`: the caller has no Stripe customer yet.");
   }

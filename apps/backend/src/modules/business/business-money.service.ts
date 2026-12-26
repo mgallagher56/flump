@@ -17,7 +17,7 @@ import { assertVersion, versionAfter } from "../../contract/etag";
 import { BusinessDate } from "../../entities/business-date.entity";
 import { BusinessMoneyIn } from "../../entities/business-money-in.entity";
 import { Business } from "../../entities/business.entity";
-import { businessDto, businessIdOf, conflict, lockBusiness, notFound } from "./business-access";
+import { businessDto, businessFor, conflict, notFound } from "./business-access";
 
 export const businessDateDto = (row: BusinessDate): BusinessDateDto => ({
   id: row.id,
@@ -57,10 +57,13 @@ export class BusinessMoneyService {
     expected: Date | undefined,
   ): Promise<BusinessResponse> {
     return this.dataSource.transaction(async (em) => {
-      const row = await lockBusiness(em, userId);
-      if (!row) {
-        throw notFound("Business");
-      }
+      const { business: row } = await businessFor(
+        em,
+        userId,
+        "record",
+        "Business",
+        "pessimistic_write",
+      );
       assertVersion(row.updatedAt, expected);
       row.balanceAmount = balance?.amount ?? null;
       row.balanceDate = balance?.date ?? null;
@@ -73,10 +76,9 @@ export class BusinessMoneyService {
   addDate(userId: string, body: SaveBusinessDateRequest): Promise<BusinessDateResponse> {
     return this.dataSource.transaction(async (em) => {
       // Locked, so two adds at once cannot both take the last place.
-      const businessId = (await lockBusiness(em, userId))?.id;
-      if (!businessId) {
-        throw notFound("Business");
-      }
+      const { id: businessId } = (
+        await businessFor(em, userId, "record", "Business", "pessimistic_write")
+      ).business;
       const repo = em.getRepository(BusinessDate);
       if ((await repo.count({ where: { businessId } })) >= BUSINESS_DATES_MAX) {
         throw conflict(`You can have up to ${BUSINESS_DATES_MAX} dates.`);
@@ -95,7 +97,7 @@ export class BusinessMoneyService {
     return this.dataSource.transaction(async (em) => {
       const repo = em.getRepository(BusinessDate);
       const row = await repo.findOne({
-        where: { id, businessId: await businessIdOf(em, userId, "Date") },
+        where: { id, businessId: (await businessFor(em, userId, "record", "Date")).business.id },
         lock: { mode: "pessimistic_write" },
       });
       if (!row) {
@@ -108,21 +110,21 @@ export class BusinessMoneyService {
     });
   }
 
-  async deleteDate(userId: string, id: string): Promise<BusinessDateRemovedResponse> {
-    const { manager } = this.dataSource;
-    const businessId = await businessIdOf(manager, userId, "Date");
-    if (!(await manager.getRepository(BusinessDate).delete({ id, businessId })).affected) {
-      throw notFound("Date");
-    }
-    return { id };
+  deleteDate(userId: string, id: string): Promise<BusinessDateRemovedResponse> {
+    return this.dataSource.transaction(async (em) => {
+      const businessId = (await businessFor(em, userId, "record", "Date")).business.id;
+      if (!(await em.getRepository(BusinessDate).delete({ id, businessId })).affected) {
+        throw notFound("Date");
+      }
+      return { id };
+    });
   }
 
   addMoneyIn(userId: string, body: SaveBusinessMoneyInRequest): Promise<BusinessMoneyInResponse> {
     return this.dataSource.transaction(async (em) => {
-      const businessId = (await lockBusiness(em, userId))?.id;
-      if (!businessId) {
-        throw notFound("Business");
-      }
+      const { id: businessId } = (
+        await businessFor(em, userId, "record", "Business", "pessimistic_write")
+      ).business;
       const repo = em.getRepository(BusinessMoneyIn);
       if ((await repo.count({ where: { businessId } })) >= BUSINESS_MONEY_IN_MAX) {
         throw conflict(`You can record money in up to ${BUSINESS_MONEY_IN_MAX} times.`);
@@ -141,7 +143,10 @@ export class BusinessMoneyService {
     return this.dataSource.transaction(async (em) => {
       const repo = em.getRepository(BusinessMoneyIn);
       const row = await repo.findOne({
-        where: { id, businessId: await businessIdOf(em, userId, "Money in") },
+        where: {
+          id,
+          businessId: (await businessFor(em, userId, "record", "Money in")).business.id,
+        },
         lock: { mode: "pessimistic_write" },
       });
       if (!row) {
@@ -154,12 +159,13 @@ export class BusinessMoneyService {
     });
   }
 
-  async deleteMoneyIn(userId: string, id: string): Promise<BusinessMoneyInRemovedResponse> {
-    const { manager } = this.dataSource;
-    const businessId = await businessIdOf(manager, userId, "Money in");
-    if (!(await manager.getRepository(BusinessMoneyIn).delete({ id, businessId })).affected) {
-      throw notFound("Money in");
-    }
-    return { id };
+  deleteMoneyIn(userId: string, id: string): Promise<BusinessMoneyInRemovedResponse> {
+    return this.dataSource.transaction(async (em) => {
+      const businessId = (await businessFor(em, userId, "record", "Money in")).business.id;
+      if (!(await em.getRepository(BusinessMoneyIn).delete({ id, businessId })).affected) {
+        throw notFound("Money in");
+      }
+      return { id };
+    });
   }
 }

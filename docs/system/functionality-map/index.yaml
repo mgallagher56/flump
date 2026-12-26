@@ -55,6 +55,8 @@ excluded_routes:
     reason: Pure redirect route storing an AI app's sign-in in an HttpOnly cookie and redirecting to /connect-app/approve (a 404 until AI_APP_SIGN_IN is on).
   - route_file: apps/web/app/routes/view.join.$token.tsx
     reason: Pure redirect route storing the token of a view-only link in an HttpOnly cookie and redirecting to /view/join (behind the viewAccess rollout flag).
+  - route_file: apps/web/app/routes/business.join.$token.tsx
+    reason: Pure redirect route storing the token of a link into a business in an HttpOnly cookie and redirecting to /business/join (behind the business rollout flag).
   - route_file: apps/web/app/routes/household.join.$token.tsx
     reason: Pure redirect route storing a household invitation token in an HttpOnly cookie and redirecting to /household/join (E34 C3, behind the household switch).
   - route_file: apps/web/app/routes/login._index.tsx

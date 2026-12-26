@@ -14,6 +14,7 @@ const HREF = {
   payments: "/business/payments",
   "money-in": "/business/money-in",
   dates: "/business/dates",
+  people: "/business/people",
 } as const satisfies Record<BusinessPageName, string>;
 
 function BusinessPage({ page, header }: Pick<BusinessProps, "page" | "header">) {
@@ -26,6 +27,7 @@ function BusinessPage({ page, header }: Pick<BusinessProps, "page" | "header">) 
           offline={shell.offline}
           onRetry={shell.retry}
           onSignOut={shell.signOut}
+          webAppOrigin={shell.webAppOrigin}
           onOpenPage={(next) => router.navigate(HREF[next])}
           header={header}
         />

@@ -293,3 +293,23 @@
       has: "the same person opening it again gets the same access; two people at once, only one does"
   lines:
     - "The link works once."
+- id: business-colleagues-private
+  fact: "People in one business see its records, and each other's typed name, role and payments. They never see each other's email address or own money."
+  proof:
+    - test: apps/backend/src/modules/business/business-people.integration.spec.ts
+      has: "shows what it is for, works once, and gives the person their place"
+    - test: apps/web/app/features/business/components/BusinessJoin/BusinessJoin.test.tsx
+      has: "says whose business it is, as whom, and what the others see, before the button"
+    - absent: apps/backend/src/modules/business
+      word: "email"
+  lines:
+    - "The others in it see your name as the owner typed it, your role and the payments you made for the business. They never see your own money or your email address, and you never see theirs."
+- id: business-leaving
+  fact: "Anybody but the owner can leave a business. Its records stay with it."
+  proof:
+    - test: apps/backend/src/modules/business/business-people.integration.spec.ts
+      has: "is the person's own choice too, but not the owner's or a stranger's"
+    - test: apps/backend/src/modules/business/business-people.integration.spec.ts
+      has: "keeps the name of somebody the business has paid or owes, with no account"
+  lines:
+    - "You can leave at any time. The business keeps its records."

@@ -4,6 +4,7 @@ import type {
   BusinessMoneyInDto,
   BusinessOverviewResponse,
   BusinessPaymentDto,
+  BusinessPersonDto,
 } from "@flump/api-contract";
 import {
   BUSINESS_AMOUNT_WORD,
@@ -14,10 +15,11 @@ import {
   BUSINESS_SAVED,
   businessCostLine,
   businessMonthLine,
-  businessOwedLabel,
   businessOwedLine,
+  businessOwedWord,
   businessPaidLine,
   businessPaymentLine,
+  businessRefusedLine,
   businessRepaidLine,
   deleteBusinessCostTitle,
 } from "@flump/copy/business";
@@ -28,6 +30,20 @@ import {
   BUSINESS_MONEY_FORM,
 } from "@flump/copy/businessMoney";
 import type { BusinessDateStarter } from "@flump/copy/businessMoney";
+import {
+  BUSINESS_CLOSE,
+  BUSINESS_HAND_OVER,
+  BUSINESS_JOIN_PASTE,
+  BUSINESS_LEAVE,
+  BUSINESS_PEOPLE,
+  BUSINESS_PERSON_FORM,
+  BUSINESS_PERSON_GONE,
+  businessPersonName,
+  closeBusinessTitle,
+  handOverTitle,
+  removeBusinessPersonDescription,
+  removeBusinessPersonTitle,
+} from "@flump/copy/businessPeople";
 import { BUSINESS_YEAR } from "@flump/copy/businessYear";
 import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import { moneyIn } from "@flump/copy/splitCosts";
@@ -39,6 +55,7 @@ import {
   businessShare,
   groupBusinessCosts,
   isOwedBack,
+  owedByPerson,
 } from "@flump/finance-engine/business-costs";
 import type { BusinessCostRow } from "@flump/finance-engine/business-costs";
 import { groupBusinessDates } from "@flump/finance-engine/business-money";
@@ -48,12 +65,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { BusinessBalanceForm } from "../../components/BusinessBalanceForm/BusinessBalanceForm";
+import { BusinessConfirm } from "../../components/BusinessConfirm/BusinessConfirm";
 import { BusinessCostForm } from "../../components/BusinessCostForm/BusinessCostForm";
 import { BusinessDateForm } from "../../components/BusinessDateForm/BusinessDateForm";
 import { BusinessDoneForm } from "../../components/BusinessDoneForm/BusinessDoneForm";
+import type { BusinessInviteProps } from "../../components/BusinessInvite/BusinessInvite";
+import { BusinessInvite } from "../../components/BusinessInvite/BusinessInvite";
+import type { BusinessJoinProps } from "../../components/BusinessJoin/BusinessJoin";
+import { BusinessJoin } from "../../components/BusinessJoin/BusinessJoin";
 import { BusinessMoneyInForm } from "../../components/BusinessMoneyInForm/BusinessMoneyInForm";
 import { BusinessNameForm } from "../../components/BusinessNameForm/BusinessNameForm";
 import { BusinessPaymentForm } from "../../components/BusinessPaymentForm/BusinessPaymentForm";
+import { BusinessPersonForm } from "../../components/BusinessPersonForm/BusinessPersonForm";
 import { BusinessRepayForm } from "../../components/BusinessRepayForm/BusinessRepayForm";
 import { BusinessYearForm } from "../../components/BusinessYearForm/BusinessYearForm";
 import { Button } from "../../components/Button/Button";
@@ -79,6 +102,7 @@ import { Toast } from "../../components/Toast/Toast";
 import { TRY_AGAIN } from "../../copy/auth";
 import { useBusiness, useBusinessChanges } from "../../data/business";
 import type { BusinessChange } from "../../data/business";
+import { useBusinessInvitations } from "../../data/businessInvitations";
 import { useProfile } from "../../data/profile";
 import { businessReceiptPath } from "../../data/receiptFiles";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
@@ -96,12 +120,14 @@ import { createStyles } from "./Business.styles";
 import { DateRows } from "./DateRows";
 import { DatesPage } from "./DatesPage";
 import { MoneyInPage } from "./MoneyInPage";
+import { OwedBack } from "./OwedBack";
+import { PeoplePage } from "./PeoplePage";
 
 /** Under the stack header, which pads the top. */
 const EDGES = ["right", "bottom", "left"] as const;
 
-/** The business's own pages: its Home, what it pays for, what has been paid, money in and dates. */
-export type BusinessPageName = "home" | "costs" | "payments" | "money-in" | "dates";
+/** The business's own pages: its Home, what it pays for, what has been paid, money in, dates and people. */
+export type BusinessPageName = "home" | "costs" | "payments" | "money-in" | "dates" | "people";
 
 export interface BusinessProps {
   page: BusinessPageName;
@@ -109,6 +135,7 @@ export interface BusinessProps {
   offline: boolean;
   onRetry: () => void;
   onSignOut: () => void;
+  webAppOrigin: string | null;
   onOpenPage: (page: BusinessPageName) => void;
   header?: (title: string) => ReactNode;
   /** A seam for the tests. */
@@ -120,7 +147,7 @@ export interface BusinessProps {
  * meanwhile is refused, not overwritten. A first name has none.
  */
 type Open =
-  | { kind: "name"; version: string | undefined }
+  | { kind: "name"; own: boolean; version: string | undefined }
   | { kind: "new-cost" }
   | { kind: "cost"; cost: BusinessCostDto; version: string }
   | { kind: "new-payment" }
@@ -131,8 +158,15 @@ type Open =
   | { kind: "new-money-in" }
   | { kind: "money-in"; moneyIn: BusinessMoneyInDto; version: string }
   | { kind: "year" }
-  /** `owed` is what it said it would mark when it opened. */
-  | { kind: "repay"; owed: string };
+  /** `owed` is what it said it would mark when it opened. `memberId` is null for the owner. */
+  | { kind: "repay"; memberId: string | null; owed: string }
+  | { kind: "own-name"; version: string }
+  | { kind: "new-person" }
+  | { kind: "person"; person: BusinessPersonDto; version: string }
+  | { kind: "invite" | "hand-over"; person: BusinessPersonDto }
+  | { kind: "leave" }
+  | { kind: "close"; name: string }
+  | { kind: "join" };
 
 const DESCRIPTION: Readonly<Record<BusinessPageName, string>> = {
   home: COPY.description,
@@ -140,6 +174,7 @@ const DESCRIPTION: Readonly<Record<BusinessPageName, string>> = {
   payments: COPY.paymentsDescription,
   "money-in": BUSINESS_MONEY.description,
   dates: BUSINESS_DATES.description,
+  people: BUSINESS_PEOPLE.description,
 };
 
 /** Home is headed by the company's own name. */
@@ -148,6 +183,7 @@ const TITLE: Readonly<Partial<Record<BusinessPageName, string>>> = {
   payments: COPY.paymentsTitle,
   "money-in": BUSINESS_MONEY.title,
   dates: BUSINESS_DATES.title,
+  people: BUSINESS_PEOPLE.title,
 };
 
 /** Home shows the next few only: Costs has them all. */
@@ -158,9 +194,32 @@ const NEXT_DATES = 3;
 /** A list of more keeps the rest behind a control. */
 const VISIBLE_PAYMENTS = 8;
 
-const REPAY = "repay";
+const REPAY = "repay-payments";
 
-type RecordKind = "cost" | "payment" | "date" | "money-in";
+const SEEN_AFTERWARDS: ReadonlySet<BusinessChange["intent"]> = new Set([
+  REPAY,
+  "hand-over",
+  "leave-business",
+  "close-business",
+]);
+
+const OWNERS: ReadonlySet<Open["kind"]> = new Set([
+  "own-name",
+  "new-person",
+  "person",
+  "invite",
+  "hand-over",
+  "close",
+]);
+
+const isOfBusiness = (open: Open): boolean =>
+  open.kind === "balance" ||
+  open.kind === "own-name" ||
+  open.kind === "leave" ||
+  open.kind === "close" ||
+  (open.kind === "name" && !open.own);
+
+type RecordKind = "cost" | "payment" | "date" | "money-in" | "person";
 
 const DELETE: Readonly<Record<RecordKind, { gone: string; label: string; question: string }>> = {
   cost: {
@@ -183,6 +242,11 @@ const DELETE: Readonly<Record<RecordKind, { gone: string; label: string; questio
     label: BUSINESS_MONEY_FORM.delete,
     question: BUSINESS_MONEY_FORM.deleteDescription,
   },
+  person: {
+    gone: BUSINESS_PERSON_GONE,
+    label: BUSINESS_PERSON_FORM.remove,
+    question: "",
+  },
 };
 
 /** The record that is open, if one is. */
@@ -197,6 +261,10 @@ function recordIn(open: Open | null): { of: RecordKind; id: string; name: string
       return { of: "date", id: open.date.id, name: open.date.name };
     case "money-in":
       return { of: "money-in", id: open.moneyIn.id, name: open.moneyIn.name };
+    case "person":
+    case "invite":
+    case "hand-over":
+      return { of: "person", id: open.person.id, name: open.person.name };
     default:
       return null;
   }
@@ -208,6 +276,7 @@ function deletedBy(change: BusinessChange): string | null {
     case "delete-payment":
     case "delete-date":
     case "delete-money-in":
+    case "delete-person":
       return change.id;
     default:
       return null;
@@ -223,6 +292,7 @@ export function Business({
   offline,
   onRetry,
   onSignOut,
+  webAppOrigin,
   onOpenPage,
   header = () => null,
   now = () => new Date(),
@@ -240,11 +310,12 @@ export function Business({
   const [asking, setAsking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [signInAgain, setSignInAgain] = useState(false);
   /** What became of a form that closed by itself, said on the page. */
   const [gone, setGone] = useState<string | null>(null);
   const [receiptNotice, setReceiptNotice] = useState<ReceiptNotice | null>(null);
   const [toast, setToast] = useState<{ text: string; count: number } | null>(null);
-  /** The record whose delete had no clear answer, or `REPAY` for marking as paid back. */
+  /** The record whose delete had no clear answer, or one of `SEEN_AFTERWARDS`. */
   const [unsureOf, setUnsureOf] = useState<string | null>(null);
   const receiptPick = useReceiptPick();
   const pageRef = useRef<ScreenHandle>(null);
@@ -268,11 +339,12 @@ export function Business({
 
   const { data } = query;
   const skeleton = useDelayedLoading(data === undefined && query.error === null && !offline);
-  const currency = profile.data?.currency ?? displayCurrency();
+  const currency = data?.currency ?? profile.data?.currency ?? displayCurrency();
 
   const close = () => {
     setAsking(false);
     setError(null);
+    setSignInAgain(false);
     setOpen(null);
   };
   const say = (text: string) => setToast((last) => ({ text, count: (last?.count ?? 0) + 1 }));
@@ -281,6 +353,7 @@ export function Business({
     setToast(null);
     setUnsureOf(null);
     setError(null);
+    setSignInAgain(false);
     setOpen(next);
   };
 
@@ -304,37 +377,60 @@ export function Business({
     label: BUSINESS_DATES.add,
     onPress: () => start({ kind: "new-date" }),
   };
+  const addPerson = {
+    id: "business-person",
+    label: BUSINESS_PEOPLE.addTitle,
+    onPress: () => start({ kind: "new-person" }),
+  };
+  const access = data?.access ?? { role: "owner" as const, memberId: null };
+  const isOwner = access.role === "owner";
   // All on every page, as web's add button has, with the page's own first. They need a business.
   const adds = [addPayment, addCost, addMoneyIn, addDate];
   const own = {
     costs: addCost,
     "money-in": addMoneyIn,
     dates: addDate,
+    people: isOwner ? addPerson : null,
     home: null,
     payments: null,
   }[page];
   usePageActions(!data?.business ? [] : own ? [own, ...adds.filter((add) => add !== own)] : adds);
 
-  // Deleted somewhere else, or here with the answer lost: there is nothing left to change.
   const openRecord = recordIn(open);
-  if (openRecord && !saving && data && !holds(data, openRecord.id)) {
-    close();
-    if (unsureOf === openRecord.id) {
-      say(BUSINESS_SAVED[`delete-${openRecord.of}`]);
-    } else {
-      setGone(DELETE[openRecord.of].gone);
-    }
-  }
-
-  if (open?.kind === "balance" && !saving && data && !data.business) {
-    close();
-  }
-
-  // Nothing is left to mark: it was marked somewhere else, or here with the answer lost.
-  if (open?.kind === "repay" && !saving && data && !data.payments.some(isOwedBack)) {
-    close();
-    if (unsureOf === REPAY) {
-      say(BUSINESS_SAVED["repay-payments"]);
+  if (open && data && !saving) {
+    if (data.business && !isOwner && OWNERS.has(open.kind)) {
+      // Handed over, here with the answer lost or somewhere else.
+      close();
+      if (open.kind === "hand-over") {
+        say(BUSINESS_SAVED["hand-over"]);
+      } else {
+        setGone(businessRefusedLine(undefined, 403));
+      }
+    } else if (!data.business && isOfBusiness(open)) {
+      close();
+      if (unsureOf === "leave-business" || unsureOf === "close-business") {
+        say(BUSINESS_SAVED[unsureOf]);
+      } else {
+        setGone(BUSINESS_PHONE.businessGone);
+      }
+    } else if (openRecord && !holds(data, openRecord.id)) {
+      // Deleted somewhere else, or here with the answer lost: there is nothing left to change.
+      close();
+      if (unsureOf === openRecord.id) {
+        say(BUSINESS_SAVED[`delete-${openRecord.of}`]);
+      } else {
+        setGone(DELETE[openRecord.of].gone);
+      }
+    } else if (open.kind === "invite" && hasJoined(data, open.person.id)) {
+      close();
+    } else if (open.kind === "close" && data.business && data.business.name !== open.name) {
+      setOpen({ kind: "close", name: data.business.name });
+    } else if (open.kind === "repay" && !debtTo(data, open.memberId)) {
+      // Nothing is left to mark: it was marked somewhere else, or here with the answer lost.
+      close();
+      if (unsureOf === REPAY) {
+        say(BUSINESS_SAVED[REPAY]);
+      }
     }
   }
 
@@ -345,6 +441,7 @@ export function Business({
     sending.current = true;
     setSaving(true);
     setError(null);
+    setSignInAgain(false);
     setReceiptNotice(null);
     const { outcome, latest } = await change(request);
     sending.current = false;
@@ -372,14 +469,15 @@ export function Business({
       }
       return;
     }
-    if (outcome.status === "failed" && (deleting || request.intent === "repay-payments")) {
-      setUnsureOf(deleting ?? REPAY);
+    if (outcome.status === "failed" && (deleting || SEEN_AFTERWARDS.has(request.intent))) {
+      setUnsureOf(deleting ?? request.intent);
     }
     if (
       request.intent === "repay-payments" &&
       outcome.status === "refused" &&
+      open?.kind === "repay" &&
       latest &&
-      !latest.payments.some(isOwedBack)
+      !debtTo(latest, open.memberId)
     ) {
       // Nothing is left to mark, so why it was refused is said on the page.
       close();
@@ -390,8 +488,10 @@ export function Business({
       // What was typed stays, and the next save replaces the latest.
       setOpen((form) => withLatest(form, latest));
     }
+    setSignInAgain(outcome.status === "sign-in-again");
     setError(
       {
+        "sign-in-again": null,
         conflict: CONFLICT_MESSAGE,
         failed: BUSINESS_PHONE.saveFailed,
         refused: outcome.status === "refused" ? outcome.line : "",
@@ -418,7 +518,9 @@ export function Business({
   const payments = data?.payments ?? [];
   const dates = data?.dates ?? [];
   const paid = businessPaymentTotals(payments);
-  const owedLine = businessOwedLine(money(paid.owedBack), paid.owedCount);
+  const people = data?.people ?? [];
+  const faces = { ownerName: data?.business?.ownerName ?? null, people, memberId: access.memberId };
+  const nameOf = (memberId: string | null) => businessPersonName(memberId, faces);
 
   const form = {
     offline,
@@ -427,6 +529,8 @@ export function Business({
     onInvalid: () => sheetScroll.current?.scrollToTop(),
     onCancel: close,
   };
+  const question = { offline, saving, error, signInAgain, onCancel: close };
+  // A deadline's forms send parts of it that they do not show, so those come from the latest.
   const latestDate = (date: BusinessDateDto) => dates.find((d) => d.id === date.id) ?? date;
   const openForm = () => {
     switch (open?.kind) {
@@ -473,6 +577,7 @@ export function Business({
               <BusinessPaymentForm
                 payment={payment}
                 costs={costs}
+                faces={faces}
                 currency={currency}
                 today={today}
                 offline={offline}
@@ -589,20 +694,114 @@ export function Business({
             onCancel={close}
           />
         );
-      case "repay":
+      case "own-name":
+        return (
+          <BusinessNameForm
+            of="owner"
+            name={faces.ownerName}
+            offline={offline}
+            saving={saving}
+            error={error}
+            onSave={(ownerName) =>
+              data?.business &&
+              void send({
+                intent: "save-business",
+                body: { name: data.business.name, ownerName },
+                version: open.version,
+              })
+            }
+            onCancel={close}
+          />
+        );
+      case "new-person":
+      case "person":
+        return (
+          <BusinessPersonForm
+            person={open.kind === "person" ? open.person : null}
+            {...form}
+            onSave={(body) =>
+              void send(
+                open.kind === "person"
+                  ? { intent: "update-person", id: open.person.id, body, version: open.version }
+                  : { intent: "add-person", body, key: addKey("add-person") },
+              )
+            }
+            onDelete={() => setAsking(true)}
+          />
+        );
+      case "invite":
+        return (
+          <Invite
+            person={people.find(({ id }) => id === open.person.id) ?? open.person}
+            webAppOrigin={webAppOrigin}
+            offline={offline}
+            onClose={close}
+          />
+        );
+      case "join":
+        return (
+          <Join
+            offline={offline}
+            onJoined={() => {
+              setOpen((form) => (form?.kind === "join" ? null : form));
+              say(BUSINESS_SAVED["join-business"]);
+            }}
+            onCancel={close}
+          />
+        );
+      case "hand-over":
+        return (
+          <BusinessConfirm
+            title={handOverTitle(open.person.name)}
+            description={BUSINESS_HAND_OVER.description}
+            confirmLabel={BUSINESS_HAND_OVER.confirm}
+            {...question}
+            onConfirm={() => void send({ intent: "hand-over", id: open.person.id })}
+            testID="business-hand-over"
+          />
+        );
+      case "leave":
+        return (
+          <BusinessConfirm
+            title={BUSINESS_LEAVE.confirmTitle}
+            description={BUSINESS_LEAVE.description}
+            confirmLabel={BUSINESS_LEAVE.confirm}
+            {...question}
+            onConfirm={() => void send({ intent: "leave-business" })}
+            testID="business-leave"
+          />
+        );
+      case "close":
+        return (
+          <BusinessConfirm
+            key={open.name}
+            title={closeBusinessTitle(open.name)}
+            description={BUSINESS_CLOSE.description}
+            confirmLabel={BUSINESS_CLOSE.confirm}
+            phrase={BUSINESS_CLOSE.phrase}
+            {...question}
+            onConfirm={() => void send({ intent: "close-business", body: { name: open.name } })}
+            testID="business-close"
+          />
+        );
+      case "repay": {
+        const debt = data && debtTo(data, open.memberId);
         return (
           <BusinessRepayForm
-            owed={paid.owedCount > 0 ? owedLine : open.owed}
+            owed={debt ? businessOwedLine(money(debt.owedBack), debt.owedCount) : open.owed}
             today={today}
             offline={offline}
             saving={saving}
             error={error}
             onSave={(repaidOn) =>
+              debt &&
               void send({
                 intent: "repay-payments",
                 body: {
-                  paymentIds: payments.filter(isOwedBack).map((p) => p.id),
-                  total: paid.owedBack,
+                  paymentIds: payments
+                    .filter((p) => isOwedBack(p) && (p.paidByMemberId ?? null) === debt.memberId)
+                    .map((p) => p.id),
+                  total: debt.owedBack,
                   repaidOn,
                 },
               })
@@ -611,6 +810,7 @@ export function Business({
             onCancel={close}
           />
         );
+      }
       default:
         return null;
     }
@@ -642,7 +842,7 @@ export function Business({
       figure={money(businessShare(payment.amount, payment.sharePercent))}
       figureDetail={
         isOwedBack(payment)
-          ? COPY.owed
+          ? businessOwedWord(nameOf(payment.paidByMemberId ?? null))
           : payment.repaidOn
             ? businessRepaidLine(formatDate(payment.repaidOn))
             : undefined
@@ -669,30 +869,17 @@ export function Business({
       testID="business-no-costs"
     />
   );
-  const owedBack =
-    paid.owedCount > 0 ? (
-      <View style={styles.section}>
-        <SectionHeader
-          title={COPY.owedTitle}
-          description={COPY.owedDescription}
-          tile={{ name: "hand-coins", tone: "rose" }}
-          testID="business-owed"
-        />
-        <Card padding="none">
-          <SplitRow
-            label={businessOwedLabel(paid.owedCount)}
-            figure={money(paid.owedBack)}
-            testID="business-owed-total"
-          />
-        </Card>
-        <Button
-          label={COPY.repay}
-          variant="secondary"
-          testID="business-repay"
-          onPress={() => start({ kind: "repay", owed: owedLine })}
-        />
-      </View>
-    ) : null;
+  const owedBack = (
+    <OwedBack
+      payments={payments}
+      money={money}
+      shared={people.length > 0}
+      nameOf={nameOf}
+      onRepay={({ memberId, owedBack: amount, owedCount }) =>
+        start({ kind: "repay", memberId, owed: businessOwedLine(money(amount), owedCount) })
+      }
+    />
+  );
   const comingUp = groups.active.filter((row) => row.nextDate !== null).slice(0, COMING_UP);
 
   const body = () => {
@@ -719,7 +906,12 @@ export function Business({
             {
               label: COPY.start,
               testID: "business-start",
-              onPress: () => start({ kind: "name", version: undefined }),
+              onPress: () => start({ kind: "name", own: true, version: undefined }),
+            },
+            {
+              label: BUSINESS_JOIN_PASTE.open,
+              testID: "business-join-open",
+              onPress: () => start({ kind: "join" }),
             },
           ]}
           testID="business-empty"
@@ -807,12 +999,14 @@ export function Business({
                 />
               </View>
             ) : null}
-            <Button
-              label={COPY.editName}
-              variant="secondary"
-              testID="business-edit-name"
-              onPress={() => start({ kind: "name", version: business.updatedAt })}
-            />
+            {access.role === "bookkeeper" ? null : (
+              <Button
+                label={COPY.editName}
+                variant="secondary"
+                testID="business-edit-name"
+                onPress={() => start({ kind: "name", own: isOwner, version: business.updatedAt })}
+              />
+            )}
           </>
         ) : null}
         {page === "costs" ? (
@@ -921,6 +1115,26 @@ export function Business({
             onStart={(starter) => start({ kind: "new-date", starter })}
           />
         ) : null}
+        {page === "people" ? (
+          <PeoplePage
+            faces={faces}
+            people={people}
+            isOwner={isOwner}
+            onAdd={addPerson.onPress}
+            onOpen={(person) => start({ kind: "person", person, version: person.updatedAt })}
+            onInvite={(person) => start({ kind: "invite", person })}
+            onHandOver={(person) =>
+              start(
+                business.ownerName
+                  ? { kind: "hand-over", person }
+                  : { kind: "own-name", version: business.updatedAt },
+              )
+            }
+            onOwnName={() => start({ kind: "own-name", version: business.updatedAt })}
+            onLeave={() => start({ kind: "leave" })}
+            onClose={() => start({ kind: "close", name: business.name })}
+          />
+        ) : null}
       </>
     );
   };
@@ -962,8 +1176,14 @@ export function Business({
         ) : null}
         <ConfirmDialog
           visible={asking && openRecord !== null}
-          title={deleteBusinessCostTitle(openRecord?.name ?? "")}
-          message={DELETE[openRecord?.of ?? "cost"].question}
+          title={(open?.kind === "person" ? removeBusinessPersonTitle : deleteBusinessCostTitle)(
+            openRecord?.name ?? "",
+          )}
+          message={
+            open?.kind === "person"
+              ? removeBusinessPersonDescription(open.person.joinedAt !== null)
+              : DELETE[openRecord?.of ?? "cost"].question
+          }
           confirmLabel={DELETE[openRecord?.of ?? "cost"].label}
           onConfirm={() => {
             setAsking(false);
@@ -978,6 +1198,20 @@ export function Business({
   );
 }
 
+function Invite(props: Omit<BusinessInviteProps, "writes">) {
+  return <BusinessInvite {...props} writes={useBusinessInvitations()} />;
+}
+
+function Join({
+  onJoined,
+  ...props
+}: Omit<BusinessJoinProps, "writes"> & { onJoined: () => void }) {
+  return <BusinessJoin {...props} writes={useBusinessInvitations(onJoined)} />;
+}
+
+const debtTo = ({ payments }: BusinessOverviewResponse, memberId: string | null) =>
+  owedByPerson(payments).find((debt) => debt.memberId === memberId);
+
 /** The open form, set to send the version now held. */
 function withLatest(
   form: Open | null,
@@ -991,7 +1225,11 @@ function withLatest(
     const payment = latest?.payments.find((p) => p.id === form.payment.id);
     return payment ? { kind: "payment", payment, version: payment.updatedAt } : form;
   }
-  if (form?.kind === "balance") {
+  if (form?.kind === "person") {
+    const person = latest?.people.find((p) => p.id === form.person.id);
+    return person ? { ...form, person, version: person.updatedAt } : form;
+  }
+  if (form?.kind === "balance" || form?.kind === "own-name") {
     const version = latest?.business?.updatedAt;
     return version ? { ...form, version } : form;
   }
@@ -1007,8 +1245,12 @@ function withLatest(
   return cost ? { kind: "cost", cost, version: cost.updatedAt } : form;
 }
 
+const hasJoined = ({ people }: BusinessOverviewResponse, id: string): boolean =>
+  people.some((person) => person.id === id && person.joinedAt !== null);
+
 /** Whether a record is still there. */
 const holds = (
-  { costs, payments, dates, moneyIn }: BusinessOverviewResponse,
+  { costs, payments, dates, moneyIn, people }: BusinessOverviewResponse,
   id: string,
-): boolean => [costs, payments, dates, moneyIn].some((list) => list.some((r) => r.id === id));
+): boolean =>
+  [costs, payments, dates, moneyIn, people].some((list) => list.some((r) => r.id === id));

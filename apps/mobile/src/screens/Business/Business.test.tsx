@@ -2,7 +2,7 @@ import type { BusinessOverviewResponse } from "@flump/api-contract";
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Alert, Platform } from "react-native";
 import { ApiProvider } from "../../data/ApiProvider";
-import { ACME, HOSTING, TODAY, VERSION } from "../../data/businessTestData";
+import { ACME, HOSTING, NO_BUSINESS, TODAY, VERSION } from "../../data/businessTestData";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
 import { refreshControl } from "../../testing/refresh";
 import { viewStyle } from "../../testing/styles";
@@ -26,6 +26,7 @@ const page = (offline: boolean) => (
     onRetry={noop}
     onSignOut={noop}
     onOpenPage={noop}
+    webAppOrigin={null}
     now={now}
   />
 );
@@ -51,6 +52,7 @@ async function show(
     onRetry: jest.fn(),
     onSignOut: jest.fn(),
     onOpenPage: jest.fn(),
+    webAppOrigin: "https://app.example",
     now,
   };
   const tree = withApi(<Business {...props} />, api.client);
@@ -131,7 +133,7 @@ describe("Business", () => {
   });
 
   it("names the business the first time, with no version", async () => {
-    held = { business: null, costs: [], payments: [], dates: [], moneyIn: [] };
+    held = NO_BUSINESS;
     const { sent, user } = await show({
       "PUT /business": () => {
         held = { ...ACME, costs: [], payments: [] };
@@ -142,7 +144,7 @@ describe("Business", () => {
     await user.type(screen.getByTestId("business-name-form-name"), "Acme Ltd");
     await user.press(screen.getByTestId("business-name-form-submit"));
     expect(await screen.findByText("No active costs")).toBeOnTheScreen();
-    expect(screen.getByText("Business name saved")).toBeOnTheScreen();
+    expect(screen.getByText("Name saved")).toBeOnTheScreen();
     expect(sent()).toMatchObject([{ method: "PUT", body: { name: "Acme Ltd" } }]);
     expect(sent()[0]?.ifMatch).toBeUndefined();
   });
@@ -279,7 +281,7 @@ describe("Business", () => {
     expect(await screen.findByText(/changed somewhere else/)).toBeOnTheScreen();
     expect(screen.getByTestId("business-name-form-name").props.value).toBe("Acme Ltd 2");
     await user.press(screen.getByTestId("business-name-form-submit"));
-    expect(await screen.findByText("Business name saved")).toBeOnTheScreen();
+    expect(await screen.findByText("Name saved")).toBeOnTheScreen();
     expect(sent().map((c) => c.ifMatch)).toEqual([`"${VERSION}"`, `"${LATER}"`]);
   });
 

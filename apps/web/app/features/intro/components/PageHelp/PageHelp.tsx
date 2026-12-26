@@ -1,5 +1,5 @@
 import type { PageHelpKey } from "@flump/api-contract";
-import { PAGE_HELP_BUTTON } from "@flump/copy/intro";
+import { PAGE_HELP_BUTTON } from "@flump/copy/pageHelpButton";
 import { Info } from "@flump/icons/web";
 import { Icon, IconButton } from "@repo/ui";
 import { useCallback, useState } from "react";

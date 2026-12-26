@@ -8,9 +8,13 @@ import type { EntityManager } from "typeorm";
 import { personCurrency } from "../../common/person-currency";
 import { assertVersion, versionAfter } from "../../contract/etag";
 import { BusinessCost } from "../../entities/business-cost.entity";
+import { BusinessMember } from "../../entities/business-member.entity";
 import { BusinessPayment } from "../../entities/business-payment.entity";
+import type { Business } from "../../entities/business.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
-import { conflict, lockBusiness, notFound } from "./business-access";
+import { forgetLeavers } from "../privacy/business-leave";
+import { conflict, notFound } from "./business-access";
+import type { BusinessPlace } from "./business-access";
 
 const badRequest = (message: string) => new BadRequestException({ code: "bad_request", message });
 
@@ -38,8 +42,7 @@ async function storedFields<Body extends SaveBusinessCostRequest | SaveBusinessP
 
 async function paymentFields(
   em: EntityManager,
-  userId: string,
-  businessId: string,
+  { id: businessId, userId }: Business,
   body: SaveBusinessPaymentRequest,
 ) {
   const { costId } = body;
@@ -55,26 +58,35 @@ async function paymentFields(
   return storedFields(em, userId, body);
 }
 
-async function lockBusinessId(em: EntityManager, userId: string, what: string): Promise<string> {
-  const business = await lockBusiness(em, userId);
-  if (!business) {
-    throw notFound(what);
+async function payerOf(
+  em: EntityManager,
+  businessId: string,
+  { paidBy, paidByMemberId }: SaveBusinessPaymentRequest,
+  otherwise: string | null,
+): Promise<string | null> {
+  if (paidBy !== "owner") {
+    return null;
   }
-  return business.id;
+  if (paidByMemberId === undefined || paidByMemberId === null) {
+    return paidByMemberId === null ? null : otherwise;
+  }
+  const where = { id: paidByMemberId, businessId };
+  if (!(await em.getRepository(BusinessMember).exists({ where }))) {
+    throw notFound("Person");
+  }
+  return paidByMemberId;
 }
 
-async function businessWithRoom(
+async function assertRoom(
   em: EntityManager,
-  userId: string,
+  businessId: string,
   entity: typeof BusinessCost | typeof BusinessPayment,
-): Promise<string> {
-  const businessId = await lockBusinessId(em, userId, "Business");
+): Promise<void> {
   const [max, what] =
     entity === BusinessCost ? [BUSINESS_COSTS_MAX, "costs"] : [BUSINESS_PAYMENTS_MAX, "payments"];
   if ((await em.getRepository(entity).count({ where: { businessId } })) >= max) {
     throw conflict(`You can have up to ${max} ${what}.`);
   }
-  return businessId;
 }
 
 async function lockCost(em: EntityManager, businessId: string, id: string): Promise<BusinessCost> {
@@ -103,28 +115,28 @@ export async function lockPayment(
 
 export async function createCostIn(
   em: EntityManager,
-  userId: string,
+  { business }: BusinessPlace,
   body: SaveBusinessCostRequest,
   kept: { id?: string; createdAt?: Date } = {},
 ): Promise<BusinessCost> {
-  const businessId = await businessWithRoom(em, userId, BusinessCost);
+  await assertRoom(em, business.id, BusinessCost);
   const repo = em.getRepository(BusinessCost);
-  const fields = await storedFields(em, userId, body);
-  const row = { id: randomUUID(), ...fields, ...kept, businessId };
+  const fields = await storedFields(em, business.userId, body);
+  const row = { id: randomUUID(), ...fields, ...kept, businessId: business.id };
   await repo.insert(row);
   return repo.findOneByOrFail({ id: row.id });
 }
 
 export async function updateCostIn(
   em: EntityManager,
-  userId: string,
+  { business }: BusinessPlace,
   id: string,
   body: SaveBusinessCostRequest,
   expected: Date | undefined,
 ): Promise<BusinessCost> {
-  const row = await lockCost(em, await lockBusinessId(em, userId, "Cost"), id);
+  const row = await lockCost(em, business.id, id);
   assertVersion(row.updatedAt, expected);
-  Object.assign(row, await storedFields(em, userId, body), {
+  Object.assign(row, await storedFields(em, business.userId, body), {
     updatedAt: versionAfter(row.updatedAt),
   });
   return em.getRepository(BusinessCost).save(row);
@@ -132,12 +144,11 @@ export async function updateCostIn(
 
 export async function deleteCostIn(
   em: EntityManager,
-  userId: string,
+  { business }: BusinessPlace,
   id: string,
   expected?: Date,
 ): Promise<{ cost: BusinessCost; paymentIds: Array<string> }> {
-  const businessId = await lockBusinessId(em, userId, "Cost");
-  const cost = await lockCost(em, businessId, id);
+  const cost = await lockCost(em, business.id, id);
   assertVersion(cost.updatedAt, expected);
   const payments = await em.getRepository(BusinessPayment).find({
     where: { costId: id },
@@ -145,17 +156,17 @@ export async function deleteCostIn(
     order: { id: "ASC" },
     lock: { mode: "pessimistic_write" },
   });
-  await em.getRepository(BusinessCost).delete({ id, businessId });
+  await em.getRepository(BusinessCost).delete({ id, businessId: business.id });
   return { cost, paymentIds: payments.map((payment) => payment.id) };
 }
 
 export async function restoreCostIn(
   em: EntityManager,
-  userId: string,
+  place: BusinessPlace,
   { paymentIds, ...kept }: { id: string; createdAt: Date; paymentIds: Array<string> },
   body: SaveBusinessCostRequest,
 ): Promise<void> {
-  const { businessId } = await createCostIn(em, userId, body, kept);
+  const { businessId } = await createCostIn(em, place, body, kept);
   const payments = em.getRepository(BusinessPayment);
   const unlinked = await payments.find({
     where: { id: In(paymentIds), businessId, costId: IsNull() },
@@ -168,45 +179,57 @@ export async function restoreCostIn(
 
 export async function createPaymentIn(
   em: EntityManager,
-  userId: string,
+  { business, memberId }: BusinessPlace,
   body: SaveBusinessPaymentRequest,
   kept: { id?: string; createdAt?: Date } = {},
 ): Promise<BusinessPayment> {
-  const businessId = await businessWithRoom(em, userId, BusinessPayment);
+  await assertRoom(em, business.id, BusinessPayment);
   const repo = em.getRepository(BusinessPayment);
-  const fields = await paymentFields(em, userId, businessId, body);
-  const row = { id: randomUUID(), ...fields, ...kept, businessId };
+  const fields = await paymentFields(em, business, body);
+  const paidByMemberId = await payerOf(em, business.id, body, memberId);
+  const row = {
+    id: randomUUID(),
+    ...fields,
+    ...kept,
+    paidByMemberId,
+    businessId: business.id,
+  };
   await repo.insert(row);
   return repo.findOneByOrFail({ id: row.id });
 }
 
 export async function updatePaymentIn(
   em: EntityManager,
-  userId: string,
+  { business, memberId }: BusinessPlace,
   id: string,
   body: SaveBusinessPaymentRequest,
   expected: Date | undefined,
 ): Promise<BusinessPayment> {
-  const businessId = await lockBusinessId(em, userId, "Payment");
-  const fields = await paymentFields(em, userId, businessId, body);
-  const row = await lockPayment(em, businessId, id);
+  const fields = await paymentFields(em, business, body);
+  const row = await lockPayment(em, business.id, id);
   assertVersion(row.updatedAt, expected);
-  Object.assign(row, fields, { updatedAt: versionAfter(row.updatedAt) });
-  return em.getRepository(BusinessPayment).save(row);
+  const before = row.paidBy === "owner" ? row.paidByMemberId : memberId;
+  Object.assign(row, fields, {
+    paidByMemberId: await payerOf(em, business.id, body, before),
+    updatedAt: versionAfter(row.updatedAt),
+  });
+  await em.getRepository(BusinessPayment).save(row);
+  await forgetLeavers(em, business.id);
+  return row;
 }
 
 export async function deletePaymentIn(
   em: EntityManager,
-  userId: string,
+  { business }: BusinessPlace,
   id: string,
   { expected, keepIfReceipt }: { expected?: Date; keepIfReceipt?: boolean } = {},
 ): Promise<BusinessPayment> {
-  const businessId = await lockBusinessId(em, userId, "Payment");
-  const row = await lockPayment(em, businessId, id);
+  const row = await lockPayment(em, business.id, id);
   assertVersion(row.updatedAt, expected);
   if (keepIfReceipt && row.receiptFilename !== null) {
     throw conflict("This payment has a receipt attached and cannot be deleted here.");
   }
-  await em.getRepository(BusinessPayment).delete({ id, businessId });
+  await em.getRepository(BusinessPayment).delete({ id, businessId: business.id });
+  await forgetLeavers(em, business.id);
   return row;
 }

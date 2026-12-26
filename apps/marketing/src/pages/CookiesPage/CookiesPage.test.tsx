@@ -20,6 +20,8 @@ const WRITTEN_BY_LIBRARIES = ["react-router-manifest-version"];
 const NOT_LISTED: Record<string, string> = {
   flump_dev_session: "test-only session for the end-to-end suite; never set for a real person",
   "wos-session": "the development name of the session cookie, and the old name that is cleared",
+  flump_business_invite:
+    "only the owner can open the Business area; the page must name it before anyone else can (docs/legal/legal-pages-review.md)",
   flump_setup_checklist_dismissed: "no longer written or read, only removed on sign-out",
   flump_runway_calculator_settings: "no longer written, only removed",
   "flump-optional-storage": "no longer written, only removed on sign-out",

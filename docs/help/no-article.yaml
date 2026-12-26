@@ -34,6 +34,19 @@ mobile/mobile-business.balance-form: Only testers see Business. Its articles are
 web/business.accountant: Only testers see Business. Its articles are written before it opens.
 web/business.year-form: Only testers see Business. Its articles are written before it opens.
 mobile/mobile-business.year-form: Only testers see Business. Its articles are written before it opens.
+mobile/mobile-business-people.people: Only testers see Business. Its articles are written before it opens.
+mobile/mobile-business-people.person-form: Only testers see Business. Its articles are written before it opens.
+mobile/mobile-business-people.invitation: Only testers see Business. Its articles are written before it opens.
+mobile/mobile-business-people.confirm: Only testers see Business. Its articles are written before it opens.
+mobile/mobile-business-people.owner-name: Only testers see Business. Its articles are written before it opens.
+mobile/mobile-business.owed-back: Only testers see Business. Its articles are written before it opens.
+mobile/mobile-business.join: Only testers see Business. Its articles are written before it opens.
+web/business-join.join-business: Only testers see Business. Its articles are written before it opens.
+web/business-people.view: Only testers see Business. Its articles are written before it opens.
+web/business-people.people: Only testers see Business. Its articles are written before it opens.
+web/business-people.person-form: Only testers see Business. Its articles are written before it opens.
+web/business-people.invitation: Only testers see Business. Its articles are written before it opens.
+web/business-people.owner-name: Only testers see Business. Its articles are written before it opens.
 mobile/mobile-search.results: The search is how people find the articles, and its box says what it does.
 mobile/mobile-help-answer.answer: It shows the articles themselves.
 mobile/mobile-help-topic.answers: It lists the articles themselves.

@@ -1,17 +1,36 @@
 import type { BusinessDateDto, BusinessOverviewResponse } from "@flump/api-contract";
 import { BUSINESS_CONFIRM, businessOwedLine, deleteBusinessCostTitle } from "@flump/copy/business";
 import { BUSINESS_DATE_FORM, BUSINESS_MONEY_FORM } from "@flump/copy/businessMoney";
-import { businessPaymentTotals, isOwedBack } from "@flump/finance-engine/business-costs";
+import {
+  BUSINESS_CLOSE,
+  BUSINESS_HAND_OVER,
+  BUSINESS_LEAVE,
+  BUSINESS_PERSON_FORM,
+  closeBusinessTitle,
+  handOverTitle,
+  removeBusinessPersonDescription,
+  removeBusinessPersonTitle,
+} from "@flump/copy/businessPeople";
+import type { BusinessFaces } from "@flump/copy/businessPeople";
+import { isOwedBack, owedByPerson } from "@flump/finance-engine/business-costs";
 import { ConfirmDialog } from "@repo/ui";
 import { lazy, Suspense } from "react";
 import type { FC } from "react";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
+import { BUSINESS_PEOPLE_PATH } from "~/features/sign-in/returnPaths";
 import { addKey } from "../../addKeys";
 import type { BusinessForms, BusinessRecordKind, OpenForm } from "../../useBusinessForms";
 import { useLast } from "../../useLast";
-import { BusinessNameDialog } from "../BusinessNameDialog/BusinessNameDialog";
-import { BusinessRepayDialog } from "../BusinessRepayDialog/BusinessRepayDialog";
 
 /* Each is loaded on first open: its fields stay out of the page's first load. */
+const BusinessNameDialog = lazy(async () => {
+  const dialog = await import("../BusinessNameDialog/BusinessNameDialog");
+  return { default: dialog.BusinessNameDialog };
+});
+const BusinessRepayDialog = lazy(async () => {
+  const dialog = await import("../BusinessRepayDialog/BusinessRepayDialog");
+  return { default: dialog.BusinessRepayDialog };
+});
 const BusinessCostDialog = lazy(async () => {
   const dialog = await import("../BusinessCostDialog/BusinessCostDialog");
   return { default: dialog.BusinessCostDialog };
@@ -36,14 +55,22 @@ const BusinessBalanceDialog = lazy(async () => {
   const dialog = await import("../BusinessBalanceDialog/BusinessBalanceDialog");
   return { default: dialog.BusinessBalanceDialog };
 });
+const BusinessPersonDialog = lazy(async () => {
+  const dialog = await import("../BusinessPersonDialog/BusinessPersonDialog");
+  return { default: dialog.BusinessPersonDialog };
+});
+const BusinessInviteDialog = lazy(async () => {
+  const dialog = await import("../BusinessInviteDialog/BusinessInviteDialog");
+  return { default: dialog.BusinessInviteDialog };
+});
 
-export interface BusinessDialogsProps extends BusinessOverviewResponse {
+export interface BusinessDialogsProps extends Omit<BusinessOverviewResponse, "currency"> {
+  faces: BusinessFaces;
   forms: BusinessForms;
   /** Today in London, "YYYY-MM-DD". */
   today: string;
-  /** The person's own currency. */
   currency: string;
-  /** Writes an amount in the person's own currency. */
+  /** Writes an amount in it. */
   money: (amount: number) => string;
 }
 
@@ -58,6 +85,7 @@ const DELETE: Record<BusinessRecordKind, { label: string; description: string }>
     label: BUSINESS_MONEY_FORM.delete,
     description: BUSINESS_MONEY_FORM.deleteDescription,
   },
+  person: { label: BUSINESS_PERSON_FORM.remove, description: "" },
 };
 
 type RecordForm = Extract<OpenForm, { kind: "new" | "edit" }>;
@@ -72,9 +100,12 @@ const formOf = (open: OpenForm | null, of: BusinessRecordKind): RecordForm | nul
 /** Every form and question that opens over a page of the business. */
 export const BusinessDialogs: FC<BusinessDialogsProps> = ({
   forms,
+  business,
+  faces,
   costs,
   payments,
   dates,
+  people,
   today,
   currency,
   money,
@@ -98,10 +129,24 @@ export const BusinessDialogs: FC<BusinessDialogsProps> = ({
     open?.kind === "delete" ? (latestOf(open.record) ?? open.record.item).name : null,
   );
   const repayForm = useLast(open?.kind === "repay" ? open : null);
-  const paid = businessPaymentTotals(payments);
-  const owed = useLast(
-    paid.owedCount > 0 ? businessOwedLine(money(paid.owedBack), paid.owedCount) : null,
-  );
+  const repaying = open?.kind === "repay" ? open.memberId : undefined;
+  const debt = owedByPerson(payments).find(({ memberId }) => memberId === repaying);
+  const owed = useLast(debt ? businessOwedLine(money(debt.owedBack), debt.owedCount) : null);
+  const personForm = useLast(formOf(open, "person"));
+  const ownNameForm = useLast(open?.kind === "own-name" ? open : null);
+  const invited = useLast(open?.kind === "invite" ? open.record.item : null);
+  const nextOwner = useLast(open?.kind === "hand-over" ? open.record.item.name : null);
+  const closing = useLast(open?.kind === "close" ? open.name : null);
+  const signInAgain = state.signInAgain ? (
+    <SignInAgainButton returnPath={BUSINESS_PEOPLE_PATH} />
+  ) : undefined;
+  const question = {
+    error,
+    errorAction: signInAgain,
+    pending: state.saving,
+    tone: "danger" as const,
+    onOpenChange: (next: boolean) => !next && close(),
+  };
 
   const isOpen = (of: BusinessRecordKind) => formOf(open, of) !== null;
   const common = { state, onCancel: close };
@@ -127,16 +172,20 @@ export const BusinessDialogs: FC<BusinessDialogsProps> = ({
 
   return (
     <>
-      <BusinessNameDialog
-        {...common}
-        formKey={nameForm?.form ?? ""}
-        name={nameForm?.name ?? null}
-        open={open?.kind === "name"}
-        onSave={(name) =>
-          open?.kind === "name" &&
-          send({ intent: "save-business", payload: { name }, version: open.version })
-        }
-      />
+      <Suspense fallback={null}>
+        {nameForm ? (
+          <BusinessNameDialog
+            {...common}
+            formKey={nameForm.form}
+            name={nameForm.name}
+            open={open?.kind === "name"}
+            onSave={(name) =>
+              open?.kind === "name" &&
+              send({ intent: "save-business", payload: { name }, version: open.version })
+            }
+          />
+        ) : null}
+      </Suspense>
       <Suspense fallback={null}>
         {costForm ? (
           <BusinessCostDialog
@@ -160,6 +209,7 @@ export const BusinessDialogs: FC<BusinessDialogsProps> = ({
             {...common}
             costs={costs}
             currency={currency}
+            faces={faces}
             formKey={paymentForm.form}
             open={isOpen("payment")}
             payment={
@@ -240,13 +290,19 @@ export const BusinessDialogs: FC<BusinessDialogsProps> = ({
       </Suspense>
       <ConfirmDialog
         confirmLabel={DELETE[deleting?.of ?? "cost"].label}
-        description={DELETE[deleting?.of ?? "cost"].description}
+        description={
+          deleting?.of === "person"
+            ? removeBusinessPersonDescription(deleting.item.joinedAt !== null)
+            : DELETE[deleting?.of ?? "cost"].description
+        }
         error={error}
         id={`business-delete-${deleting?.of ?? "cost"}`}
         open={open?.kind === "delete"}
         pending={state.saving}
         scope="single"
-        title={deleteBusinessCostTitle(deletingName ?? "")}
+        title={(deleting?.of === "person" ? removeBusinessPersonTitle : deleteBusinessCostTitle)(
+          deletingName ?? "",
+        )}
         tone="danger"
         onConfirm={() =>
           open?.kind === "delete" &&
@@ -254,21 +310,108 @@ export const BusinessDialogs: FC<BusinessDialogsProps> = ({
         }
         onOpenChange={(next) => !next && close()}
       />
-      <BusinessRepayDialog
-        {...common}
-        formKey={repayForm?.form ?? ""}
-        open={open?.kind === "repay"}
-        owed={owed ?? ""}
-        today={today}
-        onSave={(repaidOn) =>
-          send({
-            intent: "repay-payments",
-            payload: {
-              paymentIds: payments.filter(isOwedBack).map((p) => p.id),
-              total: paid.owedBack,
-              repaidOn,
-            },
-          })
+      <Suspense fallback={null}>
+        {repayForm ? (
+          <BusinessRepayDialog
+            {...common}
+            formKey={repayForm.form}
+            open={open?.kind === "repay"}
+            owed={owed ?? ""}
+            today={today}
+            onSave={(repaidOn) =>
+              debt &&
+              send({
+                intent: "repay-payments",
+                payload: {
+                  paymentIds: payments
+                    .filter((p) => isOwedBack(p) && (p.paidByMemberId ?? null) === debt.memberId)
+                    .map((p) => p.id),
+                  total: debt.owedBack,
+                  repaidOn,
+                },
+              })
+            }
+          />
+        ) : null}
+      </Suspense>
+      <Suspense fallback={null}>
+        {ownNameForm ? (
+          <BusinessNameDialog
+            {...common}
+            formKey={ownNameForm.form}
+            name={ownNameForm.name}
+            of="owner"
+            open={open?.kind === "own-name"}
+            onSave={(ownerName) =>
+              open?.kind === "own-name" &&
+              business &&
+              send({
+                intent: "save-business",
+                payload: { name: business.name, ownerName },
+                version: open.version,
+              })
+            }
+          />
+        ) : null}
+      </Suspense>
+      <Suspense fallback={null}>
+        {personForm ? (
+          <BusinessPersonDialog
+            {...common}
+            formKey={personForm.form}
+            open={isOpen("person")}
+            person={
+              personForm.kind === "edit" && personForm.record.of === "person"
+                ? personForm.record.item
+                : "new"
+            }
+            onDelete={askToDelete}
+            onSave={(payload) => sendRecord("person", payload)}
+          />
+        ) : null}
+      </Suspense>
+      <Suspense fallback={null}>
+        {invited ? (
+          <BusinessInviteDialog
+            open={open?.kind === "invite"}
+            person={people.find(({ id }) => id === invited.id) ?? invited}
+            onClose={close}
+          />
+        ) : null}
+      </Suspense>
+      <ConfirmDialog
+        {...question}
+        confirmLabel={BUSINESS_HAND_OVER.confirm}
+        description={BUSINESS_HAND_OVER.description}
+        id="business-hand-over"
+        open={open?.kind === "hand-over"}
+        scope="bulk"
+        title={handOverTitle(nextOwner ?? "")}
+        onConfirm={() =>
+          open?.kind === "hand-over" && send({ intent: "hand-over", id: open.record.item.id })
+        }
+      />
+      <ConfirmDialog
+        {...question}
+        confirmLabel={BUSINESS_LEAVE.confirm}
+        description={BUSINESS_LEAVE.description}
+        id="business-leave"
+        open={open?.kind === "leave"}
+        scope="bulk"
+        title={BUSINESS_LEAVE.confirmTitle}
+        onConfirm={() => open?.kind === "leave" && send({ intent: "leave-business" })}
+      />
+      <ConfirmDialog
+        {...question}
+        confirmLabel={BUSINESS_CLOSE.confirm}
+        description={BUSINESS_CLOSE.description}
+        id="business-close"
+        open={open?.kind === "close"}
+        requireText={BUSINESS_CLOSE.phrase}
+        scope="bulk"
+        title={closeBusinessTitle(closing ?? "")}
+        onConfirm={() =>
+          open?.kind === "close" && send({ intent: "close-business", payload: { name: open.name } })
         }
       />
     </>

@@ -166,10 +166,11 @@ export const BUSINESS_MONEY = {
   add: BUSINESS_ADD.moneyIn,
   allTitle: "All money in",
   noneTitle: "No money in yet",
-  noneDescription: "Add what the business has been paid, or money you have put in yourself.",
+  noneDescription:
+    "Add what the business has been paid, or money its owners or directors have put in.",
   monthsTitle: "Month by month",
   monthsDescription:
-    "What came in next to the business's part of every payment, whoever paid. Money you put in yourself is shown but not counted as coming in.",
+    "What came in next to the business's part of every payment, whoever paid. Money its owners or directors put in is shown but not counted as coming in.",
   moreIn: "more in than out",
   moreOut: "more out than in",
   same: "the same in and out",
@@ -177,7 +178,7 @@ export const BUSINESS_MONEY = {
 
 export const BUSINESS_MONEY_KIND: Record<BusinessMoneyInInput["kind"], string> = {
   sales: "Sales",
-  owner: "Put in by you",
+  owner: "Put in by an owner or director",
   other: "Something else",
 };
 
@@ -194,13 +195,13 @@ export const businessMoneyInLine = (
 export const businessMonthName = (month: string): string =>
   formatMonthYear(`${month}-01`, { month: "long" });
 
-/** "£30.30 in and £112.60 out", then what the owner put in. */
+/** "£30.30 in and £112.60 out", then what its owners or directors put in. */
 export const businessMonthSums = (
   month: Omit<BusinessMonth, "month">,
   money: (amount: number) => string,
 ): string =>
   `${money(month.earned)} in and ${money(month.paid)} out${
-    month.putIn > 0 ? `, with ${money(month.putIn)} put in by you` : ""
+    month.putIn > 0 ? `, with ${money(month.putIn)} put in by its owners or directors` : ""
   }`;
 
 /** What the difference between the two sums is. */

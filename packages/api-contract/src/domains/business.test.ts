@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  BusinessInvitationTokenRequest,
   BusinessOverviewResponse,
   BusinessYearPackQuery,
   CreateBusinessCostChangeRequest,
@@ -10,6 +11,7 @@ import {
   SaveBusinessDateRequest,
   SaveBusinessMoneyInRequest,
   SaveBusinessPaymentRequest,
+  SaveBusinessPersonRequest,
   SaveBusinessRequest,
   UpdateBusinessCostChangeRequest,
   UpdateBusinessPaymentChangeRequest,
@@ -97,6 +99,12 @@ describe("business payment requests", () => {
     expect(pays({ receiptKey: "receipts/x" })).toBe(false);
   });
 
+  it("says who paid only for somebody's own money", () => {
+    expect([pays({ paidByMemberId: ID }), pays({ paidByMemberId: null })]).toEqual([true, true]);
+    expect(pays({ paidByMemberId: ID, paidBy: "business" })).toBe(false);
+    expect(pays({ paidByMemberId: null, paidBy: "business" })).toBe(true);
+  });
+
   it("can be repaid only when the owner paid", () => {
     expect(pays({ repaidOn: "2026-12-22" })).toBe(true);
     expect(pays({ repaidOn: "2026-12-22", paidBy: "business" })).toBe(false);
@@ -165,6 +173,25 @@ describe("business date, money in and balance requests", () => {
   });
 });
 
+it("takes a person by name, as a director or a bookkeeper", () => {
+  expect(SaveBusinessPersonRequest.parse({ name: " Priya ", role: "director" })).toEqual({
+    name: "Priya",
+    role: "director",
+  });
+  expect(SaveBusinessPersonRequest.safeParse({ name: "Priya", role: "owner" }).success).toBe(false);
+  expect(SaveBusinessPersonRequest.safeParse({ name: " ", role: "director" }).success).toBe(false);
+});
+
+const taken = (token: string) => BusinessInvitationTokenRequest.safeParse({ token }).success;
+
+it("takes a link's token as it was made, and nothing else", () => {
+  expect([taken("a".repeat(43)), taken("a".repeat(42)), taken(`${"a".repeat(42)}=`)]).toEqual([
+    true,
+    false,
+    false,
+  ]);
+});
+
 it("reads the overview of a backend that has costs but no payments yet", () => {
   expect(BusinessOverviewResponse.parse({ business: null, costs: [] })).toEqual({
     business: null,
@@ -172,6 +199,9 @@ it("reads the overview of a backend that has costs but no payments yet", () => {
     payments: [],
     dates: [],
     moneyIn: [],
+    people: [],
+    access: null,
+    currency: null,
   });
 });
 

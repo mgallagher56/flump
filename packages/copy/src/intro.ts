@@ -197,7 +197,7 @@ export interface PageHelpCopy {
   readonly points: ReadonlyArray<string>;
 }
 
-export const PAGE_HELP_BUTTON = "How this page works";
+export { PAGE_HELP_BUTTON } from "./pageHelpButton.js";
 
 export const PAGE_HELP_COPY: Readonly<Record<PageHelpKey, PageHelpCopy>> = {
   // Rewritten with Marc page by page, 20 Dec 2026: three points (what you see, what you can do,

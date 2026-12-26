@@ -1,47 +1,62 @@
 import type { BusinessPaymentDto } from "@flump/api-contract";
-import { BUSINESS_PAGE as COPY, businessOwedLabel } from "@flump/copy/business";
-import { businessPaymentTotals } from "@flump/finance-engine/business-costs";
+import { BUSINESS_PAGE as COPY, businessOwedLabel, businessRepayLabel } from "@flump/copy/business";
+import { owedByPerson } from "@flump/finance-engine/business-costs";
 import { HandCoins } from "@flump/icons/web";
 import { Button, Card, DataList, PageSection } from "@repo/ui";
 import type { FC } from "react";
 
 export interface BusinessOwedProps {
   payments: ReadonlyArray<BusinessPaymentDto>;
-  /** The person's own currency. */
   currency: string;
-  onRepay: () => void;
+  shared: boolean;
+  nameOf: (memberId: string | null) => string | null;
+  onRepay: (memberId: string | null) => void;
 }
 
-/** What the business owes the person for what they paid with their own money. Nothing owed, nothing drawn. */
-export const BusinessOwed: FC<BusinessOwedProps> = ({ payments, currency, onRepay }) => {
-  const { owedBack, owedCount } = businessPaymentTotals(payments);
-  if (owedCount === 0) {
+/** What the business owes for what was paid with somebody's own money. Nothing owed, nothing drawn. */
+export const BusinessOwed: FC<BusinessOwedProps> = ({
+  payments,
+  currency,
+  shared,
+  nameOf,
+  onRepay,
+}) => {
+  const owed = owedByPerson(payments);
+  const [first] = owed;
+  if (!first) {
     return null;
   }
+  const title = shared ? COPY.owedToAllTitle : COPY.owedTitle;
+  const repay = (memberId: string | null) => (
+    <Button
+      aria-label={shared ? businessRepayLabel(nameOf(memberId)) : undefined}
+      id={`business-repay-open${shared ? `-${memberId ?? "owner"}` : ""}`}
+      size="sm"
+      variant="outline"
+      onClick={() => onRepay(memberId)}
+    >
+      {COPY.repay}
+    </Button>
+  );
   return (
     <PageSection
-      action={
-        <Button id="business-repay-open" size="sm" variant="outline" onClick={onRepay}>
-          {COPY.repay}
-        </Button>
-      }
-      description={COPY.owedDescription}
+      action={shared ? undefined : repay(first.memberId)}
+      description={shared ? COPY.owedToAllDescription : COPY.owedDescription}
       domain="budget"
       icon={HandCoins}
       id="business-owed"
-      title={COPY.owedTitle}
+      title={title}
     >
       <Card grain="standard">
         <DataList
-          items={[
-            {
-              id: "business-owed-total",
-              label: businessOwedLabel(owedCount),
-              value: owedBack,
-              valueProps: { currency, fractionDigits: 2 },
-            },
-          ]}
-          label={COPY.owedTitle}
+          items={owed.map(({ memberId, owedBack, owedCount }) => ({
+            id: `business-owed-${memberId ?? "owner"}`,
+            label: businessOwedLabel(owedCount, nameOf(memberId)),
+            secondary: shared ? repay(memberId) : undefined,
+            value: owedBack,
+            valueProps: { currency, fractionDigits: 2 },
+          }))}
+          label={title}
         />
       </Card>
     </PageSection>

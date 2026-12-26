@@ -250,6 +250,17 @@ describe("<DataTab />", () => {
     );
   });
 
+  it("leads to the business when others use it", async () => {
+    const { BusinessHasPeopleError } = await import("~/hooks/useUserProfile");
+    mockResetFinancialData.mockRejectedValueOnce(new BusinessHasPeopleError());
+    render(<DataTab />);
+    fireEvent.click(screen.getByTestId("reset-financial-data-trigger"));
+    fireEvent.change(screen.getByLabelText(/to confirm/i), { target: { value: "RESET" } });
+    fireEvent.click(screen.getByRole("button", { name: "Delete financial data" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Other people use your");
+    expect(screen.getByRole("link", { name: "Go to the people in your business" })).toBeDefined();
+  });
+
   it("cancelling does not reset anything", () => {
     render(<DataTab />);
     fireEvent.click(screen.getByTestId("reset-financial-data-trigger"));

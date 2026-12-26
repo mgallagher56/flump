@@ -49,6 +49,7 @@ describe("deleteAccount", () => {
       failing(503, "server", "account_deletion_unavailable"),
       "unavailable",
     ],
+    ["409 business_has_people", failing(409, "client", "business_has_people"), "businessHasPeople"],
     ["429", failing(429, "rate-limited"), "rateLimited"],
     // No answer in time, or the connection dropped: the request may or may not have landed.
     ["a time-out or lost connection", () => fail("unavailable"), "noAnswer"],

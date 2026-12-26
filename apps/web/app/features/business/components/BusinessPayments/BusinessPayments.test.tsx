@@ -13,6 +13,7 @@ const draw = (payments: ComponentProps<typeof BusinessPayments>["payments"]) => 
     <BusinessPayments
       addPayment={{ id: "add", label: "Add a payment", icon: Plus, onSelect: vi.fn() }}
       currency="GBP"
+      nameOf={() => null}
       money={(amount, currency = "GBP") => formatCurrency(amount, currency, { fractionDigits: 2 })}
       payments={payments}
       today="2026-12-24"

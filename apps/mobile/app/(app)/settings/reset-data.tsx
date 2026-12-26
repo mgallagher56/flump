@@ -9,7 +9,11 @@ export default function ResetDataRoute() {
   return (
     <>
       <Stack.Screen options={{ title: WEB_RESET.heading }} />
-      <ResetFinancialData offline={shell.offline} onReset={() => router.replace("/onboarding")} />
+      <ResetFinancialData
+        offline={shell.offline}
+        onReset={() => router.replace("/onboarding")}
+        onOpenBusiness={() => router.push("/business/people")}
+      />
     </>
   );
 }

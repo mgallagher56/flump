@@ -11,7 +11,7 @@ import type {
 import type { BusinessCost } from "../../entities/business-cost.entity";
 import type { BusinessPayment } from "../../entities/business-payment.entity";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
-import { businessOf } from "./business-access";
+import { ownBusiness } from "./business-access";
 
 export const originalOf = (row: BusinessCost | BusinessPayment): BusinessCostDto["original"] =>
   row.originalAmount !== null && row.originalCurrency !== null
@@ -40,7 +40,7 @@ export async function capRefusal(
   savedCounts.set(scope.call, counts);
   const saved =
     counts.get(change.kind) ??
-    businessOf(em, userId).then((business) =>
+    ownBusiness(em, userId).then((business) =>
       business ? em.getRepository(entity).count({ where: { businessId: business.id } }) : 0,
     );
   counts.set(change.kind, saved);

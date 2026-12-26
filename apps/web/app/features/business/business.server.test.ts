@@ -7,6 +7,8 @@ import {
   RECEIPT_ERROR_CODES,
 } from "@flump/api-contract";
 import { businessRefusedLine } from "@flump/copy/business";
+import { BUSINESS_INVITE } from "@flump/copy/businessPeople";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { RECEIPT } from "@flump/copy/selfAssessment";
 import type { LoaderFunctionArgs } from "react-router";
 import { RouterContextProvider } from "react-router";
@@ -19,7 +21,7 @@ interface Sent {
   method?: string;
   body?: object;
   ifMatch?: string;
-  idempotencyKey?: string;
+  idempotencyKey?: string | false;
   upload?: { contentType: string; headers: Record<string, string> };
 }
 const backendFetch = vi.fn<(path: string, options: Sent) => Promise<object>>();
@@ -33,8 +35,8 @@ vi.mock("~/utils/auth.server", () => ({
 
 import { BackendError } from "~/services/backend-error";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
-import { loadBusinessName } from "~/services/root-business.server";
-import { ACME, HOSTING, HOSTING_BILL, VERSION } from "./business.fixtures";
+import { forgetRootBusinesses, loadBusinessName } from "~/services/root-business.server";
+import { ACME, HOSTING, HOSTING_BILL, PRIYA, VERSION } from "./business.fixtures";
 import { businessAction, loadBusiness } from "./business.server";
 
 const args = (request: Request): LoaderFunctionArgs => ({
@@ -102,6 +104,8 @@ const moneyIn = {
 };
 const balance = { balance: { amount: 100, date: "2026-12-20" } };
 const repaid = { paymentIds: [HOSTING_BILL], total: 4.6, repaidOn: "2026-12-22" };
+const person = { name: "Priya", role: "director" };
+const PERSON = `/business/people/${PRIYA}`;
 const PAYMENT = `/business/payments/${HOSTING_BILL}`;
 const COST = `/business/costs/${HOSTING}`;
 const DATE = `/business/dates/${HOSTING}`;
@@ -135,16 +139,26 @@ describe("the Business page's server side", () => {
     ["add-money-in", { id: "key-1", payload: moneyIn }, "POST", "/business/money-in"],
     ["update-money-in", { id: HOSTING, payload: moneyIn, version: VERSION }, "PATCH", MONEY_IN],
     ["delete-money-in", { id: HOSTING }, "DELETE", MONEY_IN],
+    ["add-person", { id: "key-1", payload: person }, "POST", "/business/people"],
+    ["update-person", { id: PRIYA, payload: person, version: VERSION }, "PATCH", PERSON],
+    ["delete-person", { id: PRIYA }, "DELETE", PERSON],
+    ["close-business", { payload: { name: "Acme" } }, "POST", "/business/close"],
   ] as const)(
     "%s sends one request, an edit with its version and an add with its key",
     async (intent, fields, method, path) => {
-      expect(await post(intent, fields)).toEqual({ success: true });
+      const renames = intent === "save-business" || intent === "close-business";
+      expect(await post(intent, fields)).toEqual({
+        success: true,
+        ...(renames && { reloadShell: true }),
+      });
       expect(backendFetch).toHaveBeenCalledTimes(1);
       const [sentTo, sent] = backendFetch.mock.calls[0] ?? [];
       expect([sentTo, sent?.method, sent?.accessToken]).toEqual([path, method, "tok"]);
       expect(sent?.body).toEqual("payload" in fields ? fields.payload : undefined);
       expect(sent?.ifMatch).toBe("version" in fields ? `"${VERSION}"` : undefined);
-      expect(sent?.idempotencyKey).toBe(intent.startsWith("add-") ? "key-1" : undefined);
+      expect(sent?.idempotencyKey).toBe(
+        intent === "close-business" ? false : intent.startsWith("add-") ? "key-1" : undefined,
+      );
     },
   );
 
@@ -172,6 +186,20 @@ describe("the Business page's server side", () => {
     backendFetch.mockResolvedValue({ ...ACME, business: { ...ACME.business, name: "Beta Ltd" } });
     expect(await loadBusinessName("tok")).toBe("Beta Ltd");
   });
+
+  it.each(["hand-over", "delete-person", "create-invitation"])(
+    "reads the page again when %s is no longer the reader's to do",
+    async (intent) => {
+      const refused = new BackendError("client", "/business/people", 403);
+      refused.code = "forbidden";
+      backendFetch.mockRejectedValue(refused);
+      const answer = await post(intent, { id: PRIYA });
+      expect(answer).toMatchObject({
+        data: { success: false, error: businessRefusedLine(intent, 403) },
+        init: { status: 409 },
+      });
+    },
+  );
 
   it.each([400, 404, 409, 422])("answers a refusal of %s in words, with its status", async (s) => {
     backendFetch.mockRejectedValue(new BackendError("client", "/business/costs", s));
@@ -282,4 +310,75 @@ describe("a payment and its receipt", () => {
       await post("update-payment", { id: HOSTING_BILL, payload: payment, receiptClear: "1" }),
     ).toEqual({ success: true, receiptError: RECEIPT.removeFailed });
   });
+});
+
+describe("the people in a business", () => {
+  const EXPIRES = "2027-01-01T09:00:00.000Z";
+  beforeEach(() => {
+    forgetRootBusinesses();
+    backendFetch.mockReset();
+    backendFetch.mockResolvedValue({ success: true });
+  });
+
+  it("makes a link for the address in use, in this answer only", async () => {
+    const token = "t".repeat(43);
+    backendFetch.mockResolvedValue({ token, expiresAt: EXPIRES });
+    const answer = await post("create-invitation", { id: PRIYA });
+    expect(answer).toMatchObject({
+      data: {
+        success: true,
+        link: `http://localhost/business/join/${token}`,
+        expiresAt: EXPIRES,
+      },
+      init: { headers: { "Cache-Control": "no-store" } },
+    });
+    expect(backendFetch.mock.lastCall).toMatchObject([
+      `${PERSON}/invitation`,
+      { method: "POST", idempotencyKey: false },
+    ]);
+  });
+
+  it.each([
+    ["cancel-invitation", "DELETE", `${PERSON}/invitation`],
+    ["hand-over", "POST", `${PERSON}/hand-over`],
+    ["leave-business", "POST", "/business/leave"],
+  ])("%s", async (intent, method, path) => {
+    await post(intent, { id: PRIYA });
+    expect(backendFetch).toHaveBeenCalledTimes(1);
+    expect(backendFetch.mock.lastCall).toMatchObject([path, { method }]);
+  });
+
+  it.each(["create-invitation", "hand-over", "close-business"])(
+    "%s asks for a new sign-in when the last was too long ago",
+    async (intent) => {
+      backendFetch.mockRejectedValue(failure(403, "recent_login_required"));
+      expect(await post(intent, { id: PRIYA, payload: { name: "Acme" } })).toMatchObject({
+        data: { success: false, error: RECENT_LOGIN, signInAgain: true },
+        init: { status: 403 },
+      });
+    },
+  );
+
+  it.each([
+    ["create-invitation", BUSINESS_INVITE.linkFailed],
+    ["cancel-invitation", BUSINESS_INVITE.cancelFailed],
+  ])("says when %s failed", async (intent, error) => {
+    backendFetch.mockRejectedValue(failure(503));
+    expect(await post(intent, { id: PRIYA })).toMatchObject({
+      data: { success: false, error },
+      init: { status: 503 },
+    });
+  });
+
+  it.each(["leave-business", "close-business"])(
+    "takes the name out of the header after %s",
+    async (intent) => {
+      backendFetch.mockResolvedValue(ACME);
+      expect(await loadBusinessName("tok")).toBe("Acme Ltd");
+      backendFetch.mockResolvedValue({ success: true });
+      await post(intent, { payload: { name: "Acme Ltd" } });
+      backendFetch.mockResolvedValue({ ...ACME, business: null });
+      expect(await loadBusinessName("tok")).toBeNull();
+    },
+  );
 });

@@ -34,6 +34,7 @@ import { BankOAuthState } from "../../entities/bank-oauth-state.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { BusinessCost } from "../../entities/business-cost.entity";
 import { BusinessDate } from "../../entities/business-date.entity";
+import { BusinessMember } from "../../entities/business-member.entity";
 import { BusinessMoneyIn } from "../../entities/business-money-in.entity";
 import { BusinessPayment } from "../../entities/business-payment.entity";
 import { Business } from "../../entities/business.entity";
@@ -338,11 +339,21 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       m.create(Business, {
         userId,
         name: `${label} Ltd`,
+        ownerName: `${label} owner`,
+        joinedAt: new Date("2026-04-02T09:00:00.000Z"),
         balanceAmount: 1204.5,
         balanceDate: "2026-05-01",
       }),
     );
     businesses.set(userId, business.id);
+    await m.save(
+      m.create(BusinessMember, {
+        id: crypto.randomUUID(),
+        businessId: business.id,
+        name: `${label} director`,
+        role: "director",
+      }),
+    );
     const businessCost = await m.save(
       m.create(BusinessCost, {
         businessId: business.id,
@@ -683,7 +694,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
   const membershipOf = async (userId: string) =>
     ds.query(`SELECT household_id, slot FROM household_members WHERE user_id = $1`, [userId]);
 
-  /** Every public table whose rows belong to a business and so have no user_id. */
+  /** Every public table whose rows belong to a business and so have no user_id of its owner's. */
   const businessTables = async (): Promise<Array<string>> => {
     const rows: Array<{ table_name: string }> = await ds.query(
       `SELECT table_name FROM information_schema.columns
@@ -735,9 +746,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(await userIdTables()).toEqual(registryTables);
   });
 
-  it("the catalogue's business_id tables are exactly the registry's business tables", async () => {
-    const registryTables = USER_DATA_REGISTRY.filter((t) => t.businessColumn)
-      .map((t) => ds.getMetadata(t.entity).tableName)
+  it("the catalogue's business_id tables are exactly the registry's business tables and its people", async () => {
+    const registryTables = [
+      ...USER_DATA_REGISTRY.filter((t) => t.businessColumn).map((t) => t.entity),
+      BusinessMember,
+    ]
+      .map((entity) => ds.getMetadata(entity).tableName)
       .sort();
     expect(await businessTables()).toEqual(registryTables);
   });
@@ -1824,7 +1838,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(text).toContain("A Ltd");
     expect(text).toMatch(/,A accounts,2027-09-22,yearly,/);
     expect(text).toMatch(/,A sales,250\.75,2026-05-05,sales,/);
-    expect(text).toMatch(/,A Ltd,1204\.5,2026-05-01,/);
+    expect(text).toMatch(/,A Ltd,A owner,2026-04-02T09:00:00\.000Z,1204\.5,2026-05-01,/);
     // £15.33 a month, paid as $20 at 1.305 dollars to the pound, 60% for the business.
     expect(text).toMatch(/,A hosting,,15\.33,20,USD,1\.305,monthly,active,2026-05-03,60,/);
     expect(text).not.toContain(USER_B);
@@ -2060,6 +2074,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       work_timers: 0,
       business_costs: 0,
       business_dates: 0,
+      business_members: 0,
       business_money_in: 0,
       business_payments: 0,
       businesses: 0,

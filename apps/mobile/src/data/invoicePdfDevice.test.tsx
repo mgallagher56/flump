@@ -9,6 +9,7 @@ import { deleteAsync, makeDirectoryAsync, moveAsync } from "expo-file-system/leg
 import { printToFileAsync } from "expo-print";
 import { isAvailableAsync, shareAsync } from "expo-sharing";
 import { Platform } from "react-native";
+import { isTouchForShareSheet } from "../device/shareSheet";
 import { createPdfPrinter } from "./deviceFiles";
 import { useInvoicePdfShare } from "./invoicingExport";
 
@@ -56,6 +57,19 @@ async function onPlatform(os: "ios" | "android", body: () => Promise<void>) {
 
 describe("the invoice PDF on the phone", () => {
   beforeEach(() => jest.clearAllMocks());
+
+  it("keeps a tap beside the open share sheet off the page behind on an iPhone", async () => {
+    await onPlatform("ios", async () => {
+      let whileOpen = false;
+      jest.mocked(shareAsync).mockImplementationOnce(async () => {
+        whileOpen = isTouchForShareSheet();
+      });
+      const { result } = await renderHook(() => useInvoicePdfShare());
+      await result.current(ARTIFACT);
+      expect(whileOpen).toBe(true);
+      expect(isTouchForShareSheet()).toBe(false);
+    });
+  });
 
   it("prints A4, moves the file into exports, shares it as a PDF and deletes both files", async () => {
     const { result } = await renderHook(() => useInvoicePdfShare());

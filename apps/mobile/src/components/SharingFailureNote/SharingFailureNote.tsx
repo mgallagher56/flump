@@ -16,21 +16,14 @@ import { createStyles } from "./SharingFailureNote.styles";
 export interface SharingFailureNoteProps {
   failure: SharingFailure;
   testID: string;
+  signedInAgain?: string;
 }
 
 /** In place of the button just pressed, so it takes the screen reader's focus too. */
-function SignedInAgain({ testID }: { testID: string }) {
+function SignedInAgain({ message, testID }: { message: string; testID: string }) {
   const note = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => focusScreenReader(note.current), []);
-  return (
-    <InlineAlert
-      ref={note}
-      announce={false}
-      message={HOUSEHOLD_SHARING.signedInAgain}
-      tone="info"
-      testID={testID}
-    />
-  );
+  return <InlineAlert ref={note} announce={false} message={message} tone="info" testID={testID} />;
 }
 
 /**
@@ -41,7 +34,11 @@ function SignedInAgain({ testID }: { testID: string }) {
  * It can land under the screen's edge, where a refused switch looks as if the press did nothing, so
  * the page brings each new message into view, its button included.
  */
-export function SharingFailureNote({ failure, testID }: SharingFailureNoteProps) {
+export function SharingFailureNote({
+  failure,
+  testID,
+  signedInAgain = HOUSEHOLD_SHARING.signedInAgain,
+}: SharingFailureNoteProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { pending, signInAgain } = useSignInAgain();
@@ -50,7 +47,7 @@ export function SharingFailureNote({ failure, testID }: SharingFailureNoteProps)
   const refusal =
     failure === "signInAgain" ? (problem ?? RECENT_LOGIN) : HOUSEHOLD_SHARING[failure];
   const signedIn = failure === "signInAgain" && confirmed;
-  const note = useShowAnswerInPage(signedIn ? HOUSEHOLD_SHARING.signedInAgain : refusal);
+  const note = useShowAnswerInPage(signedIn ? signedInAgain : refusal);
   const again = async () => {
     const result = await signInAgain();
     if (result) {
@@ -61,7 +58,7 @@ export function SharingFailureNote({ failure, testID }: SharingFailureNoteProps)
   return (
     <View ref={note} style={styles.base}>
       {signedIn ? (
-        <SignedInAgain testID={testID} />
+        <SignedInAgain message={signedInAgain} testID={testID} />
       ) : (
         <InlineAlert message={refusal} testID={testID} />
       )}

@@ -8,6 +8,7 @@ purpose: |-
   Lists what goes, takes the typed phrase RESET, asks once more in web's words, then deletes every account, budget entry and tax record and the profile's figures, keeping the sign-in.
   Setup then starts again.
   A sign-in older than 15 minutes offers Sign in again and deletes nothing.
+  Refused while other people use the business the person owns, with a link to them.
 route_file: apps/mobile/app/(app)/settings/reset-data.tsx
 
 sections:

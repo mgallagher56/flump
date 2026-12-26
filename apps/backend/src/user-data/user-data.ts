@@ -232,6 +232,7 @@ export interface UserData {
     holdsMore(dataSource: DataSource, userId: string): Promise<boolean>;
   };
   erasure: {
+    assertAllowed(manager: Pick<EntityManager, "query">, userId: string): Promise<void>;
     /** Before any table is swept, in this order. */
     beforeTables: ReadonlyArray<ErasureStep>;
     /** After the tables, and before the linked tables, in this order. */

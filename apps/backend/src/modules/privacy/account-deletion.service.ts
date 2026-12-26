@@ -210,6 +210,8 @@ export class AccountDeletionService {
     }
     const subjectHash = tombstoneSubjectHash(key, userId);
 
+    await this.userData.erasure.assertAllowed(this.dataSource, userId);
+
     // (a) Outside services, before our copy of what they need goes. Never blocks the erasure.
     await this.runBeforeErasure(userId);
 
@@ -217,6 +219,7 @@ export class AccountDeletionService {
     const { tombstone, removed, steps } = await this.dataSource.transaction(async (manager) => {
       // First statement: serialise with a financial-data reset of the same user (see lockUserData).
       await lockUserData(manager, userId);
+      await this.userData.erasure.assertAllowed(manager, userId);
       const { removed, steps } = await this.removeAll(manager, userId);
       // The RevenueCat customer is keyed by the user id, which no row holds once this commits, so
       // the clean-up queue takes it here. A retry of the erasure queues it again: harmless.

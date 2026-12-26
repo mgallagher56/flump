@@ -176,11 +176,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
           id: SAMS,
           name: "Acme Ltd",
           balance: null,
+          ownerName: null,
           createdAt: MADE.toISOString(),
           updatedAt: LATER.toISOString(),
         },
         dates: [],
         moneyIn: [],
+        people: [],
+        access: { role: "owner", memberId: null },
+        currency: "GBP",
         costs: [
           {
             id: uuid(1),
@@ -207,6 +211,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
             original: { amount: 58, currency: "EUR", rate: null },
             paidOn: "2026-12-03",
             paidBy: "owner",
+            paidByMemberId: null,
             sharePercent: 40,
             repaidOn: REPAID,
             notes: "Bank",
@@ -324,7 +329,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
         await addPayment(n, { amount: n });
       }
       const paymentIds = [uuid(2), uuid(3), uuid(1)];
-      const changed = clash("What the business owes you has changed.");
+      const changed = clash("What the business owes has changed.");
       await expect(
         service.repayPayments(SAM, { paymentIds, total: 6.01, repaidOn: REPAID }),
       ).rejects.toMatchObject(changed);
@@ -428,7 +433,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
         [uuid(1), "2026-12-20"],
         () => service.repayPayments(SAM, { paymentIds: [uuid(1)], total: 10, repaidOn: REPAID }),
       );
-      expect(error).toMatchObject(clash("What the business owes you has changed."));
+      expect(error).toMatchObject(clash("What the business owes has changed."));
       expect((await service.get(SAM)).payments[0]?.repaidOn).toBe("2026-12-20");
     });
 
@@ -437,7 +442,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
       const nobody = `${SAM}_nobody`;
       await expect(
         service.repayPayments(nobody, { paymentIds: [uuid(1)], total: 10, repaidOn: REPAID }),
-      ).rejects.toMatchObject(clash("What the business owes you has changed."));
+      ).rejects.toMatchObject(clash("What the business owes has changed."));
       await expect(service.deletePayment(nobody, uuid(1))).rejects.toMatchObject(
         missing("Payment"),
       );
@@ -447,7 +452,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business rules (real
     it("refuses to repay a payment that is not there", async () => {
       await expect(
         service.repayPayments(SAM, { paymentIds: [MISSING], total: 10, repaidOn: REPAID }),
-      ).rejects.toMatchObject(clash("What the business owes you has changed."));
+      ).rejects.toMatchObject(clash("What the business owes has changed."));
     });
   });
 });

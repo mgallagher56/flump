@@ -163,6 +163,7 @@ describe("active keys", () => {
       "Payments",
       "Money in",
       "Dates",
+      "People",
     ]);
     expect(findActiveNavKey(business, "/app/business")).toBe("home");
     expect(findActiveNavKey(business, "/app/business/costs")).toBe("costs");

@@ -11,6 +11,7 @@
 import { BackendError } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import { RESET_FINANCIAL_DATA_CONFIRMATION, ResetFinancialDataResponse } from "@flump/api-contract";
+import { BUSINESS_HAS_PEOPLE_CODE } from "./deleteAccount";
 import { AppProfile } from "./profile";
 
 /**
@@ -31,6 +32,7 @@ const RECENT_LOGIN_REQUIRED_CODE = "recent_login_required";
 export type ResetFinancialDataOutcome =
   | { status: "reset"; profile: AppProfile }
   | { status: "recentLoginRequired" }
+  | { status: "businessHasPeople" }
   | { status: "noAnswer" }
   | { status: "failed" };
 
@@ -61,6 +63,9 @@ export function createResetFinancialData(
       }
       if (error.status === 403 && error.code === RECENT_LOGIN_REQUIRED_CODE) {
         return { status: "recentLoginRequired" };
+      }
+      if (error.status === 409 && error.code === BUSINESS_HAS_PEOPLE_CODE) {
+        return { status: "businessHasPeople" };
       }
       if (error.kind === "unavailable") {
         return { status: "noAnswer" };

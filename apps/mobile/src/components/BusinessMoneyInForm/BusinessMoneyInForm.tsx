@@ -18,6 +18,7 @@ import { createStyles } from "./BusinessMoneyInForm.styles";
 
 export interface BusinessMoneyInFormProps {
   moneyIn: BusinessMoneyInDto | null;
+  /** The person's own currency. */
   currency: string;
   today: string;
   onSave: (moneyIn: SaveBusinessMoneyInRequest) => void;

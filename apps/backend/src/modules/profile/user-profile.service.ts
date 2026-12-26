@@ -21,6 +21,7 @@ import { BANK_CONSENT_REVOKER } from "../banking/bank-consent-revoker";
 import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
 import { deleteUnusedSignInPeople } from "../privacy/ai-app-sign-in-people";
+import { assertBusinessIsTheirsAlone } from "../privacy/business-leave";
 import { endRevokedAiAppAuthorizations } from "../privacy/end-ai-app-authorizations";
 import { stopSharingHousing } from "../privacy/household-leave";
 import { lockUserData, withoutWriteFence } from "../privacy/user-data-lock";
@@ -287,6 +288,7 @@ export class UserProfileService implements ProfileLifecycle {
     if (await this.accountDeletion.isErased(userId)) {
       throw accountDeletedException();
     }
+    await assertBusinessIsTheirsAlone(this.dataSource, userId);
     // Bank consent first (BE-04 seam, BE-12 fills it): identifiers only, never the stored tokens.
     await this.revokeBankConsent(userId, this.bankConnectionRepository);
 
@@ -358,6 +360,7 @@ export class UserProfileService implements ProfileLifecycle {
         // First statement: serialise with an erasure of the same user, so the tombstone check
         // below sees a committed erasure and a reset never recreates the deleted profile row.
         await lockUserData(manager, userId);
+        await assertBusinessIsTheirsAlone(manager, userId);
         if (await this.accountDeletion.isErased(userId, manager)) {
           throw accountDeletedException();
         }

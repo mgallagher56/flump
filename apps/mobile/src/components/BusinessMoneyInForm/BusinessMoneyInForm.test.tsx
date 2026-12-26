@@ -49,7 +49,7 @@ describe("BusinessMoneyInForm", () => {
     await user.press(f("submit"));
     expect(screen.getByText("Enter the full date it came in.")).toBeOnTheScreen();
     await user.type(f("date-day"), "9");
-    await user.press(screen.getByRole("radio", { name: "Put in by you" }));
+    await user.press(screen.getByRole("radio", { name: "Put in by an owner or director" }));
     await user.press(f("submit"));
     expect(props.onSave).toHaveBeenCalledTimes(1);
     expect(props.onSave.mock.calls[0]?.[0]).toMatchObject({

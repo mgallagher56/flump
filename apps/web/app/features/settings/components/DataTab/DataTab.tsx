@@ -1,4 +1,5 @@
 import { WEB_RESET } from "@flump/copy/accountData";
+import { BUSINESS_HAS_PEOPLE, BUSINESS_HAS_PEOPLE_LINK } from "@flump/copy/businessPeople";
 import { Eraser } from "@flump/icons/web";
 import { Button, Card, ConfirmDialog, PageSection, PendingReveal, Skeleton } from "@repo/ui";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -16,11 +17,13 @@ import { DataExportSection } from "~/features/settings/components/DataExportSect
 import { DeleteAccountSection } from "~/features/settings/components/DeleteAccountSection/DeleteAccountSection";
 import { PrivacyChoicesSection } from "~/features/settings/components/PrivacyChoicesSection/PrivacyChoicesSection";
 import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
+import { BUSINESS_PEOPLE_PATH } from "~/features/sign-in/returnPaths";
 import type { ViewAccessState } from "~/features/view-access/viewAccess";
 import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
 import {
+  BusinessHasPeopleError,
   RESET_FINANCIAL_DATA_CONFIRMATION,
   RecentLoginRequiredError,
   useUserProfile,
@@ -108,6 +111,10 @@ export const DataTab: FC<DataTabProps> = ({ viewAccess, signUpAdvert = null }) =
       if (error instanceof RecentLoginRequiredError) {
         setResetNeedsSignIn(true);
         setResetError(RECENT_LOGIN_MESSAGE);
+        return;
+      }
+      if (error instanceof BusinessHasPeopleError) {
+        setResetError(BUSINESS_HAS_PEOPLE);
         return;
       }
       // Never a raw server message (COPY-AUDIT PR 9): a failed delete leaves everything in place.
@@ -204,7 +211,15 @@ export const DataTab: FC<DataTabProps> = ({ viewAccess, signUpAdvert = null }) =
         requireText={RESET_FINANCIAL_DATA_CONFIRMATION}
         pending={resettingData || resetSuccess}
         error={resetError}
-        errorAction={resetNeedsSignIn ? <SignInAgainButton /> : undefined}
+        errorAction={
+          resetNeedsSignIn ? (
+            <SignInAgainButton />
+          ) : resetError === BUSINESS_HAS_PEOPLE ? (
+            <Button asChild size="sm" variant="outline">
+              <a href={BUSINESS_PEOPLE_PATH}>{BUSINESS_HAS_PEOPLE_LINK}</a>
+            </Button>
+          ) : undefined
+        }
         onConfirm={handleResetFinancialData}
       />
 

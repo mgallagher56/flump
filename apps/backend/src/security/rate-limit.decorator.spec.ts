@@ -105,6 +105,22 @@ describe("Flump Plus for two link classes", () => {
   });
 });
 
+describe("business link classes", () => {
+  it("opening and accepting is 5 an hour, making one 20 an hour", () => {
+    expect(RATE_LIMIT_POLICIES.businessInviteAccept).toEqual([{ limit: 5, windowMs: 3_600_000 }]);
+    expect(RATE_LIMIT_POLICIES.businessInviteCreate).toEqual([{ limit: 20, windowMs: 3_600_000 }]);
+  });
+
+  it("both are shared across replicas and fail closed; accepting is counted per address too", () => {
+    for (const cls of ["businessInviteAccept", "businessInviteCreate"] as const) {
+      expect(SHARED_RATE_LIMIT_CLASSES.has(cls)).toBe(true);
+      expect(FAIL_CLOSED_RATE_LIMIT_CLASSES.has(cls)).toBe(true);
+    }
+    expect(ADDRESS_KEYED_RATE_LIMIT_CLASSES.has("businessInviteAccept")).toBe(true);
+    expect(ADDRESS_KEYED_RATE_LIMIT_CLASSES.has("businessInviteCreate")).toBe(false);
+  });
+});
+
 describe("accountEmail class", () => {
   it("allows 30 requests per minute in process memory only", () => {
     expect(RATE_LIMIT_POLICIES.accountEmail).toEqual([{ limit: 30, windowMs: 60_000 }]);

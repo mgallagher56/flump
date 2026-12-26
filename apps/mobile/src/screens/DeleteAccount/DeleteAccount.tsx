@@ -23,6 +23,7 @@ export interface DeleteAccountProps {
    * out where the flags cannot be read (in place of the Terms screen), and then it warns.
    */
   plusOpen?: boolean;
+  onOpenBusiness?: () => void;
   /** Shown in place of the Terms screen: the way back there. */
   onCancel?: () => void;
 }
@@ -32,8 +33,13 @@ export interface DeleteAccountProps {
  * danger button, on a page of its own because the platform alert cannot hold a field. What each
  * answer leads to is `useDeletionFlow`'s.
  */
-export function DeleteAccount({ offline = false, plusOpen = true, onCancel }: DeleteAccountProps) {
-  const flow = useDeletionFlow("delete");
+export function DeleteAccount({
+  offline = false,
+  plusOpen = true,
+  onOpenBusiness,
+  onCancel,
+}: DeleteAccountProps) {
+  const flow = useDeletionFlow("delete", onOpenBusiness);
   const ukRules = useUkRules();
   const store = Platform.OS === "ios" ? "ios" : "android";
   return (

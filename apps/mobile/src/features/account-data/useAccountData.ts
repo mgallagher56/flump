@@ -13,6 +13,12 @@ import {
  * step) is the session controller's. Shared by the Data page, the delete page, the last step, and
  * the Terms screen.
  */
+import {
+  BUSINESS_HAS_PEOPLE,
+  BUSINESS_HAS_PEOPLE_LINK,
+  DELETE_HAS_PEOPLE,
+  DELETE_HAS_PEOPLE_TERMS,
+} from "@flump/copy/businessPeople";
 import type { BusinessPeriod } from "@flump/finance-engine/business-money";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
@@ -114,7 +120,7 @@ export interface DeletionFlow {
   confirmLabel: string;
   pendingLabel: string;
   message: { text: string; tone: "danger" | "info" } | null;
-  /** "Sign in again", offered after a 403 `recent_login_required`. */
+  /** "Sign in again", after a 403 `recent_login_required`, or the way to the people in the business. */
   action: { label: string; onPress(): void; pending: boolean } | null;
   confirm: () => void;
 }
@@ -141,13 +147,15 @@ const WORDS: Record<
  * The deletion request and what each answer leads to. `deleted` wipes the device (the session
  * does it, with no server sign-out); `identity_pending` and a 410 move to the last step; a 403
  * offers "Sign in again", which re-authenticates in place and deletes nothing: the person presses
- * the button again.
+ * the button again. When others use the person's business nothing is deleted; `onOpenBusiness` opens
+ * the page where it can be handed over, and is left out where the terms keep it shut.
  */
-export function useDeletionFlow(step: DeletionStep): DeletionFlow {
+export function useDeletionFlow(step: DeletionStep, onOpenBusiness?: () => void): DeletionFlow {
   const app = useSession();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<DeletionFlow["message"]>(null);
   const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [toBusiness, setToBusiness] = useState(false);
   const reauth = useSignInAgain();
   const [stillPending, setStillPending] = useState(false);
   const inFlight = useRef(false);
@@ -164,6 +172,7 @@ export function useDeletionFlow(step: DeletionStep): DeletionFlow {
     setPending(true);
     setMessage(null);
     setNeedsSignIn(false);
+    setToBusiness(false);
     let outcome: DeleteOutcome;
     try {
       outcome = await actions.deleteAccount();
@@ -187,6 +196,12 @@ export function useDeletionFlow(step: DeletionStep): DeletionFlow {
       case "recentLoginRequired":
         setNeedsSignIn(true);
         return setMessage({ text: WEB_DELETE.recentLogin, tone: "danger" });
+      case "businessHasPeople":
+        setToBusiness(true);
+        return setMessage({
+          text: onOpenBusiness ? DELETE_HAS_PEOPLE : DELETE_HAS_PEOPLE_TERMS,
+          tone: "danger",
+        });
       case "unavailable":
         return setMessage({ text: DELETE.unavailable, tone: "danger" });
       case "rateLimited":
@@ -211,6 +226,12 @@ export function useDeletionFlow(step: DeletionStep): DeletionFlow {
     }
   }
 
+  const openBusiness = () => {
+    setToBusiness(false);
+    setMessage(null);
+    onOpenBusiness?.();
+  };
+
   return {
     pending,
     confirmLabel,
@@ -222,10 +243,15 @@ export function useDeletionFlow(step: DeletionStep): DeletionFlow {
           onPress: () => void signInAgain(),
           pending: reauth.pending,
         }
-      : null,
+      : toBusiness
+        ? businessAction(onOpenBusiness && openBusiness)
+        : null,
     confirm: () => void run(),
   };
 }
+
+const businessAction = (onOpen: (() => void) | undefined): DeletionFlow["action"] =>
+  onOpen ? { label: BUSINESS_HAS_PEOPLE_LINK, onPress: onOpen, pending: false } : null;
 
 /** The queries holding financial rows: everything the reset deletes. */
 const FINANCIAL_KEYS = [
@@ -237,6 +263,7 @@ const FINANCIAL_KEYS = [
   queryKeys.retirementPlan(),
   queryKeys.savedPlans(),
   queryKeys.workLogs(),
+  queryKeys.business(),
 ];
 
 /**
@@ -247,13 +274,17 @@ const FINANCIAL_KEYS = [
  * InlineAlert reads it out), and `onReset` returns the person to setup. A 403 offers "Sign in again", which deletes
  * nothing: the person presses the button again.
  */
-export function useResetFinancialDataFlow(onReset: () => void): DeletionFlow & { done: boolean } {
+export function useResetFinancialDataFlow(
+  onReset: () => void,
+  onOpenBusiness?: () => void,
+): DeletionFlow & { done: boolean } {
   const app = useSession();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
   const [message, setMessage] = useState<DeletionFlow["message"]>(null);
   const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [toBusiness, setToBusiness] = useState(false);
   const reauth = useSignInAgain();
   const inFlight = useRef(false);
 
@@ -266,6 +297,7 @@ export function useResetFinancialDataFlow(onReset: () => void): DeletionFlow & {
     setPending(true);
     setMessage(null);
     setNeedsSignIn(false);
+    setToBusiness(false);
     let outcome: ResetFinancialDataOutcome;
     try {
       outcome = await actions.resetFinancialData();
@@ -303,6 +335,9 @@ export function useResetFinancialDataFlow(onReset: () => void): DeletionFlow & {
       case "recentLoginRequired":
         setNeedsSignIn(true);
         return setMessage({ text: WEB_RESET.recentLogin, tone: "danger" });
+      case "businessHasPeople":
+        setToBusiness(true);
+        return setMessage({ text: BUSINESS_HAS_PEOPLE, tone: "danger" });
       case "noAnswer":
         // It may have landed: read everything again (nothing is wiped on a guess).
         for (const queryKey of [...FINANCIAL_KEYS, queryKeys.userProfile()]) {
@@ -335,7 +370,9 @@ export function useResetFinancialDataFlow(onReset: () => void): DeletionFlow & {
     message,
     action: needsSignIn
       ? { label: WEB_RESET.signInAgain, onPress: () => void signInAgain(), pending: reauth.pending }
-      : null,
+      : toBusiness
+        ? businessAction(onOpenBusiness)
+        : null,
     confirm: () => void run(),
   };
 }

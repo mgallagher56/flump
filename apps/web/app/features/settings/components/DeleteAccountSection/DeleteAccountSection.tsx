@@ -1,4 +1,9 @@
 import { WEB_DELETE } from "@flump/copy/accountData";
+import {
+  BUSINESS_HAS_PEOPLE_LINK,
+  DELETE_HAS_PEOPLE,
+  DELETE_HAS_PEOPLE_TERMS,
+} from "@flump/copy/businessPeople";
 import { UserX } from "@flump/icons/web";
 import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
@@ -8,6 +13,7 @@ import { SignInAgainButton } from "~/components/structure/SignInAgainButton/Sign
 import { usePlusOn } from "~/features/plus/usePlusOn";
 import { DELETE_ACCOUNT_CONFIRMATION } from "~/features/settings/account";
 import type { DeleteAccountStatus } from "~/features/settings/account";
+import { BUSINESS_PEOPLE_PATH } from "~/features/sign-in/returnPaths";
 import type { AllowedReturnPath } from "~/features/sign-in/returnPaths";
 import { useUkRules } from "~/hooks/useUkRules";
 import { RECENT_LOGIN_MESSAGE } from "~/utils/recentLogin";
@@ -19,6 +25,7 @@ export const IDENTITY_PENDING_MESSAGE =
 const FAILURE_MESSAGES: Partial<Record<DeleteAccountStatus, string>> = {
   rate_limited: WEB_DELETE.rateLimited,
   recent_login_required: RECENT_LOGIN_MESSAGE,
+  business_has_people: DELETE_HAS_PEOPLE,
   failed: WEB_DELETE.failed,
 };
 
@@ -31,6 +38,7 @@ export interface DeleteAccountSectionProps {
   reauthReturnPath?: AllowedReturnPath;
   /** False where "Download your data" is not offered, so the description does not mention it. */
   offerDownload?: boolean;
+  offerBusiness?: boolean;
 }
 
 /**
@@ -42,6 +50,7 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
   onConfirm,
   reauthReturnPath,
   offerDownload = true,
+  offerBusiness = true,
 }) => {
   const [open, setOpen] = useState(false);
   // Failures from an earlier attempt are not shown again when the dialog is reopened.
@@ -59,11 +68,10 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
   const needsSignIn = attempted && status === "recent_login_required";
   const ukRules = useUkRules();
   const plusOn = usePlusOn();
-  const error = identityPending
-    ? IDENTITY_PENDING_MESSAGE
-    : attempted
-      ? (FAILURE_MESSAGES[status] ?? null)
-      : null;
+  const hasPeople = attempted && status === "business_has_people";
+  const failure =
+    hasPeople && !offerBusiness ? DELETE_HAS_PEOPLE_TERMS : (FAILURE_MESSAGES[status] ?? null);
+  const error = identityPending ? IDENTITY_PENDING_MESSAGE : attempted ? failure : null;
 
   const handleConfirm = () => {
     if (inFlight.current || status === "submitting") {
@@ -130,7 +138,13 @@ export const DeleteAccountSection: FC<DeleteAccountSectionProps> = ({
           keepFocusWhilePending
           error={error}
           errorAction={
-            needsSignIn ? <SignInAgainButton returnPath={reauthReturnPath} /> : undefined
+            needsSignIn ? (
+              <SignInAgainButton returnPath={reauthReturnPath} />
+            ) : hasPeople && offerBusiness ? (
+              <Button asChild size="sm" variant="outline">
+                <a href={BUSINESS_PEOPLE_PATH}>{BUSINESS_HAS_PEOPLE_LINK}</a>
+              </Button>
+            ) : undefined
           }
           onConfirm={handleConfirm}
         />

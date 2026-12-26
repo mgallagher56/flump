@@ -4,7 +4,7 @@ import { And, LessThanOrEqual, MoreThanOrEqual } from "typeorm";
 import type { EntityManager, FindOptionsSelect } from "typeorm";
 import { BusinessCost } from "../../entities/business-cost.entity";
 import { BusinessPayment } from "../../entities/business-payment.entity";
-import { businessOf } from "../business/business-access";
+import { ownBusiness } from "../business/business-access";
 import { originalOf } from "../business/business-changes";
 
 const SHARED_COLUMNS = {
@@ -31,6 +31,7 @@ const PAYMENT_COLUMNS = {
   costId: true,
   paidOn: true,
   paidBy: true,
+  paidByMemberId: true,
   repaidOn: true,
   receiptFilename: true,
 } as const satisfies FindOptionsSelect<BusinessPayment>;
@@ -49,7 +50,7 @@ export async function businessForAgent(
   userId: string,
   options: { fromDate?: string; toDate?: string; limit: number },
 ): Promise<McpBusiness | null> {
-  const business = await businessOf(em, userId);
+  const business = await ownBusiness(em, userId);
   if (!business) {
     return null;
   }
@@ -83,7 +84,7 @@ export async function businessForAgent(
       costId: row.costId,
       amount: row.amount,
       paidOn: row.paidOn,
-      paidBy: row.paidBy,
+      paidBy: row.paidByMemberId === null ? row.paidBy : "other_person",
       repaidOn: row.repaidOn,
       hasReceipt: row.receiptFilename !== null,
     })),

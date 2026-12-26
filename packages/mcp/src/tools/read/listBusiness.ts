@@ -55,7 +55,7 @@ const result = z.object({
       amountGbp: z.number(),
       original,
       paidOn: z.string(),
-      paidBy: BusinessPaidBy,
+      paidBy: z.enum([...BusinessPaidBy.options, "other_person"]),
       sharePercent: z.number().nullable(),
       repaidOn: z.string().nullable(),
       hasReceipt: z.boolean(),
@@ -69,7 +69,7 @@ export const listBusiness = defineFlumpTool({
   name: "list_business",
   title: "Business costs and payments",
   description:
-    "What the user's own company pays for, kept apart from their own money: its costs, oldest first, and the payments they have recorded for it, latest first, up to 500. fromDate and toDate narrow the payments by the day they were paid, never the costs. Counts cover everything asked for, and the truncated flags are true when fewer rows came back. Amounts are in the user's own currency, and original holds the price when it was in another. paidBy owner means the user paid with their own money, which the business owes them until repaidOn. A cost is not a payment: Flump never assumes that one was paid. Each row has the id and version that stage_changes takes to propose an edit or delete (kinds business_cost and business_payment). hasBusiness is false until the user has named their business in Flump. Names, and who was paid, appear only when the user has turned on personal details. Notes and receipts never do.",
+    "What the user's own company pays for, kept apart from their own money: its costs, oldest first, and the payments they have recorded for it, latest first, up to 500. fromDate and toDate narrow the payments by the day they were paid, never the costs. Counts cover everything asked for, and the truncated flags are true when fewer rows came back. Amounts are in the user's own currency, and original holds the price when it was in another. paidBy owner means the user paid with their own money, which the business owes them until repaidOn. paidBy other_person means somebody else in the business did, so it is owed to them and not to the user: who they are is never given, and that field can be changed only in Flump. A cost is not a payment: Flump never assumes that one was paid. Each row has the id and version that stage_changes takes to propose an edit or delete (kinds business_cost and business_payment). hasBusiness is false until the user has named their business in Flump. Names, and who was paid, appear only when the user has turned on personal details. Notes and receipts never do.",
   input: {
     fromDate: isoDate.optional().describe("Only payments from this day, in the form 2026-04-06"),
     toDate: isoDate.optional().describe("Only payments up to this day, in the form 2027-04-05"),

@@ -290,6 +290,7 @@ export const BUSINESS_COSTS_ROUTE = `${BUSINESS_ROUTE}/costs`;
 export const BUSINESS_PAYMENTS_ROUTE = `${BUSINESS_ROUTE}/payments`;
 export const BUSINESS_MONEY_ROUTE = `${BUSINESS_ROUTE}/money-in`;
 export const BUSINESS_DATES_ROUTE = `${BUSINESS_ROUTE}/dates`;
+const BUSINESS_PEOPLE_ROUTE = `${BUSINESS_ROUTE}/people`;
 
 /** The business's whole menu, in place of the person's own (owner, 24 December 2026). */
 export const BUSINESS_NAV_ROUTES = [
@@ -298,6 +299,7 @@ export const BUSINESS_NAV_ROUTES = [
   { key: "payments", route: BUSINESS_PAYMENTS_ROUTE, icon: Receipt },
   { key: "moneyIn", route: BUSINESS_MONEY_ROUTE, icon: Coins },
   { key: "dates", route: BUSINESS_DATES_ROUTE, icon: CalendarDays },
+  { key: "people", route: BUSINESS_PEOPLE_ROUTE, icon: Users },
 ] as const satisfies ReadonlyArray<NavRouteItem & { route: string; icon: IconComponent }>;
 
 export interface NavRouteFacts {

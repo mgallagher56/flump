@@ -9,6 +9,7 @@ import { personCurrency } from "../../common/person-currency";
 import { DownloadDeadlineError, withDeadline } from "../../common/stream-download";
 import type { DownloadWriter } from "../../common/stream-download";
 import { BusinessCost } from "../../entities/business-cost.entity";
+import { BusinessMember } from "../../entities/business-member.entity";
 import { BusinessMoneyIn } from "../../entities/business-money-in.entity";
 import { BusinessPayment } from "../../entities/business-payment.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
@@ -16,7 +17,7 @@ import { RECEIPT_OBJECT_STORE } from "../../receipts/receipt-object-store";
 import type { ReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { getReceiptObject } from "../../receipts/receipt-objects";
 import { sniffReceiptMime } from "../../security/receipt-validation";
-import { businessOf, notFound } from "./business-access";
+import { businessFor } from "./business-access";
 import { packedReceiptName, yearPackSheets } from "./year-pack-files";
 import type { YearPackRecords } from "./year-pack-files";
 
@@ -75,10 +76,7 @@ export class YearPackService {
     userId: string,
     period: BusinessYearPackQuery,
   ): Promise<YearPackRecords> {
-    const business = await businessOf(manager, userId);
-    if (!business) {
-      throw notFound("Business");
-    }
+    const { business } = await businessFor(manager, userId, "read", "Business", "pessimistic_read");
     const where = { businessId: business.id };
     const costs = await manager.getRepository(BusinessCost).find({ where });
     const payments = await manager
@@ -91,13 +89,16 @@ export class YearPackService {
     const moneyIn = await manager
       .getRepository(BusinessMoneyIn)
       .find({ where, order: { receivedOn: "ASC", createdAt: "ASC", id: "ASC" } });
-    const currency = await personCurrency(manager.getRepository(UserProfile), userId);
+    const people = await manager.getRepository(BusinessMember).find({ where });
+    const currency = await personCurrency(manager.getRepository(UserProfile), business.userId);
     return {
       business: business.name,
       currency,
       period,
       year: businessYear({ payments, moneyIn }, period),
       costs: new Map(costs.map((cost) => [cost.id, cost.name])),
+      ownerName: business.ownerName,
+      people: new Map(people.map((person) => [person.id, person.name])),
     };
   }
 

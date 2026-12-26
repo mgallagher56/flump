@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "storybook/test";
-import { ACME, IDLE, TODAY } from "../../business.fixtures";
+import { ACME, ACME_SHARED, IDLE, TODAY } from "../../business.fixtures";
 import { BusinessPaymentDialog } from "./BusinessPaymentDialog";
 
 const meta: Meta<typeof BusinessPaymentDialog> = {
@@ -14,6 +14,7 @@ const meta: Meta<typeof BusinessPaymentDialog> = {
     formKey: "a",
     currency: "GBP",
     today: TODAY,
+    faces: { ownerName: null, people: [], memberId: null },
     state: IDLE,
     onCancel: fn(),
     onSave: fn(),
@@ -30,3 +31,10 @@ export const Default: Story = {};
 export const Owed: Story = { args: { payment: ACME.payments[0] } };
 
 export const OwedDark: Story = { ...Owed, globals: { theme: "dark" } };
+
+export const SeveralPeople: Story = {
+  args: {
+    payment: ACME.payments[0],
+    faces: { ownerName: "Alex", people: ACME_SHARED.people, memberId: null },
+  },
+};

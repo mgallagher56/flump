@@ -309,6 +309,13 @@ export class RecentLoginRequiredError extends Error {
   }
 }
 
+export class BusinessHasPeopleError extends Error {
+  constructor() {
+    super("Other people use this person's business");
+    this.name = "BusinessHasPeopleError";
+  }
+}
+
 /**
  * Profile writes run one at a time, in order. Each sends the version the one before it returned,
  * so two quick saves from this tab never read as a change made somewhere else.
@@ -502,6 +509,9 @@ export function useUserProfile() {
     } catch (error) {
       if (error instanceof BackendError && error.status === 403) {
         throw new RecentLoginRequiredError();
+      }
+      if (error instanceof BackendError && error.code === "business_has_people") {
+        throw new BusinessHasPeopleError();
       }
       throw messageFrom(error, "We could not reset your financial data. Try again.");
     }

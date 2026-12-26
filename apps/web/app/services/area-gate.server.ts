@@ -52,6 +52,7 @@ const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   [/^\/app\/view-access(\/|$)/, "viewAccess"],
   // `/view` and `/view/<id>` stay open: a viewer can always see who shares with them and leave.
   [/^\/view\/join\/?$/, "viewAccess"],
+  [/^\/business\/join\/?$/, "business"],
 ];
 
 /** The address as the router matches it: letter case and escapes such as `%2D` make no difference. */

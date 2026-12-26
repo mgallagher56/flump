@@ -30,6 +30,7 @@ export interface BusinessYearDialogProps {
   open: boolean;
   payments: ReadonlyArray<BusinessPaymentDto>;
   moneyIn: ReadonlyArray<BusinessMoneyInDto>;
+  /** The person's own currency. */
   currency: string;
   today: string;
   onClose: () => void;

@@ -27,7 +27,7 @@ describe("BusinessYearForm", () => {
     expect(line("payments")).toBe("Payments, 2");
     expect(line("paid")).toBe("The business's part of what was paid, £211.40");
     expect(line("sales")).toBe("Sales, £0.00");
-    expect(line("owed")).toBe("Owed to you on the last day, £103.40");
+    expect(line("owed")).toBe("Owed back on the last day, £103.40");
     await user.press(f("submit"));
     expect(props.onDownload).toHaveBeenCalledWith({ from: "2025-12-01", to: "2026-11-30" });
   });

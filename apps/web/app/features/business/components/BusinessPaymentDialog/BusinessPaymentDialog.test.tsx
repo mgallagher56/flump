@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { ACME, HOSTING, IDLE, TODAY } from "../../business.fixtures";
+import { ACME, HOSTING, IDLE, PEOPLE, PRIYA, SAM, TODAY } from "../../business.fixtures";
 import { BusinessPaymentDialog } from "./BusinessPaymentDialog";
 
 type Props = ComponentProps<typeof BusinessPaymentDialog>;
@@ -14,6 +14,7 @@ const open = (over: Partial<Props> = {}) => {
       open
       costs={ACME.costs}
       currency="GBP"
+      faces={{ ownerName: null, people: [], memberId: null }}
       formKey="a"
       payment="new"
       state={IDLE}
@@ -71,6 +72,41 @@ describe("<BusinessPaymentDialog />", () => {
     expect(field("Currency").value).toBe("USD");
   });
 
+  it("names who paid once there are other people, the reader first", async () => {
+    const faces = { ownerName: "Alex", people: PEOPLE, memberId: PRIYA };
+    const { user, onSave } = open({ faces, payment: { ...OWED, paidByMemberId: null } });
+    const who = field("Who paid?");
+    expect([...who.querySelectorAll("option")].map((option) => option.textContent)).toEqual([
+      "The business",
+      "Me",
+      "Alex",
+      "Sam",
+    ]);
+    const sent = async (choice: string) => {
+      await user.selectOptions(who, choice);
+      await user.click(press("Save"));
+      return SaveBusinessPaymentRequest.parse(onSave.mock.lastCall?.[0]);
+    };
+    expect(await sent("Alex")).toMatchObject({ paidBy: "owner", paidByMemberId: null });
+    expect(await sent("Me")).toMatchObject({ paidBy: "owner", paidByMemberId: PRIYA });
+    expect(await sent("Sam")).toMatchObject({ paidBy: "owner", paidByMemberId: SAM });
+    expect(await sent("The business")).not.toHaveProperty("paidByMemberId");
+  });
+
+  it("leaves a new payment of the reader's own to the server, which knows who owns it by then", async () => {
+    const faces = { ownerName: "Alex", people: PEOPLE, memberId: null };
+    const { user, onSave } = open({ faces });
+    await user.type(field("What was it for?"), "Train");
+    await user.type(box("Amount"), "5");
+    await user.selectOptions(field("Who paid?"), "Me");
+    await user.click(press("Save"));
+    expect(onSave.mock.lastCall?.[0]).toMatchObject({ paidBy: "owner" });
+    expect(onSave.mock.lastCall?.[0]).not.toHaveProperty("paidByMemberId");
+    await user.selectOptions(field("Who paid?"), "Priya");
+    await user.click(press("Save"));
+    expect(onSave.mock.lastCall?.[0]).toMatchObject({ paidByMemberId: PRIYA });
+  });
+
   it("holds back a payment with no name, amount or date", async () => {
     const { user, onSave } = open();
     fireEvent.change(field("Date paid"), { target: { value: "" } });
@@ -82,7 +118,7 @@ describe("<BusinessPaymentDialog />", () => {
 
   it("drops the date it was paid back once the business is said to have paid", async () => {
     const { user, onSave } = open({ payment: { ...OWED, repaidOn: "2026-12-10" } });
-    expect(field("Date the business paid you back").value).toBe("2026-12-10");
+    expect(field("Date the business paid it back").value).toBe("2026-12-10");
     await user.click(screen.getByRole("radio", { name: "The business" }));
     await user.click(press("Save"));
     expect(onSave.mock.lastCall?.[0]).toMatchObject({ paidBy: "business", repaidOn: null });

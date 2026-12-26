@@ -1,4 +1,5 @@
 import { BUSINESS_NAME_FORM as COPY } from "@flump/copy/business";
+import { BUSINESS_OWN_NAME, BUSINESS_PERSON_FORM } from "@flump/copy/businessPeople";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
@@ -11,7 +12,7 @@ import { TextField } from "../TextField/TextField";
 import { createStyles } from "./BusinessNameForm.styles";
 
 export interface BusinessNameFormProps {
-  /** Null before the business has one. */
+  of?: "business" | "owner";
   name: string | null;
   /** The connection dropped with the form open: it stays, and saves once Flump answers. */
   offline?: boolean;
@@ -19,25 +20,42 @@ export interface BusinessNameFormProps {
   error?: string | null;
   onSave: (name: string) => void;
   onCancel: () => void;
-  /** Defaults to "business-name-form". */
+  /** Defaults to "business-name-form", or "owner-name-form". */
   testID?: string;
 }
 
-/** Names the business, or renames it, in a native sheet, as web's dialog. */
+const WORDS = {
+  business: {
+    label: COPY.name,
+    hint: COPY.nameHint,
+    missing: COPY.nameMissing,
+    autoComplete: "organization",
+  },
+  owner: {
+    label: BUSINESS_PERSON_FORM.name,
+    hint: BUSINESS_OWN_NAME.hint,
+    missing: BUSINESS_PERSON_FORM.nameMissing,
+    autoComplete: "name",
+  },
+} as const;
+
+/** Names the business or its owner, or changes the name, in a native sheet, as web's dialog. */
 export function BusinessNameForm({
+  of = "business",
   name: savedName,
   offline = false,
   saving = false,
   error = null,
   onSave,
   onCancel,
-  testID = "business-name-form",
+  testID = `${of}-name-form`,
 }: BusinessNameFormProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [name, setName] = useState(savedName ?? "");
   const [tried, setTried] = useState(false);
   const typed = name.trim();
+  const words = WORDS[of];
 
   const submit = () => {
     if (saving || offline) {
@@ -52,22 +70,26 @@ export function BusinessNameForm({
   return (
     <View style={styles.base} testID={testID}>
       <Text accessibilityRole="header" textStyle="heading.md">
-        {savedName === null ? COPY.addTitle : COPY.editTitle}
+        {of === "owner"
+          ? BUSINESS_OWN_NAME.title
+          : savedName === null
+            ? COPY.addTitle
+            : COPY.editTitle}
       </Text>
       {offline ? (
         <InlineAlert tone="info" message={SAVE_NEEDS_CONNECTION} testID={`${testID}-offline`} />
       ) : null}
       {error ? <InlineAlert message={error} testID={`${testID}-error`} /> : null}
       <FormField
-        label={COPY.name}
-        hint={COPY.nameHint}
-        error={tried && !typed ? COPY.nameMissing : undefined}
+        label={words.label}
+        hint={words.hint}
+        error={tried && !typed ? words.missing : undefined}
       >
         <TextField
           value={name}
           onChangeText={setName}
-          accessibilityLabel={COPY.name}
-          autoComplete="organization"
+          accessibilityLabel={words.label}
+          autoComplete={words.autoComplete}
           maxLength={120}
           testID={`${testID}-name`}
         />

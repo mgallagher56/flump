@@ -2,11 +2,24 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { datesBody } from "../../bodies/dates";
+import { moneyInBody } from "../../bodies/moneyIn";
+import { paymentsBody } from "../../bodies/payments";
+import { peopleBody } from "../../bodies/people";
 import { ACME, IDLE, TODAY } from "../../business.fixtures";
 import { BusinessView } from "./BusinessView";
 import type { BusinessViewProps } from "./BusinessView";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
+
+const BODIES = {
+  payments: paymentsBody,
+  "money-in": moneyInBody,
+  dates: datesBody,
+  people: peopleBody,
+};
+const bodyOf = (page: BusinessViewProps["page"]) =>
+  page === "home" || page === "costs" ? undefined : BODIES[page];
 
 const show = (page: BusinessViewProps["page"], over: Partial<BusinessViewProps> = {}) => {
   const save = vi.fn<BusinessViewProps["save"]>();
@@ -14,6 +27,7 @@ const show = (page: BusinessViewProps["page"], over: Partial<BusinessViewProps> 
     <MemoryRouter>
       <BusinessView
         {...ACME}
+        body={bodyOf(page)}
         currency="GBP"
         page={page}
         save={save}

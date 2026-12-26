@@ -29,6 +29,9 @@ const nav = (from: string, to: string, defaultShouldRevalidate = false) =>
 const args = (actionStatus: number | undefined, defaultShouldRevalidate: boolean) =>
   ({ actionStatus, defaultShouldRevalidate }) as never;
 
+const answered = (answer: { actionResult?: object; actionStatus?: number }) =>
+  ({ ...answer, defaultShouldRevalidate: false }) as never;
+
 describe("conditional writes on the web (BE-16)", () => {
   afterEach(() => registerSavedDataReload(null));
 
@@ -83,9 +86,11 @@ describe("conditional writes on the web (BE-16)", () => {
     // The same page with a new query or hash is not a page change.
     expect(revalidateRootData(nav("/app/budget", "/app/budget?setup=common"))).toBe(false);
     expect(revalidateRootData(nav("/app/budget", "/app/budget", true))).toBe(true);
-    expect(revalidateRootData({ actionStatus: 412, defaultShouldRevalidate: false } as never)).toBe(
-      true,
-    );
+    expect(revalidateRootData(answered({ actionResult: { success: true } }))).toBe(false);
+    expect(
+      revalidateRootData(answered({ actionResult: { success: true, reloadShell: true } })),
+    ).toBe(true);
+    expect(revalidateRootData(answered({ actionStatus: 412 }))).toBe(true);
   });
 
   it("reloads saved data for a browser-side save only while the app shell has registered how", () => {

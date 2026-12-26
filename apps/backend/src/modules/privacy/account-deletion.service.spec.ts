@@ -200,12 +200,16 @@ describe("AccountDeletionService", () => {
       "HouseholdAccountMatch",
     ]);
     expect(f.deletes).toEqual([...order, ...order]);
-    const updates = [
-      { entity: "SplitPerson", where: { memberUserId: "user_A" }, patch: { memberUserId: null } },
-    ];
+    const updates = ["SplitPerson", "BusinessMember"].map((entity) => ({
+      entity,
+      where: { memberUserId: "user_A" },
+      patch: { memberUserId: null },
+    }));
     expect(f.updates).toEqual([...updates, ...updates]);
     expect(f.ds.transaction).toHaveBeenCalledTimes(2);
     const erasePass = [
+      [expect.stringContaining(`FROM "businesses" WHERE "id" IN`), ["user_A"]],
+      [expect.stringContaining(`FROM "business_members" WHERE "member_user_id"`), ["user_A"]],
       [expect.stringContaining(`DELETE FROM "households"`), ["user_A"]],
       [expect.stringContaining(`DELETE FROM "household_invitations"`), ["user_A"]],
       ["SELECT set_config($1, $2, true)", ["flump.audit_delete", "erasure"]],
@@ -226,6 +230,8 @@ describe("AccountDeletionService", () => {
       [DATA_LOCK_WAIT_STATEMENT, ["30000", "35000"]],
       [DATA_LOCK_STATEMENT, ["user-data:user_A"]],
       [DATA_LOCK_WAIT_RESET_STATEMENT],
+      [`SELECT "id" FROM "businesses" WHERE "user_id" = $1 FOR UPDATE`, ["user_A"]],
+      [expect.stringContaining(`FROM "business_members" m JOIN "businesses" b`), ["user_A"]],
       // E34 C3: the household closes (leaveHousehold) before the sweep, as leaving locks it first.
       ...erasePass,
       ...erasePass,

@@ -1,5 +1,5 @@
-import "reflect-metadata";
 import { randomUUID } from "node:crypto";
+import "reflect-metadata";
 import { SPLIT_ACTIVITY_LIMIT, SPLIT_COSTS_LIMITS } from "@flump/api-contract";
 import type { AddSplitCostRequest, UpdateSplitCostRequest } from "@flump/api-contract";
 import { DataSource } from "typeorm";
@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus
 import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { UserProfile } from "../../entities/user-profile.entity";
+import { SettingsAreas } from "../../product/joined-areas.module";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
 import { must } from "../../testing/must";
@@ -78,7 +79,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("split costs rules", 
     });
     await ds.initialize();
     await resetToMigrated(ds);
-    service = new SplitCostsService(ds);
+    service = new SplitCostsService(ds, new SettingsAreas());
   });
 
   beforeEach(async () => {

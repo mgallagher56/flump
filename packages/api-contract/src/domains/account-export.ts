@@ -573,6 +573,10 @@ export type AccountExportWorkTimer = z.infer<typeof AccountExportWorkTimer>;
 export const AccountExportBusiness = z.strictObject({
   id: Uuid,
   name: z.string(),
+  /** Added 25 Dec 2026 with a business's people; null against an older backend. */
+  ownerName: z.string().nullable().default(null),
+  /** When the owner joined, for one who was handed the business. */
+  joinedAt: IsoDateTime.nullable().default(null),
   balanceAmount: z.number().nullable().default(null),
   balanceDate: z.string().nullable().default(null),
   createdAt: IsoDateTime,
@@ -623,6 +627,8 @@ export const AccountExportBusinessPayment = z.strictObject({
   rate: z.number().nullable(),
   paidOn: z.string(),
   paidBy: z.string(),
+  /** Who paid with their own money, as the notes name them; null for the owner. */
+  paidByMemberId: Uuid.nullable().default(null),
   sharePercent: z.number().nullable(),
   repaidOn: z.string().nullable(),
   notes: z.string().nullable(),

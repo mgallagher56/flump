@@ -40,6 +40,11 @@ export const AUDIT_ACTIONS = [
   "view_access.stopped",
   "view_access.opened",
   "view_access.left",
+  "business.joined",
+  "business.left",
+  "business.person_removed",
+  "business.handed_over",
+  "business.closed",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

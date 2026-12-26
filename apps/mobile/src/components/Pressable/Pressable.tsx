@@ -14,6 +14,7 @@ import type {
   StyleProp,
   ViewStyle,
 } from "react-native";
+import { isTouchForShareSheet } from "../../device/shareSheet";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Text } from "../Text/Text";
 import { createStyles } from "./Pressable.styles";
@@ -138,7 +139,8 @@ const RESTING: PressableStateCallbackType = { pressed: false, hovered: false };
  * Every tappable thing in the app. It is at least 48 by 48 points (`sizes["control.lg"]`) whatever
  * style it is given, always has a role, and in a development build throws when it has neither a
  * label nor text of its own, so an unnamed control cannot reach a screen reader unnoticed. A touch
- * with `accessible={false}` is no stop for a screen reader, so it has no name to give.
+ * with `accessible={false}` is no stop for a screen reader, so it has no name to give. A press that
+ * began under the open share sheet does nothing: iOS closes the sheet and hands the page the same touch.
  */
 export function Pressable({
   accessibilityRole = "button",
@@ -150,6 +152,7 @@ export function Pressable({
   style,
   children,
   onPress,
+  onPressIn,
   onLongPress,
   ref,
   ...props
@@ -161,6 +164,7 @@ export function Pressable({
   const visible = typeof children === "function" ? children(RESTING) : children;
 
   const words = stateWords(accessibilityRole, accessibilityState);
+  const forShareSheet = useRef(false);
   const notePress = useSpokenState(words.expanded, words.checked, quietState);
 
   if (__DEV__) {
@@ -210,15 +214,33 @@ export function Pressable({
         busy: busy || Boolean(accessibilityState?.busy),
       }}
       disabled={Boolean(disabled || busy)}
+      onPressIn={(event) => {
+        forShareSheet.current = isTouchForShareSheet();
+        if (!forShareSheet.current) {
+          onPressIn?.(event);
+        }
+      }}
       onPress={
         busy || disabled || !onPress
           ? undefined
           : (event) => {
+              if (forShareSheet.current) {
+                forShareSheet.current = false;
+                return;
+              }
               notePress();
               onPress(event);
             }
       }
-      onLongPress={busy || disabled ? undefined : onLongPress}
+      onLongPress={
+        busy || disabled || !onLongPress
+          ? undefined
+          : (event) => {
+              if (!forShareSheet.current) {
+                onLongPress(event);
+              }
+            }
+      }
       style={resolveStyle}
     >
       {children}

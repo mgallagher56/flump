@@ -131,6 +131,7 @@ describe("UserProfileController", () => {
       McpSignInApproval: { delete: vi.fn().mockResolvedValue({ affected: 0 }) },
     };
     const dataSource = {
+      query: vi.fn(async () => []),
       getRepository: () => ({ find: vi.fn().mockResolvedValue([]), update: vi.fn() }),
       transaction: vi.fn(async (cb: (manager: unknown) => unknown) =>
         cb({

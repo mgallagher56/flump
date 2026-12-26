@@ -23,7 +23,12 @@ export const ACCOUNT_DELETED_PATH = "/account-deleted";
 
 /** What the delete action returns when it does not redirect. */
 export interface DeleteAccountActionData {
-  outcome: "identity_pending" | "rate_limited" | "recent_login_required" | "failed";
+  outcome:
+    | "identity_pending"
+    | "rate_limited"
+    | "recent_login_required"
+    | "business_has_people"
+    | "failed";
 }
 
 export type DeleteAccountStatus = "idle" | "submitting" | DeleteAccountActionData["outcome"];
@@ -35,6 +40,7 @@ export function isDeleteAccountActionData(value: unknown): value is DeleteAccoun
     outcome === "identity_pending" ||
     outcome === "rate_limited" ||
     outcome === "recent_login_required" ||
+    outcome === "business_has_people" ||
     outcome === "failed"
   );
 }

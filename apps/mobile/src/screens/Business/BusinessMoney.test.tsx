@@ -42,6 +42,7 @@ async function show(page: BusinessPageName, routes: Parameters<typeof fakeApi>[0
         onRetry={jest.fn()}
         onSignOut={jest.fn()}
         onOpenPage={onOpenPage}
+        webAppOrigin={null}
         now={() => new Date(`${TODAY}T12:00:00.000Z`)}
       />
     </SessionProvider>,
@@ -110,7 +111,7 @@ describe("the business's dates, money in and bank balance", () => {
     // Paid in December: hosting 4.60 and half of 9.60. 200.20 - 9.40 = 190.80.
     expect(
       screen.getByLabelText(
-        "December 2026, £200.20 in and £9.40 out, with £500.00 put in by you, £190.80, more in than out",
+        "December 2026, £200.20 in and £9.40 out, with £500.00 put in by its owners or directors, £190.80, more in than out",
       ),
     ).toBeOnTheScreen();
   });
@@ -234,6 +235,7 @@ describe("the business's dates, money in and bank balance", () => {
           onRetry={jest.fn()}
           onSignOut={jest.fn()}
           onOpenPage={jest.fn()}
+          webAppOrigin={null}
           now={() => new Date(`${TODAY}T12:00:00.000Z`)}
         />
       </ApiProvider>,

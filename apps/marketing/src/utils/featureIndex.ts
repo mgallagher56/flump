@@ -742,6 +742,8 @@ export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
   "business-money-in":
     "Part of 'business': what came in and how each month compares with what was paid.",
   "business-dates": "Part of 'business': the deadlines the person types in.",
+  "business-people": "Part of 'business': who is in it and what each of them can do.",
+  "business-join": "Part of 'business': joining through a link the owner sent.",
   "your-year": "Behind an off switch (23 December 2026): gets its line when it opens to everyone.",
   "connect-app-approve":
     "One step of connecting an AI app. It is behind an off switch (26 December 2026).",

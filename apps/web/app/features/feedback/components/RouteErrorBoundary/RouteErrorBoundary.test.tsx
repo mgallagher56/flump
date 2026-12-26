@@ -329,6 +329,10 @@ describe("routeKeyFor covers every dynamic route", () => {
       ["/app/view-access/0b8f7c1e-2d34-4a56-8b90-1c2d3e4f5a6b", "/app/view-access/:id"],
       ["/app/view-access/give", "/app/view-access/give"],
     ],
+    "business.join.$token": [
+      [`/business/join/${"z".repeat(43)}`, "/business/join/:id"],
+      ["/business/join/plain", "/business/join/:id"],
+    ],
     "learn.$slug": [
       ["/learn/understanding-debt", "/learn/understanding-debt"],
       ["/learn/understanding-pensions", "/learn/understanding-pensions"],

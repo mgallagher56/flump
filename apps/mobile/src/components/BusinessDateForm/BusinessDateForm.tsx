@@ -23,6 +23,7 @@ export interface BusinessDateFormProps {
   starter?: BusinessDateStarter;
   onSave: (date: SaveBusinessDateRequest) => void;
   onDelete: () => void;
+  /** The connection dropped with the form open: it stays, and saves once Flump answers. */
   offline?: boolean;
   saving?: boolean;
   error?: string | null;

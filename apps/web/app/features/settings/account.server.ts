@@ -60,6 +60,9 @@ export async function deleteAccountAction(args: ActionFunctionArgs, formData: Fo
     if (error instanceof BackendError && error.status === 429) {
       return outcome("rate_limited", 429);
     }
+    if (error instanceof BackendError && error.code === "business_has_people") {
+      return outcome("business_has_people", 409);
+    }
     // The only 403 this owner-scoped route sends is the recent-login check
     // (`error: "recent_login_required"`); backendFetch does not pass the body on.
     if (error instanceof BackendError && error.kind === "forbidden") {

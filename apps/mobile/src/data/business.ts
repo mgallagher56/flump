@@ -10,6 +10,7 @@
 import { BackendError, isAreaClosed } from "@flump/api-client";
 import type { ApiClient } from "@flump/api-client";
 import {
+  BusinessAccess,
   BusinessBalance,
   BusinessCostDto,
   BusinessCostRemovedResponse,
@@ -19,12 +20,15 @@ import {
   BusinessOverviewResponse,
   BusinessPaymentDto,
   BusinessPaymentResponse,
+  BusinessPersonDto,
+  CloseBusinessRequest,
   RepayBusinessPaymentsRequest,
   SaveBusinessBalanceRequest,
   SaveBusinessCostRequest,
   SaveBusinessDateRequest,
   SaveBusinessMoneyInRequest,
   SaveBusinessPaymentRequest,
+  SaveBusinessPersonRequest,
   SaveBusinessRequest,
 } from "@flump/api-contract";
 import { businessRefusedLine } from "@flump/copy/business";
@@ -55,6 +59,8 @@ const Overview = BusinessOverviewResponse.extend({
   // Empty from a backend that had none yet.
   dates: BusinessDateDto.strip().array().default([]),
   moneyIn: BusinessMoneyInDto.strip().array().default([]),
+  people: BusinessPersonDto.strip().array().default([]),
+  access: BusinessAccess.strip().nullable().default(null),
 }).strip();
 const Answer = BusinessCostRemovedResponse.partial().loose();
 /** What a payment's receipt is then saved with. */
@@ -62,7 +68,7 @@ const PaymentAnswer = BusinessPaymentResponse.extend({
   payment: BusinessPaymentDto.pick({ id: true, updatedAt: true, receiptFilename: true }).strip(),
 }).strip();
 
-function need(api: ApiClient | null): ApiClient {
+export function need(api: ApiClient | null): ApiClient {
   if (!api) {
     throw new Error("No API client");
   }
@@ -108,7 +114,13 @@ export type BusinessChange =
   | { intent: "delete-date"; id: string }
   | { intent: "add-money-in"; body: SaveBusinessMoneyInRequest; key: string }
   | { intent: "update-money-in"; id: string; body: SaveBusinessMoneyInRequest; version: string }
-  | { intent: "delete-money-in"; id: string };
+  | { intent: "delete-money-in"; id: string }
+  | { intent: "add-person"; body: SaveBusinessPersonRequest; key: string }
+  | { intent: "update-person"; id: string; body: SaveBusinessPersonRequest; version: string }
+  | { intent: "delete-person"; id: string }
+  | { intent: "hand-over"; id: string }
+  | { intent: "leave-business" }
+  | { intent: "close-business"; body: CloseBusinessRequest };
 
 /**
  * How a change ended:
@@ -117,13 +129,21 @@ export type BusinessChange =
  * - `conflict`: changed somewhere else since the form was opened (412)
  * - `refused`: a definite no, with the line that says why. `keyUsed`: an add's key was saved before
  *   with other details, so the next add needs a new one
+ * - `sign-in-again`: it needs a sign-in from the last 15 minutes. Nothing was changed
  * - `failed`: no clear answer (no signal, a timeout, the server failing). It may have been saved
  */
 export type BusinessOutcome =
   | { status: "saved"; receipt?: ReceiptUploadProblem }
   | { status: "conflict" }
   | { status: "refused"; line: string; keyUsed: boolean }
+  | { status: "sign-in-again" }
   | { status: "failed" };
+
+export const isSignInTooOld = ({ status, code }: BackendError): boolean =>
+  status === 403 && code === "recent_login_required";
+
+const isRoleChanged = ({ status, code }: BackendError): boolean =>
+  status === 403 && code === "forbidden";
 
 /** Refused as it was sent. A 401 or a 429 is not one: nothing about the change is wrong. */
 const REFUSED: ReadonlySet<number> = new Set([400, 404, 409, 422]);
@@ -138,7 +158,12 @@ function outcomeOf(error: unknown, change: BusinessChange): BusinessOutcome {
   if (status === 412) {
     return { status: "conflict" };
   }
-  return status !== undefined && REFUSED.has(status) && !isAreaClosed(error)
+  if (isSignInTooOld(error)) {
+    return { status: "sign-in-again" };
+  }
+  return status !== undefined &&
+    (REFUSED.has(status) || isRoleChanged(error)) &&
+    !isAreaClosed(error)
     ? {
         status: "refused",
         line: businessRefusedLine(intent, status),
@@ -177,6 +202,8 @@ async function saveReceipt(
   }
   return undefined;
 }
+
+export const personPath = (id: string) => `/business/people/${encodeURIComponent(id)}`;
 
 /** Answers with what went wrong with a payment's receipt, if anything did. */
 async function send(
@@ -307,6 +334,48 @@ async function send(
     case "delete-money-in": {
       await api.request(`/business/money-in/${encodeURIComponent(change.id)}`, {
         method: "DELETE",
+        schema: Answer,
+      });
+      return undefined;
+    }
+    case "add-person": {
+      await api.request("/business/people", {
+        method: "POST",
+        body: SaveBusinessPersonRequest.parse(change.body),
+        schema: Answer,
+        idempotencyKey: change.key,
+      });
+      return undefined;
+    }
+    case "update-person": {
+      await api.request(personPath(change.id), {
+        method: "PATCH",
+        body: SaveBusinessPersonRequest.parse(change.body),
+        schema: Answer,
+        ifMatch: ifMatchFor(change.version),
+      });
+      return undefined;
+    }
+    case "delete-person": {
+      await api.request(personPath(change.id), { method: "DELETE", schema: Answer });
+      return undefined;
+    }
+    case "hand-over": {
+      await api.request(`${personPath(change.id)}/hand-over`, {
+        method: "POST",
+        body: {},
+        schema: Answer,
+      });
+      return undefined;
+    }
+    case "leave-business": {
+      await api.request("/business/leave", { method: "POST", body: {}, schema: Answer });
+      return undefined;
+    }
+    case "close-business": {
+      await api.request("/business/close", {
+        method: "POST",
+        body: CloseBusinessRequest.parse(change.body),
         schema: Answer,
       });
       return undefined;

@@ -25,6 +25,7 @@ import {
   AddBusinessPayments1798480000000,
   BUSINESS_PAYMENTS_DOWN_REFUSAL,
 } from "../../migrations/AddBusinessPayments1798480000000";
+import { AddBusinessPeople1799600000000 } from "../../migrations/AddBusinessPeople1799600000000";
 import {
   BUSINESS_OWNER_REFUSAL,
   BusinessOwnsItsRecords1798670000000,
@@ -160,6 +161,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business (real Postg
         payments: [],
         dates: [],
         moneyIn: [],
+        people: [],
+        access: null,
+        currency: null,
       });
       const { business } = await start();
       const renamed = await service.save(SAM, { name: "Beta Ltd" }, new Date(business.updatedAt));
@@ -595,8 +599,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business (real Postg
       const payments = new AddBusinessPayments1798480000000();
       const owned = new BusinessOwnsItsRecords1798670000000();
       const later = new AddBusinessDatesAndMoney1799000000000();
+      const people = new AddBusinessPeople1799600000000();
       await start();
       await service.addPayment(SAM, payment());
+      await migrate("down", people);
       await migrate("down", later);
       await migrate("down", owned);
       await expect(migrate("down", payments)).rejects.toThrow(BUSINESS_PAYMENTS_DOWN_REFUSAL);
@@ -613,6 +619,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("business (real Postg
       await migrate("up", payments);
       await migrate("up", owned);
       await migrate("up", later);
+      await migrate("up", people);
       expect((await start()).business.name).toBe("Acme Ltd");
     });
   });

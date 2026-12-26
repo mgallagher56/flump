@@ -79,6 +79,12 @@ export const RATE_LIMIT_POLICIES = {
    */
   viewAccessOpen: [{ limit: 5, windowMs: HOUR }],
   /**
+   * Opening and accepting a link to join a business, one budget for both, per user. An address has
+   * its own, larger one (ADDRESS_RATE_LIMITS).
+   */
+  businessInviteAccept: [{ limit: 5, windowMs: HOUR }],
+  businessInviteCreate: [{ limit: 20, windowMs: HOUR }],
+  /**
    * The mobile app's own sign-out (E12 S2b), which calls WorkOS: ten an hour per user. Shared so
    * replicas cannot multiply it; fails open, so a database fault never stops a person signing out.
    */
@@ -146,6 +152,8 @@ export const SHARED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new Set<Ra
   "plusInviteCreate",
   "viewAccessGive",
   "viewAccessOpen",
+  "businessInviteAccept",
+  "businessInviteCreate",
   "sessionSignOut",
   "sessionSignOutEverywhere",
   "feedbackSubmit",
@@ -173,11 +181,13 @@ export const FAIL_CLOSED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new S
   "plusInviteCreate",
   "viewAccessGive",
   "viewAccessOpen",
+  "businessInviteAccept",
+  "businessInviteCreate",
 ]);
 
 /**
  * Classes counted twice: per user, and per client address (the same address the per-IP ceiling
- * uses), each against the class's own windows. A request is refused when either is spent.
+ * uses), each against the class's own windows, or an address's in ADDRESS_RATE_LIMITS. A request is refused when either is spent.
  */
 export const ADDRESS_KEYED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> =
   new Set<RateLimitClass>([
@@ -185,7 +195,13 @@ export const ADDRESS_KEYED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> =
     "splitLinkJoin",
     "plusInviteAccept",
     "viewAccessOpen",
+    "businessInviteAccept",
   ]);
+
+export const ADDRESS_RATE_LIMITS: Partial<Record<RateLimitClass, ReadonlyArray<RateLimitWindow>>> =
+  {
+    businessInviteAccept: [{ limit: 60, windowMs: HOUR }],
+  };
 
 /**
  * Classes whose `@RateLimit(cls)` policy replaces the default `IP_RATE_LIMIT` ceiling in

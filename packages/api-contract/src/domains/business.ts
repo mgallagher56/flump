@@ -17,7 +17,7 @@ import {
  *
  * - The company's money never reaches Budget, net worth, breathing room or Self Assessment, and
  *   Flump works out no tax for it and never says what can be claimed.
- * - One business a person. Amounts are in the person's own currency. A cost priced in another keeps
+ * - One business a person, their own or one they were invited to. Amounts are in its owner's currency. A cost priced in another keeps
  *   both, with a typed rate: Flump looks no rates up.
  * - The API sends what was put in. Totals, next dates and what the business owes them come from the
  *   finance engine (`business-costs`), the same on every screen.
@@ -98,7 +98,6 @@ export type UpdateBusinessCostChangeRequest = z.infer<typeof UpdateBusinessCostC
 /** A ceiling that stops misuse: decades of payments for a small company. Never a plan limit. */
 export const BUSINESS_PAYMENTS_MAX = 2000;
 
-/** Who paid: the business itself, or its owner with their own money, which it then owes them. */
 export const BusinessPaidBy = z.enum(["business", "owner"]);
 
 const BusinessPaymentFields = z.strictObject({
@@ -118,11 +117,18 @@ const repaidToItsOwner: FieldRule<
   Pick<z.infer<typeof BusinessPaymentFields>, "repaidOn" | "paidBy">
 > = [
   (v) => v.repaidOn === null || v.paidBy === "owner",
-  { path: ["repaidOn"], message: "is only for a payment the owner made" },
+  { path: ["repaidOn"], message: "is only for a payment somebody made with their own money" },
 ];
 
 /** A payment as its form has it: the same fields to add one and to change one. */
-export const SaveBusinessPaymentRequest = BusinessPaymentFields.refine(...repaidToItsOwner);
+export const SaveBusinessPaymentRequest = BusinessPaymentFields.extend({
+  paidByMemberId: Uuid.nullable().optional(),
+})
+  .refine(...repaidToItsOwner)
+  .refine((v) => !v.paidByMemberId || v.paidBy === "owner", {
+    path: ["paidByMemberId"],
+    message: "is only for a payment somebody made with their own money",
+  });
 export type SaveBusinessPaymentRequest = z.infer<typeof SaveBusinessPaymentRequest>;
 
 export const CreateBusinessPaymentChangeRequest = BusinessPaymentFields.extend({
@@ -214,8 +220,10 @@ export const BusinessYearPackQuery = z
   });
 export type BusinessYearPackQuery = z.infer<typeof BusinessYearPackQuery>;
 
-/** PUT /business: names the business, or renames it. */
-export const SaveBusinessRequest = z.strictObject({ name: Name });
+export const SaveBusinessRequest = z.strictObject({
+  name: Name,
+  ownerName: Name.nullable().optional(),
+});
 export type SaveBusinessRequest = z.infer<typeof SaveBusinessRequest>;
 
 export const BusinessDto = z.strictObject({
@@ -223,6 +231,8 @@ export const BusinessDto = z.strictObject({
   name: z.string(),
   /** Null until one is typed, and from a backend that had none yet. */
   balance: BusinessBalance.nullable().default(null),
+  /** The owner's name as the others see it. Null until they type one. */
+  ownerName: z.string().nullable().default(null),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });
@@ -257,6 +267,8 @@ export const BusinessPaymentDto = z.strictObject({
   sharePercent: z.number().int().nullable(),
   repaidOn: IsoDate.nullable(),
   notes: z.string().nullable(),
+  /** The person who paid with their own money. Null for the owner, and when the business paid. */
+  paidByMemberId: Uuid.nullable().default(null),
   receiptFilename: z.string().nullable(),
   receiptMimeType: z.string().nullable(),
   createdAt: IsoDateTime,
@@ -288,6 +300,38 @@ export const BusinessMoneyInDto = z.strictObject({
 });
 export type BusinessMoneyInDto = z.infer<typeof BusinessMoneyInDto>;
 
+/** A ceiling that stops misuse. Never a plan limit. */
+export const BUSINESS_PEOPLE_MAX = 20;
+/** How long an unused invitation link works. */
+export const BUSINESS_INVITATION_TTL_DAYS = 7;
+
+export const BusinessPersonRole = z.enum(["director", "bookkeeper"]);
+export type BusinessPersonRole = z.infer<typeof BusinessPersonRole>;
+
+/** Somebody in the business besides its owner. They may only be named, with no account in it. */
+export const BusinessPersonDto = z.strictObject({
+  id: Uuid,
+  /** As typed in the business. Never read from the person's own profile. */
+  name: z.string(),
+  role: BusinessPersonRole,
+  /** When they joined with their own account. Null while they are only a name. */
+  joinedAt: IsoDateTime.nullable(),
+  left: z.boolean().default(false),
+  /** When their open link stops working. Only the owner is told. */
+  invitedUntil: IsoDateTime.nullable(),
+  createdAt: IsoDateTime,
+  updatedAt: IsoDateTime,
+});
+export type BusinessPersonDto = z.infer<typeof BusinessPersonDto>;
+
+/** The caller's own place in the business. */
+export const BusinessAccess = z.strictObject({
+  role: z.enum(["owner", ...BusinessPersonRole.options]),
+  /** Their row among the people. Null for the owner, who has none. */
+  memberId: Uuid.nullable(),
+});
+export type BusinessAccess = z.infer<typeof BusinessAccess>;
+
 /**
  * GET /business: the business, or null before it has a name, its costs, oldest first, its payments
  * and money in, latest first, and its deadlines, soonest first.
@@ -300,6 +344,12 @@ export const BusinessOverviewResponse = z.strictObject({
   // And these from one that had no dates or money in yet.
   dates: z.array(BusinessDateDto).default([]),
   moneyIn: z.array(BusinessMoneyInDto).default([]),
+  /** Everybody but the owner, by name. */
+  people: z.array(BusinessPersonDto).default([]),
+  /** Null with no business. */
+  access: BusinessAccess.nullable().default(null),
+  /** What every amount is in: the owner's currency. Null with no business. */
+  currency: Currency.nullable().default(null),
 });
 export type BusinessOverviewResponse = z.infer<typeof BusinessOverviewResponse>;
 
@@ -330,3 +380,46 @@ export const BusinessMoneyInResponse = z.strictObject({ moneyIn: BusinessMoneyIn
 export type BusinessMoneyInResponse = z.infer<typeof BusinessMoneyInResponse>;
 export const BusinessMoneyInRemovedResponse = z.strictObject({ id: Uuid });
 export type BusinessMoneyInRemovedResponse = z.infer<typeof BusinessMoneyInRemovedResponse>;
+
+/** POST /business/people and PATCH /business/people/:id. Only the owner. */
+export const SaveBusinessPersonRequest = z.strictObject({ name: Name, role: BusinessPersonRole });
+export type SaveBusinessPersonRequest = z.infer<typeof SaveBusinessPersonRequest>;
+export const BusinessPersonResponse = z.strictObject({ person: BusinessPersonDto });
+export type BusinessPersonResponse = z.infer<typeof BusinessPersonResponse>;
+
+export const BusinessPersonRemovedResponse = z.strictObject({ id: Uuid, kept: z.boolean() });
+export type BusinessPersonRemovedResponse = z.infer<typeof BusinessPersonRemovedResponse>;
+
+/** A raw link token: 32 random bytes, base64url without padding (43 characters). */
+export const BusinessInvitationToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
+/** POST /business/people/:id/invitation: the only response with the raw token, shown once. */
+export const CreateBusinessInvitationResponse = z.strictObject({
+  token: BusinessInvitationToken,
+  expiresAt: IsoDateTime,
+});
+export type CreateBusinessInvitationResponse = z.infer<typeof CreateBusinessInvitationResponse>;
+
+/** POST /business/invitations/preview and /accept */
+export const BusinessInvitationTokenRequest = z.strictObject({ token: BusinessInvitationToken });
+export type BusinessInvitationTokenRequest = z.infer<typeof BusinessInvitationTokenRequest>;
+
+export const BusinessInvitationPreviewResponse = z.strictObject({
+  business: z.string(),
+  ownerName: z.string().nullable(),
+  /** The caller's name and role, as the owner typed them. */
+  name: z.string(),
+  role: BusinessPersonRole,
+});
+export type BusinessInvitationPreviewResponse = z.infer<typeof BusinessInvitationPreviewResponse>;
+
+/** Requests that need nothing said: a new link, handing over, and leaving. */
+export const BusinessEmptyRequest = z.strictObject({});
+export type BusinessEmptyRequest = z.infer<typeof BusinessEmptyRequest>;
+
+export const CloseBusinessRequest = z.strictObject({ name: Name });
+export type CloseBusinessRequest = z.infer<typeof CloseBusinessRequest>;
+
+/** Accepting or cancelling a link, handing over, leaving and closing. */
+export const BusinessDoneResponse = z.strictObject({ success: z.literal(true) });
+export type BusinessDoneResponse = z.infer<typeof BusinessDoneResponse>;

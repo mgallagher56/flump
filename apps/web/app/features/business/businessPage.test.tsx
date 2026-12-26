@@ -1,7 +1,7 @@
 import type { BusinessOverviewResponse } from "@flump/api-contract";
 import { SaveBusinessCostRequest } from "@flump/api-contract";
 import { ToastProvider } from "@repo/ui";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRoutesStub, data } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
@@ -65,13 +65,22 @@ import PaymentsRoute, {
   loader as paymentsLoader,
   shouldRevalidate as paymentsReload,
 } from "~/routes/app.business_.payments";
+import PeopleRoute, {
+  action as peopleAction,
+  loader as peopleLoader,
+  shouldRevalidate as peopleReload,
+} from "~/routes/app.business_.people";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
 import {
   ACME,
+  ACME_SHARED,
   HOSTING,
   HOSTING_BILL,
   LAPTOP,
+  NO_BUSINESS,
+  PRIYA,
   SALES,
+  SAM,
   TAX_RETURN,
   TODAY,
   VERSION,
@@ -104,6 +113,8 @@ beforeAll(async () => {
   await import("./components/BusinessDateDialog/BusinessDateDialog");
   await import("./components/BusinessDoneDialog/BusinessDoneDialog");
   await import("./components/BusinessMoneyInDialog/BusinessMoneyInDialog");
+  await import("./components/BusinessPersonDialog/BusinessPersonDialog");
+  await import("./components/BusinessInviteDialog/BusinessInviteDialog");
 });
 
 const openAt = (at: string) => {
@@ -148,6 +159,14 @@ const openAt = (at: string) => {
       action: datesAction,
       shouldRevalidate: datesReload,
     },
+    {
+      ...SHELL,
+      path: "/app/business/people",
+      Component: PeopleRoute,
+      loader: peopleLoader,
+      action: peopleAction,
+      shouldRevalidate: peopleReload,
+    },
   ]);
   render(
     <ToastProvider>
@@ -173,10 +192,10 @@ const add = async (user: ReturnType<typeof userEvent.setup>) => {
 
 describe("a save on the Business page", () => {
   it("names the business the first time, with no version", async () => {
-    page = { business: null, costs: [], payments: [], dates: [], moneyIn: [] };
+    page = NO_BUSINESS;
     const user = await open("Business", "/app/business");
     await user.click(press("Name your business"));
-    await user.type(field("Business name"), " Acme Ltd ");
+    await user.type(await screen.findByRole("textbox", { name: "Business name" }), " Acme Ltd ");
     server.act.mockImplementation(() => {
       page = { ...ACME, costs: [], payments: [] };
       return saved();
@@ -240,7 +259,7 @@ describe("a save on the Business page", () => {
     const user = await openHome();
     await user.click(press("Edit name"));
     server.act.mockImplementationOnce(() => {
-      page = { business: null, costs: [], payments: [], dates: [], moneyIn: [] };
+      page = NO_BUSINESS;
       return refused(412, CONFLICT_MESSAGE, true);
     });
     await user.click(press("Save"));
@@ -362,7 +381,7 @@ describe("the add button's links", () => {
   });
 
   it("ask for the business's name first when it has none", async () => {
-    page = { business: null, costs: [], payments: [], dates: [], moneyIn: [] };
+    page = NO_BUSINESS;
     openAt("/app/business/costs?add=1");
     expect(await screen.findByRole("dialog", { name: "Name your business" })).toBeDefined();
   });
@@ -434,6 +453,7 @@ describe("a payment on the Business page", () => {
   it("closes the form and says so on the page once nothing is left to mark", async () => {
     const user = await openPayments();
     await user.click(press("Mark as paid back"));
+    await screen.findByRole("dialog");
     server.act.mockImplementationOnce(() => {
       page = { ...ACME, payments: ACME.payments.slice(2) };
       return refused(409, "Refused");
@@ -559,7 +579,7 @@ describe("dates, money in and the balance", () => {
     await user.click(press("Update balance"));
     await user.type(await screen.findByRole("textbox", { name: "Balance" }), "250");
     server.act.mockImplementationOnce(() => {
-      page = { business: null, costs: [], payments: [], dates: [], moneyIn: [] };
+      page = NO_BUSINESS;
       return refused(404, "Refused");
     });
     await user.click(press("Save"));
@@ -570,6 +590,188 @@ describe("dates, money in and the balance", () => {
       intent: "save-balance",
       version: VERSION,
       payload: { balance: { amount: 250, date: TODAY } },
+    });
+  });
+});
+
+const openPeople = () => open("People", "/app/business/people");
+const lastSent = () => server.act.mock.lastCall?.[0];
+
+describe("the people in a business", () => {
+  beforeEach(() => {
+    page = ACME_SHARED;
+    server.act.mockImplementation(saved);
+  });
+
+  it("adds, changes and removes somebody", async () => {
+    const user = await openPeople();
+    await user.click(screen.getByTestId("business-add-person"));
+    await user.type(await screen.findByRole("textbox", { name: "Name" }), "Lee");
+    await user.click(press("Save"));
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(lastSent()).toMatchObject({
+      intent: "add-person",
+      payload: { name: "Lee", role: "director" },
+    });
+    expect(lastSent()?.id).toBeTruthy();
+
+    await user.click(press("Priya"));
+    await user.type(await screen.findByRole("textbox", { name: "Name" }), " B");
+    await user.click(press("Save"));
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(lastSent()).toMatchObject({ intent: "update-person", id: PRIYA, version: VERSION });
+
+    await user.click(press("Priya"));
+    await user.click(await screen.findByRole("button", { name: "Remove" }));
+    expect(screen.getByRole("alertdialog", { name: "Remove Priya?" }).textContent).toContain(
+      "stop seeing the business",
+    );
+    await user.click(press("Remove"));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(lastSent()).toMatchObject({ intent: "delete-person", id: PRIYA });
+  });
+
+  it("closes the invitation once they have joined", async () => {
+    const user = await openPeople();
+    await user.click(press("Invite: Sam"));
+    server.act.mockImplementation(() => {
+      page = {
+        ...ACME_SHARED,
+        people: ACME_SHARED.people.map((p) => (p.id === SAM ? { ...p, joinedAt: LATER } : p)),
+      };
+      return saved();
+    });
+    await user.click(await screen.findByRole("button", { name: "Make a link" }));
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(lastSent()).toMatchObject({ intent: "create-invitation", id: SAM });
+  });
+
+  it("asks for the owner's name before handing over", async () => {
+    page = { ...ACME_SHARED, business: ACME.business };
+    const user = await openPeople();
+    await user.click(press("Hand over: Priya"));
+    expect(screen.getByRole("dialog", { name: "Your name in the business" })).toBeDefined();
+    await user.type(field("Name"), "Alex");
+    await user.click(press("Save"));
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(lastSent()).toMatchObject({
+      intent: "save-business",
+      version: VERSION,
+      payload: { name: "Acme Ltd", ownerName: "Alex" },
+    });
+  });
+
+  it("hands over, and offers a new sign-in when it needs one", async () => {
+    const user = await openPeople();
+    await user.click(press("Hand over: Priya"));
+    server.act.mockReturnValueOnce(
+      data({ success: false, error: "Sign in first", signInAgain: true }, { status: 403 }),
+    );
+    await user.click(press("Hand over"));
+    expect(await screen.findByText("Sign in first")).toBeDefined();
+    expect(press("Sign in again")).toBeDefined();
+    await user.click(press("Hand over"));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(lastSent()).toMatchObject({ intent: "hand-over", id: PRIYA });
+  });
+
+  it("closes the business by the name that was shown, once it is typed out", async () => {
+    const user = await openPeople();
+    await user.click(press("Close the business"));
+    const question = await screen.findByRole("alertdialog", { name: "Close Acme Ltd?" });
+    await user.type(within(question).getByRole("textbox"), "close");
+    server.act.mockImplementation(() => {
+      page = NO_BUSINESS;
+      return saved();
+    });
+    await user.click(within(question).getByRole("button", { name: "Close the business" }));
+    expect(await screen.findByRole("button", { name: "Name your business" })).toBeDefined();
+    expect(lastSent()).toMatchObject({ intent: "close-business", payload: { name: "Acme Ltd" } });
+  });
+
+  it("asks again about the name it has now, when it was renamed meanwhile", async () => {
+    const user = await openPeople();
+    await user.click(press("Close the business"));
+    const question = await screen.findByRole("alertdialog", { name: "Close Acme Ltd?" });
+    await user.type(within(question).getByRole("textbox"), "close");
+    server.act.mockImplementationOnce(() => {
+      page = { ...ACME_SHARED, business: { ...ACME_SHARED.business, name: "Beta Ltd" } };
+      return refused(409, "Renamed");
+    });
+    await user.click(within(question).getByRole("button", { name: "Close the business" }));
+    const again = await screen.findByRole("alertdialog", { name: "Close Beta Ltd?" });
+    expect(within(again).getByText("Renamed")).toBeDefined();
+    await user.click(within(again).getByRole("button", { name: "Close the business" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(lastSent()).toMatchObject({ intent: "close-business", payload: { name: "Beta Ltd" } });
+  });
+
+  it("does not turn a rename into a new business for somebody who was removed", async () => {
+    page = { ...ACME_SHARED, access: { role: "director", memberId: PRIYA } };
+    const user = await openHome();
+    await user.click(press("Edit name"));
+    await user.type(await screen.findByRole("textbox"), " 2");
+    server.act.mockImplementationOnce(() => {
+      page = NO_BUSINESS;
+      return refused(412, "Changed", true);
+    });
+    await user.click(press("Save"));
+    expect(await screen.findByText("Changed")).toBeDefined();
+    expect(dialog()).toBeNull();
+  });
+
+  it("opens no form to add somebody for anyone but the owner", async () => {
+    page = { ...ACME_SHARED, access: { role: "director", memberId: PRIYA } };
+    await open("People", "/app/business/people?add=1");
+    expect(dialog()).toBeNull();
+    cleanup();
+    page = ACME_SHARED;
+    openAt("/app/business/people?add=1");
+    expect(await screen.findByRole("dialog", { name: "Add a person" })).toBeDefined();
+  });
+
+  it("writes amounts in the business's currency, not the reader's", async () => {
+    page = { ...ACME_SHARED, currency: "EUR" };
+    await openPayments();
+    expect(screen.getAllByText(/€600\.00/).length).toBeGreaterThan(0);
+  });
+
+  it("does not offer to remove somebody who has left already", async () => {
+    page = {
+      ...ACME_SHARED,
+      people: ACME_SHARED.people.map((p) =>
+        p.id === PRIYA ? { ...p, joinedAt: null, left: true } : p,
+      ),
+    };
+    const user = await openPeople();
+    await user.click(press("Priya"));
+    expect(await screen.findByRole("dialog", { name: "Edit person" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+  });
+
+  it("lets somebody else leave, and a bookkeeper not rename it", async () => {
+    page = { ...ACME_SHARED, access: { role: "bookkeeper", memberId: SAM } };
+    const user = await openPeople();
+    expect(screen.queryByTestId("business-add-person")).toBeNull();
+    await user.click(press("Leave"));
+    const question = await screen.findByRole("alertdialog", { name: "Leave this business?" });
+    await user.click(within(question).getByRole("button", { name: "Leave" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(lastSent()).toMatchObject({ intent: "leave-business" });
+    cleanup();
+    await openHome();
+    expect(screen.queryByRole("button", { name: "Edit name" })).toBeNull();
+  });
+
+  it("marks what one person is owed as paid back, and nothing of the others", async () => {
+    const user = await openPayments();
+    await user.click(press("Mark as paid back to Priya"));
+    expect(screen.getByText("£600.00 for 1 payment")).toBeDefined();
+    await user.click(press("Mark as paid back"));
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(lastSent()).toMatchObject({
+      intent: "repay-payments",
+      payload: { paymentIds: [LAPTOP], total: 600 },
     });
   });
 });

@@ -42,6 +42,7 @@ describe("areaOfPath", () => {
     ["/view/join", "viewAccess"],
     ["/connect-app/approve", "connectAi"],
     ["/app/view-access/give", "viewAccess"],
+    ["/business/join", "business"],
     ["/app/plus", "plus"],
     ["/app/plus/return", "plus"],
   ])("%s belongs to %s", (path, area) => {
@@ -74,6 +75,7 @@ describe("areaOfPath", () => {
     ["/view/join", "viewAccess"],
     ["/connect-app/approve", "connectAi"],
     ["/app/view-access/give", "viewAccess"],
+    ["/business/join", "business"],
   ];
 
   it.each(PAGES)("%s, with or without a closing slash, belongs to %s", (path, area) => {
@@ -102,6 +104,7 @@ describe("areaOfPath", () => {
     // A viewer can see who shares with them, and leave, while the area is off.
     "/view",
     "/view/abc",
+    "/business/join/abc",
     "/app/tax",
     "/app/tax/receipts/abc",
     "/app/business/receipts/abc",

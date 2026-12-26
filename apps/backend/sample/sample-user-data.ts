@@ -79,7 +79,12 @@ export const SAMPLE_USER_DATA: UserData = {
     notes: () => Promise.resolve(["Everything the sample holds about you."]),
     holdsMore: () => Promise.resolve(false),
   },
-  erasure: { beforeTables: [], afterTables: [], removeStrays: () => Promise.resolve({}) },
+  erasure: {
+    assertAllowed: () => Promise.resolve(),
+    beforeTables: [],
+    afterTables: [],
+    removeStrays: () => Promise.resolve({}),
+  },
 };
 
 /** The sample gives nothing to an outside service, so an erasure has nobody to tell first. */
