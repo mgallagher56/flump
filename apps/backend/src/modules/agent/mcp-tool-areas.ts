@@ -19,6 +19,7 @@ export const MCP_TOOL_AREAS = {
   get_debt_overview: "debt",
   get_balance_history: "netWorthHistory",
   list_check_ins: "checkIn",
+  list_business: "business",
   stage_import: "imports",
   get_import_status: "imports",
   stage_changes: "imports",

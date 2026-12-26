@@ -83,7 +83,7 @@ export async function newAccountOf(
 }
 
 const accountFieldsOf = (handler: ChangeHandler | undefined): Array<string> =>
-  handler?.takesStagedAccounts
+  handler?.takesStagedAdds
     ? Object.entries(handler.refFields ?? {}).flatMap(([field, kind]) =>
         kind === "account" ? [field] : [],
       )

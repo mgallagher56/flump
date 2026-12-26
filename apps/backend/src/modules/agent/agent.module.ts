@@ -6,6 +6,7 @@ import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
 import { AgentAuditEvent } from "../../entities/agent-audit-event.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
+import { Business } from "../../entities/business.entity";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
@@ -44,6 +45,7 @@ import { McpService } from "./mcp.service";
       AccountGoal,
       AgentAuditEvent,
       BudgetEntry,
+      Business,
       Invoice,
       InvoicingSettings,
       McpOAuthConnection,

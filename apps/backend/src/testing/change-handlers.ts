@@ -1,5 +1,7 @@
 import type { ChangeHandlers } from "../changes/change-registry";
 import { budgetEntryHandler } from "../modules/budget/budget-entry-change.handler";
+import { businessCostHandler } from "../modules/business/business-cost-change.handler";
+import { businessPaymentHandler } from "../modules/business/business-payment-change.handler";
 import { accountHandler } from "../modules/finance/account-change.handler";
 import { debtPayoffGoalHandler } from "../modules/finance/debt-payoff-goal-change.handler";
 import { savingsGoalHandler } from "../modules/finance/savings-goal-change.handler";
@@ -26,4 +28,6 @@ export const CHANGE_HANDLERS_FOR_TESTS: ChangeHandlers = {
   profile_finance: profileFinanceHandler,
   pay_hours_entry: payHoursEntryHandler,
   debt_payoff_goal: debtPayoffGoalHandler,
+  business_cost: businessCostHandler,
+  business_payment: businessPaymentHandler,
 };

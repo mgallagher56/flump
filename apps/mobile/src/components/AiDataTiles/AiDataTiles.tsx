@@ -18,6 +18,7 @@ const TILE: Readonly<Record<AiDataSet, IntroTile>> = {
   retirement: { name: "landmark", tone: "sky" },
   selfAssessment: { name: "file-text", tone: "violet" },
   workLog: { name: "clock", tone: "rose" },
+  business: { name: "receipt", tone: "rose" },
 };
 const ORDER = Object.keys(TILE);
 

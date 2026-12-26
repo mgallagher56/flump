@@ -1,4 +1,4 @@
-import { AI_DATA_SETS, AiContextPackDto } from "@flump/api-contract";
+import { AI_EXPORT_DATA_SETS, AiContextPackDto } from "@flump/api-contract";
 import type { AiDataSet } from "@flump/api-contract";
 import { budgetGroupOf } from "@flump/finance-engine";
 import type {
@@ -38,9 +38,12 @@ export function contextPackPartsLeftOut(
   );
 }
 
-/** The data sets not shared, in settings order. */
+/**
+ * The data sets not shared that the pack can hold, in settings order. A phone build from before
+ * the business set cannot read its key.
+ */
 export function notSharedSets(shared: ReadonlyArray<AiDataSet>): Array<AiDataSet> {
-  return AI_DATA_SETS.filter((set) => !shared.includes(set));
+  return AI_EXPORT_DATA_SETS.filter((set) => !shared.includes(set));
 }
 
 /**

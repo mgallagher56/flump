@@ -310,4 +310,6 @@ export const CHANGE_KIND_FEATURE: Readonly<Record<ChangeKind, FeatureKey | null>
   profile_finance: null,
   pay_hours_entry: null,
   debt_payoff_goal: "debt",
+  business_cost: "business",
+  business_payment: "business",
 };

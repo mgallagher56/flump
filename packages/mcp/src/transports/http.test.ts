@@ -76,6 +76,7 @@ const noDataProvider: McpUserDataProvider = {
   getSavingsGoals: notUsed,
   getEditableDetails: notUsed,
   getPayHours: notUsed,
+  getBusiness: notUsed,
   getCheckIns: notUsed,
 };
 

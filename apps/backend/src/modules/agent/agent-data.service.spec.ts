@@ -1,5 +1,5 @@
 import { MAX_WORK_LOG_ROWS } from "@flump/mcp";
-import { Between, IsNull, Not } from "typeorm";
+import { Between, DataSource, IsNull, Not } from "typeorm";
 import type { FindManyOptions } from "typeorm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { Invoice } from "../../entities/invoice.entity";
@@ -53,6 +53,7 @@ function agentData(
     goals,
     profiles,
     features,
+    new DataSource({ type: "postgres" }),
   );
 }
 

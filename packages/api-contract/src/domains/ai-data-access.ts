@@ -21,9 +21,14 @@ export const AI_DATA_SETS = [
   "savingsGoals",
   "retirement",
   "profile",
+  "business",
 ] as const;
 export const AiDataSet = z.enum(AI_DATA_SETS);
 export type AiDataSet = z.infer<typeof AiDataSet>;
+
+export const AI_EXPORT_DATA_SETS: ReadonlyArray<AiDataSet> = AI_DATA_SETS.filter(
+  (set) => set !== "business",
+);
 
 /** The readable name of each data set. One list, so every surface names a set the same way. */
 export const AI_DATA_SET_NAME: Readonly<Record<AiDataSet, string>> = {
@@ -35,6 +40,7 @@ export const AI_DATA_SET_NAME: Readonly<Record<AiDataSet, string>> = {
   savingsGoals: "Savings goals",
   retirement: "Retirement and pensions",
   profile: "Income and profile details",
+  business: "Business",
 };
 
 /**
@@ -51,6 +57,7 @@ const AI_DATA_SET_DESCRIPTION: Readonly<Record<AiDataSet, string>> = {
   retirement:
     "Your retirement plan. Pension pots and income estimates also need Accounts and net worth.",
   profile: "Your income, tax code and other details from your profile.",
+  business: "Your business name, its costs and the payments you have recorded for it.",
 };
 
 /** A data set's line for this person (`ukRules`: their country uses UK rules). Tax codes are the UK's. */
@@ -73,6 +80,7 @@ export const AI_DATA_SET_AREA: Readonly<Record<AiDataSet, FeatureKey | null>> = 
   savingsGoals: "savingsGoals",
   retirement: "retirement",
   profile: null,
+  business: "business",
 };
 
 /** The data sets to offer a person, in settings order: those whose area is open to them. */
@@ -104,6 +112,8 @@ export const CHANGE_KIND_DATA_SET: Readonly<Record<ChangeKind, AiDataSet>> = {
   profile_finance: "profile",
   pay_hours_entry: "profile",
   debt_payoff_goal: "debt",
+  business_cost: "business",
+  business_payment: "business",
 };
 
 /**

@@ -145,6 +145,9 @@ const normalise = (value: JsonValue | undefined): JsonValue => {
     const trimmed = value.trim();
     return trimmed === "" ? null : trimmed;
   }
+  if (typeof value === "object" && value !== null) {
+    return JSON.stringify(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
+  }
   return value;
 };
 
@@ -416,7 +419,7 @@ const stagedIdFields = (
   kind: string,
 ): Readonly<Record<string, ChangeKind>> => {
   const handler = handlerFor(handlers, kind);
-  return { ...handler?.idFields, ...(handler?.takesStagedAccounts && handler.refFields) };
+  return { ...handler?.idFields, ...(handler?.takesStagedAdds && handler.refFields) };
 };
 
 /** Whether a row's id fields hold a ref (marked by the MCP adapter) in place of a saved id. */
@@ -822,7 +825,8 @@ const locksRows = (handlers: ChangeHandlers, record: { kind: string }): number =
  * Both moves are safe because no write or undo of a moved kind reads what the kinds it passes
  * write, nor writes what they read (ChangeHandler.applyAdds and locksLate state the rule).
  * Balances, at commitOrder 0, pass every kind at order 0 or later (savings_goal, budget_entry,
- * tax_record, retirement_plan, profile_finance, work_log, invoice; the guard test in
+ * tax_record, retirement_plan, profile_finance, work_log, business_cost, business_payment, invoice;
+ * the guard test in
  * changes.service-helpers.spec.ts fails when one is added): a balance write reads and writes only
  * month-end values and the account's balance and version. None of those kinds writes either, and
  * the ones that read an account read only its id, type, subtype or name, which a balance write
@@ -832,7 +836,7 @@ const locksRows = (handlers: ChangeHandlers, record: { kind: string }): number =
  * there only edits, and edits go after adds): a work log add writes only its entry, a Self
  * Assessment add only its record (an agent's add names no account), and a budget add only its
  * line, reading only the user's other lines linked to take-home pay or housing. A savings goal add
- * reads and writes only goals and accounts, and none of the batched adds reads what another
+ * reads and writes only goals and accounts, a business cost add only the business's costs, and none of the batched adds reads what another
  * writes (only invoices, at order 1, read work log entries or Self Assessment records).
  * `uses` (requires_change) is checked before any write and so does not depend on the order. The
  * undo moves the same kinds past the same kinds (orderForUndo), so the same holds there.
@@ -1094,7 +1098,7 @@ async function applyOne(
 ): Promise<AppliedChange> {
   const prepared = prepareChange(handler, change, moves);
   if (prepared.action === "add") {
-    return addedEntry(change, await handler.applyAdd(m, userId, prepared.fields));
+    return addedEntry(change, await handler.applyAdd(m, userId, prepared.fields, change.newId));
   }
   if (prepared.action === "edit") {
     const edited = await handler.applyEdit(

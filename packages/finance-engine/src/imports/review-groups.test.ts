@@ -147,6 +147,27 @@ describe("reviewCells", () => {
     ]);
   });
 
+  it("dates a business payment by the day it was paid, not the day it was paid back", () => {
+    const { date, amount, details } = reviewCells({
+      ref: "b1",
+      kind: "business_payment",
+      action: "add",
+      status: "ready",
+      possibleDuplicate: false,
+      title: "Hosting",
+      fields: [
+        { name: "amount", before: null, after: 79, format: "money" },
+        { name: "paidOn", before: null, after: "2026-12-03", format: "date" },
+        { name: "repaidOn", before: null, after: "2026-12-20", format: "date" },
+      ],
+    });
+    expect([date?.after, amount?.after, details.map((f) => f.name)]).toEqual([
+      "2026-12-03",
+      79,
+      ["repaidOn"],
+    ]);
+  });
+
   it("leaves out what an edit does not change", () => {
     const cells = reviewCells(INVOICE_ENTRY_SWAP);
     expect(cells.amount?.name).toBe("total");

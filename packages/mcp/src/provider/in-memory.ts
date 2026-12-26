@@ -11,6 +11,7 @@ import type {
   AccountSnapshotRow,
   McpBalance,
   McpBudgetEntry,
+  McpBusiness,
   McpCheckIn,
   McpFinancialData,
   McpInvoice,
@@ -25,6 +26,7 @@ import type {
 import {
   MAX_BALANCE_ROWS,
   MAX_BUDGET_ENTRY_ROWS,
+  MAX_BUSINESS_PAYMENT_ROWS,
   MAX_CHECK_IN_ROWS,
   MAX_INVOICE_ROWS,
   MAX_PAY_HOURS_ROWS,
@@ -62,6 +64,7 @@ export type InMemoryDataSet = BuildContextPackInput & {
   /** The hours log for hourly pay, and the average the profile holds. */
   payHours?: ReadonlyArray<McpPayHoursEntry>;
   loggedHoursAWeek?: number | null;
+  business?: Omit<McpBusiness, "paymentTotal">;
   /** Monthly check-ins (month, when finished); the accounts counted are worked out here. */
   checkIns?: ReadonlyArray<Pick<McpCheckIn, "month" | "completedAt">>;
   /** What get_profile_and_plan reads; without it, no profile row and the default plan. */
@@ -334,6 +337,18 @@ export function inMemoryQueries(load: (userId: string) => Promise<InMemoryDataSe
       return ((await load(userId)).savingsGoals ?? [])
         .slice(0, MAX_SAVINGS_GOAL_ROWS)
         .map((g) => ({ ...g }));
+    },
+    async getBusiness(userId, { fromDate = "", toDate = "9999-12-31", limit }) {
+      const { business } = await load(userId);
+      if (!business) {
+        return null;
+      }
+      const payments = business.payments.filter((p) => p.paidOn >= fromDate && p.paidOn <= toDate);
+      return {
+        ...business,
+        payments: payments.slice(0, Math.min(limit, MAX_BUSINESS_PAYMENT_ROWS)),
+        paymentTotal: payments.length,
+      };
     },
     async getPayHours(userId, { fromDate, toDate, limit }) {
       const data = await load(userId);

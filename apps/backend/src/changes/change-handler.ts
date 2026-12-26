@@ -90,6 +90,7 @@ export interface FieldsRefusal {
     | "locked"
     | "home_pair_type"
     | "no_change"
+    | "kind_not_available"
     | "retyped_in_set"
     | "account_not_countable"
     | DomainRefusalCode;
@@ -269,11 +270,11 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
   /**
    * Fields that hold ids of the user's records of another kind, one id or a list (a balance's or
    * a goal's account, the accounts a retirement plan leaves out). The MCP adapter resolves the
-   * agent's short ids in them as in `idFields`, and an id naming a record staged as an add is
-   * refused the same way; unlike `idFields`, many changes may name the same record.
+   * agent's short ids in them as in `idFields`; unlike `idFields`, many changes may name the same
+   * record. A ref that names a record staged as an add is refused, unless `takesStagedAdds`.
    */
   refFields?: Readonly<Record<string, ChangeKind>>;
-  takesStagedAccounts?: true;
+  takesStagedAdds?: true;
   /**
    * Ids of the user's records of another kind held in a list inside a field, deeper than
    * `refFields` reach (a retirement plan's budget line target: `target.lineSettings[].budgetEntryId`
@@ -333,6 +334,7 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    * staged edit keeps one in its prior values only when it edits it.
    */
   unreadFields?: ReadonlyArray<string>;
+  detailFields?: ReadonlyArray<string>;
   actions: ReadonlyArray<ChangeAction>;
   addSchema: z.ZodType<Add> | null;
   editSchema: z.ZodType<Edit> | null;
@@ -506,11 +508,13 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
   /**
    * `undo`: what the add's undo needs besides removing the record (the account balance a
    * month-end value replaced), kept as the undo entry's snapshot and handed to `undoAdd`.
+   * `newId`: the id to save it at, for a kind with `savesAtNewId`.
    */
   applyAdd(
     em: EntityManager,
     userId: string,
     fields: Add,
+    newId?: string,
   ): Promise<{ id: string; updatedAt: Date; undo?: JsonObject }>;
   /**
    * Optional: undoes an add at `expected` only (as applyDelete would), with the `undo` its
@@ -609,12 +613,14 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
   ): ReviewProjection;
 }
 
-/** Whether an edit's fields name any of the handler's unread fields (see ChangeHandler.unreadFields). */
+/** Whether an edit names a field the agent may be unable to read (`unreadFields`, `detailFields`). */
 export function namesUnreadField(
-  handler: Pick<ChangeHandler, "unreadFields">,
+  handler: Pick<ChangeHandler, "unreadFields" | "detailFields">,
   fields: JsonObject,
 ): boolean {
-  return (handler.unreadFields ?? []).some((name) => Object.hasOwn(fields, name));
+  return [...(handler.unreadFields ?? []), ...(handler.detailFields ?? [])].some((name) =>
+    Object.hasOwn(fields, name),
+  );
 }
 
 /**

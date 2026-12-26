@@ -40,6 +40,7 @@ import type {
   McpBalancePage,
   McpFinancialData,
   McpBudgetEntryPage,
+  McpBusiness,
   McpCheckIn,
   McpInvoice,
   McpInvoicePage,
@@ -62,6 +63,7 @@ import { AccountDetail } from "../../entities/account-detail.entity";
 import { AccountGoal } from "../../entities/account-goal.entity";
 import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
+import { Business } from "../../entities/business.entity";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
@@ -73,6 +75,7 @@ import { FeatureStatesService } from "../../features/feature-states.service";
 import { UserProfileService } from "../profile/user-profile.service";
 import { defaultPlanFields } from "../retirement/retirement-plan-writes";
 import { savedPlanInputFromRow } from "../retirement/retirement.service";
+import { businessForAgent } from "./business-for-agent";
 import { FinancialPictureService, wireProfile } from "./financial-picture.service";
 
 /** The saved birth year as a whole positive number, or null when none is saved. */
@@ -369,6 +372,8 @@ export class AgentDataService implements McpUserDataProvider {
     @InjectRepository(UserProfile)
     private readonly userProfileRepository: UserProfileReads,
     private readonly features: FeatureStatesService,
+    @InjectRepository(Business)
+    private readonly businessRepository: Pick<Repository<Business>, "manager">,
   ) {}
 
   // --- Ranged reads for the MCP query tools (E17 re-plan PR B) ---------------------------------
@@ -521,6 +526,13 @@ export class AgentDataService implements McpUserDataProvider {
       loggedHoursAWeek:
         profile?.logged === null || profile?.logged === undefined ? null : Number(profile.logged),
     };
+  }
+
+  getBusiness(
+    userId: string,
+    options: { fromDate?: string; toDate?: string; limit: number },
+  ): Promise<McpBusiness | null> {
+    return businessForAgent(this.businessRepository.manager, userId, options);
   }
 
   async getCheckIns(userId: string, options: { limit: number }): Promise<Array<McpCheckIn>> {

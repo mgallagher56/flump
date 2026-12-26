@@ -43,32 +43,57 @@ export const BusinessOriginalAmount = z.strictObject({
 });
 export type BusinessOriginalAmount = z.infer<typeof BusinessOriginalAmount>;
 
+type FieldRule<Fields> = [
+  holds: (v: Fields) => boolean,
+  refusal: { path: Array<string>; message: string },
+];
+
+const BusinessCostFields = z.strictObject({
+  name: Name,
+  paidTo: Name.nullable(),
+  amount: PositiveMoney.nullable(),
+  original: BusinessOriginalAmount.nullable(),
+  frequency: BusinessCostFrequency,
+  status: BusinessCostStatus,
+  dueDate: IsoDate.nullable(),
+  sharePercent: z.number().int().min(1).max(99).nullable(),
+  notes: Notes.nullable(),
+});
+
+const costHasItsAmount: FieldRule<
+  Pick<z.infer<typeof BusinessCostFields>, "amount" | "frequency">
+> = [
+  (v) => v.amount !== null || v.frequency === "as-you-go",
+  { path: ["amount"], message: "is needed unless the cost is pay as you go" },
+];
+const originalHasAnAmount: FieldRule<
+  Pick<z.infer<typeof BusinessCostFields>, "amount" | "original">
+> = [
+  (v) => v.original === null || v.amount !== null,
+  { path: ["original"], message: "needs an amount" },
+];
+
 /** A cost as its form has it: the same fields to add one and to change one. */
-export const SaveBusinessCostRequest = z
-  .strictObject({
-    name: Name,
-    /** Who it is paid to. Null when that is not worth saying. */
-    paidTo: Name.nullable(),
-    /** Null only for a pay as you go cost. */
-    amount: PositiveMoney.nullable(),
-    original: BusinessOriginalAmount.nullable(),
-    frequency: BusinessCostFrequency,
-    status: BusinessCostStatus,
-    /** A day it is due. A monthly or yearly cost repeats from it. */
-    dueDate: IsoDate.nullable(),
-    /** How much of the cost is for the business. Null when all of it is. */
-    sharePercent: z.number().int().min(1).max(99).nullable(),
-    notes: Notes.nullable(),
-  })
-  .refine((v) => v.amount !== null || v.frequency === "as-you-go", {
-    path: ["amount"],
-    message: "is needed unless the cost is pay as you go",
-  })
-  .refine((v) => v.original === null || v.amount !== null, {
-    path: ["original"],
-    message: "needs an amount",
-  });
+export const SaveBusinessCostRequest = BusinessCostFields.refine(...costHasItsAmount).refine(
+  ...originalHasAnAmount,
+);
 export type SaveBusinessCostRequest = z.infer<typeof SaveBusinessCostRequest>;
+
+export const CreateBusinessCostChangeRequest = BusinessCostFields.extend({
+  paidTo: BusinessCostFields.shape.paidTo.default(null),
+  amount: BusinessCostFields.shape.amount.default(null),
+  original: BusinessCostFields.shape.original.default(null),
+  status: BusinessCostStatus.default("active"),
+  dueDate: BusinessCostFields.shape.dueDate.default(null),
+  sharePercent: BusinessCostFields.shape.sharePercent.default(null),
+  notes: BusinessCostFields.shape.notes.default(null),
+})
+  .refine(...costHasItsAmount)
+  .refine(...originalHasAnAmount);
+export type CreateBusinessCostChangeRequest = z.infer<typeof CreateBusinessCostChangeRequest>;
+
+export const UpdateBusinessCostChangeRequest = BusinessCostFields.partial();
+export type UpdateBusinessCostChangeRequest = z.infer<typeof UpdateBusinessCostChangeRequest>;
 
 /** A ceiling that stops misuse: decades of payments for a small company. Never a plan limit. */
 export const BUSINESS_PAYMENTS_MAX = 2000;
@@ -76,28 +101,42 @@ export const BUSINESS_PAYMENTS_MAX = 2000;
 /** Who paid: the business itself, or its owner with their own money, which it then owes them. */
 export const BusinessPaidBy = z.enum(["business", "owner"]);
 
+const BusinessPaymentFields = z.strictObject({
+  costId: Uuid.nullable(),
+  name: Name,
+  paidTo: Name.nullable(),
+  amount: PositiveMoney,
+  original: BusinessOriginalAmount.nullable(),
+  paidOn: IsoDate,
+  paidBy: BusinessPaidBy,
+  sharePercent: z.number().int().min(1).max(99).nullable(),
+  repaidOn: IsoDate.nullable(),
+  notes: Notes.nullable(),
+});
+
+const repaidToItsOwner: FieldRule<
+  Pick<z.infer<typeof BusinessPaymentFields>, "repaidOn" | "paidBy">
+> = [
+  (v) => v.repaidOn === null || v.paidBy === "owner",
+  { path: ["repaidOn"], message: "is only for a payment the owner made" },
+];
+
 /** A payment as its form has it: the same fields to add one and to change one. */
-export const SaveBusinessPaymentRequest = z
-  .strictObject({
-    /** The cost it was for. Null when it was not for one on the list. */
-    costId: Uuid.nullable(),
-    name: Name,
-    paidTo: Name.nullable(),
-    amount: PositiveMoney,
-    original: BusinessOriginalAmount.nullable(),
-    paidOn: IsoDate,
-    paidBy: BusinessPaidBy,
-    /** How much of the payment was for the business. Null when all of it was. */
-    sharePercent: z.number().int().min(1).max(99).nullable(),
-    /** The day the business paid its owner back. Null until it has. */
-    repaidOn: IsoDate.nullable(),
-    notes: Notes.nullable(),
-  })
-  .refine((v) => v.repaidOn === null || v.paidBy === "owner", {
-    path: ["repaidOn"],
-    message: "is only for a payment the owner made",
-  });
+export const SaveBusinessPaymentRequest = BusinessPaymentFields.refine(...repaidToItsOwner);
 export type SaveBusinessPaymentRequest = z.infer<typeof SaveBusinessPaymentRequest>;
+
+export const CreateBusinessPaymentChangeRequest = BusinessPaymentFields.extend({
+  costId: BusinessPaymentFields.shape.costId.default(null),
+  paidTo: BusinessPaymentFields.shape.paidTo.default(null),
+  original: BusinessPaymentFields.shape.original.default(null),
+  sharePercent: BusinessPaymentFields.shape.sharePercent.default(null),
+  repaidOn: BusinessPaymentFields.shape.repaidOn.default(null),
+  notes: BusinessPaymentFields.shape.notes.default(null),
+}).refine(...repaidToItsOwner);
+export type CreateBusinessPaymentChangeRequest = z.infer<typeof CreateBusinessPaymentChangeRequest>;
+
+export const UpdateBusinessPaymentChangeRequest = BusinessPaymentFields.partial();
+export type UpdateBusinessPaymentChangeRequest = z.infer<typeof UpdateBusinessPaymentChangeRequest>;
 
 /**
  * POST /business/payments/repaid: the business paid its owner back for these payments. `total` is

@@ -95,6 +95,8 @@ export const SCHEMA_DOCUMENT = {
       "The profile's financial details and the retirement plan details, with the versions stage_changes takes.",
     list_hours_log:
       "The hours log for hourly pay in a date range, with the id and version stage_changes takes.",
+    list_business:
+      "The user's company's costs and recorded payments, with the ids and versions stage_changes takes.",
     stage_import:
       "Stages the user's own accounts and month-end balances for them to review and commit in Flump. Never saves anything itself.",
     stage_changes:

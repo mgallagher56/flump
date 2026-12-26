@@ -6,6 +6,7 @@ import type { BuildContextPackInput } from "@flump/finance-engine";
 import { withFinancialPicture } from "@flump/mcp";
 import type { HttpTransportOptions, McpAuditCaller, McpScope } from "@flump/mcp";
 import { ConflictException, Logger } from "@nestjs/common";
+import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { fakeAuthGate } from "../../testing/fake-auth-gate";
@@ -102,6 +103,7 @@ function agentData(
     goals,
     profiles,
     ALL_AREAS_ON,
+    new DataSource({ type: "postgres" }),
   );
 }
 
@@ -568,6 +570,18 @@ describe("McpService.getInput (GET /mcp/input) anonymises as the remote tools do
       name: "Jane's joint 4471",
       type: "Jane's ISA 4471",
     });
+  });
+
+  it("does not need the business shared: the input holds none of it, and few are offered it", async () => {
+    const { service } = make(
+      sharing(
+        AI_DATA_SETS.filter((set) => set !== "business"),
+        false,
+      ),
+    );
+    await expect(service.getInput(caller(true, ["mcp:read:full"]))).resolves.toHaveProperty(
+      "input",
+    );
   });
 
   it("sends no budget or tax note even with personal details on (H1)", async () => {
