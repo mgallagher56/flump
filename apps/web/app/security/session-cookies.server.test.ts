@@ -64,6 +64,8 @@ describe("sessionClearCookies", () => {
       "flump_has_session",
       "flump_split_link",
       "flump_sign_in_again",
+      "__Host-flump_web_sign_in",
+      "flump_open",
     ]);
     expect(cookies[1]).toBe("flump_has_session=; Path=/; SameSite=Lax; Max-Age=0; Secure");
     const http = sessionClearCookies(new Request("http://localhost/x"), { NODE_ENV: "test" });
@@ -85,6 +87,8 @@ describe("sessionClearCookies", () => {
       "flump_has_session",
       "flump_split_link",
       "flump_sign_in_again",
+      "__Host-flump_web_sign_in",
+      "flump_open",
       "wos-session",
     ]);
   });
@@ -100,6 +104,8 @@ describe("sessionClearCookies", () => {
       "flump_has_session",
       "flump_split_link",
       "flump_sign_in_again",
+      "flump_web_sign_in",
+      "flump_open",
     ]);
   });
 
@@ -112,6 +118,8 @@ describe("sessionClearCookies", () => {
       "flump_has_session",
       "flump_split_link",
       "flump_sign_in_again",
+      "__Host-flump_web_sign_in",
+      "flump_open",
     ]);
     expect(headers.getSetCookie()[0]).toBe("wos-session=; Path=/; Max-Age=0; HttpOnly");
   });
@@ -162,8 +170,10 @@ describe("/logout and account deletion clear the same cookie set", () => {
     expect(device).toEqual([expect.stringMatching(/=; .*Max-Age=0/)]);
     expect(fromDelete.sort()).toEqual(fromLogout.sort());
     expect(fromLogout.map(cookieName).sort()).toEqual([
+      "__Host-flump_web_sign_in",
       "flump_dev_session",
       "flump_has_session",
+      "flump_open",
       "flump_sign_in_again",
       "flump_split_link",
     ]);

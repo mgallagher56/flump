@@ -88,11 +88,23 @@ type Env = Record<string, string | undefined>;
 const PRESENCE_COOKIE_NAME = COOKIES.sessionPresence;
 
 /** True when the request reached us over https, directly or through the trusted proxy. */
-function isHttpsRequest(request: Request): boolean {
+export function isHttpsRequest(request: Request): boolean {
   if (new URL(request.url).protocol === "https:") {
     return true;
   }
   return request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase() === "https";
+}
+
+export const sessionCookieNames = (env: Env = process.env): ReadonlySet<string> =>
+  new Set([cookieName(sessionCookieClear(env)), PRESENCE_COOKIE_NAME]);
+
+function webSignInClearCookies(request: Request): Array<string> {
+  const isHttps = isHttpsRequest(request);
+  const secure = isHttps ? "; Secure" : "";
+  return [
+    `${isHttps ? "__Host-" : ""}${COOKIES.webSignIn}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`,
+    `${COOKIES.openTab}=; Path=/; SameSite=Lax; Max-Age=0${secure}`,
+  ];
 }
 
 /** The marker cookie, set wherever a web session starts and lasting as long as one. */
@@ -104,7 +116,8 @@ export function sessionPresenceCookie(request: Request): string {
 /**
  * The one list of Set-Cookie values that ends the web session, shared by `/logout` and the
  * account-delete action so the two can never drift: the authkit session cookie, the presence
- * cookie, the last Split costs share link opened, the way back of an unfinished "Sign in again" and (in production, when the name changed) the
+ * cookie, the last Split costs share link opened, the way back of an unfinished "Sign in again", the
+ * record of the sign-in and its open tabs, and (in production, when the name changed) the
  * legacy session cookie; or, in the e2e
  * dev-session mode, the dev session cookie and the presence cookie. The WorkOS session itself is
  * ended separately by `/logout` (authkit `signOut`), not here.
@@ -116,6 +129,7 @@ export function sessionClearCookies(request: Request, env: Env = process.env): A
       `${PRESENCE_COOKIE_NAME}=; Path=/; SameSite=Lax; Max-Age=0`,
       clearSplitLinkCookie(request),
       clearSignInAgainCookie(request),
+      ...webSignInClearCookies(request),
     ];
   }
   const secure = isHttpsRequest(request) ? "; Secure" : "";
@@ -125,6 +139,7 @@ export function sessionClearCookies(request: Request, env: Env = process.env): A
     // On a shared computer the next person must not find the last one's group.
     clearSplitLinkCookie(request),
     clearSignInAgainCookie(request),
+    ...webSignInClearCookies(request),
   ];
   const legacy = legacySessionCookieClear(env);
   if (legacy) {

@@ -224,6 +224,11 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
       },
       { key: "POST /session/sign-out", method: "post", path: "/session/sign-out" },
       {
+        key: "POST /session/sign-out-everywhere",
+        method: "post",
+        path: "/session/sign-out-everywhere",
+      },
+      {
         key: "POST /user-profile/reset-financial-data",
         method: "post",
         path: "/user-profile/reset-financial-data",
@@ -1013,6 +1018,17 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     expect(none.status).toBe(204);
     expect(revokedSessions).toEqual([sessionOf("b")]);
     ran("POST /session/sign-out");
+  });
+
+  it("POST /session/sign-out-everywhere: ends only the caller's sessions, body and query ignored", async () => {
+    const tokenB = await h.signIn(USER_B, { sid: sessionOf("b") });
+    const res = await h
+      .call("post", `/session/sign-out-everywhere?userId=${USER_A}`, tokenB)
+      .send({ userId: USER_A, sessionId: sessionOf("a") });
+    expect(res.status).toBe(204);
+    expect(endedOthers).toEqual([[USER_B, sessionOf("b")]]);
+    expect(revokedSessions).toEqual([sessionOf("b")]);
+    ran("POST /session/sign-out-everywhere");
   });
 
   it("POST /session/sign-out: reaches the revoke for a person who has not agreed to the terms", async () => {

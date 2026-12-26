@@ -137,6 +137,46 @@ export const YOU_ARTICLES = [
     ],
   },
   {
+    id: "stay-signed-in",
+    topic: "you",
+    title: "Stay signed in, or sign out everywhere",
+    answer:
+      "The website signs you out after 15 minutes without use, about a minute after you close it, and after 12 hours at most. You can turn this off for a browser that only you use.",
+    words:
+      "logged out log in again timeout session expired automatic remember me shared computer lost phone stolen password change",
+    web: {
+      open: { label: "Open Security", path: "/app/profile#settings-security" },
+      steps: [
+        "Select your picture or initials at the top, then **Profile**. Go to **Security**.",
+        "Turn on **Keep me signed in on this browser**. Turn it off again to go back to being signed out.",
+        "Select **Sign out everywhere** to end your sign-in on every browser and phone.",
+      ],
+    },
+    questions: [
+      {
+        question: "Does Flump warn me first?",
+        answer:
+          "Yes. A message shows a minute before, so you can stay signed in. It cannot warn you when you close the page.",
+      },
+      {
+        question: "I used a shared computer and did not sign out. What can I do?",
+        answer:
+          "Select **Sign out everywhere** in any browser. The other computer can take a few minutes to sign out.",
+      },
+      {
+        question: "How do I change my password?",
+        answer:
+          "Select **Change password** in **Security**. We email you a link to choose a new one.",
+      },
+      {
+        question: "Does the phone app sign me out too?",
+        answer: "No. It locks instead, and asks for your PIN, face or fingerprint.",
+      },
+    ],
+    related: ["use-app-lock", "change-your-email"],
+    parts: ["web/profile.security"],
+  },
+  {
     id: "delete-your-account",
     topic: "you",
     title: "Delete your Flump account",

@@ -37,6 +37,7 @@ describe("route manifest", () => {
       "mcp.post",
       "profile.sendPasswordReset",
       "session.signOut",
+      "session.signOutEverywhere",
     ]);
   });
 
@@ -92,6 +93,7 @@ describe("route manifest", () => {
       "newsEmails.requestFromSite",
       "newsEmails.confirm",
       "session.signOut",
+      "session.signOutEverywhere",
     ]);
   });
 

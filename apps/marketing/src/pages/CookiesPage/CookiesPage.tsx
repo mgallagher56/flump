@@ -27,13 +27,31 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
     name: "__Host-wos-session",
     kind: "Cookie set by the Flump app",
     purpose: "Keeps you signed in. It is sealed, and scripts on the page cannot read it.",
-    lifetime: "It lasts up to 14 days after you last used Flump and is removed when you sign out.",
+    lifetime:
+      'It goes when you close your browser, or sooner when you are signed out. If you turn on "Keep me signed in on this browser", it lasts up to 14 days after you last used Flump.',
   },
   {
     name: "flump_has_session",
     kind: "Cookie set by the Flump app",
     purpose: "Holds the number 1 to show that you may be signed in. It holds nothing about you.",
-    lifetime: "It lasts up to 14 days after you last used Flump and is removed when you sign out.",
+    lifetime:
+      'It goes when you close your browser, or sooner when you are signed out. If you turn on "Keep me signed in on this browser", it lasts up to 14 days after you last used Flump.',
+  },
+  {
+    name: "flump_web_sign_in",
+    kind: "Cookie set by the Flump app",
+    purpose:
+      'Lets Flump sign you out by itself when you stop using it. It holds your account reference, a reference for this sign-in, when you signed in and when you last used Flump. It also holds whether you turned on "Keep me signed in on this browser". It is signed, and scripts on the page cannot read it. Your browser shows __Host- in front of its name.',
+    lifetime:
+      'It goes when you close your browser, or sooner when you are signed out. If you turn on "Keep me signed in on this browser", it lasts up to 14 days.',
+  },
+  {
+    name: "flump_open",
+    kind: "Cookie set by the Flump app",
+    purpose:
+      "Shows that Flump is open in a tab, so that closing it signs you out. It holds the number 1 and nothing about you.",
+    lifetime:
+      'It lasts until a minute after you close Flump, or 15 minutes after you go from Flump to another site, such as a payment page. It is removed when you sign out. If you turn on "Keep me signed in on this browser", closing Flump does not sign you out. The item then stays until you close your browser at the latest.',
   },
   {
     name: "flump_sign_in",
@@ -319,6 +337,11 @@ export const CookiesPage: FC = () => (
     <LegalSection id="changes" title="Changes to this page">
       <p>When Flump starts or stops using an item, this page and its version change with it.</p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.15, 26 December 2026: adds the two items that let the Flump app sign you out by
+          itself. The items that keep you signed in now go when you close your browser, unless you
+          ask Flump to keep you signed in.
+        </li>
         <li>
           Version 0.14, 26 December 2026: adds the cookie that remembers which advert brought you
           here, if you accept it, and how to change your answer.

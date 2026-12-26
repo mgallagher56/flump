@@ -205,7 +205,7 @@ export const SECURITY = {
   /** On the phone it opens the website, which emails the link. */
   changePassword: "Change password",
   /** Web. */
-  webDescription: "The password you sign in with.",
+  webDescription: "Your password and how long you stay signed in.",
   /** Phone. The app never shows or takes a password, so the line says where it happens. */
   changePasswordLine: "You change your password on the Flump website, which emails you a link.",
   /** Restored without reaching Flump. */

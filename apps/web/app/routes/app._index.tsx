@@ -9,9 +9,9 @@ import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
 
 export const loader = async (args: LoaderFunctionArgs) => {
-  const { user, accessToken } = await getAuthSession(args, { ensureSignedIn: false });
+  const { user, accessToken, ended } = await getAuthSession(args, { ensureSignedIn: false });
   if (!user) {
-    return redirect("/login");
+    return redirect(ended?.why ? `/login?ended=${ended.why}` : "/login");
   }
   if (!accessToken) {
     throwRouteError(new BackendError("unauthorised", "/user-profile"));

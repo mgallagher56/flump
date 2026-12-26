@@ -1,11 +1,14 @@
 import { authkitLoader, refreshSession } from "@workos-inc/authkit-react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
+import type { SignInEnd, WebSignInState } from "~/features/auto-sign-out/signInLimits";
+import { checkWebSignIn, readWebSignIn, stateOf } from "~/features/auto-sign-out/webSignIn.server";
 import { isOwnSignInOn, toSignIn } from "~/features/sign-in/signInSwitch.server";
 import {
   cookieName,
   readSetCookies,
   recordRefreshedCookies,
+  sessionClearCookies,
 } from "~/security/session-cookies.server";
 import { standInEndingCookie, standInSession } from "~/services/standInSession.server";
 import { hasDevSessionCookie, isDevSessionEnabled } from "~/utils/devSession.server";
@@ -58,7 +61,19 @@ export function authHeader(session: { accessToken: string | null }): { Authoriza
   return { Authorization: `Bearer ${requireAccessToken(session)}` };
 }
 
-type AuthSession = { user: any; accessToken: string | null; headers: unknown };
+interface AuthkitData {
+  user?: { id: string } | null;
+  accessToken?: string | null;
+  sessionId?: string | null;
+}
+
+type AuthSession = {
+  user: any;
+  accessToken: string | null;
+  headers: unknown;
+  webSignIn?: WebSignInState;
+  ended?: { why: SignInEnd | null };
+};
 
 /**
  * Single-flight per request (E20-N2). Root and child loaders run in parallel and each calls
@@ -90,14 +105,44 @@ async function loadSession(args: LoaderFunctionArgs | ActionFunctionArgs): Promi
   }
 
   const headers = (response as any)?.init?.headers || (response as any)?.headers;
-  // Forwarded by the root middleware, once per request.
-  recordRefreshedCookies(args.context, headers);
-
-  return {
-    user: data?.user || null,
-    accessToken: (data?.accessToken as string) || null,
+  const given: AuthkitData | null | undefined = data;
+  const session = {
+    user: given?.user || null,
+    accessToken: given?.accessToken || null,
     headers,
   };
+  if (!session.user) {
+    // Forwarded by the root middleware, once per request.
+    recordRefreshedCookies(args.context, headers);
+    return session;
+  }
+  return withinLimits(args, session, {
+    userId: session.user.id,
+    sessionId: given?.sessionId ?? null,
+  });
+}
+
+async function withinLimits(
+  args: LoaderFunctionArgs | ActionFunctionArgs,
+  session: AuthSession,
+  who: { userId: string; sessionId: string | null },
+): Promise<AuthSession> {
+  const checked = await checkWebSignIn(args.request, who);
+  if ("why" in checked) {
+    for (const cookie of sessionClearCookies(args.request)) {
+      recordRefreshedCookies(args.context, { "Set-Cookie": cookie });
+    }
+    if (session.accessToken) {
+      const { endWorkOsSession } = await import("~/features/auto-sign-out/endWorkOsSession.server");
+      await endWorkOsSession(session.accessToken);
+    }
+    return { user: null, accessToken: null, headers: undefined, ended: { why: checked.why } };
+  }
+  recordRefreshedCookies(args.context, session.headers);
+  for (const cookie of checked.cookies) {
+    recordRefreshedCookies(args.context, { "Set-Cookie": cookie });
+  }
+  return { ...session, webSignIn: stateOf(checked.signIn) };
 }
 
 function loadSessionOnce(args: LoaderFunctionArgs | ActionFunctionArgs): Promise<AuthSession> {
@@ -122,14 +167,39 @@ function loadSessionOnce(args: LoaderFunctionArgs | ActionFunctionArgs): Promise
   return pending;
 }
 
+async function devSession(
+  args: LoaderFunctionArgs | ActionFunctionArgs,
+  { ensureSignedIn }: { ensureSignedIn: boolean },
+): Promise<AuthSession> {
+  const session = { user: DEV_SESSION_USER, accessToken: DEV_ACCESS_TOKEN, headers: undefined };
+  const signIn = await readWebSignIn(args.request);
+  if (!signIn) {
+    return session;
+  }
+  const checked = await withinLimits(args, session, {
+    userId: session.user.id,
+    sessionId: signIn.sessionId,
+  });
+  if (checked.ended && ensureSignedIn) {
+    throw toSignIn(`${args.url.pathname}${args.url.search}`, checked.ended.why);
+  }
+  return checked;
+}
+
+function withoutCookies<T extends LoaderFunctionArgs | ActionFunctionArgs>(args: T): T {
+  const headers = new Headers(args.request.headers);
+  headers.delete("Cookie");
+  return { ...args, request: new Request(args.request.url, { headers }) };
+}
+
 export async function getAuthSession(
   args: LoaderFunctionArgs | ActionFunctionArgs,
   options: { ensureSignedIn: boolean } = { ensureSignedIn: true },
-) {
+): Promise<AuthSession> {
   // Test-only cookie session (apps/e2e). Off unless E2E_DEV_SESSION=true on a dev-bypass server.
   if (isDevSessionEnabled(process.env)) {
     if (hasDevSessionCookie(args.request)) {
-      return { user: DEV_SESSION_USER, accessToken: DEV_ACCESS_TOKEN, headers: undefined };
+      return devSession(args, options);
     }
     const standIn = await standInSession(args.request, args.url.pathname);
     if (standIn) {
@@ -157,17 +227,19 @@ export async function getAuthSession(
     // Flump's own page in place of WorkOS's, coming back to the page asked for.
     if (isOwnSignInOn(process.env)) {
       const { pathname, search } = args.url;
-      throw toSignIn(`${pathname}${search}`);
+      throw toSignIn(`${pathname}${search}`, session.ended?.why);
     }
     // No session: nothing was refreshed, so the real ensureSignedIn redirect is safe to run.
-    const response = await authkitLoader(args, async () => ({ accessToken: null }), {
-      ensureSignedIn: true,
-    });
+    const response = await authkitLoader(
+      session.ended ? withoutCookies(args) : args,
+      async () => ({ accessToken: null }),
+      { ensureSignedIn: true },
+    );
     // authkit redirects when signed out; reaching here means a session appeared, so read it.
-    const data = (response as any)?.data ?? response;
+    const data: AuthkitData | null | undefined = (response as any)?.data ?? response;
     return {
       user: data?.user || null,
-      accessToken: (data?.accessToken as string) || null,
+      accessToken: data?.accessToken || null,
       headers: undefined,
     };
   } catch (error) {

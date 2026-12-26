@@ -1,4 +1,5 @@
 import type { MiddlewareFunction } from "react-router";
+import { withSignInLifetimes } from "~/features/auto-sign-out/webSignIn.server";
 import { driveReceiptsConfig } from "~/features/tax/driveReceipts.server";
 import { getMarketingUrl } from "~/utils/marketingUrl";
 import {
@@ -36,9 +37,8 @@ export const securityMiddleware: MiddlewareFunction<Response> = async (
   }
   const nonce = generateNonce();
   context.set(nonceContext, nonce);
-  const response = applySecurityHeaders(
-    applyCachePolicy(applyRefreshedCookies(context, await next())),
-  );
+  const answer = await withSignInLifetimes(request, applyRefreshedCookies(context, await next()));
+  const response = applySecurityHeaders(applyCachePolicy(answer));
   if (!/\btext\/html\b/i.test(response.headers.get("Content-Type") ?? "")) {
     return response;
   }

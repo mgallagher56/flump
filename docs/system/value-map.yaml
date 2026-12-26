@@ -6584,6 +6584,21 @@ browser_storage:
       note: "a marker the browser code reads to know a session may exist; no session data",
     }
   - {
+      key: flump_web_sign_in,
+      storage: cookie,
+      user_data: true,
+      fact: sign-in-identity,
+      path: apps/web/app/features/auto-sign-out/webSignIn.server.ts,
+      note: "the website's record of the sign-in in this browser: the WorkOS user and session ids, when it started, when it was last used and whether the person keeps this browser signed in; signed, Path=/, HttpOnly, SameSite=Lax, __Host- over https; goes when the browser closes, or after 14 days where the person keeps it signed in; cleared on sign-out",
+    }
+  - {
+      key: flump_open,
+      storage: cookie,
+      user_data: false,
+      path: apps/web/app/features/auto-sign-out/signInWatch.ts,
+      note: "says that a tab of the app is open; no session data; written again with 60 seconds left as a tab closes, or 15 minutes when the page itself goes to another site such as a payment page; cleared on sign-out",
+    }
+  - {
       key: flump_sign_in,
       storage: cookie,
       user_data: true,

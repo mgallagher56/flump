@@ -34,6 +34,11 @@ const loaderArgs = (): LoaderFunctionArgs => ({
   context: new RouterContextProvider(),
 });
 
+vi.mock("~/features/auto-sign-out/webSignIn.server", () => ({
+  checkWebSignIn: async () => ({ ended: false, signIn: {}, cookies: [] }),
+  stateOf: () => ({ isKept: true, endsInMs: 0 }),
+}));
+
 vi.mock("@workos-inc/authkit-react-router", () => ({
   authkitLoader: (...args: Parameters<typeof mockAuthkitLoader>) => mockAuthkitLoader(...args),
 }));

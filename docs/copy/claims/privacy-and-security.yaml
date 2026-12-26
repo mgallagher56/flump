@@ -62,6 +62,7 @@
     - code: packages/copy/src/signIn.ts
       has: "Never share it with anyone."
   lines:
+    - "Select **Change password** in **Security**. We email you a link to choose a new one."
     - "Flump never asks for a password, code or bank login by email."
     - "If {…} can sign in to Flump, a 6-digit code is on its way. It works for 10 minutes, {…} only. Never share it with anyone."
 - id: sign-in-codes
@@ -371,6 +372,7 @@
       has: "a cold start covers the shell; Use Face ID uncovers it"
   lines:
     - "The phone app locks itself. It asks for your PIN, face or fingerprint when you open it, and after a minute away."
+    - "No. It locks instead, and asks for your PIN, face or fingerprint."
 - id: app-pin-chosen-and-changed
   fact: "A person chooses a 6 digit PIN after signing in and can change it on Security. While face or fingerprint is off, a changed PIN offers it. A PIN chosen after a sign-in, or after a forgotten one, offers it too, and Not now leaves it off."
   proof:
@@ -420,3 +422,28 @@
       has: "finds a page and an answer from everyday words, and opens each"
   lines:
     - "We never see what you search for. Send it to us only if you want to."
+- id: website-automatic-sign-out
+  fact: "The website signs a person out after 15 minutes without use, about a minute after the last tab closes and 12 hours after signing in, with a warning a minute before the first and the last. A person can turn this off for one browser."
+  proof:
+    - test: apps/web/app/features/auto-sign-out/webSignIn.server.test.ts
+      has: "applies none of them where the person keeps this browser signed in"
+    - test: apps/web/app/features/auto-sign-out/signInWatch.test.ts
+      has: "warns at 14 minutes and signs out at 15"
+    - test: apps/web/app/features/auto-sign-out/signInWatch.test.ts
+      has: "still ends 12 hours after signing in, with a warning that can be put away once"
+    - test: apps/web/app/features/auto-sign-out/signInWatch.test.ts
+      has: "has no end while the page is open, and a minute once it closes"
+    - test: apps/web/app/routes/web-session.test.ts
+      has: "saves %s, with a tab open and the session cookies renewed"
+  lines:
+    - "The website signs you out after 15 minutes without use, about a minute after you close it, and after 12 hours at most. You can turn this off for a browser that only you use."
+    - "Yes. A message shows a minute before, so you can stay signed in. It cannot warn you when you close the page."
+- id: sign-out-everywhere
+  fact: "Sign out everywhere ends every sign-in a person has, on browsers and phones. Another device finds out when its token next runs out, within minutes."
+  proof:
+    - test: apps/backend/src/modules/session/session.controller.spec.ts
+      has: "ends every other session of the caller, then their own, and records one audit row"
+    - test: apps/web/app/routes/web-session.test.ts
+      has: "ends every sign-in, then this browser's"
+  lines:
+    - "Select **Sign out everywhere** in any browser. The other computer can take a few minutes to sign out."

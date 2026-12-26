@@ -21,8 +21,10 @@ vi.mock("~/features/example/exampleSession.server", () => ({ hasExamplesNow }));
 
 import { RouterContextProvider } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
+import { readWebSignIn } from "~/features/auto-sign-out/webSignIn.server";
 import { action, loader } from "./sign-in._index";
 
+const ACCESS = `h.${Buffer.from(JSON.stringify({ sid: "s1" })).toString("base64url")}.s`;
 const ORIGIN = "https://app.flump.test";
 const USER = {
   object: "user",
@@ -83,6 +85,7 @@ beforeEach(() => {
   asked = [];
   answer = { status: 200, body: {} };
   vi.stubEnv("OWN_SIGN_IN", "true");
+  vi.stubEnv("WORKOS_COOKIE_PASSWORD", "p".repeat(40));
   vi.stubEnv("TURNSTILE_SITE_KEY", "public-key");
   vi.stubGlobal(
     "fetch",
@@ -171,7 +174,7 @@ describe("Flump's own sign-in page", () => {
     const step = cookiesOf(await askForCode());
     answer = {
       status: 200,
-      body: { accessToken: "access", refreshToken: "refresh", user: USER, device: "known" },
+      body: { accessToken: ACCESS, refreshToken: "refresh", user: USER, device: "known" },
     };
     const signedIn = redirected(
       await post({ intent: "check", code: "123 456", returnTo: "/app/budget" }, step),
@@ -184,13 +187,16 @@ describe("Flump's own sign-in page", () => {
     // A new document, so the app does not run under this page's wider security policy.
     expect(signedIn.headers.get("X-Remix-Reload-Document")).toBe("true");
     expect(saveSession.mock.calls[0]?.[0]).toMatchObject({
-      accessToken: "access",
+      accessToken: ACCESS,
       refreshToken: "refresh",
       user: { id: "user_1", createdAt: "2026-12-23T00:00:00.000Z" },
     });
     const cookies = cookiesOf(signedIn);
     expect(cookies).toContain("wos-session=sealed");
     expect(cookies).toContain("flump_has_session=1");
+    expect(cookies).toContain("flump_open=1");
+    const request = new Request(ORIGIN, { headers: { Cookie: cookies } });
+    expect(await readWebSignIn(request)).toMatchObject({ userId: "user_1", sessionId: "s1" });
     await askForCode(cookies);
     expect(asked.at(-1)?.body).toMatchObject({ device: "known" });
     expect(await get("/sign-in", cookies)).toMatchObject({ data: { email: null } });
@@ -200,7 +206,7 @@ describe("Flump's own sign-in page", () => {
     const step = cookiesOf(await askForCode());
     answer = {
       status: 200,
-      body: { accessToken: "access", refreshToken: "refresh", user: USER, device: "known" },
+      body: { accessToken: ACCESS, refreshToken: "refresh", user: USER, device: "known" },
     };
     const check = { intent: "check", code: "123456" };
     const next = async (returnTo: string) =>

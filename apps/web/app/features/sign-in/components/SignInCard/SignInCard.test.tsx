@@ -1,3 +1,4 @@
+import { SIGNED_OUT_BECAUSE } from "@flump/copy/signOut";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createContext, useContext } from "react";
@@ -65,6 +66,15 @@ const describedBy = (label: RegExp) =>
     .join(" ");
 
 describe("SignInCard", () => {
+  it("says why Flump signed the person out, until a problem needs the space", () => {
+    const notice = SIGNED_OUT_BECAUSE.unused;
+    show({ notice });
+    expect(screen.getByText(notice)).toBeDefined();
+    cleanup();
+    show({ notice, reply: { problem: "unavailable" } });
+    expect(screen.queryByText(notice)).toBeNull();
+  });
+
   it("asks for a code for the address typed, keeping the page to come back to", async () => {
     const sent = show();
     await userEvent.type(screen.getByLabelText(/Email address/), "me@example.com");

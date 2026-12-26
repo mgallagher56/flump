@@ -233,6 +233,16 @@ export const platformRoutes = {
       group: "app",
       status: 204,
     }),
+    /** As `signOut`, for every session the caller has, their own last. */
+    signOutEverywhere: define({
+      id: "session.signOutEverywhere",
+      method: "POST",
+      path: "session/sign-out-everywhere",
+      auth: "user",
+      ownership: "user",
+      group: "app",
+      status: 204,
+    }),
   },
   /** Signing in with an emailed code on Flump's own pages. All public: nobody is signed in yet. */
   signIn: {

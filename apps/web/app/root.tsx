@@ -13,7 +13,7 @@ import {
 } from "@repo/ui";
 import { css, cx } from "@repo/ui/styled-system/css";
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef } from "react";
-import type { ReactNode } from "react";
+import type { FC, ReactNode } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import {
   isRouteErrorResponse,
@@ -52,8 +52,10 @@ import {
 } from "./features/example/lazyExample";
 import { RouteErrorBoundary } from "./features/feedback/components/RouteErrorBoundary/RouteErrorBoundary";
 import { useIsFocusedShell, useIsPlainShell } from "./features/onboarding/focusedShell";
+import type { SignOutWatchProps } from "./features/settings/components/SignOutWatch/SignOutWatch";
 import { useCountPageViews } from "./hooks/useCountPageViews";
 import { ExampleContext, useExample } from "./hooks/useExample";
+import { useLoadedCode } from "./hooks/useLoadedCode";
 import { RolloutFeaturesContext, useRolloutFeatures } from "./hooks/useRolloutFeatures";
 import { RefusedRootDataContext, refusedRootDataFrom, useRootData } from "./hooks/useRootData";
 import { forgetRootUserOnAuthError, useRootUser } from "./hooks/useRootUser";
@@ -239,6 +241,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     termsUpcoming,
     // The example somebody with no account is looking around with, or null.
     example: await exampleShown(accessToken),
+    webSignIn: session.webSignIn,
     // The browser's only public config channel (E20-N8): the three non-secret Sentry keys that
     // entry.client.tsx reads from `window.ENV`. Never add a token, API URL or other secret here.
     ENV: sentryPublicEnv(process.env),
@@ -276,6 +279,24 @@ const TermsChangeNotice = lazy(async () => ({
   default: (await import("~/features/legal/components/TermsChangeNotice/TermsChangeNotice"))
     .TermsChangeNotice,
 }));
+
+async function loadSignOutWatch(): Promise<FC<SignOutWatchProps>> {
+  try {
+    const code = await import("./features/settings/components/SignOutWatch/SignOutWatch");
+    return code.SignOutWatch;
+  } catch {
+    await new Promise((again) => {
+      setTimeout(again, 5000);
+    });
+    return loadSignOutWatch();
+  }
+}
+const SIGN_OUT_WATCH = { loaded: () => undefined, load: loadSignOutWatch };
+
+function SignOutWatchSlot(props: SignOutWatchProps) {
+  const { value: Watch } = useLoadedCode<FC<SignOutWatchProps>>(SIGN_OUT_WATCH);
+  return Watch ? <Watch {...props} /> : null;
+}
 
 function RouteOutlet() {
   return <Outlet />;
@@ -476,6 +497,7 @@ export default function App() {
     umamiScript,
     userProfile,
     example,
+    webSignIn,
   } = useLoaderData<typeof loader>();
   // Every amount below is written in this currency. Set while rendering, before any child renders,
   // and the shell is keyed on it, so a change of country draws every figure again. A signed-in
@@ -563,6 +585,7 @@ export default function App() {
                       </Suspense>
                     ) : null}
                   </AppShell>
+                  {webSignIn ? <SignOutWatchSlot signIn={webSignIn} /> : null}
                 </ExampleContext.Provider>
               </WaitingImportsContext.Provider>
             </ResponsiveProvider>

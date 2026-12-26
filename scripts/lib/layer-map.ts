@@ -180,6 +180,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
     ...under(WEB, ["context", "observability", "security"]),
     ...under(`${WEB}/features`, [
       "ai-connections",
+      "auto-sign-out",
       "charts",
       "email",
       "feedback",

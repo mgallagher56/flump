@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vite-plus/test";
-import { returnPathOr } from "./signIn";
+import { returnPathOr, signInPathFor } from "./signIn";
 
 describe("returnPathOr", () => {
   it.each([
@@ -39,5 +39,12 @@ describe("returnPathOr", () => {
     `/app/${"x".repeat(600)}`,
   ])("goes to the app instead of %s", (path) => {
     expect(returnPathOr(path)).toBe("/app");
+  });
+});
+
+describe("signInPathFor", () => {
+  it("carries the way back, and why the person was signed out when a limit did it", () => {
+    expect(signInPathFor("/app/budget")).toBe("/sign-in?returnTo=%2Fapp%2Fbudget");
+    expect(signInPathFor("/app", "unused")).toBe("/sign-in?returnTo=%2Fapp&ended=unused");
   });
 });

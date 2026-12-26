@@ -53,12 +53,29 @@ export class SessionController {
     "the Terms screen in the mobile app offers Sign out, which must end the session",
   )
   async signOut(@Req() req: AuthenticatedRequest): Promise<void> {
+    await this.end(req, (sessionId) => this.identity.revokeSession(sessionId));
+  }
+
+  @Post("session/sign-out-everywhere")
+  @HttpCode(204)
+  @RateLimit("sessionSignOutEverywhere")
+  async signOutEverywhere(@Req() req: AuthenticatedRequest): Promise<void> {
+    await this.end(req, async (sessionId) => {
+      await this.identity.endOtherSessions(req.user.id, sessionId);
+      await this.identity.revokeSession(sessionId);
+    });
+  }
+
+  private async end(
+    req: AuthenticatedRequest,
+    endAt: (sessionId: string) => Promise<void>,
+  ): Promise<void> {
     const sessionId = req.user.sessionId;
     if (!sessionId) {
       return;
     }
     try {
-      await this.identity.revokeSession(sessionId);
+      await endAt(sessionId);
     } catch (error: unknown) {
       // The error class and leading phrase only: never the session id or the provider's body.
       this.logger.warn(`session sign-out failed: ${safeErrorSummary(error)}`);
