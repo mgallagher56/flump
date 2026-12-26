@@ -20,10 +20,10 @@ import { pageDocument } from "./server/renderPage";
 import type { RenderOutput } from "./server/renderPage";
 import {
   buildCsp,
+  CLIENT_FILE_OPTIONS,
   genericServerError,
   resolveAppUrl,
   securityHeaders,
-  setStaticCacheHeaders,
 } from "./server/security";
 import { marketingUmamiConfig, umamiScriptTag } from "./server/umami";
 import { pageForPath, pageSource } from "./src/pageSet";
@@ -117,14 +117,7 @@ async function createServer() {
         cacheHtml: true,
       }),
     );
-    app.use(
-      (await import("sirv")).default("dist/client", {
-        extensions: [],
-        // Keep /.well-known/* reachable (sirv hides dotfiles by default).
-        dotfiles: true,
-        setHeaders: setStaticCacheHeaders,
-      }) as any,
-    );
+    app.use((await import("sirv")).default("dist/client", CLIENT_FILE_OPTIONS) as any);
   }
 
   // Health, ops and static assets are handled above, so only SSR renders are limited.

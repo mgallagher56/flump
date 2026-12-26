@@ -59,7 +59,7 @@ export function securityTxtBody(env: Env, now: Date): string | undefined {
 
 /**
  * GET /.well-known/security.txt, only when SECURITY_CONTACT (or a non-placeholder business-details contact) is a valid email or https URL.
- * Otherwise it calls `next()` so `sirv` (with `dotfiles: true`) serves the static `.well-known/security.txt`.
+ * Otherwise it calls `next()` so `sirv` serves the static `.well-known/security.txt`.
  * Expiry is computed per request when served dynamically, so it never goes stale.
  */
 export function securityTxtRouter(

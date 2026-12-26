@@ -1,21 +1,22 @@
 // @vitest-environment node
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import express from "express";
 import sirv from "sirv";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { securityTxtRouter } from "./ops";
-import { buildSecurityTxt, normaliseSecurityContact } from "./security";
+import { buildSecurityTxt, CLIENT_FILE_OPTIONS, normaliseSecurityContact } from "./security";
 
 type Env = Record<string, string | undefined>;
 
 const servers: Array<{ close: () => void }> = [];
 const publicDir = path.resolve(import.meta.dirname, "../public");
 
-async function start(env: Env, now?: () => Date) {
+async function start(env: Env, now?: () => Date, dir = publicDir) {
   const app = express();
   app.use(securityTxtRouter(env, now));
-  app.use(sirv(publicDir, { extensions: [], dotfiles: true }) as express.RequestHandler);
+  app.use(sirv(dir, CLIENT_FILE_OPTIONS) as express.RequestHandler);
   app.use((_req, res) => {
     res.status(200).type("html").end("<html>spa</html>");
   });
@@ -47,6 +48,31 @@ describe("static security.txt", () => {
     expect(text).toMatch(/^Expires: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/m);
     expect(text).toMatch(/^Preferred-Languages: en$/m);
     expect(text).not.toMatch(/example\.invalid|PLACEHOLDER|flump\.(app|co\.uk)/);
+  });
+});
+
+describe("the client build's dotfiles", () => {
+  it("serves .well-known and leaves every other one to the page handler", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "flump-client-"));
+    try {
+      for (const [folder, file] of [
+        [".vite", "manifest.json"],
+        [".well-known", "assetlinks.json"],
+        ["assets", ".hidden"],
+      ] as const) {
+        mkdirSync(path.join(dir, folder));
+        writeFileSync(path.join(dir, folder, file), "from the build");
+      }
+      writeFileSync(path.join(dir, ".env.sample"), "from the build");
+      const base = await start({}, undefined, dir);
+      const text = async (url: string) => (await fetch(`${base}${url}`)).text();
+      expect(await text("/.well-known/assetlinks.json")).toBe("from the build");
+      for (const url of ["/.vite/manifest.json", "/assets/.hidden", "/.env.sample"]) {
+        expect(await text(url), url).toBe("<html>spa</html>");
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
