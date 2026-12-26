@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { AI_DATA_SETS } from "@flump/api-contract";
+import { AI_EXPORT_DATA_SETS } from "@flump/api-contract";
 import type { ContextPackResponse, McpInputResponse } from "@flump/api-contract";
 import { buildFlumpAiContextPack, formatAiContextPackMarkdown } from "@flump/finance-engine";
 import { DEFAULT_CURRENCY } from "@flump/format";
@@ -224,15 +224,15 @@ export class McpService {
   /**
    * The token owner's engine input, loaded exactly as the remote tools load it, and anonymised
    * before it leaves unless the user has turned on personal details. The user id comes from the
-   * verified token only. The raw input crosses every data set, so it is sent only while the user
-   * shares all of them (AI data access): otherwise 409 `ai_data_access_required`, audited as denied.
+   * verified token only. The raw input crosses every set but the business, so it is sent only while
+   * the user shares all of those (AI data access): otherwise 409 `ai_data_access_required`, audited as denied.
    */
   async getInput(caller: McpAuditCaller): Promise<McpInputResponse> {
     const startedAt = Date.now();
     const { token } = caller;
     try {
       const access = await this.aiDataAccess.forMcp(token.userId);
-      if (!AI_DATA_SETS.every((set) => access.dataSets.includes(set))) {
+      if (!AI_EXPORT_DATA_SETS.every((set) => access.dataSets.includes(set))) {
         await this.recordInputRead(caller, { outcome: "denied", startedAt });
         throw new ConflictException({
           code: "ai_data_access_required",

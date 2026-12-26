@@ -8,7 +8,7 @@ import { setDisplayCurrency } from "@flump/format";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { filterKnownScopes, WRITE_STAGE_SCOPE } from "../auth/scopes.js";
 import type { McpScope } from "../auth/scopes.js";
-import { allDataSets } from "../data-access.js";
+import { localDataSets } from "../data-access.js";
 import { stderrLogger } from "../logger.js";
 import type { McpLogger } from "../logger.js";
 import { inMemoryQueries, withFinancialPicture } from "../provider/in-memory.js";
@@ -159,10 +159,10 @@ export async function runStdio(
     },
     dataProvider,
     currency: initial.currency,
-    // The backend serves GET /mcp/input only while the user shares every data set (the raw input
-    // crosses all of them), so every set is on here. Personal details follow the flag it sends,
+    // The backend serves GET /mcp/input only while the user shares every data set the raw
+    // input crosses, so those are on here. Personal details follow the flag it sends,
     // which is the user's own setting (showPersonalDetails), never the token's.
-    dataAccess: allDataSets(!initial.token.anonymizeInstitutions),
+    dataAccess: localDataSets(!initial.token.anonymizeInstitutions),
     logger,
     // Every tool in the UK, the retirement ones included: Retirement is open to everyone the beta
     // lets in (owner, 20 Nov 2026, superseding RD9). `retirementAvailable` in the input is ignored.

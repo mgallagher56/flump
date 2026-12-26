@@ -8,6 +8,7 @@ import {
   FileText,
   Landmark,
   PiggyBank,
+  Receipt,
   TrendingUp,
   WalletCards,
 } from "@flump/icons/web";
@@ -31,6 +32,7 @@ const TILE: Readonly<Record<AiDataSet, { icon: IconComponent; domain: IconTileDo
   savingsGoals: { icon: PiggyBank, domain: "savings" },
   retirement: { icon: Landmark, domain: "pension" },
   profile: { icon: Banknote, domain: "tax" },
+  business: { icon: Receipt, domain: "pay" },
 };
 
 export interface FileContentsProps extends AiSetUpScreenProps {

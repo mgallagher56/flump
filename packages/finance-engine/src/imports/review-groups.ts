@@ -20,7 +20,7 @@ const GROUPED_KINDS: ReadonlySet<string> = new Set([
   "pay_hours_entry",
 ]);
 
-const DATE_FIELDS = ["date", "issueDate", "month", "periodStart", "targetDate"];
+const DATE_FIELDS = ["date", "issueDate", "paidOn", "month", "periodStart", "targetDate"];
 const AMOUNT_FIELDS = [
   "total",
   "amount",

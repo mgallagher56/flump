@@ -370,6 +370,10 @@ describe("runStdio", () => {
     expect(allowed).toContain("get_retirement_picture");
   }, 20_000);
 
+  it("leaves the business tool out, whose records its input never holds", async () => {
+    expect(await names(okInput)).not.toContain("list_business");
+  }, 20_000);
+
   it("leaves the UK tax and retirement tools out for a person outside the UK", async () => {
     const abroad = {
       ...okInput,

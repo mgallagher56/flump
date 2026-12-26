@@ -15,7 +15,7 @@ describe("AiDataTiles", () => {
   it("ticks and unticks one part and leaves the others", async () => {
     const onChange = jest.fn();
     await show({ ...states.somePicked, onChange });
-    expect(screen.getAllByRole("checkbox")).toHaveLength(8);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(9);
     await fireEvent.press(screen.getByTestId("ai-data-budget"));
     expect(onChange).toHaveBeenLastCalledWith(["accounts", "debt"]);
     await fireEvent.press(screen.getByTestId("ai-data-profile"));

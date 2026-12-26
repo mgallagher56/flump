@@ -2,6 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   BusinessOverviewResponse,
   BusinessYearPackQuery,
+  CreateBusinessCostChangeRequest,
+  CreateBusinessPaymentChangeRequest,
   RepayBusinessPaymentsRequest,
   SaveBusinessBalanceRequest,
   SaveBusinessCostRequest,
@@ -9,6 +11,8 @@ import {
   SaveBusinessMoneyInRequest,
   SaveBusinessPaymentRequest,
   SaveBusinessRequest,
+  UpdateBusinessCostChangeRequest,
+  UpdateBusinessPaymentChangeRequest,
 } from "./business.js";
 
 const cost = {
@@ -186,5 +190,61 @@ describe("BusinessYearPackQuery", () => {
     expect(isPeriod("2027-07-01", "2029-01-02")).toBe(false);
     expect(isPeriod("2026-02-30", "2026-12-31")).toBe(false);
     expect(BusinessYearPackQuery.safeParse({ from: "2026-01-01" }).success).toBe(false);
+  });
+});
+
+const takes = (over: object) =>
+  CreateBusinessCostChangeRequest.safeParse({ name: "Usage", frequency: "monthly", ...over })
+    .success;
+
+describe("what an AI app may stage for a business", () => {
+  const empty = { paidTo: null, original: null, sharePercent: null, notes: null };
+
+  it("fills in what a new cost leaves out, as an empty form would", () => {
+    const hosting = { name: " Hosting ", amount: 12, frequency: "monthly" };
+    expect(CreateBusinessCostChangeRequest.parse(hosting)).toEqual({
+      ...empty,
+      name: "Hosting",
+      amount: 12,
+      frequency: "monthly",
+      status: "active",
+      dueDate: null,
+    });
+  });
+
+  it("holds a new cost to the form's rules", () => {
+    const original = { amount: 99, currency: "USD", rate: null };
+    expect(takes({})).toBe(false);
+    expect(takes({ frequency: "as-you-go" })).toBe(true);
+    expect(takes({ frequency: "as-you-go", original })).toBe(false);
+    expect(takes({ amount: 75, original })).toBe(true);
+    expect(takes({ amount: 75, frequency: undefined })).toBe(false);
+    expect(takes({ amount: 75, receipt: "a.pdf" })).toBe(false);
+  });
+
+  it("needs a new payment to say who paid, and fills in the rest", () => {
+    const paid = { name: "Hosting", amount: 12, paidOn: "2026-12-03" };
+    expect(CreateBusinessPaymentChangeRequest.safeParse(paid).success).toBe(false);
+    expect(CreateBusinessPaymentChangeRequest.parse({ ...paid, paidBy: "business" })).toEqual({
+      ...empty,
+      ...paid,
+      paidBy: "business",
+      costId: null,
+      repaidOn: null,
+    });
+    const repaid = (paidBy: string) =>
+      CreateBusinessPaymentChangeRequest.safeParse({ ...paid, paidBy, repaidOn: "2026-12-20" })
+        .success;
+    expect([repaid("owner"), repaid("business")]).toEqual([true, false]);
+  });
+
+  it("keeps an edit to the fields it was sent", () => {
+    expect(UpdateBusinessCostChangeRequest.parse({ amount: 80 })).toEqual({ amount: 80 });
+    expect(UpdateBusinessPaymentChangeRequest.parse({ repaidOn: null })).toEqual({
+      repaidOn: null,
+    });
+    expect(UpdateBusinessPaymentChangeRequest.safeParse({ receiptFilename: null }).success).toBe(
+      false,
+    );
   });
 });

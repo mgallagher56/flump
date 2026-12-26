@@ -1,5 +1,9 @@
 import { CHANGE_KINDS, CHANGE_VALIDATION_CODES } from "@flump/api-contract";
-import type { StageChangesRequest } from "@flump/api-contract";
+import type {
+  SaveBusinessCostRequest,
+  SaveBusinessPaymentRequest,
+  StageChangesRequest,
+} from "@flump/api-contract";
 import type {
   BuildContextPackInput,
   FinancialPicture,
@@ -234,6 +238,40 @@ export interface McpPayHoursPage {
   loggedHoursAWeek: number | null;
 }
 
+interface McpBusinessRecord {
+  id: string;
+  name: string;
+  paidTo: string | null;
+  original: { amount: number; currency: string; rate: number | null } | null;
+  sharePercent: number | null;
+  updatedAt: string;
+}
+
+export interface McpBusinessCost extends McpBusinessRecord {
+  amount: number | null;
+  frequency: SaveBusinessCostRequest["frequency"];
+  status: SaveBusinessCostRequest["status"];
+  dueDate: string | null;
+}
+
+export interface McpBusinessPayment extends McpBusinessRecord {
+  costId: string | null;
+  amount: number;
+  paidOn: string;
+  paidBy: SaveBusinessPaymentRequest["paidBy"];
+  repaidOn: string | null;
+  hasReceipt: boolean;
+}
+
+export const MAX_BUSINESS_PAYMENT_ROWS = 500;
+
+export interface McpBusiness {
+  name: string;
+  costs: Array<McpBusinessCost>;
+  payments: Array<McpBusinessPayment>;
+  paymentTotal: number;
+}
+
 /**
  * One monthly check-in (`snapshot_checkins`): the month it covered, when it was finished (null
  * while started and not finished) and how many of the user's accounts have a month-end balance
@@ -433,6 +471,10 @@ export interface McpUserDataProvider {
     userId: string,
     range: { fromDate: string; toDate: string; limit: number },
   ): Promise<McpPayHoursPage>;
+  getBusiness(
+    userId: string,
+    options: { fromDate?: string; toDate?: string; limit: number },
+  ): Promise<McpBusiness | null>;
   /** The user's monthly check-ins, newest month first, at most `limit` (MAX_CHECK_IN_ROWS). */
   getCheckIns(userId: string, options: { limit: number }): Promise<Array<McpCheckIn>>;
   /**

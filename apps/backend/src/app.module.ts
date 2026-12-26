@@ -10,6 +10,8 @@ import { BankingModule } from "./modules/banking/banking.module";
 import { PlusSharingModule } from "./modules/billing/plus-sharing.module";
 import { budgetEntryHandler } from "./modules/budget/budget-entry-change.handler";
 import { BudgetModule } from "./modules/budget/budget.module";
+import { businessCostHandler } from "./modules/business/business-cost-change.handler";
+import { businessPaymentHandler } from "./modules/business/business-payment-change.handler";
 import { BusinessModule } from "./modules/business/business.module";
 import { CheckInRemindersModule } from "./modules/check-in-reminders/check-in-reminders.module";
 import { ExchangeRatesModule } from "./modules/exchange-rates/exchange-rates.module";
@@ -61,6 +63,8 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
   profile_finance: profileFinanceHandler,
   pay_hours_entry: payHoursEntryHandler,
   debt_payoff_goal: debtPayoffGoalHandler,
+  business_cost: businessCostHandler,
+  business_payment: businessPaymentHandler,
 };
 
 /**

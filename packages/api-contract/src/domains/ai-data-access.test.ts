@@ -66,6 +66,7 @@ describe("AI data sets", () => {
     expect(AI_DATA_SET_AREA.profile).toBeNull();
     expect(AI_DATA_SET_AREA.debt).toBe("debt");
     expect(AI_DATA_SET_AREA.workLog).toBe("workLog");
+    expect(AI_DATA_SET_AREA.business).toBe("business");
   });
 
   it("offers a set only while its area is open, and always the sets with no area", () => {
@@ -76,14 +77,19 @@ describe("AI data sets", () => {
     );
   });
 
-  it.each(["budget", "debt", "selfAssessment", "workLog", "savingsGoals", "retirement"] as const)(
-    "stops offering %s, and nothing else, when its area is closed",
-    (closed) => {
-      const offered = offeredAiDataSets((area) => area !== closed);
-      expect(offered).toHaveLength(7);
-      expect(offered).not.toContain(closed);
-    },
-  );
+  it.each([
+    "budget",
+    "debt",
+    "selfAssessment",
+    "workLog",
+    "savingsGoals",
+    "retirement",
+    "business",
+  ] as const)("stops offering %s, and nothing else, when its area is closed", (closed) => {
+    const offered = offeredAiDataSets((area) => area !== closed);
+    expect(offered).toHaveLength(8);
+    expect(offered).not.toContain(closed);
+  });
 
   it("isAiDataSet refuses anything not on the list", () => {
     expect(isAiDataSet("budget")).toBe(true);

@@ -40,6 +40,8 @@ describe("assertChangeAreasOn", () => {
       ["savings_goal", "savingsGoals"],
       ["debt_payoff_goal", "debt"],
       ["retirement_plan", "retirement"],
+      ["business_cost", "business"],
+      ["business_payment", "business"],
     ] as const) {
       const off = new FakeFeatureStates(new Set([area]));
       await expect(assertChangeAreasOn(off, "user_a1", [kind]), kind).rejects.toBeInstanceOf(

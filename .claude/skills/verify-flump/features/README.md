@@ -54,7 +54,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Work log and invoicing](./invoicing.md) covers logging work, a draft invoice, issuing it and marking it paid. Shipped journey: `invoicing`.
 - [Terms acceptance](./terms-acceptance.md) covers agreeing to the terms before setup, an existing user asked on their next visit, and a changed privacy notice. Shipped journeys: `terms-new-user`, `terms-existing-user`, `terms-version-change`.
 - [Group expenses](./group-expenses.md) covers a group's costs, who owes what, a payment, putting a cost back and the share link. Needs `V up --admin`. Shipped journey: `group-expenses`.
-- [Business and receipts](./business.md) covers a business's regular costs, a payment with its receipt and what is owed back. Needs `V up --admin`. Shipped journey: `business`.
+- [Business and receipts](./business.md) covers a business's regular costs, a payment with its receipt and what is owed back. Needs `V up --admin`. Shipped journeys: `business`, and `business-through-ai` for a cost and payment proposed by an AI app.
 - [Imports](./imports.md) covers reviewing, saving, undoing and discarding an import. Needs the `everything` persona. Shipped journeys: `imports` and `imports-discard`.
 - [Your year](./your-year.md) covers the year's change, its sum by account and choosing what shows. Needs `V up --admin`. Shipped journey: `your-year`.
 - [App colours](./app-colours.md) covers choosing the colour of the app with Flump Plus, the Plus tag, both themes and what the free plan sees. Needs `V up --admin`. Shipped journey: `app-colours`.

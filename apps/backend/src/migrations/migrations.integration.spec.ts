@@ -98,6 +98,7 @@ import { AddTaxPotPaymentsOnAccount1798780000000 } from "./AddTaxPotPaymentsOnAc
 import { AddUserIdIndexes1794358100000, USER_ID_INDEXES } from "./AddUserIdIndexes1794358100000";
 import { AddViewAccess1798910000000, VIEW_ACCESS_DOWN_REFUSAL } from "./AddViewAccess1798910000000";
 import { AddWellbeingAnswers1795740000000 } from "./AddWellbeingAnswers1795740000000";
+import { AllowBusinessForAi1799400000000 } from "./AllowBusinessForAi1799400000000";
 import { AllowPayTwiceAMonth1798420000000 } from "./AllowPayTwiceAMonth1798420000000";
 import { ApprovedMcpAppsPropose1798563200000 } from "./ApprovedMcpAppsPropose1798563200000";
 import {
@@ -2775,6 +2776,36 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         /holds saved final salary pensions/,
       );
       await ds.query("DELETE FROM retirement_plans");
+    });
+  });
+
+  describe("AllowBusinessForAi1799400000000", () => {
+    it("lets the business be shared, runs again, and still refuses an unknown set", async () => {
+      await resetToMigrated(ds);
+      await runMigrationDown(new AllowBusinessForAi1799400000000());
+      await expect(insertAiDataAccess(["business"])).rejects.toThrow(
+        /CHK_ai_data_access_data_sets/,
+      );
+      await runUpInTransaction(new AllowBusinessForAi1799400000000());
+      await runUpInTransaction(new AllowBusinessForAi1799400000000());
+      await insertAiDataAccess(["budget", "business"]);
+      await expect(insertAiDataAccess(["receipts"], "user_ai_2")).rejects.toThrow(
+        /CHK_ai_data_access_data_sets/,
+      );
+    });
+
+    it("down stops sharing the business and keeps every other choice", async () => {
+      await resetToMigrated(ds);
+      await insertAiDataAccess(["budget", "business", "profile"], "user_ai_1");
+      await insertAiDataAccess(["debt"], "user_ai_2");
+      await runMigrationDown(new AllowBusinessForAi1799400000000());
+      const shared = await ds.query(
+        `SELECT "user_id", "data_sets", "version" FROM "ai_data_access" ORDER BY "user_id"`,
+      );
+      expect(shared).toEqual([
+        { user_id: "user_ai_1", data_sets: ["budget", "profile"], version: 2 },
+        { user_id: "user_ai_2", data_sets: ["debt"], version: 1 },
+      ]);
     });
   });
 

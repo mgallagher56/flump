@@ -4,6 +4,7 @@ import { AccountDetail } from "../entities/account-detail.entity";
 import { AccountGoal } from "../entities/account-goal.entity";
 import { Account } from "../entities/account.entity";
 import { BudgetEntry } from "../entities/budget-entry.entity";
+import { Business } from "../entities/business.entity";
 import { Invoice } from "../entities/invoice.entity";
 import { InvoicingSettings } from "../entities/invoicing-settings.entity";
 import { RetirementPlan } from "../entities/retirement-plan.entity";
@@ -29,6 +30,7 @@ const TOKENS = [
     InvoicingSettings,
     AccountGoal,
     UserProfile,
+    Business,
   ].map((entity) => getRepositoryToken(entity)),
   UserProfileService,
   FinancialPictureService,

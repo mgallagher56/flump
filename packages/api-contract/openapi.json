@@ -6331,7 +6331,8 @@
                           "workLog",
                           "savingsGoals",
                           "retirement",
-                          "profile"
+                          "profile",
+                          "business"
                         ],
                         "type": "string"
                       },
@@ -6451,11 +6452,12 @@
                         "workLog",
                         "savingsGoals",
                         "retirement",
-                        "profile"
+                        "profile",
+                        "business"
                       ],
                       "type": "string"
                     },
-                    "maxItems": 8,
+                    "maxItems": 9,
                     "type": "array"
                   },
                   "showPersonalDetails": {
@@ -6491,7 +6493,8 @@
                           "workLog",
                           "savingsGoals",
                           "retirement",
-                          "profile"
+                          "profile",
+                          "business"
                         ],
                         "type": "string"
                       },
@@ -20783,7 +20786,9 @@
                                 "retirement_plan",
                                 "profile_finance",
                                 "pay_hours_entry",
-                                "debt_payoff_goal"
+                                "debt_payoff_goal",
+                                "business_cost",
+                                "business_payment"
                               ],
                               "type": "string"
                             }
@@ -23595,7 +23600,9 @@
                               "retirement_plan",
                               "profile_finance",
                               "pay_hours_entry",
-                              "debt_payoff_goal"
+                              "debt_payoff_goal",
+                              "business_cost",
+                              "business_payment"
                             ],
                             "type": "string"
                           },
@@ -30445,7 +30452,8 @@
                           "workLog",
                           "savingsGoals",
                           "retirement",
-                          "profile"
+                          "profile",
+                          "business"
                         ],
                         "type": "string"
                       },

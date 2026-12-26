@@ -466,3 +466,34 @@ describe("retirement plan and profile change copy", () => {
     expect(changesDescription(1, ["debt_payoff_goal"])).toContain("your debts");
   });
 });
+
+describe("business change copy", () => {
+  it("heads the two kinds and names what a payment holds", () => {
+    expect(kindLabel("business_cost")).toBe("Business costs");
+    expect(kindLabel("business_payment")).toBe("Business payments");
+    expect(reviewFieldLabel("business_payment", "paidOn")).toBe("Date paid");
+    expect(reviewFieldLabel("business_payment", "paidBy")).toBe("Paid by");
+    expect(reviewValueLabel("business_payment", "paidBy", "owner")).toBe("You");
+    expect(reviewValueLabel("business_payment", "paidBy", "business")).toBe("The business");
+    expect(reviewValueLabel("business_cost", "frequency", "yearly")).toBe("Every year");
+    // A joint account's share keeps its own label.
+    expect(reviewFieldLabel("business_cost", "sharePercent")).toBe("Share for the business (%)");
+    expect(changesDescription(2, ["business_cost"])).toBe(
+      "2 changes prepared for your business. Nothing is saved until you confirm.",
+    );
+  });
+
+  it("explains why a business change cannot be saved", () => {
+    expect(changeReason({ status: "conflict", kind: "business_cost", code: "locked" })).toContain(
+      "as many costs as it can hold",
+    );
+    expect(
+      changeReason({ status: "conflict", kind: "business_payment", code: "locked" }),
+    ).toContain("as many payments as it can hold");
+    expect(
+      changeReason({ status: "conflict", kind: "business_payment", code: "deleted_in_set" }),
+    ).toContain("deletes the cost");
+    expect(duplicateNote("business_cost")).toContain("same name");
+    expect(duplicateNote("business_payment")).toContain("same date, amount and name");
+  });
+});

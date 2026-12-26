@@ -222,6 +222,8 @@ export const CHANGE_KINDS = [
   "profile_finance",
   "pay_hours_entry",
   "debt_payoff_goal",
+  "business_cost",
+  "business_payment",
 ] as const;
 export const ChangeKind = z.enum(CHANGE_KINDS);
 export type ChangeKind = z.infer<typeof ChangeKind>;

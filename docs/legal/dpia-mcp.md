@@ -1,17 +1,17 @@
 # DPIA: MCP and AI context pack
 
-> **v0.35, agent-drafted, not legal advice. The owner accepted v0.33 on 24 December 2026 (sections 10 and 11.9), v0.34 on 25 December 2026 and v0.35 on 26 December 2026. No solicitor has reviewed the document, and that review comes at launch (E29b).**
+> **v0.36, agent-drafted, not legal advice. The owner accepted v0.33 on 24 December 2026 (sections 10 and 11.9), v0.34 on 25 December 2026, and v0.35 and v0.36 on 26 December 2026. No solicitor has reviewed the document, and that review comes at launch (E29b).**
 >
 > This document was written by an agent from the code at `origin/main` `5cfe3ef0` and from [`data-map.md`](./data-map.md). No solicitor has reviewed it. It poses legal questions; it does not answer them. It is the MCP annex to the E19 B2 DPIA and is the document E26 and E17 phase 4 wait on (E29-T9). Where it cites planned work (E17, E20, E29-T6, E29-T8), that work has **not landed** unless stated.
 
 ## 0. Status and how to read this
 
-| Item             | State                                                                                                              |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Prepared         | 2026-11-12, agent draft                                                                                            |
-| Owner sign-off   | v0.33 accepted on 24 December 2026 (sections 10 and 11.9), v0.34 on 25 December 2026 and v0.35 on 26 December 2026 |
-| Solicitor review | Not done. Scheduled with the fixed-fee launch engagement (E29b)                                                    |
-| Evidence base    | Code paths cited as `path:line`; re-verify before relying on them                                                  |
+| Item             | State                                                                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Prepared         | 2026-11-12, agent draft                                                                                                       |
+| Owner sign-off   | v0.33 accepted on 24 December 2026 (sections 10 and 11.9), v0.34 on 25 December 2026, and v0.35 and v0.36 on 26 December 2026 |
+| Solicitor review | Not done. Scheduled with the fixed-fee launch engagement (E29b)                                                               |
+| Evidence base    | Code paths cited as `path:line`; re-verify before relying on them                                                             |
 
 Verified at the time of writing v0.1: `apps/backend/src/auth/mcp-access.ts` did not exist (E29-T8 not landed), and `docs/mcp/consent.md` did not exist (E17-N19 not landed).
 
@@ -84,6 +84,8 @@ Verified at the time of writing v0.1: `apps/backend/src/auth/mcp-access.ts` did 
 **v0.34 (2026-12-24, agent-drafted, unreviewed).** Records what a connected app does not get. A person can now save what-if plans: a name and the changes they typed to their own budget (`plans`, behind the `plans` rollout key, off by default). A plan can hint at private events, such as a baby, a move or a lost job. No tool, summary export or data set reads plans, and no change set can add, edit, delete or use one: a budget entry change that names a plan is refused (`apps/backend/src/modules/budget/budget-entry-change.handler.ts`). `apps/backend/src/modules/plans/plan-readers.spec.ts` lists the only backend files that may read them, and fails when another does. A change the person uses becomes a normal budget line, which an app then reads as it reads the others. No new data goes to an AI app.
 
 **v0.35 (2026-12-25, agent-drafted, unreviewed).** Describes what was built, recorded here as a change note only. Set-up with an AI app ([decision](../audit/plans/decisions/2026-12-24-set-up-with-an-ai-app.md)) leads a person through steps that already exist: Flump Plus, the parts of Flump an AI app can use, approving the app, and the import review. It is off for everyone. Before they connect, it tells them that their file goes to the maker of the AI app they pick and not to Flump. Nothing is picked for them and each sign-in still needs approving. No new category of data, recipient or purpose reaches an AI app. The browser keeps the person's id, the app picked and two progress marks for the visit. No solicitor has reviewed these changes. Later on 25 December 2026 the owner opened it to testers, so "off for everyone" no longer holds. The owner was the only tester known that day.
+
+**v0.36 (2026-12-25, agent-drafted, unreviewed).** Describes what was built, recorded here as a change note only. The owner asked for the connection to add business costs itself ([decision](../audit/plans/decisions/2026-12-25-business-costs-through-an-ai-app.md)). There is a new set, "Business", offered only while the `business` rollout area is open to the person. Nobody who already shares data has it added: they must turn it on. Someone who shares nothing and turns on the one switch for all AI access shares it with the other sets offered. With it, `list_business` sends the costs and payments of the person's own company: amounts, prices in another currency, dates, how often, the business's share, who paid, the day repaid, and whether a receipt is attached. The company's name, what each row is called and who was paid are sent only while the person shows personal details. A name can identify another person, such as a sole trader the company pays. Notes, receipts, deadlines, money received and the bank balance are never sent, and neither the summary export nor the local connection holds any of it. While names are hidden, an answer never tells the app that a guessed name matches. The change kinds `business_cost` and `business_payment` propose adds, edits and deletes through the Business page's own writes (`apps/backend/src/modules/business/business-writes.ts`). They use the stage, review and commit split of section 11.3, so nothing is saved until the person ticks and saves it in Flump. A payment with a receipt cannot be deleted this way, and no receipt can be attached, changed or read. Undo data can now hold a replaced or deleted cost or payment, with its notes, for the period in section 11.5. This is a new category of data for an AI app. The recipient and the purpose do not change. Nobody has reviewed or signed these changes.
 
 ## 1. Screening: is a DPIA needed?
 
@@ -328,6 +330,7 @@ If residual risk remains high after mitigation, asking the ICO before going ahea
 | Owner, for Flump Tech Ltd (controller) | Marc | Accept   | 2026-12-24 | v0.33, sections 0 to 10. See below |
 | Owner, for Flump Tech Ltd (controller) | Marc | Accept   | 2026-12-25 | v0.34, its change note. See below  |
 | Owner, for Flump Tech Ltd (controller) | Marc | Accept   | 2026-12-26 | v0.35, its change note. See below  |
+| Owner, for Flump Tech Ltd (controller) | Marc | Accept   | 2026-12-26 | v0.36, its change note. See below  |
 | Solicitor (E29b review)                |      |          |            |                                    |
 
 Sign-off here records the owner's acceptance of the residual risk for a friends-only beta. It is not a legal opinion and does not replace solicitor review.
@@ -337,6 +340,8 @@ The owner accepted this document in the Flump project on 24 December 2026. The o
 The owner accepted v0.34 in the Flump project on 25 December 2026. The owner had been sent a link to this document, was asked to read v0.34 and reply "Accept", and replied "accept". An AI model recorded it here. v0.35 was already the newest version in the document at that link, but the question named v0.34, so this acceptance covers v0.34 only.
 
 The owner accepted v0.35 in the Flump project on 26 December 2026. The owner chose "Yes, accept 0.35 too" on a card that asked "Accept version 0.35 of the AI privacy assessment as well?". The card said that v0.35 adds a note on set-up with an AI app, with no new data, recipient or purpose. A link to this document came with it. An AI model recorded it here. This acceptance covers v0.35 only.
+
+The owner accepted v0.36 in the Flump project on 26 December 2026. The owner chose "Yes, with these words" on a card that asked "Approve "Business" as a new choice in What AI can use?". That option said that the privacy assessment gets its new note and that the privacy notice stays as it is. The text of the v0.36 note came with the card. An AI model recorded it here. This acceptance covers v0.36 only.
 
 The acceptance does not widen who can connect an AI app. The `connectAi` and `imports` areas stay at Testers until the owner changes them, and the questions for the solicitor stay open.
 

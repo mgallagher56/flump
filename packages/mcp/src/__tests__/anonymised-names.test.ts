@@ -1,6 +1,6 @@
-import type { BuildContextPackInput } from "@flump/finance-engine";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import type { VerifiedToken } from "../auth/token-verifier.js";
+import type { InMemoryDataSet } from "../provider/in-memory.js";
 import { FLUMP_TOOLS } from "../server.js";
 import { callResult } from "../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN, SHOW_DETAILS } from "../testing/client.js";
@@ -72,7 +72,7 @@ const taxRecord = (
   notes,
 });
 
-const DATA: BuildContextPackInput = {
+const DATA: InMemoryDataSet = {
   ...emptyUser,
   baseline: { ...emptyUser.baseline, annualGrossSalary: 42_000, taxYear: "2025/26" },
   accounts: [
@@ -103,6 +103,39 @@ const DATA: BuildContextPackInput = {
     taxRecord("t3", "self-employed", "self_employed_income", "Zebedee Consulting", 5000),
     taxRecord("t4", "rental", "repairs_maintenance", "Flat 2 Example Road", 300, "expense"),
   ],
+  business: {
+    name: "Zebedee Consulting",
+    costs: [
+      {
+        id: "c1",
+        name: "Barclays Joint 4471",
+        paidTo: "tenant Q Zebedee",
+        amount: 42,
+        original: null,
+        frequency: "monthly",
+        status: "active",
+        dueDate: null,
+        sharePercent: null,
+        updatedAt: "2026-12-03T09:00:00.000Z",
+      },
+    ],
+    payments: [
+      {
+        id: "p1",
+        costId: "c1",
+        name: "Barclays Joint 4471",
+        paidTo: "Marc Gallagher ISA",
+        amount: 42,
+        original: null,
+        paidOn: "2026-12-03",
+        paidBy: "owner",
+        sharePercent: null,
+        repaidOn: null,
+        hasReceipt: false,
+        updatedAt: "2026-12-03T09:00:00.000Z",
+      },
+    ],
+  },
 };
 
 const FULL_TOKEN: VerifiedToken = {
@@ -266,5 +299,9 @@ describe("ruling 7: anonymised tokens never see typed budget or tax names", () =
     expect(budget).toContain("Marc Gallagher ISA");
     expect(tax).toContain("Flat 2 Example Road");
     expect(tax).toContain("Zebedee Consulting");
+    const business = await full.callText("list_business", {});
+    expect(business).toContain("Zebedee Consulting");
+    expect(business).toContain("tenant Q Zebedee");
+    expect(business).toContain("Marc Gallagher ISA");
   });
 });

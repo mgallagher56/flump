@@ -12,6 +12,13 @@ import { PAY_FREQUENCY_OPTIONS } from "@flump/copy/pay";
  * Facts and estimates, never advice: what a save will do, never whether to save.
  */
 import { TYPE_LABEL } from "@flump/copy/accounts";
+import {
+  BUSINESS_COST_FORM,
+  BUSINESS_FREQUENCY,
+  BUSINESS_PAID_BY,
+  BUSINESS_PAYMENT_FORM,
+  BUSINESS_STATUS,
+} from "@flump/copy/business";
 import { deletedNoun, REVIEW_TABLE, reviewAmount } from "@flump/copy/importReview";
 import {
   categoryShortLabel,
@@ -176,6 +183,8 @@ const KIND_LABEL = new Map([
   ["profile_finance", "Your details"],
   ["pay_hours_entry", "Hours you worked"],
   ["debt_payoff_goal", "Paid-off-by months"],
+  ["business_cost", "Business costs"],
+  ["business_payment", "Business payments"],
 ]);
 export const kindLabel = (kind: string) => KIND_LABEL.get(kind) ?? "Other records";
 
@@ -299,13 +308,24 @@ const FIELD_LABEL = new Map([
   ["periodStart", "First day"],
   ["periodEnd", "Last day"],
   ["hours", "Hours worked"],
+  ["paidTo", BUSINESS_COST_FORM.paidTo],
+  ["cost", "Cost it was for"],
+  ["originalPrice", "Price in the other currency"],
+  ["rate", "Exchange rate"],
+  ["paidOn", BUSINESS_PAYMENT_FORM.paidOn],
+  ["paidBy", "Paid by"],
+  ["repaidOn", BUSINESS_PAYMENT_FORM.repaidOn],
 ]);
+
+const BUSINESS_SHARE = "Share for the business (%)";
 
 /** A field whose label depends on the kind of record. */
 const KIND_FIELD_LABEL = new Map([
   ["account", new Map([["type", "Account type"]])],
   ["profile_finance", new Map([["hourlyRate", "Hourly rate before tax"]])],
   ["debt_payoff_goal", new Map([["targetDate", "Paid off by"]])],
+  ["business_cost", new Map([["sharePercent", BUSINESS_SHARE]])],
+  ["business_payment", new Map([["sharePercent", BUSINESS_SHARE]])],
 ]);
 
 const fieldLabel = (name: string) => FIELD_LABEL.get(name) ?? name;
@@ -405,6 +425,14 @@ const VALUE_LABEL = new Map<string, ReadonlyMap<string, (value: string) => strin
   ],
   ["invoice", new Map([["status", fromRecord(INVOICE_STATUS_LABELS)]])],
   [
+    "business_cost",
+    new Map([
+      ["frequency", fromRecord(BUSINESS_FREQUENCY)],
+      ["status", fromRecord(BUSINESS_STATUS)],
+    ]),
+  ],
+  ["business_payment", new Map([["paidBy", fromRecord({ ...BUSINESS_PAID_BY, owner: "You" })]])],
+  [
     "retirement_plan",
     new Map([["targetFrom", fromRecord({ typed: "Typed figure", budget: "From budget lines" })]]),
   ],
@@ -480,6 +508,11 @@ const DUPLICATE_MATCH = new Map([
   ["savings_goal", "A goal with the same target amount and date is already on this account."],
   ["pay_hours_entry", "Hours for the same dates are already in your hours log."],
   ["debt_payoff_goal", "This debt already has the same paid-off-by month."],
+  ["business_cost", "A cost with the same name is already in your business."],
+  [
+    "business_payment",
+    "A payment with the same date, amount and name is already in your business.",
+  ],
 ]);
 
 /** The note on an add that matches a record the user already has, by what each kind compares. */
@@ -542,6 +575,15 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
   }
   if (row.code === "locked" && row.kind === "debt_payoff_goal") {
     return "This debt already has a paid-off-by month, or Flump already has as many goals as it can hold.";
+  }
+  if (row.code === "locked" && row.kind === "business_cost") {
+    return "Your business already has as many costs as it can hold.";
+  }
+  if (row.code === "locked" && row.kind === "business_payment") {
+    return "Your business already has as many payments as it can hold.";
+  }
+  if (row.code === "deleted_in_set" && row.kind === "business_payment") {
+    return "Another change in this list deletes the cost this payment is for.";
   }
   if (row.code === "retyped_in_set" && row.kind === "debt_payoff_goal") {
     return "Another change in this list makes this account a type that takes no paid-off-by month.";
@@ -617,6 +659,8 @@ const KIND_PLACE = new Map([
   ["profile_finance", "your details"],
   ["pay_hours_entry", "your hours log"],
   ["debt_payoff_goal", "your debts"],
+  ["business_cost", "your business"],
+  ["business_payment", "your business"],
 ]);
 
 export function changesDescription(n: number, kinds: ReadonlyArray<string>): string {

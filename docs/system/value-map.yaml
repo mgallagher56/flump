@@ -3097,6 +3097,11 @@ facts:
     writers:
       - { surface: business, path: apps/web/app/features/business/business.server.ts }
     readers:
+      - {
+          surface: mcp-read,
+          path: packages/mcp/src/tools/read/listBusiness.ts,
+          note: "only with personal details shown",
+        }
       - { surface: export, path: apps/backend/src/modules/business/user-data.ts }
     verdict: holds
     note: "Owner, 22 Dec 2026: one a person. It owns its costs and payments, which carry no user_id (24 Dec 2026). Not the business name on invoices (invoicing_settings.business_name), which is for a sole trader."
@@ -3170,8 +3175,18 @@ facts:
         path: apps/backend/src/entities/business-cost.entity.ts,
       }
     writers:
-      - { surface: business, path: apps/web/app/features/business/business.server.ts }
+      - { surface: business, path: apps/backend/src/modules/business/business-writes.ts }
+      - {
+          surface: mcp-write,
+          path: apps/backend/src/modules/business/business-cost-change.handler.ts,
+          note: "changes an AI app proposed, saved by the person",
+        }
     readers:
+      - {
+          surface: mcp-read,
+          path: packages/mcp/src/tools/read/listBusiness.ts,
+          note: "with ids and versions for stage_changes; names only with personal details shown; never notes",
+        }
       - {
           surface: business,
           path: apps/web/app/features/business/components/BusinessView/BusinessView.tsx,
@@ -3190,8 +3205,18 @@ facts:
         path: apps/backend/src/entities/business-payment.entity.ts,
       }
     writers:
-      - { surface: business, path: apps/backend/src/modules/business/business.service.ts }
+      - { surface: business, path: apps/backend/src/modules/business/business-writes.ts }
+      - {
+          surface: mcp-write,
+          path: apps/backend/src/modules/business/business-payment-change.handler.ts,
+          note: "changes an AI app proposed, saved by the person; never the receipt",
+        }
     readers:
+      - {
+          surface: mcp-read,
+          path: packages/mcp/src/tools/read/listBusiness.ts,
+          note: "with ids and versions for stage_changes; names only with personal details shown; never notes, and only whether a receipt is attached",
+        }
       - {
           surface: business,
           path: apps/backend/src/modules/business/business.service.ts,

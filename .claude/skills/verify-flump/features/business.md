@@ -12,6 +12,7 @@ The Business pages keep a small business's regular costs, the payments made, the
 - `biz-balance` a typed bank balance, what should be there today, and the months of regular costs it covers.
 - `biz-money-in` add money that came in and see each month beside what was paid.
 - `biz-dates` add a deadline, mark it as done and agree the next date.
+- `biz-ai` a connected AI app reads costs and payments once Business is shared, and proposes changes for review.
 - `biz-separate` business costs stay out of the owner's budget.
 
 ## How to get to it (user POV)

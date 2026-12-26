@@ -48,7 +48,8 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   "ai-data-access": [],
   // privacy: /mcp writes run as the token's user under the user-data write fence (finding F1).
   // ai-data-access: which data sets /mcp, the context pack and token minting may use.
-  agent: ["ai-data-access", "finance", "imports", "privacy", "profile", "retirement"],
+  // business: list_business reads the owner's business through its access check and versions.
+  agent: ["ai-data-access", "business", "finance", "imports", "privacy", "profile", "retirement"],
   // In-app AI questions: the figure pack is built from agent's one server-side picture assembler;
   // ai-data-access: each question needs its data set shared.
   ask: ["agent", "ai-data-access"],

@@ -62,8 +62,8 @@ describe("AiDataAccessSection", () => {
         "Interest rates and minimum payments. Balances and payoff dates also need Accounts and net worth.",
       ),
     ).toBeOnTheScreen();
-    // Eight sets, names and details, and the one switch behind the sheet.
-    expect(screen.getAllByRole("switch")).toHaveLength(10);
+    // Nine sets, names and details, and the one switch behind the sheet.
+    expect(screen.getAllByRole("switch")).toHaveLength(11);
     expect(isOn("Budget")).toBe(false);
     expect(isOn("Show names and details")).toBe(false);
   });

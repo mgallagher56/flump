@@ -2,6 +2,7 @@ import {
   AI_DATA_SET_NAME,
   AI_DATA_SETS,
   AI_DATA_SETS_WITH_CHANGES,
+  AI_EXPORT_DATA_SETS,
   CHANGE_KIND_DATA_SET,
 } from "@flump/api-contract";
 import type { AiDataSet, ChangeKind } from "@flump/api-contract";
@@ -13,7 +14,8 @@ import type { AccountCategory, BudgetRowLink, HousingPayment } from "@flump/fina
  *
  * - `dataSets`: the sets the user has turned on. A tool whose set is off is not registered (it is
  *   missing from tools/list and the schema resource), and stage_changes refuses its kinds.
- * - `showPersonalDetails`: names and the user's own text (account and institution names, budget
+ * - `showPersonalDetails`: names and the user's own text (account and institution names, business
+ *   names, what a business pays for and to whom, budget
  *   entry names, tax record names, work log descriptions, client names on invoices and work log entries, savings goal
  *   purposes) are sent only when true. Client email and postal address, free-text notes and
  *   receipts are never sent, whatever this says.
@@ -29,9 +31,13 @@ export const NO_DATA_ACCESS: McpDataAccess = Object.freeze({
   showPersonalDetails: false,
 });
 
-/** Every set on, personal details as given. For the local server, whose input needs every set. */
+/** Every set on, personal details as given. */
 export function allDataSets(showPersonalDetails: boolean): McpDataAccess {
   return { dataSets: [...AI_DATA_SETS], showPersonalDetails };
+}
+
+export function localDataSets(showPersonalDetails: boolean): McpDataAccess {
+  return { dataSets: AI_EXPORT_DATA_SETS, showPersonalDetails };
 }
 
 /**
@@ -69,6 +75,7 @@ export const MCP_TOOL_DATA_SETS = {
   get_profile_and_plan: "profile",
   // The hours log sets the logged hours average, and for hourly pay the salary, on the Pay page.
   list_hours_log: "profile",
+  list_business: "business",
   // stage_import adds accounts and month-end balances.
   stage_import: "accounts",
   // Each change kind is checked against its own set (CHANGE_KIND_DATA_SET).
