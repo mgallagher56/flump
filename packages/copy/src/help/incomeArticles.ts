@@ -19,7 +19,6 @@ export const INCOME_ARTICLES = [
         "See the monthly figure at the top, and each deduction under **Where your pay goes**.",
       ],
       pictures: {
-        1: "The Edit pay details button is marked on the Income page.",
         2: "The yearly salary box is marked in the pay details.",
         5: "The monthly take-home pay is marked at the top of the Income page.",
       },

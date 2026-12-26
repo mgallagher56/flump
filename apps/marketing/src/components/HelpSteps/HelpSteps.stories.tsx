@@ -1,6 +1,6 @@
 import { HELP_ARTICLES } from "@flump/copy/help/articles";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { HelpSteps } from "./HelpSteps";
 
 const meta: Meta<typeof HelpSteps> = {
@@ -25,4 +25,13 @@ export const Dark: Story = {
   globals: { theme: "dark" },
   parameters: { backgrounds: { default: "dark" } },
   play,
+};
+
+export const Phone: Story = {
+  globals: { theme: "light" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("radio", { name: "Phone" }));
+    await expect(canvas.getAllByRole("img").length).toBeGreaterThan(0);
+  },
 };

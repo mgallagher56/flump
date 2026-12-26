@@ -19,7 +19,6 @@ export const START_ARTICLES = [
       ],
       pictures: {
         2: "The salary box is marked on the first step of set-up.",
-        4: "The Finish and open Home button is marked at the end of set-up.",
       },
     },
     web: {
