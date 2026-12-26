@@ -58,6 +58,10 @@ describe("signup route", () => {
     ["?plan=PLUS", "/app"],
     ["?plan=//evil.example", "/app"],
     ["?plan=plus&returnTo=https://evil.example", "/app/plus?order=1"],
+    ["?campaign=meta-budget-jan", "/app?campaign=meta-budget-jan"],
+    ["?plan=plus&campaign=meta-budget-jan", "/app/plus?order=1&campaign=meta-budget-jan"],
+    ["?returnTo=/split&campaign=meta-budget-jan", "/split"],
+    ["?campaign=somebody@example.com", "/app"],
   ])("asked with %s, goes on to %s", async (search, expected) => {
     await call(`/signup${search}`);
     expect(vi.mocked(getSignUpUrl).mock.lastCall?.[0]).toBe(expected);

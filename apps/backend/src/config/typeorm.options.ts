@@ -32,6 +32,7 @@ import { PlusMember } from "../entities/plus-member.entity";
 import { ReceiptRead } from "../entities/receipt-read.entity";
 import { RetirementPlan } from "../entities/retirement-plan.entity";
 import { SavedPlan } from "../entities/saved-plan.entity";
+import { SignUpAdvert } from "../entities/sign-up-advert.entity";
 import { SnapshotCheckin } from "../entities/snapshot-checkin.entity";
 import { SplitActivity } from "../entities/split-activity.entity";
 import { SplitCostPart } from "../entities/split-cost-part.entity";
@@ -71,6 +72,7 @@ export const ENTITIES: Array<EntityClass> = [
   AskUsage,
   ReceiptRead,
   RetirementPlan,
+  SignUpAdvert,
   SnapshotCheckin,
   ImportBatch,
   InvoicingSettings,

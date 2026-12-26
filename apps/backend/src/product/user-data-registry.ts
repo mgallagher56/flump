@@ -3,6 +3,7 @@ import type { ObjectLiteral } from "typeorm";
 import { AUDIT_EVENTS, CONSENTS } from "../audit/user-data";
 import { IDEMPOTENCY_KEYS } from "../contract/user-data";
 import { FEEDBACK_REPORTS } from "../feedback/user-data";
+import { SIGN_UP_ADVERT } from "../modules/adverts/user-data";
 import {
   AGENT_AUDIT_EVENTS,
   AI_DATA_ACCESS,
@@ -103,6 +104,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<
   CHECK_IN_REMINDER_CONSENT,
   CHECK_IN_REMINDER_SENDS,
   NEWS_EMAILS,
+  SIGN_UP_ADVERT,
   MCP_TOKENS,
   AI_DATA_ACCESS,
   MCP_OAUTH_CONNECTIONS,

@@ -22,6 +22,7 @@ import { sessionPresenceCookie } from "~/security/session-cookies.server";
 import { CLIENT_IP_HEADER, signedClientIpHeaders } from "~/services/client-ip.server";
 import { ensureSessionStorage } from "~/utils/auth.server";
 import { legacySessionCookieClear } from "~/utils/sessionPolicy.server";
+import { withoutAdvert } from "./advertReturn";
 import { returnPathOr, signInPathFor } from "./signIn";
 import { clearStep, readDevice, readStep, writeDevice, writeStep } from "./signInCookies.server";
 
@@ -98,12 +99,13 @@ export async function sendCode(
     const step = {
       email: email.data,
       ticket,
-      returnTo: returnPathOr(input.returnTo),
+      // An advert's name stays in the address: keeping it in a cookie needs a yes, not asked here.
+      returnTo: withoutAdvert(returnPathOr(input.returnTo)),
       isSentAgain: last?.email === email.data,
     };
     return {
       ok: true,
-      next: signInPathFor(step.returnTo),
+      next: signInPathFor(input.returnTo),
       cookies: [await writeStep(request, step)],
     };
   } catch (error) {

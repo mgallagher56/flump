@@ -1,6 +1,8 @@
+import { ADVERT_COOKIE } from "@flump/product/adverts";
 import { MOTION_STORAGE_KEY, SECTION_OPEN_STORAGE_KEY, THEME_STORAGE_KEY } from "@repo/ui";
 import { VISIT_COUNTING_STORAGE_KEY } from "@repo/ui/analytics";
 import type { FC } from "react";
+import { AdvertChoice } from "../../components/AdvertChoice/AdvertChoice";
 import { LegalLink, LegalPage, LegalSection } from "../../components/LegalPage/LegalPage";
 import {
   VISIT_COUNT_LABEL,
@@ -149,6 +151,18 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
   },
 ];
 
+/** Set only for somebody who came from one of our adverts and answered the question. */
+export const ADVERT_ITEMS: Array<StoredItem> = [
+  {
+    name: ADVERT_COOKIE,
+    kind: "Cookie on this site and in the Flump app",
+    purpose:
+      'Holds the name of the advert you came from if you accept, or the word "no" if you reject it. It says nothing else about you.',
+    lifetime:
+      "30 days if you accept, or until you create an account if that is sooner. Six months if you reject it.",
+  },
+];
+
 const Items: FC<{ items: Array<StoredItem>; label: string }> = ({ items, label }) => (
   <dl aria-label={label} className={itemList()}>
     {items.map((stored) => (
@@ -165,8 +179,8 @@ const Items: FC<{ items: Array<StoredItem>; label: string }> = ({ items, label }
 );
 
 /**
- * Cookie and browser storage statement (E19 C3). No consent banner: nothing Flump stores needs
- * consent under PECR regulation 6 and Schedule A1. Counting visits with Flump's own Umami (0.5) rests on
+ * Cookie and browser storage statement (E19 C3). Only the advert cookie needs consent under PECR
+ * regulation 6 and Schedule A1, so only somebody who came from an advert is asked. Counting visits with Flump's own Umami (0.5) rests on
  * paragraph 5 (statistical purposes): first party, explained here, with the button below as the
  * simple, free way to object, and shared with no one but the hosting processor. The evidence and the reviewer's verdict are in
  * docs/legal/legal-pages-review.md.
@@ -179,7 +193,10 @@ export const CookiesPage: FC = () => (
   >
     <LegalSection id="summary" title="The short version">
       <ul>
-        <li>Flump uses no advertising cookies and no tracking or analytics cookies.</li>
+        <li>
+          Flump uses one cookie to remember which advert brought you here, and only if you accept
+          it. It uses no other advertising, tracking or analytics cookies.
+        </li>
         <li>
           No other company&apos;s trackers are loaded on this site or in the Flump app. The Flump
           app&apos;s sign-in page loads one security check from Cloudflare, described below.
@@ -190,7 +207,7 @@ export const CookiesPage: FC = () => (
         </li>
         <li>
           Flump keeps a few items it needs to sign you in and remember your choices. The law does
-          not ask for your consent for these, so there is no cookie banner.
+          not ask for your consent for these. We ask you only if you come from one of our adverts.
         </li>
       </ul>
     </LegalSection>
@@ -271,6 +288,25 @@ export const CookiesPage: FC = () => (
       <VisitCountToggle />
     </LegalSection>
 
+    <LegalSection id="adverts" title="If you came from an advert">
+      <p>
+        Each of our adverts has a name, such as &quot;meta-budget-jan&quot;, and its link carries
+        that name. Everyone who sees the advert gets the same name, so it says nothing about you.
+      </p>
+      <p>
+        If you accept, a cookie remembers the name for 30 days, or until you create an account if
+        that is sooner. If you reject it, we remember only that, for six months, so that we do not
+        ask again. If you do not answer, we keep nothing in your browser.
+      </p>
+      <p>
+        If you create an account, we save the advert&apos;s name with it, unless you pressed
+        &quot;Reject&quot;. We do not share it for advertising.
+      </p>
+      <Items items={ADVERT_ITEMS} label="The item for adverts" />
+      <p>You can change your answer here at any time.</p>
+      <AdvertChoice />
+    </LegalSection>
+
     <LegalSection id="clearing" title="Clearing what is stored">
       <p>
         Your browser&apos;s settings let you see and delete cookies and site data for any site.
@@ -286,6 +322,10 @@ export const CookiesPage: FC = () => (
     <LegalSection id="changes" title="Changes to this page">
       <p>When Flump starts or stops using an item, this page and its version change with it.</p>
       <ul className={versionHistory()}>
+        <li>
+          Version 0.14, 26 December 2026: adds the cookie that remembers which advert brought you
+          here, if you accept it, and how to change your answer.
+        </li>
         <li>
           Version 0.13, 26 December 2026: removes the optional items and their switch. Flump no
           longer keeps your scroll position, which illustrations have moved or how many setup steps

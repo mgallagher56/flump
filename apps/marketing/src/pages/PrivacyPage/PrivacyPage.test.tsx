@@ -77,6 +77,7 @@ describe("PrivacyPage", () => {
       "Emails about changes to our terms or this notice",
       "News and offers by email",
       "Counting visits",
+      "The advert that brought you",
       "What we do not hold",
     ]);
     // Eight groups of data, each with its own "Lawful basis:" sentence, and a second one in
@@ -87,8 +88,9 @@ describe("PrivacyPage", () => {
     // news and offers by email, and receipt reading, in 0.13; Group expenses, and receipts as images only, in 0.14; Flump Plus for two in 0.15;
     // a second sentence in "Your sign-in", for changing the sign-in email, in 0.16.
     // The group for invites went when invites did, in 0.16 too, and AI answers (0.10) in 0.17.
-    // Sharing a household came in 0.20 and View-only access in 0.22.
-    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(19);
+    // Sharing a household came in 0.20 and View-only access in 0.22, and the advert
+    // that brought somebody in 0.24, with one basis for a yes and one for no answer.
+    expect((what.textContent?.match(/Lawful basis:/g) ?? []).length).toBe(20);
     // The emails about changes give two bases, one for the terms and one for this notice.
     expect(what.textContent).toContain(
       "Lawful basis for emails about our terms: our contract with you",
@@ -177,7 +179,7 @@ describe("PrivacyPage", () => {
     );
     const rights = sectionText("Your rights");
     expect(rights).toContain(
-      "notes you send from the app, counting visits, the details of people without an account in an expense group, the log of receipts read, emails about this notice, the record of news emails you have stopped, the one-way code for a website sign-up, the email address of someone given view-only access, and the record of access that has ended.",
+      "notes you send from the app, counting visits, the advert that brought you, the details of people without an account in an expense group, the log of receipts read, emails about this notice, the record of news emails you have stopped, the one-way code for a website sign-up, the email address of someone given view-only access, and the record of access that has ended.",
     );
   });
 
@@ -288,12 +290,13 @@ describe("PrivacyPage", () => {
     ).toBe("https://ico.org.uk/make-a-complaint/");
   });
 
-  it("lists versions 0.23 to 0.19 (from 12 January 2027), 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, 0.18 to 0.10 from 5 January 2027) above 0.9 (20 December 2026)", () => {
+  it("lists versions 0.24 to 0.19 (from 12 January 2027), 0.18 and 0.17 (24 December 2026), 0.16 to 0.14 (23 December 2026), 0.13 and 0.12 (22 December 2026), 0.11 and 0.10 (21 December 2026, 0.18 to 0.10 from 5 January 2027) above 0.9 (20 December 2026)", () => {
     renderPage();
     const changes = screen.getByRole("region", {
       name: "Changes to this notice",
     });
     const [
+      newest24,
       newest23,
       newest22,
       newest21,
@@ -311,6 +314,9 @@ describe("PrivacyPage", () => {
       previous,
       older,
     ] = within(changes).getAllByRole("listitem");
+    expect(newest24?.textContent).toBe(
+      "Version 0.24, 26 December 2026: adds the advert that brought you. If you come from one of our adverts and create an account, we save the advert's name with it, unless you reject that when we ask. You can remove it in Settings.",
+    );
     expect(newest23?.textContent).toBe(
       'Version 0.23, 26 December 2026: removes the line that said Flump is in a test phase, and the word "preview" from three headings. What we hold and how we use it stay the same.',
     );
@@ -360,7 +366,8 @@ describe("PrivacyPage", () => {
     );
     expect(previous?.textContent).not.toContain("applying from");
     expect(older?.textContent).toMatch(/^Version 0\.8, 11 December 2026: adds the notes you send/);
-    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 15)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "privacy").history.slice(0, 16)).toEqual([
+      { version: "0.24", updated: "26 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.23", updated: "26 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.22", updated: "25 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.21", updated: "25 December 2026", effectiveFrom: "2027-01-12" },
@@ -377,7 +384,7 @@ describe("PrivacyPage", () => {
       { version: "0.10", updated: "21 December 2026", effectiveFrom: "2027-01-05" },
       { version: "0.9", updated: "20 December 2026", effectiveFrom: "2026-12-20" },
     ]);
-    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.23, 26 December 2026");
+    expect(screen.getByTestId("legal-version").textContent).toBe("Version 0.24, 26 December 2026");
     // Only the version list still says "test phase", as a record of what was true then.
     const main = screen.getByRole("main");
     expect(main.textContent.replace(changes.textContent, "")).not.toMatch(/test phase/i);
@@ -399,6 +406,20 @@ describe("PrivacyPage", () => {
     );
     expect(sectionText("Your rights")).toContain(
       "It does not have what the other person shares with you. That is their data.",
+    );
+  });
+
+  it("says what we save about an advert, and why, as the owner approved it", () => {
+    renderPage();
+    expect(sectionText("What we hold and why")).toContain(
+      'If you come from one of our adverts and create an account, we save the advert\'s name with your account, unless you pressed "Reject" when we asked. It tells us which adverts are worth paying for. It does not change what you see, and we do not share it for advertising. We keep it until you delete your account or remove it in Settings, under "Privacy choices". Lawful basis: your consent if you pressed "Accept". If you did not answer, our legitimate interest in knowing which adverts work.',
+    );
+  });
+
+  it("says how to withdraw the advert that brought you", () => {
+    renderPage();
+    expect(sectionText("Your rights")).toContain(
+      "Remove the advert that brought you in Settings and we delete its name at once.",
     );
   });
 

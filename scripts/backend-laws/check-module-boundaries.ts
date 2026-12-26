@@ -27,6 +27,8 @@ export const MODULE_DEPENDENCIES: Readonly<Record<string, ReadonlyArray<string>>
   snapshots: [],
   budget: ["plans"],
   plans: [],
+  // The advert that brought each person to their account: imports no other module.
+  adverts: [],
   tax: [],
   invoicing: ["tax"],
   // The caller's own WorkOS session (mobile sign-out, E12 S2b): identity is platform code.

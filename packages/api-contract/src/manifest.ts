@@ -8,6 +8,7 @@ import {
   SaveHomePairRequest,
   UpdateAccountRequest,
 } from "./domains/accounts.js";
+import { AdvertReportResponse, AdvertResponse, SaveAdvertRequest } from "./domains/adverts.js";
 import { AskConsentRequest, AskRequest, AskResponse, AskStatusResponse } from "./domains/ask.js";
 import { ConnectBankRequest } from "./domains/bank-connections.js";
 import {
@@ -302,6 +303,7 @@ export const isIdempotentRoute = (route: BaseRoute): boolean =>
  *   withdraws as it stands now; the client sends no figure it read earlier, and a withdrawal must
  *   never be refused as out of date.
  * - `newsEmails.update`: joins or leaves the news list, for the same reason.
+ * - `adverts.save`: the advert a new account came from, saved once and never replaced.
  * - `viewAccess.update`: the parts to add or take away, never the list as the client last read it, so
  *   an old page cannot put back what was removed. Showing less must never be refused as out of date.
  */
@@ -311,6 +313,7 @@ export const UNCONDITIONAL_UPDATE_ROUTES = [
   "receiptReading.setConsent",
   "checkInReminders.update",
   "newsEmails.update",
+  "adverts.save",
   "viewAccess.update",
 ] as const;
 
@@ -599,6 +602,49 @@ export const routes = {
     }),
   },
   newsEmails: platformRoutes.newsEmails,
+  /** The advert that brought somebody to their account (26 Dec 2026). */
+  adverts: {
+    get: defineRoute({
+      id: "adverts.get",
+      method: "GET",
+      path: "advert",
+      auth: "user",
+      ownership: "user",
+      group: "profile",
+      response: AdvertResponse,
+    }),
+    /** Right after sign-up. Saves nothing for an older account or a name not on our list. */
+    save: defineRoute({
+      id: "adverts.save",
+      method: "PUT",
+      path: "advert",
+      auth: "user",
+      ownership: "user",
+      body: SaveAdvertRequest,
+      group: "profile",
+      response: AdvertResponse,
+    }),
+    remove: defineRoute({
+      id: "adverts.remove",
+      method: "DELETE",
+      path: "advert",
+      auth: "user",
+      ownership: "user",
+      status: 200,
+      group: "profile",
+      response: AdvertResponse,
+    }),
+    /** What each advert brought. Admin only: everyone else gets the 404 of an unknown route. */
+    report: defineRoute({
+      id: "adverts.report",
+      method: "GET",
+      path: "beta/admin/adverts",
+      auth: "user",
+      ownership: "none",
+      group: "beta",
+      response: AdvertReportResponse,
+    }),
+  },
   imports: {
     stage: defineRoute({
       id: "imports.stage",

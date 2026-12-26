@@ -14,6 +14,8 @@ import { safeNext } from "~/features/legal/terms";
 import { FOCUSED_SHELL_HANDLE } from "~/features/onboarding/focusedShell";
 import { offerDataDownload } from "~/features/settings/exportSummary.server";
 import { joinNewsAtSignUp } from "~/features/settings/newsEmails.server";
+import { saveAdvertAtSignUp } from "~/features/settings/signUpAdvert.server";
+import { withoutAdvert } from "~/features/sign-in/advertReturn";
 import { backendFetch } from "~/services/backend-client.server";
 import { ACCOUNT_ERASED_PATH, BackendError, isAccountErased } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
@@ -106,7 +108,10 @@ export const action = async (args: ActionFunctionArgs) => {
   if (form.get("news") === "yes") {
     await joinNewsAtSignUp(token, form.get("newsConsentVersion"), args.request.signal);
   }
-  throw redirect(next, { headers: NO_STORE });
+  const endCookie = await saveAdvertAtSignUp(token, args.request, next);
+  throw redirect(withoutAdvert(next), {
+    headers: { ...NO_STORE, ...(endCookie && { "Set-Cookie": endCookie }) },
+  });
 };
 
 export const meta: MetaFunction = () => [

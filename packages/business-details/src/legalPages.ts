@@ -75,6 +75,14 @@ const NO_LIFETIME_EFFECTIVE_FROM = "2027-01-12";
 /** Every version of each legal page, newest first. */
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
+    // 0.24 (the advert that brought somebody, round 46 of docs/legal/legal-pages-review.md) applies
+    // with 0.19 to 0.23, so people are asked once, if it is released by 29 December 2026 for 14 days'
+    // notice. If not, its date moves.
+    {
+      version: "0.24",
+      updated: "26 December 2026",
+      effectiveFrom: NO_LIFETIME_EFFECTIVE_FROM,
+    },
     // 0.23 (no longer says "test phase" or "preview", round 44 of docs/legal/legal-pages-review.md)
     // applies with 0.19 to 0.22 and terms 0.13, so people are asked once.
     {
@@ -277,6 +285,7 @@ const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageV
     { version: "0.1", updated: "25 November 2026", effectiveFrom: "2026-11-25" },
   ],
   cookies: [
+    { version: "0.14", updated: "26 December 2026", effectiveFrom: "2026-12-26" },
     { version: "0.13", updated: "26 December 2026", effectiveFrom: "2026-12-26" },
     { version: "0.12", updated: "25 December 2026", effectiveFrom: "2026-12-25" },
     { version: "0.11", updated: "25 December 2026", effectiveFrom: "2026-12-25" },

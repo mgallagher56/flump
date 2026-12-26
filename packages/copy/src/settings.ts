@@ -353,6 +353,16 @@ const VISIT_COUNT_UNKNOWN: Readonly<Record<DeviceNoun, string>> = {
   device: "Your choice cannot be read on this device just now, so nothing is counted.",
 };
 
+/** Web: the advert that brought somebody here, in the privacy choices (privacy notice 0.24). */
+export const SIGN_UP_ADVERT = {
+  heading: "The advert that brought you",
+  saved: (advert: string) =>
+    `You came to Flump from our advert "${advert}". We keep its name with your account to learn which adverts work.`,
+  remove: "Remove the advert's name",
+  removed: "Your account no longer holds the name of an advert.",
+  failed: "We could not remove it. Try again.",
+} as const;
+
 /**
  * Counting visits, in the privacy choices (privacy notice 0.11): both apps show the label and the
  * link.

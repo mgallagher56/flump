@@ -18,6 +18,8 @@ purpose: |-
   General also has the news and offers by email switch (GET and PUT /v1/news-emails), shown only while the mailingList rollout flag, Off by default, is on or the person still gets them.
   Data starts with View-only access: who can look at the person's finances, until when, what they can see and the first and last day they looked, with Stop in one press.
   Giving and changing are offered only while the viewAccess rollout flag, Off by default, is on; anybody who gave access still sees the list and Stop.
+  Privacy choices, on Data, also shows somebody who came from one of our adverts its name, with a way to remove it (GET and DELETE /v1/advert).
+  Security also shows admins what each advert brought: accounts, finished set-ups and people paying now (GET /v1/beta/admin/adverts).
 route_file: apps/web/app/routes/app.settings.tsx
 
 sections:
@@ -49,6 +51,16 @@ sections:
     component: apps/web/app/features/settings/components/NewsEmailSetting/NewsEmailSetting.tsx
     facts_read:
       - news-email-consent
+
+  - id: sign-up-advert
+    component: apps/web/app/features/settings/components/SignUpAdvertSetting/SignUpAdvertSetting.tsx
+    facts_read:
+      - sign-up-advert
+
+  - id: advert-report
+    component: apps/web/app/features/settings/components/AdvertReportSection/AdvertReportSection.tsx
+    facts_read:
+      - sign-up-advert
 
   - id: view-setting
     component: apps/web/app/features/settings/components/ViewSetting/ViewSetting.tsx

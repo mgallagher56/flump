@@ -8,19 +8,28 @@ import { sectionCard } from "~/features/settings/settings.styles";
 import { legalHref, useMarketingOrigin } from "~/utils/legalLinks";
 import { AiAnswersSetting } from "../AiAnswersSetting/AiAnswersSetting";
 import { ReceiptReadingSetting } from "../ReceiptReadingSetting/ReceiptReadingSetting";
+import { SignUpAdvertSetting } from "../SignUpAdvertSetting/SignUpAdvertSetting";
 import { VisitCountSetting } from "../VisitCountSetting/VisitCountSetting";
 import { choicesButton, choicesCard, legalLink, legalList } from "./PrivacyChoicesSection.styles";
 
 export const PRIVACY_CHOICES = "Privacy choices";
 
+export interface PrivacyChoicesSectionProps {
+  /** The advert that brought the person here; null when none is saved. */
+  signUpAdvert?: string | null;
+}
+
 /**
  * Privacy and browser storage (E19): "Privacy choices", which opens the switch that stops counting
- * visits (the way to object that the privacy notice promises), and links to the four legal pages on the marketing site
+ * visits (the way to object that the privacy notice promises) and, for somebody who came from an
+ * advert, its removal; and links to the four legal pages on the marketing site
  * at every width, since the one-line footer has room for two of them from 1024px only.
  */
-export const PrivacyChoicesSection: FC = () => {
+export const PrivacyChoicesSection: FC<PrivacyChoicesSectionProps> = ({ signUpAdvert = null }) => {
   const marketingOrigin = useMarketingOrigin();
   const [choicesOpen, setChoicesOpen] = useState(false);
+  // Kept once there was one: removing it must still say that it has gone.
+  const [hadAdvert] = useState(signUpAdvert !== null);
   return (
     <PageSection
       description="See what Flump keeps in this browser and read how your data is used."
@@ -42,6 +51,7 @@ export const PrivacyChoicesSection: FC = () => {
         </Button>
         <Dialog onOpenChange={setChoicesOpen} open={choicesOpen} title={PRIVACY_CHOICES}>
           <VisitCountSetting />
+          {hadAdvert ? <SignUpAdvertSetting advert={signUpAdvert} /> : null}
         </Dialog>
         <AiAnswersSetting />
         <ReceiptReadingSetting />

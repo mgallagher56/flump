@@ -30,6 +30,7 @@ describe("what each export section holds", () => {
       "legalNotices",
       "newsEmails",
       "receiptReads",
+      "signUpAdvert",
       "termsAcceptances",
     ]);
   });

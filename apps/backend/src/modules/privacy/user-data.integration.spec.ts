@@ -53,6 +53,7 @@ import { PayHoursEntry } from "../../entities/pay-hours-entry.entity";
 import { ReceiptRead } from "../../entities/receipt-read.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { SavedPlan } from "../../entities/saved-plan.entity";
+import { SignUpAdvert } from "../../entities/sign-up-advert.entity";
 import { SnapshotCheckin } from "../../entities/snapshot-checkin.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import { TermsAcceptance } from "../../entities/terms-acceptance.entity";
@@ -542,6 +543,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         source: "sign_up",
       }),
     );
+    await m.save(m.create(SignUpAdvert, { userId, advert: "meta-budget-jan", accepted: true }));
     // E34 C3: in a household with a partner of their own (never the other seeded user), sharing
     // their joint accounts, and holding an open invitation link.
     const partner = partnerOf(label);
@@ -1542,6 +1544,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         t.key === "billingCustomer" ||
         t.key === "checkInReminderConsent" ||
         t.key === "newsEmails" ||
+        t.key === "signUpAdvert" ||
         t.key === "aiDataAccess"
       ) {
         continue;
@@ -1570,6 +1573,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     });
     expect(Object.keys(doc.checkInReminderConsent ?? {})).not.toContain("unsubscribeToken");
     expect(text).not.toContain(`tok-${USER_A}`);
+    expect(doc.signUpAdvert).toEqual({
+      advert: "meta-budget-jan",
+      accepted: true,
+      savedAt: expect.any(String),
+    });
     // The news consent without Resend's id for the person.
     expect(doc.newsEmails).toEqual({
       subscribed: true,
@@ -1985,6 +1993,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       check_in_reminder_sends: 1,
       // Nor is a consent to news emails: a reset neither joins nor leaves the list.
       news_subscriptions: 1,
+      sign_up_adverts: 1,
       transactions: 0,
       user_profiles: 1,
       work_log_entries: 0,

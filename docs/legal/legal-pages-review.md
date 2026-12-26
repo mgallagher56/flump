@@ -14,7 +14,7 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 | --- | --- | --- | --- |
 | Privacy notice | `/privacy` | `packages/copy/src/legalPrivacy.ts` | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22); 0.13 approved (rounds 23, 25, 26) |
 | Terms of use | `/terms` | `packages/copy/src/legalTerms.ts` | 0.1 approved on the second look; 0.2 awaits a decider (round 14); 0.5 approved with changes (round 22) |
-| Cookies and browser storage | `/cookies` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx` | Approved on the first look; 0.5 approved with changes (rounds 17, 18); 0.12 in round 43; 0.13 in round 45 |
+| Cookies and browser storage | `/cookies` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx` | Approved on the first look; 0.5 approved with changes (rounds 17, 18); 0.12 in round 43; 0.13 in round 45; 0.14 in round 46 |
 | Accessibility statement | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | 0.1 approved on the second look; 0.2 in round 40 |
 
 The words of the privacy notice and the terms live once, in `packages/copy`: the website draws them, and the phone app reads them from the backend (`GET /user-profile/legal-documents/:document`), so an installed app always shows the newest text.

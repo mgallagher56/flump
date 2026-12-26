@@ -1,4 +1,5 @@
 import type {
+  AdvertReportResponse,
   CheckInRemindersResponse,
   EntitlementsResponse,
   NewsEmailsResponse,
@@ -68,6 +69,10 @@ export interface SettingsPageProps {
   adminPlusEnabled?: boolean | null;
   /** Who can look at the person's finances (view-only access); null when it could not be read. */
   viewAccess?: ViewAccessState;
+  /** The advert that brought the person here; null when none is saved. */
+  signUpAdvert?: string | null;
+  /** An admin's counts for each advert: null when they could not be read, absent for anyone else. */
+  advertReport?: AdvertReportResponse["adverts"] | null;
   /** The signed-in auth user. */
   user?: {
     email?: string;
@@ -100,6 +105,8 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   plusSharing,
   adminPlusEnabled = null,
   viewAccess,
+  signUpAdvert = null,
+  advertReport,
 }) => {
   const optionalTabs = {
     householdAvailable: household !== null,
@@ -178,7 +185,11 @@ export const SettingsPage: FC<SettingsPageProps> = ({
               />
             </Tabs.Panel>
             <Tabs.Panel value="security">
-              <SecurityTab email={email} isBetaAdmin={isBetaAdmin} />
+              <SecurityTab
+                email={email}
+                isBetaAdmin={isBetaAdmin}
+                {...(advertReport !== undefined && { advertReport })}
+              />
             </Tabs.Panel>
             {plan === undefined ? null : (
               <Tabs.Panel value="plan">
@@ -193,7 +204,10 @@ export const SettingsPage: FC<SettingsPageProps> = ({
               <ConnectAiTab guideUrl={aiGuideUrl} serverUrl={mcpServerUrl} />
             </Tabs.Panel>
             <Tabs.Panel value="data">
-              <DataTab {...(viewAccess !== undefined && { viewAccess })} />
+              <DataTab
+                signUpAdvert={signUpAdvert}
+                {...(viewAccess !== undefined && { viewAccess })}
+              />
             </Tabs.Panel>
             {household ? (
               <Tabs.Panel value="household">

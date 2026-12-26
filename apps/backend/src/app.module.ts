@@ -3,6 +3,7 @@ import { Module } from "@nestjs/common";
 import type { ChangeHandler } from "./changes/change-handler";
 import { ChangeHandlersModule } from "./changes/change-registry";
 import { typeOrmOptionsFromEnv } from "./config/typeorm.options";
+import { AdvertsModule } from "./modules/adverts/adverts.module";
 import { AgentModule } from "./modules/agent/agent.module";
 import { AskModule } from "./modules/ask/ask.module";
 import { BankConsentBeforeErasure } from "./modules/banking/bank-consent-before-erasure";
@@ -98,6 +99,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     SplitCostsModule,
     BusinessModule,
     PlansModule,
+    AdvertsModule,
     ViewAccessModule,
     ExchangeRatesModule,
   ],

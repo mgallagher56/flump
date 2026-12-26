@@ -34,6 +34,12 @@ import { legalNoticesAction } from "~/features/settings/legalNotices.server";
 import { NEWS_EMAILS_INTENT } from "~/features/settings/newsEmails";
 import { newsEmailsAction, readNewsEmails } from "~/features/settings/newsEmails.server";
 import { parseSettingsTab } from "~/features/settings/settings-tabs";
+import { SIGN_UP_ADVERT_INTENT } from "~/features/settings/signUpAdvert";
+import {
+  readAdvertReport,
+  readSignUpAdvert,
+  signUpAdvertAction,
+} from "~/features/settings/signUpAdvert.server";
 import { VIEW_ACCESS_INTENT } from "~/features/view-access/viewAccess";
 import { readViewAccessState, stopAction } from "~/features/view-access/viewAccess.server";
 import type { UserProfile } from "~/hooks/useUserProfile";
@@ -95,6 +101,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
       newsEmails,
       plusSharing,
       viewAccess,
+      signUpAdvert,
+      advertReport,
     ] = await Promise.all([
       backendFetch("/user-profile", {
         accessToken,
@@ -142,6 +150,12 @@ export const loader = async (args: LoaderFunctionArgs) => {
       // Who can look at the person's finances, read whatever `viewAccess` says: somebody who gave
       // access can always see it and stop it.
       readViewAccessState(accessToken, args.request.signal),
+      // The advert that brought them, for "Privacy choices". Any failure: null, nothing shows.
+      readSignUpAdvert(accessToken, args.request.signal),
+      // What each advert brought, for an admin. Undefined: no section. Null: could not be read.
+      isBetaAdminRead.then((admin) =>
+        admin ? readAdvertReport(accessToken, args.request.signal) : undefined,
+      ),
     ]);
     // Chosen here so the first HTML already shows the tab `?tab=` names; unknown names, and a
     // Plan or Household tab that is not there, open General.
@@ -163,6 +177,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
       newsEmails,
       plusSharing,
       viewAccess,
+      signUpAdvert,
+      advertReport,
       user,
       aiGuideUrl: `${getMarketingUrl(args.request.url)}/features/ai-connection#setup`,
       mcpServerUrl: `${apiConfig.publicApiBaseUrl}/mcp`,
@@ -227,6 +243,13 @@ export const action = async (args: ActionFunctionArgs) => {
     }
     return newsEmailsAction(accessToken, formData);
   }
+  if (intent === SIGN_UP_ADVERT_INTENT) {
+    const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
+    if (!accessToken) {
+      throwRouteError(new BackendError("unauthorised", "/advert"));
+    }
+    return signUpAdvertAction(accessToken);
+  }
   return data({ outcome: "failed" as const }, { status: 400 });
 };
 
@@ -252,6 +275,8 @@ const SettingsRoute = (): ReactElement => {
     newsEmails,
     plusSharing,
     viewAccess,
+    signUpAdvert,
+    advertReport,
   } = useLoaderData<typeof loader>();
 
   return (
@@ -270,6 +295,8 @@ const SettingsRoute = (): ReactElement => {
       checkInReminders={checkInReminders}
       newsEmails={newsEmails}
       viewAccess={viewAccess}
+      signUpAdvert={signUpAdvert}
+      {...(advertReport !== undefined && { advertReport })}
       user={user}
     />
   );

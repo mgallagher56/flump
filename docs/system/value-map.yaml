@@ -4118,6 +4118,46 @@ facts:
     verdict: holds
     note: "Added 22 Dec 2026, behind the mailingList rollout key (off). The address is held only at Resend. Deleted with the account (a trigger queues the contact at Resend in resend_contact_deletions), kept on a financial reset, in the export as newsEmails."
 
+  - id: sign-up-advert
+    name: The advert that brought somebody to their account
+    area: preferences
+    source_of_truth:
+      {
+        ref: "sign_up_adverts (user_id, advert, accepted, saved_at)",
+        path: apps/backend/src/entities/sign-up-advert.entity.ts,
+      }
+    other_stores:
+      - {
+          ref: "browser cookie flump_advert (the name once accepted, or no)",
+          status: duplicate,
+          path: apps/marketing/src/utils/advertChoice.ts,
+          note: "read once, on the terms page at sign-up, which then ends it",
+        }
+    writers:
+      - {
+          surface: settings,
+          path: apps/web/app/features/settings/signUpAdvert.server.ts,
+          note: "PUT /v1/advert right after the first agreement to the terms: the accepted name in the cookie, else the one carried in the links; nothing after a no, or when the browser asks sites not to track. The backend refuses an account that was there before and a name not in ADVERTS.",
+        }
+      - {
+          surface: settings,
+          path: apps/web/app/features/settings/signUpAdvert.server.ts,
+          note: "DELETE /v1/advert, from Privacy choices",
+        }
+    readers:
+      - {
+          surface: settings,
+          path: apps/web/app/features/settings/components/SignUpAdvertSetting,
+          note: "GET /v1/advert: the name and the way to remove it, shown only when there is one",
+        }
+      - {
+          surface: settings,
+          path: apps/web/app/features/settings/components/AdvertReportSection,
+          note: "GET /v1/beta/admin/adverts, admins only: counts for each advert, no person",
+        }
+    verdict: holds
+    note: "Added 26 Dec 2026. The names are the fixed list ADVERTS in packages/product/src/adverts.ts. Deleted with the account, kept on a financial reset, in the export as signUpAdvert."
+
   - id: check-in-reminder-sent
     name: Check-in reminder emails sent
     area: preferences
@@ -6393,6 +6433,14 @@ figures:
 # Every browser storage and cookie key the code writes, user data or not. A key that holds a copy of
 # a fact names it under fact:. A trailing * means every key with that prefix.
 browser_storage:
+  - {
+      key: flump_advert,
+      storage: cookie,
+      user_data: true,
+      fact: sign-up-advert,
+      path: apps/marketing/src/utils/advertChoice.ts,
+      note: "written only when somebody who came from one of our adverts answers the question: the advert's name for 30 days after Accept, or no for 183 days after Reject; Domain=flump.io so that the web app's server can read it; ended once the name is saved with an account, or on the cookies page",
+    }
   - {
       key: flump_example,
       storage: cookie,

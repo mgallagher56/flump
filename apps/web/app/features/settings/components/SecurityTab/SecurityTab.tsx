@@ -1,8 +1,9 @@
+import type { AdvertReportResponse } from "@flump/api-contract";
 import { SECURITY } from "@flump/copy/settings";
 import { KeyRound, ListChecks, Mail } from "@flump/icons/web";
 import { Button, Card, Icon, PageSection, useOptionalToast } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { FC } from "react";
 import { Link, useFetcher } from "react-router";
 import { LegalNoticeSection } from "~/features/settings/components/LegalNoticeSection/LegalNoticeSection";
@@ -19,18 +20,27 @@ import {
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { accountIcon, accountIdentity, accountRow, buttonRow } from "./SecurityTab.styles";
 
+/* Loaded only for an admin, so Settings keeps its first load inside its weight budget (W1 G11). */
+const AdvertReportSection = lazy(async () => {
+  const module =
+    await import("~/features/settings/components/AdvertReportSection/AdvertReportSection");
+  return { default: module.AdvertReportSection };
+});
+
 export interface SecurityTabProps {
   /** The sign-in email shown to the person. */
   email?: string | null;
   /** True for a beta admin: sections link to the feedback and rollout pages. */
   isBetaAdmin?: boolean;
+  /** An admin's counts for each advert: null when they could not be read, absent for anyone else. */
+  advertReport?: AdvertReportResponse["adverts"] | null;
 }
 
 /**
- * How you sign in (password reset by email) and, for a beta admin, two sections nobody else sees:
- * the feedback inbox and rollout, and the legal change emails.
+ * How you sign in (password reset by email) and, for a beta admin, three sections nobody else
+ * sees: the feedback inbox and rollout, what each advert brought, and the legal change emails.
  */
-export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }) => {
+export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false, advertReport }) => {
   const { sendPasswordResetEmail } = useUserProfile();
   // A toast as well as the status line; a no-op when rendered without a ToastProvider.
   const toast = useOptionalToast()?.toast;
@@ -138,6 +148,12 @@ export const SecurityTab: FC<SecurityTabProps> = ({ email, isBetaAdmin = false }
             </Button>
           </Card>
         </PageSection>
+      ) : null}
+
+      {isBetaAdmin && advertReport !== undefined ? (
+        <Suspense fallback={null}>
+          <AdvertReportSection adverts={advertReport} />
+        </Suspense>
       ) : null}
 
       {isBetaAdmin ? <LegalNoticeSettings /> : null}

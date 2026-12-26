@@ -3,7 +3,7 @@ app: marketing
 route: /cookies
 title: Cookies and browser storage | Flump
 auth: public
-purpose: List every cookie and browser storage item Flump uses with its purpose and lifetime, and let the visitor turn off counting visits with "Don't count my visits".
+purpose: List every cookie and browser storage item Flump uses with its purpose and lifetime, and let the visitor turn off counting visits with "Don't count my visits" and change their answer about our adverts with "Don't remember which advert I came from".
 route_file: apps/marketing/src/pages/CookiesPage/CookiesPage.tsx
 
 sections:
@@ -21,6 +21,11 @@ sections:
 
   - id: counting-visits
     component: apps/marketing/src/pages/CookiesPage/CookiesPage.tsx
+
+  - id: adverts
+    component: apps/marketing/src/components/AdvertChoice/AdvertChoice.tsx
+    facts_read:
+      - sign-up-advert
 
   - id: clearing
     component: apps/marketing/src/pages/CookiesPage/CookiesPage.tsx
