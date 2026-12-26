@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Platform, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { pressInk } from "../../theme/pressInk";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { pressedStyle } from "../Button/Button.styles";
@@ -128,6 +128,11 @@ export function TickBox({
             {checked ? <View style={styles.tileWash} /> : null}
             <GrainLayer />
           </View>
+          <View
+            collapsable={false}
+            style={StyleSheet.absoluteFill}
+            testID={testID ? `${testID}-touch` : undefined}
+          />
           <View style={styles.tileTop}>
             {seal}
             {box}

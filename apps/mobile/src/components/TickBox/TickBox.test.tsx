@@ -93,6 +93,15 @@ describe("TickBox", () => {
     });
   });
 
+  it("as a tile has a layer over its backdrop, so TalkBack finds it where a finger lands beside the words", async () => {
+    await draw(tickBoxStates.tileTicked);
+    const [backdrop, layer] = screen.getByRole("checkbox").children;
+    expect(backdrop).toHaveProperty("props.pointerEvents", "none");
+    expect(layer).toBe(screen.getByTestId("tick-touch"));
+    expect(layer).toHaveProperty("props.collapsable", false);
+    expect(layer).not.toHaveProperty("props.pointerEvents");
+  });
+
   it("calls onChange with the opposite of what it shows", async () => {
     const user = userEvent.setup();
     const onChange = jest.fn();
