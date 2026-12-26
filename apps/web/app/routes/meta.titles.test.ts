@@ -15,6 +15,7 @@ import { meta as selfAssessmentMeta } from "./app.self-assessment";
 import { meta as settingsMeta } from "./app.settings";
 import { meta as changeAccessMeta } from "./app.view-access.$id";
 import { meta as giveAccessMeta } from "./app.view-access.give";
+import { meta as approveSignInMeta } from "./connect-app.approve";
 import { meta as viewedMeta } from "./view.$id";
 import { meta as viewedListMeta } from "./view._index";
 import { meta as viewJoinMeta } from "./view.join._index";
@@ -47,6 +48,7 @@ describe("signed-in page titles", () => {
     // Never whose figures they are: a title stays in the browser's history.
     ["/view/:id", viewedMeta, "View only | Flump"],
     ["/view/join", viewJoinMeta, "View only | Flump"],
+    ["/connect-app/approve", approveSignInMeta, "Connect an AI app | Flump"],
   ])("%s has a page-specific title", (_route, meta, title, params) => {
     expect(titleOf(meta, params)).toBe(title);
   });

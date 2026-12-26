@@ -410,6 +410,12 @@ const ROWS = {
     version: 3,
     ...stamps,
   },
+  mcpSignInApprovals: {
+    id: id(80),
+    clientId: "client-1",
+    expiresAt: LATER,
+    createdAt: AT,
+  },
   mcpOAuthConnections: {
     id: id(25),
     clientId: "client-1",
@@ -840,6 +846,7 @@ describe("an export written by an older backend", () => {
       plusEmails: [],
       aiDataAccess: null,
       mcpOAuthConnections: [],
+      mcpSignInApprovals: [],
       workTimers: [],
       receiptReads: [],
       businesses: [],

@@ -96,7 +96,11 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         over.features ?? ALL_AREAS_ON,
         over.plan ?? allowAllPlanService(),
         { assertAnyShared },
-        { endAppAuthorizations: nothing },
+        {
+          endAppAuthorizations: nothing,
+          finishesAiAppSignIns: () => false,
+          deleteAiAppSignInPerson: nothing,
+        },
       );
 
     const claims = (over: Partial<McpOAuthClaims> = {}): McpOAuthClaims => ({

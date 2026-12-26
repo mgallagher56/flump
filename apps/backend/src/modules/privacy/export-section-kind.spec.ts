@@ -28,6 +28,7 @@ describe("what each export section holds", () => {
       "entitlementGrants",
       "idempotencyKeys",
       "legalNotices",
+      "mcpSignInApprovals",
       "newsEmails",
       "plusEmails",
       "receiptReads",

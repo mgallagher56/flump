@@ -45,16 +45,37 @@ Do these in the production environment, and again in staging if staging should t
 
 ## Railway variables (backend service)
 
-| Variable                 | Value                                                                                               |
-| ------------------------ | --------------------------------------------------------------------------------------------------- |
-| `MCP_OAUTH_ENABLED`      | `true` to turn it on; unset or `false` to turn it off                                               |
-| `MCP_OAUTH_ISSUER`       | the AuthKit domain from step 1, https, no trailing slash                                            |
-| `MCP_RESOURCE_URL`       | the public MCP URL from step 4, https, exactly the same                                             |
-| `MCP_OAUTH_CLIENT_HOSTS` | optional: the hosts whose AI apps may connect, comma separated, for example `claude.ai,chatgpt.com` |
+| Variable                    | Value                                                                                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MCP_OAUTH_ENABLED`         | `true` to turn it on; unset or `false` to turn it off                                                                                                 |
+| `MCP_OAUTH_ISSUER`          | the AuthKit domain from step 1, https, no trailing slash                                                                                              |
+| `MCP_RESOURCE_URL`          | the public MCP URL from step 4, https, exactly the same                                                                                               |
+| `MCP_OAUTH_CLIENT_HOSTS`    | optional: the hosts whose AI apps may connect, comma separated, for example `claude.ai,chatgpt.com`                                                   |
+| `MCP_OAUTH_SIGN_IN_API_KEY` | optional: the API key of the WorkOS environment used only for AI app sign-ins (next section). Unset: approval happens in Connect AI after the sign-in |
 
 `MCP_OAUTH_CLIENT_HOSTS` defaults to unset: any AI app may sign in, and each new connection still waits for the person's approval in Flump. Once it is set, only apps whose Client ID Metadata Document is served from a listed host (matched exactly) may connect, and dynamically registered (DCR) clients are refused, because their client id does not say where they come from. Check the host each app uses before setting it (Claude's metadata document is on `claude.ai`); a refused app gets 403 `client_not_allowed`. Entries that are not bare host names are dropped, and a list with no valid entry counts as unset.
 
 The backend reads these at boot, so redeploy after changing them. If `MCP_OAUTH_ENABLED=true` but either URL is missing or not https, OAuth stays off and the boot log says which variable to fix. `MCP_AUDIENCE` and `AUTH_SERVER_URL` are no longer read; they can be removed.
+
+## Approving during the sign-in (built, not switched on)
+
+Owner decision, 25 December 2026 ([record](../audit/plans/decisions/2026-12-25-approve-during-sign-in.md)). WorkOS sends the person to Flump's page `/connect-app` in the middle of the sign-in and waits. Pressing **Approve** there calls `POST /mcp-connections/sign-in`. Flump makes a random id, stores an approval under it for that person and that app (`mcp_sign_in_approvals`, ten minutes), and finishes the sign-in as a new made-up person with that id and an address at `ai-sign-in.flump.io` (`POST /authkit/oauth2/complete`). WorkOS then shows its own page, which names the app that is really signing in and the made-up address. The id comes back as the `sub` of that sign-in's tokens. The app's first call uses the approval up when the app matches, and is approved at once. A token with an id that Flump does not know, or from another app than the one approved, gets 401 and never waits under Connect AI. An app that connects again with the same client id replaces its earlier connection.
+
+**Never set a Login URI on the WorkOS environment people sign in to Flump with.** It also takes over ordinary sign-in on the web and the phone, and nobody could sign in. This was tested on 25 December 2026. AI app sign-ins need an environment of their own.
+
+To switch it on (the owner says yes first):
+
+1. In WorkOS make a new environment for AI app sign-ins. Turn on CIMD and DCR and add the Resource Indicator, as in steps 2 to 4 above. Turn off sign-up and every sign-in method, so the Login URI is the only way in.
+2. Connect, Configuration: set the **Login URI** to `https://<web app>/connect-app`. Check again that this is the new environment.
+3. Ask people to disconnect the AI apps they have connected: tokens from the old environment stop working in the next step, and each app has to sign in once more.
+4. On Railway set `MCP_OAUTH_SIGN_IN_API_KEY` to the new environment's key and `MCP_OAUTH_ISSUER` to its AuthKit domain, together, and redeploy. Then set `AI_APP_SIGN_IN=true` on the web service: without it `/connect-app` is a 404. The cookies page must list `flump_app_sign_in` first.
+5. Connect a real AI app. It must stop at Flump's page every time, also when the same person signs in from it again, and work straight after Approve. WorkOS must take the address at `ai-sign-in.flump.io`: the sandbox tests used `example.com`. Then press Cancel on another try and check that nothing connected. Last, disconnect the app and check that its person is gone from the new environment.
+
+The new environment holds only made-up people: a random id and an address made from it. Flump lists them in `mcp_sign_in_people`, with no user id, and deletes each one there once its approval has run out or its connection has ended. That runs after a disconnect, a reset and an account deletion, and once a day. A person made less than a minute ago may wait for the next run. If WorkOS does not answer, the app is shut out all the same, and the next run deletes the person.
+
+To go back: set `MCP_OAUTH_ISSUER` to the old AuthKit domain, unset `AI_APP_SIGN_IN` on the web service, and redeploy. Apps approved before the switch work again if they still hold a sign-in from then. **Keep `MCP_OAUTH_SIGN_IN_API_KEY`** until `mcp_sign_in_people` is empty, or the made-up people stay in the new environment.
+
+Log lines: `mcp_sign_in_not_finished` means the person pressed Approve and the sign-in did not finish; the line says why. `reason=redirect_elsewhere` means WorkOS answered with an address that is not on `MCP_OAUTH_ISSUER`: the key and the issuer belong to different environments. `mcp_oauth_approved_in_sign_in` is an app connecting. `mcp_oauth_denied reason=sign_in_no_approval` is a token nobody approved, or one approved too long ago. `reason=sign_in_another_app` is a token from another app or authorization than the one approved: a changed link, or a copied token. `AI app sign-in people not all deleted` means WorkOS did not delete one; it is tried again within a day.
 
 ## Check it works
 

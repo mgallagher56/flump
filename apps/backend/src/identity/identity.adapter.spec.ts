@@ -1,6 +1,7 @@
 import { ConfigService } from "@nestjs/config";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
+  AiAppSignInEndedError,
   EmailChangeRefusedError,
   InMemoryIdentityAdapter,
   WorkOSIdentityAdapter,
@@ -119,6 +120,97 @@ describe("WorkOSIdentityAdapter.endAppAuthorizations", () => {
     await expect(unset.endAppAuthorizations("user_1", CLIENT)).rejects.toThrow(
       "WorkOS client not configured",
     );
+  });
+});
+
+describe("WorkOSIdentityAdapter with an environment of its own for AI apps", () => {
+  const aiKey = ["sk", "test", "aiapps"].join("_");
+  const PEOPLE_API = "https://api.workos.com/user_management/users";
+  const PERSON = { id: "sign_in_1", email: "sign_in_1@example.com" };
+  const answers = new Map<string, [number, object?]>();
+  const calls: Array<string> = [];
+  const bodies: Array<unknown> = [];
+  const adapter = () => {
+    vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
+      const place = new Headers(init?.headers).get("Authorization")?.endsWith(aiKey)
+        ? "ai"
+        : "main";
+      const call = `${place} ${init?.method} ${String(url)}`;
+      calls.push(call);
+      if (typeof init?.body === "string") {
+        bodies.push(JSON.parse(init.body));
+      }
+      const [code, body] = answers.get(call) ?? [404, {}];
+      return new Response(code === 204 ? null : JSON.stringify(body ?? {}), {
+        status: code,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    return new WorkOSIdentityAdapter(
+      new ConfigService({ WORKOS_API_KEY: placeholderKey, MCP_OAUTH_SIGN_IN_API_KEY: aiKey }),
+    );
+  };
+  const LOOKUP = `ai GET ${PEOPLE_API}/external_id/sign_in_1`;
+  const COMPLETE = "ai POST https://api.workos.com/authkit/oauth2/complete";
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    answers.clear();
+    calls.length = 0;
+    bodies.length = 0;
+  });
+
+  it("is off without the key", async () => {
+    const without = new WorkOSIdentityAdapter(
+      new ConfigService({ WORKOS_API_KEY: placeholderKey }),
+    );
+    expect(without.finishesAiAppSignIns()).toBe(false);
+    await expect(without.finishAiAppSignIn("01ABC", PERSON)).rejects.toThrow("No WorkOS");
+    expect(adapter().finishesAiAppSignIns()).toBe(true);
+  });
+
+  it("finishes a sign-in there, as the made-up person", async () => {
+    answers.set(COMPLETE, [200, { redirect_uri: "https://signin.example/next" }]);
+    await expect(adapter().finishAiAppSignIn("01ABC", PERSON)).resolves.toBe(
+      "https://signin.example/next",
+    );
+    expect(calls).toEqual([COMPLETE]);
+    expect(bodies).toEqual([
+      {
+        external_auth_id: "01ABC",
+        user: PERSON,
+      },
+    ]);
+  });
+
+  it.each([400, 404, 410])("says the sign-in has ended on a %s", async (code) => {
+    answers.set(COMPLETE, [code, {}]);
+    await expect(adapter().finishAiAppSignIn("01ABC", PERSON)).rejects.toBeInstanceOf(
+      AiAppSignInEndedError,
+    );
+  });
+
+  it("passes an outage, a refused key or a malformed call on, after one attempt", async () => {
+    for (const code of [401, 422, 500]) {
+      answers.set(COMPLETE, [code, {}]);
+      const error = await adapter()
+        .finishAiAppSignIn("01ABC", PERSON)
+        .catch((error_: unknown) => error_);
+      expect(error).not.toBeInstanceOf(AiAppSignInEndedError);
+    }
+    expect(calls).toHaveLength(3);
+  });
+
+  it("deletes the person of a sign-in there, by the id Flump gave", async () => {
+    answers.set(LOOKUP, [200, { id: "user_there" }]);
+    answers.set(`ai DELETE ${PEOPLE_API}/user_there`, [200]);
+    await adapter().deleteAiAppSignInPerson(PERSON.id);
+    expect(calls).toEqual([LOOKUP, `ai DELETE ${PEOPLE_API}/user_there`]);
+  });
+
+  it("counts a person who is not there as deleted, and passes an outage on", async () => {
+    await expect(adapter().deleteAiAppSignInPerson(PERSON.id)).resolves.toBeUndefined();
+    answers.set(LOOKUP, [503, {}]);
+    await expect(adapter().deleteAiAppSignInPerson(PERSON.id)).rejects.toThrow();
   });
 });
 

@@ -35,6 +35,8 @@ const NOT_INDEXED_ON_PURPOSE: Record<string, string> = {
     "only read together with user_id, which UQ_idempotency_keys_user_route_key leads",
   "mcp_oauth_connections.client_id":
     "only read together with user_id, which UQ_mcp_oauth_connections_authorization leads",
+  "mcp_sign_in_approvals.client_id":
+    "only read together with user_id, which IDX_mcp_sign_in_approvals_user leads",
   "tax_records.receipt_drive_file_id":
     "a Google Drive file id kept only to link back to the original, read with its row, never filtered on",
 };

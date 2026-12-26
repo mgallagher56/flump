@@ -185,6 +185,71 @@ export const WAITING_APP = {
   seeAll: "See the apps waiting",
 } as const;
 
+export const APPROVE_SIGN_IN = {
+  pageTitle: "Connect an AI app | Flump",
+  title: (name: string | null): string => `Connect ${name ?? "an AI app"} to Flump?`,
+  signedInAs: (email: string): string => `You are signed in as ${email}.`,
+  checkTitle: "Did you start this yourself?",
+  check:
+    "Approve only if you have just started connecting Flump in your own AI app. If a link somebody sent you opened this page, press Cancel.",
+  unnamed: "We cannot check this app's name.",
+  canTitle: "What it will be able to do",
+  reads: (names: ReadonlyArray<string>): string =>
+    `Read what you share with AI: ${names.join(", ")}.`,
+  details: "See names and details.",
+  proposes: "Propose changes. Nothing is saved until you review and save it in Flump.",
+  replaces: "Approving ends any earlier connection of this app.",
+  stop: "You can disconnect it at any time in Settings, under Connect AI.",
+  next: "Next, our sign-in service WorkOS asks you to allow the app. It shows a made-up address in place of yours, which is how it should look.",
+  approve: "Approve",
+  cancel: "Cancel",
+  toPlus: "See Flump Plus",
+  toConnectAi: "Go to Connect AI",
+  tryAgain: "Try again",
+} as const;
+
+/** Why the app was not approved, with what to do next. */
+export const APPROVE_SIGN_IN_PROBLEM = {
+  ended: {
+    title: "This sign-in has ended",
+    description: "Go back to your AI app and connect Flump again from there.",
+  },
+  cancelled: {
+    title: "You did not approve this sign-in",
+    description:
+      "You can close this page. Connect AI lists the apps that are connected already, and you can disconnect them there.",
+  },
+  needsData: {
+    title: "Choose what AI can use first",
+    description:
+      "Nothing is shared with AI yet. Turn on at least one item in What AI can use, then connect Flump again from your AI app.",
+  },
+  needsPlus: {
+    title: "Connect AI is part of Flump Plus",
+    description:
+      "Nothing was connected. Once you have Flump Plus, connect Flump again from your AI app.",
+  },
+  notAllowed: {
+    title: "This app cannot connect to Flump",
+    description: "Nothing was connected. Connect AI lists the apps that work with Flump.",
+  },
+  busy: {
+    title: "We could not connect this app",
+    description:
+      "You have tried a few times in a short while. Wait an hour, then connect Flump again from your AI app.",
+  },
+  unavailable: {
+    title: "We could not connect this app",
+    description: "Nothing was approved. Try again in a few minutes.",
+  },
+  signInAgain: {
+    title: "Sign in again to approve this app",
+    description:
+      "To keep your account safe, approving an app needs a sign-in from the last 15 minutes. Nothing was approved. Sign in again and you will come back to this question.",
+  },
+} as const;
+export type ApproveSignInProblem = keyof typeof APPROVE_SIGN_IN_PROBLEM;
+
 /** The confirm titles: the action and the app's name. */
 export const connectedAppApproveTitle = (name: string) => `Approve ${name}?`;
 export const connectedAppDisconnectTitle = (name: string) => `Disconnect ${name}?`;

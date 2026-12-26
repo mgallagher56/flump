@@ -1,4 +1,8 @@
-import { ApproveMcpConnectionRequest, issuesFromZodError } from "@flump/api-contract";
+import {
+  ApproveMcpConnectionRequest,
+  ApproveMcpSignInRequest,
+  issuesFromZodError,
+} from "@flump/api-contract";
 import type { ValidationIssue } from "@flump/api-contract";
 import {
   BadRequestException,
@@ -26,6 +30,7 @@ import { setEtag } from "../../contract/etag";
 import { resolvePage, sendPage } from "../../contract/pagination";
 import { RateLimit } from "../../security/rate-limit.decorator";
 import { McpOAuthConnectionService } from "./mcp-oauth-connection.service";
+import { McpSignInService } from "./mcp-sign-in.service";
 import { McpService } from "./mcp.service";
 
 /**
@@ -41,6 +46,7 @@ export class McpConnectionsController {
       McpOAuthConnectionService,
       "listPage" | "revoke" | "approve"
     >,
+    @Inject(McpSignInService) private readonly signIns: Pick<McpSignInService, "approve">,
   ) {}
 
   /**
@@ -112,6 +118,14 @@ export class McpConnectionsController {
     const connection = await this.connections.approve(req.user.id, id);
     setEtag(res, connection.updatedAt);
     return connection;
+  }
+
+  @Post("mcp-connections/sign-in")
+  @HttpCode(200)
+  @RateLimit("aiAppSignIn")
+  @UseGuards(AuthGuard, RecentLoginGuard)
+  async approveSignIn(@Req() req: AuthenticatedRequest, @Body() body?: unknown) {
+    return this.signIns.approve(req.user.id, parseBody(ApproveMcpSignInRequest, body ?? {}));
   }
 
   /**

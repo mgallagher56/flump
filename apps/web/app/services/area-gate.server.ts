@@ -30,6 +30,7 @@ const AREA_PAGES: ReadonlyArray<readonly [RegExp, FeatureKey]> = [
   [/^\/app\/clear-view(\/|$)/, "clearView"],
   [/^\/app\/split-costs(\/|$)/, "splitCosts"],
   [/^\/app\/connect-ai(\/|$)/, "connectAi"],
+  [/^\/connect-app\/approve\/?$/, "connectAi"],
   [/^\/app\/year-plan(\/|$)/, "yearPlan"],
   [/^\/app\/plan-a-change(\/|$)/, "plans"],
   [/^\/app\/business(?!\/receipts\/|\/year-pack\/?$)(\/|$)/, "business"],

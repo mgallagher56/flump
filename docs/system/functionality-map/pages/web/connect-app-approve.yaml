@@ -1,0 +1,16 @@
+id: connect-app-approve
+app: web
+route: /connect-app/approve
+title: Connect an AI app to Flump
+auth: required
+purpose: |-
+  Where a person approves an AI app in the middle of its sign-in, once the sign-in is in the flump_app_sign_in cookie set by /connect-app. The app's sign-in waits for the answer.
+  Warns first that only a sign-in the person started themselves should be approved, then says what the app will be able to read and propose. Loading the page approves nothing.
+  Approving finishes the sign-in and goes back to it, and the app works from its first call. Cancel connects nothing.
+  A sign-in that has ended, nothing shared with AI, no Flump Plus, an app that is not allowed, a sign-in to Flump that is not recent enough, too many tries and a failed answer each get their own words.
+  Belongs to the rollout flag connectAi, and is a 404 until AI_APP_SIGN_IN is on.
+route_file: apps/web/app/routes/connect-app.approve.tsx
+
+sections:
+  - id: approve-app
+    component: apps/web/app/features/ai-connections/components/ApproveSignIn/ApproveSignIn.tsx

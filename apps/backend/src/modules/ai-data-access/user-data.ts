@@ -1,6 +1,7 @@
 import { AgentAuditEvent } from "../../entities/agent-audit-event.entity";
 import { AiDataAccess } from "../../entities/ai-data-access.entity";
 import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
+import { McpSignInApproval } from "../../entities/mcp-sign-in-approval.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
 import { GIVEN_ONCE, table } from "../../user-data/user-data";
 
@@ -162,6 +163,7 @@ export const MCP_OAUTH_CONNECTIONS = table({
       userId: GIVEN_ONCE,
       sessionKey:
         "a hash of the AuthKit authorization id, used only to match tokens to the connection",
+      signInId: "a random id that matches tokens to the sign-in the person approved",
       updatedAt: "the version an edit is checked against, not a fact about the connection",
       authorizationEndedAt:
         "whether the sign-in service has been told of the disconnect, which revokedAt records",
@@ -187,6 +189,7 @@ export const MCP_OAUTH_CONNECTIONS = table({
       "clientId",
       "clientName",
       "sessionKey",
+      "signInId",
       "scopes",
       "lastUsedAt",
       "totalToolCalls",
@@ -197,5 +200,27 @@ export const MCP_OAUTH_CONNECTIONS = table({
       "createdAt",
       "updatedAt",
     ],
+  },
+});
+
+export const MCP_SIGN_IN_APPROVALS = table({
+  entity: McpSignInApproval,
+  key: "mcpSignInApprovals",
+  deleteOnErasure: true,
+  export: {
+    shape: "rows",
+    columns: ["id", "clientId", "expiresAt", "createdAt"],
+    excluded: { userId: GIVEN_ONCE },
+    orderBy: ["id"],
+    batchSize: 500,
+    holds: "bookkeeping",
+  },
+  reset: {
+    kind: "revoke",
+    reason: "an approval not used yet could connect an AI app after the reset; it is cancelled",
+  },
+  valueMap: {
+    noUserFacts: "an AI app approved while signing in, kept for minutes until its first call",
+    columns: ["id", "userId", "clientId", "expiresAt", "createdAt"],
   },
 });

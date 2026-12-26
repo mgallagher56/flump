@@ -165,6 +165,17 @@ export type McpConnectionResponse = z.infer<typeof McpConnectionResponse>;
 export const ApproveMcpConnectionRequest = z.strictObject({});
 export type ApproveMcpConnectionRequest = z.infer<typeof ApproveMcpConnectionRequest>;
 
+export const ApproveMcpSignInRequest = z.strictObject({
+  externalAuthId: z.string().regex(/^[\w-]{1,128}$/),
+  /** Printable ASCII, no spaces: a client metadata URL or a registered client's id. */
+  clientId: z.string().regex(/^[!-~]{1,512}$/),
+});
+export type ApproveMcpSignInRequest = z.infer<typeof ApproveMcpSignInRequest>;
+
+/** Where the person's browser goes on to: always the sign-in service. */
+export const ApproveMcpSignInResponse = z.strictObject({ redirectUrl: z.url() });
+export type ApproveMcpSignInResponse = z.infer<typeof ApproveMcpSignInResponse>;
+
 /** GET /mcp-connections: one page, newest first; the next cursor is in `X-Next-Cursor`. */
 export const McpConnectionListResponse = z.array(McpConnectionDto);
 export type McpConnectionListResponse = z.infer<typeof McpConnectionListResponse>;

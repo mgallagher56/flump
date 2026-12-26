@@ -18,6 +18,7 @@ import type {
   RemovedCounts,
   UserData,
 } from "../../user-data/user-data";
+import { deleteUnusedSignInPeople } from "./ai-app-sign-in-people";
 import { forgetNewsSignUp } from "./news-sign-up-leave";
 import {
   resolveTombstoneKey,
@@ -268,6 +269,7 @@ export class AccountDeletionService {
     this.receiptCleanup.kick();
     this.stripeCleanup.kick();
     this.revenueCatCleanup.kick();
+    await deleteUnusedSignInPeople({ db: this.dataSource, identity: this.identity });
 
     // Audit (after commit): the tombstone id and row counts only. No user id: the account is gone,
     // and the scrubber passes this exact shape through (isAuditEventEntry).

@@ -74,6 +74,7 @@ Web application (apps/web)
 ├── /household/join, /household/join/:token  # Accept a household invitation (404 while the household switch is off)
 ├── /plus/join, /plus/join/:token   # Accept a link to somebody's Flump Plus for two (plusForTwo rollout flag)
 ├── /app/view-access/give, /app/view-access/:id  # Give somebody view-only access, or change it (404 while the viewAccess switch is off)
+├── /connect-app, /connect-app/approve  # Approve an AI app while signing in from it (connectAi rollout flag; not switched on yet)
 ├── /view/join, /view/join/:token   # Open a view-only link (viewAccess rollout flag); read signed out too
 ├── /view, /view/:id                # Everyone who shares with you, and one person's figures to look at and print
 ├── /tools, /tools/:slug            # Calculators: public signed-out calculators with guides and FAQs
@@ -365,6 +366,13 @@ Component: `plus.join._index.tsx` (`PlusJoin`), `plus.join.$token.tsx`. Status: 
 
 `/plus/join/:token` keeps the link's token in the `flump_plus_invite` cookie (HttpOnly, one hour) and redirects to `/plus/join`, which says what the person gets, that the two accounts share only the payment and when Plus stops, then accepts and opens the plan in Settings.
 A link that cannot be used (used, cancelled, expired, the person's own) gets one message that does not say which.
+
+#### `/connect-app`, `/connect-app/approve`
+
+Component: `connect-app._index.tsx`, `connect-app.approve.tsx` (`ApproveSignIn`). Status: Behind a switch (`connectAi`), and both are a 404 until `AI_APP_SIGN_IN` is `true` on the web service ([runbook](./runbooks/mcp-oauth-workos.md)).
+
+`/connect-app` is where WorkOS sends a person who is signing in from an AI app. It keeps the sign-in in the `flump_app_sign_in` cookie (HttpOnly, one hour, sent under `/connect-app` only) and redirects to `/connect-app/approve`, where a signed-out person signs in to Flump first. The page names the app by the web address of its id, warns the person to approve only a sign-in they started themselves, and says what the app will be able to read and propose. **Approve** finishes the sign-in and the app works at once. **Cancel** approves nothing.
+WorkOS then shows its own page with a made-up address, and the page says so. Approving needs a sign-in from the last 15 minutes; otherwise the page offers **Sign in again** and comes back to the question. Nothing is approved while nothing is shared with AI, without Flump Plus, or once the sign-in has ended, and the page says which.
 
 #### `/view/join`, `/view/join/:token`
 

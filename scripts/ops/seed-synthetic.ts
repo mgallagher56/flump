@@ -88,6 +88,7 @@ export const USER_DATA_TABLES = [
   // AI apps connected through Flump sign-in (user_id is a plain column, no foreign key). Cleared so
   // a persona starts with no AI app connected.
   "mcp_oauth_connections",
+  "mcp_sign_in_approvals",
   // Send feedback notes (user_id is a plain column, no foreign key). Cleared so a reseed starts
   // with an empty feedback inbox.
   "feedback_reports",
@@ -196,6 +197,7 @@ const OPERATIONAL_TABLES: ReadonlySet<string> = new Set([
   "revenuecat_customer_deletions",
   "exchange_rate_days",
   "resend_contact_deletions",
+  "mcp_sign_in_people",
 ]);
 
 export type PersonaAssignment = Partial<Record<PersonaKey, string>>;

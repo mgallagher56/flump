@@ -28,6 +28,7 @@ const UNGATED = [
   /^\/callback\/?$/,
   /^\/signup\/?$/i,
   LINK_WITH_TOKEN,
+  /^\/connect-app\/?$/,
   /^\/account-deleted\/?$/,
   /^\/email\/(unsubscribe|confirm|news)\/?$/,
   // Looking at a Split costs group by its share link. The secret is matched by its shape, so no

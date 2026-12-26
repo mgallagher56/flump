@@ -10,6 +10,7 @@ import { Business } from "../../entities/business.entity";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
+import { McpSignInApproval } from "../../entities/mcp-sign-in-approval.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
 import { RetirementPlan } from "../../entities/retirement-plan.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
@@ -32,6 +33,7 @@ import { McpImportsAdapter } from "./mcp-imports.adapter";
 import { McpOAuthConnectionService } from "./mcp-oauth-connection.service";
 import { MCP_OAUTH_KEYS, mcpOAuthKeysFor } from "./mcp-oauth.verifier";
 import { McpPatGuard } from "./mcp-pat.guard";
+import { McpSignInService } from "./mcp-sign-in.service";
 import { McpTokenService } from "./mcp-token.service";
 import { McpController } from "./mcp.controller";
 import { McpService } from "./mcp.service";
@@ -49,6 +51,7 @@ import { McpService } from "./mcp.service";
       Invoice,
       InvoicingSettings,
       McpOAuthConnection,
+      McpSignInApproval,
       McpToken,
       RetirementPlan,
       TaxRecord,
@@ -85,6 +88,7 @@ import { McpService } from "./mcp.service";
     { provide: MCP_OAUTH_KEYS, useFactory: () => mcpOAuthKeysFor(process.env) },
     McpPatGuard,
     McpService,
+    McpSignInService,
     McpTokenService,
   ],
 })

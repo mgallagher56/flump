@@ -46,6 +46,7 @@ import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
 import { LegalNotice } from "../../entities/legal-notice.entity";
 import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
+import { McpSignInApproval } from "../../entities/mcp-sign-in-approval.entity";
 import { McpToken } from "../../entities/mcp-token.entity";
 import { NewsSubscription } from "../../entities/news-subscription.entity";
 import { PayHistoryEntry } from "../../entities/pay-history-entry.entity";
@@ -107,6 +108,8 @@ import { tombstoneSubjectHash } from "./tombstone-key";
 const USER_A = "user_01HZX3Q9V7C2M8N4P6R0S5T1WA";
 // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username
 const USER_B = "user_01HZX3Q9V7C2M8N4P6R0S5T1WB";
+const AI_SIGN_IN_A = "3f0c7a52-8a4e-4a53-9f7e-0c4ff7a4d1a1";
+const AI_SIGN_IN_B = "3f0c7a52-8a4e-4a53-9f7e-0c4ff7a4d1b2";
 // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret
 const SECRET_ACCESS = "bank-access-token-SECRET-value";
 // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret
@@ -484,6 +487,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
         scopes: ["openid", "offline_access"],
         approvedAt: new Date("2026-12-21T09:00:00.000Z"),
         allowProposals: true,
+      }),
+    );
+    await m.save(
+      m.create(McpSignInApproval, {
+        userId,
+        clientId: "https://claude.example/oauth/client-metadata.json",
+        expiresAt: new Date(Date.now() + 600_000),
       }),
     );
     await m.save(
@@ -1481,6 +1491,43 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
     expect(identity.deletedUsers).toEqual([]);
   });
 
+  const madeUpPerson = async (label: "A" | "B", userId: string) => {
+    const id = label === "A" ? AI_SIGN_IN_A : AI_SIGN_IN_B;
+    await seed(userId, label);
+    await ds.query(
+      "INSERT INTO mcp_sign_in_people (id, created_at) VALUES ($1, now() - interval '1 hour')",
+      [id],
+    );
+    await ds.query("UPDATE mcp_oauth_connections SET sign_in_id = $1 WHERE user_id = $2", [
+      id,
+      userId,
+    ]);
+  };
+
+  it("an erasure and a reset delete the made-up people of that person's AI app sign-ins only", async () => {
+    const repo = <E extends object>(e: new () => E) => ds.getRepository(e);
+    const profiles = new UserProfileService(
+      repo(UserProfile),
+      repo(Account),
+      repo(AccountDetail),
+      repo(BankConnection),
+      identity,
+      ds,
+      new LoggingBankConsentRevoker(),
+      deletion,
+      { requirePlus: async () => undefined },
+      FLUMP_USER_DATA,
+    );
+    identity.aiAppSignIns = true;
+    await madeUpPerson("A", USER_A);
+    await madeUpPerson("B", USER_B);
+    await deletion.deleteAccount(USER_A);
+    expect(identity.deletedSignInPeople).toEqual([AI_SIGN_IN_A]);
+    await profiles.resetFinancialData(USER_B);
+    expect(identity.deletedSignInPeople).toEqual([AI_SIGN_IN_A, AI_SIGN_IN_B]);
+    expect(await ds.query("SELECT id FROM mcp_sign_in_people")).toEqual([]);
+  });
+
   it("is idempotent: a WorkOS failure answers identity_pending and the same request retried finishes", async () => {
     await seed(USER_A, "A");
     identity.deleteFailure = new Error("WorkOS unavailable");
@@ -1991,6 +2038,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("user data (real Post
       // An AI app connected through Flump sign-in is revoked in place, not deleted: its sign-in
       // would otherwise reconnect on its next call.
       mcp_oauth_connections: 1,
+      mcp_sign_in_approvals: 0,
       retirement_plans: 0,
       snapshot_checkins: 0,
       tax_records: 0,

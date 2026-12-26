@@ -37,6 +37,8 @@ export const PLAN_SETTINGS_PATH = "/app/settings?tab=plan";
 /** The page a view-only link opens: somebody signs in there, or with another address. */
 export const VIEW_JOIN_PATH = "/view/join";
 
+export const APPROVE_SIGN_IN_PATH = "/connect-app/approve";
+
 /** The only return paths `/logout` and `/login` accept, so neither is an open redirect. */
 const ALLOWED_RETURN_PATHS = [
   REAUTH_RETURN_PATH,
@@ -52,6 +54,7 @@ const ALLOWED_RETURN_PATHS = [
   GENERAL_SETTINGS_PATH,
   PLAN_SETTINGS_PATH,
   VIEW_JOIN_PATH,
+  APPROVE_SIGN_IN_PATH,
 ] as const;
 export type AllowedReturnPath = (typeof ALLOWED_RETURN_PATHS)[number];
 

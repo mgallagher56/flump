@@ -20,6 +20,7 @@ import type { UserData } from "../../user-data/user-data";
 import { BANK_CONSENT_REVOKER } from "../banking/bank-consent-revoker";
 import type { BankConsentRevoker } from "../banking/bank-consent-revoker";
 import { AccountDeletionService } from "../privacy/account-deletion.service";
+import { deleteUnusedSignInPeople } from "../privacy/ai-app-sign-in-people";
 import { endRevokedAiAppAuthorizations } from "../privacy/end-ai-app-authorizations";
 import { stopSharingHousing } from "../privacy/household-leave";
 import { lockUserData, withoutWriteFence } from "../privacy/user-data-lock";
@@ -389,6 +390,7 @@ export class UserProfileService implements ProfileLifecycle {
       },
       userId,
     );
+    await deleteUnusedSignInPeople({ db: this.dataSource, identity: this.identityAdapter });
 
     // One structured event after the transaction has committed: row counts only, no user id (S6),
     // amounts, names or email. The audit row written above holds the user id, and the request id

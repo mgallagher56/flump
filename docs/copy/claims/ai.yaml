@@ -36,6 +36,7 @@
     - "Nothing is saved until you check it and save it in Flump."
     - "Your AI assistant sent these. Nothing is saved until you check it."
     - "Check suggested changes before anything is saved"
+    - "Propose changes. Nothing is saved until you review and save it in Flump."
     - "If you allow it, an assistant can suggest balances and changes to your records. This is off by default."
     - "Nothing is saved until you tick the changes you want and save them, and you can undo saved changes for 30 days."
     - "{…} for {…}{…}. Nothing is saved until you confirm."
@@ -124,6 +125,8 @@
       has: "refuses a revoked connection while AuthKit still issues its tokens, as genuine"
   lines:
     - "You can disconnect an AI app at any time."
+    - "You can disconnect it at any time in Settings, under Connect AI."
+    - "You can close this page. Connect AI lists the apps that are connected already, and you can disconnect them there."
     - "{…} cannot save anything itself, and Flump has no way to make payments. You can disconnect it at any time."
     - 'It can then read the data sets you share under "What AI can use" and propose changes to them. Nothing it proposes is saved until you review and save it in Flump. You can disconnect it here at any time.'
     - 'It can then read what you share under "What AI can use": {…}. It can also propose changes, and nothing it proposes is saved until you review and save it in Flump. You can disconnect it here at any time.'

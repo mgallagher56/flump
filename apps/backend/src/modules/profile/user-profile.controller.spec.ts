@@ -128,6 +128,7 @@ describe("UserProfileController", () => {
       AuditEvent: { insert: vi.fn().mockResolvedValue(undefined) },
       Consent: { update: vi.fn().mockResolvedValue({ affected: 0 }) },
       McpOAuthConnection: { update: vi.fn().mockResolvedValue({ affected: 0 }) },
+      McpSignInApproval: { delete: vi.fn().mockResolvedValue({ affected: 0 }) },
     };
     const dataSource = {
       getRepository: () => ({ find: vi.fn().mockResolvedValue([]), update: vi.fn() }),
@@ -577,6 +578,7 @@ describe("UserProfileController", () => {
         payHours: 0,
         payHistory: 0,
         aiDataAccess: 0,
+        mcpSignInApprovals: 0,
         askAnswers: 0,
         invoices: 0,
         invoicingSettings: 0,

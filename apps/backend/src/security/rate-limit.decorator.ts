@@ -22,6 +22,7 @@ export const RATE_LIMIT_POLICIES = {
     { limit: 20, windowMs: DAY },
   ],
   destructive: [{ limit: 10, windowMs: HOUR }],
+  aiAppSignIn: [{ limit: 10, windowMs: HOUR }],
   tokenMint: [{ limit: 5, windowMs: HOUR }],
   bank: [{ limit: 10, windowMs: HOUR }],
   /** Bulk record writes (copy tax year); a large copy is several chunked requests. */
@@ -132,6 +133,7 @@ export const SHARED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new Set<Ra
   "emailChangeConfirm",
   "tokenMint",
   "destructive",
+  "aiAppSignIn",
   "bank",
   "bulkWrite",
   "dataExport",
@@ -161,6 +163,7 @@ export const FAIL_CLOSED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new S
   "emailChangeConfirm",
   "tokenMint",
   "destructive",
+  "aiAppSignIn",
   "householdInviteAccept",
   "householdInviteCreate",
   "splitLinkJoin",

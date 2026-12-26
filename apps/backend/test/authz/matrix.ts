@@ -218,6 +218,7 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
   "GET /mcp-connections": mcpConnections,
   "DELETE /mcp-connections/:id": mcpConnections,
   "POST /mcp-connections/:id/approve": mcpConnections,
+  "POST /mcp-connections/sign-in": mcpConnections,
 
   // Admin routes: BETA_ADMIN_USER_IDS only, the 404 of an unknown route for anyone else.
   "GET /beta/admin": beta,

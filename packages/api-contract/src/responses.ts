@@ -53,6 +53,7 @@ export {
   WorkTimerResponse,
 } from "./domains/invoicing.js";
 export {
+  ApproveMcpSignInResponse,
   ContextPackResponse,
   CreateMcpTokenResponse,
   McpConnectionListResponse,
