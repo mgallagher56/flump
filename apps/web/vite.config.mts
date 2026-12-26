@@ -71,6 +71,8 @@ function storyBaselinePath(data: Parameters<typeof storyShotPath>[1]): string {
   return path;
 }
 
+const chromiumArgsAgainstStuckPages = ["--disable-best-effort-tasks"];
+
 const configDir = import.meta.dirname;
 
 // Release string for feedback mails, e.g. "1.29.1+a1b2c3d" (package version + Railway commit sha).
@@ -271,9 +273,10 @@ export default defineConfig(({ command, mode }) => {
               headless: true,
               // Story shots run with reduced motion, as the page shots do, so a scene's settle
               // animation (which runs once per visit) never depends on the order stories ran in.
-              provider: playwright(
-                storyVisual ? { contextOptions: { reducedMotion: "reduce" } } : undefined,
-              ),
+              provider: playwright({
+                launchOptions: { args: chromiumArgsAgainstStuckPages },
+                contextOptions: storyVisual ? { reducedMotion: "reduce" } : undefined,
+              }),
               instances: [{ browser: "chromium" }],
               // Storybook 11's Vitest addon turns the browser API's file writes off unless the
               // project says otherwise, and toMatchScreenshot writes through it: without this a
