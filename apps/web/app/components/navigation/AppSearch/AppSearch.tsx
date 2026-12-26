@@ -6,7 +6,7 @@ import { createSearch, hasSearchWord } from "@flump/copy/help/search";
 import { Search } from "@flump/icons/web";
 import { Button, Dialog, Heading, Icon, IconTile, LiveRegion, TextInput } from "@repo/ui";
 import type { Theme } from "@repo/ui";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useRef, useState } from "react";
 import type { FC, KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -59,6 +59,9 @@ const searchIn = (items: ReadonlyArray<SearchItem>) =>
   }));
 
 const optionId = (index: number) => `app-search-option-${index}`;
+
+const scrollToOption = (index: number) =>
+  document.getElementById(optionId(index))?.scrollIntoView?.({ block: "nearest" });
 
 interface SearchBodyProps {
   theme: Theme;
@@ -143,6 +146,7 @@ const SearchBody: FC<SearchBodyProps> = ({ theme, onLeave, onTellUs }) => {
     setText(next);
     setTopic(nextTopic);
     setMarked(0);
+    scrollToOption(0);
     setIsReading(false);
   };
   const choose = (item: SearchItem, index: number) => {
@@ -157,9 +161,6 @@ const SearchBody: FC<SearchBodyProps> = ({ theme, onLeave, onTellUs }) => {
     onLeave();
     void navigate(item.path);
   };
-  useEffect(() => {
-    document.getElementById(optionId(marked))?.scrollIntoView?.({ block: "nearest" });
-  }, [marked]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing || !current) {
@@ -171,7 +172,9 @@ const SearchBody: FC<SearchBodyProps> = ({ theme, onLeave, onTellUs }) => {
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const by = event.key === "ArrowDown" ? 1 : -1;
-      setMarked((marked + by + results.length) % results.length);
+      const next = (marked + by + results.length) % results.length;
+      setMarked(next);
+      scrollToOption(next);
     }
   };
 

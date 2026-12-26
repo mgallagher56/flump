@@ -1,5 +1,6 @@
 import type { Theme } from "@repo/ui";
-import { useCallback, useEffect } from "react";
+import { useEventListener } from "@repo/ui";
+import { useCallback } from "react";
 import type { FC } from "react";
 import { useCodeOnOpen } from "~/hooks/useCodeOnOpen";
 
@@ -26,20 +27,15 @@ export const SearchShortcut: FC<SearchShortcutProps> = ({ open, near, theme, onO
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
   const loaded = useCodeOnOpen(loadSearch, { open, ahead: near, onFailed: close });
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!isSearchShortcut(event) || isBehindAnotherDialog()) {
-        return;
-      }
-      event.preventDefault();
-      if (event.repeat) {
-        return;
-      }
+  useEventListener("document", "keydown", (event) => {
+    if (!isSearchShortcut(event) || isBehindAnotherDialog()) {
+      return;
+    }
+    event.preventDefault();
+    if (!event.repeat) {
       onOpenChange(!open);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, onOpenChange]);
+    }
+  });
 
   return loaded && <loaded.Search open={open} theme={theme} onOpenChange={onOpenChange} />;
 };

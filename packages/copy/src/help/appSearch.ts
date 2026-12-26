@@ -55,6 +55,8 @@ export const PAGE_WORDS: Readonly<Record<string, string>> = {
   tax: "self assessment tax return hmrc records receipts expenses self-employed",
   invoicing: "invoice clients hours timesheet freelance contractor bill a customer",
   costs: "business expenses receipts outgoings spending",
+  dates: "deadline filing accounts confirmation statement corporation tax due",
+  moneyIn: "sales revenue turnover earned customers",
   payments: "supplier receipts paid back owed reimburse",
   business: "company sole trader profit limited",
   savings: "goals save isa emergency fund rainy day pot interest deposit",
