@@ -56,7 +56,9 @@ const PAGE_PARTS = new RegExp(
 // a third page shares only some of them, and the area pages have almost no first-load budget left. The
 // loader for the area charts sits here too; the charts themselves stay in their own late chunk.
 const FEATURE_CLOSE =
-  /marketing\/src\/(components\/(TicketClose|AreaPills)\/|components\/AreaCharts\/LateAreaCharts|utils\/(areaCharts|latePart)[.])|packages\/ui\/src\/primitives\/(CollapsibleDrawer|DisclosurePanel)\//;
+  /marketing\/src\/(components\/(TicketClose|AreaPills)\/|components\/AreaCharts\/LateAreaCharts|utils\/areaCharts[.])|packages\/ui\/src\/primitives\/(CollapsibleDrawer|DisclosurePanel)\//;
+
+const LATE_PART = /marketing\/src\/utils\/latePart[.]/;
 
 // The small parts under every hero with orbs and buttons, in one file: apart, each costs the area pages
 // a chunk of its own, and they have almost no first-load budget left. No part here may reach three.js,
@@ -115,6 +117,7 @@ export default defineConfig(({ command, isSsrBuild }) => ({
               includeDependenciesRecursively: false,
               groups: [
                 { name: "page-parts", test: PAGE_PARTS },
+                { name: "late-part", test: LATE_PART },
                 { name: "feature-close", test: FEATURE_CLOSE },
                 { name: "hero-parts", test: HERO_PARTS },
               ],

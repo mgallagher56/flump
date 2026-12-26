@@ -2,6 +2,8 @@ import { css } from "@repo/ui/styled-system/css";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
 import { EXAMPLE_SPLITS } from "../../utils/groupExpensesExample";
+import { EXAMPLE_JOINT, EXAMPLE_RETIREMENT } from "../../utils/moreDetailExample";
+import { formatGbp } from "../../utils/pounds";
 import { SplitBar } from "./SplitBar";
 
 const meta: Meta<typeof SplitBar> = {
@@ -42,6 +44,31 @@ export const BarOnly: Story = {
     await expect(
       within(canvasElement).getByRole("img", {
         name: "Groceries: Asha £20.00, Ben £16.50, Chloe £11.50",
+      }),
+    ).toBeVisible();
+  },
+};
+
+export const ShortOfTarget: Story = {
+  args: {
+    label: "Yearly income",
+    parts: EXAMPLE_RETIREMENT.parts,
+    of: { name: "Target", amount: EXAMPLE_RETIREMENT.target },
+    format: formatGbp,
+    list: false,
+    grow: true,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByRole("img", { name: /Target £26,000$/ })).toBeVisible();
+  },
+};
+
+export const FaintPart: Story = {
+  args: { label: "Joint savings", parts: EXAMPLE_JOINT.parts, format: formatGbp, list: false },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("img", {
+        name: "Joint savings: Your share £4,000, Other person £4,000",
       }),
     ).toBeVisible();
   },

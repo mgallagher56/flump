@@ -17,6 +17,8 @@ const HOME = `${MARKETING_URL}/`;
 const WIDTHS = [360, 768, 1000, 1440, 1920] as const;
 const THEMES = ["light", "dark"] as const;
 
+const LATE_PART = /\/assets\/(ExampleInset|HomeMoreDetail|LineChart)-[\w-]+\.js$/;
+
 /** The text and figures every band's moment brings in: still once every moment has finished. */
 const MOMENT_PARTS =
   "main :is(h1, h2, h3, p, li, figure, [data-count], [data-hero-value], [data-step], [data-stop-side], [data-stop-pair])";
@@ -276,8 +278,8 @@ test.describe("marketing home: without JavaScript and with reduced motion (MK1)"
         ),
       );
     await scrollThrough(page);
-    // Only the first-load scripts: GSAP, the hero's assembly and three.js never download.
-    expect(scripts.filter((url) => !preloaded.includes(url))).toEqual([]);
+    // Only the first-load scripts and More detail's charts: GSAP, the hero's assembly and three.js never download.
+    expect(scripts.filter((url) => !preloaded.includes(url) && !LATE_PART.test(url))).toEqual([]);
     await expect(page.locator("canvas")).toHaveCount(0);
     await expect(page.getByTestId("journey-stage")).toHaveAttribute("data-scene", "still");
     await expect(page.locator("[data-enhanced]")).toHaveCount(0);
@@ -792,8 +794,8 @@ test.describe("marketing home: controls", () => {
       page.getByRole("banner").getByRole("button", { name: "Reduce motion" }),
     ).toHaveAttribute("aria-pressed", "true");
     await scrollThrough(page);
-    // Only the first-load scripts: GSAP, the hero's assembly and three.js never download.
-    expect(scripts.filter((url) => !preloaded.includes(url))).toEqual([]);
+    // Only the first-load scripts and More detail's charts: GSAP, the hero's assembly and three.js never download.
+    expect(scripts.filter((url) => !preloaded.includes(url) && !LATE_PART.test(url))).toEqual([]);
     await expect(page.locator("canvas")).toHaveCount(0);
     await expect(page.getByTestId("journey-stage")).toHaveAttribute("data-scene", "still");
     await expect(page.locator("[data-enhanced]")).toHaveCount(0);
@@ -1796,7 +1798,7 @@ test.describe("marketing home: page length (MK11)", () => {
             return { band: band.id, off: Math.round(Math.abs(real - reserve)) };
           });
       });
-      expect(off).toHaveLength(6);
+      expect(off).toHaveLength(7);
       expect(off.filter((band) => !(band.off <= 4))).toEqual([]);
       await page.context().close();
     });

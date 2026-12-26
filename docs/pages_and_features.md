@@ -114,7 +114,8 @@ Component: `HomePage`. Status: Usable.
   Links to `/features/budget`.
 - **Flump on your phone** (`HomeMobileApp`): the app's real Home screen in a drawn Android phone (`AppPhone`), the official store badges (not links) with "Get started", and a link to `/mobile-app`.
 - **Security and privacy** (`HomeSecurity`), linking to `/security`.
-- **More detail when you want it** (`HomeMoreDetail`): Self Assessment, retirement plan, mortgage overpayments, and joint account shares, each with a small picture (`DepthPicture`) and linking to its area page; beside the **FAQ** (`HomeFAQ`, five questions).
+- **More detail when you want it** (`HomeMoreDetail`): Self Assessment, retirement plan, mortgage overpayments, and joint account shares, each a card with an example chart (`DepthPicture`) and a link to its area page, two to a row from tablets up.
+- **Frequently asked questions** (`HomeFAQ`): five questions.
 - **Close** (`HomeClose`): "Get started" (the journey's last stop has it too; the interactive preview page was dropped, owner, 20 Dec 2026).
 - The section control at the bottom left (`HomeStopControl`) steps through the bands; the header's "Reduce motion" stops the ambient motion.
 

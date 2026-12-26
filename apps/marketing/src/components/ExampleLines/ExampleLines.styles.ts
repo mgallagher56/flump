@@ -33,12 +33,15 @@ export const lineNote = css({
   color: "text.secondary",
 });
 
-export const swatch = css({
-  width: "3",
-  height: "3",
-  flexShrink: 0,
-  borderRadius: "sm",
-  backgroundColor: "currentColor",
+export const swatch = cva({
+  base: {
+    width: "3",
+    height: "3",
+    flexShrink: 0,
+    borderRadius: "sm",
+    backgroundColor: "currentColor",
+  },
+  variants: { faint: { true: { opacity: "0.2" }, false: {} } },
 });
 
 /** The same stroke as LineChart draws, long enough to tell the two apart. */

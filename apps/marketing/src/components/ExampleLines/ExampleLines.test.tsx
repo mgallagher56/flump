@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import { ExampleLines } from "./ExampleLines";
-import { lines } from "./ExampleLines.styles";
+import { lines, swatch } from "./ExampleLines.styles";
 
 const ROWS = [
   { id: "taxi", label: "Taxi", note: "Not sent yet", value: "£30.00" },
@@ -25,6 +25,21 @@ describe("ExampleLines", () => {
     render(<ExampleLines rows={[{ id: "rent", label: "Rent", tag: "Joint", value: "£475" }]} />);
     expect(screen.getByRole("term").textContent).toBe("Rent Joint");
     expect(screen.getByText("Joint")).toBeInstanceOf(HTMLSpanElement);
+  });
+
+  it("draws a pale part's swatch pale", () => {
+    const { container } = render(
+      <ExampleLines
+        rows={[
+          { id: "you", label: "You", swatch: "teal", value: "£1" },
+          { id: "other", label: "Other person", swatch: "slate", faint: true, value: "£1" },
+        ]}
+      />,
+    );
+    const pale = Array.from(container.querySelectorAll("dt [aria-hidden]"), (el) =>
+      el.className.startsWith(swatch({ faint: true })),
+    );
+    expect(pale).toEqual([false, true]);
   });
 
   it("rules off the first line only when it follows a picture", () => {

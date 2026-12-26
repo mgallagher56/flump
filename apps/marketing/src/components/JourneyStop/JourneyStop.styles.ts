@@ -38,7 +38,7 @@ export const frame = css({
   display: "grid",
   alignItems: "center",
   boxSizing: "border-box",
-  paddingBlock: "clamp(32px, 6vh, 56px)",
+  paddingBlock: { base: "clamp(48px, 9vh, 80px)", md: "clamp(64px, 11vh, 112px)" },
   paddingInline: { base: "4", md: "6" },
   "[data-live=on] &": {
     // The frames are full screens stacked over each other; only the visible pair takes the

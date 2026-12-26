@@ -11,6 +11,7 @@ interface ExampleLine {
   label: string;
   /** The colour of its part in the picture beside the list. */
   swatch?: ChartTone;
+  faint?: boolean;
   /** Draws the swatch as the line it stands for, so colour is not the only cue. */
   dash?: "dotted" | "dashed";
   /** One word about the line, as a badge beside its label. */
@@ -43,7 +44,10 @@ export const ExampleLines: FC<ExampleLinesProps> = ({ rows, ruleAbove = false })
                   <line x1="2" x2="26" y1="6" y2="6" />
                 </svg>
               ) : (
-                <span aria-hidden="true" className={cx(swatch, chartTone({ tone: row.swatch }))} />
+                <span
+                  aria-hidden="true"
+                  className={cx(swatch({ faint: row.faint }), chartTone({ tone: row.swatch }))}
+                />
               ))}
             {row.label}
             {row.tag && (
