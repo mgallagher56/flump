@@ -48,7 +48,7 @@ export const BUDGET_ARTICLES = [
       {
         question: "Can I see what comes out of my account when?",
         answer:
-          "Yes. On the website, open Edit budget, select **Set payment dates** and choose a date for each cost. In the phone app, open the cost to choose its date. Budget then lists this month's costs under **What comes out when**. A weekly cost has no payment date.",
+          "Yes. On the website, open Edit budget, select **Set payment dates** and choose a date for each cost. In the phone app, open the cost to choose its date. Budget then lists this month's costs under **What comes out when**. Weekly costs have no payment date, and nor does a yearly cost with no month set.",
       },
       {
         question: "Can I add my own category?",
