@@ -92,6 +92,18 @@ const call = async (dataset: InMemoryDataSet, token: VerifiedToken = TEST_TOKEN)
   }
 };
 
+const readWith = async (...dataSets: McpDataAccess["dataSets"]) => {
+  const dataAccess = {
+    dataSets: ["profile", ...dataSets],
+    showPersonalDetails: false,
+  } as const;
+  const h = await connectTestClient(data, { dataAccess });
+  const out = await callResult(getProfileAndPlanResult, h, "get_profile_and_plan", {});
+  await h.close();
+  const { taxPotAccountId, goalOrder } = out.result.profile ?? {};
+  return { pot: taxPotAccountId !== null, order: goalOrder?.length ?? null };
+};
+
 describe("get_profile_and_plan", () => {
   it("leaves the UK answers and the plan out where the UK rules do not apply", async () => {
     const h = await connectTestClient(data, { ukRules: false });
@@ -128,17 +140,6 @@ describe("get_profile_and_plan", () => {
   });
 
   it("hides the tax pot account and the order until what they name is shared", async () => {
-    const readWith = async (...dataSets: McpDataAccess["dataSets"]) => {
-      const dataAccess = {
-        dataSets: ["profile", ...dataSets],
-        showPersonalDetails: false,
-      } as const;
-      const h = await connectTestClient(data, { dataAccess });
-      const out = await callResult(getProfileAndPlanResult, h, "get_profile_and_plan", {});
-      await h.close();
-      const { taxPotAccountId, goalOrder } = out.result.profile ?? {};
-      return { pot: taxPotAccountId !== null, order: goalOrder?.length ?? null };
-    };
     expect(await readWith()).toEqual({ pot: false, order: null });
     expect(await readWith("accounts", "debt")).toEqual({ pot: true, order: null });
     expect(await readWith("savingsGoals", "debt")).toEqual({ pot: false, order: 2 });

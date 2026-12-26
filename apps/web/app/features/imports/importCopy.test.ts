@@ -295,7 +295,7 @@ describe("change set copy", () => {
     );
     expect(accountReason("budget_entry", "locked")).toContain("already uses this account");
     expect(accountReason("budget_entry", "retyped_in_set")).toContain("an account this entry uses");
-    expect(accountReason("profile_finance", "retyped_in_set")).toContain("your tax pot");
+    expect(accountReason("profile_finance", "retyped_in_set")).toContain("a tax pot account");
     expect(accountReason("profile_finance", "account_not_countable")).toContain("cannot be one");
     expect(accountReason("profile_finance", "target_not_found")).toContain("goal or debt");
     expect(accountReason("tax_record", "retyped_in_set")).toContain("an account this record uses");

@@ -630,13 +630,13 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
     return "The account this record is about is deleted or does not fit it, so this change cannot be saved.";
   }
   if (row.code === "retyped_in_set" && row.kind === "profile_finance") {
-    return "Another change in this list changes the account chosen as your tax pot, so the two cannot be saved together.";
+    return "Another change in this list changes or deletes a tax pot account, so the two cannot be saved together.";
   }
   if (row.code === "account_not_countable" && row.kind === "profile_finance") {
     return "The account chosen as your tax pot is closed, deleted or cannot be one, so this change cannot be saved.";
   }
   if (row.code === "target_not_found" && row.kind === "profile_finance") {
-    return "A goal or debt in this order is no longer listed in Flump, so this change cannot be saved.";
+    return "A goal or debt in this order is gone, or another change in this list removes it, so this change cannot be saved.";
   }
   if (row.code === "retyped_in_set" && row.kind === "budget_entry") {
     return "Another change in this list changes the type of an account this entry uses, so the two cannot be saved together.";
@@ -750,6 +750,8 @@ export const changesExpiryLine = (days: number) =>
 export const invalidChangesLine = (n: number) =>
   `${n === 1 ? "1 change was" : `${formatCount(n)} changes were`} not valid and will not be saved.`;
 
+export const CHANGES_NEED_PLUS =
+  "Nothing was saved, because keeping an order of your goals is part of Flump Plus. Untick that change to save the rest.";
 export const CHANGES_COMMIT_ERROR =
   "The changes could not be saved, so your records are as they were. Try again in a moment.";
 export const CHANGES_STILL_ARRIVING =

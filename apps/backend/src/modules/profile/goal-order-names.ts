@@ -5,10 +5,6 @@ import type { Repository } from "typeorm";
 import type { AccountGoal } from "../../entities/account-goal.entity";
 import type { Account } from "../../entities/account.entity";
 
-/**
- * The person's goals and debts an order names, by `kind:id`, with the name its page gives each: a
- * goal with an amount on an open account, and an open card or loan.
- */
 export async function goalOrderNames(
   reads: {
     goals: Pick<Repository<AccountGoal>, "find">;

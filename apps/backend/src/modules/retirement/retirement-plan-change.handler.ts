@@ -9,7 +9,6 @@ import {
   Uuid,
 } from "@flump/api-contract";
 import type { FeatureKey, RetirementGrowthRates, RetirementTargetDto } from "@flump/api-contract";
-import { PLAN_DETAILS } from "@flump/copy/retirement";
 import { isHousingBudgetLine, isPlanListedAccount } from "@flump/finance-engine";
 import { moneyFormat } from "@flump/format";
 import { In } from "typeorm";
@@ -420,7 +419,7 @@ function growthRows(before: JsonValue | undefined, after: JsonValue | undefined)
 }
 
 const fromAgeLine = ({ fromAge, yearlyAmount }: { fromAge: number; yearlyAmount: number }) =>
-  `${POUNDS().format(yearlyAmount)} a year ${PLAN_DETAILS.spendingFromAge.toLowerCase()} ${fromAge}`;
+  `${POUNDS().format(yearlyAmount)} a year from age ${fromAge}`;
 
 const spendingLines = (value: JsonValue | undefined): ReviewValue =>
   SpendingSteps.parse(value ?? [])
@@ -428,10 +427,9 @@ const spendingLines = (value: JsonValue | undefined): ReviewValue =>
     .join("\n") || null;
 
 const pensionLines = (value: JsonValue | undefined): ReviewValue => {
-  const words = PLAN_DETAILS.finalSalaryShown;
   const lines = FinalSalaryPensions.parse(value ?? []).map((pension) => {
-    const how = pension.risesWithPrices ? words.rises : words.level;
-    return `${fromAgeLine(pension)} (${pension.paidFromSalary ? `${how}, ${words.fromPay}` : how})`;
+    const how = pension.risesWithPrices ? "goes up with prices" : "stays the same";
+    return `${fromAgeLine(pension)} (${pension.paidFromSalary ? `${how}, paid into from salary` : how})`;
   });
   return lines.join("\n") || null;
 };
@@ -476,11 +474,8 @@ export const retirementPlanHandler: ChangeHandler<never, Edit, never> = {
     { field: "target", list: "lineSettings", key: "budgetEntryId", kind: "budget_entry" },
   ],
 
-  areasSet({ fields = {}, prior = {} }) {
-    return AREA_FIELDS.flatMap(([field, area]) => {
-      const sent = fields[field];
-      return Array.isArray(sent) && sent.length > 0 && !sameValue(sent, prior[field]) ? [area] : [];
-    });
+  areasSet({ fields = {} }) {
+    return AREA_FIELDS.flatMap(([field, area]) => (fields[field] === undefined ? [] : [area]));
   },
 
   async listIds() {

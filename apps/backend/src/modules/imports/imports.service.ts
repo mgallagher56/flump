@@ -59,6 +59,7 @@ import { storedBalance } from "../snapshots/stored-balance";
 import { assertAccountCapsBeforeChecks, assertAccountMonthsBound } from "./changes/account-months";
 import {
   applyChanges,
+  areasAsked,
   areasSet,
   importConflict,
   lockAccountsTogether,
@@ -448,6 +449,7 @@ export class ImportsService {
       // and a type change's dry run re-signs every month of the account while holding its locks.
       // The rows the checks accept are some of these, so the caps need no second check after them.
       await assertAccountCapsBeforeChecks(m, userId, existing, changes);
+      await assertAreasOn(this.features, userId, areasAsked(this.handlers, changes));
       const accounts = withNewIds(batch?.payload.accounts ?? []);
       const balances = batch?.payload.balances ?? [];
       const { accepted, errors } = await withTrialAccounts(

@@ -77,6 +77,7 @@ import { Text } from "../../components/Text/Text";
 import { TickBox } from "../../components/TickBox/TickBox";
 import {
   CHANGES_COMMIT_ERROR,
+  CHANGES_NEED_PLUS,
   CHANGES_PREVIEW_ERROR,
   CHANGES_STILL_ARRIVING,
   CHANGES_TITLE,
@@ -106,6 +107,7 @@ import {
   isPlanLimit,
 } from "../../data/imports";
 import type { ImportActions } from "../../data/imports";
+import { isPlusRefusal } from "../../data/problems";
 import { focusScreenReader } from "../../device/focusScreenReader";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./ImportReview.styles";
@@ -487,6 +489,11 @@ export function OpenImportReview({
       if (isPlanLimit(error_) && invoices.length > 0) {
         setWarning(null);
         setError(INVOICE_STATUS_WARNING.limit);
+        return;
+      }
+      if (isPlusRefusal(error_)) {
+        setWarning(null);
+        setError(CHANGES_NEED_PLUS);
         return;
       }
       const isMortgageClosed =

@@ -19,6 +19,7 @@ import {
 import { z } from "zod";
 import { ABSENT_VERSION, STAGED_REF_PREFIX } from "../../changes/change-handler";
 import type { NestedRef } from "../../changes/change-handler";
+import type { JsonObject } from "../../entities/import-batch.entity";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { RATE_LIMIT_POLICIES } from "../../security/rate-limit.decorator";
 import { RateLimitStore } from "../../security/rate-limit.store";
@@ -46,10 +47,7 @@ const UNRESOLVED_TARGET = "unresolved";
 
 type ChangeFields = NonNullable<StageChangesRequest["changes"][number]["fields"]>;
 
-const entryOf = (item: object, key: string): unknown =>
-  Object.entries(item).find(([name]) => name === key)?.[1];
-
-const isRecord = (value: unknown): value is object =>
+const isRecord = (value: unknown): value is JsonObject =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
 /**
@@ -63,7 +61,7 @@ function resolveNestedIds(
   resolve: (kind: string, id: string) => string,
 ): void {
   const value: unknown = fields[ref.field];
-  const items = "list" in ref ? isRecord(value) && entryOf(value, ref.list) : value;
+  const items = "list" in ref ? isRecord(value) && value[ref.list] : value;
   if (!Array.isArray(items)) {
     return;
   }
@@ -71,8 +69,8 @@ function resolveNestedIds(
     if (!isRecord(item)) {
       return item;
     }
-    const id = entryOf(item, ref.key);
-    const kind = "kind" in ref ? ref.kind : entryOf(ref.kinds, String(entryOf(item, ref.kindKey)));
+    const id = item[ref.key];
+    const kind = "kind" in ref ? ref.kind : ref.kinds[String(item[ref.kindKey])];
     return typeof id === "string" && typeof kind === "string"
       ? { ...item, [ref.key]: resolve(kind, id) }
       : item;

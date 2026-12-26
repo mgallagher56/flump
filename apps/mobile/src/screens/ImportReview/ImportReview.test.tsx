@@ -969,6 +969,22 @@ describe("ImportReview, change sets", () => {
     expect(isTicked("Edit: INV-0006: Slipway Ltd")).toBe(true);
   });
 
+  it("says that keeping an order of goals needs Flump Plus when the save is refused for it", async () => {
+    const user = userEvent.setup();
+    await openChanges({
+      preview: changePreview([...INVOICE_STATUS_ROWS]),
+      commit: () => fail("client", 403, "plus_required"),
+    });
+    await user.press(screen.getByRole("checkbox", { name: "Edit: INV-0006: Slipway Ltd" }));
+    await user.press(screen.getByRole("button", { name: "Save 1 change" }));
+    await user.press(screen.getByRole("button", { name: "Confirm and save" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("import-error")).toHaveTextContent(
+        /order of your goals is part of/,
+      ),
+    );
+  });
+
   it("warns about Self Assessment records saved with an invoice, and not while that area is off", async () => {
     const user = userEvent.setup();
     const openWarning = async (features: Array<string>) => {

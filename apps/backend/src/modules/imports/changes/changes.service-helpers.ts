@@ -285,6 +285,15 @@ export const areasSet = (
 ): ReadonlyArray<FeatureKey> =>
   changes.flatMap((change) => handlerFor(handlers, change.kind)?.areasSet?.(change) ?? []);
 
+export const areasAsked = (
+  handlers: ChangeHandlers,
+  incoming: ParsedStageChanges["changes"],
+): ReadonlyArray<FeatureKey> =>
+  areasSet(
+    handlers,
+    asPreloaded(incoming).filter(({ kind }) => handlerFor(handlers, kind)?.singleton === true),
+  );
+
 const importError = (
   handlers: ChangeHandlers,
   change: StagedChange,

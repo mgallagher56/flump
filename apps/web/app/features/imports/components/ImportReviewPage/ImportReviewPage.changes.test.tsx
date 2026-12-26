@@ -168,6 +168,21 @@ describe("ImportReviewPage, for changes to records", () => {
       expect(tick("p1").checked).toBe(true);
     });
 
+    it("says that keeping an order of goals needs Flump Plus when the save is refused for it", async () => {
+      const user = userEvent.setup();
+      const refusal = new BackendError("client", "/imports/x/commit", 403);
+      refusal.code = "plus_required";
+      renderPage({
+        initialPreview: INVOICE_STATUS_PREVIEW,
+        actions: makeActions({ commit: vi.fn(() => Promise.reject(refusal)) }),
+      });
+      await tickInvoices(user);
+      await confirmInvoices(user);
+      expect((await screen.findByTestId("import-error")).textContent).toContain(
+        "keeping an order of your goals is part of Flump Plus",
+      );
+    });
+
     it("asks about the business details, the invoices, then the deletes, and sends each flag", async () => {
       const user = userEvent.setup();
       const actions = renderPage({

@@ -21,6 +21,7 @@ import {
 } from "@flump/finance-engine";
 import type { PayFrequency } from "@flump/finance-engine";
 import { formatMonthYear } from "@flump/format";
+import { In } from "typeorm";
 import type { EntityManager, FindOptionsSelect } from "typeorm";
 import { z } from "zod";
 import { accountName } from "../../changes/account-name";
@@ -554,15 +555,57 @@ async function orderRefused(em: EntityManager, userId: string, value: JsonValue 
 
 const RETYPES = ["type", "accountSubtype", "childMoney"] as const;
 
+function accountsMoved(changes: ReadonlyArray<StagedChange>) {
+  const idsOf = (moves: (change: StagedChange) => boolean) =>
+    new Set(
+      changes.flatMap((change) =>
+        change.kind === "account" && change.targetId && moves(change)
+          ? [change.targetId.toLowerCase()]
+          : [],
+      ),
+    );
+  return {
+    deleted: idsOf(({ action }) => action === "delete"),
+    closed: idsOf(({ fields }) => fields?.closed === true),
+    retyped: idsOf(({ fields = {} }) => RETYPES.some((key) => fields[key] !== undefined)),
+  };
+}
+
+async function orderLosesOne(
+  em: EntityManager,
+  userId: string,
+  { fields }: StagedChange,
+  changes: ReadonlyArray<StagedChange>,
+): Promise<boolean> {
+  const order = orderOf(fields?.goalOrder);
+  const { deleted, closed, retyped } = accountsMoved(changes);
+  const accounts = new Set([...deleted, ...closed, ...retyped]);
+  const goalsLost = new Set(
+    changes.flatMap(({ kind, action, targetId, fields: sent }) =>
+      kind === "savings_goal" && targetId && (action === "delete" || sent?.targetAmount === null)
+        ? [targetId.toLowerCase()]
+        : [],
+    ),
+  );
+  if (order.some(({ kind, id }) => (kind === "goal" ? goalsLost : accounts).has(id))) {
+    return true;
+  }
+  const goalIds = order.flatMap(({ kind, id }) => (kind === "goal" ? [id] : []));
+  return (
+    goalIds.length > 0 &&
+    accounts.size > 0 &&
+    (await em
+      .getRepository(AccountGoal)
+      .exists({ where: { userId, id: In(goalIds), accountId: In([...accounts]) } }))
+  );
+}
+
 const AREA_SET: Partial<Record<ProfileFinanceField, FeatureKey>> = {
   taxPotAccountId: "taxPot",
   taxPotPaymentsOnAccount: "taxPot",
   breathingRoomTargetMonths: "breathingRoomTarget",
   goalOrder: "goalsInOrder",
 };
-
-const clearsNothing = (value: JsonValue | undefined) =>
-  value !== null && value !== false && !(Array.isArray(value) && value.length === 0);
 
 export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
   kind: "profile_finance",
@@ -590,12 +633,8 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
     return id === null ? null : { kind: "account", id };
   },
 
-  areasSet({ fields = {}, prior = {} }) {
-    return editedKeys(fields).flatMap((key) => {
-      const area = AREA_SET[key];
-      const adds = clearsNothing(fields[key]) && !sameValue(fields[key], prior[key]);
-      return area && adds ? [area] : [];
-    });
+  areasSet({ fields = {} }) {
+    return editedKeys(fields).flatMap((key) => AREA_SET[key] ?? []);
   },
 
   needsPlus: ({ fields = {} }) => orderOf(fields.goalOrder).length > 0,
@@ -644,6 +683,13 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
     if (typeof fields.birthYear === "number" && fields.birthYear > new Date().getUTCFullYear()) {
       return { field: "birthYear" };
     }
+    const sameOrder =
+      fields.goalOrder !== undefined &&
+      editedKeys(fields).length === 1 &&
+      sameValue([...orderOf(fields.goalOrder)], [...orderOf(prior.goalOrder)]);
+    if (sameOrder) {
+      return { code: "no_change" };
+    }
     const dated = datedPayOf(fields, prior);
     return (
       payRefusal(fields, prior) ??
@@ -665,18 +711,21 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
     );
   },
 
-  async checkSet(_em, _userId, change, scope) {
+  async checkSet(em, userId, change, scope) {
+    const moved = accountsMoved(scope.changes);
     const pot = potOf(change);
-    const retyped =
-      pot !== null &&
-      scope.changes.some(
-        ({ kind, action, targetId, fields = {} }) =>
-          kind === "account" &&
-          action === "edit" &&
-          targetId?.toLowerCase() === pot &&
-          RETYPES.some((key) => fields[key] !== undefined),
-      );
-    return retyped ? { code: "retyped_in_set", field: "taxPotAccountId" } : null;
+    if (pot !== null && moved.retyped.has(pot)) {
+      return { code: "retyped_in_set", field: "taxPotAccountId" };
+    }
+    const potBefore = change.prior?.taxPotAccountId;
+    if (
+      change.fields?.taxPotAccountId !== undefined &&
+      typeof potBefore === "string" &&
+      moved.deleted.has(potBefore)
+    ) {
+      return { code: "retyped_in_set", field: "taxPotAccountId" };
+    }
+    return (await orderLosesOne(em, userId, change, scope.changes)) ? NOT_IN_ORDER : null;
   },
 
   async findDuplicate() {

@@ -13,6 +13,10 @@ import {
 
 const ok = (body: unknown) => UpsertRetirementPlanRequest.safeParse(body).success;
 
+const agent = (fields: unknown) => AgentUpdateRetirementPlanRequest.safeParse(fields);
+const agentPensions = (...finalSalaryPensions: Array<unknown>) => agent({ finalSalaryPensions });
+const accepts = (fields: unknown) => profile(fields).success;
+
 describe("UpsertRetirementPlanRequest ages", () => {
   it("needs the plan-to age to be after the retirement age", () => {
     // The rule: planToAge must be greater than retirementAge, so 68 after 67 passes, and the same
@@ -58,7 +62,6 @@ describe("UpsertRetirementPlanRequest spending changes", () => {
   });
 
   it("holds an agent's edit to the same rules", () => {
-    const agent = (fields: unknown) => AgentUpdateRetirementPlanRequest.safeParse(fields);
     expect(agent({ ...ages, spendingSteps: [step(75), step(85)] }).success).toBe(true);
     expect(agent({ spendingSteps: [] }).success).toBe(true);
     for (const spendingSteps of [[step(67)], [step(90)], [step(85), step(75)]]) {
@@ -93,10 +96,8 @@ describe("final salary pensions", () => {
 
   it("holds as many as the engine's form offers, for a person and an agent", () => {
     expect(MAX_RETIREMENT_FINAL_SALARY_PENSIONS).toBe(3);
-    const agent = (...finalSalaryPensions: Array<unknown>) =>
-      AgentUpdateRetirementPlanRequest.safeParse({ finalSalaryPensions });
-    expect(agent(other, other, other).success).toBe(true);
-    const result = agent(other, other, other, other);
+    expect(agentPensions(other, other, other).success).toBe(true);
+    const result = agentPensions(other, other, other, other);
     expect(result.error?.issues[0]?.path).toEqual(["finalSalaryPensions"]);
     expect(RetirementPlanDto.shape.finalSalaryPensions.parse(undefined)).toEqual([]);
   });
@@ -203,7 +204,6 @@ describe("agent change set schemas (retirement_plan, profile_finance)", () => {
   });
 
   it("takes the tax pot, the Breathing room target and the order of goals by the form's rules", () => {
-    const accepts = (fields: unknown) => profile(fields).success;
     expect(accepts({ taxPotAccountId: UUID_A, taxPotPaymentsOnAccount: true })).toBe(true);
     expect(accepts({ taxPotAccountId: null, breathingRoomTargetMonths: null })).toBe(true);
     expect(accepts({ taxPotAccountId: "acc_1" })).toBe(false);

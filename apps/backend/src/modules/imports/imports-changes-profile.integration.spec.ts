@@ -77,6 +77,17 @@ interface PlanRow {
   updatedAt: Date;
 }
 
+const step = (fromAge: number) => ({ fromAge, yearlyAmount: 20_000 });
+
+const account = (target: { id: string; updatedAt: Date }, fields?: JsonObject) => ({
+  ref: "a",
+  kind: "account" as const,
+  action: fields ? ("edit" as const) : ("delete" as const),
+  targetId: target.id,
+  version: etagFor(target.updatedAt),
+  ...(fields && { fields }),
+});
+
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "agent change sets over the retirement plan and the profile's financial details (real Postgres)",
   { timeout: 60_000 },
@@ -84,6 +95,26 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     let ds: DataSource;
     let svc: ImportsService;
     let retirement: RetirementService;
+
+    const insert = async (name: string, type: string, userId = OWNER_ID) => {
+      const [row]: Array<{ id: string; updatedAt: Date }> = await ds.query(
+        `INSERT INTO accounts (user_id, name, type, balance, currency)
+         VALUES ($1, $2, $3, 0, 'GBP') RETURNING id, updated_at AS "updatedAt"`,
+        [userId, name, type],
+      );
+      return must(row, "account");
+    };
+    const insertGoal = async (accountId: string, label: string | null, amount: number | null) => {
+      const [row]: Array<{ id: string }> = await ds.query(
+        `INSERT INTO account_goals (user_id, account_id, label, target_amount)
+         VALUES ($1, $2, $3, $4) RETURNING id`,
+        [OWNER_ID, accountId, label, amount],
+      );
+      return must(row, "goal").id;
+    };
+    const savedProfile = () => ds.getRepository(UserProfile).findOneByOrFail({ userId: OWNER_ID });
+    const retirementRow = () =>
+      ds.getRepository(RetirementPlan).findOneByOrFail({ userId: OWNER_ID });
 
     /** A student loan account with no plan yet, as the account form leaves one. */
     const insertLoan = async () => {
@@ -861,7 +892,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
       it("saves spending by age and final salary pensions, each behind its area, and undoes both", async () => {
         const now = new Date();
-        const step = (fromAge: number) => ({ fromAge, yearlyAmount: 20_000 });
         const scheme = {
           fromAge: 65,
           yearlyAmount: 9000.5,
@@ -913,12 +943,15 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
             now,
           ),
         ).rejects.toMatchObject(closed);
-        const cleared = await stepsOff.stageChanges(
-          OWNER_ID,
-          { idempotencyKey: "rp-ages-cleared", changes: [planEdit("c", { spendingSteps: [] })] },
-          now,
-        );
-        expect(cleared.changeErrors).toEqual([]);
+        for (const [at, spendingSteps] of [[], [step(75)]].entries()) {
+          await expect(
+            stepsOff.stageChanges(
+              OWNER_ID,
+              { idempotencyKey: `rp-steps-off-${at}`, changes: [planEdit("c", { spendingSteps })] },
+              now,
+            ),
+          ).rejects.toMatchObject(closed);
+        }
 
         const staged = await stage("rp-ages-saved", [change], now);
         expect(staged.changeErrors).toEqual([]);
@@ -943,10 +976,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           closed,
         );
         await svc.commit(OWNER_ID, staged.batchId, pick, now);
-        const row = () => ds.getRepository(RetirementPlan).findOneByOrFail({ userId: OWNER_ID });
-        expect(await row()).toMatchObject(change.fields);
+        expect(await retirementRow()).toMatchObject(change.fields);
         await svc.revert(OWNER_ID, staged.batchId, now);
-        expect(await row()).toMatchObject({ spendingSteps: [step(75)], finalSalaryPensions: [] });
+        expect(await retirementRow()).toMatchObject({
+          spendingSteps: [step(75)],
+          finalSalaryPensions: [],
+        });
       });
 
       it("conflicts when a plan is first saved after staging against none, writing nothing", async () => {
@@ -1086,23 +1121,6 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     describe("profile_finance: tax pot, Breathing room target and order of goals", () => {
-      const insert = async (name: string, type: string, userId = OWNER_ID) => {
-        const [row]: Array<{ id: string; updatedAt: Date }> = await ds.query(
-          `INSERT INTO accounts (user_id, name, type, balance, currency)
-           VALUES ($1, $2, $3, 0, 'GBP') RETURNING id, updated_at AS "updatedAt"`,
-          [userId, name, type],
-        );
-        return must(row, "account");
-      };
-      const insertGoal = async (accountId: string, label: string | null, amount: number | null) => {
-        const [row]: Array<{ id: string }> = await ds.query(
-          `INSERT INTO account_goals (user_id, account_id, label, target_amount)
-           VALUES ($1, $2, $3, $4) RETURNING id`,
-          [OWNER_ID, accountId, label, amount],
-        );
-        return must(row, "goal").id;
-      };
-      const saved = () => ds.getRepository(UserProfile).findOneByOrFail({ userId: OWNER_ID });
       const closed = { response: { code: "feature_disabled" } };
       const pick = { version: 1, rows: ["p"] };
 
@@ -1132,9 +1150,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           { name: "goalOrder", before: null, after: "1. Card\n2. Tax saver", format: "text" },
         ]);
         await svc.commit(OWNER_ID, first.batchId, pick, now);
-        expect(await saved()).toMatchObject(fields);
+        expect(await savedProfile()).toMatchObject(fields);
         await svc.revert(OWNER_ID, first.batchId, now);
-        expect(await saved()).toMatchObject({
+        expect(await savedProfile()).toMatchObject({
           taxPotAccountId: null,
           taxPotPaymentsOnAccount: false,
           breathingRoomTargetMonths: null,
@@ -1148,10 +1166,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         const second = await stage("pf-choices-2", [profileEdit("p", turned)], now);
         expect(second.changeErrors).toEqual([]);
         await svc.commit(OWNER_ID, second.batchId, pick, now);
-        expect(await saved()).toMatchObject(turned);
+        expect(await savedProfile()).toMatchObject(turned);
         await ds.query(`UPDATE accounts SET closed_on = '2026-01-01' WHERE id = $1`, [saver.id]);
         await svc.revert(OWNER_ID, second.batchId, now);
-        expect(await saved()).toMatchObject(fields);
+        expect(await savedProfile()).toMatchObject(fields);
       });
 
       it("refuses an account or goal that is not theirs, cannot be one, or went since", async () => {
@@ -1211,6 +1229,49 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         ]);
         const closing = await stage("pf-pot-closed", [choose, accountEdit({ closed: true })], now);
         expect(closing.changeErrors).toEqual([{ ref: "a", code: "deleted_in_set" }]);
+        await svc.discard(OWNER_ID, retyped.batchId, now);
+        await svc.discard(OWNER_ID, closing.batchId, now);
+
+        const next = await insert("Next", "Saving");
+        await ds
+          .getRepository(UserProfile)
+          .update({ userId: OWNER_ID }, { taxPotAccountId: saver.id });
+        const { fields: _fields, ...remove } = accountEdit({});
+        const moved = await stage(
+          "pf-pot-old-deleted",
+          [{ ...remove, action: "delete" }, profileEdit("p", { taxPotAccountId: next.id })],
+          now,
+        );
+        expect(moved.changeErrors).toEqual([
+          { ref: "p", code: "retyped_in_set", field: "taxPotAccountId" },
+        ]);
+      });
+
+      it("never saves an order with a change that takes one of it away", async () => {
+        const now = new Date();
+        await insertProfile(OWNER_ID);
+        const saver = await insert("Saver", "Saving");
+        const card = await insert("Card", "Credit Card");
+        const goal = await insertGoal(saver.id, "Holiday", 900);
+        const inOrder = {
+          debt: profileEdit("p", { goalOrder: [{ kind: "debt", id: card.id }] }),
+          goal: profileEdit("p", { goalOrder: [{ kind: "goal", id: goal }] }),
+        };
+        const sets = [
+          [account(card), inOrder.debt],
+          [account(card, { closed: true }), inOrder.debt],
+          [account(card, { type: "Saving" }), inOrder.debt],
+          [account(saver), inOrder.goal],
+        ];
+        for (const [at, changes] of sets.entries()) {
+          const { batchId, changeErrors } = await stage(`pf-order-lost-${at}`, changes, now);
+          expect(changeErrors).toEqual([
+            { ref: "p", code: "target_not_found", field: "goalOrder" },
+          ]);
+          await svc.discard(OWNER_ID, batchId, now);
+        }
+        const none = await stage("pf-order-none", [profileEdit("p", { goalOrder: [] })], now);
+        expect(none.changeErrors).toEqual([{ ref: "p", code: "no_change" }]);
       });
 
       it("needs each area for a new choice, and Flump Plus to keep an order", async () => {
@@ -1228,6 +1289,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           fields,
           { taxPotPaymentsOnAccount: true },
           { breathingRoomTargetMonths: 3 },
+          { breathingRoomTargetMonths: null },
         ];
         for (const [at, sent] of cases.entries()) {
           await expect(
@@ -1252,7 +1314,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await expect(noPlus.commit(OWNER_ID, batchId, pick, now)).rejects.toMatchObject({
           response: { code: "plus_required" },
         });
-        expect((await saved()).goalOrder).toBeNull();
+        expect((await savedProfile()).goalOrder).toBeNull();
       });
     });
   },

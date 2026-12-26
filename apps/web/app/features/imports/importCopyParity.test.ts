@@ -155,6 +155,7 @@ describe("constants and labels in importCopy.ts", () => {
     "CHANGED_BADGE",
     "CHANGES_TITLE",
     "CHANGES_COMMIT_ERROR",
+    "CHANGES_NEED_PLUS",
     "CHANGES_STILL_ARRIVING",
     "CHANGES_PREVIEW_ERROR",
     "CHANGES_REVERT_ERROR",

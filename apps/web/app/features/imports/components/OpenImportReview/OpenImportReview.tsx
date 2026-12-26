@@ -48,6 +48,7 @@ import { useAlertInView } from "~/hooks/useAlertInView";
 import { BackendError, isAreaClosed } from "~/services/backend-error";
 import {
   CHANGES_COMMIT_ERROR,
+  CHANGES_NEED_PLUS,
   CHANGES_PREVIEW_ERROR,
   CHANGES_STILL_ARRIVING,
   CHANGES_TITLE,
@@ -94,6 +95,9 @@ const UPDATING = "Updating changes…";
 
 const isPlanLimit = (error: unknown) =>
   error instanceof BackendError && error.code === "plan_limit_reached";
+
+const needsPlus = (error: unknown) =>
+  isPlanLimit(error) || (error instanceof BackendError && error.code === "plus_required");
 
 const isImportConflict = (error: unknown) =>
   error instanceof BackendError && error.status === 409 && error.code === "import_conflict";
@@ -296,6 +300,11 @@ export const OpenImportReview: FC<OpenImportReviewProps> = ({
       if (isPlanLimit(error_) && invoices.length > 0) {
         setWarning(null);
         setError(INVOICE_STATUS_WARNING.limit);
+        return;
+      }
+      if (needsPlus(error_)) {
+        setWarning(null);
+        setError(CHANGES_NEED_PLUS);
         return;
       }
       const isMortgageClosed =

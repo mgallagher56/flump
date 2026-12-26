@@ -2,7 +2,6 @@ import { MAX_BUDGET_CATEGORY_NAME_LENGTH, MAX_CUSTOM_BUDGET_CATEGORIES } from "@
 import type {
   AddBudgetCategoryRequest,
   CreateBudgetEntryRequest,
-  FeatureKey,
   UpdateBudgetEntryRequest,
 } from "@flump/api-contract";
 import { addBudgetMonths } from "@flump/finance-engine";
