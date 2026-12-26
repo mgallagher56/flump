@@ -208,6 +208,29 @@ export async function recordPayChangeIn(
   return { pay: idOf(paidAfter), payBefore: idOf(paidBefore), replaced };
 }
 
+interface DatedPay {
+  before: Pay | null;
+  after: Pay | null;
+  month: string;
+}
+
+export const datesNoNewPay = (
+  { before, after, month }: DatedPay,
+  now: Date = new Date(),
+): boolean => after === null || samePay(before, after) || month > thisMonth(now);
+
+export async function historyRefusesMonth(
+  em: EntityManager,
+  userId: string,
+  { after, month }: DatedPay,
+): Promise<boolean> {
+  const newest = oldestFirst(await rowsOf(em, userId)).at(-1);
+  return (
+    newest !== undefined &&
+    (samePay(newest, after) || (newest.startMonth !== null && newest.startMonth > month))
+  );
+}
+
 /**
  * Takes back what one change of pay did to the history, once the profile holds the pay from before
  * it again. What the person has done to the history since stands: a row they removed stays removed,

@@ -159,6 +159,7 @@ export interface CommitImportInput {
   confirmBusinessDetails?: boolean;
   /** Change sets: true only from the invoice warning dialog, typed wider for the same reason. */
   confirmInvoiceStatus?: boolean;
+  confirmInvoiceIncome?: boolean;
 }
 
 interface ChangeCountsView {

@@ -115,6 +115,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     };
     const commit = (batchId: string, rows: Array<string>) =>
       svc.commit(OWNER_ID, batchId, { version: 1, rows, confirmInvoiceStatus: true }, NOW);
+    const commitIncome = (batchId: string, rows: Array<string>) =>
+      svc.commit(OWNER_ID, batchId, { version: 1, rows, confirmInvoiceIncome: true }, NOW);
+    const income = async (): Promise<Array<object>> =>
+      ds.query(
+        `SELECT type, source, category, name, amount::float AS amount, frequency, date::text AS date
+           FROM tax_records WHERE user_id = $1`,
+        [OWNER_ID],
+      );
 
     const saved = async (id: string) => {
       const [row]: Array<{
@@ -236,6 +244,115 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
     });
 
+    it("adds the income without VAT to Self Assessment with the payment, and undo takes both back", async () => {
+      const invoice = await draft();
+      const { batchId, changeErrors } = await stage(
+        change("a", invoice, { ...paidOn("2026-04-06"), addToSelfAssessment: true }),
+      );
+      expect(changeErrors).toEqual([]);
+      const [row] = (await svc.preview(OWNER_ID, batchId, {}, NOW)).changes;
+      expect(row).toMatchObject({ status: "ready", confirm: "invoice_income" });
+      expect(row?.fields).toEqual([
+        { name: "status", before: "draft", after: "paid", format: "text" },
+        { name: "paidDate", before: null, after: "2026-04-06", format: "date" },
+        { name: "issueDate", before: ISSUE_DATE, after: ISSUE_DATE, format: "date" },
+        { name: "total", before: 144, after: 144, format: "money" },
+        { name: "addToSelfAssessment", before: null, after: 120, format: "money" },
+      ]);
+
+      const refused = await caught(commit(batchId, ["a"]), BadRequestException);
+      expect(refused.getResponse()).toMatchObject({ code: "invoice_income_confirmation_required" });
+      expect(await income()).toEqual([]);
+
+      await commitIncome(batchId, ["a"]);
+      expect(await income()).toEqual([
+        {
+          type: "income",
+          source: "self-employed",
+          category: "self_employed_income",
+          name: "Invoice INV-0001 - Harbour Ltd",
+          amount: 120,
+          frequency: "one-off",
+          date: "2026-04-06",
+        },
+      ]);
+      expect((await svc.revert(OWNER_ID, batchId, NOW)).revert).toMatchObject({ restored: 1 });
+      expect(await income()).toEqual([]);
+      expect(await saved(invoice.id)).toMatchObject({
+        status: "draft",
+        paidDate: null,
+        issued: false,
+        taxRecordId: null,
+      });
+    });
+
+    const paidInvoice = async () =>
+      (await invoicing.markInvoicePaid(OWNER_ID, (await issued()).id, { paidDate: "2026-04-05" }))
+        .invoice;
+
+    it("adds a paid invoice once, and undo leaves it paid", async () => {
+      const invoice = await paidInvoice();
+      const { batchId } = await stage(change("a", invoice, { addToSelfAssessment: true }));
+      const [row] = (await svc.preview(OWNER_ID, batchId, {}, NOW)).changes;
+      expect(row?.fields.map(({ name, after }) => [name, after])).toEqual([
+        ["paidDate", "2026-04-05"],
+        ["issueDate", ISSUE_DATE],
+        ["total", 144],
+        ["addToSelfAssessment", 120],
+      ]);
+      await commitIncome(batchId, ["a"]);
+      expect(await income()).toEqual([
+        expect.objectContaining({ amount: 120, date: "2026-04-05" }),
+      ]);
+      const after = (await invoicing.getInvoice(OWNER_ID, invoice.id)).invoice;
+      expect(
+        (await stage(change("again", after, { addToSelfAssessment: true }))).changeErrors,
+      ).toEqual([{ ref: "again", code: "locked" }]);
+
+      await svc.revert(OWNER_ID, batchId, NOW);
+      expect(await income()).toEqual([]);
+      expect(await saved(invoice.id)).toMatchObject({
+        status: "paid",
+        paidDate: "2026-04-05",
+        taxRecordId: null,
+      });
+    });
+
+    it("refuses the save when the person added the income themselves since the review", async () => {
+      const invoice = await paidInvoice();
+      const { batchId } = await stage(change("a", invoice, { addToSelfAssessment: true }));
+      await invoicing.syncInvoiceToTax(OWNER_ID, invoice.id);
+      await caught(commitIncome(batchId, ["a"]), ConflictException);
+      expect(await income()).toHaveLength(1);
+    });
+
+    it("undo keeps a Self Assessment record the person has changed or put a receipt on", async () => {
+      for (const touch of [
+        "amount = 100, updated_at = updated_at + interval '1 second'",
+        "receipt_filename = 'r.pdf', receipt_mime_type = 'application/pdf', receipt_data = 'v1:x:y:z'",
+      ]) {
+        const invoice = await paidInvoice();
+        const { batchId } = await stage(change("a", invoice, { addToSelfAssessment: true }));
+        await commitIncome(batchId, ["a"]);
+        const { taxRecordId } = await saved(invoice.id);
+        await ds.query(`UPDATE tax_records SET ${touch} WHERE id = $1`, [taxRecordId]);
+        expect((await svc.revert(OWNER_ID, batchId, NOW)).revert).toMatchObject({ kept: 1 });
+        expect((await saved(invoice.id)).taxRecordId).toBe(taxRecordId);
+      }
+      expect(await income()).toHaveLength(2);
+    });
+
+    it("undoes the payment when the person has deleted the record it added", async () => {
+      const invoice = await issued();
+      const { batchId } = await stage(
+        change("a", invoice, { ...paidOn("2026-04-06"), addToSelfAssessment: true }),
+      );
+      await commitIncome(batchId, ["a"]);
+      await ds.query("DELETE FROM tax_records WHERE user_id = $1", [OWNER_ID]);
+      expect((await svc.revert(OWNER_ID, batchId, NOW)).revert).toMatchObject({ restored: 1 });
+      expect(await saved(invoice.id)).toMatchObject({ status: "issued", paidDate: null });
+    });
+
     it("writes nothing without the warning's confirmation, and an import refuses the flag", async () => {
       const invoice = await draft();
       const { batchId } = await stage(change("a", invoice, { status: "issued" }));
@@ -270,7 +387,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         [{ paidDate: ISSUE_DATE }, "invalid_fields", "paidDate"],
         [paidOn("2026-02-28"), "invalid_fields", "paidDate"],
         [paidOn("2026-05-21"), "invalid_fields", "paidDate"],
-        [{ ...paidOn(ISSUE_DATE), addToSelfAssessment: true }, "unknown_field", undefined],
+        [{ addToSelfAssessment: true }, "invalid_fields", "addToSelfAssessment"],
+        [{ status: "issued", addToSelfAssessment: true }, "invalid_fields", "addToSelfAssessment"],
         [{ ...paidOn(ISSUE_DATE), clientName: "Quay Ltd" }, "separate_change", "status"],
       ];
       const { changeErrors } = await stage(

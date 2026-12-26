@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { changeRefusalOf } from "../../changes/change-handler";
 import { typeOrmOptionsFromEnv } from "../../config/typeorm.options";
-import { writeName } from "../../security/name-cipher";
+import { readName, writeName } from "../../security/name-cipher";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { caught } from "../../testing/caught";
@@ -1510,6 +1510,93 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
     });
 
     describe("savings_goal", () => {
+      it("adds a goal by its name alone, renames one, and puts the old name back, encrypted throughout", async () => {
+        vi.stubEnv("NAME_ENCRYPTION_MODE", "write");
+        vi.stubEnv("NAME_ENCRYPTION_KEYS", "");
+        vi.stubEnv("NAME_ENCRYPTION_KEY", "e".repeat(40));
+        const now = new Date();
+        const saver = await insertAccount(OWNER_ID, { name: "Saver" });
+        const goal = await insertGoal(OWNER_ID, saver.id, 5000);
+        const stored = writeName("account_goals", "label", goal.id, "Holiday");
+        await ds.query(
+          `UPDATE account_goals SET label = $2, target_amount = NULL, target_date = NULL WHERE id = $1`,
+          [goal.id, stored],
+        );
+        const staged = await stage(
+          "goal-names",
+          [
+            {
+              ref: "a",
+              kind: "savings_goal",
+              action: "add",
+              fields: { accountId: saver.id, label: "New boiler" },
+            },
+            {
+              ref: "e",
+              kind: "savings_goal",
+              action: "edit",
+              targetId: goal.id,
+              version: etagFor(goal.updatedAt),
+              fields: { label: null, targetAmount: 900 },
+            },
+          ],
+          now,
+        );
+        expect(staged.changeErrors).toEqual([]);
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes).toMatchObject([
+          {
+            status: "ready",
+            title: "New boiler",
+            fields: [{ name: "label", before: null, after: "New boiler", format: "text" }],
+          },
+          {
+            status: "ready",
+            title: "Holiday",
+            fields: [
+              { name: "label", before: "Holiday", after: null, format: "text" },
+              { name: "targetAmount", before: null, after: 900, format: "money" },
+            ],
+          },
+        ]);
+        await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["a", "e"] }, now);
+        const labels = async () =>
+          (await goals(saver.id)).map((row) => [
+            row.targetAmount,
+            row.label === null ? null : readName("account_goals", "label", row.id, row.label),
+          ]);
+        expect(await labels()).toEqual([
+          [900, null],
+          [null, "New boiler"],
+        ]);
+        expect((await goals(saver.id))[1]?.label).toMatch(/^v1:/);
+        const [batch]: Array<{ kept: string }> = await ds.query(
+          `SELECT revert_data::text AS kept FROM import_batches WHERE id = $1`,
+          [staged.batchId],
+        );
+        expect(must(batch).kept).toContain(stored);
+        expect(must(batch).kept).not.toContain("Holiday");
+        await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(await labels()).toEqual([[null, "Holiday"]]);
+      });
+
+      it("answers a guess at a goal's saved name like any other change", async () => {
+        const saver = await insertAccount(OWNER_ID, { name: "Saver" });
+        const goal = await insertGoal(OWNER_ID, saver.id, 5000);
+        const guess = (ref: string, label: string) => ({
+          ref,
+          kind: "savings_goal" as const,
+          action: "edit" as const,
+          targetId: goal.id,
+          version: etagFor(goal.updatedAt),
+          fields: { label },
+        });
+        for (const label of ["Holiday", "Car"]) {
+          const staged = await stage(`goal-guess-${label}`, [guess("g", label)], new Date());
+          expect(staged.changeErrors).toEqual([]);
+        }
+      });
+
       it("adds, edits and deletes goals, and undo restores a deleted goal's id and label", async () => {
         const now = new Date();
         const saver = await insertAccount(OWNER_ID);

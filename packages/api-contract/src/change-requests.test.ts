@@ -120,10 +120,13 @@ describe("what an agent may propose for a goal", () => {
     expect(takes(UpdateSavingsGoalChangeRequest, added)).toBe(false);
   });
 
-  it("never carries a goal's label, which is kept encrypted", () => {
-    const label = "Rainy day";
-    expect(takes(CreateSavingsGoalChangeRequest, { accountId: A, ...goal, label })).toBe(false);
-    expect(takes(UpdateSavingsGoalChangeRequest, { ...goal, label })).toBe(false);
+  it("takes what a goal is for, by the form's rules", () => {
+    expect(CreateSavingsGoalChangeRequest.parse({ accountId: A, label: " Rainy day " })).toEqual({
+      accountId: A,
+      label: "Rainy day",
+    });
+    expect(UpdateSavingsGoalChangeRequest.parse({ label: null })).toEqual({ label: null });
+    expect(takes(UpdateSavingsGoalChangeRequest, { label: "a".repeat(121) })).toBe(false);
   });
 
   it("holds a paid-off-by month as its first day, and no other", () => {
@@ -145,29 +148,39 @@ describe("what an agent may propose for a budget line", () => {
   const line = { category: "Housing", name: "  Rent  ", amount: 900 };
 
   it("needs a name of its own, kept without surrounding spaces", () => {
-    expect(CreateBudgetEntryChangeRequest.parse(line)).toEqual({ ...line, name: "Rent" });
+    expect(CreateBudgetEntryChangeRequest.parse(line)).toEqual({
+      ...line,
+      category: "housing",
+      name: "Rent",
+    });
     expect(takes(CreateBudgetEntryChangeRequest, { ...line, name: "   " })).toBe(false);
     expect(takes(CreateBudgetEntryChangeRequest, { category: "Housing", amount: 900 })).toBe(false);
     expect(takes(CreateBudgetEntryChangeRequest, { ...line, name: "n".repeat(64) })).toBe(true);
     expect(takes(CreateBudgetEntryChangeRequest, { ...line, name: "n".repeat(65) })).toBe(false);
   });
 
-  it("links to take-home pay or housing, never to an account", () => {
+  it("names the account a savings or debt link reads, and with no other link", () => {
     for (const [schema, body] of [
       [CreateBudgetEntryChangeRequest, line],
       [UpdateBudgetEntryChangeRequest, {}],
     ] as const) {
-      const links = (linkKind: string | null) => takes(schema, { ...body, linkKind });
-      expect(["take_home", "housing", null, "savings", "debt"].map(links)).toEqual([
-        true,
-        true,
-        true,
-        false,
-        false,
-      ]);
-      expect(takes(schema, { ...body, linkAccountId: A })).toBe(false);
+      const links = (linkKind: string | null | undefined, linkAccountId?: string) =>
+        takes(schema, { ...body, linkKind, ...(linkAccountId && { linkAccountId }) });
+      const kinds = ["savings", "debt", "take_home", "housing", null, undefined];
+      expect(kinds.map((kind) => links(kind, A))).toEqual([true, true, false, false, false, false]);
+      expect(kinds.map((kind) => links(kind))).toEqual([false, false, true, true, true, true]);
+      expect(takes(schema, { ...body, linkKind: "savings", linkAccountId: "acc_1" })).toBe(false);
       expect(takes(schema, { ...body, title: "Rent" })).toBe(false);
     }
+  });
+
+  it("keeps a category in lower case, as the forms do", () => {
+    const category = " Dog Walking ";
+    expect(CreateBudgetEntryChangeRequest.parse({ ...line, category }).category).toBe(
+      "dog walking",
+    );
+    expect(UpdateBudgetEntryChangeRequest.parse({ category }).category).toBe("dog walking");
+    expect(takes(UpdateBudgetEntryChangeRequest, { category: " " })).toBe(false);
   });
 });
 

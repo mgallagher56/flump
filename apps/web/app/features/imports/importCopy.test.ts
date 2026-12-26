@@ -62,6 +62,8 @@ describe("importCopy", () => {
 
 const tax = (field: string, value: unknown) => reviewValueLabel("tax_record", field, value);
 const budget = (field: string, value: unknown) => reviewValueLabel("budget_entry", field, value);
+const accountReason = (kind: string, code: "locked" | "retyped_in_set" | "account_not_countable") =>
+  changeReason({ status: "conflict", code, kind });
 
 describe("change set copy", () => {
   it("heads each kind's section and names its fields as the forms do", () => {
@@ -288,6 +290,19 @@ describe("change set copy", () => {
     );
     expect(changeReason({ status: "conflict", code: "deleted_in_set" })).toContain(
       "deletes, closes or reopens the account",
+    );
+    expect(accountReason("budget_entry", "locked")).toContain("already uses this account");
+    expect(accountReason("budget_entry", "retyped_in_set")).toContain("an account this entry uses");
+    expect(accountReason("tax_record", "retyped_in_set")).toContain("an account this record uses");
+    expect(
+      changeReason({ status: "conflict", code: "invalid_fields", kind: "profile_finance" }),
+    ).toContain("does not fit your past pay");
+    expect(accountReason("tax_record", "account_not_countable")).toContain(
+      "deleted or does not fit it",
+    );
+    expect(reviewFieldLabel("tax_record", "accountId")).toBe("Linked account");
+    expect(accountReason("budget_entry", "account_not_countable")).toContain(
+      "closed, deleted or of another type",
     );
     expect(changeReason({ status: "conflict", code: "locked", kind: "savings_goal" })).toContain(
       "as many savings goals",

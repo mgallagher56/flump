@@ -4,6 +4,8 @@ import { AgentUpdateProfileFinanceRequest } from "@flump/api-contract";
 import { describe, expect, it } from "vite-plus/test";
 
 const ROOT = resolve(__dirname, "../../../../..");
+const takesPay = (field: object) =>
+  AgentUpdateProfileFinanceRequest.safeParse({ annualSalary: 30_000, ...field }).success;
 const namesPayHistory = /pay_history|pay-history|payHistory|PayHistory/;
 
 const sourcesNaming = (directory: string): Array<string> =>
@@ -21,12 +23,9 @@ describe("the pay history is the person's alone", () => {
     expect(sourcesNaming(directory)).toEqual([]);
   });
 
-  it("an agent's profile edit cannot date a change of pay or call it a correction", () => {
-    expect(AgentUpdateProfileFinanceRequest.safeParse({ annualSalary: 30_000 }).success).toBe(true);
-    for (const field of [{ payPaidFrom: "2026-04" }, { payCorrection: true }]) {
-      expect(
-        AgentUpdateProfileFinanceRequest.safeParse({ annualSalary: 30_000, ...field }).success,
-      ).toBe(false);
-    }
+  it("an agent's profile edit can date a change of pay, but never call it a correction", () => {
+    expect(takesPay({ payPaidFrom: "2026-04" })).toBe(true);
+    expect(takesPay({ payPaidFrom: "1949-12" })).toBe(false);
+    expect(takesPay({ payCorrection: true })).toBe(false);
   });
 });

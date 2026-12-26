@@ -15,8 +15,8 @@ const validAdd = {
   date: "2026-06-01",
 };
 
-describe("tax record change schemas (the app's own request schemas, without receipt or link)", () => {
-  it.each(["receiptData", "receiptFilename", "receiptMimeType", "accountId", "userId", "id"])(
+describe("tax record change schemas (the app's own request schemas, without the receipt)", () => {
+  it.each(["receiptData", "receiptFilename", "receiptMimeType", "userId", "id"])(
     "refuses %s on an add and an edit",
     (key) => {
       const add = taxRecordHandler.addSchema?.safeParse({ ...validAdd, [key]: uuid(1) });

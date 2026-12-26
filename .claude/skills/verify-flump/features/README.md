@@ -41,7 +41,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 ## Features
 
 - [Sign in and the dashboard](./sign-in-dashboard.md) covers sign-in, the net worth headline and sign-out. Shipped journey: `dashboard`.
-- [Accounts](./accounts.md) covers adding an account and seeing it in the list, the read-back and the dashboard. It also covers closing accounts and reopening them from the list. Shipped journeys: `accounts-add` and `accounts-close`, and `accounts-through-ai` for a name and a closing proposed by an AI app.
+- [Accounts](./accounts.md) covers adding an account and seeing it in the list, the read-back and the dashboard. It also covers closing accounts and reopening them from the list. Shipped journeys: `accounts-add` and `accounts-close`, and `accounts-through-ai` for a name and a closing proposed by an AI app. `links-through-ai` covers a linked budget line, a named goal and new pay proposed by one.
 - [Budget](./budget.md) covers adding a spending entry in place the "Left over" figure, and yearly and one-off bills. Shipped journeys: `budget-add-entry`, `budget-yearly-bills`.
 - [Monthly check-in](./monthly-check-in.md) covers recording this month's balances from the dashboard card and seeing them in history. Shipped journeys: `monthly-check-in`, and `check-in-through-ai` for a check-in proposed by an AI app.
 - [Setup for a new user](./setup.md) covers the first-run setup flow from an empty user to the dashboard. Shipped journey: `setup-new-user`.

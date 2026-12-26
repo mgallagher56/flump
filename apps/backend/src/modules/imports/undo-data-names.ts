@@ -20,6 +20,8 @@ type StoredGoal = z.infer<typeof StoredGoal>;
 
 const AccountEditSnapshot = z.looseObject({ storedName: z.string() });
 
+const GoalEditSnapshot = z.looseObject({ storedLabel: z.string().nullable() });
+
 const AccountDeleteSnapshot = z.looseObject({
   account: z.looseObject({ id: z.string(), name: z.string() }),
   goals: z.array(StoredGoal),
@@ -52,6 +54,15 @@ function snapshotForExport(entry: UndoEntryShape): Json {
       ? Json.parse({
           ...parsed.data,
           storedName: readName("accounts", "name", entry.targetId, parsed.data.storedName),
+        })
+      : entry.snapshot;
+  }
+  if (entry.kind === "savings_goal" && entry.action === "edit" && entry.targetId) {
+    const parsed = GoalEditSnapshot.safeParse(entry.snapshot);
+    return parsed.success
+      ? Json.parse({
+          ...parsed.data,
+          storedLabel: readName("account_goals", "label", entry.targetId, parsed.data.storedLabel),
         })
       : entry.snapshot;
   }

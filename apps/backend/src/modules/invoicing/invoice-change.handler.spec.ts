@@ -44,7 +44,7 @@ describe("draft invoice change schemas (the app's own strict request schemas)", 
     },
   );
 
-  it("takes issued, or paid with a date, on an edit, and never void, draft or a tax record", () => {
+  it("takes issued, or paid with a date, on an edit, and never void or draft", () => {
     expect(takes({ status: "issued" })).toBe(true);
     expect(takes({ status: "paid", paidDate: "2026-02-10" })).toBe(true);
     expect(takes({ status: "paid" })).toBe(false);
@@ -52,10 +52,15 @@ describe("draft invoice change schemas (the app's own strict request schemas)", 
     expect(takes({ paidDate: "2026-02-10" })).toBe(false);
     expect(takes({ status: "void" })).toBe(false);
     expect(takes({ status: "draft" })).toBe(false);
-    expect(takes({ status: "paid", paidDate: "2026-02-10", addToSelfAssessment: true })).toBe(
-      false,
-    );
     expect(takes({ status: "issued", taxRecordId: uuid(1) })).toBe(false);
+  });
+
+  it("takes an invoice's income to Self Assessment only once it is paid", () => {
+    const addToSelfAssessment = true;
+    expect(takes({ addToSelfAssessment })).toBe(true);
+    expect(takes({ status: "paid", paidDate: "2026-02-10", addToSelfAssessment })).toBe(true);
+    expect(takes({ status: "issued", addToSelfAssessment })).toBe(false);
+    expect(takes({ addToSelfAssessment: false })).toBe(false);
   });
 
   it("refuses a draft with no work log entries, as the form does", () => {

@@ -1,4 +1,4 @@
-import { INVOICE_STATUS_ROWS } from "@flump/finance-engine/imports-fixtures";
+import { INVOICE_INCOME_ROWS, INVOICE_STATUS_ROWS } from "@flump/finance-engine/imports-fixtures";
 import { describe, expect, it } from "vite-plus/test";
 import {
   backToDraftLines,
@@ -201,6 +201,37 @@ describe("the invoice warning", () => {
     ).toEqual([notInTax, taxRecordsToo, countedAlready, undo]);
   });
 
+  it("says which invoices are added to Self Assessment, and what of each", () => {
+    const [payAndAdd, addOnly] = INVOICE_INCOME_ROWS;
+    const income = rows(payAndAdd, addOnly);
+    expect(income.map((row) => invoiceStatusLine(row, true))).toEqual([
+      "This invoice for £144.00, dated 1 Mar 2026, will be marked as paid on 5 Apr 2026. It will count as paid in the 2025/26 tax year. Its income of £120.00 will be added to Self Assessment.",
+      "This invoice for £144.00, dated 1 Mar 2026, was paid on 6 Apr 2026. Its income of £120.00 will be added to Self Assessment. It will count as paid in the 2026/27 tax year.",
+    ]);
+    expect(income.map((row) => invoiceStatusNote(row)?.split(". ")[0])).toEqual([
+      "This marks the invoice as paid and adds its income to Self Assessment",
+      "This adds its income to Self Assessment",
+    ]);
+    expect(invoiceStatusTitle(rows(addOnly))).toBe("Add 1 invoice to Self Assessment?");
+    expect(invoiceStatusTitle(rows(payAndAdd))).toBe("Mark 1 invoice as paid?");
+    expect(invoiceStatusTitle(income)).toBe("Save changes to 2 invoices?");
+
+    const { someInTax, addToTax, countedTwice, taxRecordsToo, undo } = INVOICE_STATUS_WARNING;
+    const on = { selfAssessmentOn: true, taxRecordsToo: false };
+    expect(invoiceStatusFootnotes(income, on)).toEqual([countedTwice, undo]);
+    expect(invoiceStatusFootnotes(income, { ...on, taxRecordsToo: true })).toEqual([
+      taxRecordsToo,
+      countedTwice,
+      undo,
+    ]);
+    expect(invoiceStatusFootnotes(rows(paid, addOnly), on)).toEqual([
+      someInTax,
+      addToTax,
+      countedTwice,
+      undo,
+    ]);
+  });
+
   it("names the invoices an undo puts back to draft", () => {
     expect(backToDraftLines([])).toEqual([]);
     expect(backToDraftLines(["INV-1"])).toEqual([
@@ -215,8 +246,10 @@ describe("the invoice warning", () => {
   it("keeps every sentence to 25 words", () => {
     const sentences = [
       ...Object.values(INVOICE_STATUS_WARNING),
-      ...INVOICE_STATUS_ROWS.map((row) => invoiceStatusLine(row, true)),
-      ...INVOICE_STATUS_ROWS.map((row) => invoiceStatusNote(row) ?? ""),
+      ...[...INVOICE_STATUS_ROWS, ...INVOICE_INCOME_ROWS].flatMap((row) => [
+        invoiceStatusLine(row, true),
+        invoiceStatusNote(row) ?? "",
+      ]),
     ].flatMap((text) => text.split(/(?<=\.) /));
     expect(sentences.filter((one) => one.split(" ").length > 25)).toEqual([]);
   });

@@ -13,7 +13,7 @@ import type {
   WorkLogEntryDto,
   WorkLogListQuery,
 } from "@flump/api-contract";
-import { getUkTaxYearForDate, SELF_EMPLOYED_INCOME_CATEGORY } from "@flump/finance-engine";
+import { getUkTaxYearForDate } from "@flump/finance-engine";
 import {
   calculateInvoiceTotals,
   INVOICE_REFUSALS,
@@ -33,6 +33,7 @@ import { TaxRecord } from "../../entities/tax-record.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
 import { isInvoicePayment, taxRecordHasReceipt } from "../tax/tax-writes";
 import {
+  addInvoiceToSelfAssessment,
   assertPaidDate,
   createInvoiceIn,
   DEFAULT_INVOICE_PREFIX,
@@ -47,6 +48,7 @@ import {
   lockInvoiceIssuing,
   lockWorkLogEntries,
   markInvoicePaidIn,
+  syncInvoiceToTaxIn,
   updateInvoiceIn,
   updateSettingsIn,
 } from "./invoice-writes";
@@ -412,11 +414,7 @@ export class InvoicingService {
         // its income half added.
         async (invoice) => {
           if (input.addToSelfAssessment === true) {
-            invoice.taxRecordId = await addInvoiceToSelfAssessment(
-              em.getRepository(TaxRecord),
-              userId,
-              invoice,
-            );
+            invoice.taxRecordId = await addInvoiceToSelfAssessment(em, userId, invoice);
           }
         },
       );
@@ -628,78 +626,13 @@ export class InvoicingService {
 
   async syncInvoiceToTax(userId: string, id: string, expected?: Date): Promise<InvoiceView> {
     return this.invoiceRepository.manager.transaction(async (em) => {
-      const workLogRepo = em.getRepository(WorkLogEntry);
-      const invoiceRepo = em.getRepository(Invoice);
-      const taxRecordRepo = em.getRepository(TaxRecord);
-
-      if (expected) {
-        const claim = await claimVersion(invoiceRepo, { id, userId }, expected);
-        if (claim === "missing") {
-          throw invoiceNotFound();
-        }
-        if (claim === "stale") {
-          throw preconditionFailed();
-        }
-      }
-
-      const invoice = await findInvoiceForUpdate(invoiceRepo, id, userId);
-      if (!invoice) {
-        throw invoiceNotFound();
-      }
-
-      if (invoice.status !== "paid") {
-        throw invoiceStateConflict("Only paid invoices can be synced to Self Assessment.");
-      }
-
-      const entries = await workLogRepo.find({ where: { userId, invoiceId: invoice.id } });
-
-      if (invoice.taxRecordId) {
-        const existingTaxRecord = await taxRecordRepo.findOne({
-          where: { id: invoice.taxRecordId, userId },
-        });
-        if (existingTaxRecord) {
-          return {
-            invoice: toInvoiceDto(invoice, entries),
-            updatedAt: invoice.updatedAt,
-          };
-        }
-      }
-
-      invoice.taxRecordId = await addInvoiceToSelfAssessment(taxRecordRepo, userId, invoice);
-      const saved = await invoiceRepo.save(invoice);
-      return {
-        invoice: toInvoiceDto(saved, entries),
-        updatedAt: saved.updatedAt,
-      };
+      const invoice = await syncInvoiceToTaxIn(em, userId, id, expected);
+      const entries = await em
+        .getRepository(WorkLogEntry)
+        .find({ where: { userId, invoiceId: invoice.id } });
+      return { invoice: toInvoiceDto(invoice, entries), updatedAt: invoice.updatedAt };
     });
   }
-}
-
-/** Adds a paid invoice's subtotal to Self Assessment as one-off self-employed income; the record's id. */
-async function addInvoiceToSelfAssessment(
-  taxRecordRepo: Repository<TaxRecord>,
-  userId: string,
-  invoice: Invoice,
-): Promise<string> {
-  const created = await taxRecordRepo.save(
-    taxRecordRepo.create({
-      userId,
-      type: "income",
-      source: "self-employed",
-      category: SELF_EMPLOYED_INCOME_CATEGORY,
-      name: `Invoice ${invoice.invoiceNumber} - ${invoice.clientName}`,
-      amount: Number(invoice.subtotal),
-      frequency: "one-off",
-      date: invoice.paidDate ?? invoice.issueDate,
-      endDate: null,
-      notes: null,
-      receiptFilename: null,
-      receiptMimeType: null,
-      receiptData: null,
-      accountId: null,
-    }),
-  );
-  return created.id;
 }
 
 export { INVOICE_RESTORE_REFUSALS };

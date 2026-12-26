@@ -7,6 +7,7 @@ import {
   CreateBudgetEntryChangeRequest,
   etagFor,
   IsoDateTime,
+  UpdateBudgetEntryChangeFields,
   UpdateBudgetEntryChangeRequest,
   Uuid,
 } from "@flump/api-contract";
@@ -16,11 +17,22 @@ import {
   takesBudgetPaymentDay,
 } from "@flump/finance-engine";
 import { Not } from "typeorm";
+import type { EntityManager } from "typeorm";
 import { z } from "zod";
+import { accountName } from "../../changes/account-name";
 import { matchedPlaces, revertAddsInBatch } from "../../changes/batch-writes";
 import { ChangeBatchFallback, ChangeBatchRefusal } from "../../changes/change-handler";
-import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
+import type {
+  ChangeCall,
+  ChangeHandler,
+  ChangeScope,
+  FieldsRefusal,
+  ReviewField,
+  ReviewValue,
+} from "../../changes/change-handler";
 import { checkInMemory, dryRunRefusal } from "../../changes/dry-run";
+import { memoOverSet } from "../../changes/set-memo";
+import type { SetMemo } from "../../changes/set-memo";
 import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
@@ -71,10 +83,10 @@ export type BudgetEntrySnapshot = z.infer<typeof BudgetEntrySnapshot>;
  * user's, still fits and is not read by another line; otherwise the line keeps its kind with no
  * account and reads "Not set", as a restored delete does.
  */
-const BudgetEntryEditSnapshot = UpdateBudgetEntryChangeRequest.extend({
+const BudgetEntryEditSnapshot = UpdateBudgetEntryChangeFields.extend({
   // As stored: a name saved before the length limit goes back in full.
   name: z.string().optional(),
-  linkKind: z.enum(BUDGET_ENTRY_LINK_KINDS).nullable().optional(),
+  category: z.string().optional(),
   linkAccountId: Uuid.nullable().optional(),
 });
 
@@ -116,12 +128,13 @@ const FIELD_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
   ["ownership", "text"],
   ["sharePercent", "number"],
   ["linkKind", "text"],
+  ["linkAccountId", "text"],
   ["notes", "text"],
 ];
 
 /**
- * The entry's reviewable fields, plus two that are never shown: its account link, kept so an edit
- * that changes the link can put it back on undo, and its later amounts, which the staging check reads.
+ * The entry's reviewable fields, plus its dates, which are never shown and which the staging check
+ * reads. The account it is linked to is shown by name (reviewContext).
  */
 const toPrior = (row: BudgetEntry): JsonObject => ({
   category: row.category,
@@ -149,17 +162,25 @@ const reviewValue = (value: JsonValue | undefined): ReviewValue =>
     ? value
     : null;
 
-function projectFields(change: StagedChange, current: JsonObject | null): Array<ReviewField> {
-  const fields = change.fields ?? {};
-  const line = current ?? change.prior ?? {};
+function projectFields(
+  change: StagedChange,
+  current: JsonObject | null,
+  names: JsonObject | null | undefined,
+): Array<ReviewField> {
+  const { linkAccountId: _id, ...sent } = change.fields ?? {};
+  const fields: JsonObject =
+    "linkKind" in sent && names ? { ...sent, linkAccountId: names.accountAfter ?? null } : sent;
+  const line: JsonObject = {
+    ...(current ?? change.prior),
+    linkAccountId: names?.accountBefore ?? null,
+  };
   const before = line.oneOff === true ? { ...line, frequency: "once" } : line;
   if (change.action === "delete") {
-    return FIELD_FORMATS.map(([name, format]) => ({
-      name,
-      before: reviewValue(before[name] ?? null),
-      after: null,
-      format,
-    }));
+    return FIELD_FORMATS.flatMap(([name, format]) =>
+      name === "linkAccountId" && !names
+        ? []
+        : [{ name, before: reviewValue(before[name] ?? null), after: null, format }],
+    );
   }
   return FIELD_FORMATS.flatMap(([name, format]) =>
     name in fields
@@ -190,17 +211,74 @@ async function restorableAccount(
   if (snapshot.linkAccountId === null || !isBudgetAccountLink(snapshot.linkKind)) {
     return null;
   }
+  const link = { kind: snapshot.linkKind, accountId: snapshot.linkAccountId };
+  return (await accountLinkRefusal(em, userId, link, selfId)) ? null : snapshot.linkAccountId;
+}
+
+interface BudgetSetMemo {
+  claims: Map<string, string>;
+  retyped: Map<string, string>;
+}
+
+const setMemos = new WeakMap<ChangeCall, SetMemo<BudgetSetMemo>>();
+
+const linkedAccountOf = (change: StagedChange): string | null => {
+  const id = change.fields?.linkAccountId;
+  return typeof id === "string" ? id.toLowerCase() : null;
+};
+
+const readSet = (scope: ChangeScope, change: StagedChange): BudgetSetMemo =>
+  memoOverSet<BudgetSetMemo>(
+    setMemos,
+    scope,
+    change,
+    () => ({ claims: new Map(), retyped: new Map() }),
+    (memo, row) => {
+      const type = row.fields?.type;
+      if (row.kind === "account" && row.action === "edit" && typeof type === "string") {
+        memo.retyped.set((row.targetId ?? "").toLowerCase(), type);
+      }
+      const account = row.kind === "budget_entry" ? linkedAccountOf(row) : null;
+      if (account !== null && !memo.claims.has(account)) {
+        memo.claims.set(account, row.ref);
+      }
+    },
+  ).memo;
+
+const RETYPED: FieldsRefusal = { code: "retyped_in_set", field: "linkAccountId" };
+
+function leavesRetypedAccount(change: StagedChange, scope: ChangeScope): boolean {
+  const { linkKind, linkAccountId } = change.prior ?? {};
+  if (
+    typeof linkAccountId !== "string" ||
+    (linkKind !== "savings" && linkKind !== "debt") ||
+    change.fields?.linkKind === undefined
+  ) {
+    return false;
+  }
+  const type = readSet(scope, change).retyped.get(linkAccountId.toLowerCase());
+  return type !== undefined && !accountFitsBudgetLink(linkKind, type);
+}
+
+const LINK_TAKEN: FieldsRefusal = { code: "locked", field: "linkAccountId" };
+
+async function accountLinkRefusal(
+  em: EntityManager,
+  userId: string,
+  link: { kind: "savings" | "debt"; accountId: string },
+  selfId?: string,
+): Promise<FieldsRefusal | null> {
   const account = await em.getRepository(Account).findOne({
-    where: { id: snapshot.linkAccountId, userId },
+    where: { id: link.accountId, userId },
     select: { id: true, type: true, closedOn: true },
   });
-  if (!account || account.closedOn || !accountFitsBudgetLink(snapshot.linkKind, account.type)) {
-    return null;
+  if (!account || account.closedOn || !accountFitsBudgetLink(link.kind, account.type)) {
+    return { code: "account_not_countable", field: "linkAccountId" };
   }
   const taken = await em.getRepository(BudgetEntry).exists({
     where: { userId, linkAccountId: account.id, ...(selfId && { id: Not(selfId) }) },
   });
-  return taken ? null : account.id;
+  return taken ? LINK_TAKEN : null;
 }
 
 export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> = {
@@ -210,6 +288,13 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
   addSchema: CreateBudgetEntryChangeRequest,
   editSchema: UpdateBudgetEntryChangeRequest,
   snapshotSchema: BudgetEntrySnapshot,
+  refFields: { linkAccountId: "account" },
+  takesStagedAdds: true,
+
+  parentOf(change) {
+    const id = linkedAccountOf(change);
+    return id === null ? null : { kind: "account", id };
+  },
 
   async listIds(em, userId) {
     return em.getRepository(BudgetEntry).find({ where: { userId }, select: { id: true } });
@@ -222,6 +307,18 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
 
   async checkFields(em, userId, change) {
     const sent = Object.keys(change.fields);
+    const { linkKind: kind, linkAccountId: accountId } = change.fields;
+    if (isBudgetAccountLink(kind) && accountId !== undefined) {
+      const refused = await accountLinkRefusal(
+        em,
+        userId,
+        { kind, accountId },
+        change.action === "edit" ? change.targetId : undefined,
+      );
+      if (refused) {
+        return refused;
+      }
+    }
     // The write reads other rows only to check a link (one line per profile fact or account).
     // Every other rule reads the fields and the saved line alone, so it runs in memory, with no
     // savepoint per row.
@@ -287,6 +384,32 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
     });
   },
 
+  async recheck(em, userId, change, scope) {
+    if (leavesRetypedAccount(change, scope)) {
+      return RETYPED;
+    }
+    const accountId = linkedAccountOf(change);
+    const kind = change.fields?.linkKind;
+    return accountId !== null && (kind === "savings" || kind === "debt")
+      ? accountLinkRefusal(em, userId, { kind, accountId }, change.targetId)
+      : null;
+  },
+
+  async checkSet(_em, _userId, change, scope) {
+    const accountId = linkedAccountOf(change);
+    const kind = change.fields?.linkKind;
+    if (accountId === null || (kind !== "savings" && kind !== "debt")) {
+      return null;
+    }
+    const { claims, retyped } = readSet(scope, change);
+    const type = retyped.get(accountId);
+    if (type !== undefined && !accountFitsBudgetLink(kind, type)) {
+      return RETYPED;
+    }
+    const first = claims.get(accountId);
+    return first !== undefined && first !== change.ref ? LINK_TAKEN : null;
+  },
+
   async findDuplicates(em, userId, adds) {
     // findDuplicate for every add in one read: the adds' places that match a line.
     if (adds.length === 0) {
@@ -329,8 +452,8 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
 
   async applyAdds(em, userId, adds) {
     // A line with no link reads no other row: built here by the form's own rules and saved in one
-    // INSERT a thousand lines (a change set can hold 5,000). A line linked to take-home pay or
-    // housing (one of each per user, so two at most) reads the user's other linked lines: saved
+    // INSERT a thousand lines (a change set can hold 5,000). A linked line (one for take-home pay,
+    // one for housing and one an account at most) reads the user's other linked lines: saved
     // one at a time, in order, as applyAdd saves it. The batch's unlinked lines are never read by
     // those checks, so saving them after changes nothing. A refusal names the first change in
     // order the one-at-a-time commit would refuse.
@@ -496,13 +619,24 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
     return "restored";
   },
 
-  project(change, current) {
+  async reviewContext(em, userId, change, current): Promise<JsonObject | null> {
+    const before = (current ?? change.prior)?.linkAccountId;
+    const after = change.fields?.linkAccountId;
+    return typeof before === "string" || typeof after === "string"
+      ? {
+          accountBefore: await accountName(em, userId, before),
+          accountAfter: await accountName(em, userId, after),
+        }
+      : null;
+  },
+
+  project(change, current, context) {
     const fields = change.fields ?? {};
     const live = current ?? change.prior ?? {};
     const title = change.action === "add" ? fields.name : live.name;
     return {
       title: typeof title === "string" ? title.trim() : "",
-      fields: projectFields(change, current),
+      fields: projectFields(change, current, context),
     };
   },
 };

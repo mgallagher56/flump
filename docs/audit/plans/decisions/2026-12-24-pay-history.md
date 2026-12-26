@@ -12,7 +12,7 @@ One row in `pay_history` for each time pay changes: the kind (a yearly salary, a
 - The first change also keeps the pay held until then, with no month, because nobody was asked when it began. Nothing is filled in ahead of that for people who already have pay saved.
 - One row a month: a second change in the same month replaces the first.
 - A person can say a new amount puts right a mistake. The newest row is then corrected and no rise or cut appears. It takes no month. Pay saved without saying so, as on the website's Profile page, can be marked a correction straight after: the row before it goes and the new pay takes its month. That is refused once the row has changed, since the row before may then be real earlier pay.
-- A change saved without a month counts from the month it was saved in. The website asks for the month straight after a save and the phone asks before one, and either can change it later. An older app or an AI app gives no month, so the title's "since" can be the month of saving until the person says otherwise.
+- A change saved without a month counts from the month it was saved in. The website asks for the month straight after a save and the phone asks before one, and either can change it later. An older app gives no month and an AI app may leave it out, so the title's "since" can be the month of saving until the person says otherwise.
 - Only the save that added the newest row offers "I was fixing a mistake". Pay put back to what it was takes its new row away, and asks nothing: the row left is earlier pay with its own month.
 - Undoing a set of changes from an AI app takes back what that change did to the history. A month the person has since given to the pay before stays, and where they said the change put right the pay before, the restored pay gets that month back.
 - At most 100 rows are kept. A change of pay past that drops the oldest, so a save is never refused for its history.
@@ -32,4 +32,4 @@ One row in `pay_history` for each time pay changes: the kind (a yearly salary, a
 
 ## Who sees it
 
-The person alone. No AI tool reads it, an AI app cannot set its month, and no household view shows it. It is in the export, cleared by a reset of financial data and deleted with the account. The privacy notice says so from version 0.19, which applies from 12 January 2027; past pay is kept from the release that carries it.
+The person alone. No AI tool reads it and no household view shows it. An AI app can say which month a new amount of pay began (superseded by [26 December 2026](./2026-12-26-links-names-and-pay-months-through-an-ai-app.md)). It is in the export, cleared by a reset of financial data and deleted with the account. The privacy notice says so from version 0.19, which applies from 12 January 2027; past pay is kept from the release that carries it.

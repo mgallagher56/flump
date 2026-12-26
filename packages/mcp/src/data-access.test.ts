@@ -213,6 +213,37 @@ describe("through the MCP server", () => {
     expect(h.imports.stagedChanges).toHaveLength(1);
   });
 
+  it.each([
+    [["selfAssessment"], "tax_record", { accountId: null }, "accountId"],
+    [
+      ["budget", "debt"],
+      "budget_entry",
+      { linkKind: "savings", linkAccountId: "acc_0123456789ab" },
+      "linkAccountId",
+    ],
+    [
+      ["budget", "accounts"],
+      "budget_entry",
+      { linkKind: "debt", linkAccountId: "acc_0123456789ab" },
+      "linkAccountId",
+    ],
+    [["budget", "accounts"], "budget_entry", { linkAccountId: null }, "linkAccountId"],
+  ] as const)(
+    "with %j shared, stage_changes says nothing of a hidden link (%s %j)",
+    async (sets, kind, fields, field) => {
+      h = await connectTestClient(mixedAccountsWithHistory, { dataAccess: access([...sets]) });
+      const change = { ref: "e", kind, action: "edit", id: "tax_0123456789ab", version: "v" };
+      const answer: unknown = await h.callJson("stage_changes", {
+        idempotencyKey: "hidden-link-1",
+        changes: [{ ...change, fields }],
+      });
+      expect(answer).toMatchObject({
+        error: { code: "INVALID_ARGUMENT", field: `changes.0.fields.${field}` },
+      });
+      expect(h.imports.stagedChanges).toEqual([]);
+    },
+  );
+
   it("puts the hours log with the profile, check-ins with accounts, and paid-off-by months with debt", async () => {
     h = await connectTestClient(mixedAccountsWithHistory, { dataAccess: access(["debt"]) });
     // Debt alone takes paid-off-by months, so the staging tools stay; the hours log and the

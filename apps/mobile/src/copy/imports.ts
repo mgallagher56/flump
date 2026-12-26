@@ -228,11 +228,13 @@ const FIELD_LABEL = new Map([
   ["ownership", "Ownership"],
   ["sharePercent", "Your share (%)"],
   ["linkKind", "Linked to"],
+  ["linkAccountId", "Account it uses"],
   ["invoiceNumber", "Invoice number"],
   ["clientEmail", "Client email"],
   ["clientAddress", "Client address"],
   ["status", "Status"],
   ["paidDate", "Paid date"],
+  ["addToSelfAssessment", "Added to Self Assessment"],
   ["issueDate", "Issue date"],
   ["dueDate", "Due date"],
   ["vatRatePct", "VAT rate (%)"],
@@ -270,6 +272,7 @@ const FIELD_LABEL = new Map([
   ["month", "Month"],
   ["value", "Month-end balance"],
   ["bankBalance", "Month-end balance (from your bank)"],
+  ["label", "What you are saving for"],
   ["targetAmount", "Target amount"],
   ["targetDate", "Target date"],
   ["retirementAge", "Retirement age"],
@@ -287,6 +290,7 @@ const FIELD_LABEL = new Map([
   ["targetChangingLines", "Budget lines with their own amount in retirement"],
   ["excludedAccounts", "Accounts that do not count towards retirement"],
   ["birthYear", "Year of birth"],
+  ["payPaidFrom", "Paid from"],
   ["employmentType", "Employment type"],
   ["annualSalary", "Yearly salary before tax"],
   ["payFrequency", "How often you are paid"],
@@ -327,6 +331,7 @@ const BUSINESS_SHARE = "Share for the business (%)";
 /** A field whose label depends on the kind of record. */
 const KIND_FIELD_LABEL = new Map([
   ["account", new Map([["type", "Account type"]])],
+  ["tax_record", new Map([["accountId", "Linked account"]])],
   ["profile_finance", new Map([["hourlyRate", "Hourly rate before tax"]])],
   ["debt_payoff_goal", new Map([["targetDate", "Paid off by"]])],
   ["business_cost", new Map([["sharePercent", BUSINESS_SHARE]])],
@@ -591,6 +596,21 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
   if (row.code === "locked" && row.kind === "business_payment") {
     return "Your business already has as many payments as it can hold.";
   }
+  if (row.code === "locked" && row.kind === "budget_entry") {
+    return "Another entry in your budget already uses this account.";
+  }
+  if (row.code === "retyped_in_set" && row.kind === "tax_record") {
+    return "Another change in this list changes the type of an account this record uses, so the two cannot be saved together.";
+  }
+  if (row.code === "account_not_countable" && row.kind === "tax_record") {
+    return "The account this record is about is deleted or does not fit it, so this change cannot be saved.";
+  }
+  if (row.code === "retyped_in_set" && row.kind === "budget_entry") {
+    return "Another change in this list changes the type of an account this entry uses, so the two cannot be saved together.";
+  }
+  if (row.code === "account_not_countable" && row.kind === "budget_entry") {
+    return "The account this entry uses is closed, deleted or of another type, so this change cannot be saved.";
+  }
   if (row.code === "deleted_in_set" && row.kind === "business_payment") {
     return "Another change in this list deletes the cost this payment is for.";
   }
@@ -611,6 +631,9 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
   }
   if (row.code === "stale_target" && row.kind === "retirement_plan") {
     return "Your retirement plan has changed since the change was prepared, so this change cannot be saved.";
+  }
+  if (row.code === "invalid_fields" && row.kind === "profile_finance") {
+    return "The month this pay began does not fit your past pay. Change your pay in Profile instead.";
   }
   if (row.code === "stale_target" && row.kind === "profile_finance") {
     return "Your details have changed since the change was prepared, so this change cannot be saved.";

@@ -474,13 +474,16 @@ export const savesTaxRecords = (
       c.kind === "tax_record" && c.action !== "delete" && c.status === "ready" && ticked.has(c.ref),
   );
 
-/** Ticked, ready invoices to issue or mark as paid: the ones their warning lists. */
+/** Ticked, ready invoices to issue, mark as paid or add to Self Assessment: the ones their warning lists. */
 export function tickedInvoiceStatus(
   changes: ReadonlyArray<ChangeRow>,
   ticked: ReadonlySet<string>,
 ): Array<ChangeRow> {
   return changes.filter(
-    (c) => c.confirm === "invoice_status" && c.status === "ready" && ticked.has(c.ref),
+    (c) =>
+      (c.confirm === "invoice_status" || c.confirm === "invoice_income") &&
+      c.status === "ready" &&
+      ticked.has(c.ref),
   );
 }
 

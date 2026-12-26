@@ -301,7 +301,10 @@ export const PROFILE_FINANCE_FIELDS = [
 ] as const satisfies ReadonlyArray<keyof typeof UpdateProfileRequest.shape>;
 export type ProfileFinanceField = (typeof PROFILE_FINANCE_FIELDS)[number];
 
-type RefusedProfileField = Exclude<keyof typeof UpdateProfileRequest.shape, ProfileFinanceField>;
+type RefusedProfileField = Exclude<
+  keyof typeof UpdateProfileRequest.shape,
+  ProfileFinanceField | "payPaidFrom"
+>;
 
 const refused = z.never().optional();
 
@@ -343,8 +346,7 @@ const REFUSED_PROFILE_FIELDS = {
   appColour: refused,
   introsSeen: refused,
   yourYearHidden: refused,
-  // The pay history is not shown to AI, so an agent cannot date a change of pay in it either.
-  payPaidFrom: refused,
+  // A correction removes past pay, which an agent is never shown.
   payCorrection: refused,
   yearStartMonth: refused,
   goalOrder: refused,
@@ -354,6 +356,7 @@ const REFUSED_PROFILE_FIELDS = {
  * The profile edit an agent may propose: a strict pick of PROFILE_FINANCE_FIELDS from the form's
  * own schema, so each keeps the form's rules. The share of a property is 1% to 100%, as every
  * other share in Flump (SharePercent): a share of nothing is not an answer the app ever saves.
+ * It may also date the change of pay it makes (`payPaidFrom`).
  * Any other profile field fails on its own key, never as an unknown key. A field added to
  * UpdateProfileRequest later does not compile until it is put in one of the two lists above.
  * The rules across fields (housing, rental income, the mortgage) read the saved profile, so the
@@ -395,6 +398,7 @@ export const AgentUpdateProfileFinanceRequest = UpdateProfileRequest.pick({
     monthlyHousingCost: MoneyNonNegative.nullish(),
     monthlyOtherOutgoings: MoneyNonNegative.nullish(),
     propertyOwnershipShare: Percent.refine((v) => v >= 1, "must be at least 1").optional(),
+    payPaidFrom: PayHistoryMonth.optional(),
   })
   .extend(REFUSED_PROFILE_FIELDS);
 export type AgentUpdateProfileFinanceRequest = z.infer<typeof AgentUpdateProfileFinanceRequest>;

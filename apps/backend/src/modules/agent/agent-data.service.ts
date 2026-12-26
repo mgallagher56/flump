@@ -186,6 +186,7 @@ const MCP_TAX_RECORD_SELECT = [
   "t.frequency",
   "t.date",
   "t.endDate",
+  "t.accountId",
   "t.updatedAt",
 ];
 
@@ -298,6 +299,7 @@ const INVOICE_COLUMNS = {
   issueDate: true,
   dueDate: true,
   paidDate: true,
+  taxRecordId: true,
   subtotal: true,
   vatRatePct: true,
   vatAmount: true,
@@ -309,7 +311,7 @@ const INVOICE_COLUMNS = {
 /** The budget entries the service reads. */
 type BudgetEntryReads = Pick<Repository<BudgetEntry>, "findAndCount" | "find">;
 
-/** Budget entry columns the MCP list tool needs. Never the notes or the linked account's id. */
+/** Budget entry columns the MCP list tool needs. Never the notes. */
 const BUDGET_ENTRY_COLUMNS = {
   id: true,
   category: true,
@@ -321,6 +323,7 @@ const BUDGET_ENTRY_COLUMNS = {
   ownership: true,
   sharePercent: true,
   linkKind: true,
+  linkAccountId: true,
   startMonth: true,
   endMonth: true,
   amountChanges: true,
@@ -824,6 +827,7 @@ export class AgentDataService implements McpUserDataProvider {
       frequency: t.frequency,
       date: t.date,
       endDate: t.endDate,
+      accountId: t.accountId,
       updatedAt: t.updatedAt.toISOString(),
     }));
   }
@@ -848,6 +852,7 @@ export class AgentDataService implements McpUserDataProvider {
       ownership: b.ownership,
       sharePercent: b.sharePercent,
       linkKind: b.linkKind,
+      linkAccountId: b.linkAccountId,
       startMonth: b.startMonth,
       endMonth: b.endMonth,
       amountChanges: b.amountChanges.map(({ month, amount }) => ({ month, amount })),
@@ -914,6 +919,7 @@ export class AgentDataService implements McpUserDataProvider {
         vatRatePct,
         vatAmount: stored ? Number(row.vatAmount) : live.vatAmount,
         total: stored ? Number(row.total) : live.total,
+        inSelfAssessment: row.taxRecordId !== null,
         workLogEntryIds: linked.map((e) => e.id),
         updatedAt: row.updatedAt.toISOString(),
       };

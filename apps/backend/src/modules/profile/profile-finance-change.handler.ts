@@ -14,9 +14,11 @@ import {
   payFrequencyFromApi,
   payFrequencyOrMonthly,
   salaryFromHourlyAnswers,
+  heldPay,
   samePay,
 } from "@flump/finance-engine";
 import type { PayFrequency } from "@flump/finance-engine";
+import { formatMonthYear } from "@flump/format";
 import type { EntityManager, FindOptionsSelect } from "typeorm";
 import { z } from "zod";
 import type {
@@ -29,7 +31,12 @@ import { preconditionFailed } from "../../contract/etag";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { payOf } from "./pay-history-rules";
-import { PayHistoryUndo, undoPayChangeIn } from "./pay-history-writes";
+import {
+  datesNoNewPay,
+  historyRefusesMonth,
+  PayHistoryUndo,
+  undoPayChangeIn,
+} from "./pay-history-writes";
 import {
   endsHourlyPay,
   payDayAmountAfter,
@@ -455,6 +462,38 @@ function payDerivedValues(
   return derived;
 }
 
+const heldPayOf = (values: JsonObject) =>
+  heldPay(
+    {
+      payBasis: values.payBasis === "hourly" ? "hourly" : "salary",
+      hourlyRate: numberValue(values.hourlyRate ?? null),
+      annualSalary: numberValue(values.annualSalary ?? null),
+      monthlyTakeHome: numberValue(values.monthlyTakeHome ?? null),
+    },
+    values.keepsTakeHome !== true,
+  );
+
+const NO_SUCH_MONTH: FieldsRefusal = { field: "payPaidFrom" };
+
+function datedPayOf(
+  fields: Readonly<Partial<Record<ProfileFinanceField | "payPaidFrom", JsonValue>>>,
+  prior: JsonObject,
+) {
+  const month = fields.payPaidFrom;
+  if (typeof month !== "string") {
+    return null;
+  }
+  const after: JsonObject = { ...prior };
+  for (const key of derivedKeys(fields, prior)) {
+    after[key] = null;
+  }
+  Object.assign(after, payDerivedValues(fields, prior));
+  for (const key of editedKeys(fields)) {
+    after[key] = fields[key] ?? null;
+  }
+  return { before: heldPayOf(prior), after: heldPayOf(after), month };
+}
+
 export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
   kind: "profile_finance",
   shortIdKind: null,
@@ -511,7 +550,19 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
     if (typeof fields.birthYear === "number" && fields.birthYear > new Date().getUTCFullYear()) {
       return { field: "birthYear" };
     }
-    return payRefusal(fields, prior) ?? crossFieldRefusal(fields, prior);
+    const dated = datedPayOf(fields, prior);
+    return (
+      payRefusal(fields, prior) ??
+      crossFieldRefusal(fields, prior) ??
+      (dated && datesNoNewPay(dated) ? NO_SUCH_MONTH : null)
+    );
+  },
+
+  async recheck(em, userId, change) {
+    const dated = datedPayOf(change.fields ?? {}, change.prior ?? {});
+    return dated && (datesNoNewPay(dated) || (await historyRefusesMonth(em, userId, dated)))
+      ? NO_SUCH_MONTH
+      : null;
   },
 
   async findDuplicate() {
@@ -654,6 +705,14 @@ export const profileFinanceHandler: ChangeHandler<never, Edit, never> = {
         before: reviewValue(name, before[name]),
         after: reviewValue(name, after),
         format: formatOf(name),
+      });
+    }
+    if (typeof fields.payPaidFrom === "string") {
+      rows.push({
+        name: "payPaidFrom",
+        before: null,
+        after: formatMonthYear(`${fields.payPaidFrom}-01`, { month: "long" }),
+        format: "text",
       });
     }
     return { title: "Your details", fields: rows };

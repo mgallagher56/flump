@@ -1,4 +1,4 @@
-import { etagFor } from "@flump/api-contract";
+import { etagFor, kindsWritten } from "@flump/api-contract";
 import type {
   ChangeConfirmation,
   ErrorCode,
@@ -155,7 +155,7 @@ import {
 /** How a staged change's confirmation is given at commit, and the refusal without it. */
 interface ConfirmationRule {
   /** The commit input flag the warning's confirm sends. */
-  flag: "confirmBusinessDetails" | "confirmInvoiceStatus";
+  flag: "confirmBusinessDetails" | "confirmInvoiceStatus" | "confirmInvoiceIncome";
   code: ErrorCode;
   message: string;
 }
@@ -175,6 +175,11 @@ const CONFIRMATION_FLAGS: Record<ChangeConfirmation, ConfirmationRule> = {
     flag: "confirmInvoiceStatus",
     code: "invoice_status_confirmation_required",
     message: "Confirm the invoices to issue or mark as paid before saving them.",
+  },
+  invoice_income: {
+    flag: "confirmInvoiceIncome",
+    code: "invoice_income_confirmation_required",
+    message: "Confirm the invoices to add to Self Assessment before saving them.",
   },
 };
 
@@ -392,11 +397,7 @@ export class ImportsService {
   ): Promise<ImportBatchView> {
     const { key, batchId, more, changes } = parseStageChanges(input);
     // Rollout flags: a change set never stages a write to an area that is off for the caller.
-    await assertChangeAreasOn(
-      this.features,
-      userId,
-      changes.map((c) => c.kind),
-    );
+    await assertChangeAreasOn(this.features, userId, changes.flatMap(kindsWritten));
 
     return this.dataSource.transaction(async (m) => {
       await lockUser(m, userId);
@@ -1454,11 +1455,7 @@ export class ImportsService {
     // The months bound too (MAX_ACCOUNT_CHANGE_MONTHS), on the ticked changes, read as they are now.
     await assertAccountMonthsBound(m, userId, ticked);
     // Rollout flags: checked again at commit, since an area may have been switched off since.
-    await assertChangeAreasOn(
-      this.features,
-      userId,
-      ticked.map((c) => c.kind),
-    );
+    await assertChangeAreasOn(this.features, userId, ticked.flatMap(kindsWritten));
     if (ticked.some((c) => c.action === "delete") && input?.confirmDeletes !== true) {
       throw deletesUnconfirmed();
     }

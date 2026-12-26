@@ -1221,7 +1221,7 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
       expect(fromDb).toEqual(expect.arrayContaining([edgeMonthly, edgeOneOff]));
     });
 
-    it("getBudgetEntries returns the caller's entries only, never notes or the linked account", async () => {
+    it("getBudgetEntries returns the caller's entries only, never notes", async () => {
       const repo = h.dataSource.getRepository(BudgetEntry);
       const add = async (userId: string, name: string, createdAt: string) =>
         (
@@ -1252,11 +1252,11 @@ describe.skipIf(dbMode === "skip")("authz: /mcp transport (real Postgres)", () =
         ownership: "sole",
         sharePercent: null,
         linkKind: null,
+        linkAccountId: null,
       });
       expect(page.entries[0]?.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
       for (const e of page.entries) {
         expect(Object.keys(e)).not.toContain("notes");
-        expect(Object.keys(e)).not.toContain("linkAccountId");
       }
       expect(JSON.stringify(page)).not.toMatch(/private note/);
       expect(JSON.stringify(page)).not.toContain(theirs);

@@ -22766,6 +22766,10 @@
                     "const": true,
                     "type": "boolean"
                   },
+                  "confirmInvoiceIncome": {
+                    "const": true,
+                    "type": "boolean"
+                  },
                   "confirmInvoiceStatus": {
                     "const": true,
                     "type": "boolean"
@@ -24093,7 +24097,7 @@
                           "confirm": {
                             "anyOf": [
                               {
-                                "enum": ["business_details", "invoice_status"],
+                                "enum": ["business_details", "invoice_status", "invoice_income"],
                                 "type": "string"
                               },
                               {

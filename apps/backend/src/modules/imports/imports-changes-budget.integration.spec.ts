@@ -629,7 +629,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
               targetId: energy.id,
               fields: { ownership: "joint", sharePercent: 100 },
             },
-            // An account link and the old title alias are not agent fields.
+            // An account goes only with a savings or debt link, and such a link needs one.
             {
               ref: "acct",
               kind: "budget_entry",
@@ -659,8 +659,8 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         { ref: "th", code: "invalid_fields" },
         { ref: "spend", code: "invalid_fields" },
         { ref: "full", code: "invalid_fields" },
-        { ref: "acct", code: "unknown_field" },
-        { ref: "save", code: "invalid_fields", field: "linkKind" },
+        { ref: "acct", code: "invalid_fields", field: "linkAccountId" },
+        { ref: "save", code: "invalid_fields", field: "linkAccountId" },
         { ref: "amt", code: "invalid_fields", field: "amount" },
       ]);
       expect(await namesOf(OWNER_ID)).toEqual(["Energy", "Take-home pay"]);

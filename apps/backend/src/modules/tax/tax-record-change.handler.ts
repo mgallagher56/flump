@@ -1,4 +1,6 @@
 import {
+  AccountSubtype,
+  AccountType,
   CreateTaxRecordChangeRequest,
   etagFor,
   IsoDate,
@@ -10,17 +12,29 @@ import {
   Uuid,
 } from "@flump/api-contract";
 import { In } from "typeorm";
+import type { EntityManager } from "typeorm";
 import { z } from "zod";
+import { accountName } from "../../changes/account-name";
 import { matchedPlaces, revertAddsInBatch } from "../../changes/batch-writes";
 import { ChangeBatchFallback, ChangeBatchRefusal } from "../../changes/change-handler";
-import type { ChangeHandler, ReviewField, ReviewValue } from "../../changes/change-handler";
+import type {
+  ChangeCall,
+  ChangeHandler,
+  ChangeScope,
+  FieldsRefusal,
+  ReviewField,
+  ReviewValue,
+} from "../../changes/change-handler";
 import { checkInMemory, dryRunRefusal } from "../../changes/dry-run";
+import { memoOverSet } from "../../changes/set-memo";
+import type { SetMemo } from "../../changes/set-memo";
 import { Account } from "../../entities/account.entity";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
 import { Invoice } from "../../entities/invoice.entity";
 import { TaxRecord } from "../../entities/tax-record.entity";
 import {
   accountFitsRecord,
+  assertAccountFits,
   assertMergedTaxRecordRules,
   createTaxRecordIn,
   createTaxRecordsIn,
@@ -69,10 +83,11 @@ const FIELD_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
   ["source", "text"],
   ["type", "text"],
   ["category", "text"],
+  ["accountId", "text"],
   ["notes", "text"],
 ];
 
-/** The record's reviewable fields: what an edit can change. Never the receipt or the account. */
+/** The record's reviewable fields: what an edit can change. Never the receipt. */
 const toPrior = (row: TaxRecord): JsonObject => ({
   type: row.type,
   source: row.source,
@@ -83,6 +98,7 @@ const toPrior = (row: TaxRecord): JsonObject => ({
   date: row.date,
   endDate: row.endDate,
   notes: row.notes,
+  accountId: row.accountId,
 });
 
 /** The stored fields the merged-record rules read, from an edit's prior (as toPrior wrote it). */
@@ -93,6 +109,7 @@ const PriorRuleFields = z.object({
   frequency: z.enum(TAX_RECORD_FREQUENCIES),
   date: z.string(),
   endDate: z.string().nullable(),
+  accountId: z.string().nullish(),
 });
 
 const reviewValue = (value: JsonValue | undefined): ReviewValue =>
@@ -103,16 +120,23 @@ const reviewValue = (value: JsonValue | undefined): ReviewValue =>
     ? value
     : null;
 
-function projectFields(change: StagedChange, current: JsonObject | null): Array<ReviewField> {
-  const fields = change.fields ?? {};
-  const before = current ?? change.prior ?? {};
+function projectFields(
+  change: StagedChange,
+  current: JsonObject | null,
+  names: JsonObject | null | undefined,
+): Array<ReviewField> {
+  const sent = change.fields ?? {};
+  const fields = "accountId" in sent ? { ...sent, accountId: names?.accountAfter ?? null } : sent;
+  const before: JsonObject = {
+    ...(current ?? change.prior),
+    accountId: names?.accountBefore ?? null,
+  };
   if (change.action === "delete") {
-    return FIELD_FORMATS.map(([name, format]) => ({
-      name,
-      before: reviewValue(before[name] ?? null),
-      after: null,
-      format,
-    }));
+    return FIELD_FORMATS.flatMap(([name, format]) =>
+      name === "accountId" && !names
+        ? []
+        : [{ name, before: reviewValue(before[name] ?? null), after: null, format }],
+    );
   }
   return FIELD_FORMATS.flatMap(([name, format]) =>
     name in fields
@@ -128,6 +152,58 @@ function projectFields(change: StagedChange, current: JsonObject | null): Array<
   );
 }
 
+const linkedAccountOf = (change: StagedChange): string | null => {
+  const id = change.fields?.accountId;
+  return typeof id === "string" ? id.toLowerCase() : null;
+};
+
+const ACCOUNT_UNFIT: FieldsRefusal = { code: "account_not_countable", field: "accountId" };
+
+async function unfitAccount(
+  em: EntityManager,
+  userId: string,
+  id: string,
+  record: { source?: unknown; category?: unknown },
+): Promise<FieldsRefusal | null> {
+  const account = await em.getRepository(Account).findOne({
+    where: { id: id.toLowerCase(), userId },
+    select: { id: true, type: true, accountSubtype: true },
+  });
+  return account && accountFitsRecord(record, account) ? null : ACCOUNT_UNFIT;
+}
+
+const AccountShape = z.object({ type: AccountType, accountSubtype: AccountSubtype.nullish() });
+
+type Retyped = Map<string, Pick<Account, "type" | "accountSubtype">>;
+
+const setMemos = new WeakMap<ChangeCall, SetMemo<Retyped>>();
+
+const retypedIn = (scope: ChangeScope, change: StagedChange): Retyped =>
+  memoOverSet<Retyped>(
+    setMemos,
+    scope,
+    change,
+    () => new Map(),
+    (retyped, row) => {
+      const after = AccountShape.safeParse({ ...row.prior, ...row.fields });
+      if (row.kind === "account" && row.action === "edit" && row.targetId && after.success) {
+        const { type, accountSubtype = null } = after.data;
+        retyped.set(row.targetId.toLowerCase(), { type, accountSubtype });
+      }
+    },
+  ).memo;
+
+const RETYPED: FieldsRefusal = { code: "retyped_in_set", field: "accountId" };
+
+function leavesRetypedAccount(change: StagedChange, scope: ChangeScope): boolean {
+  const left = change.prior?.accountId;
+  if (typeof left !== "string" || change.fields?.accountId === undefined) {
+    return false;
+  }
+  const account = retypedIn(scope, change).get(left.toLowerCase());
+  return account !== undefined && !accountFitsRecord(change.prior ?? {}, account);
+}
+
 export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
   kind: "tax_record",
   shortIdKind: "tax",
@@ -135,6 +211,13 @@ export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
   addSchema: CreateTaxRecordChangeRequest,
   editSchema: UpdateTaxRecordChangeRequest,
   snapshotSchema: TaxRecordSnapshot,
+  refFields: { accountId: "account" },
+  takesStagedAdds: true,
+
+  parentOf(change) {
+    const id = linkedAccountOf(change);
+    return id === null ? null : { kind: "account", id };
+  },
 
   async listIds(em, userId) {
     return em.getRepository(TaxRecord).find({ where: { userId }, select: { id: true } });
@@ -156,17 +239,26 @@ export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
 
   async checkFields(em, userId, change) {
     const sent = Object.keys(change.fields);
+    const { accountId } = change.fields;
+    if (typeof accountId === "string") {
+      const record = { ...(change.action === "edit" && change.prior), ...change.fields };
+      const refused = await unfitAccount(em, userId, accountId, record);
+      if (refused) {
+        return refused;
+      }
+    }
     if (change.action === "add") {
-      // An agent's add carries no account and no receipt, so no rule of the write reads another
-      // row: the form's field rules run in memory, with no savepoint per row.
+      // With the account checked, no rule of the write reads another row: the form's field rules
+      // run in memory, with no savepoint per row.
       return checkInMemory(sent, () => {
         withAnnualEndDate(pickTaxRecordFields(change.fields));
       });
     }
     const prior = PriorRuleFields.safeParse(change.prior);
-    // A new source can stop fitting the record's account, which only the database knows (the
-    // account is never in the prior): that edit is tried in a rolled-back savepoint.
-    if ("source" in change.fields || !prior.success) {
+    // A new source or category can stop fitting the record's account, which only the database
+    // knows: that edit is tried in a rolled-back savepoint.
+    const moved = "source" in change.fields || "category" in change.fields;
+    if (!prior.success || (moved && prior.data.accountId !== null)) {
       return dryRunRefusal(em, sent, (sp) =>
         updateTaxRecordIn(sp, userId, change.targetId, change.fields, change.expected),
       );
@@ -178,6 +270,25 @@ export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
       assertMergedTaxRecordRules(merged, picked);
       withAnnualEndDate(merged);
     });
+  },
+
+  async recheck(em, userId, change, scope) {
+    if (leavesRetypedAccount(change, scope)) {
+      return RETYPED;
+    }
+    const id = linkedAccountOf(change);
+    return id === null ? null : unfitAccount(em, userId, id, { ...change.prior, ...change.fields });
+  },
+
+  async checkSet(_em, _userId, change, scope) {
+    const id = linkedAccountOf(change);
+    if (id === null) {
+      return null;
+    }
+    const account = retypedIn(scope, change).get(id);
+    return account && !accountFitsRecord({ ...change.prior, ...change.fields }, account)
+      ? RETYPED
+      : null;
   },
 
   async findDuplicates(em, userId, adds) {
@@ -229,11 +340,21 @@ export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
 
   async applyAdds(em, userId, adds) {
     // One INSERT a thousand records rather than one a record: a change set can hold 5,000. Each
-    // row is built by the form's own rules first, so a refusal names its change and nothing is
-    // written; an agent's add carries no account, so no rule reads another row.
+    // row is built by the form's own rules first, over one read of the accounts they name, so a
+    // refusal names its change and nothing is written.
+    const ids = [...new Set(adds.flatMap(({ fields }) => fields.accountId ?? []))];
+    const accounts = new Map(
+      ids.length === 0
+        ? []
+        : (await em.getRepository(Account).find({ where: { userId, id: In(ids) } })).map(
+            (account) => [account.id, account] as const,
+          ),
+    );
     const rows = adds.map(({ fields }, at) => {
       try {
-        return newTaxRecordRow(userId, fields);
+        const row = newTaxRecordRow(userId, fields);
+        assertAccountFits(row, accounts);
+        return row;
       } catch (error) {
         throw new ChangeBatchRefusal(at, error);
       }
@@ -272,6 +393,15 @@ export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
 
   async undoEdit(em, userId, id, raw, expected) {
     const fields = UpdateTaxRecordChangeRequest.parse(raw);
+    if (typeof fields.accountId === "string") {
+      const saved = await em
+        .getRepository(TaxRecord)
+        .findOne({ where: { id, userId }, select: { id: true, source: true, category: true } });
+      const { source = saved?.source, category = saved?.category } = fields;
+      if (await unfitAccount(em, userId, fields.accountId, { source, category })) {
+        fields.accountId = null;
+      }
+    }
     const saved = await updateTaxRecordIn(em, userId, id, fields, expected);
     return { updatedAt: saved.updatedAt };
   },
@@ -376,13 +506,24 @@ export const taxRecordHandler: ChangeHandler<Add, Edit, TaxRecordSnapshot> = {
     return "restored";
   },
 
-  project(change, current) {
+  async reviewContext(em, userId, change, current): Promise<JsonObject | null> {
+    const before = (current ?? change.prior)?.accountId;
+    const after = change.fields?.accountId;
+    return typeof before === "string" || typeof after === "string"
+      ? {
+          accountBefore: await accountName(em, userId, before),
+          accountAfter: await accountName(em, userId, after),
+        }
+      : null;
+  },
+
+  project(change, current, context) {
     const fields = change.fields ?? {};
     const live = current ?? change.prior ?? {};
     const title = change.action === "add" ? fields.name : live.name;
     return {
       title: typeof title === "string" ? title.trim() : "",
-      fields: projectFields(change, current),
+      fields: projectFields(change, current, context),
     };
   },
 };

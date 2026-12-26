@@ -347,6 +347,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       const changes = (name: string | null, renamed: string | null) => [
         { kind: "account", action: "edit", snapshot: { storedName: renamed }, targetId: uuid(52) },
         { kind: "savings_goal", action: "delete", snapshot: { id: uuid(51), label: name } },
+        {
+          kind: "savings_goal",
+          action: "edit",
+          snapshot: { storedLabel: name },
+          targetId: uuid(51),
+        },
       ];
       const id = randomUUID();
       await ds.query(

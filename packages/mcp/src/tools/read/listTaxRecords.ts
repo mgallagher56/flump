@@ -1,6 +1,7 @@
 import { etagFor } from "@flump/api-contract";
 import { createTaxRecordAnonymiser, isNotACostRecord, MCP_NOTICE } from "@flump/finance-engine";
 import { z } from "zod";
+import { dataSetOn } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import { FlumpToolError } from "../../errors.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
@@ -49,6 +50,7 @@ const result = z.object({
       frequency: z.enum(["one-off", "monthly", "annual"]),
       date: z.string(),
       endDate: z.string().nullable(),
+      accountId: z.string().nullable(),
       /** Amount per occurrence as recorded. */
       amountGbp: z.number(),
       /** What the record adds up to inside this tax year. */
@@ -68,7 +70,7 @@ export const listTaxRecords = defineFlumpTool({
   name: "list_tax_records",
   title: "Tax records",
   description:
-    "The income and expense records the user keeps for a UK tax year (PAYE, self-employment, rental and savings), with totals by source and either a month-by-month or a per-category breakdown, plus the records themselves (up to 25, or 100 in detailed format). Amounts are what each record adds up to inside the tax year. Each row has the id and version that stage_changes takes to propose an edit or delete. Record names appear only when the user has turned on personal details, otherwise a neutral label by source such as Rental 1; notes and receipts never do.",
+    "The income and expense records the user keeps for a UK tax year (PAYE, self-employment, rental and savings), with totals by source and either a month-by-month or a per-category breakdown, plus the records themselves (up to 25, or 100 in detailed format). Amounts are what each record adds up to inside the tax year. Each row has the id and version that stage_changes takes to propose an edit or delete. accountId is the short id, as list_accounts gives it, of the property, mortgage, savings, investment or pension account the record is about: null when none is set or accounts are not shared. Record names appear only when the user has turned on personal details, otherwise a neutral label by source such as Rental 1; notes and receipts never do.",
   input: {
     taxYear: taxYearInput,
     category: z
@@ -179,6 +181,8 @@ export const listTaxRecords = defineFlumpTool({
           : "one-off",
         date: r.date,
         endDate: r.endDate ?? null,
+        accountId:
+          r.accountId && dataSetOn(ctx, "accounts") ? shortId(key, "acc", r.accountId) : null,
         amountGbp: round2(Number(r.amount) || 0),
         inYearGbp: round2(inYear),
         // Ruling 7: anonymised, the typed name becomes a neutral label by source ("Rental 1").

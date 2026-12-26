@@ -7,8 +7,8 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0
 
 const validAdd = { name: "Groceries", category: "living", amount: 410.25 };
 
-describe("budget entry change schemas (the app's own request schemas, without account links)", () => {
-  it.each(["linkAccountId", "title", "isDefault", "isPrimaryIncome", "userId", "id"])(
+describe("budget entry change schemas (the app's own request schemas)", () => {
+  it.each(["title", "isDefault", "isPrimaryIncome", "userId", "id"])(
     "refuses %s on an add and an edit",
     (key) => {
       const add = budgetEntryHandler.addSchema?.safeParse({ ...validAdd, [key]: uuid(1) });
@@ -47,9 +47,11 @@ describe("budget entry change schemas (the app's own request schemas, without ac
     }
   });
 
-  it.each(["savings", "debt"])("refuses a %s link, which needs an account id", (linkKind) => {
+  it.each(["savings", "debt"])("takes a %s link only with its account", (linkKind) => {
     const parsed = budgetEntryHandler.editSchema?.safeParse({ linkKind });
-    expect(parsed?.error?.issues[0]?.path).toEqual(["linkKind"]);
+    expect(parsed?.error?.issues[0]?.path).toEqual(["linkAccountId"]);
+    const linked = { linkKind, linkAccountId: uuid(1) };
+    expect(budgetEntryHandler.editSchema?.safeParse(linked).success).toBe(true);
   });
 
   it("accepts a take-home or housing link, and an unlink", () => {

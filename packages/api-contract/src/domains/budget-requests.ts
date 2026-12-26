@@ -180,37 +180,45 @@ export const UpdateBudgetEntryRequest = UpdateBudgetEntryFields.extend(BudgetDat
   .superRefine(refineBudgetDates);
 export type UpdateBudgetEntryRequest = z.infer<typeof UpdateBudgetEntryRequest>;
 
-/**
- * The links an agent change set may set: take-home pay or the saved housing payment. A savings or
- * debt link names an account by its id, which an agent has no way to give yet, so a change never
- * sets or moves an account link (`linkAccountId` is left out).
- */
-const BudgetEntryChangeLinkKind = z.enum(["take_home", "housing"]);
+/** A category as an agent names it, kept in the lower case the forms save a typed one in. */
+const BudgetChangeCategory = BudgetCategory.toLowerCase();
+
+/** A savings or debt link names its account in the same change, and no other link names one. */
+function refineAccountLink(
+  { linkKind, linkAccountId }: { linkKind?: string | null; linkAccountId?: string },
+  ctx: z.RefinementCtx,
+): void {
+  if ((linkKind === "savings" || linkKind === "debt") !== (linkAccountId !== undefined)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["linkAccountId"],
+      message: "A savings or debt link needs the account it reads, and no other link takes one",
+    });
+  }
+}
 
 /**
  * `stage_changes` add of a `budget_entry`: CreateBudgetEntryRequest with `name` required, without
- * the deprecated `title` alias, without an account link and without dates (a person sets those).
+ * the deprecated `title` alias and without dates (a person sets those).
  */
-export const CreateBudgetEntryChangeRequest = CreateBudgetEntryFields.omit({
-  title: true,
-  linkAccountId: true,
-}).extend({
-  name: z.string().trim().min(1).max(MAX_BUDGET_NAME_LENGTH),
-  linkKind: BudgetEntryChangeLinkKind.nullable().optional(),
-});
+export const CreateBudgetEntryChangeRequest = CreateBudgetEntryFields.omit({ title: true })
+  .extend({
+    category: BudgetChangeCategory,
+    name: z.string().trim().min(1).max(MAX_BUDGET_NAME_LENGTH),
+    linkAccountId: Uuid.optional(),
+  })
+  .superRefine(refineAccountLink);
 export type CreateBudgetEntryChangeRequest = z.infer<typeof CreateBudgetEntryChangeRequest>;
 
-/**
- * `stage_changes` edit of a `budget_entry`: UpdateBudgetEntryRequest without `title` and without
- * an account link or dates. Unlinking (`linkKind: null`) is the app's own rule: the line drops its account.
- */
-export const UpdateBudgetEntryChangeRequest = UpdateBudgetEntryFields.omit({
-  title: true,
-  linkAccountId: true,
-}).extend({
+/** The fields of UpdateBudgetEntryChangeRequest, before its rule on the account link. */
+export const UpdateBudgetEntryChangeFields = UpdateBudgetEntryFields.omit({ title: true }).extend({
+  category: BudgetChangeCategory.optional(),
   name: z.string().trim().min(1).max(MAX_BUDGET_NAME_LENGTH).optional(),
-  linkKind: BudgetEntryChangeLinkKind.nullable().optional(),
+  linkAccountId: Uuid.optional(),
 });
+
+export const UpdateBudgetEntryChangeRequest =
+  UpdateBudgetEntryChangeFields.superRefine(refineAccountLink);
 export type UpdateBudgetEntryChangeRequest = z.infer<typeof UpdateBudgetEntryChangeRequest>;
 
 /**
