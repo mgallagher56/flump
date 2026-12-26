@@ -330,6 +330,7 @@ const budgetEntry = (i: number, frequency: string): McpBudgetEntry => ({
   amountChanges: [],
   dueMonths: [],
   oneOff: false,
+  paymentDay: null,
   updatedAt: AT,
 });
 
@@ -340,6 +341,14 @@ describe("list_budget_entries", () => {
     h.provider.getBudgetEntries = async () => ({ entries, total: entries.length });
     const { result } = await callResult(listBudgetEntriesResult, h, "list_budget_entries");
     expect(result.rows.map((r) => r.frequency)).toEqual(["weekly", "monthly", "annual", "monthly"]);
+  });
+
+  it("gives the day a cost is paid only where there is one", async () => {
+    h = await connectTestClient(emptyUser);
+    const entries = [{ ...budgetEntry(0, "monthly"), paymentDay: 14 }, budgetEntry(1, "monthly")];
+    h.provider.getBudgetEntries = async () => ({ entries, total: entries.length });
+    const { result } = await callResult(listBudgetEntriesResult, h, "list_budget_entries");
+    expect(result.rows.map((row) => row.paymentDay)).toEqual([14, undefined]);
   });
 
   it("returns 500 rows at most and says the list is cut", async () => {

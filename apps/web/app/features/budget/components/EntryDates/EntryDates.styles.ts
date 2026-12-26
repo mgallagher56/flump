@@ -16,3 +16,5 @@ export const entryDates = cva({
     fontVariantNumeric: "tabular-nums",
   },
 });
+
+export const paymentDayField = cva({ base: { width: "fit-content", maxWidth: "100%" } });

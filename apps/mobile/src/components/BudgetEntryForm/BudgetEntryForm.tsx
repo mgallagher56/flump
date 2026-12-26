@@ -24,6 +24,7 @@ import {
   oneOffDraftFor,
   oneOffDraftProblems,
   oneOffFromDraft,
+  takesBudgetPaymentDay,
 } from "@flump/finance-engine/budget";
 import type {
   BudgetDatesValues,
@@ -45,6 +46,7 @@ import type { EntryOwnership } from "../EntryOwnershipField/EntryOwnershipField"
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { OptionList } from "../OptionList/OptionList";
+import { PaymentDayField } from "../PaymentDayField/PaymentDayField";
 import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Switch } from "../Switch/Switch";
 import { Text } from "../Text/Text";
@@ -65,6 +67,7 @@ export interface EntryValues {
   frequency: Frequency;
   dueMonths?: ReadonlyArray<number>;
   oneOff?: boolean;
+  paymentDay?: number | null;
   isIncome?: boolean;
   category: string;
   isEssential: boolean;
@@ -236,6 +239,7 @@ export function BudgetEntryForm({
       : null);
   const isIncome =
     values.category === INCOME || (initial.isIncome === true && initial.category !== INCOME);
+  const takesDay = takesBudgetPaymentDay({ ...values, isIncome });
   const oneOffDraft = { amount: values.amount, ...once };
   const oneOffProblems = values.oneOff ? oneOffDraftProblems(oneOffDraft, isIncome) : [];
   const oneOff = values.oneOff ? oneOffFromDraft(oneOffDraft, isIncome) : null;
@@ -293,7 +297,8 @@ export function BudgetEntryForm({
       onInvalid?.();
       return;
     }
-    const { dueMonths = [], isIncome: _isIncome, ...entry } = values;
+    const { dueMonths = [], isIncome: _isIncome, ...rest } = values;
+    const entry = { ...rest, paymentDay: takesDay ? (values.paymentDay ?? null) : null };
     if (values.oneOff) {
       if (!oneOff) {
         onInvalid?.();
@@ -486,6 +491,14 @@ export function BudgetEntryForm({
             onPress={removeDueMonths}
           />
         </View>
+      ) : null}
+      {takesDay ? (
+        <PaymentDayField
+          value={values.paymentDay ?? null}
+          disabled={saving}
+          onChange={(paymentDay) => set("paymentDay", paymentDay)}
+          testID={`${testID}-payment-day`}
+        />
       ) : null}
       <OptionList
         label={EDITOR.category}

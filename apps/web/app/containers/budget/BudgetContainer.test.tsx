@@ -705,7 +705,7 @@ describe("BudgetContainer", () => {
       expect(update(new URLSearchParams("setup=common&month=6")).toString()).toBe("month=6");
     });
 
-    it("?add=1 (Add an expense) opens the editor with the everyday expenses add row open", () => {
+    it("?add=1 (Add a budget expense) opens the editor with the everyday expenses add row open", () => {
       mockLoaderData = { ...baseLoaderData, budgetEntries: seeded };
       mockSearchParams = new URLSearchParams("add=1&month=6");
       mockSetSearchParams.mockClear();
@@ -3045,5 +3045,128 @@ describe("BudgetContainer behaviour around saved data", () => {
       showBudget(["budget"]);
       expect(await screen.findByText("Yearly and one-off bills")).toBeDefined();
     });
+  });
+
+  it("a quick second choice of date changes the rent line the first one saved", async () => {
+    const energy = row({ id: "energy", name: "Energy", category: "bills", amount: 90 });
+    mockLoaderData = { ...withHousing("renting", 900), budgetEntries: [energy] };
+    vi.mocked(apiFetch).mockImplementation(async (_path: string, init?: { body?: unknown }) =>
+      row({
+        id: "saved-rent",
+        name: "Rent",
+        category: "housing",
+        amount: 0,
+        linkKind: "housing",
+        updatedAt: "2026-06-02T08:00:00.000Z",
+        ...Object(init?.body),
+      }),
+    );
+    showBudget(["budget"]);
+    fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+    fireEvent.click(screen.getByRole("button", { name: "Set payment dates" }));
+    const day = await screen.findByRole("combobox", { name: "Payment date, Rent" });
+    for (const value of ["1", "2", "3"]) {
+      fireEvent.change(day, { target: { value } });
+    }
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(apiFetch).mock.calls).toEqual([
+      [
+        "/budget-entries",
+        expect.objectContaining({
+          method: "POST",
+          body: expect.objectContaining({ linkKind: "housing", paymentDay: 1 }),
+        }),
+      ],
+      [
+        "/budget-entries/saved-rent",
+        expect.objectContaining({
+          method: "PATCH",
+          body: { paymentDay: 3 },
+          ifMatch: '"2026-06-02T08:00:00.000Z"',
+        }),
+      ],
+    ]);
+  });
+
+  it("still saves the last date chosen when editing is finished during a save", async () => {
+    const energy = row({ id: "energy", name: "Energy", category: "bills", amount: 90 });
+    mockLoaderData = { ...baseLoaderData, budgetEntries: [energy] };
+    const updatedAt = "2026-06-02T08:00:00.000Z";
+    const first = Promise.withResolvers<unknown>();
+    vi.mocked(apiFetch)
+      .mockImplementationOnce(() => first.promise)
+      .mockResolvedValue({ ...energy, paymentDay: 2, updatedAt });
+    showBudget(["budget"]);
+    fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+    fireEvent.click(screen.getByRole("button", { name: "Set payment dates" }));
+    const day = screen.getByRole("combobox", { name: "Payment date, Energy" });
+    fireEvent.change(day, { target: { value: "1" } });
+    fireEvent.change(day, { target: { value: "2" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Finish editing" })[0]);
+    first.resolve({ ...energy, paymentDay: 1, updatedAt });
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2));
+    expect(apiFetch).toHaveBeenLastCalledWith(
+      "/budget-entries/energy",
+      expect.objectContaining({ body: { paymentDay: 2 }, ifMatch: `"${updatedAt}"` }),
+    );
+  });
+
+  it("sends the reloaded version when the save before it was refused", async () => {
+    const energy = row({ id: "energy", name: "Energy", category: "bills", amount: 90 });
+    mockLoaderData = { ...baseLoaderData, budgetEntries: [energy] };
+    const updatedAt = "2026-06-03T08:00:00.000Z";
+    const first = Promise.withResolvers<unknown>();
+    vi.mocked(apiFetch)
+      .mockImplementationOnce(() => first.promise)
+      .mockResolvedValue({ ...energy, paymentDay: 2, updatedAt });
+    vi.mocked(apiFetchAll).mockResolvedValueOnce([{ ...energy, updatedAt }]);
+    showBudget(["budget"]);
+    fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+    fireEvent.click(screen.getByRole("button", { name: "Set payment dates" }));
+    const day = screen.getByRole("combobox", { name: "Payment date, Energy" });
+    fireEvent.change(day, { target: { value: "1" } });
+    fireEvent.change(day, { target: { value: "2" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Finish editing" })[0]);
+    first.reject(new BackendError(kindFromStatus(412), "/budget-entries/energy", 412));
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2));
+    expect(apiFetch).toHaveBeenLastCalledWith(
+      "/budget-entries/energy",
+      expect.objectContaining({ body: { paymentDay: 2 }, ifMatch: `"${updatedAt}"` }),
+    );
+  });
+
+  it("changes the rent line just saved when editing is finished before the second date goes", async () => {
+    const energy = row({ id: "energy", name: "Energy", category: "bills", amount: 90 });
+    mockLoaderData = { ...withHousing("renting", 900), budgetEntries: [energy] };
+    const rent = { ...energy, id: "saved-rent", name: "Rent", amount: 0, linkKind: "housing" };
+    const first = Promise.withResolvers<unknown>();
+    vi.mocked(apiFetch)
+      .mockImplementationOnce(() => first.promise)
+      .mockResolvedValue({ ...rent, paymentDay: 2 });
+    showBudget(["budget"]);
+    fireEvent.click(screen.getByRole("button", { name: "Edit budget" }));
+    fireEvent.click(screen.getByRole("button", { name: "Set payment dates" }));
+    const day = await screen.findByRole("combobox", { name: "Payment date, Rent" });
+    fireEvent.change(day, { target: { value: "1" } });
+    fireEvent.change(day, { target: { value: "2" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Finish editing" })[0]);
+    first.resolve({ ...rent, paymentDay: 1 });
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2));
+    expect(apiFetch).toHaveBeenLastCalledWith(
+      "/budget-entries/saved-rent",
+      expect.objectContaining({ method: "PATCH", body: { paymentDay: 2 } }),
+    );
+  });
+
+  it("lists what comes out when once a cost has a payment date, and not before", async () => {
+    const broadband = row({ id: "net", name: "Broadband", category: "bills", amount: 30 });
+    mockLoaderData = { ...baseLoaderData, budgetEntries: [broadband] };
+    const { unmount } = showBudget(["budget"]);
+    expect(screen.queryByText("What comes out when")).toBeNull();
+    unmount();
+    mockLoaderData = { ...baseLoaderData, budgetEntries: [{ ...broadband, paymentDay: 5 }] };
+    showBudget(["budget"]);
+    const list = await screen.findByRole("list", { name: "What comes out when" });
+    expect(list.textContent).toContain("5th");
   });
 });

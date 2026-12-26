@@ -30,7 +30,7 @@ describe("QuickActionsMenu", () => {
     const yours = within(screen.getByTestId("quick-actions-yours"));
     expect(yours.getByRole("header", { name: "Your quick actions" })).toBeOnTheScreen();
     // The contract's labels, in the order given (the ids below hold the order).
-    expect(yours.getByText("Add an expense")).toBeOnTheScreen();
+    expect(yours.getByText("Add a budget expense")).toBeOnTheScreen();
     expect(yours.getByText("Start monthly check-in")).toBeOnTheScreen();
     const ids = screen
       .getAllByRole(/button|link/)

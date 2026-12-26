@@ -736,6 +736,7 @@ describe("getBudgetEntries", () => {
       amountChanges: [{ month: "2026-06", amount: 950, extra: "x" }],
       dueMonths: [3, 9],
       oneOff: false,
+      paymentDay: 14,
       updatedAt: WHEN,
     };
     const { service, budgetFindAndCount } = await build({ budgetRows: [row], budgetTotal: 12 });

@@ -117,4 +117,59 @@ describe("EntryDates", () => {
     ).toBeDefined();
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it("saves the day a cost comes out, and shows it while it is being saved", async () => {
+    const { promise, resolve } = Promise.withResolvers<boolean>();
+    const onSaveDay = vi.fn().mockReturnValue(promise);
+    setup({ onSaveDay });
+    const day = screen.getByRole("combobox", { name: "Payment date, Nursery" });
+    expect(day).toHaveProperty("value", "");
+    fireEvent.change(day, { target: { value: "14" } });
+    expect(onSaveDay).toHaveBeenCalledWith(14);
+    expect(day).toHaveProperty("value", "14");
+    resolve(false);
+    await waitFor(() => expect(day).toHaveProperty("value", ""));
+  });
+
+  it("sends quick choices one at a time, and only the last of those waiting", async () => {
+    const first = Promise.withResolvers<boolean>();
+    const onSaveDay = vi
+      .fn()
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValue(new Promise(() => {}));
+    setup({ onSaveDay });
+    const day = screen.getByRole("combobox");
+    for (const value of ["1", "2", "3"]) {
+      fireEvent.change(day, { target: { value } });
+    }
+    expect(onSaveDay.mock.calls).toEqual([[1]]);
+    first.resolve(true);
+    await waitFor(() => expect(onSaveDay.mock.calls).toEqual([[1], [3]]));
+    expect(day).toHaveProperty("value", "3");
+  });
+
+  it("takes the day off, and says what the 31st means in a shorter month", () => {
+    const onSaveDay = vi.fn().mockResolvedValue(true);
+    setup({ entry: { ...plain, paymentDay: 31 }, onSaveDay });
+    const hint = screen.getByText("In a shorter month this is the last day.");
+    expect(screen.getByRole("combobox").getAttribute("aria-describedby")).toBe(hint.id);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });
+    expect(onSaveDay).toHaveBeenCalledWith(null);
+  });
+
+  it("offers no day on money in, a weekly cost or a yearly one with no months", () => {
+    const onSaveDay = vi.fn();
+    const entries: Array<EntryDatesProps["entry"]> = [
+      { ...plain, isIncome: true },
+      { ...plain, frequency: "weekly" },
+      { ...plain, frequency: "annual" },
+    ];
+    for (const entry of entries) {
+      const { view } = setup({ entry, onSaveDay });
+      expect(screen.queryByRole("combobox")).toBeNull();
+      view.unmount();
+    }
+    setup({ entry: { ...plain, frequency: "annual", dueMonths: [3] }, onSaveDay });
+    expect(screen.getByRole("combobox")).toBeDefined();
+  });
 });

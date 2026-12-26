@@ -64,6 +64,8 @@ import {
   `NOT "one_off" OR ("frequency" = 'annual' AND "link_kind" IS NULL AND "start_month" IS NOT NULL
    AND "end_month" IS NOT NULL AND "amount_changes" = '[]'::jsonb)`,
 )
+// Migration AddBudgetEntryPaymentDay1799030000000.
+@Check("CHK_budget_entries_payment_day", `"payment_day" BETWEEN 1 AND 31`)
 // One line per user per profile fact, partial over those two kinds only.
 @Index("UQ_budget_entries_user_link_kind", ["userId", "linkKind"], {
   unique: true,
@@ -162,6 +164,9 @@ export class BudgetEntry {
 
   @Column({ name: "one_off", type: "boolean", default: false })
   oneOff: boolean;
+
+  @Column({ name: "payment_day", type: "smallint", nullable: true })
+  paymentDay: number | null;
 
   @Column({ name: "is_default", default: false })
   isDefault: boolean;

@@ -22,6 +22,7 @@ describe("budget entry change schemas (the app's own request schemas, without ac
     ["startMonth", "2027-01"],
     ["endMonth", "2027-01"],
     ["amountChanges", []],
+    ["paymentDay", 14],
     ["fromPlan", { planId: uuid(1), changeId: uuid(2) }],
   ])("refuses %s on an add and an edit: only the person's own form sets it", (key, value) => {
     const add = budgetEntryHandler.addSchema?.safeParse({ ...validAdd, [key]: value });
@@ -110,6 +111,7 @@ describe("BudgetEntrySnapshot", () => {
       amountChanges: [],
       dueMonths: [],
       oneOff: false,
+      paymentDay: null,
     });
   });
 });
@@ -184,6 +186,18 @@ describe("budgetEntryHandler.checkFields in memory", () => {
     expect(await checkEdit({ isIncome: false }, once)).toBeNull();
     const plain = { ...unlinked, dueMonths: [], oneOff: false };
     expect(await checkEdit({ frequency: "monthly" }, plain)).toBeNull();
+  });
+
+  it("refuses what would clear a payment date the review does not show", async () => {
+    const rent = { ...unlinked, isIncome: false, frequency: "monthly", paymentDay: 1 };
+    expect(await checkEdit({ frequency: "weekly" }, rent)).toEqual({ field: "frequency" });
+    expect(await checkEdit({ frequency: "annual" }, rent)).toEqual({ field: "frequency" });
+    expect(await checkEdit({ isIncome: true }, rent)).toEqual({ field: "isIncome" });
+    expect(await checkEdit({ name: "Flat", amount: 950 }, rent)).toBeNull();
+    expect(await checkEdit({ frequency: "weekly" }, { ...rent, paymentDay: null })).toBeNull();
+    const linked = { ...rent, frequency: "weekly", linkKind: "housing" };
+    expect(await checkEdit({ name: "Flat" }, linked)).toBeNull();
+    expect(await checkEdit({ linkKind: null, amount: 200 }, linked)).toEqual({ field: "linkKind" });
   });
 
   it("refuses a share on a line that takes its share from its link", async () => {

@@ -149,6 +149,8 @@ export interface BudgetEntryItem {
   dueMonths?: BudgetBillFields["dueMonths"];
   /** True on a line that happens once: set aside from `startMonth`, due in `endMonth`. */
   oneOff?: BudgetBillFields["oneOff"];
+  /** The day of the month a cost leaves the account. Only where the person set one. */
+  paymentDay?: number;
   /**
    * True on a linked line whose saved fact is not set (salary cleared, no rent saved). Its amount
    * is not a figure: it shows "Not set" with an action, and totals that would count it are unknown.

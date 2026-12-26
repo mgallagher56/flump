@@ -76,7 +76,7 @@ describe("buildQuickActionsMenu", () => {
       "Add a debt",
       "---",
       "Your quick actions:",
-      "Add an expense",
+      "Add a budget expense",
       "Add an account",
       "---",
       "Choose quick actions",
@@ -113,7 +113,7 @@ describe("buildQuickActionsMenu", () => {
       "Start monthly check-in",
       "---",
       "Your quick actions:",
-      "Add an expense",
+      "Add a budget expense",
       "---",
       "Choose quick actions",
     ]);
@@ -250,7 +250,7 @@ describe("<QuickActionsButton />", () => {
     renderButton({ profile: { quickActions: null, enabledPages: ["accounts", "debt"] } });
     fireEvent.keyDown(plus(), { key: "Enter" });
     await screen.findByRole("menu");
-    // The defaults are Add an expense, Add an account and the check-in; Budget is switched off.
+    // The defaults are Add a budget expense, Add an account and the check-in; Budget is switched off.
     expect(items()).toEqual(["Add an account", "Start monthly check-in", "Choose quick actions"]);
   });
 

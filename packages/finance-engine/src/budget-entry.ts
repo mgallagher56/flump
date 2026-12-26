@@ -40,6 +40,7 @@ export {
   toggleDueMonth,
 } from "./budget-bills-form.js";
 export { type BudgetBill, type BudgetBills, selectBudgetBills } from "./budget-bills.js";
+export { type BudgetPayments, selectBudgetPayments } from "./budget-payments.js";
 export {
   type BudgetLineChange,
   type BudgetMonthChange,
@@ -64,6 +65,7 @@ export {
   isBudgetMonth,
   MAX_BUDGET_AMOUNT_CHANGES,
   sortedAmountChanges,
+  takesBudgetPaymentDay,
 } from "./budget-dates.js";
 export {
   type BudgetChangeDraft,

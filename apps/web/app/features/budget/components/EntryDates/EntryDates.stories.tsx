@@ -36,6 +36,13 @@ export const NoDates: Story = {
   },
 };
 
+export const WithPaymentDate: Story = {
+  args: {
+    entry: { name: "Rent", frequency: "monthly", paymentDay: 31 },
+    onSaveDay: fn(async () => true),
+  },
+};
+
 export const Yearly: Story = {
   args: {
     canSetBills: true,

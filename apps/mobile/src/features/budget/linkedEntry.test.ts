@@ -85,6 +85,21 @@ describe("linkedLineChanges", () => {
     expect(add).not.toHaveProperty("linkKind");
   });
 
+  it("a payment date goes on the entry, and a rent with none saved is saved to keep it", () => {
+    const monthlyHousingCost = 950;
+    expect(linkedLineChanges(line, { stored, monthlyHousingCost }, { paymentDay: 1 })).toEqual({
+      row: { id: stored.id, update: { paymentDay: 1 } },
+    });
+    expect(linkedLineChanges(line, { stored, monthlyHousingCost }, { paymentDay: null })).toEqual(
+      {},
+    );
+    const unsaved = { stored: null, monthlyHousingCost };
+    expect(linkedLineChanges(line, unsaved, { paymentDay: null })).toEqual({});
+    const both = linkedLineChanges(line, unsaved, { amount: 1000, paymentDay: 1 });
+    expect(both.housing).toBe(1000);
+    expect(both.add).toMatchObject({ name: "Rent", linkKind: "housing", amount: 0, paymentDay: 1 });
+  });
+
   it("pay typed back after a Save that may have been stored links the entry again", () => {
     const facts = { stored, monthlyHousingCost: null };
     const first = linkedLineChanges(payLine, facts, { amount: 2100 });

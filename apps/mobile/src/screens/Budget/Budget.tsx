@@ -76,6 +76,7 @@ import type {
   ValidEntryValues,
 } from "../../components/BudgetEntryForm/BudgetEntryForm";
 import { BudgetLinkNotice } from "../../components/BudgetLinkNotice/BudgetLinkNotice";
+import { BudgetPayments } from "../../components/BudgetPayments/BudgetPayments";
 import { BudgetSetupWizard } from "../../components/BudgetSetupWizard/BudgetSetupWizard";
 import type { BudgetSetupWizardProps } from "../../components/BudgetSetupWizard/BudgetSetupWizard";
 import { Button } from "../../components/Button/Button";
@@ -171,7 +172,6 @@ import { ShellContext } from "../../navigation/shell";
 import { NotSetUp } from "../NotSetUp/NotSetUp";
 import { TermsRequired } from "../TermsRequired/TermsRequired";
 
-/** Where the "Add an expense" quick action opens the add sheet: everyday expenses. */
 const ADD_EXPENSE_CATEGORY = "expenses";
 
 /** The Budget tab sits under the tab header and above the tab bar, which pad the top and bottom. */
@@ -211,7 +211,7 @@ export interface BudgetProps {
    */
   onWizardOpened?: () => void;
   /**
-   * The "Add an expense" quick action (`/budget?add=`): a fresh value opens the add sheet on
+   * The "Add a budget expense" quick action (`/budget?add=`): a fresh value opens the add sheet on
    * everyday expenses once, as Work log's `log` does. Dropped offline or when not set up.
    */
   addRequest?: string;
@@ -595,7 +595,7 @@ function Ready({
     chosenSheet?.mode === "childcare"
       ? childcareSheet(chosenSheet, saved, data.month)
       : chosenSheet;
-  // The "Add an expense" quick action: each new request opens the add sheet once, unless a sheet is
+  // The "Add a budget expense" quick action: each new request opens the add sheet once, unless a sheet is
   // already open; never offline. Adjusted during render, as the wizard request below.
   const [handledAdd, setHandledAdd] = useState<string | undefined>(undefined);
   if (addRequest !== undefined && addRequest !== handledAdd) {
@@ -949,6 +949,7 @@ function Ready({
             }
             onEditBudget={offline ? undefined : openEditor}
           />
+          <BudgetPayments {...page.payments} month={page.month} />
           {showsBills ? (
             <YearlyBills
               bills={page.bills}
@@ -1600,6 +1601,7 @@ function EntrySheet({
           dates: savedDates(sheet.row),
           dueMonths: sheet.row.dueMonths,
           oneOff: sheet.row.oneOff,
+          paymentDay: sheet.row.paymentDay,
           isIncome: sheet.row.isIncome,
           ...sheet.unlinked,
           ownership: ownershipAsked(
@@ -1677,17 +1679,21 @@ function LinkedLineSheet({
   const storedId = stored?.id;
 
   const save = async (values: LinkedEntryValues): Promise<SheetOutcome> => {
-    const { add, row, housing } = linkedLineChanges(line, facts, values, sent.current);
-    if (add) {
-      return outcomeOf(await writes.add(add, addKey(add)), EDITOR.addFailed, EDITOR.saved);
-    }
+    const addedEarlier =
+      line.linked === "housing"
+        ? [...data.saved.values()].find(({ linkKind }) => linkKind === "housing")
+        : undefined;
+    const now = { ...facts, stored: stored ?? addedEarlier ?? null };
+    const { add, row, housing } = linkedLineChanges(line, now, values, sent.current);
+    const added =
+      add && outcomeOf(await writes.add(add, addKey(add)), EDITOR.addFailed, EDITOR.saved);
     // Each part counts as sent only once its own request is made and Flump has not turned it down
     // for another device's change, which stores nothing.
     const result = row ? await writes.update(row.id, row.update) : null;
     if (row && result !== "conflict") {
       sent.current = { ...sent.current, row };
     }
-    const entry = result && outcomeOf(result, EDITOR.saveFailed, EDITOR.saved);
+    const entry = added ?? (result && outcomeOf(result, EDITOR.saveFailed, EDITOR.saved));
     if (housing === undefined || (entry && "error" in entry)) {
       return entry ?? { nothing: true };
     }

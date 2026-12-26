@@ -27,7 +27,9 @@ async function choose(slotNumber: number, optionName: string) {
 describe("QuickActionsSetting", () => {
   it("shows the three default actions and an empty fourth slot, with the reset disabled", async () => {
     await render(renderSetting().ui);
-    expect(screen.getByRole("button", { name: "First action, Add an expense" })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "First action, Add a budget expense" }),
+    ).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Second action, Add an account" })).toBeOnTheScreen();
     expect(
       screen.getByRole("button", { name: "Third action, Start monthly check-in" }),
@@ -45,7 +47,7 @@ describe("QuickActionsSetting", () => {
     for (const label of [
       "None",
       "Add an account",
-      "Add an expense",
+      "Add a budget expense",
       "Start monthly check-in",
       "Add a debt",
       "Add a pension pot",

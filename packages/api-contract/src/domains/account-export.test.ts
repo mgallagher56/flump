@@ -187,6 +187,7 @@ const ROWS = {
     amountChanges: [{ month: "2026-07", amount: 950 }],
     dueMonths: [],
     oneOff: false,
+    paymentDay: 1,
     ...stamps,
   },
   taxRecords: {

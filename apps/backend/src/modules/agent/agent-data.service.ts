@@ -323,6 +323,7 @@ const BUDGET_ENTRY_COLUMNS = {
   amountChanges: true,
   dueMonths: true,
   oneOff: true,
+  paymentDay: true,
   updatedAt: true,
 } as const satisfies FindOptionsSelect<BudgetEntry>;
 
@@ -832,6 +833,7 @@ export class AgentDataService implements McpUserDataProvider {
       amountChanges: b.amountChanges.map(({ month, amount }) => ({ month, amount })),
       dueMonths: b.dueMonths,
       oneOff: b.oneOff,
+      paymentDay: b.paymentDay,
       updatedAt: b.updatedAt.toISOString(),
     }));
     return { entries, total };

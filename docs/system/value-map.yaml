@@ -2832,6 +2832,37 @@ facts:
     verdict: holds
     note: "Yearly and one-off bills (owner, 22 Dec 2026). Saved ones always count; the yearlyBills area gates only setting them."
 
+  - id: budget-entry-payment-day
+    name: The day of the month a cost leaves the account
+    area: budget
+    source_of_truth:
+      {
+        ref: budget_entries.payment_day,
+        path: apps/backend/src/entities/budget-entry.entity.ts,
+        note: "1 to 31, or null when not said; the last day of a shorter month",
+      }
+    writers:
+      - {
+          surface: budget,
+          path: apps/backend/src/modules/budget/budget-writes.ts,
+          note: "only on a cost the engine's takesBudgetPaymentDay allows; cleared when the cost stops being one",
+        }
+    readers:
+      - {
+          surface: budget,
+          path: packages/finance-engine/src/budget-payments.ts,
+          note: "the month's payments in date order; no monthly figure reads it",
+        }
+      - {
+          surface: mcp-read,
+          path: packages/mcp/src/tools/read/listBudgetEntries.ts,
+          note: "as stored; an assistant cannot set it",
+        }
+      - { surface: export, path: apps/backend/src/modules/privacy/account-export.service.ts }
+    links: []
+    verdict: holds
+    note: "Payment dates in the Budget (owner, 25 Dec 2026). For tracking only: it changes no total."
+
   - id: budget-entry-link-account
     name: Which account a savings or debt budget line reads
     area: budget
@@ -4567,6 +4598,37 @@ figures:
     links: []
     verdict: holds
     note: "Yearly and one-off bills (24 Dec 2026). Costs only. The amount to have put by already is the largest gap, over the next 12 months, between the bills due by a month and what is set aside by then; it is never saved."
+
+  - id: budget-payments
+    name: This month's costs by the day each one leaves the account
+    area: budget
+    computed_by:
+      { function: selectBudgetPayments, path: packages/finance-engine/src/budget-payments.ts }
+    inputs:
+      [
+        budget-entries,
+        budget-entry-dates,
+        budget-entry-bills,
+        budget-entry-payment-day,
+        ownership-share,
+        housing-cost,
+        account-monthly-amount,
+      ]
+    shown_on:
+      - {
+          surface: budget,
+          path: apps/web/app/features/budget/components/BudgetPayments/BudgetPayments.tsx,
+          note: "fetched after the page, only once a cost has a date",
+        }
+      - {
+          surface: mobile-budget,
+          path: apps/mobile/src/components/BudgetPayments/BudgetPayments.tsx,
+          note: "the page's own payments, from selectBudgetPageFromRows",
+        }
+    links: []
+    verdict: holds
+    note: "Each amount is what budgetRowLanding says lands in the month, at the person's share. Weekly costs and yearly ones with no months are neither listed nor counted as having no date."
+
   - id: debt-page
     name: The Debt page's saved figures, flags and pay-extra what-if
     area: accounts

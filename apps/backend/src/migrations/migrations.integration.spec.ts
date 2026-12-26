@@ -56,6 +56,7 @@ import {
   AddBudgetEntryLinkKind1795440000000,
   LINK_KIND_DOWN_REFUSAL,
 } from "./AddBudgetEntryLinkKind1795440000000";
+import { AddBudgetEntryPaymentDay1799030000000 } from "./AddBudgetEntryPaymentDay1799030000000";
 import { AddChildBenefitChildren1798400000000 } from "./AddChildBenefitChildren1798400000000";
 import { AddHouseholdAccountMatches1798616000000 } from "./AddHouseholdAccountMatches1798616000000";
 import { AddHouseholdIncomeComparison1797990000000 } from "./AddHouseholdIncomeComparison1797990000000";
@@ -2635,6 +2636,32 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
       await resetToMigrated(ds);
       await runMigrationDown(new AddBudgetEntryBills1798615000000());
       await expect(ds.query(bills)).rejects.toThrow(/due_months/);
+    });
+  });
+
+  describe("AddBudgetEntryPaymentDay1799030000000 (the day a cost is paid)", () => {
+    const days = `SELECT payment_day FROM budget_entries ORDER BY name`;
+
+    it("gives existing lines no day, runs again, and drops the column on the way down", async () => {
+      await resetToMigrated(ds);
+      await runMigrationDown(new AddBudgetEntryPaymentDay1799030000000());
+      await expect(ds.query(days)).rejects.toThrow(/payment_day/);
+      await insertBudgetLine("", "");
+      await runUpInTransaction(new AddBudgetEntryPaymentDay1799030000000());
+      await runUpInTransaction(new AddBudgetEntryPaymentDay1799030000000());
+      expect(await ds.query(days)).toEqual([{ payment_day: null }]);
+    });
+
+    it("keeps 1 to 31 only", async () => {
+      await resetToMigrated(ds);
+      const day = ", frequency, payment_day";
+      await insertBudgetLine(day, ", 'monthly', 1");
+      await insertBudgetLine(day, ", 'annual', 31");
+      for (const values of [", 'monthly', 0", ", 'monthly', 32"]) {
+        await expect(insertBudgetLine(day, values), values).rejects.toThrow(
+          /CHK_budget_entries_payment_day/,
+        );
+      }
     });
   });
 

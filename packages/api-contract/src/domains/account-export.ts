@@ -236,6 +236,8 @@ export const AccountExportBudgetEntry = z.strictObject({
   /** Yearly and one-off bills. Optional so an older export still parses. */
   dueMonths: z.array(z.number()).optional(),
   oneOff: z.boolean().optional(),
+  /** Optional so an export from before payment days still parses. */
+  paymentDay: z.number().nullable().optional(),
 });
 
 /** `taxRecords`: income and expense records, with any receipt as a base64 data URL. */

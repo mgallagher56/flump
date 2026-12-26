@@ -62,7 +62,12 @@ const openMenu: Story["play"] = async ({ canvasElement }) => {
     within(menu)
       .getAllByRole("menuitem")
       .map((i) => i.textContent),
-  ).toEqual(["Add a debt", "Add an expense", "Start monthly check-in", "Choose quick actions"]);
+  ).toEqual([
+    "Add a debt",
+    "Add a budget expense",
+    "Start monthly check-in",
+    "Choose quick actions",
+  ]);
 };
 
 export const Closed: Story = {};

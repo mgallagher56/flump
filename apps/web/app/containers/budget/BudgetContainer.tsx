@@ -73,6 +73,7 @@ import {
 } from "~/features/budget/components/BudgetEditor/budgetEditorFile";
 import { BudgetLinkNotice } from "~/features/budget/components/BudgetLinkNotice/BudgetLinkNotice";
 import { BudgetOverview } from "~/features/budget/components/BudgetOverview/BudgetOverview";
+import type { BudgetPaymentsProps } from "~/features/budget/components/BudgetPayments/BudgetPayments";
 import {
   fetchBudgetSetupWizard,
   fetchedBudgetSetupWizard,
@@ -153,6 +154,12 @@ const LivingCostsHelp = lazy<FC>(() =>
 const BreathingRoomTargetPart = lazy<FC<BreathingRoomTargetPartProps>>(() =>
   import("~/features/budget/components/BreathingRoomTargetPart/BreathingRoomTargetPart").then(
     (module) => ({ default: module.BreathingRoomTargetPart }),
+    () => nothing,
+  ),
+);
+const BudgetPayments = lazy<FC<BudgetPaymentsProps>>(() =>
+  import("~/features/budget/components/BudgetPayments/BudgetPayments").then(
+    (module) => ({ default: module.BudgetPayments }),
     () => nothing,
   ),
 );
@@ -452,7 +459,7 @@ const BudgetContainer: FC = () => {
     );
   }, [setupParam, setSearchParams]);
 
-  // "?add=1" (the phone quick action "Add an expense") opens the editor with the everyday
+  // "?add=1" (the phone quick action "Add a budget expense") opens the editor with the everyday
   // expenses add row open (the first spending section if there is none). Each request is a new
   // number, so a request made while the editor is already open opens the row too. The other ways
   // into the editor set it back to 0. An empty budget has no editor yet: the wizard opens.
@@ -581,6 +588,13 @@ const BudgetContainer: FC = () => {
     entry: Omit<BudgetEntry, "id" | "userId" | "createdAt" | "updatedAt"> & FromPlan,
     options?: { replacesLinkedLine?: boolean; idempotencyKey?: string; quiet?: boolean },
   ) => {
+    const housingSaved =
+      entry.linkKind === "housing" &&
+      savedEntriesRef.current.find(({ linkKind }) => linkKind === "housing");
+    if (housingSaved) {
+      await updateEntry(housingSaved.id, { paymentDay: entry.paymentDay });
+      return;
+    }
     if (!options?.replacesLinkedLine) {
       await keepLinkedLine(entry);
     }
@@ -589,7 +603,7 @@ const BudgetContainer: FC = () => {
 
   const updateEntry = async (id: string, update: Partial<BudgetEntry> & FromPlan) => {
     try {
-      const current = entries.find((e) => e.id === id);
+      const current = savedEntriesRef.current.find((e) => e.id === id);
       const repeating = lineNowRepeating(current, update);
       if (repeating) {
         await keepLinkedLine(repeating);
@@ -601,6 +615,7 @@ const BudgetContainer: FC = () => {
         ifMatch: versionEtag(current?.updatedAt),
       });
       setActionError(null);
+      savedEntriesRef.current = savedEntriesRef.current.map((e) => (e.id === id ? updated : e));
       setEntries((prev) => prev.map((e) => (e.id === id ? updated : e)));
       void revalidator.revalidate();
     } catch (error) {
@@ -609,7 +624,10 @@ const BudgetContainer: FC = () => {
       // the current version; the editor keeps what was typed because the save rejects.
       if (isConflict(error)) {
         await apiFetchAll("/budget-entries", { schema: BudgetEntryListResponse })
-          .then(setEntries)
+          .then((rows) => {
+            savedEntriesRef.current = rows;
+            setEntries(rows);
+          })
           .catch(() => undefined);
       }
       throw error;
@@ -1038,6 +1056,12 @@ const BudgetContainer: FC = () => {
               onToggleCategory={(cat) => setOpenCategory((prev) => (prev === cat ? null : cat))}
             />
           )}
+
+          {view === "budget" && entries.some((entry) => entry.paymentDay) ? (
+            <Suspense fallback={null}>
+              <BudgetPayments month={month} rows={picture.budgetRowsEveryMonth} />
+            </Suspense>
+          ) : null}
 
           {view === "budget" && showsBills ? (
             <Suspense fallback={null}>

@@ -1,4 +1,9 @@
-import { ACCOUNT_OWNERSHIPS, BUDGET_BILL_PROBLEM, BUDGET_DATES_PROBLEM } from "@flump/api-contract";
+import {
+  ACCOUNT_OWNERSHIPS,
+  BUDGET_BILL_PROBLEM,
+  BUDGET_DATES_PROBLEM,
+  BUDGET_PAYMENT_DAY_PROBLEM,
+} from "@flump/api-contract";
 import type {
   AccountOwnership,
   CreateBudgetEntryRequest,
@@ -14,6 +19,7 @@ import {
   isBudgetAccountLink,
   MAX_BUDGET_NAME_LENGTH,
   sortedAmountChanges,
+  takesBudgetPaymentDay,
 } from "@flump/finance-engine";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import type { EntityManager, Repository } from "typeorm";
@@ -285,6 +291,27 @@ function budgetBillFor(
   return bill;
 }
 
+function paymentDayFor(
+  saved: Pick<BudgetEntry, "frequency" | "isIncome" | "linkKind" | "paymentDay"> | null,
+  body: Pick<UpdateBudgetEntryRequest, "frequency" | "isIncome" | "linkKind" | "paymentDay">,
+  bill: StoredBill,
+): number | null {
+  const fits = takesBudgetPaymentDay({
+    ...bill,
+    frequency: body.frequency ?? saved?.frequency ?? "monthly",
+    isIncome: body.isIncome ?? saved?.isIncome ?? false,
+    linkKind: body.linkKind === undefined ? saved?.linkKind : body.linkKind,
+  });
+  if (!fits && body.paymentDay) {
+    throw new BadRequestException(BUDGET_PAYMENT_DAY_PROBLEM);
+  }
+  return fits
+    ? body.paymentDay !== undefined
+      ? body.paymentDay
+      : (saved?.paymentDay ?? null)
+    : null;
+}
+
 export function setsNewBudgetBill(
   saved: StoredBill | null,
   body: Pick<UpdateBudgetEntryRequest, "dueMonths" | "oneOff">,
@@ -327,6 +354,7 @@ function newBudgetEntryRow(userId: string, body: CreateBudgetEntryRequest) {
   assertNameFits(name, null);
   const share = budgetShareFor(null, body);
   const dates = budgetDatesFor(null, body);
+  const bill = budgetBillFor(null, body, dates);
   return {
     userId,
     category: body.category,
@@ -343,7 +371,8 @@ function newBudgetEntryRow(userId: string, body: CreateBudgetEntryRequest) {
     linkAccountId: body.linkAccountId ?? null,
     ...share,
     ...dates,
-    ...budgetBillFor(null, body, dates),
+    ...bill,
+    paymentDay: paymentDayFor(null, body, bill),
   };
 }
 
@@ -451,6 +480,7 @@ export async function writeBudgetEntryUpdate(
   const share = budgetShareFor(entry, body);
   const dates = budgetDatesFor(entry, body);
   const bill = budgetBillFor(entry, body, dates);
+  const paymentDay = paymentDayFor(entry, body, bill);
 
   if (body.category !== undefined) {
     entry.category = body.category;
@@ -506,7 +536,7 @@ export async function writeBudgetEntryUpdate(
     // A linked line stores no amount of its own: the stored 0 is never read.
     entry.amount = 0;
   }
-  Object.assign(entry, share, dates, bill);
+  Object.assign(entry, share, dates, bill, { paymentDay });
 
   try {
     return await repository.save(entry);

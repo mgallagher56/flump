@@ -8,6 +8,7 @@ import {
   DUE_MONTHS,
   END_MONTH,
   ONE_OFF,
+  PAYMENT_DAY,
   START_MONTH,
 } from "./budget-descriptions.js";
 
@@ -38,6 +39,8 @@ export const BudgetSharePercent = z
   .min(1)
   .max(99)
   .meta({ description: BUDGET_SHARE_DESCRIPTION });
+
+export const BudgetPaymentDay = z.number().int().min(1).max(31).meta({ description: PAYMENT_DAY });
 
 /** A calendar month, "YYYY-MM". */
 export const BudgetMonth = z
@@ -88,6 +91,7 @@ export const BudgetEntryDto = z.strictObject({
     .meta({ description: AMOUNT_CHANGES }),
   dueMonths: z.array(z.number().int().min(1).max(12)).default([]).meta({ description: DUE_MONTHS }),
   oneOff: z.boolean().default(false).meta({ description: ONE_OFF }),
+  paymentDay: BudgetPaymentDay.nullable().default(null),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 });

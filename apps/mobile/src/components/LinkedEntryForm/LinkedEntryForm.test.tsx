@@ -27,6 +27,20 @@ describe("LinkedEntryForm", () => {
     });
   });
 
+  it("saves the payment date of a cost, and offers none on money in", async () => {
+    const onSave = jest.fn();
+    const { rent, notSet } = linkedEntryFormStates;
+    const { unmount } = await draw({ ...rent, view: { ...rent.view, paymentDay: null }, onSave });
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId("linked-entry-form-payment-day"));
+    await user.press(screen.getByRole("radio", { name: "Comes out on the 1st" }));
+    await user.press(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ paymentDay: 1 }));
+    await unmount();
+    await draw(notSet);
+    expect(screen.queryByTestId("linked-entry-form-payment-day")).toBeNull();
+  });
+
   it("a figure kept elsewhere is read only, with the way there and nothing to save", async () => {
     const onPress = jest.fn();
     const onDelete = jest.fn();

@@ -32,7 +32,7 @@ export const DEFAULT_QUICK_ACTIONS: ReadonlyArray<QuickActionKey> = [
 /** What each quick action is called in the menu and in Settings (en-GB, sentence case). */
 export const QUICK_ACTION_LABELS: Readonly<Record<QuickActionKey, string>> = {
   addAccount: "Add an account",
-  addExpense: "Add an expense",
+  addExpense: "Add a budget expense",
   logWork: "Log work",
   checkIn: "Start monthly check-in",
   addDebt: "Add a debt",

@@ -1,5 +1,10 @@
 import type { BudgetEntryItem } from "../ai-context-pack.js";
-import { budgetLineMonths, isBudgetMonth, sortedAmountChanges } from "../budget-dates.js";
+import {
+  budgetLineMonths,
+  isBudgetMonth,
+  isBudgetPaymentDay,
+  sortedAmountChanges,
+} from "../budget-dates.js";
 import type { BudgetAmountChange } from "../budget-dates.js";
 import { budgetRowLinkOf } from "./selectors/linked-budget-rows.js";
 
@@ -27,6 +32,7 @@ export interface BudgetRowLike {
   amountChanges?: unknown;
   dueMonths?: unknown;
   oneOff?: unknown;
+  paymentDay?: unknown;
 }
 
 /** A stored number, or null when missing or unreadable. */
@@ -82,6 +88,7 @@ export function budgetEntryFromRow(row: BudgetRowLike, index = 0): BudgetEntryIt
       : {}),
     ...budgetLineMonths(row),
     ...billFieldsFromRow(row),
+    ...(isBudgetPaymentDay(row.paymentDay) && { paymentDay: row.paymentDay }),
   };
   // Only where the line has some: a line without is mapped exactly as it always was.
   return amountChanges.length > 0 ? { ...entry, amountChanges } : entry;

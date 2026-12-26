@@ -54,7 +54,7 @@ describe("<QuickActionsSetting />", () => {
     expect(labels()).toEqual([
       "None",
       "Add an account",
-      "Add an expense",
+      "Add a budget expense",
       "Start monthly check-in",
       "Add a debt (switched off)",
       "Add a pension pot (switched off)",

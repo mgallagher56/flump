@@ -78,6 +78,8 @@ import { BudgetLinkNotice } from "../../components/BudgetLinkNotice/BudgetLinkNo
 import { budgetLinkNoticeStates } from "../../components/BudgetLinkNotice/BudgetLinkNotice.states";
 import { BudgetMonthField } from "../../components/BudgetMonthField/BudgetMonthField";
 import { budgetMonthFieldStates } from "../../components/BudgetMonthField/BudgetMonthField.states";
+import { BudgetPayments } from "../../components/BudgetPayments/BudgetPayments";
+import { budgetPaymentsStates } from "../../components/BudgetPayments/BudgetPayments.states";
 import { BudgetPickList } from "../../components/BudgetPickList/BudgetPickList";
 import { budgetPickListStates } from "../../components/BudgetPickList/BudgetPickList.states";
 import { BudgetRing } from "../../components/BudgetRing/BudgetRing";
@@ -409,6 +411,8 @@ import { PayLineChart } from "../../components/PayLineChart/PayLineChart";
 import { payLineChartStates } from "../../components/PayLineChart/PayLineChart.states";
 import { PaymentDates } from "../../components/PaymentDates/PaymentDates";
 import { paymentDatesStates } from "../../components/PaymentDates/PaymentDates.states";
+import { PaymentDayField } from "../../components/PaymentDayField/PaymentDayField";
+import { paymentDayFieldStates } from "../../components/PaymentDayField/PaymentDayField.states";
 import { PayoffGoal } from "../../components/PayoffGoal/PayoffGoal";
 import { payoffGoalStates } from "../../components/PayoffGoal/PayoffGoal.states";
 import { PayOverTime } from "../../components/PayOverTime/PayOverTime";
@@ -1330,6 +1334,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("BudgetDatesForm", BudgetDatesForm, budgetDatesFormStates),
   entry("DatedBudgetLines", DatedBudgetLines, datedBudgetLinesStates),
   entry("DueMonthsField", DueMonthsField, dueMonthsFieldStates),
+  entry("PaymentDayField", PaymentDayField, paymentDayFieldStates),
+  entry("BudgetPayments", BudgetPayments, budgetPaymentsStates),
   entry("YearlyBills", YearlyBills, yearlyBillsStates),
   entry("DebtList", DebtList, debtListStates),
   entry("PayExtraTool", PayExtraTool, payExtraToolStates),

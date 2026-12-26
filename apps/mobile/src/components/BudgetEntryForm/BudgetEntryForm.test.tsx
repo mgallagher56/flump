@@ -81,7 +81,24 @@ describe("BudgetEntryForm", () => {
       category: "bills",
       isEssential: true,
       dates: NO_BUDGET_DATES,
+      paymentDay: null,
     });
+  });
+
+  it("sends a payment date, and drops it from a cost that cannot have one", async () => {
+    const onSave = jest.fn();
+    await draw({ ...budgetEntryFormStates.add, onSave });
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/^Name/), "Water");
+    await user.type(screen.getByLabelText(/^Amount/), "32.50");
+    await user.press(screen.getByTestId("budget-entry-form-payment-day"));
+    await user.press(screen.getByRole("radio", { name: "Comes out on the 14th" }));
+    await user.press(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ paymentDay: 14 }));
+    await user.press(screen.getByRole("radio", { name: /Weekly/ }));
+    expect(screen.queryByTestId("budget-entry-form-payment-day")).toBeNull();
+    await user.press(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ paymentDay: null }));
   });
 
   it("a missing name or amount says what is needed and sends nothing", async () => {
@@ -199,6 +216,7 @@ describe("BudgetEntryForm", () => {
       category: "expenses",
       isEssential: false,
       dates: NO_BUDGET_DATES,
+      paymentDay: null,
     });
     await user.press(screen.getByRole("button", { name: "Delete entry" }));
     expect(onDelete).toHaveBeenCalledTimes(1);
@@ -418,6 +436,7 @@ describe("BudgetEntryForm", () => {
         category: "bills",
         isEssential: false,
         dates: { startMonth: "2027-01", endMonth: "2027-08", amountChanges: [] },
+        paymentDay: null,
       });
     });
 

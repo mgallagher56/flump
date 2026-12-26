@@ -34,7 +34,7 @@ describe("quick action keys", () => {
   it("labels every key in en-GB sentence case", () => {
     expect(QUICK_ACTION_LABELS).toEqual({
       addAccount: "Add an account",
-      addExpense: "Add an expense",
+      addExpense: "Add a budget expense",
       logWork: "Log work",
       checkIn: "Start monthly check-in",
       addDebt: "Add a debt",

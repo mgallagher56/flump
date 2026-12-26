@@ -671,7 +671,7 @@ async function closeAccountWith(
     .getRepository(BudgetEntry)
     .update(
       { userId: account.userId, linkAccountId: account.id },
-      { linkKind: null, linkAccountId: null, amount: 0 },
+      { linkKind: null, linkAccountId: null, amount: 0, paymentDay: null },
     );
   await accounts.manager
     .getRepository(HouseholdSharedAccount)

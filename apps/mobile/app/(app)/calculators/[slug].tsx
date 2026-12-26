@@ -40,7 +40,7 @@ export default function CalculatorRoute() {
   const offered = profile !== undefined && usesUkRules(profile?.country);
   const sharing = offered || household.sharing?.shares ? household.sharing : null;
   const addChildcare = useAddChildcareToBudget();
-  // Budget is open to this person and not switched off, as for the "Add an expense" quick action.
+  // Budget is open to this person and not switched off, as for the "Add a budget expense" quick action.
   // It takes no add from a link while offline, and the rules and pounds here are the UK's.
   const tabs = usePhoneTabs();
   const canAddExpense = isQuickActionAvailable(tabs.profile.data?.enabledPages, "addExpense", {

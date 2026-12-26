@@ -1130,6 +1130,24 @@ describe("Budget", () => {
       expect(keys[2]).not.toBe(keys[0]);
     });
 
+    it("sends only the payment date picked, and lists what comes out when", async () => {
+      const h = dated({});
+      const energy = h.budgetEntries.find((r) => r.name === "Energy");
+      const patch = jest.fn((body: unknown) => answered(energy, body));
+      await budget(fakeApi(routes(h, { [`PATCH /budget-entries/${energy?.id}`]: patch })));
+      await screen.findByTestId("budget-hero");
+      expect(screen.queryByTestId("budget-payments")).toBeNull();
+      await openEntry(/^Energy, /);
+      await user().press(screen.getByTestId("budget-entry-form-payment-day"));
+      await user().press(screen.getByRole("radio", { name: "Comes out on the 14th" }));
+      await press("Save");
+      await settle();
+      expect(patch.mock.calls[0]?.[0]).toMatchObject({ paymentDay: 14 });
+      expect(patch.mock.calls[0]?.[0]).not.toHaveProperty("amount");
+      await press("Finish editing");
+      expect(await screen.findByTestId("budget-payments")).toHaveTextContent(/14th/);
+    });
+
     describe("yearly and one-off bills", () => {
       const open = { "GET /features": () => ({ features: ["budget", "yearlyBills"] }) };
 
@@ -1914,6 +1932,36 @@ describe("Budget changes that were only on the website (Marc, 24 Dec 2026)", () 
     ]);
   });
 
+  it("a rent saved for its payment date is changed, not added again, when the amount failed", async () => {
+    const h = renterHousehold(RENTER_BUDGET.filter((row) => row.name !== "Rent"));
+    const added = { ...h.budgetEntries[0], id: "6f1c2a8e-0000-4000-8000-000000000001" };
+    const api = editable(h, {
+      "POST /budget-entries": (body: unknown) => answered(added, body),
+      [`PATCH /budget-entries/${added.id}`]: (body: unknown) =>
+        answered({ ...added, name: "Rent", linkKind: "housing" }, body),
+      "PATCH /user-profile": () => fail("server"),
+    });
+    await budget(api);
+    await screen.findByTestId("budget-hero");
+    await openEntry(/^Rent, £950 a month/);
+    await user().clear(screen.getByTestId("linked-entry-form-amount"));
+    await user().type(screen.getByTestId("linked-entry-form-amount"), "1000");
+    for (const day of ["Comes out on the 1st", "Comes out on the 2nd"]) {
+      await user().press(screen.getByTestId("linked-entry-form-payment-day"));
+      await user().press(screen.getByRole("radio", { name: day }));
+      await press("Save");
+      await settle();
+    }
+    expect(sentTo(api, "POST", "/budget-entries")).toEqual([
+      expect.objectContaining({ name: "Rent", linkKind: "housing", paymentDay: 1 }),
+    ]);
+    expect(sentTo(api, "PATCH", `/budget-entries/${added.id}`)).toEqual([{ paymentDay: 2 }]);
+    expect(sentTo(api, "PATCH", "/user-profile")).toEqual([
+      { monthlyHousingCost: 1000 },
+      { monthlyHousingCost: 1000 },
+    ]);
+  });
+
   it("a rent never sent, as the share failed first, is not put over another device's", async () => {
     const h = ownRent();
     const rent = h.budgetEntries.find((row) => row.name === "Rent");
@@ -2541,7 +2589,7 @@ describe("Budget setup wizard (S15)", () => {
   });
 });
 
-describe("the Add an expense quick action (?add=)", () => {
+describe("the Add a budget expense quick action (?add=)", () => {
   // user() and settle() advance Jest's clock, so these tests run on fake timers like the rest.
   beforeEach(() => {
     jest.useFakeTimers();
@@ -2649,7 +2697,7 @@ describe("the Add an expense quick action (?add=)", () => {
     expect(screen.getByTestId("budget-entry-form-amount")).toHaveDisplayValue("401");
   });
 
-  it("Add an expense never opens a cost the childcare calculator left behind", async () => {
+  it("Add a budget expense never opens a cost the childcare calculator left behind", async () => {
     leaveChildcareHandOver(401);
     await budget(fakeApi(routes(renterHousehold())), NOW, { addRequest: "expense-1" });
     expect(await screen.findByText("Add to expenses")).toBeOnTheScreen();
@@ -3511,7 +3559,7 @@ describe("the shared budget: the Me / Household switch (E34 C5)", () => {
           answered(h.budgetEntries.at(-1), body, { id: "6f1c2a8e-0000-4000-8000-000000000001" }),
       }),
     );
-    // The "Add an expense" quick action opens its sheet over whichever view is showing.
+    // The "Add a budget expense" quick action opens its sheet over whichever view is showing.
     await budget(api, NOW, { addRequest: "1" });
     await showHousehold();
     expect(calls(api, "GET", "/household/budget")).toHaveLength(1);

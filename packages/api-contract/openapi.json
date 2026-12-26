@@ -9596,6 +9596,20 @@
                         "enum": ["sole", "joint"],
                         "type": "string"
                       },
+                      "paymentDay": {
+                        "anyOf": [
+                          {
+                            "description": "The day of the month a cost leaves the account, 1 to 31; the last day of a shorter month. Null: not said. Only on a cost paid monthly, once, or yearly with `dueMonths`; a save that leaves the line none of these clears it.",
+                            "maximum": 31,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null
+                      },
                       "sharePercent": {
                         "anyOf": [
                           {
@@ -9652,6 +9666,7 @@
                       "amountChanges",
                       "dueMonths",
                       "oneOff",
+                      "paymentDay",
                       "createdAt",
                       "updatedAt"
                     ],
@@ -9889,6 +9904,19 @@
                     "enum": ["sole", "joint"],
                     "type": "string"
                   },
+                  "paymentDay": {
+                    "anyOf": [
+                      {
+                        "description": "The day of the month a cost leaves the account, 1 to 31; the last day of a shorter month. Null: not said. Only on a cost paid monthly, once, or yearly with `dueMonths`; a save that leaves the line none of these clears it.",
+                        "maximum": 31,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "sharePercent": {
                     "anyOf": [
                       {
@@ -10052,6 +10080,20 @@
                       "enum": ["sole", "joint"],
                       "type": "string"
                     },
+                    "paymentDay": {
+                      "anyOf": [
+                        {
+                          "description": "The day of the month a cost leaves the account, 1 to 31; the last day of a shorter month. Null: not said. Only on a cost paid monthly, once, or yearly with `dueMonths`; a save that leaves the line none of these clears it.",
+                          "maximum": 31,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "sharePercent": {
                       "anyOf": [
                         {
@@ -10108,6 +10150,7 @@
                     "amountChanges",
                     "dueMonths",
                     "oneOff",
+                    "paymentDay",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -10661,6 +10704,19 @@
                     "enum": ["sole", "joint"],
                     "type": "string"
                   },
+                  "paymentDay": {
+                    "anyOf": [
+                      {
+                        "description": "The day of the month a cost leaves the account, 1 to 31; the last day of a shorter month. Null: not said. Only on a cost paid monthly, once, or yearly with `dueMonths`; a save that leaves the line none of these clears it.",
+                        "maximum": 31,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "sharePercent": {
                     "anyOf": [
                       {
@@ -10823,6 +10879,20 @@
                       "enum": ["sole", "joint"],
                       "type": "string"
                     },
+                    "paymentDay": {
+                      "anyOf": [
+                        {
+                          "description": "The day of the month a cost leaves the account, 1 to 31; the last day of a shorter month. Null: not said. Only on a cost paid monthly, once, or yearly with `dueMonths`; a save that leaves the line none of these clears it.",
+                          "maximum": 31,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null
+                    },
                     "sharePercent": {
                       "anyOf": [
                         {
@@ -10879,6 +10949,7 @@
                     "amountChanges",
                     "dueMonths",
                     "oneOff",
+                    "paymentDay",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -30392,6 +30463,12 @@
                                     "enum": ["sole", "joint"],
                                     "type": "string"
                                   },
+                                  "paymentDay": {
+                                    "description": "The day of the month a cost leaves the account, 1 to 31; the last day of a shorter month. Null: not said. Only on a cost paid monthly, once, or yearly with `dueMonths`; a save that leaves the line none of these clears it.",
+                                    "maximum": 31,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  },
                                   "sharePercent": {
                                     "anyOf": [
                                       {
@@ -30509,6 +30586,12 @@
                                   "ownership": {
                                     "enum": ["sole", "joint"],
                                     "type": "string"
+                                  },
+                                  "paymentDay": {
+                                    "description": "The day of the month a cost leaves the account, 1 to 31; the last day of a shorter month. Null: not said. Only on a cost paid monthly, once, or yearly with `dueMonths`; a save that leaves the line none of these clears it.",
+                                    "maximum": 31,
+                                    "minimum": 1,
+                                    "type": "integer"
                                   },
                                   "sharePercent": {
                                     "anyOf": [
@@ -31816,6 +31899,12 @@
                               "ownership": {
                                 "enum": ["sole", "joint"],
                                 "type": "string"
+                              },
+                              "paymentDay": {
+                                "description": "The day of the month a cost leaves the account, 1 to 31; the last day of a shorter month. Null: not said. Only on a cost paid monthly, once, or yearly with `dueMonths`; a save that leaves the line none of these clears it.",
+                                "maximum": 31,
+                                "minimum": 1,
+                                "type": "integer"
                               },
                               "sharePercent": {
                                 "anyOf": [
@@ -56188,6 +56277,20 @@
                                 "enum": ["sole", "joint"],
                                 "type": "string"
                               },
+                              "paymentDay": {
+                                "anyOf": [
+                                  {
+                                    "description": "The day of the month a cost leaves the account, 1 to 31; the last day of a shorter month. Null: not said. Only on a cost paid monthly, once, or yearly with `dueMonths`; a save that leaves the line none of these clears it.",
+                                    "maximum": 31,
+                                    "minimum": 1,
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null
+                              },
                               "sharePercent": {
                                 "anyOf": [
                                   {
@@ -56244,6 +56347,7 @@
                               "amountChanges",
                               "dueMonths",
                               "oneOff",
+                              "paymentDay",
                               "createdAt",
                               "updatedAt"
                             ],

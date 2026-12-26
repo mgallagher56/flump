@@ -10,7 +10,7 @@ import {
 } from "../primitives.js";
 import { NetWorthLeftOut, ResolvedAccountDto } from "./accounts.js";
 import { AiDataSet } from "./ai-data-access.js";
-import { BudgetEntryLinkKind, BudgetMonth } from "./budget.js";
+import { BudgetEntryLinkKind, BudgetMonth, BudgetPaymentDay } from "./budget.js";
 import { RetirementPlanDto } from "./retirement.js";
 
 /**
@@ -232,6 +232,7 @@ const ContextPackBudgetEntry = z.strictObject({
   amountChanges: z.array(z.strictObject({ month: BudgetMonth, amount: ResponseMoney })).optional(),
   dueMonths: z.array(z.number().int().min(1).max(12)).optional(),
   oneOff: z.literal(true).optional(),
+  paymentDay: BudgetPaymentDay.optional(),
 });
 
 /**

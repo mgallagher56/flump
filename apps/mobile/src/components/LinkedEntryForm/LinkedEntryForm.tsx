@@ -15,6 +15,7 @@ import type { EntryOwnership } from "../EntryOwnershipField/EntryOwnershipField"
 import { FormField } from "../FormField/FormField";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { formatWholePounds, Money } from "../Money/Money";
+import { PaymentDayField } from "../PaymentDayField/PaymentDayField";
 import { useMarkSheetEdited } from "../SheetModal/sheetEdit";
 import { Text } from "../Text/Text";
 import { createStyles } from "./LinkedEntryForm.styles";
@@ -34,6 +35,7 @@ export interface LinkedEntryView {
   ownership?: EntryOwnership;
   /** When the line counts, where it has a saved entry to keep the dates on. */
   dates?: BudgetDatesValues;
+  paymentDay?: number | null;
 }
 
 /** What Save sends: only what the sheet offered. */
@@ -41,6 +43,7 @@ export interface LinkedEntryValues {
   amount?: number;
   ownership?: EntryOwnership;
   dates?: BudgetDatesValues;
+  paymentDay?: number | null;
 }
 
 export interface LinkedEntryFormProps {
@@ -96,6 +99,7 @@ export function LinkedEntryForm({
   const [text, setText] = useState(() => (amount === null ? "" : String(amount)));
   const [ownership, setOwnership] = useState(view.ownership);
   const [dates, setDates] = useState(view.dates);
+  const [paymentDay, setPaymentDay] = useState(view.paymentDay);
   const [settingDates, setSettingDates] = useState(false);
   const [tried, setTried] = useState(false);
   const [amountSent, setAmountSent] = useState(false);
@@ -111,13 +115,15 @@ export function LinkedEntryForm({
       ownership?.ownership !== view.ownership?.ownership ||
       ownership?.sharePercent !== view.ownership?.sharePercent ||
       dates?.startMonth !== view.dates?.startMonth ||
-      dates?.endMonth !== view.dates?.endMonth);
+      dates?.endMonth !== view.dates?.endMonth ||
+      paymentDay !== view.paymentDay);
   const amountProblem = field && !leftUnset ? checkAmount(amount, text) : null;
   const amountError = tried ? amountProblem : null;
   const shareError = tried && ownership !== undefined && !isShareValid(ownership);
   const datesText = dates && budgetDatesText({ ...dates, frequency: "monthly" }, month);
   const offersDates = dates !== undefined && (canSetDates || Boolean(datesText));
-  const savable = field !== undefined || ownership !== undefined || offersDates;
+  const savable =
+    field !== undefined || ownership !== undefined || offersDates || paymentDay !== undefined;
 
   const submit = () => {
     if (offline || saving) {
@@ -133,6 +139,7 @@ export function LinkedEntryForm({
       ...(field && amount !== null && { amount }),
       ...(ownership && { ownership }),
       ...(dates && { dates }),
+      ...(paymentDay !== undefined && { paymentDay }),
     });
   };
   const closeDates = () => {
@@ -226,6 +233,14 @@ export function LinkedEntryForm({
           testID={`${testID}-ownership`}
         />
       ) : null}
+      {paymentDay === undefined ? null : (
+        <PaymentDayField
+          value={paymentDay}
+          disabled={saving}
+          onChange={setPaymentDay}
+          testID={`${testID}-payment-day`}
+        />
+      )}
       {offersDates ? (
         <View style={styles.group} testID={`${testID}-dates`}>
           <Text textStyle="label.md">{DATES.heading}</Text>

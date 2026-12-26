@@ -53,7 +53,7 @@ describe("AddButton", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((i) => i.textContent),
-    ).toEqual(["Add an expense", "Log work", "Choose quick actions"]);
+    ).toEqual(["Add a budget expense", "Log work", "Choose quick actions"]);
     await userEvent.click(within(menu).getByRole("menuitem", { name: "Log work" }));
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toBe("/app/invoicing#log-work"),

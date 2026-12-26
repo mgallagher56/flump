@@ -8,6 +8,7 @@ The Budget page shows money in each month, spending by category and what is left
 - `bud-left-over` the "Left over" figure falls by the entry's amount.
 - `bud-persist` the entry is still there after a reload and in `GET /api/budget-entries`.
 - `bud-yearly-bills` yearly bills with the months they are paid in, costs that happen once, and the "Yearly and one-off bills" card (behind the `yearlyBills` area).
+- `bud-payment-dates` an optional payment date on a cost, and the "What comes out when" card.
 
 ## How to get to it (user POV)
 
@@ -27,6 +28,7 @@ Preconditions:
 - **Left over.** The `Left over` group shows `£95` (£135 less £40) and `Expenses` shows `£1,080`.
 - **Persistence.** Reload, then `api("/budget-entries")` and check an entry named `Gym` with amount 40.
 - **Yearly and one-off bills.** On a run started with `V up --admin`: `V drive budget-yearly-bills <run-id>`. It switches the area on, adds `Car insurance` at £600 a year, chooses March from the card's `Add months`, then adds `Boiler` at £2,400 with `once`. The card (`#budget-yearly-bills`) shows £50 this month and £150 to have put by already, in December 2026.
+- **Payment dates.** `V drive budget-payment-dates <run-id>`. It gives a cost and the mortgage line a payment date in `Edit budget`, after `Set payment dates`, then reads the card (`#budget-payments`) and `GET /api/budget-entries`.
 
 ## Gotchas
 

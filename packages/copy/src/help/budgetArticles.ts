@@ -41,6 +41,11 @@ export const BUDGET_ARTICLES = [
           "Open Budget, select **Add common budget items** and tick what you pay for. Once you have added some, Edit budget appears.",
       },
       {
+        question: "Can I see what comes out of my account when?",
+        answer:
+          "Yes. On the website, open Edit budget, select **Set payment dates** and choose a date for each cost. In the phone app, open the cost to choose its date. Budget then lists this month's costs under **What comes out when**. A weekly cost has no payment date.",
+      },
+      {
         question: "Can I add my own category?",
         answer:
           "Yes. Select **Add category** in Edit budget, then type a name or choose a suggested one.",
@@ -53,8 +58,10 @@ export const BUDGET_ARTICLES = [
     related: ["change-your-breathing-room", "see-your-take-home-pay"],
     parts: [
       "web/budget.editor",
+      "web/budget.payments",
       "web/budget.add-category-modal",
       "mobile/mobile-budget.editor",
+      "mobile/mobile-budget.payments",
       "mobile/mobile-budget.entry-form",
       "mobile/mobile-budget.add-category",
     ],

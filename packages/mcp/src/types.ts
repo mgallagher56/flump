@@ -151,6 +151,8 @@ export interface McpBudgetEntry {
   dueMonths: Array<number>;
   /** The line happens once: set aside from `startMonth`, due in `endMonth`. */
   oneOff: boolean;
+  /** The day of the month a cost leaves the account, 1 to 31; null when not said. */
+  paymentDay: number | null;
   /** ISO timestamp of the last change; the tool turns it into the version an edit sends back. */
   updatedAt: string;
 }

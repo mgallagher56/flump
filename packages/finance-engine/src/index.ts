@@ -21,6 +21,7 @@ export * from "./budget-entry-names.js";
 export * from "./budget-entry-share.js";
 export * from "./budget-kept-line.js";
 export * from "./budget-page.js";
+export * from "./budget-payments.js";
 export * from "./budget-ring.js";
 export * from "./calculated-tax-figures.js";
 export * from "./chart-panels.js";
