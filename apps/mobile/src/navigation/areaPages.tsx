@@ -39,11 +39,11 @@ interface Navigator {
   getParent(): Navigator | undefined;
 }
 
-/** The stack the page is in: Business before it is set up is in its own tabs, inside the stack. */
+/** The app's stack the page is in: Business has a stack and tabs of its own inside it. */
 function stackRoutes(navigation: Navigator): ReadonlyArray<StackRoute> {
   for (let at: Navigator | undefined = navigation; at; at = at.getParent()) {
     const state = at.getState();
-    if (state?.type === "stack") {
+    if (state?.type === "stack" && !state.routes.some(({ name }) => name === "(bar)")) {
       return state.routes;
     }
   }

@@ -775,7 +775,8 @@ function GroupPage({
       edges={EDGES}
       testID="split-group"
       ref={pageScroll}
-      onRefresh={offline ? undefined : onReadAgain}
+      onRefresh={onReadAgain}
+      refreshPaused={offline}
     >
       <Text accessibilityRole="header" textStyle="heading.lg">
         {group.name}

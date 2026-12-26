@@ -894,7 +894,8 @@ export function Business({
       edges={EDGES}
       testID="business"
       ref={pageRef}
-      onRefresh={data === undefined || offline ? undefined : () => query.refetch()}
+      onRefresh={() => query.refetch()}
+      refreshPaused={data === undefined || offline}
     >
       {header(data?.business ? (TITLE[page] ?? data.business.name) : COPY.title)}
       {toast && open === null ? (

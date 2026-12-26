@@ -7,7 +7,7 @@ purpose: |-
   List what the company pays for, each with its amount, how often it is paid and its next date.
   Planned and ended costs are kept apart and left out of the totals.
   Closed until the business rollout flag is on. Needs a connection.
-route_file: apps/mobile/app/(app)/business/costs.tsx
+route_file: apps/mobile/app/(app)/business/(bar)/costs.tsx
 
 sections:
   - id: costs

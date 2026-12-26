@@ -139,7 +139,9 @@ export function useOpenFromSidebar(): (key: string) => void {
   const openTab = useOpenTab();
   const { activeKeys, features } = usePhoneTabs();
   const segments = useSegments();
-  const onTab = (segments as ReadonlyArray<string>).includes("(tabs)");
+  const within = segments as ReadonlyArray<string>;
+  const onTab = within.includes("(tabs)");
+  const overBusinessBar = within.includes("business") && !within.includes("(bar)");
   return useCallback(
     (key: string) => {
       if (key === SIDEBAR_HOME_KEY) {
@@ -151,6 +153,9 @@ export function useOpenFromSidebar(): (key: string) => void {
         openPage(key);
         return;
       }
+      if (overBusinessBar) {
+        router.dismissTo("/business");
+      }
       if (!onTab) {
         router.dismissAll();
       }
@@ -160,6 +165,6 @@ export function useOpenFromSidebar(): (key: string) => void {
       }
       openPage(key);
     },
-    [activeKeys, features, onTab, openPage, openTab],
+    [activeKeys, features, onTab, overBusinessBar, openPage, openTab],
   );
 }

@@ -1,12 +1,12 @@
 import { Redirect, router } from "expo-router";
-import { parseProfileSummary, profileFullName } from "../../../src/data/profile";
-import { BUSINESS_MORE } from "../../../src/navigation/pageSwitches";
-import { usePhoneTabs } from "../../../src/navigation/phoneTabs";
-import { useShell } from "../../../src/navigation/shell";
-import { useSidebarNav } from "../../../src/navigation/sidebarMode";
-import { useSpaces } from "../../../src/navigation/spaces";
-import { Loading } from "../../../src/screens/Loading/Loading";
-import { More } from "../../../src/screens/More/More";
+import { parseProfileSummary, profileFullName } from "../../../../src/data/profile";
+import { BUSINESS_MORE } from "../../../../src/navigation/pageSwitches";
+import { usePhoneTabs } from "../../../../src/navigation/phoneTabs";
+import { useShell } from "../../../../src/navigation/shell";
+import { useSidebarNav } from "../../../../src/navigation/sidebarMode";
+import { useSpaces } from "../../../../src/navigation/spaces";
+import { Loading } from "../../../../src/screens/Loading/Loading";
+import { More } from "../../../../src/screens/More/More";
 
 function openPage(key: string): void {
   switch (key) {

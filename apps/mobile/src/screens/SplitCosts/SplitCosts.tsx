@@ -113,7 +113,8 @@ export function SplitCosts({
     <Screen
       edges={EDGES}
       testID="split-costs"
-      onRefresh={groups === undefined || offline ? undefined : () => query.refetch()}
+      onRefresh={() => query.refetch()}
+      refreshPaused={groups === undefined || offline}
     >
       <Text color="secondary">{COPY.description}</Text>
       {groups === undefined ? (

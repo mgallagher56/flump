@@ -17,10 +17,12 @@ import { reminderKinds } from "./reminderDates";
 import { useDateReminderSync } from "./useDateReminderSync";
 
 const mockPush = jest.fn();
+const mockPushOptions = jest.fn();
 jest.mock("expo-router", () => ({
   router: {
-    push: (href: unknown) => {
+    push: (href: unknown, options: unknown) => {
       mockPush(href);
+      mockPushOptions(options);
     },
   },
 }));
@@ -195,6 +197,7 @@ describe("useDateReminderSync", () => {
     reminders.fakeNotifications.setLastTap("/page/mortgage");
     await open(reminders);
     expect(mockPush.mock.calls).toEqual([["/page/mortgage"]]);
+    expect(mockPushOptions).toHaveBeenLastCalledWith({ withAnchor: true });
     // A form over the page is waited for, so the page never opens beneath it.
     const formGone = sheetUp({ close: undefined });
     await act(async () => {

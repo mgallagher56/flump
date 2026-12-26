@@ -1,4 +1,4 @@
-import { router, useGlobalSearchParams, usePathname } from "expo-router";
+import { router, useGlobalSearchParams, usePathname, useSegments } from "expo-router";
 import { useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { StyleSheet, useWindowDimensions } from "react-native";
@@ -47,19 +47,21 @@ const businessKeyFor = (pathname: string): string =>
   BUSINESS_ENTRIES.find((page) => page.key === pathname.split("/")[2])?.key ?? "home";
 
 /** Opens a row of the business's sidebar: a tab beside the others, or a page with Back to them. */
-function openFromBusiness(key: string): void {
+function openFromBusiness(key: string, onBar: boolean): void {
+  const openTab = onBar ? router.navigate : router.dismissTo;
+  const openOverBar = onBar ? router.push : router.replace;
   switch (key) {
     case "costs":
-      router.navigate("/business/costs");
+      openTab("/business/costs");
       return;
     case "payments":
-      router.navigate("/business/payments");
+      openTab("/business/payments");
       return;
     case "money-in":
-      router.navigate("/business/money-in");
+      openOverBar("/business/money-in");
       return;
     case "dates":
-      router.navigate("/business/dates");
+      openOverBar("/business/dates");
       return;
     case "profile":
       router.push("/profile");
@@ -68,7 +70,7 @@ function openFromBusiness(key: string): void {
       router.push("/settings");
       return;
     default:
-      router.navigate("/business");
+      openTab("/business");
   }
 }
 const ZERO = { top: 0, right: 0, bottom: 0, left: 0 } as const;
@@ -111,6 +113,7 @@ function SidebarNav({
     setListed(true);
   }
   const inBusiness = useInBusiness();
+  const onBar = (useSegments() as ReadonlyArray<string>).includes("(bar)");
   const data = profile.data;
   const selfEmployed = profileEmploymentType(data) === "self-employed";
   const enabledPages = data?.enabledPages;
@@ -147,7 +150,7 @@ function SidebarNav({
       plusTagged={isPlusTagged(example, features)}
       currentKey={place?.key ?? null}
       currentAtRoot={place?.atRoot ?? false}
-      onOpen={inBusiness ? openFromBusiness : openFromSidebar}
+      onOpen={inBusiness ? (key) => openFromBusiness(key, onBar) : openFromSidebar}
       profileName={profileFullName(data)}
       hasPlusLook={data?.plusLook}
       // The in-app Send feedback form, as More opens it; the note's source is `mobile.sidebar`.
