@@ -346,7 +346,7 @@
     - "We could not delete your account. Try again."
 - reason: "Example figures, labelled as an example where they show, or a picture's description."
   lines:
-    - "The Flump app's Home screen on an Android phone. It shows example figures: net worth £40,000 including the home estimate, up £811 since November, £307 left over each month and £6,000 owed."
+    - "The Flump app's Home screen on an Android phone. It shows example figures: net worth £40,000 including the home estimate, up £811 since November, and an estimated debt-free date of February 2030."
     - "Shown with example figures."
     - "One person who works for themselves"
     - "After tax, in today's prices"
