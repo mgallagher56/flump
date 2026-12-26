@@ -7,6 +7,7 @@ import { addressLimits } from "./client-key";
 import type { AddressLimit } from "./client-key";
 import {
   ADDRESS_KEYED_RATE_LIMIT_CLASSES,
+  ADDRESS_RATE_LIMITS,
   FAIL_CLOSED_RATE_LIMIT_CLASSES,
   isExemptPath,
   RATE_LIMIT_CLASS,
@@ -77,7 +78,7 @@ export class UserRateLimitInterceptor implements NestInterceptor {
     let addresses: Array<AddressLimit> = [];
     if (ADDRESS_KEYED_RATE_LIMIT_CLASSES.has(cls)) {
       const ip = verifiedClientIp(req.headers ?? {}, this.clientIpKey) ?? req.ip;
-      addresses = addressLimits(ip, policy);
+      addresses = addressLimits(ip, ADDRESS_RATE_LIMITS[cls] ?? policy);
     }
     const enforce = (decision: RateLimitDecision) => {
       if (!decision.allowed) {

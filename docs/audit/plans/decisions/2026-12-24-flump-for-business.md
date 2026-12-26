@@ -83,7 +83,7 @@ What the code for people relies on:
 Guard changes that came with people (AGENTS.md section 15), approved by a Claude Fable 5.2 decider on 25 December 2026 on conditions that are met:
 
 - **Data:** the migration `AddBusinessPeople1799600000000`, the user data registry and its erasure check that can refuse, `Business.ownerName` in the columns that do not link a user, a retention rule for invitations, and the synthetic seed list.
-- **Permissions:** ten rows in the permission matrix, and rate limits on making, reading and accepting an invitation.
+- **Permissions:** ten rows in the permission matrix, and rate limits on making, reading and accepting an invitation. A person has 5 tries an hour at opening or accepting a link, and an internet address 60 (the owner of Flump, 26 December 2026), so that colleagues in one office can join together. Opening a link counts as a try because it tells a real link from a made-up one.
 - **Requests:** `business.createInvitation` left out of idempotent replay, because a stored reply would hold the link; the lists of routes that answer 201 and of write conventions.
 - **Sign-in:** `/business/join` in the area gate, the terms gate and the return paths, and its token hidden from the access log and from error reports.
 - **Structure:** the business module may import privacy, the web feature may import invites and sign-in, two layer labels, three page weight entries, and the AI connection's recorded surface.

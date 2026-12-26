@@ -164,7 +164,7 @@ describe("UserRateLimitInterceptor shared buckets (M10)", () => {
 });
 
 /** A redeem request from `userId` at `ip`. */
-function redeemContext(userId: string, ip: string) {
+function redeemContext(userId: string, ip: string, cls: RateLimitClass = "householdInviteAccept") {
   const req = { method: "POST", path: "/x", route: { path: "/x" }, user: { id: userId }, ip };
   const res = { setHeader: vi.fn() };
   const ctx = {
@@ -175,10 +175,32 @@ function redeemContext(userId: string, ip: string) {
   };
   const reflector = new Reflector();
   vi.spyOn(reflector, "getAllAndOverride").mockImplementation((key) =>
-    key === RATE_LIMIT_CLASS ? "householdInviteAccept" : undefined,
+    key === RATE_LIMIT_CLASS ? cls : undefined,
   );
   return { ctx: ctx as never, reflector };
 }
+
+describe("UserRateLimitInterceptor businessInviteAccept", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("lets 60 tries an hour come from one address, and 5 from one person", async () => {
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const shared = new MemorySharedRateLimitStore();
+    const from = (person: string, ip: string) => {
+      const { ctx, reflector } = redeemContext(person, ip, "businessInviteAccept");
+      return run(new UserRateLimitInterceptor(reflector, new RateLimitStore(), shared), ctx).then(
+        () => "ok",
+        (error: unknown) => (error instanceof HttpException ? error.getStatus() : error),
+      );
+    };
+    for (let n = 0; n < 60; n += 1) {
+      await expect(from(`person-${Math.floor(n / 5)}`, "203.0.113.7")).resolves.toBe("ok");
+    }
+    await expect(from("next", "203.0.113.7")).resolves.toBe(429);
+    await expect(from("person-0", "198.51.100.9")).resolves.toBe(429);
+    await expect(from("next", "198.51.100.9")).resolves.toBe("ok");
+  });
+});
 
 describe("UserRateLimitInterceptor householdInviteAccept (per user and per address)", () => {
   afterEach(() => vi.restoreAllMocks());

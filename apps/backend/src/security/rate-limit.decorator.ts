@@ -79,8 +79,8 @@ export const RATE_LIMIT_POLICIES = {
    */
   viewAccessOpen: [{ limit: 5, windowMs: HOUR }],
   /**
-   * Opening and accepting a link to join a business, one budget for both: as strict as
-   * `householdInviteAccept`, per user and per client address.
+   * Opening and accepting a link to join a business, one budget for both, per user. An address has
+   * its own, larger one (ADDRESS_RATE_LIMITS).
    */
   businessInviteAccept: [{ limit: 5, windowMs: HOUR }],
   businessInviteCreate: [{ limit: 20, windowMs: HOUR }],
@@ -187,7 +187,7 @@ export const FAIL_CLOSED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> = new S
 
 /**
  * Classes counted twice: per user, and per client address (the same address the per-IP ceiling
- * uses), each against the class's own windows. A request is refused when either is spent.
+ * uses), each against the class's own windows, or an address's in ADDRESS_RATE_LIMITS. A request is refused when either is spent.
  */
 export const ADDRESS_KEYED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> =
   new Set<RateLimitClass>([
@@ -197,6 +197,11 @@ export const ADDRESS_KEYED_RATE_LIMIT_CLASSES: ReadonlySet<RateLimitClass> =
     "viewAccessOpen",
     "businessInviteAccept",
   ]);
+
+export const ADDRESS_RATE_LIMITS: Partial<Record<RateLimitClass, ReadonlyArray<RateLimitWindow>>> =
+  {
+    businessInviteAccept: [{ limit: 60, windowMs: HOUR }],
+  };
 
 /**
  * Classes whose `@RateLimit(cls)` policy replaces the default `IP_RATE_LIMIT` ceiling in
