@@ -62,7 +62,6 @@ describe("run-android-flows.sh themes and flow sets", () => {
     expect(calls.indexOf("maestro site-pictures light")).toBeGreaterThan(
       calls.findIndex((c) => c.endsWith("notifications -e visible false")),
     );
-    // Hidden before the pictures and shown again after them.
     const hidden = calls.indexOf("shell cmd statusbar send-disable-flag notification-icons");
     const shown = calls.indexOf("shell cmd statusbar send-disable-flag none");
     const taken = calls.indexOf("maestro site-pictures light");

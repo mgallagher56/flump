@@ -25,6 +25,7 @@ import {
   selectAccountGroups,
   selectRecordedMonthComparison,
 } from "@flump/finance-engine/accounts";
+import { selectBudgetPageFromRows } from "@flump/finance-engine/budget";
 import { selectHomeCardsFromRows } from "@flump/finance-engine/home-cards";
 import { selectHomeStripFromRows } from "@flump/finance-engine/home-strip";
 import type { HomeStrip } from "@flump/finance-engine/home-strip";
@@ -442,6 +443,12 @@ describe("Home's strip in each household (S5b)", () => {
       collapsed: false,
       ratesNotice: null,
     });
+  });
+
+  it("the sample homeowner's Budget asks for nothing to be added: every line is linked", async () => {
+    const page = selectBudgetPageFromRows(await rowsFor("sample-homeowner", NOV_2026));
+    expect(page.linkOffers).toEqual([]);
+    expect(page.accountLinkOffers).toEqual([]);
   });
 
   it("the home owner: £135 left over and £9,600 owed", async () => {

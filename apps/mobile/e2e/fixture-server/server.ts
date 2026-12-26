@@ -194,8 +194,8 @@ import {
   HOMEOWNER_BIRTH_YEAR,
   HOMEOWNER_BUDGET,
   HOMEOWNER_FACTS,
-  SAMPLE_HOMEOWNER_BUDGET,
   SAMPLE_HOMEOWNER_FACTS,
+  sampleHomeownerBudget,
   londonMonth,
   malformedAccounts,
   OWNER_RETIREMENT_PLAN,
@@ -367,7 +367,9 @@ const HOUSEHOLDS: Record<
   Exclude<DataScenario, "unavailable">,
   {
     store: CheckInStoreKind;
-    budget: ReadonlyArray<PersonaBudgetRow>;
+    budget:
+      | ReadonlyArray<PersonaBudgetRow>
+      | ((accounts: CheckInStore["accounts"]) => ReadonlyArray<PersonaBudgetRow>);
     linkTakeHome?: boolean;
     facts?: Partial<UserProfileResponse>;
     /** Its Self Assessment records (S13); none when not named. */
@@ -389,7 +391,7 @@ const HOUSEHOLDS: Record<
   },
   "sample-homeowner": {
     store: "sample-homeowner",
-    budget: SAMPLE_HOMEOWNER_BUDGET,
+    budget: sampleHomeownerBudget,
     facts: SAMPLE_HOMEOWNER_FACTS,
   },
   everything: { store: "everything", budget: EVERYTHING_BUDGET, facts: EVERYTHING_FACTS },
@@ -671,7 +673,12 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     Object.fromEntries(
       Object.entries(HOUSEHOLDS).map(([key, h]) => [
         key,
-        cannedBudgetEntries(userId, new Date(now()), h.budget, { linkTakeHome: h.linkTakeHome }),
+        cannedBudgetEntries(
+          userId,
+          new Date(now()),
+          typeof h.budget === "function" ? h.budget(stores[h.store].accounts) : h.budget,
+          { linkTakeHome: h.linkTakeHome },
+        ),
       ]),
     ) as Record<keyof typeof HOUSEHOLDS, BudgetEntryListResponse>;
   for (const h of Object.values(HOUSEHOLDS)) {
