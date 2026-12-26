@@ -159,6 +159,22 @@ export type BusinessBalance = z.infer<typeof BusinessBalance>;
 export const SaveBusinessBalanceRequest = z.strictObject({ balance: BusinessBalance.nullable() });
 export type SaveBusinessBalanceRequest = z.infer<typeof SaveBusinessBalanceRequest>;
 
+/** The most days a year pack covers: 18 months, as a company's first accounts can run that long. */
+export const BUSINESS_YEAR_MAX_DAYS = 550;
+
+const daysIn = ({ from, to }: { from: string; to: string }) =>
+  (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+
+/** GET /business/year-pack: the days the accounts cover, the first and the last included. */
+export const BusinessYearPackQuery = z
+  .strictObject({ from: IsoDate, to: IsoDate })
+  .refine((v) => v.from <= v.to, { path: ["to"], message: "must not be before the first day" })
+  .refine((v) => daysIn(v) <= BUSINESS_YEAR_MAX_DAYS, {
+    path: ["to"],
+    message: "must be within 18 months of the first day",
+  });
+export type BusinessYearPackQuery = z.infer<typeof BusinessYearPackQuery>;
+
 /** PUT /business: names the business, or renames it. */
 export const SaveBusinessRequest = z.strictObject({ name: Name });
 export type SaveBusinessRequest = z.infer<typeof SaveBusinessRequest>;

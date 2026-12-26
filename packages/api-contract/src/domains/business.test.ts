@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   BusinessOverviewResponse,
+  BusinessYearPackQuery,
   RepayBusinessPaymentsRequest,
   SaveBusinessBalanceRequest,
   SaveBusinessCostRequest,
@@ -167,5 +168,23 @@ it("reads the overview of a backend that has costs but no payments yet", () => {
     payments: [],
     dates: [],
     moneyIn: [],
+  });
+});
+
+const isPeriod = (from: string, to: string) =>
+  BusinessYearPackQuery.safeParse({ from, to }).success;
+
+describe("BusinessYearPackQuery", () => {
+  it("takes one day, a year and the 18 months a first year can be, leap day included", () => {
+    expect(isPeriod("2026-12-31", "2026-12-31")).toBe(true);
+    expect(isPeriod("2026-01-01", "2026-12-31")).toBe(true);
+    expect(isPeriod("2027-07-01", "2028-12-31")).toBe(true);
+  });
+
+  it("refuses days the wrong way round, longer than that, or missing", () => {
+    expect(isPeriod("2026-12-31", "2026-12-30")).toBe(false);
+    expect(isPeriod("2027-07-01", "2029-01-02")).toBe(false);
+    expect(isPeriod("2026-02-30", "2026-12-31")).toBe(false);
+    expect(BusinessYearPackQuery.safeParse({ from: "2026-01-01" }).success).toBe(false);
   });
 });

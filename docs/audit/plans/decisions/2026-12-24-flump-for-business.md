@@ -31,3 +31,20 @@ Dates and money (25 December 2026):
 - **Money its owner put in is its own kind.** It adds to the balance and is never counted as earned.
 - **The balance is typed with its day.** What the business has today is that balance with everything recorded since, and is worked out when shown. A payment the business made takes the whole amount off, whatever share of it was for the business, because the whole amount left its bank.
 - **Months covered is the balance divided by the regular costs,** as if no more money came in, rounded down.
+
+Year pack (25 December 2026):
+
+- **The person chooses the first and last day.** Flump does not work out a company's accounting year, and a first one can be longer than twelve months, so up to 18 months fits. The form starts with the twelve whole months before this one.
+- **One ZIP of plain spreadsheets and the receipts.** Four CSV files open in any spreadsheet or accounting program. Each receipt is named by its payment's number in the payments sheet, so the two can be matched.
+- **It lists what the owner paid and is owed on the last day,** including payments from an earlier year, because an accountant needs that for the owner's loan account.
+- **A receipt that cannot be read is named as such,** and the rest still arrives. If receipt storage is down, the download fails instead of arriving short.
+- **No bank balance is in it.** Flump's balance is worked out from what was typed, and the accountant works from the bank statement.
+- **It is made when asked for and never kept.** It uses the data export's limit of 10 an hour and is in the audit trail as an export.
+
+What the year pack's code relies on:
+
+- **The audit entry is written first in the transaction.** It holds off the caller's reset or erasure until the reads end, so the pack has all of the records or none.
+- **Both checks run before the first byte.** After that the status is already 200, so a failure cuts the response. A short file must never look whole.
+- **One deadline covers the whole download.** A slow reader must not hold the database connection. It is under the host's 15-minute limit on a request.
+- **Each file is marked as deflated at level 0.** Some programs cannot read a stored file whose size comes after it.
+- **A receipt's name in the ZIP is letters, digits and spaces only,** so what somebody typed can name no folder.

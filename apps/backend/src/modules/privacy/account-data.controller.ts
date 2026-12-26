@@ -8,11 +8,9 @@ import {
   Get,
   HttpCode,
   Inject,
-  Logger,
   Query,
   Req,
   Res,
-  ServiceUnavailableException,
   UseGuards,
 } from "@nestjs/common";
 import type { Response } from "express";
@@ -21,7 +19,7 @@ import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { AllowErasedAccount } from "../../auth/erased-account";
 import { assertRecentLogin } from "../../auth/recent-login";
 import { AllowWithoutTerms } from "../../auth/terms-acceptance";
-import { safeErrorSummary } from "../../common/log-safe";
+import { streamDownload } from "../../common/stream-download";
 import { RateLimit } from "../../security/rate-limit.decorator";
 import { USER_DATA } from "../../user-data/user-data";
 import type { UserData } from "../../user-data/user-data";
@@ -32,8 +30,6 @@ import { AccountExportService, csvExportFileName, exportFileName } from "./accou
 @Controller()
 @UseGuards(AuthGuard)
 export class AccountDataController {
-  private readonly logger = new Logger(AccountDataController.name);
-
   constructor(
     private readonly accountDeletion: AccountDeletionService,
     private readonly accountExport: AccountExportService,
@@ -87,8 +83,10 @@ export class AccountDataController {
   @HttpCode(200)
   async exportData(@Req() req: AuthenticatedRequest, @Res() res: Response): Promise<void> {
     const now = new Date();
-    await this.streamExport(res, "application/json; charset=utf-8", exportFileName(now), (write) =>
-      this.accountExport.writeExport(req.user.id, write, now),
+    await streamDownload(
+      res,
+      { contentType: "application/json; charset=utf-8", filename: exportFileName(now) },
+      (write) => this.accountExport.writeExport(req.user.id, write, now),
     );
   }
 
@@ -128,58 +126,10 @@ export class AccountDataController {
       throw new BadRequestException("Unknown export section.");
     }
     const now = new Date();
-    await this.streamExport(
+    await streamDownload(
       res,
-      "text/csv; charset=utf-8",
-      csvExportFileName(now, wanted),
+      { contentType: "text/csv; charset=utf-8", filename: csvExportFileName(now, wanted) },
       (write) => this.accountExport.writeCsvExport(req.user.id, write, { section: wanted }),
     );
-  }
-
-  private async streamExport(
-    res: Response,
-    contentType: string,
-    filename: string,
-    run: (write: (chunk: string) => Promise<void>) => Promise<void>,
-  ): Promise<void> {
-    res.status(200);
-    res.setHeader("Content-Type", contentType);
-    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-    res.setHeader("Cache-Control", "no-store");
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    const write = (chunk: string) =>
-      new Promise<void>((resolve, reject) => {
-        if (res.destroyed) {
-          reject(new Error("client closed the export"));
-          return;
-        }
-        if (res.write(chunk, "utf8")) {
-          resolve();
-          return;
-        }
-        const onDrain = () => {
-          res.off("close", onClose);
-          resolve();
-        };
-        const onClose = () => {
-          res.off("drain", onDrain);
-          reject(new Error("client closed the export"));
-        };
-        res.once("drain", onDrain);
-        res.once("close", onClose);
-      });
-    try {
-      await run(write);
-      res.end();
-    } catch (error) {
-      this.logger.warn(`Export failed: ${safeErrorSummary(error)}`);
-      if (!res.headersSent) {
-        res.removeHeader("Content-Disposition");
-        // Thrown so the exception filter answers in the shared error envelope (BE-09).
-        throw new ServiceUnavailableException("We could not prepare your download. Try again.");
-      } else {
-        res.destroy();
-      }
-    }
   }
 }

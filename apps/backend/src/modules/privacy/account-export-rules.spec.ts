@@ -1,6 +1,7 @@
 import type { AccountExportKey } from "@flump/api-contract";
 import { DataSource, EntityManager, Repository } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { DownloadDeadlineError } from "../../common/stream-download";
 import { SplitPerson } from "../../entities/split-person.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import { FLUMP_USER_DATA } from "../../product/flump-user-data";
@@ -8,7 +9,7 @@ import { USER_DATA_REGISTRY } from "../../product/user-data-registry";
 import { InMemoryReceiptObjectStore } from "../../receipts/receipt-object-store";
 import { must } from "../../testing/must";
 import { rowsOfUser } from "../../user-data/user-data";
-import { AccountExportService, ExportDeadlineError } from "./account-export.service";
+import { AccountExportService } from "./account-export.service";
 
 const PERSON = ["user", "export", "rules"].join("_");
 
@@ -129,10 +130,10 @@ describe("the export deadline", () => {
   });
 
   it("names the error a slow client gets", () => {
-    const error = new ExportDeadlineError();
+    const error = new DownloadDeadlineError();
     expect([error.name, error.message]).toEqual([
-      "ExportDeadlineError",
-      "export deadline exceeded",
+      "DownloadDeadlineError",
+      "download deadline exceeded",
     ]);
   });
 
