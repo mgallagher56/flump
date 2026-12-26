@@ -17,9 +17,9 @@ import { BusinessPayment } from "../../entities/business-payment.entity";
 import { Business } from "../../entities/business.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
 import {
-  AddBusinessPeople1799100000000,
+  AddBusinessPeople1799600000000,
   BUSINESS_PEOPLE_DOWN_REFUSAL,
-} from "../../migrations/AddBusinessPeople1799100000000";
+} from "../../migrations/AddBusinessPeople1799600000000";
 import { SettingsAreas } from "../../product/joined-areas.module";
 import { InMemoryReceiptObjectStore, newReceiptKey } from "../../receipts/receipt-object-store";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
@@ -689,7 +689,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       it("goes back only while nobody is in it", async () => {
         const migrate = (step: "up" | "down") =>
           ds.transaction((em) =>
-            new AddBusinessPeople1799100000000()[step](must(em.queryRunner, "query runner")),
+            new AddBusinessPeople1799600000000()[step](must(em.queryRunner, "query runner")),
           );
         await add();
         await expect(migrate("down")).rejects.toThrow(BUSINESS_PEOPLE_DOWN_REFUSAL);
