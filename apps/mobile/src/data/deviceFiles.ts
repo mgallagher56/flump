@@ -14,7 +14,7 @@ import type * as DocumentPicker from "expo-document-picker";
 import {
   cacheDirectory,
   deleteAsync,
-  downloadAsync,
+  createDownloadResumable,
   FileSystemSessionType,
   makeDirectoryAsync,
   moveAsync,
@@ -45,11 +45,13 @@ export function createDeviceFiles(): ExportFiles & CsvFiles {
     cacheDirectory,
     makeDirectory: (uri) => makeDirectoryAsync(uri, { intermediates: true }),
     async download(url, to, headers) {
-      // Foreground: the person is waiting, and a background session can outlive a sign-out.
-      const result = await downloadAsync(url, to, {
+      const result = await createDownloadResumable(url, to, {
         headers,
         sessionType: FileSystemSessionType.FOREGROUND,
-      });
+      }).downloadAsync();
+      if (!result) {
+        throw new Error("the download was cancelled");
+      }
       return { status: result.status, headers: result.headers };
     },
     readText: (uri) => readAsStringAsync(uri),

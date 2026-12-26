@@ -64,6 +64,7 @@ function fakeSession(initial: SessionState = { status: "signedIn" }) {
 function fakeAccountData() {
   return {
     exportData: jest.fn(async (): Promise<ExportOutcome> => "shared"),
+    yearPack: jest.fn(async (): Promise<ExportOutcome> => "shared"),
     deleteAccount: jest.fn(async (): Promise<DeleteOutcome> => "deleted"),
     resetFinancialData: jest.fn(async (): Promise<ResetFinancialDataOutcome> => ({
       status: "reset",

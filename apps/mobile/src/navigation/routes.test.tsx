@@ -2825,6 +2825,7 @@ describe("the quick actions plus (build spec, 10 Dec 2026)", () => {
 /** Account data actions, so the Data pane's Delete account opens its page (it waits without them). */
 const PANE_ACCOUNT_DATA: AppSession["accountData"] = {
   exportData: jest.fn(async () => "shared" as const),
+  yearPack: jest.fn(async () => "shared" as const),
   deleteAccount: jest.fn(async () => "deleted" as const),
   resetFinancialData: jest.fn(async () => ({
     status: "reset" as const,

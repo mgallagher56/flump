@@ -105,6 +105,8 @@ import { BusinessPaymentForm } from "../../components/BusinessPaymentForm/Busine
 import { businessPaymentFormStates } from "../../components/BusinessPaymentForm/BusinessPaymentForm.states";
 import { BusinessRepayForm } from "../../components/BusinessRepayForm/BusinessRepayForm";
 import { businessRepayFormStates } from "../../components/BusinessRepayForm/BusinessRepayForm.states";
+import { BusinessYearForm } from "../../components/BusinessYearForm/BusinessYearForm";
+import { businessYearFormStates } from "../../components/BusinessYearForm/BusinessYearForm.states";
 import { Button } from "../../components/Button/Button";
 import { buttonStates } from "../../components/Button/Button.states";
 import { CalculatedFigures } from "../../components/CalculatedFigures/CalculatedFigures";
@@ -1465,6 +1467,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("BusinessMoneyInForm", BusinessMoneyInForm, businessMoneyInFormStates),
   entry("BusinessCostForm", BusinessCostForm, businessCostFormStates),
   entry("BusinessNameForm", BusinessNameForm, businessNameFormStates),
+  entry("BusinessYearForm", BusinessYearForm, businessYearFormStates),
   entry("EarlierMonthForm", EarlierMonthForm, earlierMonthFormStates),
   entry("BusinessPaymentForm", BusinessPaymentForm, businessPaymentFormStates),
   entry("BusinessRepayForm", BusinessRepayForm, businessRepayFormStates),

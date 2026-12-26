@@ -13,6 +13,7 @@ import {
  * step) is the session controller's. Shared by the Data page, the delete page, the last step, and
  * the Terms screen.
  */
+import type { BusinessPeriod } from "@flump/finance-engine/business-money";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useSession } from "../../auth/SessionProvider";
@@ -24,9 +25,10 @@ import { queryKeys } from "../../data/queryKeys";
 import type { ResetFinancialDataOutcome } from "../../data/resetFinancialData";
 import { signInAgainProblem, useSignInAgain } from "./useSignInAgain";
 
-/** What the app session hands these hooks: the three requests, with the session's token. */
+/** What the app session hands these hooks: the requests, with the session's token. */
 export interface AccountDataActions {
   exportData(format?: ExportFormat): Promise<ExportOutcome>;
+  yearPack(period: BusinessPeriod): Promise<ExportOutcome>;
   deleteAccount(): Promise<DeleteOutcome>;
   resetFinancialData(): Promise<ResetFinancialDataOutcome>;
   startEmailChange(newEmail: string): Promise<StartEmailChangeOutcome>;
@@ -42,21 +44,47 @@ type ExportData = {
 };
 
 export function useExportData(): ExportData {
+  const { state, share, available } = useFileShare();
+  const [format, setFormat] = useState<ExportFormat>("json");
+  const download = (wanted: ExportFormat) =>
+    share((actions) => {
+      setFormat(wanted);
+      return actions.exportData(wanted);
+    });
+  return { state, format, download, available };
+}
+
+/** A business's year pack: the state of the last one asked for, and the download. */
+export function useYearPack(): {
+  state: ExportState;
+  asked: BusinessPeriod | null;
+  download: (period: BusinessPeriod) => void;
+  available: boolean;
+} {
+  const { state, share, available } = useFileShare();
+  const [asked, setAsked] = useState<BusinessPeriod | null>(null);
+  const download = (period: BusinessPeriod) =>
+    share((actions) => {
+      setAsked(period);
+      return actions.yearPack(period);
+    });
+  return { state, asked, download, available };
+}
+
+function useFileShare() {
   const app = useSession();
   const [state, setState] = useState<ExportState>("idle");
-  const [format, setFormat] = useState<ExportFormat>("json");
   const inFlight = useRef(false);
   const actions = app?.accountData;
 
-  async function run(wanted: ExportFormat) {
+  async function run(request: (actions: AccountDataActions) => Promise<ExportOutcome>) {
     if (inFlight.current || !app || !actions) {
       return;
     }
     inFlight.current = true;
-    setFormat(wanted);
     setState("pending");
     try {
-      const outcome = await actions.exportData(wanted);
+      const outcome = await request(actions);
       if (outcome === "accountDeleted") {
         // An erased account: the last step of the deletion replaces this screen.
         app.session.deletionPending();
@@ -74,7 +102,8 @@ export function useExportData(): ExportData {
     }
   }
 
-  return { state, format, download: (wanted) => void run(wanted), available: Boolean(actions) };
+  const share = (request: Parameters<typeof run>[0]) => void run(request);
+  return { state, share, available: Boolean(actions) };
 }
 
 /** Which words the deletion speaks: the first request, or the last step's repeat. */

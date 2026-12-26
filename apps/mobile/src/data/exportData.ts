@@ -1,17 +1,8 @@
-/**
- * "Download your data" (E12 S9, plan 9.10; decided by the coordinator on 27 November 2026): the JSON
- * export, `GET /v1/user-profile/export`, or the spreadsheet, `.../export/csv`, handed to the system share sheet. `@flump/api-client`
- * parses JSON only and the file can be large, so it is downloaded straight to a file with the
- * bearer token; on a 401 the session's one shared refresh runs and the download is tried once more.
- *
- * Where the file lives: an `exports` folder in the app's cache folder (left out of backups), never
- * shared storage. It is deleted when the share sheet closes, whether or not it was shared, and the
- * whole folder is swept on launch, sign-out, deletion and data reset (`sweepExports`), with
- * expo-print's `Print` folder, the receipt folders and the copies iOS makes of receipts. The files
- * and the share sheet are injected (`deviceFiles.ts` gives the real ones), so every path is tested
- * on Node.
- */
+import type { BusinessPeriod } from "@flump/finance-engine/business-money";
+import { readClaims } from "../auth/claims";
 import type { Session } from "../auth/session";
+import { sessionHoldsData } from "../auth/sessionMachine";
+import type { AppInFront } from "../device/appInFront";
 import { ACCOUNT_DELETED_CODE } from "./account";
 import { sweepPickerInbox } from "./pickerInbox";
 
@@ -40,8 +31,18 @@ const RECEIPT_PICKER_FOLDERS = ["ImagePicker", "DocumentPicker", "ImageManipulat
  */
 const SHARE_STAGING_FOLDER = "expo-sharing-tmp";
 
-/** The server's name for the file (`exportFileName` in the backend), checked before it is used. */
-const SERVER_FILE_NAME = /filename="(flump-export-\d{4}-\d{2}-\d{2}\.(?:json|csv))"/i;
+interface ServerFile {
+  path: string;
+  extension: string;
+  /** The server's name for it in `Content-Disposition`, checked before it is used. */
+  serverName: RegExp;
+  plainName: string;
+  type: { mimeType: string; UTI: string };
+}
+
+/** The server's name for the export (`exportFileName` in the backend). */
+const EXPORT_NAME = /filename="(flump-export-\d{4}-\d{2}-\d{2}\.(?:json|csv))"/i;
+const YEAR_PACK_NAME = /filename="(business-year-pack-\d{4}-\d{2}-\d{2}\.zip)"/i;
 
 /** The whole export as one JSON document, or as a CSV spreadsheet. */
 export type ExportFormat = "json" | "csv";
@@ -52,10 +53,23 @@ const EXPORT_FILES = {
     path: "/csv",
     type: { mimeType: "text/csv", UTI: "public.comma-separated-values-text" },
   },
-} as const satisfies Record<
-  ExportFormat,
-  { path: string; type: { mimeType: string; UTI: string } }
->;
+} as const satisfies Record<ExportFormat, Pick<ServerFile, "path" | "type">>;
+
+const exportFile = (format: ExportFormat): ServerFile => ({
+  path: `/user-profile/export${EXPORT_FILES[format].path}`,
+  extension: format,
+  serverName: EXPORT_NAME,
+  plainName: `flump-export.${format}`,
+  type: EXPORT_FILES[format].type,
+});
+
+const yearPackFile = ({ from, to }: BusinessPeriod): ServerFile => ({
+  path: `/business/year-pack?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+  extension: "zip",
+  serverName: YEAR_PACK_NAME,
+  plainName: "business-year-pack.zip",
+  type: { mimeType: "application/zip", UTI: "public.zip-archive" },
+});
 
 /** The few file calls the export needs, on URIs in the cache folder. */
 export interface ExportFiles {
@@ -94,9 +108,10 @@ export type ExportOutcome = "shared" | "rateLimited" | "accountDeleted" | "ended
 
 export interface ExportDataDeps {
   apiBaseUrl: string;
-  session: Pick<Session, "getAccessToken" | "refresh">;
+  session: Pick<Session, "getAccessToken" | "getState" | "refresh">;
   files: ExportFiles;
   share: ShareSheet;
+  inFront: AppInFront;
   /** `X-Flump-Client`, as the API client sends it. */
   clientHeader?: string;
 }
@@ -112,11 +127,8 @@ function headerValue(headers: Record<string, string>, name: string): string {
 }
 
 /** The file name the share sheet shows: the server's, or a plain one if it sent anything else. */
-function exportFileName(headers: Record<string, string>, format: ExportFormat): string {
-  return (
-    SERVER_FILE_NAME.exec(headerValue(headers, "Content-Disposition"))?.[1] ??
-    `flump-export.${format}`
-  );
+function sharedFileName(headers: Record<string, string>, file: ServerFile): string {
+  return file.serverName.exec(headerValue(headers, "Content-Disposition"))?.[1] ?? file.plainName;
 }
 
 function exportFolder(files: Pick<ExportFiles, "cacheDirectory">): string | null {
@@ -152,13 +164,43 @@ export async function sweepExports(
   await sweepPickerInbox(files);
 }
 
+function sameSignIn(a: string, b: string): boolean {
+  const session = readClaims(a)?.sid;
+  return a === b || (typeof session === "string" && session === readClaims(b)?.sid);
+}
+
 let downloads = 0;
 
+type Download = { to: string } & Awaited<ReturnType<ExportFiles["download"]>>;
+
+let lastSheet: Promise<unknown> = Promise.resolve();
+
+function oneSheetAtATime(share: () => Promise<ExportOutcome>): Promise<ExportOutcome> {
+  const next = lastSheet.then(share);
+  lastSheet = next.catch(() => undefined);
+  return next;
+}
+
+const MOST_ATTEMPTS_AFTER_LEAVING_APP = 3;
+
+/** "Download your data": the whole export, or the spreadsheet. */
 export function createExportData(
   deps: ExportDataDeps,
 ): (format?: ExportFormat) => Promise<ExportOutcome> {
+  const share = createFileShare(deps);
+  return (format = "json") => share(exportFile(format));
+}
+
+export function createYearPack(
+  deps: ExportDataDeps,
+): (period: BusinessPeriod) => Promise<ExportOutcome> {
+  const share = createFileShare(deps);
+  return (period) => share(yearPackFile(period));
+}
+
+function createFileShare(deps: ExportDataDeps): (file: ServerFile) => Promise<ExportOutcome> {
   const { files } = deps;
-  const baseUrl = `${deps.apiBaseUrl.replace(/\/+$/, "")}/v1/user-profile/export`;
+  const baseUrl = `${deps.apiBaseUrl.replace(/\/+$/, "")}/v1`;
 
   async function removeQuietly(uri: string) {
     try {
@@ -183,10 +225,34 @@ export function createExportData(
     }
   }
 
+  async function attempt(folder: string, token: string, file: ServerFile) {
+    for (let tries = 1; ; tries += 1) {
+      const hasLeft = deps.inFront.watch();
+      const answer = await download(folder, token, file);
+      if (!hasLeft() || answer || tries === MOST_ATTEMPTS_AFTER_LEAVING_APP) {
+        return answer;
+      }
+      await deps.inFront.wait();
+      if (!isStillSignedIn(token)) {
+        return null;
+      }
+    }
+  }
+
+  function isStillSignedIn(token: string): boolean {
+    const now = deps.session.getAccessToken();
+    return now !== null && sameSignIn(now, token);
+  }
+
+  function signInLost(): ExportOutcome {
+    const { status } = deps.session.getState();
+    return sessionHoldsData(status) || status === "termsRequired" ? "failed" : "ended";
+  }
+
   /** One download to a temporary name. Null when nothing came back (no network). */
-  async function attempt(folder: string, token: string, format: ExportFormat) {
+  async function download(folder: string, token: string, file: ServerFile) {
     downloads += 1;
-    const to = `${folder}download-${downloads}.${format}`;
+    const to = `${folder}download-${downloads}.${file.extension}`;
     // Never kept by the phone's HTTP cache (E12 S7); the server sends no-store as well.
     const headers: Record<string, string> = {
       Authorization: `Bearer ${token}`,
@@ -196,7 +262,7 @@ export function createExportData(
       headers["X-Flump-Client"] = deps.clientHeader;
     }
     try {
-      const answer = await files.download(`${baseUrl}${EXPORT_FILES[format].path}`, to, headers);
+      const answer = await files.download(`${baseUrl}${file.path}`, to, headers);
       return { to, ...answer };
     } catch {
       await removeQuietly(to);
@@ -204,7 +270,7 @@ export function createExportData(
     }
   }
 
-  return async (format = "json") => {
+  async function shareFile(file: ServerFile): Promise<ExportOutcome> {
     const folder = exportFolder(files);
     const token = deps.session.getAccessToken();
     if (!folder || !token) {
@@ -217,7 +283,11 @@ export function createExportData(
     }
 
     let used = token;
-    let answer = await attempt(folder, token, format);
+    let answer = await attempt(folder, token, file);
+    if (answer && !isStillSignedIn(token)) {
+      await removeQuietly(answer.to);
+      return signInLost();
+    }
     if (answer?.status === 401) {
       await removeQuietly(answer.to);
       const refreshed = await deps.session.refresh();
@@ -225,11 +295,11 @@ export function createExportData(
         return "ended";
       }
       const fresh = deps.session.getAccessToken();
-      if (refreshed !== "refreshed" || !fresh) {
+      if (refreshed !== "refreshed" || !fresh || !sameSignIn(fresh, token)) {
         return "failed";
       }
       used = fresh;
-      answer = await attempt(folder, fresh, format);
+      answer = await attempt(folder, fresh, file);
     }
     if (!answer) {
       return "failed";
@@ -245,22 +315,32 @@ export function createExportData(
       }
       return "failed";
     }
+    const finished = answer;
+    return oneSheetAtATime(() => shareDownload(finished, used, folder, file));
+  }
+
+  async function shareDownload(
+    answer: Download,
+    token: string,
+    folder: string,
+    file: ServerFile,
+  ): Promise<ExportOutcome> {
+    await deps.inFront.wait();
     // Signed out, or the session ended, while the file came in: it is not shared after all. A token
-    // refreshed by another request meanwhile also stops it (failed, try again): rare, and safe.
-    const now = deps.session.getAccessToken();
-    if (now !== used) {
+    // another request refreshed meanwhile is fine, as long as it is of the same sign-in.
+    if (!isStillSignedIn(token)) {
       await removeQuietly(answer.to);
-      return now === null ? "ended" : "failed";
+      return signInLost();
     }
 
-    const shared = `${folder}${exportFileName(answer.headers, format)}`;
+    const shared = `${folder}${sharedFileName(answer.headers, file)}`;
     try {
       await removeQuietly(shared);
       await files.move(answer.to, shared);
       if (!(await deps.share.isAvailable())) {
         return "failed";
       }
-      await deps.share.share(shared, EXPORT_FILES[format].type);
+      await deps.share.share(shared, file.type);
       return "shared";
     } catch {
       return "failed";
@@ -269,5 +349,19 @@ export function createExportData(
       await removeQuietly(answer.to);
       await removeQuietly(shared);
     }
+  }
+
+  const running = new Map<string, Promise<ExportOutcome>>();
+
+  return (file) => {
+    const token = deps.session.getAccessToken();
+    const key = `${token ? (readClaims(token)?.sid ?? token) : ""} ${file.path}`;
+    const joined = running.get(key);
+    if (joined) {
+      return joined;
+    }
+    const outcome = shareFile(file).finally(() => running.delete(key));
+    running.set(key, outcome);
+    return outcome;
   };
 }

@@ -1,9 +1,11 @@
 import type { BusinessOverviewResponse } from "@flump/api-contract";
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { Alert } from "react-native";
+import { SessionProvider } from "../../auth/SessionProvider";
 import { ApiProvider } from "../../data/ApiProvider";
 import { ACME, SALES, TAX_RETURN, TODAY, VERSION } from "../../data/businessTestData";
 import { fail, fakeApi, testQueryClient, withApi } from "../../data/fakeApi";
+import { fakeApp } from "../../testing/fakeAppSession";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { Business } from "./Business";
 import type { BusinessPageName } from "./Business";
@@ -31,20 +33,23 @@ async function show(page: BusinessPageName, routes: Parameters<typeof fakeApi>[0
     ...routes,
   });
   const onOpenPage = jest.fn();
+  const app = fakeApp();
   const tree = withApi(
-    <Business
-      page={page}
-      offline={false}
-      onRetry={jest.fn()}
-      onSignOut={jest.fn()}
-      onOpenPage={onOpenPage}
-      now={() => new Date(`${TODAY}T12:00:00.000Z`)}
-    />,
+    <SessionProvider app={app.app}>
+      <Business
+        page={page}
+        offline={false}
+        onRetry={jest.fn()}
+        onSignOut={jest.fn()}
+        onOpenPage={onOpenPage}
+        now={() => new Date(`${TODAY}T12:00:00.000Z`)}
+      />
+    </SessionProvider>,
     api.client,
   );
   await render(tree.ui);
   const sent = () => api.calls.filter((c) => c.method !== "GET");
-  return { onOpenPage, sent, user: userEvent.setup() };
+  return { app, onOpenPage, sent, user: userEvent.setup() };
 }
 type User = Awaited<ReturnType<typeof show>>["user"];
 const at = (id: string) => screen.getByTestId(id);
@@ -80,6 +85,21 @@ describe("the business's dates, money in and bank balance", () => {
     await user.press(at("business-see-dates"));
     await user.press(at("business-see-money-in"));
     expect(onOpenPage.mock.calls).toEqual([["dates"], ["money-in"]]);
+  });
+
+  it("shares a year for the accountant, and offers it only once there is something in it", async () => {
+    const { app, user } = await show("home");
+    await user.press(await screen.findByRole("button", { name: "Get a year pack" }));
+    await user.press(at("business-year-form-submit"));
+    expect(app.accountData.yearPack).toHaveBeenCalledWith({ from: "2025-12-01", to: "2026-11-30" });
+    expect(at("business-year-form-outcome")).toBeOnTheScreen();
+    await user.press(at("business-year-form-cancel"));
+    expect(screen.queryByTestId("business-year-form")).toBeNull();
+    await screen.unmount();
+    held = { ...ACME, payments: [], moneyIn: [] };
+    await show("home");
+    expect(await screen.findByText("Balance today")).toBeOnTheScreen();
+    expect(screen.queryByTestId("business-year-open")).toBeNull();
   });
 
   it("says what is recorded, and each month's in and out", async () => {

@@ -18,6 +18,7 @@ export interface InlineAlertProps {
    * caller already reads it out on both platforms, so it is never said twice.
    */
   announce?: boolean;
+  repeatIfCutOff?: boolean;
   /**
    * The error tap a problem gives (default true). Off where the person did nothing that failed just
    * now: a read that failed as the page opened, a line that comes and goes while they type, or a
@@ -41,13 +42,14 @@ export function InlineAlert({
   message,
   tone = "danger",
   announce = true,
+  repeatIfCutOff = false,
   haptic = true,
   testID,
   ref,
 }: InlineAlertProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  useAnnounceOnIos(announce && message ? message : null);
+  useAnnounceOnIos(announce && message ? message : null, repeatIfCutOff);
   useEffect(() => {
     if (haptic && tone === "danger" && message) {
       problemHaptic();

@@ -28,6 +28,7 @@ import {
   BUSINESS_MONEY_FORM,
 } from "@flump/copy/businessMoney";
 import type { BusinessDateStarter } from "@flump/copy/businessMoney";
+import { BUSINESS_YEAR } from "@flump/copy/businessYear";
 import { CONFLICT_MESSAGE } from "@flump/copy/conflict";
 import { moneyIn } from "@flump/copy/splitCosts";
 import { selectMonthBars } from "@flump/finance-engine/bar-history";
@@ -54,6 +55,7 @@ import { BusinessMoneyInForm } from "../../components/BusinessMoneyInForm/Busine
 import { BusinessNameForm } from "../../components/BusinessNameForm/BusinessNameForm";
 import { BusinessPaymentForm } from "../../components/BusinessPaymentForm/BusinessPaymentForm";
 import { BusinessRepayForm } from "../../components/BusinessRepayForm/BusinessRepayForm";
+import { BusinessYearForm } from "../../components/BusinessYearForm/BusinessYearForm";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/CollapsibleDrawer";
@@ -80,6 +82,7 @@ import type { BusinessChange } from "../../data/business";
 import { useProfile } from "../../data/profile";
 import { businessReceiptPath } from "../../data/receiptFiles";
 import { useDelayedLoading } from "../../data/useDelayedLoading";
+import { useYearPack } from "../../features/account-data/useAccountData";
 import { useReceiptNoticeShown } from "../../features/receipts/useReceiptNotice";
 import type { ReceiptNotice } from "../../features/receipts/useReceiptNotice";
 import { useReceiptPick } from "../../features/receipts/useReceiptPick";
@@ -127,6 +130,7 @@ type Open =
   | { kind: "date" | "done"; date: BusinessDateDto; version: string }
   | { kind: "new-money-in" }
   | { kind: "money-in"; moneyIn: BusinessMoneyInDto; version: string }
+  | { kind: "year" }
   /** `owed` is what it said it would mark when it opened. */
   | { kind: "repay"; owed: string };
 
@@ -229,6 +233,7 @@ export function Business({
   const profile = useProfile();
   const query = useBusiness({ enabled: !offline });
   const change = useBusinessChanges();
+  const yearPack = useYearPack();
   const sheetScroll = useRef<ScreenHandle>(null);
   const [open, setOpen] = useState<Open | null>(null);
   /** Asked over the open record. */
@@ -569,6 +574,21 @@ export function Business({
             onDelete={() => setAsking(true)}
           />
         );
+      case "year":
+        return (
+          <BusinessYearForm
+            payments={payments}
+            moneyIn={data?.moneyIn ?? []}
+            today={today}
+            money={money}
+            state={yearPack.state}
+            asked={yearPack.asked}
+            offline={offline || !yearPack.available}
+            onDownload={yearPack.download}
+            onInvalid={form.onInvalid}
+            onCancel={close}
+          />
+        );
       case "repay":
         return (
           <BusinessRepayForm
@@ -771,6 +791,22 @@ export function Business({
               </View>
             ) : null}
             {groups.active.length === 0 ? noActiveCosts : null}
+            {payments.length + data.moneyIn.length > 0 ? (
+              <View style={styles.section}>
+                <SectionHeader
+                  title={BUSINESS_YEAR.title}
+                  description={BUSINESS_YEAR.description}
+                  tile={{ name: "download", tone: "rose" }}
+                  testID="business-accountant"
+                />
+                <Button
+                  label={BUSINESS_YEAR.open}
+                  variant="secondary"
+                  testID="business-year-open"
+                  onPress={() => start({ kind: "year" })}
+                />
+              </View>
+            ) : null}
             <Button
               label={COPY.editName}
               variant="secondary"
