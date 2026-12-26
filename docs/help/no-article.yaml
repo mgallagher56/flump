@@ -36,3 +36,4 @@ web/business.year-form: Only testers see Business. Its articles are written befo
 mobile/mobile-search.results: The search is how people find the articles, and its box says what it does.
 mobile/mobile-help-answer.answer: It shows the articles themselves.
 mobile/mobile-help-topic.answers: It lists the articles themselves.
+web/connect-app-approve.approve-app: Nobody reaches the page until approving during an AI app's sign-in is switched on. The Connect AI article says how to approve an app, and is changed then.

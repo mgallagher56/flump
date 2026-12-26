@@ -1,16 +1,28 @@
 import "reflect-metadata";
+import { setTimeout as delay } from "node:timers/promises";
 import type { AiDataSet } from "@flump/api-contract";
 import { AuthenticationError, AuthorizationError, ConnectionNotApprovedError } from "@flump/mcp";
-import { ConflictException, Logger, NotFoundException } from "@nestjs/common";
-import { DataSource } from "typeorm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { ConflictException, HttpException, Logger, NotFoundException } from "@nestjs/common";
+import { DataSource, IsNull, MoreThan, Not } from "typeorm";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { resetToMigrated } from "../../../test/support/migratedDatabase";
 import { cliDataSourceOptions } from "../../data-source.options";
 import { AuditEvent } from "../../entities/audit-event.entity";
 import { Consent } from "../../entities/consent.entity";
 import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
+import { McpSignInApproval } from "../../entities/mcp-sign-in-approval.entity";
+import { McpSignInPerson } from "../../entities/mcp-sign-in-person.entity";
 import type { FeatureStatesService } from "../../features/feature-states.service";
-import { InMemoryIdentityAdapter } from "../../identity/identity.adapter";
+import { AiAppSignInEndedError, InMemoryIdentityAdapter } from "../../identity/identity.adapter";
 import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { caught } from "../../testing/caught";
@@ -19,6 +31,7 @@ import { fakeAuthGate } from "../../testing/fake-auth-gate";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
 import { aiDataAccessRequiredException } from "../ai-data-access/ai-data-access.service";
+import { deleteUnusedSignInPeople } from "../privacy/ai-app-sign-in-people";
 import {
   endRevokedAiAppAuthorizations,
   retryAiAppAuthorizations,
@@ -30,6 +43,7 @@ import {
   notApprovedMessage,
 } from "./mcp-oauth-connection.service";
 import type { McpOAuthClaims } from "./mcp-oauth.verifier";
+import { McpSignInService } from "./mcp-sign-in.service";
 
 /** Issued well after a disconnect or an end recorded just now. */
 const later = () => new Date(Date.now() + 10 * 60_000);
@@ -447,6 +461,308 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         const id = await connectApproved(signIn());
         await caught(service().revoke("user_someone_else", id), NotFoundException);
         expect(identity.endedAuthorizations).toEqual([]);
+      });
+    });
+
+    const approvals = () => ds.getRepository(McpSignInApproval);
+    const people = async () =>
+      (await ds.getRepository(McpSignInPerson).find()).map((row) => row.id);
+    const peopleAge = () =>
+      ds.query("UPDATE mcp_sign_in_people SET created_at = now() - interval '2 minutes'");
+    const lastSignIn = () => must(identity.finishedSignIns.at(-1), "sign-in").person.id;
+
+    const signedIn = (over: Partial<McpOAuthClaims> = {}): McpOAuthClaims => {
+      const userId = over.userId ?? lastSignIn();
+      return claims({ sessionKey: userId.replaceAll("-", "").repeat(2), ...over, userId });
+    };
+
+    const refused = async (c: McpOAuthClaims) =>
+      expect((await caught(service().resolve(c), AuthenticationError)).message).toBe(
+        "This sign-in has ended. Connect Flump again from your AI app.",
+      );
+
+    const signInService = (overrides: Parameters<typeof service>[0] = {}) =>
+      new McpSignInService(
+        approvals(),
+        identity,
+        overrides.features ?? ALL_AREAS_ON,
+        overrides.plan ?? allowAllPlanService(),
+        aiDataAccess,
+      );
+
+    const expire = (seconds = 1) =>
+      approvals().update({ userId: person }, { expiresAt: new Date(Date.now() - seconds * 1000) });
+
+    const usable = () => approvals().countBy({ userId: person, expiresAt: MoreThan(new Date()) });
+
+    const refusal = async (attempt: Promise<unknown>) => {
+      const error = await caught(attempt, HttpException);
+      expect(await usable()).toBe(0);
+      const body: unknown = error.getResponse();
+      const code = typeof body === "object" && body !== null && "code" in body && body.code;
+      return [error.getStatus(), code || null];
+    };
+
+    const press = async (clientId = CIMD) => {
+      const answer = await signInService().approve(person, { externalAuthId: "01ABC", clientId });
+      expect(answer).toEqual({ redirectUrl: identity.signInRedirect });
+      return signedIn({ clientId });
+    };
+    const idOf = async (c: McpOAuthClaims) =>
+      must((await service().resolve(c)).connectionId, "connection");
+
+    describe("approved during the sign-in (owner, 25 Dec 2026)", () => {
+      beforeEach(async () => {
+        vi.stubEnv("MCP_OAUTH_ENABLED", "true");
+        vi.stubEnv("MCP_OAUTH_ISSUER", "https://signin.example.test");
+        vi.stubEnv("MCP_RESOURCE_URL", "https://api.flump.test/mcp");
+        identity.aiAppSignIns = true;
+        await ds.getRepository(McpSignInPerson).createQueryBuilder().delete().execute();
+        await ds.getRepository(McpOAuthConnection).createQueryBuilder().delete().execute();
+      });
+      afterEach(() => vi.unstubAllEnvs());
+
+      it("finishes the sign-in as nobody we know, and the app's first call reads at once", async () => {
+        const mine = await press();
+        expect(identity.finishedSignIns).toEqual([
+          {
+            externalAuthId: "01ABC",
+            person: { id: mine.userId, email: `${mine.userId}@ai-sign-in.flump.io` },
+          },
+        ]);
+        expect(JSON.stringify(identity.finishedSignIns)).not.toContain(person);
+        expect(await rows()).toEqual([]);
+        expect(await consents()).toEqual([]);
+        const access = await service().resolve(mine);
+        const row = await only();
+        expect(row).toMatchObject({ signInId: mine.userId, clientName: "claude.example" });
+        expect(access).toEqual({ userId: person, connectionId: row.id, allowProposals: true });
+        expect(new Set((await audits()).map((a) => `${a.action} ${a.targetId}`))).toEqual(
+          new Set([`mcp_connection.connected ${row.id}`, `mcp_connection.approved ${row.id}`]),
+        );
+        expect((await consents()).map((c) => [c.kind, c.version, c.targetId])).toEqual([
+          ["ai_access", "oauth-read-propose", row.id],
+        ]);
+        expect(await approvals().countBy({ userId: person })).toBe(0);
+        expect(await service().resolve(mine)).toEqual(access);
+        expect(await people()).toEqual([mine.userId]);
+      });
+
+      it("refuses a sign-in nobody approved, and records nothing for it", async () => {
+        await refused(signedIn({ userId: "0b8d1c52-1f5e-4a53-9f7e-0c4ff7a4d1b2" }));
+        expect(
+          await ds.getRepository(McpOAuthConnection).countBy({ signInId: Not(IsNull()) }),
+        ).toBe(0);
+      });
+
+      it("an approval lets in nothing that signed in the ordinary way", async () => {
+        await press();
+        await connect(claims());
+      });
+
+      it("a link that names another app never lets in the app that signed in, and ends there", async () => {
+        const named = await press("https://other.example/client.json");
+        await refused({ ...named, clientId: CIMD });
+        expect(await approvals().countBy({ userId: person })).toBe(0);
+        expect(identity.deletedSignInPeople).toEqual([named.userId]);
+        await refused(named);
+        expect(await rows()).toEqual([]);
+      });
+
+      it("one sign-in lets in one app under one authorization", async () => {
+        const mine = await press();
+        await service().resolve(mine);
+        await refused({ ...mine, clientId: "https://other.example/client.json" });
+        await refused({ ...mine, sessionKey: "f".repeat(64) });
+        expect(await service().resolve(mine)).toMatchObject({ allowProposals: true });
+      });
+
+      it("a sign-in left open is not let in by the next one of the same app", async () => {
+        const left = await press();
+        await expire();
+        const mine = await press();
+        await refused(left);
+        expect(await service().resolve(mine)).toMatchObject({ allowProposals: true });
+        await refused(left);
+      });
+
+      it("connecting again ends the earlier connection of that app, and of no other app", async () => {
+        const other = await press("https://other.example/client.json");
+        await service().resolve(other);
+        const first = await press();
+        const firstId = await idOf(first);
+        const second = await press();
+        expect(await service().resolve(first)).toMatchObject({ connectionId: firstId });
+        const secondId = await idOf(second);
+        const error = await caught(service().resolve(first), AuthenticationError);
+        expect(error.message).toContain("disconnected in Flump");
+        expect(identity.deletedSignInPeople).toEqual([first.userId]);
+        expect((await rows()).filter((r) => r.revokedAt).map((r) => r.id)).toEqual([firstId]);
+        expect((await consents()).filter((c) => c.withdrawnAt).map((c) => c.targetId)).toEqual([
+          firstId,
+        ]);
+        expect(await idOf(second)).toBe(secondId);
+        expect(await service().resolve(other)).toMatchObject({ allowProposals: true });
+      });
+
+      it("takes the place of a connection from before, whose authorization is then ended", async () => {
+        identity.aiAppSignIns = false;
+        const id = await connectApproved();
+        identity.aiAppSignIns = true;
+        await service().resolve(await press());
+        expect((await rows()).map((r) => [r.id === id, r.revokedAt === null])).toEqual([
+          [true, false],
+          [false, true],
+        ]);
+        await endRevokedAiAppAuthorizations(
+          { connections: ds.getRepository(McpOAuthConnection), identity },
+          person,
+        );
+        expect(identity.endedAuthorizations).toEqual([{ userId: person, clientId: CIMD }]);
+      });
+
+      it("lets two first calls at once both through, on one row", async () => {
+        const mine = await press();
+        const both = await Promise.all([service().resolve(mine), service().resolve(mine)]);
+        expect(both[0]).toEqual(both[1]);
+        expect(await rows()).toHaveLength(1);
+        expect(await consents()).toHaveLength(1);
+      });
+
+      it("lasts ten minutes", async () => {
+        const mine = await press();
+        const { expiresAt } = await approvals().findOneByOrFail({ userId: person });
+        const left = expiresAt.getTime() - Date.now();
+        expect(left).toBeGreaterThan(9 * 60_000);
+        expect(left).toBeLessThanOrEqual(10 * 60_000);
+        await expire();
+        await refused(mine);
+      });
+
+      it("refuses past ten live connections and keeps the approval for when one is gone", async () => {
+        for (let i = 0; i < 10; i += 1) {
+          await service().resolve(await press(`client_${i}`));
+        }
+        const mine = await press();
+        const error = await caught(service().resolve(mine), AuthorizationError);
+        expect(error.message).toContain("too many AI connections");
+        await service().revoke(person, (await only()).id);
+        expect(await service().resolve(mine)).toMatchObject({ allowProposals: true });
+      });
+
+      it("a disconnect ends the app's sign-in and cancels an approval not used yet", async () => {
+        const mine = await press();
+        const id = await idOf(mine);
+        const unused = await press();
+        const other = await press("https://other.example/client.json");
+        await service().revoke(person, id);
+        expect(identity.deletedSignInPeople).toEqual([mine.userId]);
+        await peopleAge();
+        await deleteUnusedSignInPeople({ db: ds, identity });
+        expect(identity.deletedSignInPeople).toEqual([mine.userId, unused.userId]);
+        expect(identity.endedAuthorizations).toEqual([]);
+        expect(await people()).toEqual([other.userId]);
+        await refused(unused);
+        await caught(service().resolve(mine), AuthenticationError);
+        expect(identity.endedAuthorizations).toEqual([]);
+        expect(await service().resolve(await press())).toMatchObject({ allowProposals: true });
+      });
+
+      it("the data stays shut when WorkOS cannot be told, and the next run tells it", async () => {
+        const mine = await press();
+        const id = await idOf(mine);
+        identity.deleteSignInPersonFailure = new Error("outage");
+        await service().revoke(person, id);
+        await caught(service().resolve(mine), AuthenticationError);
+        expect(await people()).toEqual([mine.userId]);
+        identity.deleteSignInPersonFailure = null;
+        await peopleAge();
+        await deleteUnusedSignInPeople({ db: ds, identity });
+        expect(identity.deletedSignInPeople).toEqual([mine.userId]);
+        expect(await people()).toEqual([]);
+      });
+
+      it("deletes the person of an approval never used, once it is over by a minute", async () => {
+        const mine = await press();
+        await peopleAge();
+        await deleteUnusedSignInPeople({ db: ds, identity });
+        await expire(30);
+        await deleteUnusedSignInPeople({ db: ds, identity });
+        expect(identity.deletedSignInPeople).toEqual([]);
+        await expire(61);
+        await deleteUnusedSignInPeople({ db: ds, identity });
+        expect(identity.deletedSignInPeople).toEqual([mine.userId]);
+      });
+
+      it("does not forget a person WorkOS may be about to make", async () => {
+        const mine = await press();
+        await approvals().delete({ userId: person });
+        await deleteUnusedSignInPeople({ db: ds, identity });
+        expect(await people()).toEqual([mine.userId]);
+        await peopleAge();
+        await deleteUnusedSignInPeople({ db: ds, identity });
+        expect(await people()).toEqual([]);
+      });
+
+      it("lets a disconnect finish when WorkOS never answers", async () => {
+        const id = await idOf(await press());
+        identity.deleteAiAppSignInPerson = () => delay(60_000, undefined, { ref: false });
+        await expect(service().revoke(person, id)).resolves.toEqual({ success: true });
+      }, 15_000);
+
+      const input = { externalAuthId: "01ABC", clientId: CIMD };
+
+      it("finishes nothing for a person or an app that could not connect", async () => {
+        const plan = allowAllPlanService({
+          isPlusEnforcedFor: async () => true,
+          getEntitlement: async () => ({ plus: false, until: null, source: null, shared: false }),
+        });
+        expect(await refusal(signInService({ plan }).approve(person, input))).toEqual([
+          403,
+          "plus_required",
+        ]);
+        const features = { isEnabled: async () => false };
+        expect(await refusal(signInService({ features }).approve(person, input))).toEqual([
+          403,
+          "connect_ai_unavailable",
+        ]);
+        vi.stubEnv("MCP_ENABLED", "false");
+        expect(await refusal(press())).toEqual([403, "connect_ai_unavailable"]);
+        vi.stubEnv("MCP_ENABLED", "true");
+        vi.stubEnv("MCP_OAUTH_CLIENT_HOSTS", "chatgpt.example");
+        expect(await refusal(press())).toEqual([403, "client_not_allowed"]);
+        vi.stubEnv("MCP_OAUTH_CLIENT_HOSTS", "");
+        shared.dataSets = [];
+        expect(await refusal(press())).toEqual([409, "ai_data_access_required"]);
+        expect(identity.finishedSignIns).toEqual([]);
+        expect(await people()).toEqual([]);
+      });
+
+      it("is not there without the environment of its own, or while OAuth is off", async () => {
+        identity.aiAppSignIns = false;
+        expect(await refusal(press())).toEqual([404, null]);
+        identity.aiAppSignIns = true;
+        vi.stubEnv("MCP_OAUTH_ENABLED", "false");
+        expect(await refusal(press())).toEqual([404, null]);
+      });
+
+      it("approves nothing when the sign-in cannot be finished", async () => {
+        identity.finishSignInFailure = new AiAppSignInEndedError(404);
+        expect(await refusal(press())).toEqual([410, "sign_in_expired"]);
+        identity.finishSignInFailure = new Error("outage");
+        expect(await refusal(press())).toEqual([503, null]);
+      });
+
+      it("sends nobody anywhere but the sign-in service", async () => {
+        for (const url of [
+          "https://evil.test/",
+          "https://signin.example.test.evil.test/",
+          "nonsense",
+        ]) {
+          identity.signInRedirect = url;
+          expect(await refusal(press())).toEqual([503, null]);
+          await refused(signedIn());
+        }
       });
     });
 

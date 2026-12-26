@@ -58,6 +58,9 @@ export const ERROR_CODES = [
   "link_invalid",
   "ai_data_access_required",
   "pay_month_too_early",
+  "connect_ai_unavailable",
+  "client_not_allowed",
+  "sign_in_expired",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 

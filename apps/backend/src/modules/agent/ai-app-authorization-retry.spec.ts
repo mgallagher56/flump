@@ -21,8 +21,13 @@ function setUp(end: () => Promise<void> = async () => undefined) {
       return people.filter((p) => where?.userId === undefined || p.userId === where.userId);
     }),
     update: vi.fn(async () => ({ affected: 1, raw: [], generatedMaps: [] })),
+    query: vi.fn().mockResolvedValue([{ id: "person" }]),
   };
-  const identity = { endAppAuthorizations: vi.fn(end) };
+  const identity = {
+    endAppAuthorizations: vi.fn(end),
+    finishesAiAppSignIns: () => true,
+    deleteAiAppSignInPerson: vi.fn(async (_id: string) => undefined),
+  };
   return { retry: new AiAppAuthorizationRetry(connections, identity), identity };
 }
 
@@ -38,6 +43,7 @@ describe("AiAppAuthorizationRetry", () => {
       new Set(["a", "b", "app"]),
     );
     expect(identity.endAppAuthorizations).toHaveBeenCalledTimes(2);
+    expect(identity.deleteAiAppSignInPerson.mock.calls).toEqual([["person"]]);
     await vi.advanceTimersByTimeAsync(DAY_MS);
     expect(identity.endAppAuthorizations).toHaveBeenCalledTimes(4);
     await retry.onModuleDestroy();
@@ -59,5 +65,6 @@ describe("AiAppAuthorizationRetry", () => {
     finish?.();
     await stopped;
     expect(identity.endAppAuthorizations).toHaveBeenCalledTimes(1);
+    expect(identity.deleteAiAppSignInPerson).not.toHaveBeenCalled();
   });
 });

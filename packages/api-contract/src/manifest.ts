@@ -98,7 +98,11 @@ import {
   VoidInvoiceRequest,
   WorkLogListQuery,
 } from "./domains/invoicing.js";
-import { ApproveMcpConnectionRequest, CreateMcpTokenRequest } from "./domains/mcp-tokens.js";
+import {
+  ApproveMcpConnectionRequest,
+  ApproveMcpSignInRequest,
+  CreateMcpTokenRequest,
+} from "./domains/mcp-tokens.js";
 import {
   PlanListResponse,
   PlanRemovedResponse,
@@ -206,6 +210,7 @@ import {
   BudgetEntryListResponse,
   BudgetEntryResponse,
   ConnectBankResponse,
+  ApproveMcpSignInResponse,
   ContextPackResponse,
   CreateAccountResponse,
   CreateMcpTokenResponse,
@@ -1537,6 +1542,16 @@ export const routes = {
       body: ApproveMcpConnectionRequest,
       group: "mcp-tokens",
       response: McpConnectionResponse,
+    }),
+    approveSignIn: defineRoute({
+      id: "mcpConnections.approveSignIn",
+      method: "POST",
+      path: "mcp-connections/sign-in",
+      auth: "user",
+      ownership: "user",
+      body: ApproveMcpSignInRequest,
+      group: "mcp-tokens",
+      response: ApproveMcpSignInResponse,
     }),
   },
   /**

@@ -10,7 +10,8 @@ import {
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { IsNull } from "typeorm";
-import type { Repository } from "typeorm";
+import type { EntityManager, Repository } from "typeorm";
+import { z } from "zod";
 import { recordAuditEvent } from "../../audit/audit-events";
 import { grantConsent, withdrawConsent } from "../../audit/consents";
 import { AUTH_GATE } from "../../auth/auth-gate";
@@ -25,11 +26,13 @@ import { PlanService } from "../../billing/plan.service";
 import { keysetPage } from "../../contract/pagination";
 import type { KeysetOrder, PageRequest } from "../../contract/pagination";
 import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
+import { McpSignInApproval } from "../../entities/mcp-sign-in-approval.entity";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
 import type { UserIdentityAdapter } from "../../identity/identity.adapter";
 import { AiDataAccessService } from "../ai-data-access/ai-data-access.service";
 import { readWebOrigin } from "../imports/review-url";
+import { deleteUnusedSignInPeople } from "../privacy/ai-app-sign-in-people";
 import { endRevokedAiAppAuthorizations } from "../privacy/end-ai-app-authorizations";
 import { runAsUserRequest } from "../privacy/user-data-lock";
 import { fetchCimdClientName } from "./cimd-client-name";
@@ -59,6 +62,7 @@ export function notApprovedMessage(env: Record<string, string | undefined> = pro
 }
 const TOO_MANY_MESSAGE =
   "This account has too many AI connections. Open Flump, go to Connect AI and disconnect one you no longer use.";
+const SIGN_IN_UNKNOWN_MESSAGE = "This sign-in has ended. Connect Flump again from your AI app.";
 const CLIENT_NOT_ALLOWED_MESSAGE = "This AI app cannot connect to Flump.";
 
 /** Connections not disconnected (waiting or approved) a person may have at once. */
@@ -135,7 +139,10 @@ export class McpOAuthConnectionService {
     @Inject(AiDataAccessService)
     private readonly aiDataAccess: Pick<AiDataAccessService, "assertAnyShared">,
     @Inject(USER_IDENTITY_ADAPTER)
-    private readonly identity: Pick<UserIdentityAdapter, "endAppAuthorizations">,
+    private readonly identity: Pick<
+      UserIdentityAdapter,
+      "endAppAuthorizations" | "finishesAiAppSignIns" | "deleteAiAppSignInPerson"
+    >,
     // The global fetch unless a test provides one: only ever called for an allow-listed host.
     @Optional() @Inject(CIMD_FETCH) private readonly cimdFetch?: CimdFetch,
   ) {}
@@ -147,16 +154,18 @@ export class McpOAuthConnectionService {
    * ConnectionNotApprovedError; every other refusal of a valid token is an AuthorizationError, which
    * `/mcp` answers with a handshake and the reason.
    */
-  async resolve(claims: McpOAuthClaims): Promise<VerifiedOAuthAccess> {
-    const { userId } = claims;
+  async resolve(token: McpOAuthClaims): Promise<VerifiedOAuthAccess> {
     if (!readMcpAccessConfig(process.env).enabled) {
       throw new AuthorizationError("mcp_disabled", "AI connections are temporarily unavailable.");
     }
-    if (!isMcpOAuthClientAllowed(claims.clientId, this.clientHosts)) {
+    if (!isMcpOAuthClientAllowed(token.clientId, this.clientHosts)) {
       this.logger.warn("mcp_oauth_denied reason=client_not_allowed");
       throw new AuthorizationError("client_not_allowed", CLIENT_NOT_ALLOWED_MESSAGE);
     }
-    const existing = await this.find(claims);
+    const { claims, signInId, existing } = z.uuid().safeParse(token.userId).success
+      ? await this.findSignIn(token)
+      : { claims: token, signInId: null, existing: await this.find(token) };
+    const { userId } = claims;
     if (existing?.revokedAt) {
       this.logger.warn(`mcp_oauth_denied connectionId=${existing.id} reason=revoked`);
       // Before the refusal that sends the person to sign in again: that sign-in only makes a new
@@ -164,7 +173,7 @@ export class McpOAuthConnectionService {
       if (!claims.issuedAt) {
         this.logger.warn(`mcp_oauth_token_without_iat connectionId=${existing.id}`);
       }
-      if (stillAuthorized(existing, claims.issuedAt)) {
+      if (signInId === null && stillAuthorized(existing, claims.issuedAt)) {
         const endedAt = existing.authorizationEndedAt;
         if (endedAt) {
           this.logger.warn(`mcp_oauth_authorization_reused connectionId=${existing.id}`);
@@ -187,13 +196,13 @@ export class McpOAuthConnectionService {
       this.logger.warn("mcp_oauth_denied reason=connect_ai_off");
       throw new AuthorizationError("connect_ai_unavailable", "Connect AI is not available yet.");
     }
-    if (!existing) {
-      const created = await this.createPending(claims);
-      this.logger.warn(`mcp_oauth_denied connectionId=${created.id} reason=not_approved`);
-      throw new ConnectionNotApprovedError(notApprovedMessage());
-    }
-    if (!existing.approvedAt) {
-      this.logger.warn(`mcp_oauth_denied connectionId=${existing.id} reason=not_approved`);
+    const connection =
+      existing ??
+      (await (signInId === null
+        ? this.createPending(claims)
+        : this.connectSignIn(claims, signInId)));
+    if (!connection.approvedAt) {
+      this.logger.warn(`mcp_oauth_denied connectionId=${connection.id} reason=not_approved`);
       throw new ConnectionNotApprovedError(notApprovedMessage());
     }
     if (!answers.termsAgreed) {
@@ -213,9 +222,9 @@ export class McpOAuthConnectionService {
     // An approved connection keeps working while nothing is shared and lists no data tools, as a
     // token does (the server's per-request gate).
     return {
-      userId: existing.userId,
-      connectionId: existing.id,
-      allowProposals: existing.allowProposals,
+      userId: connection.userId,
+      connectionId: connection.id,
+      allowProposals: connection.allowProposals,
     };
   }
 
@@ -254,18 +263,12 @@ export class McpOAuthConnectionService {
    */
   private async createPending(claims: McpOAuthClaims): Promise<McpOAuthConnection> {
     const { userId } = claims;
-    const scopes = claims.claimedScopes.filter((s) => /^[A-Za-z0-9:_.-]{1,64}$/.test(s));
-    const clientName =
-      (await fetchCimdClientName(claims.clientId, this.clientHosts, this.cimdFetch)) ??
-      cimdHostOf(claims.clientId)?.slice(0, 128) ??
-      null;
+    const described = await this.describe(claims);
     const outcome = await runAsUserRequest(
       userId,
       () =>
         this.repo.manager.transaction(async (m) => {
-          await m.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
-            `mcp_oauth_connections:${userId}`,
-          ]);
+          await lockConnections(m, userId);
           await m
             .createQueryBuilder()
             .delete()
@@ -293,10 +296,7 @@ export class McpOAuthConnectionService {
             .into(McpOAuthConnection)
             .values({
               userId,
-              clientId: claims.clientId,
-              clientName,
-              sessionKey: claims.sessionKey,
-              scopes,
+              ...described,
             })
             .orIgnore()
             .returning(["id"])
@@ -325,6 +325,121 @@ export class McpOAuthConnectionService {
     }
     if (outcome) {
       this.logger.log(`mcp_oauth_pending connectionId=${row.id}`);
+    }
+    return row;
+  }
+
+  private async describe(claims: McpOAuthClaims) {
+    return {
+      clientId: claims.clientId,
+      clientName:
+        (await fetchCimdClientName(claims.clientId, this.clientHosts, this.cimdFetch)) ??
+        cimdHostOf(claims.clientId)?.slice(0, 128) ??
+        null,
+      sessionKey: claims.sessionKey,
+      scopes: claims.claimedScopes.filter((s) => /^[A-Za-z0-9:_.-]{1,64}$/.test(s)),
+    };
+  }
+
+  private async findSignIn(token: McpOAuthClaims): Promise<SignInFound> {
+    const signInId = token.userId;
+    const existing = await this.repo.findOne({ where: { signInId } });
+    if (existing) {
+      if (existing.clientId !== token.clientId || existing.sessionKey !== token.sessionKey) {
+        throw this.unknownSignIn("another_app");
+      }
+      return { claims: { ...token, userId: existing.userId }, signInId, existing };
+    }
+    const approval = await usableApproval(this.repo.manager, signInId).getOne();
+    if (!approval) {
+      throw this.unknownSignIn("no_approval");
+    }
+    const { userId } = approval;
+    if (approval.clientId !== token.clientId) {
+      await runAsUserRequest(userId, () =>
+        this.repo.manager.transaction((m) =>
+          m.getRepository(McpSignInApproval).delete({ id: signInId, userId }),
+        ),
+      );
+      await this.endUnusedSignIns([signInId]);
+      throw this.unknownSignIn("another_app");
+    }
+    return { claims: { ...token, userId }, signInId, existing: null };
+  }
+
+  private unknownSignIn(reason: string): AuthenticationError {
+    this.logger.warn(`mcp_oauth_denied reason=sign_in_${reason}`);
+    return new AuthenticationError(SIGN_IN_UNKNOWN_MESSAGE, { genuine: true });
+  }
+
+  private endUnusedSignIns(seenAtWorkOs: ReadonlyArray<string>): Promise<void> {
+    return deleteUnusedSignInPeople({ db: this.repo, identity: this.identity }, seenAtWorkOs);
+  }
+
+  private async connectSignIn(
+    claims: McpOAuthClaims,
+    signInId: string,
+  ): Promise<McpOAuthConnection> {
+    const { userId, clientId } = claims;
+    const described = await this.describe(claims);
+    const outcome = await runAsUserRequest(
+      userId,
+      () =>
+        this.repo.manager.transaction(async (m) => {
+          await lockConnections(m, userId);
+          const live = await m.getRepository(McpOAuthConnection).find({
+            where: { userId, revokedAt: IsNull() },
+            lock: { mode: "pessimistic_write" },
+          });
+          if (live.some((row) => row.signInId === signInId)) {
+            return "connected";
+          }
+          const replaced = live.filter((row) => row.clientId === clientId);
+          if (live.length - replaced.length >= MAX_LIVE_CONNECTIONS_PER_USER) {
+            return "too_many";
+          }
+          const approval = await usableApproval(m, signInId)
+            .andWhere("a.userId = :userId AND a.clientId = :clientId", { userId, clientId })
+            .getOne();
+          if (!approval) {
+            return "no_approval";
+          }
+          await m.getRepository(McpSignInApproval).delete({ id: signInId, userId });
+          const now = new Date();
+          for (const row of replaced) {
+            await disconnect(m, row, now);
+          }
+          const { id } = await m.getRepository(McpOAuthConnection).save({
+            userId,
+            ...described,
+            signInId,
+            approvedAt: now,
+            allowProposals: true,
+          });
+          await recordAuditEvent(m, {
+            userId,
+            action: "mcp_connection.connected",
+            targetId: id,
+            metadata: { status: "approved" },
+          });
+          await recordApproval(m, userId, id);
+          this.logger.log(`mcp_oauth_approved_in_sign_in connectionId=${id}`);
+          return signInIdsOf(replaced);
+        }),
+      { waitForLock: true },
+    );
+    if (outcome === "too_many") {
+      this.logger.warn("mcp_oauth_denied reason=too_many_connections");
+      throw new AuthorizationError("too_many_connections", TOO_MANY_MESSAGE);
+    }
+    if (typeof outcome === "object" && outcome.length > 0) {
+      await this.endUnusedSignIns(outcome);
+    }
+    const row = await this.repo.findOne({
+      where: { signInId, userId, clientId, sessionKey: claims.sessionKey, revokedAt: IsNull() },
+    });
+    if (outcome === "no_approval" || !row) {
+      throw this.unknownSignIn("no_approval");
     }
     return row;
   }
@@ -394,13 +509,7 @@ export class McpOAuthConnectionService {
       if ((result.affected ?? 0) !== 1) {
         return false;
       }
-      await recordAuditEvent(m, { userId, action: "mcp_connection.approved", targetId: id });
-      await grantConsent(m, {
-        userId,
-        kind: "ai_access",
-        version: "oauth-read-propose",
-        targetId: id,
-      });
+      await recordApproval(m, userId, id);
       return true;
     });
     const after = await this.repo.findOne({ where: { id, userId } });
@@ -429,27 +538,63 @@ export class McpOAuthConnectionService {
       throw notFound();
     }
     const now = new Date();
-    await this.repo.manager.transaction(async (m) => {
-      const repo = m.getRepository(McpOAuthConnection);
-      const live = await repo.find({
+    const ended = await this.repo.manager.transaction(async (m) => {
+      await lockConnections(m, userId);
+      await m.getRepository(McpSignInApproval).delete({ userId, clientId: row.clientId });
+      const live = await m.getRepository(McpOAuthConnection).find({
         where: { userId, clientId: row.clientId, revokedAt: IsNull() },
         lock: { mode: "pessimistic_write" },
       });
       for (const connection of live) {
-        await repo.update({ id: connection.id, userId }, { revokedAt: now });
-        await recordAuditEvent(m, {
-          userId,
-          action: "mcp_connection.revoked",
-          targetId: connection.id,
-        });
-        await withdrawConsent(m, { userId, kind: "ai_access", targetId: connection.id }, now);
+        await disconnect(m, connection, now);
       }
+      return signInIdsOf(live);
     });
     // Work already running read the rows before this disconnect, so it is let finish first.
     await this.ending.get(JSON.stringify([userId, row.clientId]));
     await this.endAuthorizations(userId, row.clientId);
+    await this.endUnusedSignIns(ended);
     return { success: true };
   }
+}
+
+interface SignInFound {
+  claims: McpOAuthClaims;
+  signInId: string;
+  existing: McpOAuthConnection | null;
+}
+
+const signInIdsOf = (rows: ReadonlyArray<McpOAuthConnection>): Array<string> =>
+  rows.flatMap(({ signInId }) => signInId ?? []);
+
+async function lockConnections(m: EntityManager, userId: string): Promise<void> {
+  await m.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`mcp_oauth_connections:${userId}`]);
+}
+
+const usableApproval = (m: EntityManager, id: string) =>
+  m
+    .getRepository(McpSignInApproval)
+    .createQueryBuilder("a")
+    .where("a.id = :id AND a.expiresAt > now()", { id });
+
+async function recordApproval(m: EntityManager, userId: string, id: string): Promise<void> {
+  await recordAuditEvent(m, { userId, action: "mcp_connection.approved", targetId: id });
+  await grantConsent(m, {
+    userId,
+    kind: "ai_access",
+    version: "oauth-read-propose",
+    targetId: id,
+  });
+}
+
+async function disconnect(
+  m: EntityManager,
+  { id, userId }: Pick<McpOAuthConnection, "id" | "userId">,
+  now: Date,
+): Promise<void> {
+  await m.getRepository(McpOAuthConnection).update({ id, userId }, { revokedAt: now });
+  await recordAuditEvent(m, { userId, action: "mcp_connection.revoked", targetId: id });
+  await withdrawConsent(m, { userId, kind: "ai_access", targetId: id }, now);
 }
 
 /** The id RETURNING gave for the inserted row, or null when the insert was ignored (a conflict). */

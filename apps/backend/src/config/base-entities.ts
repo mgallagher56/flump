@@ -12,6 +12,8 @@ import { FeedbackReport } from "../entities/feedback-report.entity";
 import { IdempotencyKey } from "../entities/idempotency-key.entity";
 import { LegalNotice } from "../entities/legal-notice.entity";
 import { McpOAuthConnection } from "../entities/mcp-oauth-connection.entity";
+import { McpSignInApproval } from "../entities/mcp-sign-in-approval.entity";
+import { McpSignInPerson } from "../entities/mcp-sign-in-person.entity";
 import { McpToken } from "../entities/mcp-token.entity";
 import { NewsSubscription } from "../entities/news-subscription.entity";
 import { PlusEmail } from "../entities/plus-email.entity";
@@ -40,6 +42,8 @@ export const BASE_ENTITIES: ReadonlyArray<EntityClass> = [
   IdempotencyKey,
   LegalNotice,
   McpOAuthConnection,
+  McpSignInApproval,
+  McpSignInPerson,
   McpToken,
   NewsSubscription,
   PlusEmail,

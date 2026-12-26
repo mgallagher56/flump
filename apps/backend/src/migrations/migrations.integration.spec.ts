@@ -70,6 +70,7 @@ import {
   AddMcpOAuthConnections1797940000000,
   MCP_OAUTH_CONNECTIONS_DOWN_REFUSAL,
 } from "./AddMcpOAuthConnections1797940000000";
+import { AddMcpSignInApprovals1799500000000 } from "./AddMcpSignInApprovals1799500000000";
 import { AddMortgageRatePeriods1797983000000 } from "./AddMortgageRatePeriods1797983000000";
 import { AddMortgageTermColumns1794355600000 } from "./AddMortgageTermColumns1794355600000";
 import { AddNetWorthChoices1794800000000 } from "./AddNetWorthChoices1794800000000";
@@ -7666,6 +7667,47 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("migrations (real Pos
         undefined,
       );
       expect(await voidedLinesColumn(ds)).toHaveLength(1);
+    });
+  });
+
+  const signInParts = async () => {
+    const rows: Array<{ part: string }> = await ds.query(
+      `SELECT table_name || '.' || column_name AS "part" FROM information_schema.columns
+       WHERE table_name LIKE 'mcp_sign_in%' AND column_name = 'id' OR column_name = 'sign_in_id'
+       ORDER BY 1`,
+    );
+    return rows.map((r) => r.part);
+  };
+
+  const connectSignIn = (sessionKey: string, signInId: string | null) =>
+    ds.query(
+      `INSERT INTO "mcp_oauth_connections" ("user_id", "client_id", "session_key", "scopes", "sign_in_id")
+       VALUES ('user_sign_in', 'client_a', $1, '', $2)`,
+      [sessionKey.repeat(64), signInId],
+    );
+
+  describe("AddMcpSignInApprovals1799500000000", () => {
+    const NAME = "AddMcpSignInApprovals1799500000000";
+
+    it("gives a sign-in one connection; down drops all of it, and up runs again and twice", async () => {
+      const id = "3f0c7a52-8a4e-4a53-9f7e-0c4ff7a4d1b2";
+      const parts = [
+        "mcp_oauth_connections.sign_in_id",
+        "mcp_sign_in_approvals.id",
+        "mcp_sign_in_people.id",
+      ];
+      await resetToMigrated(ds);
+      await connectSignIn("a", null);
+      await connectSignIn("b", null);
+      await connectSignIn("c", id);
+      await expect(connectSignIn("d", id)).rejects.toThrow(/UQ_mcp_oauth_connections_sign_in/);
+      await undoThrough(NAME);
+      expect(await signInParts()).toEqual([]);
+      await ds.runMigrations();
+      await expect(runUpInTransaction(new AddMcpSignInApprovals1799500000000())).resolves.toBe(
+        undefined,
+      );
+      expect(await signInParts()).toEqual(parts);
     });
   });
 });

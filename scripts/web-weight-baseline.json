@@ -265,6 +265,18 @@
         "cssGzip": 41406
       }
     },
+    "routes/connect-app._index": {
+      "baseline": {
+        "firstLoadJsGzip": 255641,
+        "cssGzip": 41406
+      }
+    },
+    "routes/connect-app.approve": {
+      "baseline": {
+        "firstLoadJsGzip": 303508,
+        "cssGzip": 41406
+      }
+    },
     "routes/email.unsubscribe": {
       "baseline": {
         "firstLoadJsGzip": 275619,

@@ -8,6 +8,7 @@ import {
   AGENT_AUDIT_EVENTS,
   AI_DATA_ACCESS,
   MCP_OAUTH_CONNECTIONS,
+  MCP_SIGN_IN_APPROVALS,
   MCP_TOKENS,
 } from "../modules/ai-data-access/user-data";
 import { ASK_ANSWERS, ASK_USAGE } from "../modules/ask/user-data";
@@ -109,6 +110,7 @@ export const USER_DATA_REGISTRY: ReadonlyArray<
   MCP_TOKENS,
   AI_DATA_ACCESS,
   MCP_OAUTH_CONNECTIONS,
+  MCP_SIGN_IN_APPROVALS,
   IDEMPOTENCY_KEYS,
   RETIREMENT_PLAN,
   FEEDBACK_REPORTS,
@@ -172,6 +174,8 @@ export const NON_USER_ENTITIES: Readonly<Record<string, string>> = {
     "the queue of Stripe customers to cancel and delete after account erasure: a Stripe customer id and retry schedule, no user id",
   RevenueCatCustomerDeletion:
     "the queue of RevenueCat customers to delete after account erasure: RevenueCat knows them by the Flump user id, so it holds that id and a retry schedule, only until RevenueCat says the customer is gone; written by the erasure itself, so never there for a live account and not exported",
+  McpSignInPerson:
+    "the made-up people AI app sign-ins are finished as at the sign-in service, until they are deleted there: a random id and when, no user id and no address; the row that ties an id to a person is an approval or a connection, and both go with the account",
   ResendContactDeletion:
     "the queue of contacts to delete from the news list at Resend: a Resend contact id and retry schedule, no user id and no address",
 };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   AI_CONNECTIONS,
+  APPROVE_SIGN_IN,
   approveAppMessage,
   CONNECTED_APPS,
   connectedAppApproveTitle,
@@ -25,6 +26,17 @@ describe("the Connect AI words", () => {
     expect(REVOKE_DIALOG.title("Claude")).toBe("Disconnect Claude?");
     expect(connectedAppApproveTitle("Claude")).toBe("Approve Claude?");
     expect(connectedAppDisconnectTitle("Claude")).toBe("Disconnect Claude?");
+  });
+
+  it("the approval page names the app, the person and what is shared", () => {
+    expect(APPROVE_SIGN_IN.title("claude.ai")).toBe("Connect claude.ai to Flump?");
+    expect(APPROVE_SIGN_IN.title(null)).toBe("Connect an AI app to Flump?");
+    expect(APPROVE_SIGN_IN.signedInAs("sam@example.com")).toBe(
+      "You are signed in as sam@example.com.",
+    );
+    expect(APPROVE_SIGN_IN.reads(["Budget", "Savings goals"])).toBe(
+      "Read what you share with AI: Budget, Savings goals.",
+    );
   });
 
   it("a connected app's day is the London day", () => {

@@ -51,6 +51,8 @@ excluded_routes:
     reason: Deployment health check resource route returning JSON status; no UI.
   - route_file: apps/web/app/routes/plus.join.$token.tsx
     reason: Pure redirect route storing the token of a link to a plan for two in an HttpOnly cookie and redirecting to /plus/join (behind the plusForTwo rollout flag).
+  - route_file: apps/web/app/routes/connect-app._index.tsx
+    reason: Pure redirect route storing an AI app's sign-in in an HttpOnly cookie and redirecting to /connect-app/approve (a 404 until AI_APP_SIGN_IN is on).
   - route_file: apps/web/app/routes/view.join.$token.tsx
     reason: Pure redirect route storing the token of a view-only link in an HttpOnly cookie and redirecting to /view/join (behind the viewAccess rollout flag).
   - route_file: apps/web/app/routes/household.join.$token.tsx

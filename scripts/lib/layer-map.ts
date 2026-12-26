@@ -90,6 +90,8 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "idempotency-key.entity.ts",
       "legal-notice.entity.ts",
       "mcp-oauth-connection.entity.ts",
+      "mcp-sign-in-approval.entity.ts",
+      "mcp-sign-in-person.entity.ts",
       "mcp-token.entity.ts",
       "news-subscription.entity.ts",
       "numeric.transformer.ts",
@@ -461,6 +463,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
     ...under(`${WEB}/features/ai-connections/components`, [
       "AiAppSetupCard",
       "ApproveAppDialog",
+      "ApproveSignIn",
       "McpConnectedAppsCard",
       "WaitingAppRequest",
       "WaitingAppRow",

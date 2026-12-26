@@ -337,6 +337,13 @@ export const AccountExportMcpOAuthConnection = z.strictObject({
   createdAt: ExportTimestamp,
 });
 
+export const AccountExportMcpSignInApproval = z.strictObject({
+  id: Uuid,
+  clientId: z.string(),
+  expiresAt: ExportTimestamp,
+  createdAt: ExportTimestamp,
+});
+
 /** `agentAuditEvents`: what each AI connection did (tool names and timings, no amounts). */
 export const AccountExportAgentAuditEvent = z.strictObject({
   id: Uuid,
@@ -836,6 +843,8 @@ export const AccountExportDocument = z.strictObject({
   aiDataAccess: AccountExportAiDataAccess.nullable().default(null),
   /** Added 20 Dec 2026 with OAuth sign-in for AI apps; empty against an older backend. */
   mcpOAuthConnections: z.array(AccountExportMcpOAuthConnection).default([]),
+  /** Added 26 Dec 2026 with approving during the sign-in; empty against an older backend. */
+  mcpSignInApprovals: z.array(AccountExportMcpSignInApproval).default([]),
   /** Added 21 Dec 2026 with the work timer; empty against an older backend. */
   workTimers: z.array(AccountExportWorkTimer).default([]),
   /** Added 22 Dec 2026 with receipt reading; empty against an older backend. */
@@ -901,6 +910,7 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   plusEmails: AccountExportPlusEmail,
   aiDataAccess: AccountExportAiDataAccess,
   mcpOAuthConnections: AccountExportMcpOAuthConnection,
+  mcpSignInApprovals: AccountExportMcpSignInApproval,
   workTimers: AccountExportWorkTimer,
   receiptReads: AccountExportReceiptRead,
   businesses: AccountExportBusiness,

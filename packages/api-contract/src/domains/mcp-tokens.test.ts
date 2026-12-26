@@ -1,7 +1,12 @@
 import { SUPPORTED_UK_TAX_YEARS } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import { ACCOUNT_EXPORT_SECTIONS, AccountExportDocument } from "./account-export.js";
-import { McpConnectionDto, McpTaxYear, OAuthProtectedResourceResponse } from "./mcp-tokens.js";
+import {
+  ApproveMcpSignInRequest,
+  McpConnectionDto,
+  McpTaxYear,
+  OAuthProtectedResourceResponse,
+} from "./mcp-tokens.js";
 
 describe("McpTaxYear", () => {
   it("lists exactly the engine's supported tax years, in order", () => {
@@ -38,6 +43,33 @@ describe("McpConnectionDto", () => {
       expect(McpConnectionDto.safeParse({ ...row, status }).success).toBe(true);
     }
     expect(McpConnectionDto.safeParse({ ...row, status: "live" }).success).toBe(false);
+  });
+});
+
+const takes = (over: object) =>
+  ApproveMcpSignInRequest.safeParse({
+    externalAuthId: "01TESTTESTTESTTESTTESTTEST",
+    clientId: "client_01",
+    ...over,
+  }).success;
+
+it("takes the sign-in's id with a registered app's id or a metadata address", () => {
+  expect(takes({})).toBe(true);
+  expect(takes({ clientId: "https://claude.example/oauth/client-metadata.json" })).toBe(true);
+});
+
+describe("ApproveMcpSignInRequest", () => {
+  it.each([
+    { externalAuthId: "" },
+    { externalAuthId: "../users/1" },
+    { externalAuthId: "a".repeat(129) },
+    { clientId: "" },
+    { clientId: "two words" },
+    { clientId: "caf\u00e9" },
+    { clientId: "a".repeat(513) },
+    { userId: "someone else" },
+  ])("refuses %o", (over) => {
+    expect(takes(over)).toBe(false);
   });
 });
 

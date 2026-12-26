@@ -743,6 +743,8 @@ export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
     "Part of 'business': what came in and how each month compares with what was paid.",
   "business-dates": "Part of 'business': the deadlines the person types in.",
   "your-year": "Behind an off switch (23 December 2026): gets its line when it opens to everyone.",
+  "connect-app-approve":
+    "One step of connecting an AI app. It is behind an off switch (26 December 2026).",
   "clear-view": "Behind an off switch (25 December 2026): gets its line when it opens to everyone.",
   "view-access-give":
     "Behind an off switch (25 December 2026): gets its line when it opens to everyone.",

@@ -27,10 +27,14 @@ const serviceStub = () => ({
   approve: vi.fn().mockResolvedValue(CONNECTION),
 });
 
+const redirectUrl = "https://signin.flump.example/continue";
+const signInsStub = () => ({ approve: vi.fn().mockResolvedValue({ redirectUrl }) });
+
 const controllerWith = (
   metadata: typeof METADATA | null,
   connections: ReturnType<typeof serviceStub> = serviceStub(),
-) => new McpConnectionsController({ getOAuthMetadata: () => metadata }, connections);
+  signIns = signInsStub(),
+) => new McpConnectionsController({ getOAuthMetadata: () => metadata }, connections, signIns);
 
 const req: AuthenticatedRequest = Object.assign(Object.create(null), { user: { id: "user_1" } });
 
@@ -50,6 +54,24 @@ const guardsOf = (name: keyof McpConnectionsController): string => {
 };
 
 describe("McpConnectionsController", () => {
+  it("approves a sign-in for the signed-in person only, and nothing but the two values", async () => {
+    const signIns = signInsStub();
+    const controller = controllerWith(METADATA, serviceStub(), signIns);
+    const body = { externalAuthId: "01ABC", clientId: "https://claude.ai/oauth/meta.json" };
+    expect(await controller.approveSignIn(req, body)).toEqual({ redirectUrl });
+    expect(signIns.approve.mock.calls).toEqual([["user_1", body]]);
+    expect(guardsOf("approveSignIn")).toBe("session, recent sign-in");
+    for (const bad of [
+      undefined,
+      { ...body, userId: "user_2" },
+      { ...body, externalAuthId: "a b" },
+      { ...body, clientId: "x".repeat(513) },
+    ]) {
+      await expect(controller.approveSignIn(req, bad)).rejects.toThrow(BadRequestException);
+    }
+    expect(signIns.approve).toHaveBeenCalledTimes(1);
+  });
+
   it("serves the metadata on every discovery path while OAuth is on", () => {
     const controller = controllerWith(METADATA);
     expect(controller.getProtectedResourceMetadata()).toEqual(METADATA);

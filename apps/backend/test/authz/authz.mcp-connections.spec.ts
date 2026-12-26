@@ -7,6 +7,7 @@ import {
 } from "@flump/api-contract";
 import type { JWTPayload } from "jose";
 import request from "supertest";
+import { IsNull, Not } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createTestJwks } from "../../src/auth/testing/test-jwks";
 import { TOKEN_VERIFIER } from "../../src/auth/token-verifier";
@@ -15,8 +16,14 @@ import { AiDataAccess } from "../../src/entities/ai-data-access.entity";
 import { AuditEvent } from "../../src/entities/audit-event.entity";
 import { Consent } from "../../src/entities/consent.entity";
 import { McpOAuthConnection } from "../../src/entities/mcp-oauth-connection.entity";
+import { McpSignInApproval } from "../../src/entities/mcp-sign-in-approval.entity";
+import {
+  InMemoryIdentityAdapter,
+  USER_IDENTITY_ADAPTER,
+} from "../../src/identity/identity.adapter";
 import { MCP_OAUTH_KEYS } from "../../src/modules/agent/mcp-oauth.verifier";
 import { resolveDbTestMode } from "../../src/testing/dbTestMode";
+import { must } from "../../src/testing/must";
 import { parseBody } from "../support/parse-body";
 import { ROUTE_MATRIX } from "./matrix";
 import { bootAuthzHarness, MISSING_ID, shareWithAi, truncateAll, USER_A, USER_B } from "./support";
@@ -46,6 +53,9 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
   const exercised = new Set<string>();
   const ran = (key: string, kind: "authn" | "idor" | "public" = "idor") =>
     exercised.add(`${key}:${kind}`);
+
+  const identity = new InMemoryIdentityAdapter();
+  const signIn = { externalAuthId: "01SIGNIN", clientId: CIMD };
 
   const connections = () => h.dataSource.getRepository(McpOAuthConnection);
 
@@ -113,6 +123,7 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
 
   beforeAll(async () => {
     jwt = await createTestJwks();
+    identity.signInRedirect = `${jwt.issuer}/oauth2/continue`;
     h = await bootAuthzHarness({
       env: {
         MCP_OAUTH_ENABLED: "true",
@@ -130,6 +141,8 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
               refusedAudiences: [RESOURCE],
             }),
           )
+          .overrideProvider(USER_IDENTITY_ADAPTER)
+          .useValue(identity)
           .overrideProvider(MCP_OAUTH_KEYS)
           .useValue(jwt.jwks),
     });
@@ -147,6 +160,7 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
   });
 
   beforeEach(async () => {
+    identity.aiAppSignIns = false;
     await truncateAll(h.dataSource);
     await h.resetRateLimits();
     await shareWithAi(h.dataSource, [USER_A, USER_B]);
@@ -347,6 +361,12 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
         path: () => `/mcp-connections/${MISSING_ID}/approve`,
         body: {},
       },
+      {
+        key: "POST /mcp-connections/sign-in",
+        method: "post" as const,
+        path: () => "/mcp-connections/sign-in",
+        body: signIn,
+      },
     ];
 
     it.each(routes.map((r) => [r.key, r] as const))(
@@ -415,6 +435,29 @@ describe.skipIf(dbMode === "skip")("authz: mcp-connections and MCP OAuth (real P
     expect((await h.call("delete", `/mcp-connections/${MISSING_ID}`, h.tokens.stale)).status).toBe(
       404,
     );
+  });
+
+  it("POST /mcp-connections/sign-in: B's approval signs B in and approves nothing of A's", async () => {
+    identity.aiAppSignIns = true;
+    const asB = await h.call("post", "/mcp-connections/sign-in", h.tokens.b, signIn);
+    expect(asB.status).toBe(200);
+    expect(asB.body).toEqual({ redirectUrl: identity.signInRedirect });
+    const { person } = must(identity.finishedSignIns[0], "finished sign-in");
+    expect(JSON.stringify(identity.finishedSignIns)).not.toContain(USER_B);
+    const named = await h.call("post", "/mcp-connections/sign-in", h.tokens.b, {
+      ...signIn,
+      userId: USER_A,
+    });
+    expect(named.status).toBe(400);
+    const stale = await h.call("post", "/mcp-connections/sign-in", h.tokens.stale, signIn);
+    expect([stale.status, stale.body.code]).toEqual([403, "recent_login_required"]);
+    expect((await mcp(`Bearer ${await oauthToken(MISSING_ID)}`)).status).toBe(401);
+    expect(await instructionsFor(`Bearer ${await oauthToken(USER_A)}`)).toBe(WAITING);
+    expect(await instructionsFor(`Bearer ${await oauthToken(person.id)}`)).toBeUndefined();
+    const approved = await connections().findBy({ approvedAt: Not(IsNull()) });
+    expect(approved.map((c) => c.userId)).toEqual([USER_B]);
+    expect(await h.dataSource.getRepository(McpSignInApproval).count()).toBe(0);
+    ran("POST /mcp-connections/sign-in");
   });
 
   it("DELETE /mcp-connections/:id: B gets A's as 404, A revokes, then A's AI app is refused", async () => {

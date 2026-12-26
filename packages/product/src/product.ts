@@ -26,6 +26,9 @@ export const emails = {
   security: "security@flump.io",
 } as const;
 
+/** Ends the made-up address each AI app sign-in is finished with. No mail is received here. */
+export const aiAppSignInEmailHost = "ai-sign-in.flump.io";
+
 /** An example of the address email is sent from, for a message about a wrong one. */
 export const senderExample = "hello@flump.io";
 

@@ -224,8 +224,9 @@ const urlFor = (key: string) => {
 describe("loader data never contains the access token", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Its pages answer 404 while it is off.
+    // Their pages answer 404 while they are off.
     vi.stubEnv("OWN_SIGN_IN", "true");
+    vi.stubEnv("AI_APP_SIGN_IN", "true");
     getAuthSession.mockResolvedValue({
       user: { id: "u1", email: "u@example.test" },
       accessToken: SENTINEL,

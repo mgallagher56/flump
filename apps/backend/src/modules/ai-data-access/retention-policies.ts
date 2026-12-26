@@ -16,6 +16,13 @@ export const MCP_TOKENS_CLOSED_POLICY: RetentionPolicy = {
   reason: "a revoked or expired AI token is kept as long as its audit rows (13 months)",
 };
 
+export const MCP_SIGN_IN_APPROVALS_POLICY: RetentionPolicy = {
+  name: "mcp_sign_in_approvals",
+  table: "mcp_sign_in_approvals",
+  where: `"expires_at" < $1::timestamptz`,
+  reason: "an approval the AI app did not use within ten minutes does nothing",
+};
+
 export const MCP_OAUTH_CONNECTIONS_DISCONNECTED_POLICY: RetentionPolicy = {
   name: "mcp_oauth_connections_disconnected",
   table: "mcp_oauth_connections",

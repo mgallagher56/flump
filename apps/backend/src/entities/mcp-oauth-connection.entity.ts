@@ -18,12 +18,13 @@ import {
  * connection that waits for approval. The `sid` is the id of the consent given to the app,
  * which AuthKit reuses at every sign-in, so a revoke also ends that consent at WorkOS
  * (`authorization_ended_at`): only then is the next sign-in a new authorization, and so a new row
- * that waits for approval again. No row is ever made approved.
+ * that waits for approval, unless approved in it (`signInId`).
  * (AddMcpOAuthConnections1797940000000, ApproveMcpOAuthConnections1797950000000)
  */
 @Entity("mcp_oauth_connections")
 @Check("CHK_mcp_oauth_connections_calls", `"total_tool_calls" >= 0`)
 @Index("IDX_mcp_oauth_connections_user_created", ["userId", "createdAt"])
+@Index("UQ_mcp_oauth_connections_sign_in", ["signInId"], { unique: true })
 @Index("UQ_mcp_oauth_connections_authorization", ["userId", "clientId", "sessionKey"], {
   unique: true,
 })
@@ -49,6 +50,9 @@ export class McpOAuthConnection {
   /** SHA-256 of the token's `sid` (the AuthKit authorization), so the raw id is never stored. */
   @Column({ name: "session_key", type: "char", length: 64 })
   sessionKey: string;
+
+  @Column({ name: "sign_in_id", type: "uuid", nullable: true })
+  signInId: string | null;
 
   /** The scopes the first token claimed, kept as a record only: never read for access. */
   @Column({ type: "simple-array", default: "" })

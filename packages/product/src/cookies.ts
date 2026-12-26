@@ -14,6 +14,8 @@ export const devSession = "flump_dev_session";
 export const householdInvite = "flump_household_invite";
 export const plusInvite = "flump_plus_invite";
 export const splitLink = "flump_split_link";
+/** An AI app's sign-in, waiting for the person's answer. */
+export const appSignIn = "flump_app_sign_in";
 /** The token of a view-only link that was opened. */
 export const viewInvite = "flump_view_invite";
 export const example = "flump_example";

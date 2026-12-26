@@ -59,6 +59,7 @@ describe("UserProfileService (Deep Module)", () => {
   let mockImportRepo: DeleteRepo;
   let mockMcpTokenRepo: DeleteRepo;
   let mockOAuthConnectionRepo: ConnectionRepo;
+  let mockSignInApprovalRepo: DeleteRepo;
   let mockBankOAuthStateRepo: DeleteRepo;
   let mockIdempotencyRepo: DeleteRepo;
   let identityAdapter: InMemoryIdentityAdapter;
@@ -153,6 +154,9 @@ describe("UserProfileService (Deep Module)", () => {
     mockOAuthConnectionRepo = {
       find: vi.fn().mockResolvedValue([]),
       update: vi.fn().mockResolvedValue({ affected: 1 }),
+    };
+    mockSignInApprovalRepo = {
+      delete: vi.fn().mockResolvedValue({ affected: 0 }),
     };
     mockBankOAuthStateRepo = {
       delete: vi.fn().mockResolvedValue({ affected: 0 }),
@@ -249,6 +253,9 @@ describe("UserProfileService (Deep Module)", () => {
             if (entityClass.name === "McpOAuthConnection") {
               return mockOAuthConnectionRepo;
             }
+            if (entityClass.name === "McpSignInApproval") {
+              return mockSignInApprovalRepo;
+            }
             if (entityClass.name === "BankOAuthState") {
               return mockBankOAuthStateRepo;
             }
@@ -340,6 +347,7 @@ describe("UserProfileService (Deep Module)", () => {
     expect(mockImportRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
     // Saved AI answers explain the figures the reset removes.
     expect(mockAskAnswerRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
+    expect(mockSignInApprovalRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
     // What AI may read goes back to nothing shared, as the AI tokens are revoked.
     expect(mockAiDataAccessRepo.delete).toHaveBeenCalledWith({ userId: "user-123" });
     // M-PRIV1: MCP tokens are revoked (deleted).

@@ -83,6 +83,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         "import_batches",
         "mcp_tokens",
         "mcp_oauth_connections",
+        "mcp_sign_in_approvals",
         "bank_oauth_states",
         "account_deletion_tombstones",
         "consents",
@@ -171,6 +172,16 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           `INSERT INTO mcp_oauth_connections (user_id, client_id, client_name, session_key, created_at, revoked_at)
          VALUES ($1, 'client_app', $2, $3, ${ago("2 years")}, ${revokedAt})`,
           [OWNER_ID, `app-${i}`, `${i}`.repeat(64)],
+        );
+      }
+      for (const [app, expiresAt] of [
+        ["app-old", ago("1 minute")],
+        ["app-new", "now() + interval '1 hour'"],
+      ]) {
+        await ds.query(
+          `INSERT INTO mcp_sign_in_approvals (user_id, client_id, expires_at)
+         VALUES ($1, $2, ${expiresAt})`,
+          [OWNER_ID, app],
         );
       }
       for (const [i, age] of ["2 days", "1 hour"].entries()) {
@@ -426,6 +437,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           import_batches_staged_expired: 1,
           mcp_tokens_closed: 2,
           mcp_oauth_connections_disconnected: 1,
+          mcp_sign_in_approvals: 1,
           bank_oauth_states: 1,
           idempotency_keys: 1,
           household_invitations_expired: 1,
@@ -519,6 +531,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(
         await ds.query("SELECT client_name FROM mcp_oauth_connections ORDER BY client_name"),
       ).toEqual([{ client_name: "app-1" }, { client_name: "app-2" }]);
+      expect(await ds.query("SELECT client_id FROM mcp_sign_in_approvals")).toEqual([
+        { client_id: "app-new" },
+      ]);
       expect(await count("bank_oauth_states")).toBe(1);
       expect(await count("idempotency_keys")).toBe(1);
       expect(await count("account_deletion_tombstones")).toBe(1);

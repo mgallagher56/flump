@@ -6,6 +6,7 @@ import type { Repository } from "typeorm";
 import { McpOAuthConnection } from "../../entities/mcp-oauth-connection.entity";
 import { USER_IDENTITY_ADAPTER } from "../../identity/identity.adapter";
 import type { UserIdentityAdapter } from "../../identity/identity.adapter";
+import { deleteUnusedSignInPeopleDaily } from "../privacy/ai-app-sign-in-people";
 import { retryAiAppAuthorizations } from "../privacy/end-ai-app-authorizations";
 
 /** The first run waits this long after boot, plus jitter, so instances do not all call at once. */
@@ -26,9 +27,12 @@ export class AiAppAuthorizationRetry implements OnApplicationBootstrap, OnModule
 
   constructor(
     @InjectRepository(McpOAuthConnection)
-    private readonly connections: Pick<Repository<McpOAuthConnection>, "find" | "update">,
+    private readonly connections: Pick<Repository<McpOAuthConnection>, "find" | "query" | "update">,
     @Inject(USER_IDENTITY_ADAPTER)
-    private readonly identity: Pick<UserIdentityAdapter, "endAppAuthorizations">,
+    private readonly identity: Pick<
+      UserIdentityAdapter,
+      "endAppAuthorizations" | "finishesAiAppSignIns" | "deleteAiAppSignInPerson"
+    >,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -46,13 +50,16 @@ export class AiAppAuthorizationRetry implements OnApplicationBootstrap, OnModule
       return;
     }
     this.timer = setTimeout(() => {
-      const { connections, identity } = this;
-      this.running = retryAiAppAuthorizations(
-        { connections, identity },
-        () => this.stopped,
-      ).finally(() => this.schedule(RUN_EVERY_MS));
+      this.running = this.run().finally(() => this.schedule(RUN_EVERY_MS));
     }, delayMs);
     // Never keeps the process alive on its own.
     this.timer.unref?.();
+  }
+
+  private async run(): Promise<void> {
+    const { connections, identity } = this;
+    const stopped = () => this.stopped;
+    await retryAiAppAuthorizations({ connections, identity }, stopped);
+    await deleteUnusedSignInPeopleDaily({ db: connections, identity }, stopped);
   }
 }

@@ -40,7 +40,9 @@ export async function endRevokedAiAppAuthorizations(
 ): Promise<void> {
   try {
     const rows = await deps.connections.find({
-      where: only ? { userId, clientId: only.clientId } : { userId },
+      where: only
+        ? { userId, signInId: IsNull(), clientId: only.clientId }
+        : { userId, signInId: IsNull() },
       select: { id: true, clientId: true, revokedAt: true, authorizationEndedAt: true },
     });
     const live = new Set(rows.flatMap((r) => (r.revokedAt ? [] : [r.clientId])));
@@ -73,7 +75,7 @@ export async function retryAiAppAuthorizations(
 ): Promise<void> {
   try {
     const rows = await deps.connections.find({
-      where: { revokedAt: Not(IsNull()), authorizationEndedAt: IsNull() },
+      where: { revokedAt: Not(IsNull()), authorizationEndedAt: IsNull(), signInId: IsNull() },
       select: { id: true, userId: true },
     });
     const people = [...new Set(rows.map((row) => row.userId))]

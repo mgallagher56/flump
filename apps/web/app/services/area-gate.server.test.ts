@@ -40,6 +40,7 @@ describe("areaOfPath", () => {
     ["/household/join", "household"],
     ["/plus/join", "plusForTwo"],
     ["/view/join", "viewAccess"],
+    ["/connect-app/approve", "connectAi"],
     ["/app/view-access/give", "viewAccess"],
     ["/app/plus", "plus"],
     ["/app/plus/return", "plus"],
@@ -71,6 +72,7 @@ describe("areaOfPath", () => {
     ["/household/join", "household"],
     ["/plus/join", "plusForTwo"],
     ["/view/join", "viewAccess"],
+    ["/connect-app/approve", "connectAi"],
     ["/app/view-access/give", "viewAccess"],
   ];
 
@@ -96,6 +98,7 @@ describe("areaOfPath", () => {
     "/household/join/abc",
     "/plus/join/abc",
     "/view/join/abc",
+    "/connect-app",
     // A viewer can see who shares with them, and leave, while the area is off.
     "/view",
     "/view/abc",

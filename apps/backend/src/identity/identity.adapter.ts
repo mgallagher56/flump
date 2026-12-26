@@ -56,6 +56,21 @@ export interface UserIdentityAdapter {
    * safe. Throws on any other failure, and when no WorkOS client is configured.
    */
   endAppAuthorizations(userId: string, clientId: string): Promise<void>;
+  finishesAiAppSignIns(): boolean;
+  finishAiAppSignIn(externalAuthId: string, person: AiAppSignInPerson): Promise<string>;
+  deleteAiAppSignInPerson(id: string): Promise<void>;
+}
+
+export interface AiAppSignInPerson {
+  id: string;
+  email: string;
+}
+
+export class AiAppSignInEndedError extends Error {
+  override readonly name = "AiAppSignInEndedError";
+  constructor(readonly status: number) {
+    super(`AI app sign-in ended: ${status}`);
+  }
 }
 
 /** The provider answered no: the address cannot be used, or the code is wrong or has expired. */
@@ -69,6 +84,9 @@ export class EmailChangeRefusedError extends Error {
 /** What a refusal of the request itself answers with. 401, 403 and 429 are not about the person. */
 const REFUSED_STATUSES: ReadonlySet<unknown> = new Set([400, 404, 409, 422]);
 
+const ENDED_SIGN_IN_STATUSES: ReadonlySet<unknown> = new Set([400, 404, 410]);
+
+const SignInFinished = z.object({ redirect_uri: z.string().min(1) });
 const EmailChangeStarted = z.object({ expires_at: z.string().nullish() });
 const EmailChangeConfirmed = z.object({ user: z.object({ email: z.string().min(1) }) });
 
@@ -119,12 +137,20 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
    * person signed in again and end that new authorization.
    */
   private singleAttemptClient: WorkOS | null = null;
+  private aiAppClient: WorkOS | null = null;
 
   constructor(private readonly configService: ConfigService) {
     const apiKey = this.configService.get<string>("WORKOS_API_KEY");
     if (apiKey) {
       this.client = new WorkOS(apiKey);
       this.singleAttemptClient = new WorkOS(apiKey, {
+        timeout: END_AUTHORIZATIONS_TIMEOUT_MS,
+        maxRetries: 0,
+      });
+    }
+    const aiAppKey = this.configService.get<string>("MCP_OAUTH_SIGN_IN_API_KEY");
+    if (aiAppKey) {
+      this.aiAppClient = new WorkOS(aiAppKey, {
         timeout: END_AUTHORIZATIONS_TIMEOUT_MS,
         maxRetries: 0,
       });
@@ -307,6 +333,49 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
       throw error;
     }
   }
+
+  finishesAiAppSignIns(): boolean {
+    return this.aiAppClient !== null;
+  }
+
+  async finishAiAppSignIn(externalAuthId: string, person: AiAppSignInPerson): Promise<string> {
+    const client = this.requireAiAppClient();
+    try {
+      const { data } = await client.post<unknown>("/authkit/oauth2/complete", {
+        external_auth_id: externalAuthId,
+        user: { id: person.id, email: person.email },
+      });
+      return SignInFinished.parse(data).redirect_uri;
+    } catch (error: unknown) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "status" in error &&
+        ENDED_SIGN_IN_STATUSES.has(error.status)
+      ) {
+        throw new AiAppSignInEndedError(Number(error.status));
+      }
+      throw error;
+    }
+  }
+
+  async deleteAiAppSignInPerson(id: string): Promise<void> {
+    const { userManagement } = this.requireAiAppClient();
+    try {
+      await userManagement.deleteUser((await userManagement.getUserByExternalId(id)).id);
+    } catch (error: unknown) {
+      if (!isIdentityNotFound(error)) {
+        throw error;
+      }
+    }
+  }
+
+  private requireAiAppClient(): WorkOS {
+    if (!this.aiAppClient) {
+      throw new Error("No WorkOS environment for AI app sign-ins");
+    }
+    return this.aiAppClient;
+  }
 }
 
 /**
@@ -327,6 +396,32 @@ export class InMemoryIdentityAdapter implements UserIdentityAdapter {
   public endedAuthorizations: Array<{ userId: string; clientId: string }> = [];
   /** Set to make the next endAppAuthorizations calls fail (simulates a WorkOS outage). */
   public endAuthorizationsFailure: Error | null = null;
+
+  public aiAppSignIns = false;
+  public finishedSignIns: Array<{ externalAuthId: string; person: AiAppSignInPerson }> = [];
+  public finishSignInFailure: Error | null = null;
+  public signInRedirect = "https://signin.example.test/continue";
+  public deletedSignInPeople: Array<string> = [];
+  public deleteSignInPersonFailure: Error | null = null;
+
+  finishesAiAppSignIns(): boolean {
+    return this.aiAppSignIns;
+  }
+
+  async finishAiAppSignIn(externalAuthId: string, person: AiAppSignInPerson): Promise<string> {
+    if (this.finishSignInFailure) {
+      throw this.finishSignInFailure;
+    }
+    this.finishedSignIns.push({ externalAuthId, person });
+    return this.signInRedirect;
+  }
+
+  async deleteAiAppSignInPerson(id: string): Promise<void> {
+    if (this.deleteSignInPersonFailure) {
+      throw this.deleteSignInPersonFailure;
+    }
+    this.deletedSignInPeople.push(id);
+  }
 
   async endAppAuthorizations(userId: string, clientId: string): Promise<void> {
     if (this.endAuthorizationsFailure) {

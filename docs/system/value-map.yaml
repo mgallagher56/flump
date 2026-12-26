@@ -6650,6 +6650,13 @@ browser_storage:
       note: "the raw token of a view-only link, from /view/join/<token> (behind the viewAccess rollout flag), held until the person presses the button on /view/join; Path=/view, HttpOnly, SameSite=Lax, Max-Age 3600; cleared once it opens or cannot be used, and kept after a wrong address so that another can be tried; only its SHA-256 hash is stored, in view_access.token_hash",
     }
   - {
+      key: flump_app_sign_in,
+      storage: cookie,
+      user_data: false,
+      path: apps/web/app/features/ai-connections/ai-sign-in-cookie.server.ts,
+      note: "an AI app's sign-in waiting for an answer: WorkOS's id for the sign-in and the app's client id, from /connect-app (a 404 until AI_APP_SIGN_IN is on), held until the person answers on /connect-app/approve; Path=/connect-app, HttpOnly, SameSite=Lax, Max-Age 3600; cleared on approving, on Cancel or when the sign-in has ended; neither the id nor the cookie is stored on the server",
+    }
+  - {
       key: flump_dev_session,
       storage: cookie,
       user_data: false,
