@@ -27,6 +27,18 @@ export class PatRejectedError extends Error {
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
+const THIS_COMPUTER: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+function assertSafeApiUrl(apiUrl: string): void {
+  const url = URL.parse(apiUrl);
+  if (
+    url?.protocol !== "https:" &&
+    !(url?.protocol === "http:" && THIS_COMPUTER.has(url.hostname))
+  ) {
+    throw new Error("FLUMP_API_URL must start with https://, or be http:// on this computer.");
+  }
+}
+
 /**
  * How long one fetched input is reused. A tool call makes several provider reads, and each
  * uncached read would be a request against the token's rate limit and a row in its activity.
@@ -79,6 +91,7 @@ export async function runStdio(
     throw new PatRejectedError();
   }
   const apiUrl = env.FLUMP_API_URL || "http://localhost:4000";
+  assertSafeApiUrl(apiUrl);
 
   const fetchInput = async (): Promise<McpInputResponse> => {
     try {

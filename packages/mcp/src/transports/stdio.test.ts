@@ -187,6 +187,38 @@ describe("runStdio", () => {
     });
   }
 
+  it.each([
+    "http://api.example.test",
+    "http://localhost.example.test:4000",
+    "http://127.0.0.1@example.test",
+    "ftp://localhost",
+    "api.example.test",
+  ])("refuses the address %s without sending the token", async (url) => {
+    const fetchImpl = vi.fn<typeof fetch>();
+    const connect = vi.fn();
+    const error: unknown = await runStdio(
+      { FLUMP_PAT: PAT, FLUMP_API_URL: url },
+      fetchImpl,
+      connect,
+    ).catch((error_: unknown) => error_);
+    expect(error).toEqual(
+      new Error("FLUMP_API_URL must start with https://, or be http:// on this computer."),
+    );
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(connect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "https://api.example.test",
+    "http://localhost:4000",
+    "http://127.0.0.1:4000",
+    "http://[::1]:4000",
+  ])("calls the API at %s", async (url) => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => json(okInput));
+    await runStdio({ FLUMP_PAT: PAT, FLUMP_API_URL: url }, fetchImpl, vi.fn());
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(`${url}/v1/mcp/input`);
+  });
+
   it("rejects when the API is unreachable", async () => {
     const fetchImpl = vi.fn<typeof fetch>(async () => {
       throw new Error("ECONNREFUSED");
