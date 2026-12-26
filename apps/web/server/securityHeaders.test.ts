@@ -2,8 +2,12 @@
 import type { AddressInfo } from "node:net";
 import express from "express";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { NON_DOCUMENT_CSP, SECURITY_HEADERS } from "../app/security/headers.server";
-import { securityHeaders, wantsNonDocumentCsp } from "./securityHeaders";
+import {
+  NON_DOCUMENT_CSP,
+  SECURITY_HEADERS,
+  wantsNonDocumentCsp,
+} from "../app/security/headers.server";
+import { securityHeaders } from "./securityHeaders";
 
 const csp = (res: Response) => res.headers.get("content-security-policy");
 

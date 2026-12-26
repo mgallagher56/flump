@@ -16,6 +16,7 @@ vi.mock("~/services/backend-client.server", () => ({
 
 import { loader as businessReceipt } from "~/routes/app.business.receipts.$id";
 import { loader as taxReceipt } from "~/routes/app.tax.receipts.$id";
+import { securityMiddleware } from "~/security/middleware.server";
 
 const run = (id: string, loader = taxReceipt) => {
   const request = new Request(`http://localhost/app/tax/receipts/${encodeURIComponent(id)}`);
@@ -51,6 +52,31 @@ describe("the receipt routes", () => {
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     expect(res.headers.get("Cross-Origin-Resource-Policy")).toBe("same-origin");
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+  });
+
+  it("keeps its sandbox policy through the root middleware", async () => {
+    backendFetchBytes.mockResolvedValue({
+      body: bytes(0x25),
+      contentType: "application/pdf",
+      filename: "inv.pdf",
+    });
+    const request = new Request("http://localhost/app/tax/receipts/r1");
+    const res = await securityMiddleware(
+      {
+        request,
+        url: new URL(request.url),
+        pattern: "/app/tax/receipts/:id",
+        params: { id: "r1" },
+        context: new RouterContextProvider(),
+      },
+      () => run("r1"),
+    );
+    if (!(res instanceof Response)) {
+      throw new Error("expected a response");
+    }
+    expect(res.headers.get("Content-Security-Policy")).toBe("sandbox; default-src 'none'");
+    expect(res.headers.get("X-Frame-Options")).toBe("DENY");
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([0x25]));
   });
 
   it("reads a business payment's receipt from its own route", async () => {

@@ -203,7 +203,7 @@ describe("createApp behind a TLS-terminating proxy", () => {
 
 // Default CSP for responses outside the app's own headers (E20-N11 follow-up, plan for N12).
 const FRAME_ONLY = "frame-ancestors 'none'";
-const NON_DOCUMENT = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";
+const NON_DOCUMENT = "frame-ancestors 'none'; default-src 'none'; base-uri 'none'";
 
 function fetchRaw(
   port: number,

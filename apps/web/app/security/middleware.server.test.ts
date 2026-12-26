@@ -4,6 +4,7 @@ import { createRequestHandler, RouterContextProvider } from "react-router";
 import type { ActionFunctionArgs, ServerBuild } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { humanCheckContext, nonceContext } from "./csp.server";
+import { NON_DOCUMENT_CSP } from "./headers.server";
 import { securityMiddleware } from "./middleware.server";
 import { recordRefreshedCookies } from "./session-cookies.server";
 
@@ -383,7 +384,7 @@ describe("securityMiddleware session refresh cookies (E20-N2)", () => {
 
     it("skips non-document responses", async () => {
       const res = await run(new Request(`${APP}/app.data`), data);
-      expect(res.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
+      expect(res.headers.get("content-security-policy")).toBe(NON_DOCUMENT_CSP);
       expect(res.headers.has("reporting-endpoints")).toBe(false);
     });
 
@@ -413,7 +414,7 @@ describe("securityMiddleware session refresh cookies (E20-N2)", () => {
     it("does not add it to the CSRF rejection", async () => {
       const res = await run(new Request(`${APP}/logout`, { method: "POST" }), html);
       expect(res.status).toBe(403);
-      expect(res.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
+      expect(res.headers.get("content-security-policy")).toBe(NON_DOCUMENT_CSP);
     });
   });
 

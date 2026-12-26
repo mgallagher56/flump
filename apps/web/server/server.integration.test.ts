@@ -230,7 +230,7 @@ describe.skipIf(!buildReady)("web express server (built)", () => {
   it("serves /healthz (the Docker HEALTHCHECK path) with the full header set", async () => {
     const res = await send(`${base}/healthz`);
     expect(res.status).toBe(200);
-    assertSecurityHeaders(res);
+    assertSecurityHeaders(res, NON_DOCUMENT_CSP);
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
@@ -293,6 +293,13 @@ describe.skipIf(!buildReady)("web express server (built)", () => {
     assertSecurityHeaders(res);
     expect(res.headers.get("cache-control")).toMatch(/no-store|private/);
   });
+
+  it.each(["/tools.data", "/api/accounts"])(
+    "sends the restrictive non-document CSP on %s",
+    async (urlPath) => {
+      assertSecurityHeaders(await send(`${base}${urlPath}`), NON_DOCUMENT_CSP);
+    },
+  );
 
   it("stamps /__manifest responses", async () => {
     const res = await send(`${base}/__manifest`);
@@ -375,7 +382,7 @@ describe.skipIf(!buildReady)("web express server (built)", () => {
     ["declared", { "Content-Length": String(DEFAULT_BODY_BYTES + 1) }],
     ["streamed", { "Transfer-Encoding": "chunked" }],
   ])("answers 413 to a form over the body limit, %s, with the headers", async (_label, headers) => {
-    const res = await send(`${base}/sign-in`, {
+    const res = await send(`${base}/logout`, {
       method: "POST",
       headers: { Origin: base, "Content-Type": "application/x-www-form-urlencoded", ...headers },
       body: `a=${"x".repeat(DEFAULT_BODY_BYTES - 1)}`,
