@@ -35,7 +35,7 @@ export const NON_DOCUMENT_CSP = "default-src 'none'; frame-ancestors 'none'; bas
  * Site-wide on documents, as the Picker's CSP sources are: a policy belongs to the document, and
  * the app moves to Self Assessment without loading a new one.
  */
-export const DRIVE_PICKER_OPENER_POLICY = "same-origin-allow-popups";
+const DRIVE_PICKER_OPENER_POLICY = "same-origin-allow-popups";
 
 /** Returns the response with the opener policy that lets Google's sign-in popup answer. */
 export function allowGoogleSignInPopup(response: Response): Response {
