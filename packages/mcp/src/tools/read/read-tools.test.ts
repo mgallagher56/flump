@@ -277,13 +277,13 @@ describe("read tools v2: oversized fixtures", () => {
   it("caps missing[] at five entries and truncates list_accounts and get_debt_overview", async () => {
     const h = await connectTestClient({ ...emptyUser, accounts: many(150) });
     try {
-      for (const [name, result] of [
-        ["list_accounts", listAccountsResult],
-        ["get_debt_overview", getDebtOverviewResult],
+      for (const [name, result, budget] of [
+        ["list_accounts", listAccountsResult, 4000],
+        ["get_debt_overview", getDebtOverviewResult, 1500],
       ] as const) {
         const text = await h.callText(name);
         const e = parseResult(result, JSON.parse(text), name);
-        expect(estimateTokens(text), name).toBeLessThanOrEqual(1500);
+        expect(estimateTokens(text), name).toBeLessThanOrEqual(budget);
         expect(e.truncated, name).toBe(true);
         expect(e.missing.length, name).toBeLessThanOrEqual(5);
         expect(e.missing.at(-1)?.why, name).toMatch(/more not listed/);

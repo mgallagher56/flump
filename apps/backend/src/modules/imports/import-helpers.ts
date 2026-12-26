@@ -1,8 +1,8 @@
 import {
   ChangeValidationCode,
   etagFor,
+  ImportAccountDetails,
   MAX_LISTED_IMPORT_ACCOUNTS,
-  MORTGAGE_REPAYMENT_TYPES,
 } from "@flump/api-contract";
 import type { ChangeKind, ImportHolds, ImportMode, ImportPart } from "@flump/api-contract";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
@@ -21,15 +21,10 @@ import type {
   StagedBalance,
   StagedChange,
 } from "../../entities/import-batch.entity";
-import { takesCreditLimit, takesPromoDate } from "../finance/account-writes";
+import { checkNewAccount } from "../finance/account-writes";
 import { firstBankMonths, isBankMonthLocked } from "../snapshots/bank-months";
-import { isRealDate, londonYearMonth, monthKey } from "../snapshots/london-date";
-import {
-  checkSnapshotMonth,
-  defaultAsOfDate,
-  isValidSnapshotValue,
-  UUID,
-} from "../snapshots/snapshot-rules";
+import { londonYearMonth, monthKey } from "../snapshots/london-date";
+import { checkSnapshotMonth, defaultAsOfDate, UUID } from "../snapshots/snapshot-rules";
 import type { SnapshotRowWrite } from "../snapshots/snapshot-write";
 import { storedBalance } from "../snapshots/stored-balance";
 
@@ -469,89 +464,44 @@ export function holdsOf(
   };
 }
 
-const twoDecimals = (v: number) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6;
-
-/** Account details, checked against the column ranges so a commit can never fail on them. */
 function parseDetails(d: unknown): StagedAccount["details"] | undefined {
   if (d === undefined || d === null) {
     return undefined;
   }
-  if (typeof d !== "object" || Array.isArray(d)) {
-    throw new BadRequestException("account details must be an object");
+  const parsed = ImportAccountDetails.safeParse(d);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const field = issue?.path.join(".");
+    throw new BadRequestException(
+      field ? `account details: ${field}: ${issue?.message}` : "account details has unknown fields",
+    );
   }
-  const interestRate = "interestRate" in d ? d.interestRate : undefined;
-  const monthlyContribution = "monthlyContribution" in d ? d.monthlyContribution : undefined;
-  const termMonths = "termMonths" in d ? d.termMonths : undefined;
-  const fixedRateEndDate = "fixedRateEndDate" in d ? d.fixedRateEndDate : undefined;
-  const out: NonNullable<StagedAccount["details"]> = {};
-  if (interestRate !== undefined) {
-    const v = interestRate;
-    if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 100 || !twoDecimals(v)) {
-      throw new BadRequestException("interestRate must be 0 to 100 with at most 2 decimals");
-    }
-    out.interestRate = v;
+  return parsed.data;
+}
+
+function assertDetailsFit(name: string, type: string, details: ImportAccountDetails): void {
+  const { propertyRef, studentLoanPlan, sharePercent, ownership, ...fields } = details;
+  if (propertyRef !== undefined && type !== "Mortgage") {
+    throw new BadRequestException("propertyRef applies to Mortgage accounts only");
   }
-  if (monthlyContribution !== undefined) {
-    const v = monthlyContribution;
-    if (!isValidSnapshotValue(v) || v < 0) {
-      throw new BadRequestException("monthlyContribution must be a non-negative amount");
-    }
-    out.monthlyContribution = v;
+  if (studentLoanPlan !== undefined && type !== "Student Loan") {
+    throw new BadRequestException("studentLoanPlan applies to Student Loan accounts only");
   }
-  if (termMonths !== undefined) {
-    const v = termMonths;
-    if (typeof v !== "number" || !Number.isInteger(v) || v < 1 || v > 600) {
-      throw new BadRequestException("termMonths must be a whole number from 1 to 600");
-    }
-    out.termMonths = v;
+  if (sharePercent !== undefined && ownership !== "joint") {
+    throw new BadRequestException("sharePercent needs ownership joint");
   }
-  if (fixedRateEndDate !== undefined) {
-    const v = fixedRateEndDate;
-    if (typeof v !== "string" || !isRealDate(v)) {
-      throw new BadRequestException("fixedRateEndDate must be a valid YYYY-MM-DD date");
-    }
-    out.fixedRateEndDate = v;
-  }
-  const repaymentType = "repaymentType" in d ? d.repaymentType : undefined;
-  if (repaymentType !== undefined) {
-    const known = MORTGAGE_REPAYMENT_TYPES.find((t) => t === repaymentType);
-    if (!known) {
+  checkNewAccount({ name, type, balance: 0, ownership, ...fields });
+}
+
+export function assertPropertyRefs(accounts: ReadonlyMap<string, StagedAccount>): void {
+  for (const { ref, details } of accounts.values()) {
+    const property = details?.propertyRef;
+    if (property !== undefined && accounts.get(property)?.type !== "Property") {
       throw new BadRequestException(
-        `repaymentType must be one of ${MORTGAGE_REPAYMENT_TYPES.join(", ")}`,
+        `propertyRef of ${ref} must be the ref of a Property account in this import`,
       );
     }
-    out.repaymentType = known;
   }
-  const creditLimit = "creditLimit" in d ? d.creditLimit : undefined;
-  if (creditLimit !== undefined) {
-    if (!isValidSnapshotValue(creditLimit) || creditLimit < 0) {
-      throw new BadRequestException("creditLimit must be a non-negative amount");
-    }
-    out.creditLimit = creditLimit;
-  }
-  const promoZeroPercentUntil = "promoZeroPercentUntil" in d ? d.promoZeroPercentUntil : undefined;
-  if (promoZeroPercentUntil !== undefined) {
-    if (typeof promoZeroPercentUntil !== "string" || !isRealDate(promoZeroPercentUntil)) {
-      throw new BadRequestException("promoZeroPercentUntil must be a valid YYYY-MM-DD date");
-    }
-    out.promoZeroPercentUntil = promoZeroPercentUntil;
-  }
-  const extra = Object.keys(d).filter(
-    (k) =>
-      ![
-        "interestRate",
-        "monthlyContribution",
-        "termMonths",
-        "fixedRateEndDate",
-        "repaymentType",
-        "creditLimit",
-        "promoZeroPercentUntil",
-      ].includes(k),
-  );
-  if (extra.length > 0) {
-    throw new BadRequestException("account details has unknown fields");
-  }
-  return out;
 }
 
 export interface ParsedStageInput {
@@ -609,14 +559,8 @@ export function parseStageInput(input: StageImportInput): ParsedStageInput {
       overdrawnRefs.add(a.ref);
     }
     const details = parseDetails(a.details);
-    if (details?.repaymentType !== undefined && a.type !== "Mortgage") {
-      throw new BadRequestException("repaymentType applies to Mortgage accounts only");
-    }
-    if (details?.creditLimit !== undefined && !takesCreditLimit(alias ?? a.type)) {
-      throw new BadRequestException("creditLimit applies to Credit Card and Current accounts only");
-    }
-    if (details?.promoZeroPercentUntil !== undefined && !takesPromoDate(alias ?? a.type)) {
-      throw new BadRequestException("promoZeroPercentUntil applies to Credit Card accounts only");
+    if (details) {
+      assertDetailsFit(name, alias ?? a.type, details);
     }
     return {
       ref: a.ref,
@@ -812,7 +756,8 @@ export function atSavedVersion(
   change: StagedChange,
   moved: ReadonlyMap<string, { from: string; to: string }>,
 ): StagedChange {
-  const move = change.kind === "account" ? moved.get(change.targetId ?? "") : undefined;
+  const isMovable = change.kind === "account" || change.kind === "profile_finance";
+  const move = isMovable ? moved.get(change.targetId ?? "") : undefined;
   return move && move.from === change.baseEtag ? { ...change, baseEtag: move.to } : change;
 }
 
@@ -823,7 +768,10 @@ export function accountClashes(
 ): Map<string, "deleted_in_set" | "month_recorded"> {
   const clashes = new Map<string, "deleted_in_set" | "month_recorded">();
   for (const change of changes) {
-    if (change.kind === "account" && change.action === "delete") {
+    if (
+      change.kind === "account" &&
+      (change.action === "delete" || change.fields?.closed !== undefined)
+    ) {
       if (mappedIds.has(change.targetId ?? "")) {
         clashes.set(change.ref, "deleted_in_set");
       }

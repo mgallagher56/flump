@@ -7,6 +7,7 @@ import {
   importPlan,
   INITIAL_CHOICES,
   losesReplaceTick,
+  propertyNameOf,
   toggleAccount,
   toggleRows,
   typedName,
@@ -124,5 +125,40 @@ describe("import choices", () => {
       accountMap: { constructor: null },
       overwriteManual: [],
     });
+  });
+});
+
+describe("the property a new mortgage is on", () => {
+  const home = { ref: "home", name: "Our home", type: "Property", suggestedAccountId: null };
+  const loan = {
+    ...home,
+    ref: "loan",
+    name: "Loan",
+    type: "Mortgage",
+    details: { propertyRef: "home" },
+  };
+  const existing = [
+    { id: "p", name: "Flat", type: "Property" },
+    { id: "s", name: "Saver", type: "Saving" },
+  ];
+  const named = (map: Record<string, string | null>, choices: Partial<ImportChoices> = {}) =>
+    propertyNameOf(loan, [home, loan], {
+      map,
+      choices: { ...INITIAL_CHOICES, ...choices },
+      existing,
+    });
+
+  it("is named as it will be saved", () => {
+    expect(named({ home: null })).toBe("Our home");
+    expect(named({ home: null }, { names: { home: " Cottage " } })).toBe("Cottage");
+    expect(named({ home: "p" })).toBe("Flat");
+  });
+
+  it("is not named when the mortgage will be saved on none", () => {
+    expect(named({ home: null }, { leftAccounts: new Set(["home"]) })).toBeUndefined();
+    expect(named({ home: "s" })).toBeUndefined();
+    expect(
+      propertyNameOf(home, [home], { map: {}, choices: INITIAL_CHOICES, existing }),
+    ).toBeUndefined();
   });
 });

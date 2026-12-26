@@ -1,4 +1,9 @@
-import type { ChangeAction, ChangeKind, ImportMode } from "@flump/api-contract";
+import type {
+  ChangeAction,
+  ChangeKind,
+  ImportAccountDetails,
+  ImportMode,
+} from "@flump/api-contract";
 import {
   Check,
   Column,
@@ -26,15 +31,7 @@ export interface StagedAccount {
    */
   importedAs?: string;
   newId?: string;
-  details?: {
-    interestRate?: number;
-    monthlyContribution?: number;
-    termMonths?: number;
-    fixedRateEndDate?: string;
-    repaymentType?: "repayment" | "interest-only";
-    creditLimit?: number;
-    promoZeroPercentUntil?: string;
-  };
+  details?: ImportAccountDetails;
 }
 
 /** One staged monthly value, keyed by account ref and "YYYY-MM". Sign as sent. */
@@ -158,6 +155,7 @@ export interface RevertData {
     prior: number;
     written: number;
   }>;
+  profilePlans?: { accountId: string; before: string | null; after: string | null };
   /** Row keys (`ref:YYYY-MM`) skipped because they would overwrite a non-agent value. */
   skippedManual: Array<string>;
   /** Change sets: one entry per saved change, in the order they were applied. */

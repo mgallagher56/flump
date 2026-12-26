@@ -93,6 +93,7 @@ export {
   losesReplaceTick,
   toggleAccount,
   toggleRows,
+  propertyNameOf,
   typedName,
 } from "./imports/import-choices.js";
 export {

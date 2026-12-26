@@ -1,11 +1,13 @@
 import { execFileSync } from "node:child_process";
 import { relative } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import type {
   ReportedHookContext,
   Reporter,
   TestCase,
   TestModule,
   TestSpecification,
+  Vitest,
 } from "vite-plus/test/node";
 
 /** A single test may not take longer than this in CI, whatever limit it sets itself. */
@@ -116,6 +118,71 @@ export class RunWatch {
   }
 }
 
+const PAGE_ANSWER_LIMIT_MS = 3000;
+
+export interface BrowserPage {
+  evaluate(read: () => string): Promise<string>;
+}
+
+interface Orchestrator {
+  iframes: Map<string, HTMLIFrameElement>;
+  iframeEvents: WeakMap<HTMLIFrameElement, Set<string>>;
+}
+
+declare global {
+  interface Window {
+    __vitest_browser_runner__?: { orchestrator?: Orchestrator };
+  }
+}
+
+/** Runs in Vitest's browser page, which holds each story file in a frame. */
+function readFrames(): string {
+  const orchestrator = window.__vitest_browser_runner__?.orchestrator;
+  const frames = [...document.querySelectorAll("iframe")].map((frame) => {
+    const file = new URL(frame.src).searchParams.get("iframeId") ?? frame.src;
+    const loaded = orchestrator?.iframes.get(file) === frame;
+    const waitingFor = [...(orchestrator?.iframeEvents.get(frame) ?? [])].join(", ");
+    const requests =
+      frame.contentWindow?.performance.getEntriesByType("resource").map((entry) => entry.name) ??
+      [];
+    const missing = [...(frame.contentDocument?.scripts ?? [])].flatMap(({ src }) =>
+      src !== "" && !requests.includes(src) ? [src] : [],
+    );
+    return [
+      `  ${file}`,
+      `    ${loaded ? "loaded" : "NOT loaded"}, at ${frame.contentDocument?.URL}, document ${frame.contentDocument?.readyState}`,
+      `    waiting for: ${waitingFor || "nothing"}`,
+      `    scripts not recorded: ${missing.join(" ") || "none"}`,
+      `    ${requests.length} requests recorded (the browser keeps the first 250), the last: ${requests.slice(-3).join(" ") || "none"}`,
+    ].join("\n");
+  });
+  return frames.join("\n") || "  no story file open";
+}
+
+function describePage(page: BrowserPage): Promise<string> {
+  return Promise.race([
+    page.evaluate(readFrames).catch((error: unknown) => `  no answer: ${String(error)}`),
+    sleep(PAGE_ANSWER_LIMIT_MS, "  no answer from the page"),
+  ]);
+}
+
+/** Where each open browser page stopped: a file no event ever named is held by one of them. */
+export async function describePages(pages: ReadonlyArray<BrowserPage>): Promise<string> {
+  const described = await Promise.all(pages.map(describePage));
+  return described.map((text, index) => `Browser page ${index + 1}:\n${text}\n`).join("\n");
+}
+
+function hasPages(provider: object): provider is { pages: Map<string, BrowserPage> } {
+  return "pages" in provider && provider.pages instanceof Map;
+}
+
+function openPages(vitest: Vitest): Array<BrowserPage> {
+  return vitest.projects.flatMap((project) => {
+    const provider = project.browser?.provider;
+    return provider && hasPages(provider) ? [...provider.pages.values()] : [];
+  });
+}
+
 /** Each process's CPU and memory: a spinning worker, a waiting one and a leaking one look different. */
 function processes(): string {
   try {
@@ -151,17 +218,23 @@ export default class StuckFileReporter implements Reporter {
     this.watch = new RunWatch(Date.now(), options.stuckAfterMs, this.checkEveryMs);
   }
 
-  onInit(): void {
+  onInit(vitest: Vitest): void {
     // unref: this check never keeps a finished run alive.
-    setInterval(() => {
+    const timer = setInterval(() => {
       const reason = this.watch.check(Date.now(), process.availableMemory());
       if (reason !== null) {
-        process.exitCode = 1;
-        process.stderr.write(`\n${reason}\n\n${processes()}\n`, () => process.exit(1));
-        // If the write never reports back.
-        setTimeout(() => process.exit(1), 2000);
+        clearInterval(timer);
+        void this.end(reason, vitest);
       }
     }, this.checkEveryMs).unref();
+  }
+
+  private async end(reason: string, vitest: Vitest): Promise<void> {
+    process.exitCode = 1;
+    // If a page or the write never reports back.
+    setTimeout(() => process.exit(1), PAGE_ANSWER_LIMIT_MS + 2000);
+    const pages = await describePages(openPages(vitest)).catch(String);
+    process.stderr.write(`\n${reason}\n\n${pages}\n${processes()}\n`, () => process.exit(1));
   }
 
   onTestRunStart(specifications: ReadonlyArray<TestSpecification>): void {

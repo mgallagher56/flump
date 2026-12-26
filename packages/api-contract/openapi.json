@@ -21620,12 +21620,40 @@
                         "details": {
                           "additionalProperties": false,
                           "properties": {
+                            "accountSubtype": {
+                              "enum": [
+                                "easy_access",
+                                "notice",
+                                "regular_saver",
+                                "fixed_term",
+                                "general_savings",
+                                "cash_isa",
+                                "lifetime_isa",
+                                "stocks_and_shares_isa",
+                                "general_investment",
+                                "junior_isa",
+                                "residential_mortgage",
+                                "btl_mortgage",
+                                "home",
+                                "rental",
+                                "car_finance",
+                                "buy_now_pay_later",
+                                "other_loan"
+                              ],
+                              "type": "string"
+                            },
+                            "childMoney": {
+                              "type": "boolean"
+                            },
                             "creditLimit": {
                               "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
                             "fixedRateEndDate": {
                               "type": "string"
+                            },
+                            "heldBefore": {
+                              "type": "boolean"
                             },
                             "interestRate": {
                               "maximum": 100,
@@ -21636,11 +21664,50 @@
                               "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                               "type": "number"
                             },
+                            "ownership": {
+                              "enum": ["sole", "joint"],
+                              "type": "string"
+                            },
                             "promoZeroPercentUntil": {
                               "type": "string"
                             },
+                            "propertyRef": {
+                              "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                              "type": "string"
+                            },
+                            "ratePeriods": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "endDate": {
+                                    "type": "string"
+                                  },
+                                  "ratePct": {
+                                    "maximum": 100,
+                                    "minimum": 0,
+                                    "type": "number"
+                                  },
+                                  "startDate": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["startDate", "endDate", "ratePct"],
+                                "type": "object"
+                              },
+                              "maxItems": 40,
+                              "type": "array"
+                            },
                             "repaymentType": {
                               "enum": ["repayment", "interest-only"],
+                              "type": "string"
+                            },
+                            "sharePercent": {
+                              "maximum": 100,
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            "studentLoanPlan": {
+                              "enum": ["PLAN_1", "PLAN_2", "PLAN_4", "PLAN_5", "POSTGRAD"],
                               "type": "string"
                             },
                             "termMonths": {
@@ -23798,12 +23865,40 @@
                             "additionalProperties": false,
                             "default": {},
                             "properties": {
+                              "accountSubtype": {
+                                "enum": [
+                                  "easy_access",
+                                  "notice",
+                                  "regular_saver",
+                                  "fixed_term",
+                                  "general_savings",
+                                  "cash_isa",
+                                  "lifetime_isa",
+                                  "stocks_and_shares_isa",
+                                  "general_investment",
+                                  "junior_isa",
+                                  "residential_mortgage",
+                                  "btl_mortgage",
+                                  "home",
+                                  "rental",
+                                  "car_finance",
+                                  "buy_now_pay_later",
+                                  "other_loan"
+                                ],
+                                "type": "string"
+                              },
+                              "childMoney": {
+                                "type": "boolean"
+                              },
                               "creditLimit": {
                                 "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
                               "fixedRateEndDate": {
                                 "type": "string"
+                              },
+                              "heldBefore": {
+                                "type": "boolean"
                               },
                               "interestRate": {
                                 "maximum": 100,
@@ -23814,11 +23909,50 @@
                                 "description": "Money in the person's own currency (their profile's) as a JSON number (decision D9), never a string. Requests allow at most 2 decimal places.",
                                 "type": "number"
                               },
+                              "ownership": {
+                                "enum": ["sole", "joint"],
+                                "type": "string"
+                              },
                               "promoZeroPercentUntil": {
                                 "type": "string"
                               },
+                              "propertyRef": {
+                                "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                                "type": "string"
+                              },
+                              "ratePeriods": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "endDate": {
+                                      "type": "string"
+                                    },
+                                    "ratePct": {
+                                      "maximum": 100,
+                                      "minimum": 0,
+                                      "type": "number"
+                                    },
+                                    "startDate": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": ["startDate", "endDate", "ratePct"],
+                                  "type": "object"
+                                },
+                                "maxItems": 40,
+                                "type": "array"
+                              },
                               "repaymentType": {
                                 "enum": ["repayment", "interest-only"],
+                                "type": "string"
+                              },
+                              "sharePercent": {
+                                "maximum": 100,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "studentLoanPlan": {
+                                "enum": ["PLAN_1", "PLAN_2", "PLAN_4", "PLAN_5", "POSTGRAD"],
                                 "type": "string"
                               },
                               "termMonths": {

@@ -1,4 +1,4 @@
-import { MortgageRepaymentType } from "@flump/api-contract";
+import { ImportAccountDetails } from "@flump/api-contract";
 import { MCP_NOTICE } from "@flump/finance-engine";
 import { z } from "zod";
 import { defineFlumpTool } from "../../define-tool.js";
@@ -15,6 +15,8 @@ import {
   requireImports,
   toBatchResult,
 } from "./common.js";
+
+const { shape } = ImportAccountDetails;
 
 const twoDecimals = (v: number) => Math.abs(Math.round(v * 100) - v * 100) < 1e-6;
 const money = z
@@ -50,23 +52,43 @@ export const stageImport = defineFlumpTool({
           type: z.enum(IMPORT_ACCOUNT_TYPES),
           details: z
             .object({
-              interestRate: z.number().min(0).max(100).optional().describe("4.5 means 4.5%"),
-              monthlyContribution: money.refine((v) => v >= 0, "must not be negative").optional(),
-              termMonths: z.number().int().min(1).max(600).optional(),
-              fixedRateEndDate: z
-                .string()
-                .regex(/^\d{4}-\d{2}-\d{2}$/, "must be YYYY-MM-DD")
-                .optional(),
-              repaymentType: MortgageRepaymentType.optional().describe("Mortgages only"),
-              creditLimit: money
-                .refine((v) => v >= 0, "must not be negative")
-                .optional()
-                .describe("Credit cards and current accounts only"),
-              promoZeroPercentUntil: z
-                .string()
-                .regex(/^\d{4}-\d{2}-\d{2}$/, "must be YYYY-MM-DD")
-                .optional()
-                .describe("The day a card's 0% rate ends. Credit cards only"),
+              accountSubtype: shape.accountSubtype.describe(
+                "The kind of account, where the type has kinds: savings easy_access, notice, regular_saver, fixed_term, general_savings, cash_isa, lifetime_isa or junior_isa; investment stocks_and_shares_isa, general_investment or junior_isa; mortgage residential_mortgage or btl_mortgage; property home or rental; loan car_finance, buy_now_pay_later or other_loan",
+              ),
+              childMoney: shape.childMoney.describe(
+                "True on a savings or investment account that is a child's money. A junior_isa always is",
+              ),
+              heldBefore: shape.heldBefore.describe(
+                "Whether the user already had it before adding it to Flump. False for new money, such as a bonus, so their net worth goes up by it. Left out, Flump takes it as already theirs when it brings one month, and reads it from the months when it brings more",
+              ),
+              ownership: shape.ownership.describe("sole when left out. ISAs and pensions are sole"),
+              sharePercent: shape.sharePercent.describe(
+                "The user's share of a joint account. Send balances for the whole account",
+              ),
+              studentLoanPlan: shape.studentLoanPlan.describe(
+                "Student loans only. Ask when the user has not said which plan it is",
+              ),
+              interestRate: shape.interestRate.describe("4.5 means 4.5%"),
+              monthlyContribution: shape.monthlyContribution.describe(
+                "Paid in each month, or paid off a debt",
+              ),
+              termMonths: shape.termMonths,
+              fixedRateEndDate: shape.fixedRateEndDate.describe(
+                "A mortgage's fixed rate, as YYYY-MM-DD",
+              ),
+              repaymentType: shape.repaymentType.describe("Mortgages only"),
+              ratePeriods: shape.ratePeriods.describe(
+                "Mortgages only: the rates it charged between dates, as YYYY-MM-DD, both days included, no two sharing a day",
+              ),
+              propertyRef: shape.propertyRef.describe(
+                "Mortgages only: the ref of the property account it is on, in this chunk or an earlier one",
+              ),
+              creditLimit: shape.creditLimit.describe(
+                "Credit cards, or a current account's arranged overdraft",
+              ),
+              promoZeroPercentUntil: shape.promoZeroPercentUntil.describe(
+                "The day a card's 0% rate ends, as YYYY-MM-DD. Credit cards only",
+              ),
             })
             .optional(),
         }),

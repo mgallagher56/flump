@@ -257,7 +257,7 @@ describe("change set copy", () => {
     );
     // An edit of what the bank sets (its type) is a conflict, not a blocked delete.
     expect(changeReason({ status: "conflict", code: "bank_connected", kind: "account" })).toBe(
-      "This account is connected to your bank, which sets its type, so this change cannot be saved.",
+      "This account is connected to your bank, so its name and type cannot be changed here and it cannot be closed.",
     );
     expect(changeReason({ status: "blocked", code: "bank_connected", kind: "balance" })).toBe(
       "This account is connected to your bank, so its balances cannot be deleted here.",
@@ -286,7 +286,7 @@ describe("change set copy", () => {
       "This month already has a balance. Edit that balance instead.",
     );
     expect(changeReason({ status: "conflict", code: "deleted_in_set" })).toContain(
-      "deletes the account",
+      "deletes, closes or reopens the account",
     );
     expect(changeReason({ status: "conflict", code: "locked", kind: "savings_goal" })).toContain(
       "as many savings goals",

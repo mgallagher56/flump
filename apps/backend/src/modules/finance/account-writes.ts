@@ -173,7 +173,7 @@ function validateAccountSubtype(value: unknown): AccountSubtype | null | undefin
 }
 
 /** True when `type` takes the subtype (`ACCOUNT_SUBTYPES_BY_TYPE`). */
-function subtypeAppliesTo(type: string | undefined, subtype: string): boolean {
+export function subtypeAppliesTo(type: string | undefined, subtype: string): boolean {
   const accountType = ACCOUNT_TYPES.find((t) => t === type);
   const allowed = accountType ? ACCOUNT_SUBTYPES_BY_TYPE[accountType] : undefined;
   return Boolean(allowed && (allowed as ReadonlyArray<string>).includes(subtype));
@@ -199,7 +199,7 @@ function assertJuniorIsaIsChilds(subtype: string | null | undefined, sent: boole
 }
 
 /** A card's limit, or a current account's arranged overdraft limit. */
-export function takesCreditLimit(type: string | undefined): boolean {
+function takesCreditLimit(type: string | undefined): boolean {
   return Boolean(type && (CREDIT_LIMIT_ACCOUNT_TYPES as ReadonlyArray<string>).includes(type));
 }
 
@@ -538,6 +538,26 @@ async function assertMayAddMortgage(accounts: Repository<Account>, userId: strin
   }
 }
 
+export function checkNewAccount(
+  body: CreateAccountDto,
+): Partial<Account> & { ownership: AccountOwnership } {
+  const fields = pickAccountFields(body, true);
+  assertTypeScopedFields(fields.type, fields);
+  assertJuniorIsaIsChilds(fields.accountSubtype, fields.childMoney);
+  const ownership: AccountOwnership = fields.ownership ?? "sole";
+  if (
+    ownership === "joint" &&
+    !canAccountBeJoint({
+      name: fields.name,
+      type: fields.type,
+      accountSubtype: fields.accountSubtype,
+    })
+  ) {
+    throw new BadRequestException("ISAs and pensions cannot be held jointly");
+  }
+  return { ...fields, ownership };
+}
+
 /**
  * The fields a new account is stored with, before its owner and any bank connection are added:
  * the form's field checks, the sign rule (BE-05, audit H6), the joint check, the ownership and
@@ -551,33 +571,19 @@ export async function newAccountFields(
   currency: string,
 ): Promise<Partial<Account>> {
   assertOneCurrency(body.currency, [currency]);
-  const fields = pickAccountFields(body, true);
-  assertTypeScopedFields(fields.type, fields);
+  const fields = checkNewAccount(body);
   if (fields.type === "Mortgage") {
     await assertMayAddMortgage(accounts, userId);
   }
-  assertJuniorIsaIsChilds(fields.accountSubtype, fields.childMoney);
   if (fields.balance !== undefined) {
     fields.balance = storedBalance(fields.type, Number(fields.balance));
-  }
-  const ownership: AccountOwnership = fields.ownership ?? "sole";
-  if (
-    ownership === "joint" &&
-    !canAccountBeJoint({
-      name: fields.name,
-      type: fields.type,
-      accountSubtype: fields.accountSubtype,
-    })
-  ) {
-    throw new BadRequestException("ISAs and pensions cannot be held jointly");
   }
   return {
     ...fields,
     childMoney: fields.childMoney === true || fields.accountSubtype === JUNIOR_ISA_SUBTYPE,
     heldBefore: fields.heldBefore ?? true,
-    ownership,
     sharePercent:
-      ownership === "joint" ? (fields.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT) : null,
+      fields.ownership === "joint" ? (fields.sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT) : null,
     currency,
   };
 }
@@ -667,16 +673,22 @@ async function closeAccountWith(
   }
   const saved = await accounts.save(account);
   await upsertCurrentMonthHistory(details, account.userId, account.id, 0);
-  await accounts.manager
+  await detachClosedAccount(accounts.manager, account.userId, account.id);
+  return saved;
+}
+
+export async function detachClosedAccount(
+  em: EntityManager,
+  userId: string,
+  accountId: string,
+): Promise<void> {
+  await em
     .getRepository(BudgetEntry)
     .update(
-      { userId: account.userId, linkAccountId: account.id },
+      { userId, linkAccountId: accountId },
       { linkKind: null, linkAccountId: null, amount: 0, paymentDay: null },
     );
-  await accounts.manager
-    .getRepository(HouseholdSharedAccount)
-    .delete({ userId: account.userId, accountId: account.id });
-  return saved;
+  await em.getRepository(HouseholdSharedAccount).delete({ userId, accountId });
 }
 
 /** `updateAccount`'s work on a transaction's repositories, shared with `saveHomePair`. */

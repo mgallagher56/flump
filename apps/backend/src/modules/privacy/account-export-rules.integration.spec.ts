@@ -343,7 +343,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       vi.stubEnv("NAME_ENCRYPTION_KEYS", "");
       vi.stubEnv("NAME_ENCRYPTION_KEY", "e".repeat(40));
       const label = writeName("account_goals", "label", uuid(51), "Holiday");
-      const changes = (name: string | null) => [
+      const oldName = writeName("accounts", "name", uuid(52), "Easy saver");
+      const changes = (name: string | null, renamed: string | null) => [
+        { kind: "account", action: "edit", snapshot: { storedName: renamed }, targetId: uuid(52) },
         { kind: "savings_goal", action: "delete", snapshot: { id: uuid(51), label: name } },
       ];
       const id = randomUUID();
@@ -351,7 +353,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         `INSERT INTO import_batches (id, user_id, idempotency_key, status, payload, counts,
            validation_errors, revert_data, expires_at)
          VALUES ($1, $2, 'undo', 'committed', $3, '{}', '{}', $3, '2026-12-30T10:00:00Z')`,
-        [id, PERSON, JSON.stringify({ changes: changes(label) })],
+        [id, PERSON, JSON.stringify({ changes: changes(label, oldName) })],
       );
       expect(await ds.getRepository(ImportBatch).countBy({ id })).toBe(1);
       const chunks: Array<string> = [];
@@ -363,10 +365,10 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         { section: "importBatches" },
       );
       const row = at(chunks, 1);
-      const cell = (name: string | null) =>
-        `"${JSON.stringify({ changes: changes(name) }).replaceAll('"', '""')}"`;
-      expect(row).toContain(`,${cell(label)},`);
-      expect(row).toContain(`,${cell("Holiday")},`);
+      const cell = (name: string | null, renamed: string | null) =>
+        `"${JSON.stringify({ changes: changes(name, renamed) }).replaceAll('"', '""')}"`;
+      expect(row).toContain(`,${cell(label, oldName)},`);
+      expect(row).toContain(`,${cell("Holiday", "Easy saver")},`);
     });
   },
 );

@@ -33,6 +33,7 @@ const MAX_ACCOUNT_NAME = 100;
 
 export interface ImportAccountRowProps {
   entry: AccountRows;
+  propertyName?: string;
   existing: ReadonlyArray<ExistingAccount>;
   map: AccountMap;
   /** An existing account's id, or null for a new account. */
@@ -54,6 +55,7 @@ export interface ImportAccountRowProps {
  */
 export function ImportAccountRow({
   entry,
+  propertyName,
   existing,
   map,
   onMatch,
@@ -78,7 +80,7 @@ export function ImportAccountRow({
   const taken = takenAccountIds(map, ref);
   const options = existing.filter((e) => !taken.has(e.id));
   const needsMatch = !isNew || options.some((e) => e.type === account.type);
-  const details = isNew ? newAccountDetailsLine(account.type, account.details) : null;
+  const details = isNew ? newAccountDetailsLine(account.type, account.details, propertyName) : null;
   const isSuggested = matchedId !== null && matchedId === account.suggestedAccountId;
   const notes = [listedInFile(account.type), isSuggested ? IMPORT_ACCOUNTS.matched : null, details]
     .filter((text) => text !== null)

@@ -1,5 +1,11 @@
 import type { TickState } from "./review-groups.js";
-import type { AccountMap, ImportPreview, PreviewAccount, PreviewRow } from "./review.js";
+import type {
+  AccountMap,
+  ExistingAccount,
+  ImportPreview,
+  PreviewAccount,
+  PreviewRow,
+} from "./review.js";
 import { keepOverwriteTicks, overwriteKeys } from "./review.js";
 
 /** What the person has chosen on an accounts and balances import, shared by web and the phone. */
@@ -218,4 +224,25 @@ export function importCommit(
     ...(leaveOutRows.length > 0 && { leaveOutRows }),
     ...(renamed.length > 0 && { accountNames: Object.fromEntries(renamed) }),
   };
+}
+
+export function propertyNameOf(
+  account: PreviewAccount,
+  accounts: ReadonlyArray<PreviewAccount>,
+  {
+    map,
+    choices,
+    existing,
+  }: { map: AccountMap; choices: ImportChoices; existing: ReadonlyArray<ExistingAccount> },
+): string | undefined {
+  const property = accounts.find((a) => a.ref === account.details?.propertyRef);
+  if (!property || choices.leftAccounts.has(property.ref)) {
+    return undefined;
+  }
+  const matchedId = map[property.ref];
+  if (matchedId) {
+    const saved = existing.find((e) => e.id === matchedId);
+    return saved?.type === "Property" ? saved.name : undefined;
+  }
+  return typedName(choices, property.ref) || property.name;
 }

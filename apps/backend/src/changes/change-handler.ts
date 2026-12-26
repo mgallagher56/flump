@@ -293,6 +293,7 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    * (`deleted_in_set`), since the commit could save only one of them.
    */
   parentOf?(change: StagedChange): { kind: ChangeKind; id: string } | null;
+  endsRecord?(change: StagedChange): boolean;
   /**
    * Optional: whether a target id has the shape of this kind's ids, checked before any read. The
    * default is a UUID; a kind keyed by an integer (a month-end balance) says so here.

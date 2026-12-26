@@ -1,3 +1,4 @@
+import { etagFor } from "@flump/api-contract";
 import type {
   ChangeConfirmation,
   ErrorCode,
@@ -43,6 +44,11 @@ import type {
 import { UserProfile } from "../../entities/user-profile.entity";
 import { assertChangeAreasOn } from "../../features/change-kind-areas";
 import { FeatureStatesService } from "../../features/feature-states.service";
+import {
+  storedProfilePlans,
+  takeBackProfilePlans,
+  writeStudentLoanPlanToProfile,
+} from "../finance/student-loan-plan-profile";
 import { keepHouseholdOpen } from "../privacy/household-leave";
 import { syncBalancesToNewestRecord } from "../snapshots/balance-rule";
 import { londonYearMonth } from "../snapshots/london-date";
@@ -84,6 +90,7 @@ import {
   parseChoices,
   parseKeys,
   overdrawnValue,
+  assertPropertyRefs,
   parseStageInput,
   parseTickedRefs,
   partsOf,
@@ -138,6 +145,7 @@ import {
   latestBalances,
   namedAccounts,
   heldBeforeImport,
+  linkProperties,
   newAccountOf,
   withMatchedAccounts,
   withNewIds,
@@ -279,6 +287,7 @@ export class ImportsService {
       if (accountByRef.size > MAX_IMPORT_ACCOUNTS) {
         throw new BadRequestException(`At most ${MAX_IMPORT_ACCOUNTS} accounts per import`);
       }
+      assertPropertyRefs(accountByRef);
       const balanceByKey = new Map(
         (batch?.payload.balances ?? []).map((b) => [rowKey(b.accountRef, b.month), b]),
       );
@@ -1033,6 +1042,14 @@ export class ImportsService {
       );
       toCreate.push({ ref: staged.ref, account });
     }
+    linkProperties(
+      toCreate,
+      chosen.accounts,
+      new Map<string, { id: string; type: string }>([
+        ...accountByRef,
+        ...toCreate.map(({ ref, account }) => [ref, account] as const),
+      ]),
+    );
     // One insert for every new account instead of one per account (audit L13); the saved
     // entities come back in input order, so each ref keeps its own id.
     const createdAccounts = toCreate.length
@@ -1049,6 +1066,8 @@ export class ImportsService {
       }
       accountByRef.set(entry.ref, { id: created.id, type: created.type, connected: false });
     }
+
+    const plans = await this.givePlanToProfile(m, userId, createdAccounts);
 
     // Existing values for the mapped accounts, locked for the rest of the transaction. Rows
     // inserted after this read are protected by the conditional upsert instead.
@@ -1150,12 +1169,13 @@ export class ImportsService {
       mappedIds: new Set(mappedIds),
       written: writtenMonths,
       hasWritten: createdAccountIds.length > 0 || written.length > 0,
-      moved: new Map(
-        [...versionsBefore].map(([accountId, from]) => [
-          accountId,
-          { from, to: versionsAfter.get(accountId) ?? from },
-        ]),
-      ),
+      moved: new Map([
+        ...[...versionsBefore].map(
+          ([accountId, from]) =>
+            [accountId, { from, to: versionsAfter.get(accountId) ?? from }] as const,
+        ),
+        ...(plans ? [[userId, plans.version] as const] : []),
+      ]),
       counts: {
         accounts: createdAccountIds.length,
         new: created,
@@ -1164,8 +1184,34 @@ export class ImportsService {
         skipped: skippedManual.length + leftOut.length - leftOutErrors,
         errors,
       },
-      revertData: { rows: revertRows, createdAccountIds, balances, skippedManual },
+      revertData: {
+        rows: revertRows,
+        createdAccountIds,
+        balances,
+        skippedManual,
+        ...(plans && { profilePlans: plans.undo }),
+      },
     };
+  }
+
+  private async givePlanToProfile(
+    m: EntityManager,
+    userId: string,
+    created: ReadonlyArray<Account>,
+  ) {
+    const loan = created.find((a) => a.type === "Student Loan" && a.studentLoanPlan);
+    const before = loan && (await storedProfilePlans(m, userId));
+    if (!before) {
+      return null;
+    }
+    await writeStudentLoanPlanToProfile(m, userId, loan);
+    const after = await storedProfilePlans(m, userId);
+    return after && after.plans !== before.plans
+      ? {
+          undo: { accountId: loan.id, before: before.plans, after: after.plans },
+          version: { from: etagFor(before.version), to: etagFor(after.version) },
+        }
+      : null;
   }
 
   /**
@@ -1299,7 +1345,9 @@ export class ImportsService {
         await m.query(
           `UPDATE "account_details" d
            SET "value" = v."value", "as_of_date" = v."as_of_date", "source" = v."source",
-               "import_batch_id" = v."import_batch_id", "updated_at" = now()
+               "import_batch_id" = (SELECT b."id" FROM "import_batches" b
+                                     WHERE b."id" = v."import_batch_id"),
+               "updated_at" = now()
            FROM unnest($1::int[], $2::numeric[], $3::date[], $4::varchar[], $5::uuid[])
              AS v("id", "value", "as_of_date", "source", "import_batch_id")
            WHERE d."id" = v."id"`,
@@ -1357,6 +1405,10 @@ export class ImportsService {
         // The same audit record as a delete from Accounts (AI-10), in this transaction.
         for (const { id: accountId } of deleted) {
           await recordAuditEvent(m, { userId, action: "account.deleted", targetId: accountId });
+        }
+        const plans = data.profilePlans;
+        if (plans && deleted.some(({ id: accountId }) => accountId === plans.accountId)) {
+          await takeBackProfilePlans(m, userId, plans);
         }
       }
 

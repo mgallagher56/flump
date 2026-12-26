@@ -3,7 +3,12 @@
  * are in web's `importCopy.ts` and the phone's `copy/imports.ts`, held equal by web's
  * `importCopyParity.test.ts`.
  */
-import { MORTGAGE_REPAYMENT_OPTIONS } from "@flump/finance-engine/account-form";
+import {
+  ACCOUNT_SUBTYPE_LABEL,
+  MORTGAGE_REPAYMENT_OPTIONS,
+  STUDENT_LOAN_PLAN_OPTIONS,
+} from "@flump/finance-engine/account-form";
+import { resolveAccountSharePercent } from "@flump/finance-engine/accounts";
 import { formatReviewValue } from "@flump/finance-engine/imports";
 import type {
   ChangeRow,
@@ -56,30 +61,58 @@ export const listedInFile = (type: string) =>
 
 const DEBT_TYPES = new Set(["Mortgage", "Credit Card", "Loan", "Student Loan"]);
 
-/** What a new account will be saved with besides its balances, or null when it brings nothing. */
+const optionLabel = (
+  options: ReadonlyArray<{ value: string; label: string }>,
+  value: string | undefined,
+) => options.find((option) => option.value === value)?.label;
+
+const amount = (value: number) =>
+  formatCurrency(value, undefined, { fractionDigits: Number.isInteger(value) ? 0 : 2 });
+
+const ratePeriodText = ({
+  startDate,
+  endDate,
+  ratePct,
+}: NonNullable<NewAccountDetails["ratePeriods"]>[number]) =>
+  `${ratePct}% from ${formatDate(startDate)} to ${formatDate(endDate)}`;
+
 export function newAccountDetailsLine(
   type: string,
   details: NewAccountDetails | undefined,
+  propertyName?: string,
 ): string | null {
-  const { interestRate, monthlyContribution, termMonths, fixedRateEndDate, repaymentType } =
-    details ?? {};
-  const repaid = MORTGAGE_REPAYMENT_OPTIONS.find((o) => o.value === repaymentType)?.label;
+  const d = details ?? {};
+  const kind = d.accountSubtype && ACCOUNT_SUBTYPE_LABEL[d.accountSubtype];
+  const plan = optionLabel(STUDENT_LOAN_PLAN_OPTIONS, d.studentLoanPlan);
+  const repaid = optionLabel(MORTGAGE_REPAYMENT_OPTIONS, d.repaymentType);
+  const isChilds = d.childMoney || d.accountSubtype === "junior_isa";
   const parts = [
-    interestRate === undefined ? null : `interest rate ${interestRate}%`,
-    monthlyContribution === undefined
+    kind ? `kind ${kind}` : null,
+    isChilds ? "a child's money (not in your net worth)" : null,
+    d.ownership === "joint"
+      ? `held jointly (your share ${resolveAccountSharePercent({ type, ...d })}%)`
+      : null,
+    d.interestRate === undefined ? null : `interest rate ${d.interestRate}%`,
+    d.monthlyContribution === undefined
       ? null
-      : `monthly ${DEBT_TYPES.has(type) ? "payment" : "contribution"} ${formatCurrency(
-          monthlyContribution,
-          undefined,
-          {
-            fractionDigits: Number.isInteger(monthlyContribution) ? 0 : 2,
-          },
-        )}`,
-    termMonths === undefined
+      : `monthly ${DEBT_TYPES.has(type) ? "payment" : "contribution"} ${amount(d.monthlyContribution)}`,
+    d.creditLimit === undefined ? null : `credit limit ${amount(d.creditLimit)}`,
+    d.promoZeroPercentUntil === undefined
       ? null
-      : `term left ${termMonths} ${termMonths === 1 ? "month" : "months"}`,
-    fixedRateEndDate === undefined ? null : `fixed rate ends ${formatDate(fixedRateEndDate)}`,
+      : `0% interest period ends ${formatDate(d.promoZeroPercentUntil)}`,
+    plan ? `repayment plan ${plan}` : null,
+    d.termMonths === undefined
+      ? null
+      : `term left ${d.termMonths} ${d.termMonths === 1 ? "month" : "months"}`,
+    d.fixedRateEndDate === undefined ? null : `fixed rate ends ${formatDate(d.fixedRateEndDate)}`,
     repaid === undefined ? null : `repayment type ${repaid.toLowerCase()}`,
+    d.ratePeriods?.length ? `past rates ${d.ratePeriods.map(ratePeriodText).join(", ")}` : null,
+    propertyName ? `on the property ${propertyName}` : null,
+    d.heldBefore === undefined
+      ? null
+      : d.heldBefore
+        ? "counted in your earlier months too"
+        : "counted as new this month",
   ].filter((part) => part !== null);
   return parts.length === 0 ? null : `Also saved: ${parts.join(", ")}`;
 }

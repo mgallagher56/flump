@@ -360,12 +360,14 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await stored(id)).toMatchObject({ balance: 0, closedOn: TODAY });
     });
 
-    it("is not offered to an agent, nor are its months", async () => {
+    it("is offered to an agent to open again, but its months are not", async () => {
       const closing = await openSaver();
       const open = await openSaver();
       await intake().updateAccount(USER, closing, { closed: true });
       const kept = await ds.getRepository(AccountDetail).findBy({ accountId: open });
-      expect(await accountHandler.listIds(ds.manager, USER)).toEqual([{ id: open }]);
+      expect((await accountHandler.listIds(ds.manager, USER)).map((row) => row.id).sort()).toEqual(
+        [closing, open].sort(),
+      );
       expect((await balanceHandler.listIds(ds.manager, USER)).map((row) => row.id).sort()).toEqual(
         kept.map((row) => String(row.id)).sort(),
       );

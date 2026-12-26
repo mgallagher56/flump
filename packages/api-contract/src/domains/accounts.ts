@@ -615,11 +615,11 @@ export type DeleteHomePairRequest = z.infer<typeof DeleteHomePairRequest>;
 
 /**
  * `stage_changes` edit of an `account` (agent change sets PR G): UpdateAccountRequest narrowed to
- * the account's financial details. Never the name (an encrypted name column, and the user's own
- * words), the balance (a month's balance is the `balance` kind), the link to a property (the home
- * form's job), the currency, or any bank connection field.
+ * the account's name and financial details. Never the balance (a month's balance is the `balance`
+ * kind), the currency, or any bank connection field. `closed` is sent with no other field.
  */
 export const UpdateAccountChangeRequest = UpdateAccountRequest.pick({
+  name: true,
   type: true,
   accountSubtype: true,
   childMoney: true,
@@ -633,6 +633,10 @@ export const UpdateAccountChangeRequest = UpdateAccountRequest.pick({
   termMonths: true,
   fixedRateEndDate: true,
   repaymentType: true,
+  ratePeriods: true,
+  linkedAccountId: true,
+  heldBefore: true,
+  closed: true,
 });
 export type UpdateAccountChangeRequest = z.infer<typeof UpdateAccountChangeRequest>;
 
