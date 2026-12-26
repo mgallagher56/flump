@@ -553,6 +553,20 @@ describe("rollout flags", () => {
     expect(res.status).toBe(200);
     expect(FeatureListResponse.parse(await res.json()).features).toEqual([...FEATURE_KEYS]);
   });
+
+  it("leaves the newer areas out for the website's phone pictures", async () => {
+    const api = await signedIn();
+    const set = await fetch(url("/__fixture/scenario"), {
+      method: "POST",
+      body: JSON.stringify({ areas: "site" }),
+    });
+    expect(set.status).toBe(204);
+    const { features } = FeatureListResponse.parse(await (await api("/v1/features")).json());
+    expect(features).toEqual(expect.arrayContaining(["pay", "budget", "checkIn", "savings"]));
+    for (const newer of ["homeCharts", "appColours", "plus", "household", "taxPot"]) {
+      expect(features).not.toContain(newer);
+    }
+  });
 });
 
 describe("savings goals", () => {

@@ -137,7 +137,7 @@ describe("app.config store id (owner, 24 December 2026)", () => {
 
   it("is the app every end-to-end flow opens", () => {
     const e2e = resolve(__dirname, "../e2e");
-    const flows = ["flows", "flows-tablet", "subflows"].flatMap((folder) =>
+    const flows = ["flows", "flows-site", "flows-tablet", "subflows"].flatMap((folder) =>
       readdirSync(join(e2e, folder)).map((file) => join(e2e, folder, file)),
     );
     expect(flows.length).toBeGreaterThan(0);

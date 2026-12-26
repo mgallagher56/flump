@@ -123,6 +123,8 @@ export const TABLET_SHOTS = [
   "tablet-upright-calculator",
 ];
 
+export const SITE_SHOTS = ["site-home", "site-budget", "site-check-in"];
+
 /** A line of `dumpsys package` for Chrome's local network permission. */
 const permissionLine = (granted: boolean) =>
   `echo "        android.permission.ACCESS_LOCAL_NETWORK: granted=${granted}, flags=[ USER_SET]"`;
@@ -191,7 +193,7 @@ for arg in "$@"; do [[ $arg == THEME=* ]] && theme=\${arg#THEME=}; done
 flow=\${@: -1}; flow=\${flow##*/}; flow=\${flow%.yaml}
 echo "maestro $flow $theme" >> "${log}"
 echo "$*" >> "${maestroLog}"
-for s in ${[...SHOTS, ...TABLET_SHOTS].filter((s) => s !== opts.skipShot).join(" ")}; do : > "$s-$theme.png"; done
+for s in ${[...SHOTS, ...TABLET_SHOTS, ...SITE_SHOTS].filter((s) => s !== opts.skipShot).join(" ")}; do : > "$s-$theme.png"; done
 ${opts.failFlow ? `[ "$flow" = "${opts.failFlow}" ] && exit 1` : ""}
 exit 0
 `;

@@ -110,6 +110,7 @@
  *                                           Scotland (refused once the device's date is in
  *                                           2027/28, which has no Scottish rates); no budget; and
  *                                           no debts (the credit card and student loan left out)
+ *   areas    all | site                     site: only the areas the website names are on
  *   backend  current | older | newer        the profile as an older backend sends it (no
  *                                           `partnerMode`), or with a field from a later one
  *   terms    agreed | required              required: authenticated /v1 answers 403
@@ -140,6 +141,7 @@ import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { FEATURE_KEYS } from "@flump/api-contract";
+import type { FeatureKey } from "@flump/api-contract";
 import {
   AcceptTermsRequest,
   AcceptTermsResponse,
@@ -193,8 +195,8 @@ import {
   HOMEOWNER_BIRTH_YEAR,
   HOMEOWNER_BUDGET,
   HOMEOWNER_FACTS,
-  SAMPLE_HOMEOWNER_BUDGET,
   SAMPLE_HOMEOWNER_FACTS,
+  sampleHomeownerBudget,
   londonMonth,
   malformedAccounts,
   OWNER_RETIREMENT_PLAN,
@@ -271,6 +273,26 @@ const REFRESH_GRACE_MS = 30 * 1000;
 /** How long a stats request waits for an expected sign-out (real time: the app's call is real). */
 const SIGN_OUT_WAIT_MS = 10 * 1000;
 
+const AREAS_THE_WEBSITE_NAMES: ReadonlyArray<FeatureKey> = [
+  "pay",
+  "budget",
+  "checkIn",
+  "calculators",
+  "savings",
+  "savingsGoals",
+  "accountsList",
+  "netWorthHistory",
+  "debt",
+  "mortgage",
+  "mortgageEstimates",
+  "pension",
+  "retirement",
+  "selfAssessment",
+  "workLog",
+  "imports",
+  "connectAi",
+];
+
 /** The `data` scenarios. */
 const DATA_SCENARIOS = [
   "ok",
@@ -346,7 +368,9 @@ const HOUSEHOLDS: Record<
   Exclude<DataScenario, "unavailable">,
   {
     store: CheckInStoreKind;
-    budget: ReadonlyArray<PersonaBudgetRow>;
+    budget:
+      | ReadonlyArray<PersonaBudgetRow>
+      | ((accounts: CheckInStore["accounts"]) => ReadonlyArray<PersonaBudgetRow>);
     linkTakeHome?: boolean;
     facts?: Partial<UserProfileResponse>;
     /** Its Self Assessment records (S13); none when not named. */
@@ -368,7 +392,7 @@ const HOUSEHOLDS: Record<
   },
   "sample-homeowner": {
     store: "sample-homeowner",
-    budget: SAMPLE_HOMEOWNER_BUDGET,
+    budget: sampleHomeownerBudget,
     facts: SAMPLE_HOMEOWNER_FACTS,
   },
   everything: { store: "everything", budget: EVERYTHING_BUDGET, facts: EVERYTHING_FACTS },
@@ -446,6 +470,7 @@ interface Scenario {
   deletion: "ok" | "recent-login" | "identity-pending" | "unavailable" | "rate-limited";
   /** `other`: sign-ins from now are a different person, for the re-authentication (S9). */
   signInAs: "fixture" | "other";
+  areas: "all" | "site";
 }
 
 const DEFAULT_SCENARIO: Scenario = {
@@ -460,6 +485,7 @@ const DEFAULT_SCENARIO: Scenario = {
   export: "ok",
   deletion: "ok",
   signInAs: "fixture",
+  areas: "all",
 };
 
 const ALLOWED: { [K in keyof Scenario]: (v: unknown) => boolean } = {
@@ -479,6 +505,7 @@ const ALLOWED: { [K in keyof Scenario]: (v: unknown) => boolean } = {
     v === "unavailable" ||
     v === "rate-limited",
   signInAs: (v) => v === "fixture" || v === "other",
+  areas: (v) => v === "all" || v === "site",
 };
 
 /** A scenario patch, or undefined when any key or value is unknown. */
@@ -647,7 +674,12 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
     Object.fromEntries(
       Object.entries(HOUSEHOLDS).map(([key, h]) => [
         key,
-        cannedBudgetEntries(userId, new Date(now()), h.budget, { linkTakeHome: h.linkTakeHome }),
+        cannedBudgetEntries(
+          userId,
+          new Date(now()),
+          typeof h.budget === "function" ? h.budget(stores[h.store].accounts) : h.budget,
+          { linkTakeHome: h.linkTakeHome },
+        ),
       ]),
     ) as Record<keyof typeof HOUSEHOLDS, BudgetEntryListResponse>;
   for (const h of Object.values(HOUSEHOLDS)) {
@@ -1060,7 +1092,9 @@ export async function startFixtureServer(options: FixtureServerOptions): Promise
       if (!agreedSession(req, res)) {
         return;
       }
-      return json(res, 200, { features: [...FEATURE_KEYS] });
+      return json(res, 200, {
+        features: scenario.areas === "site" ? AREAS_THE_WEBSITE_NAMES : FEATURE_KEYS,
+      });
     }
     if (req.method === "PUT" && path === "/retirement-plan") {
       const session = agreedSession(req, res);
