@@ -17,7 +17,7 @@ WorkOS reference: <https://workos.com/docs/authkit/mcp>.
 - The kill switch (`MCP_ENABLED`), the Connect AI rollout flag, the terms and Flump Plus apply exactly as for a token.
 - Each sign-in is a connection the person can see, approve and disconnect under Connected apps (`GET /mcp-connections`, `POST /mcp-connections/:id/approve`, `DELETE /mcp-connections/:id`). Disconnecting ends every sign-in of that app (every connection with the same client id), is never undone, and stays refused even while AuthKit still issues tokens for it. If the same app signs in again later, that is a new connection, which waits for approval again. Resetting financial data disconnects every app. The record of a disconnected app is deleted after 90 days; a call from that app after that is a new connection, which waits for approval.
 - The name shown for an app is the `client_name` from its Client ID Metadata Document only when its host is on `MCP_OAUTH_CLIENT_HOSTS` (the fetch follows no redirect, gives up after 3 seconds and reads at most 16 KiB); otherwise the host of its client id (for example `claude.ai`), or "Unnamed AI app" for a dynamically registered client.
-- A person can have at most 10 connections that are not disconnected, and at most 3 from the same app; a further sign-in is refused (`too_many_connections`) until they disconnect one.
+- A person can have at most 10 connections that are not disconnected, and at most 3 from the same app; a further sign-in is refused (`too_many_connections`) until they disconnect one. A connection never approved stops counting after a day: the next new connection deletes it. If its AI app calls again, it waits for approval again.
 - Tokens accept 30 seconds of clock difference on their expiry and issue times.
 
 ## Scopes

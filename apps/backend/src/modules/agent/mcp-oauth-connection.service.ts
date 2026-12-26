@@ -65,6 +65,7 @@ const CLIENT_NOT_ALLOWED_MESSAGE = "This AI app cannot connect to Flump.";
 const MAX_LIVE_CONNECTIONS_PER_USER = 10;
 /** The same for one AI app of one person (each sign-in from the app is its own connection). */
 const MAX_LIVE_CONNECTIONS_PER_CLIENT = 3;
+const UNAPPROVED_KEPT_FOR = "1 day";
 
 /** The status a connection shows: waiting for approval, approved, or disconnected. */
 export type McpConnectionStatus = "pending" | "approved" | "revoked";
@@ -265,6 +266,13 @@ export class McpOAuthConnectionService {
           await m.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
             `mcp_oauth_connections:${userId}`,
           ]);
+          await m
+            .createQueryBuilder()
+            .delete()
+            .from(McpOAuthConnection)
+            .where("userId = :userId AND approvedAt IS NULL AND revokedAt IS NULL", { userId })
+            .andWhere(`createdAt < now() - interval '${UNAPPROVED_KEPT_FOR}'`)
+            .execute();
           const live = await m
             .getRepository(McpOAuthConnection)
             .createQueryBuilder("c")

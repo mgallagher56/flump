@@ -251,7 +251,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
 
       it("refuses a fourth live sign-in of one app, recording nothing", async () => {
         for (const i of [1, 2, 3]) {
-          await add(i);
+          await add(i, { createdAt: hoursAgo(23) });
         }
         const error = await caught(service().resolve(claims()), AuthorizationError);
         expect({ code: error.code, message: error.message }).toEqual({
@@ -261,6 +261,32 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         });
         expect(await repo().countBy({ userId: person })).toBe(3);
         expect(await audits()).toEqual([]);
+      });
+
+      it("gives back the places of connections that waited a day unapproved, and no others", async () => {
+        const other = `${person}_other`;
+        const old = { createdAt: hoursAgo(25) };
+        await add(1, old);
+        await add(2, { ...old, clientId: "https://chat.example/oauth/client-metadata.json" });
+        const kept = [
+          await add(3, { createdAt: hoursAgo(23) }),
+          await add(4, { ...old, approvedAt: MADE }),
+          await add(5, { ...old, revokedAt: LATER }),
+          await add(6, { ...old, userId: other }),
+        ];
+        await caught(service().resolve(claims()), ConnectionNotApprovedError);
+        const rows = await repo().find({ where: [{ userId: person }, { userId: other }] });
+        expect(rows).toHaveLength(kept.length + 1);
+        expect(rows.map((row) => row.id)).toEqual(expect.arrayContaining(kept));
+      });
+
+      it("keeps counting approved connections, however old", async () => {
+        for (const i of [1, 2, 3]) {
+          await add(i, { approvedAt: MADE });
+        }
+        const error = await caught(service().resolve(claims()), AuthorizationError);
+        expect(error.code).toBe("too_many_connections");
+        expect(await repo().countBy({ userId: person })).toBe(3);
       });
     });
 
@@ -315,7 +341,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       });
 
       it("finds the row another first call has just inserted, recording nothing more", async () => {
-        const id = await add(1, { sessionKey: "a".repeat(64) });
+        const id = await add(1, { sessionKey: "a".repeat(64), createdAt: hoursAgo(0) });
         const real = repo();
         const findOne = vi
           .fn<typeof real.findOne>()
