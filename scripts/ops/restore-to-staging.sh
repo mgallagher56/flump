@@ -21,9 +21,11 @@
 #   --before-counts FILE      counts taken just before the dump; the diff must be clean
 #   --expected-migrations N   default: the timestamped migration files in apps/backend/src/migrations
 #   --out-dir DIR             default . (counts only, never row data)
-#   PSQL / PG_RESTORE         tool commands (default psql / pg_restore; may be wrappers)
+#   PSQL / PG_RESTORE         tool commands (default psql / pg_restore; may be wrappers, which must
+#                             pass PGPASSWORD on: docker run -e PGPASSWORD ...)
 #
 # Never prints PGURL or STAGING_PGURL (tool errors are shown with both URLs removed).
+# The staging password reaches the tools in their environment, never in their arguments.
 # Never trace: xtrace would print connection strings.
 set +x
 unset BASH_XTRACEFD
@@ -125,17 +127,26 @@ for tool in "${psql_cmd[0]}" "${pg_restore_cmd[0]}"; do
 done
 
 assert_staging_marker "$STAGING_PGURL"
+split_pg_url "$STAGING_PGURL"
+staging_bare="$PG_URL_BARE"
+staging_password="$PG_URL_PASSWORD"
 
 logfile="$(mktemp)"
 trap 'rm -f "$logfile"' EXIT
 
-# Tool errors can echo a connection string; show them with both URLs removed.
+# Prints a line of a tool's error, which can echo a connection string, with both URLs removed.
+print_redacted() {
+  local line="${1//"$STAGING_PGURL"/[redacted]}"
+  line="${line//"$staging_bare"/[redacted]}"
+  [ -z "$staging_password" ] || line="${line//"$staging_password"/[redacted]}"
+  printf '  %s\n' "${line//"$PGURL"/[redacted]}" >&2
+}
+
 fail_with_log() {
   local line
   echo "ERROR: $1" >&2
   while IFS= read -r line; do
-    line="${line//"$STAGING_PGURL"/[redacted]}"
-    printf '  %s\n' "${line//"$PGURL"/[redacted]}" >&2
+    print_redacted "$line"
   done < <(tail -n 8 "$logfile")
   exit 1
 }
@@ -146,14 +157,13 @@ fail_restore() {
   local line
   echo "ERROR: $1" >&2
   line="$(grep -m1 '^pg_restore: error:' "$logfile" || true)"
-  if [ -n "$line" ]; then
-    line="${line//"$STAGING_PGURL"/[redacted]}"
-    printf '  %s\n' "${line//"$PGURL"/[redacted]}" >&2
-  fi
+  [ -z "$line" ] || print_redacted "$line"
   exit 1
 }
 
-staging_psql() { "${psql_cmd[@]}" "$STAGING_PGURL" -X -v ON_ERROR_STOP=1 "$@"; }
+staging_psql() {
+  PGPASSWORD="$staging_password" "${psql_cmd[@]}" "$staging_bare" -X -v ON_ERROR_STOP=1 "$@"
+}
 
 object_count="$(staging_psql -A -t -q -c \
   "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r','p','v','m','S','f')" \
@@ -181,7 +191,7 @@ fi
 mkdir -p "$out_dir"
 echo "restore: restoring $(basename "$dump") into the staging database"
 start="$(date +%s)"
-"${pg_restore_cmd[@]}" --dbname "$STAGING_PGURL" --no-owner --exit-on-error --single-transaction \
+PGPASSWORD="$staging_password" "${pg_restore_cmd[@]}" --dbname "$staging_bare" --no-owner --exit-on-error --single-transaction \
   <"$dump" >"$logfile" 2>&1 || {
   if [ "$replaced" -eq 1 ]; then
     fail_restore "pg_restore failed; the restore rolled back, but --replace had already emptied the staging public schema, so staging is now EMPTY (fix the cause and re-run with --replace)"

@@ -51,6 +51,7 @@ function stub(name: string, body: string): string {
 const stubPsql = stub(
   "psql-stub",
   `echo psql >> "$STUB_LOG"
+echo "$*|\${PGPASSWORD-unset}" >> "$STUB_LOG.args"
 case "$*" in
   *shobj_description*) [ "\${STUB_PSQL_FAIL:-0}" = 1 ] && exit 2; printf '%s\\n' "\${STUB_COMMENT-}"; exit 0 ;;
   *"FROM pg_class"*) echo "\${STUB_COUNT:-0}"; exit 0 ;;
@@ -61,7 +62,7 @@ cat >/dev/null; echo "accounts|1"`,
 // then CONTEXT/Command lines that carry row data.
 const stubRestore = stub(
   "pg-restore-stub",
-  `echo pg_restore >> "$STUB_LOG"; cat >/dev/null
+  `echo pg_restore >> "$STUB_LOG"; echo "$*|\${PGPASSWORD-unset}" >> "$STUB_LOG.args"; cat >/dev/null
 if [ "\${STUB_RESTORE_FAIL:-0}" = 1 ]; then
   echo "pg_restore: error: connection to $2 failed" >&2
   echo "CONTEXT:  COPY accounts, line 1: SECRETROW-123" >&2
@@ -90,12 +91,14 @@ function run(args: Array<string>, env: Record<string, string> = {}, stdin = "") 
     stdout: "pipe",
     stderr: "pipe",
   });
+  const toolArgs = existsSync(`${log}.args`) ? readFileSync(`${log}.args`, "utf8") : "";
   const calls = existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean) : [];
   return {
     exitCode: proc.exitCode,
     out: proc.stdout.toString() + proc.stderr.toString(),
     stderr: proc.stderr.toString(),
     calls,
+    toolArgs: toolArgs.split("\n").filter((line) => line.includes("|")),
   };
 }
 
@@ -263,6 +266,25 @@ describe("restore-to-staging.sh failure and output handling (stub tools)", () =>
     expect(r.out).not.toContain("SECRETROW");
   });
 
+  test("gives the tools the password in their environment, never in their arguments", () => {
+    const r = run(["--out-dir", join(work, `argv-${counter}`), import.meta.path]);
+    expect(r.exitCode).toBe(0);
+    expect(r.calls).toEqual(["psql", "psql", "pg_restore", "psql", "psql"]);
+    expect(r.toolArgs.filter((line) => line.endsWith("|s3cretstg"))).toHaveLength(5);
+    for (const line of r.toolArgs) {
+      expect(line.slice(0, line.lastIndexOf("|"))).not.toContain("s3cret");
+    }
+  });
+
+  test("refuses a password in the URL's query, which would stay in the arguments", () => {
+    const queryPassword = ["s3cret", "stg"].join("");
+    const r = run([import.meta.path], {
+      STAGING_PGURL: `postgres://u@stg.example.com/flump_staging?password=${queryPassword}`,
+    });
+    expectRefusal(r, "not a plain single-host postgres:// URL");
+    expect(r.calls).toEqual([]);
+  });
+
   test("output files are private (0600)", () => {
     const outDir = join(work, `out-${counter}`);
     const r = run(["--out-dir", outDir, import.meta.path]);
@@ -354,7 +376,7 @@ function resolveTools(serverMajor: number): Tools {
   if (["psql", "pg_dump", "pg_restore"].every((t) => hostMajor(t) >= serverMajor)) {
     return { PSQL: "psql", PG_DUMP: "pg_dump", PG_RESTORE: "pg_restore" };
   }
-  const docker = `docker run --rm -i --network host postgres:${serverMajor}-alpine`;
+  const docker = `docker run --rm -i -e PGPASSWORD --network host postgres:${serverMajor}-alpine`;
   return {
     PSQL: `${docker} psql`,
     PG_DUMP: `${docker} pg_dump`,

@@ -15,7 +15,7 @@ Details of the scripts are in [backup-restore.md](backup-restore.md).
    psql "$PGURL" -X -c "DO \$\$ BEGIN EXECUTE format('COMMENT ON DATABASE %I IS %L', current_database(), 'flump-production'); END \$\$"
    ```
 
-3. [ ] **Dump:** `bash scripts/ops/backup-dump.sh --owner '<id>' --age-recipient <key>`. Copy the encrypted file offsite.
+3. [ ] **Dump:** `bash scripts/ops/backup-dump.sh --owner '<id>' --age-recipient <key>`. Copy the encrypted file offsite. Only the encrypted file is left: decrypt it with `age -d` for the restores below, or add `--keep-plaintext` and delete the plain dump at the end.
 4. [ ] **Staging in EU West:** create staging per `staging.md` in EU West. Set `COMMENT ON DATABASE <staging db> IS 'flump-staging';`.
 5. [ ] **Restore drill into staging:** `restore-to-staging.sh` (pass criteria in backup-restore.md), then `smoke.sh staging`, then sign in. Log it in `drill-log.md`. **Do not continue until this passes.**
 6. [ ] **Quiet window:** announce it. Stop backend writes by removing the active backend deployment. Take the **final dump** (step 3 again) and note its time.
