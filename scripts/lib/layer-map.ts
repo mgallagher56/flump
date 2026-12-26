@@ -271,6 +271,8 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "testing",
       "tokens",
     ]),
+    // Reads the product's settings only, so sign-in can carry an advert's name.
+    "packages/business-details/src/adverts.ts",
   ],
   money: [
     // The changes an AI app or an import may ask for, all of money records, and the area of each.
