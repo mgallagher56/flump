@@ -176,16 +176,21 @@ type StatusRow = Pick<ChangeRow, "fields">;
 const fieldOf = (row: StatusRow, name: string) => row.fields.find((field) => field.name === name);
 const issues = (row: StatusRow) => fieldOf(row, "status")?.before === "draft";
 const marksPaid = (row: StatusRow) => fieldOf(row, "status")?.after === "paid";
+const addsIncome = (row: StatusRow) => fieldOf(row, "addToSelfAssessment") !== undefined;
+const onlyAddsIncome = (row: StatusRow) => addsIncome(row) && fieldOf(row, "status") === undefined;
 
 export const INVOICE_STATUS_WARNING = {
   lead: "An AI connection proposed these changes. Check each one against your own records.",
   issued:
     "An issued invoice cannot be edited unless you restore it to draft. Flump does not send it to your client.",
   notInTax: "Marking an invoice as paid does not add it to Self Assessment.",
+  someInTax: "Flump adds an invoice to Self Assessment only where the line under its name says so.",
   addToTax: "To add this income, open the invoice afterwards and choose Add to Self Assessment.",
   taxRecordsToo:
     "This save also changes Self Assessment records. Check that none of them is for these invoices.",
   countedAlready: "If Self Assessment already includes this money, do not add it again.",
+  countedTwice:
+    "Adding an invoice to Self Assessment counts its income for tax. If you already entered that money there, untick the invoice.",
   undo: "You can undo this for 30 days. An invoice that has changed since is kept as it is.",
   confirm: "Confirm and save",
   limit:
@@ -195,15 +200,30 @@ export const INVOICE_STATUS_WARNING = {
 const INVOICE_STATUS_STARTS_UNTICKED =
   "It starts unticked, so it is saved only if you tick it. You confirm a warning before it is saved.";
 
-/** The note on an invoice to issue or mark as paid. Null on others. */
-export const invoiceStatusNote = (row: Pick<ChangeRow, "confirm" | "fields">): string | null =>
-  row.confirm === "invoice_status"
-    ? `${marksPaid(row) ? (issues(row) ? "This issues the draft and marks it as paid." : "This marks the invoice as paid.") : "This issues the draft."} ${INVOICE_STATUS_STARTS_UNTICKED}`
-    : null;
+/** The note on an invoice to issue, mark as paid or add to Self Assessment. Null on others. */
+export function invoiceStatusNote(row: Pick<ChangeRow, "confirm" | "fields">): string | null {
+  if (row.confirm !== "invoice_status" && row.confirm !== "invoice_income") {
+    return null;
+  }
+  const what = [
+    ...(issues(row) ? ["issues the draft"] : []),
+    ...(marksPaid(row) ? [issues(row) ? "marks it as paid" : "marks the invoice as paid"] : []),
+    ...(addsIncome(row) ? ["adds its income to Self Assessment"] : []),
+  ];
+  const last = what.pop() ?? "";
+  const said = what.length === 0 ? last : `${what.join(", ")} and ${last}`;
+  return `This ${said}. ${INVOICE_STATUS_STARTS_UNTICKED}`;
+}
 
 /** "Issue 2 invoices?", "Mark 1 invoice as paid?", or both. */
 export function invoiceStatusTitle(rows: ReadonlyArray<StatusRow>): string {
   const count = `${rows.length} ${rows.length === 1 ? "invoice" : "invoices"}`;
+  if (rows.every(onlyAddsIncome)) {
+    return `Add ${count} to Self Assessment?`;
+  }
+  if (rows.some(onlyAddsIncome)) {
+    return `Save changes to ${count}?`;
+  }
   if (!rows.some(marksPaid)) {
     return `Issue ${count}?`;
   }
@@ -219,8 +239,25 @@ export function invoiceStatusLine(row: StatusRow, ukRules: boolean): string {
   const issueDate = String(fieldOf(row, "issueDate")?.after ?? "");
   const what = `${formatReviewValue(total, "money", "")}, dated ${formatDate(issueDate)}`;
   const paidDate = String(fieldOf(row, "paidDate")?.after ?? "");
+  const taxYear = ukRules ? paidDateTaxYearLine(paidDate) : null;
+  const added = formatReviewValue(fieldOf(row, "addToSelfAssessment")?.after ?? null, "money", "");
+  if (onlyAddsIncome(row)) {
+    return [
+      `This invoice for ${what}, was paid on ${formatDate(paidDate)}.`,
+      `Its income of ${added} will be added to Self Assessment.`,
+      taxYear,
+    ]
+      .filter((sentence) => sentence !== null)
+      .join(" ");
+  }
   const paid = marksPaid(row)
-    ? `marked as paid on ${formatDate(paidDate)}. ${(ukRules ? paidDateTaxYearLine(paidDate) : null) ?? ""}`.trim()
+    ? [
+        `marked as paid on ${formatDate(paidDate)}.`,
+        taxYear,
+        addsIncome(row) ? `Its income of ${added} will be added to Self Assessment.` : null,
+      ]
+        .filter((sentence) => sentence !== null)
+        .join(" ")
     : null;
   if (!issues(row)) {
     return `This invoice for ${what}, will be ${paid ?? "issued."}`;
@@ -232,17 +269,22 @@ export function invoiceStatusLine(row: StatusRow, ukRules: boolean): string {
 export const invoiceStatusFootnotes = (
   rows: ReadonlyArray<StatusRow>,
   tax: { selfAssessmentOn: boolean; taxRecordsToo: boolean },
-): Array<string> => [
-  ...(rows.some(issues) ? [INVOICE_STATUS_WARNING.issued] : []),
-  ...(rows.some(marksPaid) && (tax.selfAssessmentOn || tax.taxRecordsToo)
-    ? [
-        INVOICE_STATUS_WARNING.notInTax,
-        tax.taxRecordsToo ? INVOICE_STATUS_WARNING.taxRecordsToo : INVOICE_STATUS_WARNING.addToTax,
-        INVOICE_STATUS_WARNING.countedAlready,
-      ]
-    : []),
-  INVOICE_STATUS_WARNING.undo,
-];
+): Array<string> => {
+  const adds = rows.some(addsIncome);
+  const leavesOut = rows.some((row) => marksPaid(row) && !addsIncome(row));
+  const speaksOfTax = adds || (leavesOut && (tax.selfAssessmentOn || tax.taxRecordsToo));
+  return [
+    ...(rows.some(issues) ? [INVOICE_STATUS_WARNING.issued] : []),
+    ...(speaksOfTax && leavesOut
+      ? [adds ? INVOICE_STATUS_WARNING.someInTax : INVOICE_STATUS_WARNING.notInTax]
+      : []),
+    ...(speaksOfTax && tax.taxRecordsToo ? [INVOICE_STATUS_WARNING.taxRecordsToo] : []),
+    ...(speaksOfTax && leavesOut && !tax.taxRecordsToo ? [INVOICE_STATUS_WARNING.addToTax] : []),
+    ...(speaksOfTax && leavesOut && !adds ? [INVOICE_STATUS_WARNING.countedAlready] : []),
+    ...(adds ? [INVOICE_STATUS_WARNING.countedTwice] : []),
+    INVOICE_STATUS_WARNING.undo,
+  ];
+};
 
 /** How many invoices the warning shows before "Show all". */
 export const INVOICE_STATUS_SHOWN = 8;

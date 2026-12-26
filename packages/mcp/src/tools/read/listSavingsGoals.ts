@@ -29,7 +29,7 @@ export const listSavingsGoals = defineFlumpTool({
   name: "list_savings_goals",
   title: "Savings goals",
   description:
-    "The user's savings goals, oldest first, up to 100: the account each is on (its short id from list_accounts), the target amount and the target date, each null when not set. An account can hold several goals. Each row has the id and version that stage_changes takes to propose an edit or delete. What a goal is for appears only when the user has turned on personal details, and stage_changes never sets it. A debt's paid-off-by month is not listed here: get_debt_overview has it.",
+    "The user's savings goals, oldest first, up to 100: the account each is on (its short id from list_accounts), the target amount and the target date, each null when not set. An account can hold several goals. Each row has the id and version that stage_changes takes to propose an edit or delete. What a goal is for appears only when the user has turned on personal details. A debt's paid-off-by month is not listed here: get_debt_overview has it.",
   input: {},
   result,
   maxTokens: 8000,

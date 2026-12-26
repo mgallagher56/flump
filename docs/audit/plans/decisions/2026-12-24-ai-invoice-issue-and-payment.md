@@ -2,6 +2,8 @@
 
 The owner agreed on 24 December 2026 ("Yes, propose only") that a connected AI app may propose these two steps, and that the person confirms each in Flump. The rules below were set by an independent decider, not by the owner.
 
+Superseded by [26 December 2026](./2026-12-26-links-names-and-pay-months-through-an-ai-app.md) for adding to Self Assessment only: an app can now propose it.
+
 - **What can be proposed.** That a saved draft is issued, that an issued invoice was paid on a date, or both in one row for a draft, so a past invoice needs one review and not two. Nothing else about the invoice goes in the same row. A draft added in a review is saved first.
 - **What cannot.** Sending, voiding, changing a paid date, undoing a payment, or adding to Self Assessment. A paid or void invoice cannot be changed.
 - **The person's choice.** Each row starts unticked and nothing ticks them all. The save is refused without a warning confirmed in Flump. The warning names each invoice, its client, total, dates and the tax year of the payment, all from the saved record. It says that nothing is added to Self Assessment, how to add it, and not to add money already there. The tax year shows only on UK rules, and the Self Assessment lines only while that area is on. When the same save also changes Self Assessment records, a line to check that none is for these invoices replaces the line on how to add the income. Past eight invoices, the rest sit behind "Show all"; the title always gives the full count.

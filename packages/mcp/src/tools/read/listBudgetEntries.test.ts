@@ -1,3 +1,5 @@
+import { AI_DATA_SETS } from "@flump/api-contract";
+import type { AiDataSet } from "@flump/api-contract";
 import type { BudgetEntryItem } from "@flump/finance-engine";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { shortId, shortIdKey } from "../../short-ids.js";
@@ -53,7 +55,7 @@ describe("list_budget_entries", () => {
     await h?.close();
   });
 
-  it("lists entries as stored, with short ids and versions, and never notes or the account", async () => {
+  it("lists entries as stored, with short ids and versions, and never notes or a raw account id", async () => {
     h = await connectTestClient(
       { ...emptyUser, budgetEntries: ENTRIES },
       { token: FULL, dataAccess: SHOW_DETAILS },
@@ -77,6 +79,7 @@ describe("list_budget_entries", () => {
       ownership: "sole",
       sharePercent: null,
       linkKind: null,
+      linkAccountId: null,
       startMonth: null,
       endMonth: null,
       amountChanges: [],
@@ -89,8 +92,11 @@ describe("list_budget_entries", () => {
       endMonth: "2028-08",
       amountChanges: [{ month: "2027-09", amountGbp: 500 }],
     });
-    // A linked line stores 0 and names what it reads from, never the account's id.
-    expect(out.result.rows[2]).toMatchObject({ amountGbp: 0, linkKind: "take_home" });
+    expect(out.result.rows[2]).toMatchObject({
+      amountGbp: 0,
+      linkKind: "take_home",
+      linkAccountId: null,
+    });
     expect(out.result).toMatchObject({ rowCount: 3, rowsTruncated: false });
     const text = JSON.stringify(out);
     expect(text).not.toContain("PRIVATE_NOTE");
@@ -98,6 +104,34 @@ describe("list_budget_entries", () => {
     // The typed name is sanitised: no line breaks reach the agent.
     expect(out.result.rows[1]?.name).not.toContain("\n");
     expect(out.provenance.rows).toBe("budget_entries");
+  });
+
+  it("gives the account a savings or debt entry reads, only while its figure is shared", async () => {
+    const linked = [
+      entry({ id: "s", category: "savings", linkKind: "savings", linkAccountId: "isa" }),
+      entry({ id: "d", category: "debt", linkKind: "debt", linkAccountId: "card" }),
+      entry({ id: "gone", category: "debt", linkKind: "debt" }),
+    ];
+    const accountsWithout = async (...off: Array<AiDataSet>) => {
+      h = await connectTestClient(
+        { ...emptyUser, budgetEntries: linked },
+        {
+          token: FULL,
+          dataAccess: {
+            dataSets: AI_DATA_SETS.filter((set) => !off.includes(set)),
+            showPersonalDetails: true,
+          },
+        },
+      );
+      const out = await callResult(listBudgetEntriesResult, h, "list_budget_entries", {});
+      await h.close();
+      return out.result.rows.map((row) => row.linkAccountId);
+    };
+    const isa = shortId(shortIdKey(FULL), "acc", "isa");
+    const card = shortId(shortIdKey(FULL), "acc", "card");
+    expect(await accountsWithout()).toEqual([isa, card, null]);
+    expect(await accountsWithout("debt")).toEqual([isa, null, null]);
+    expect(await accountsWithout("accounts")).toEqual([null, card, null]);
   });
 
   it("says the months a yearly entry is paid in, and that a one-off happens once", async () => {

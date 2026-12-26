@@ -1,6 +1,7 @@
 import {
   BUSINESS_DETAILS_PREVIEW,
   INVOICE_STATUS_PREVIEW,
+  INVOICE_INCOME_ROWS,
   MANY_INVOICE_STATUS_ROWS,
   changePreview,
   CHANGE_COMMITTED_BATCH,
@@ -99,6 +100,19 @@ export const InvoiceWarning: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await body.findByRole("alertdialog", { name: "Issue or mark 3 invoices as paid?" });
     await expect(args.actions.commit).not.toHaveBeenCalled();
+  },
+};
+
+export const InvoiceIncomeWarning: Story = {
+  args: { initialPreview: changePreview([...INVOICE_INCOME_ROWS]) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const { ref } of INVOICE_INCOME_ROWS) {
+      await userEvent.click(canvas.getByTestId(`change-tick-${ref}`));
+    }
+    await userEvent.click(canvas.getByTestId("import-commit"));
+    const body = within(canvasElement.ownerDocument.body);
+    await body.findByRole("alertdialog", { name: "Save changes to 2 invoices?" });
   },
 };
 

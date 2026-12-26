@@ -55,7 +55,16 @@ export interface AccountCoverage {
 /** Tax-record fields sent to MCP. Receipt columns are never read (E20-N15, E17-N7). */
 export type McpTaxRecord = Pick<
   TaxRecord,
-  "id" | "type" | "source" | "category" | "name" | "amount" | "frequency" | "date" | "endDate"
+  | "id"
+  | "type"
+  | "source"
+  | "category"
+  | "name"
+  | "amount"
+  | "frequency"
+  | "date"
+  | "endDate"
+  | "accountId"
 > & {
   notes?: string | null;
   /** ISO timestamp of the last change; list_tax_records turns it into the version an edit sends. */
@@ -112,6 +121,7 @@ export interface McpInvoice {
   vatRatePct: number | null;
   vatAmount: number;
   total: number;
+  inSelfAssessment: boolean;
   /** The ids of the work log entries on the invoice, in the order it prints them. */
   workLogEntryIds: Array<string>;
   /** ISO timestamp of the last change; the tool turns it into the version an edit sends back. */
@@ -132,7 +142,7 @@ export interface McpInvoicePage {
 }
 
 /**
- * One budget entry as the MCP reads it. Notes and the linked account's id are never read; `name`
+ * One budget entry as the MCP reads it. Notes are never read; `name`
  * is the user's own text, which the tool returns sanitised, or a neutral label when anonymised.
  */
 export interface McpBudgetEntry {
@@ -147,6 +157,7 @@ export interface McpBudgetEntry {
   ownership: "sole" | "joint";
   sharePercent: number | null;
   linkKind: "take_home" | "housing" | "savings" | "debt" | null;
+  linkAccountId: string | null;
   /** The first and last month it counts, "YYYY-MM"; null for no limit. */
   startMonth: string | null;
   endMonth: string | null;

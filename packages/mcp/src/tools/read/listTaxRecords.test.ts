@@ -1,6 +1,8 @@
+import type { AiDataSet } from "@flump/api-contract";
 import type { BuildContextPackInput, TaxRecord } from "@flump/finance-engine";
 import { describe, expect, it } from "vite-plus/test";
 import type { VerifiedToken } from "../../auth/token-verifier.js";
+import { shortId, shortIdKey } from "../../short-ids.js";
 import { callResult } from "../../testing/call-result.js";
 import { connectTestClient, TEST_TOKEN, SHOW_DETAILS } from "../../testing/client.js";
 import { emptyUser } from "../../testing/personas.js";
@@ -147,6 +149,24 @@ describe("list_tax_records rows", () => {
     expect((rows[0]?.id ?? "") < (rows[1]?.id ?? "")).toBe(true);
     expect(rows[4]).toMatchObject({ frequency: "monthly", endDate: "2025-12-31", inYearGbp: 300 });
     expect(rows[2]?.endDate).toBeNull();
+  });
+
+  it("gives the linked account's short id only while accounts are shared", async () => {
+    const linked = [rec({ id: "r1", accountId: "flat" }), rec({ id: "r2" })];
+    const seen = async (dataSets: ReadonlyArray<AiDataSet>) => {
+      const h = await connectTestClient(
+        { ...emptyUser, taxRecords: linked },
+        { dataAccess: { dataSets, showPersonalDetails: true } },
+      );
+      const out = await callResult(listTaxRecordsResult, h, "list_tax_records", {
+        taxYear: "2025/26",
+      });
+      await h.close();
+      return new Set(out.result.rows.map((row) => row.accountId));
+    };
+    const flat = shortId(shortIdKey(TEST_TOKEN), "acc", "flat");
+    expect(await seen(["selfAssessment", "accounts"])).toEqual(new Set([flat, null]));
+    expect(await seen(["selfAssessment"])).toEqual(new Set([null]));
   });
 
   it("caps rows at 25 in concise format and 100 in detailed, keeping the totals and count", async () => {

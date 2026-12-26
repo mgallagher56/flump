@@ -5,6 +5,7 @@ import {
   CHANGE_PREVIEW_AFTER_CONFLICT,
   CHANGE_ROWS,
   INVOICE_NOTES_WITH_IBAN,
+  INVOICE_INCOME_ROWS,
   INVOICE_STATUS_ROWS,
   TAX_RECORD_ROW,
 } from "./fixtures.js";
@@ -271,6 +272,9 @@ describe("business details changes (owner decision, 11 December 2026)", () => {
     const [first, second] = INVOICE_STATUS_ROWS;
     expect(initialChangeSelection(INVOICE_STATUS_ROWS).size).toBe(0);
     expect(tickedInvoiceStatus(INVOICE_STATUS_ROWS, new Set(["p2"]))).toEqual([second]);
+    expect(tickedInvoiceStatus(INVOICE_INCOME_ROWS, new Set(["s2"]))).toEqual([
+      INVOICE_INCOME_ROWS[1],
+    ]);
     expect(
       tickedInvoiceStatus(
         [first, BUSINESS_DETAILS_ROW].flatMap((row) =>

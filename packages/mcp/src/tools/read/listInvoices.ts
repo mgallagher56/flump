@@ -1,6 +1,7 @@
 import { etagFor } from "@flump/api-contract";
 import { MCP_NOTICE } from "@flump/finance-engine";
 import { z } from "zod";
+import { dataSetOn } from "../../data-access.js";
 import { defineFlumpTool } from "../../define-tool.js";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import { MAX_INVOICE_ROWS } from "../../types.js";
@@ -39,6 +40,7 @@ const result = z.object({
       vatRatePct: z.number().nullable(),
       vatAmountGbp: z.number(),
       totalGbp: z.number(),
+      inSelfAssessment: z.boolean().nullable(),
       /** Short ids (wl_...) of the work log entries on the invoice, as list_work_log gives them. */
       workLogIds: z.array(z.string()),
       /** The client's name, sanitised; only when the user has turned on personal details. */
@@ -58,7 +60,7 @@ export const listInvoices = defineFlumpTool({
   name: "list_invoices",
   title: "Invoices",
   description:
-    "The user's invoices, newest issue date first, up to 500: number, status, dates, totals and the work log entries on each, in the order the invoice prints them (by date, whatever order they were sent in). rowCount counts every match; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete of a draft, or that a draft is issued or an issued invoice is paid. settingsVersion is the version for an edit of the invoicing settings. A number that is not the current prefix and digits reads Own number, and client names are left out, unless the user has turned on personal details; client email and address never appear.",
+    "The user's invoices, newest issue date first, up to 500: number, status, dates, totals and the work log entries on each, in the order the invoice prints them (by date, whatever order they were sent in). rowCount counts every match; rowsTruncated is true when fewer rows came back. Each row has the id and version that stage_changes takes to propose an edit or delete of a draft, that a draft is issued, that an issued invoice is paid, or that a paid one is added to Self Assessment. inSelfAssessment says whether Flump has added its income to Self Assessment as a tax record, null when that is not shared: the user can also have typed the same income as a record of their own. settingsVersion is the version for an edit of the invoicing settings. A number that is not the current prefix and digits reads Own number, and client names are left out, unless the user has turned on personal details; client email and address never appear.",
   input: {
     status: z.enum(STATUSES).optional().describe("Only invoices with this status, such as draft"),
   },
@@ -89,6 +91,7 @@ export const listInvoices = defineFlumpTool({
         vatRatePct: i.vatRatePct,
         vatAmountGbp: round2(Number(i.vatAmount) || 0),
         totalGbp: round2(Number(i.total) || 0),
+        inSelfAssessment: dataSetOn(ctx, "selfAssessment") ? i.inSelfAssessment : null,
         workLogIds: i.workLogEntryIds.map((id) => shortId(key, "wl", id)),
         // Free text the user typed: never shown to an anonymised token.
         ...(!anonymise && { clientName: sanitiseText(i.clientName) }),

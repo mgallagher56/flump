@@ -287,22 +287,20 @@ export const UpdateTaxRecordRequest = CreateTaxRecordFields.partial().superRefin
 
 /**
  * The fields an agent change set may set on a tax record: the app's own request fields and rules,
- * without the receipt (never settable or returned to an agent) and without the account link (an
- * agent has no way to name an account by its id yet, so a change never moves the link).
+ * without the receipt (never settable or returned to an agent).
  */
 const TAX_RECORD_CHANGE_OMIT = {
   receiptFilename: true,
   receiptMimeType: true,
   receiptData: true,
-  accountId: true,
 } as const;
 
-/** `stage_changes` add of a `tax_record`: CreateTaxRecordRequest without receipt and link. */
+/** `stage_changes` add of a `tax_record`: CreateTaxRecordRequest without the receipt. */
 export const CreateTaxRecordChangeRequest =
   CreateTaxRecordFields.omit(TAX_RECORD_CHANGE_OMIT).superRefine(recordRules);
 export type CreateTaxRecordChangeRequest = z.infer<typeof CreateTaxRecordChangeRequest>;
 
-/** `stage_changes` edit of a `tax_record`: UpdateTaxRecordRequest without receipt and link. */
+/** `stage_changes` edit of a `tax_record`: UpdateTaxRecordRequest without the receipt. */
 export const UpdateTaxRecordChangeRequest = CreateTaxRecordFields.omit(TAX_RECORD_CHANGE_OMIT)
   .partial()
   .superRefine(recordRules);

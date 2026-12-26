@@ -1,4 +1,5 @@
 import {
+  INVOICE_INCOME_ROWS,
   INVOICE_STATUS_ROWS,
   MANY_INVOICE_STATUS_ROWS,
 } from "@flump/finance-engine/imports-fixtures";
@@ -20,5 +21,6 @@ export const invoiceStatusSheetStates = {
   saving: { ...base, pending: true },
   failed: { ...base, error: "The changes could not be saved." },
   many: { ...base, changes: MANY_INVOICE_STATUS_ROWS },
+  addIncome: { ...base, changes: INVOICE_INCOME_ROWS },
   withTaxRecords: { ...base, taxRecordsToo: true },
 } satisfies Record<string, InvoiceStatusSheetProps>;

@@ -712,6 +712,9 @@ export function assertInputIsFor(parts: ReadonlyArray<ImportPart>, input: Commit
     if (input.confirmInvoiceStatus !== undefined) {
       throw new BadRequestException("confirmInvoiceStatus is for change sets");
     }
+    if (input.confirmInvoiceIncome !== undefined) {
+      throw new BadRequestException("confirmInvoiceIncome is for change sets");
+    }
   }
 }
 

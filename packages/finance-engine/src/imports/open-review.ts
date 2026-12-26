@@ -16,6 +16,7 @@ import {
   mapAfterArrival,
   partsOf,
   tickedDeletes,
+  tickedInvoiceStatus,
   tickedRefs,
   ticksAfterArrival,
   untickedForRequired,
@@ -301,6 +302,7 @@ export interface ReviewCommit extends Partial<ImportCommit> {
   confirmDeletes?: true;
   confirmBusinessDetails?: true;
   confirmInvoiceStatus?: true;
+  confirmInvoiceIncome?: true;
 }
 
 /** The body of the save. An older backend refuses a field it did not show, so none is sent. */
@@ -326,6 +328,10 @@ export function reviewCommit(review: OpenReview, confirm: CommitConfirmations = 
     ...(confirm.deletes === true && { confirmDeletes: true }),
     ...(confirm.businessDetails === true && { confirmBusinessDetails: true }),
     ...(confirm.invoiceStatus === true && { confirmInvoiceStatus: true }),
+    ...(confirm.invoiceStatus === true &&
+      tickedInvoiceStatus(shown.changes, shown.ticked).some(
+        (change) => change.confirm === "invoice_income",
+      ) && { confirmInvoiceIncome: true }),
   };
 }
 

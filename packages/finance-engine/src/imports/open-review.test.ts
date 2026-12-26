@@ -2,6 +2,9 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   CHANGE_PREVIEW,
+  changePreview,
+  INVOICE_INCOME_ROWS,
+  INVOICE_STATUS_ROWS,
   JOINED_PREVIEW,
   joinedPreviewFor,
   PREVIEW,
@@ -282,6 +285,16 @@ describe("the warnings a save confirms", () => {
       "confirmBusinessDetails",
       true,
     );
+  });
+});
+
+describe("the warning for income added to Self Assessment", () => {
+  it("is confirmed on its own flag, only when such an invoice is ticked", () => {
+    const review = openReview(changePreview([...INVOICE_STATUS_ROWS, ...INVOICE_INCOME_ROWS]));
+    const flagsFor = (ref: string) =>
+      reviewCommit({ ...review, ticked: new Set([ref]) }, { invoiceStatus: true });
+    expect(flagsFor("p1")).not.toHaveProperty("confirmInvoiceIncome");
+    expect(flagsFor("s2")).toMatchObject({ rows: ["s2"], confirmInvoiceIncome: true });
   });
 });
 

@@ -34,6 +34,7 @@ import {
   createGoalIn,
   deleteGoalIn,
   restoreGoalIn,
+  storedLabelIn,
   toPublicGoal,
   updateGoalIn,
 } from "./goal-writes";
@@ -61,12 +62,17 @@ function goalAccount(change: StagedChange): string | null {
 type Add = z.infer<typeof CreateSavingsGoalChangeRequest>;
 type Edit = z.infer<typeof UpdateSavingsGoalChangeRequest>;
 
+/** An edit's undo data. The label is as it was stored, so a change set never holds it as plain text. */
+const GoalEditUndo = UpdateSavingsGoalChangeRequest.omit({ label: true }).extend({
+  storedLabel: z.string().max(2000).nullable().optional(),
+});
+
 const FIELD_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
   ["targetAmount", "money"],
   ["targetDate", "date"],
 ];
 
-/** The goal's figures as the review page shows them; never its label. */
+/** The goal's figures. Its label is encrypted, so only the review reads it, live. */
 const toPrior = (row: AccountGoal): JsonObject => ({
   accountId: row.accountId,
   targetAmount: row.targetAmount === null ? null : Number(row.targetAmount),
@@ -76,7 +82,11 @@ const toPrior = (row: AccountGoal): JsonObject => ({
 const reviewValue = (value: JsonValue | undefined): ReviewValue =>
   typeof value === "string" || typeof value === "number" || value === null ? value : null;
 
-function projectFields(change: StagedChange, current: JsonObject | null): Array<ReviewField> {
+function projectFields(
+  change: StagedChange,
+  current: JsonObject | null,
+  context: JsonObject | null,
+): Array<ReviewField> {
   const before = current ?? change.prior ?? {};
   const fields = change.fields ?? {};
   if (change.action === "delete") {
@@ -87,12 +97,14 @@ function projectFields(change: StagedChange, current: JsonObject | null): Array<
       format,
     }));
   }
-  return FIELD_FORMATS.flatMap(([name, format]) =>
+  const live: JsonObject = { ...before, label: context?.label ?? null };
+  const formats: typeof FIELD_FORMATS = [["label", "text"], ...FIELD_FORMATS];
+  return formats.flatMap(([name, format]) =>
     name in fields
       ? [
           {
             name,
-            before: change.action === "add" ? null : reviewValue(before[name] ?? null),
+            before: change.action === "add" ? null : reviewValue(live[name] ?? null),
             after: reviewValue(fields[name] ?? null),
             format,
           },
@@ -403,6 +415,9 @@ export const savingsGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot> =
   },
 
   async findDuplicate(em, userId, fields) {
+    if ((fields.targetAmount ?? null) === null && (fields.targetDate ?? null) === null) {
+      return false;
+    }
     // Same account, same amount and same date.
     const count = await em
       .getRepository(AccountGoal)
@@ -426,26 +441,36 @@ export const savingsGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot> =
   },
 
   async applyEdit(em, userId, id, fields, expected) {
+    const label = fields.label === undefined ? undefined : await storedLabelIn(em, userId, id);
     const saved = await updateGoalIn(em, userId, id, fields, expected);
-    return { updatedAt: saved.updatedAt };
+    return {
+      updatedAt: saved.updatedAt,
+      ...(label !== undefined && { undo: { storedLabel: label } }),
+    };
   },
 
-  editSnapshot(prior, edited) {
+  editSnapshot(prior, { label: _, ...edited }, applied) {
     const snapshot: JsonObject = {};
     for (const key of Object.keys(edited)) {
       snapshot[key] = prior[key] ?? null;
+    }
+    if (applied?.storedLabel !== undefined) {
+      snapshot.storedLabel = applied.storedLabel;
     }
     return snapshot;
   },
 
   async undoEdit(em, userId, id, raw, expected) {
-    const saved = await updateGoalIn(
-      em,
-      userId,
-      id,
-      UpdateSavingsGoalChangeRequest.parse(raw),
-      expected,
-    );
+    const { storedLabel, ...fields } = GoalEditUndo.parse(raw);
+    if (storedLabel !== undefined) {
+      // First, as a goal may have had nothing but its name, and is never left with nothing set.
+      await em.query(`UPDATE "account_goals" SET "label" = $3 WHERE "id" = $1 AND "user_id" = $2`, [
+        id,
+        userId,
+        storedLabel,
+      ]);
+    }
+    const saved = await updateGoalIn(em, userId, id, fields, expected);
     return { updatedAt: saved.updatedAt };
   },
 
@@ -489,7 +514,7 @@ export const savingsGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot> =
   },
 
   project(change, current, context) {
-    const label = context?.label;
+    const label = change.action === "add" ? change.fields?.label : context?.label;
     const accountName = context?.accountName;
     const title =
       typeof label === "string" && label.trim() !== ""
@@ -497,6 +522,6 @@ export const savingsGoalHandler: ChangeHandler<Add, Edit, SavingsGoalSnapshot> =
         : typeof accountName === "string"
           ? accountName
           : "";
-    return { title: title.trim(), fields: projectFields(change, current) };
+    return { title: title.trim(), fields: projectFields(change, current, context ?? null) };
   },
 };

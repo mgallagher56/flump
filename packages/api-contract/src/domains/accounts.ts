@@ -640,17 +640,12 @@ export const UpdateAccountChangeRequest = UpdateAccountRequest.pick({
 });
 export type UpdateAccountChangeRequest = z.infer<typeof UpdateAccountChangeRequest>;
 
-/**
- * `stage_changes` add of a `savings_goal` on one of the user's accounts: AccountGoalRequest without
- * the label (an encrypted name column, so never staged as plain text), with the account's id.
- */
-export const CreateSavingsGoalChangeRequest = AccountGoalRequest.omit({ label: true }).extend({
-  accountId: Uuid,
-});
+/** `stage_changes` add of a `savings_goal` on one of the user's accounts. */
+export const CreateSavingsGoalChangeRequest = AccountGoalRequest.extend({ accountId: Uuid });
 export type CreateSavingsGoalChangeRequest = z.infer<typeof CreateSavingsGoalChangeRequest>;
 
-/** `stage_changes` edit of a `savings_goal`: AccountGoalRequest without the label. */
-export const UpdateSavingsGoalChangeRequest = AccountGoalRequest.omit({ label: true });
+/** `stage_changes` edit of a `savings_goal`. */
+export const UpdateSavingsGoalChangeRequest = AccountGoalRequest;
 export type UpdateSavingsGoalChangeRequest = z.infer<typeof UpdateSavingsGoalChangeRequest>;
 
 /**

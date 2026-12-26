@@ -1,3 +1,4 @@
+import type { AiDataSet } from "@flump/api-contract";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { shortId, shortIdKey } from "../../short-ids.js";
 import { callResult } from "../../testing/call-result.js";
@@ -22,6 +23,7 @@ const invoice = (over: Partial<McpInvoice> & Pick<McpInvoice, "id">): McpInvoice
   vatRatePct: 20,
   vatAmount: 85.55,
   total: 513.3,
+  inSelfAssessment: false,
   workLogEntryIds: ["w-1", "w-2"],
   updatedAt: "2026-02-01T09:30:00.456Z",
   ...over,
@@ -75,6 +77,7 @@ describe("list_invoices", () => {
       vatRatePct: 20,
       vatAmountGbp: 85.55,
       totalGbp: 513.3,
+      inSelfAssessment: false,
       workLogIds: [shortId(key, "wl", "w-1"), shortId(key, "wl", "w-2")],
       clientName: "Acme Ltd",
     });
@@ -88,6 +91,21 @@ describe("list_invoices", () => {
       settingsVersion: '"2026-01-02T08:00:00.000Z"',
     });
     expect(out.provenance.rows).toBe("invoices");
+  });
+
+  it("says whether an invoice is in Self Assessment only while that is shared", async () => {
+    const synced = invoice({ id: "i-synced", status: "paid", inSelfAssessment: true });
+    const seen = async (dataSets: ReadonlyArray<AiDataSet>) => {
+      h = await connectTestClient(
+        { ...emptyUser, invoices: [synced] },
+        { token: FULL, dataAccess: { dataSets, showPersonalDetails: true } },
+      );
+      const out = await callResult(listInvoicesResult, h, "list_invoices", {});
+      await h.close();
+      return out.result.rows[0]?.inSelfAssessment;
+    };
+    expect(await seen(["workLog", "selfAssessment"])).toBe(true);
+    expect(await seen(["workLog"])).toBeNull();
   });
 
   it("never gives an anonymised token a client name", async () => {

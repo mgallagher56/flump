@@ -549,6 +549,23 @@ export const INVOICE_STATUS_ROWS: ReadonlyArray<ChangeRow> = [
   invoiceStatusRow("p2", "INV-0005: Quayside Ltd", "issued", "2026-04-05"),
   invoiceStatusRow("p3", "INV-0006: Slipway Ltd", "draft", "2026-04-06"),
 ];
+const incomeRow = (row: ChangeRow, keep: (name: string) => boolean): ChangeRow => ({
+  ...row,
+  confirm: "invoice_income",
+  fields: [
+    ...row.fields.filter((field) => keep(field.name)),
+    { name: "addToSelfAssessment", before: null, after: 120, format: "money" },
+  ],
+});
+
+/** One to mark as paid and add to Self Assessment, and one already paid to add. */
+export const INVOICE_INCOME_ROWS: ReadonlyArray<ChangeRow> = [
+  incomeRow(invoiceStatusRow("s1", "INV-0008: Harbour Ltd", "issued", "2026-04-05"), () => true),
+  incomeRow(
+    invoiceStatusRow("s2", "INV-0009: Quayside Ltd", "issued", "2026-04-06"),
+    (name) => name !== "status",
+  ),
+];
 /** A Self Assessment record added in the same set: the invoice warning then says to check it. */
 export const TAX_RECORD_ROW: ChangeRow = {
   ref: "t1",

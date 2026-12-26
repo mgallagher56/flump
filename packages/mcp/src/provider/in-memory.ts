@@ -274,6 +274,7 @@ export function inMemoryQueries(load: (userId: string) => Promise<InMemoryDataSe
         ownership: e.ownership === "joint" ? "joint" : "sole",
         sharePercent: e.sharePercent ?? null,
         linkKind: e.linkKind ?? null,
+        linkAccountId: e.linkAccountId ?? null,
         startMonth: e.startMonth ?? null,
         endMonth: e.endMonth ?? null,
         amountChanges: [...(e.amountChanges ?? [])],

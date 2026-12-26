@@ -702,6 +702,7 @@ describe("getTaxRecords", () => {
       frequency: "monthly",
       date: "2026-04-06",
       endDate: "2027-04-05",
+      accountId: "a1",
       updatedAt: WHEN,
       notes: "private",
     };
@@ -722,6 +723,7 @@ describe("getTaxRecords", () => {
           "t.frequency",
           "t.date",
           "t.endDate",
+          "t.accountId",
           "t.updatedAt",
         ],
       ],
@@ -742,6 +744,7 @@ describe("getBudgetEntries", () => {
       ownership: "joint",
       sharePercent: 45,
       linkKind: "housing",
+      linkAccountId: null,
       startMonth: "2026-01",
       endMonth: "2026-12",
       amountChanges: [{ month: "2026-06", amount: 950, extra: "x" }],
@@ -801,6 +804,7 @@ describe("getInvoices", () => {
     vatRatePct: null,
     vatAmount: "40",
     total: "240",
+    taxRecordId: "t1",
     updatedAt: WHEN,
   };
 
@@ -808,7 +812,14 @@ describe("getInvoices", () => {
     const { service, invoiceFind, workFind, settingsFind } = await build({
       invoiceRows: [
         row,
-        { ...row, id: "i2", status: "void", invoiceNumber: "INV-3", paidDate: null },
+        {
+          ...row,
+          id: "i2",
+          status: "void",
+          invoiceNumber: "INV-3",
+          paidDate: null,
+          taxRecordId: null,
+        },
       ],
       workRows: [{ id: "w0", invoiceId: null, hoursWorked: 1, amount: 1 }],
       settingsRow: { id: "s1", updatedAt: WHEN, invoicePrefix: "BILL-" },
@@ -827,6 +838,7 @@ describe("getInvoices", () => {
       vatRatePct: null,
       vatAmount: 40,
       total: 240,
+      inSelfAssessment: true,
       workLogEntryIds: [],
       updatedAt: "2026-03-04T05:06:07.008Z",
     };
@@ -840,6 +852,7 @@ describe("getInvoices", () => {
           invoiceNumber: "INV-3",
           ownNumber: true,
           paidDate: null,
+          inSelfAssessment: false,
         },
       ],
       total: 9,

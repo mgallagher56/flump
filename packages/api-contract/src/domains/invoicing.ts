@@ -293,14 +293,22 @@ export const UpdateInvoiceRequest = z.strictObject({
 export type UpdateInvoiceRequest = z.infer<typeof UpdateInvoiceRequest>;
 
 /**
- * What a connected AI app can propose for a saved invoice: a draft's fields, or that it is issued or
- * paid. No route takes `status`; the person confirms it in the review (owner, 24 December 2026).
+ * What a connected AI app can propose for a saved invoice: a draft's fields, that it is issued or
+ * paid, or that its income goes to Self Assessment. The person confirms the last three in the review.
  */
 export const ProposedInvoiceEdit = UpdateInvoiceRequest.extend({
   clientName: ProposedClientName.optional(),
   status: z.enum(["issued", "paid"]).optional(),
   paidDate: IsoDate.optional(),
-}).superRefine(({ status, paidDate }, ctx) => {
+  addToSelfAssessment: z.literal(true).optional(),
+}).superRefine(({ status, paidDate, addToSelfAssessment }, ctx) => {
+  if (addToSelfAssessment && status === "issued") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["addToSelfAssessment"],
+      message: "Only a paid invoice is added to Self Assessment.",
+    });
+  }
   if ((status === "paid") !== (paidDate !== undefined)) {
     ctx.addIssue({
       code: "custom",

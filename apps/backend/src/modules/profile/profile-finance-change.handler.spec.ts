@@ -91,7 +91,8 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
 
   it("refuses every profile field outside the allow-list, including any added later", () => {
     const refused = Object.keys(UpdateProfileRequest.shape).filter(
-      (key) => !(PROFILE_FINANCE_FIELDS as ReadonlyArray<string>).includes(key),
+      (key) =>
+        key !== "payPaidFrom" && !(PROFILE_FINANCE_FIELDS as ReadonlyArray<string>).includes(key),
     );
     // By name, not by count: a new profile field lands here until someone decides that an AI
     // connection may change it, and two branches that each add one do not both edit one number.
@@ -124,7 +125,6 @@ describe("profile_finance schema: a strict pick of the form's own schema", () =>
       "onboardingCompleted",
       "partnerMode",
       "payCorrection",
-      "payPaidFrom",
       "phoneTabs",
       "quickActions",
       "taxPotAccountId",

@@ -309,7 +309,7 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    */
   confirmFields?: {
     readonly fields: ReadonlyArray<string>;
-    readonly confirm: ChangeConfirmation;
+    readonly confirm: ChangeConfirmation | ((fields: JsonObject) => ChangeConfirmation);
   };
   /**
    * Optional: the plan limit a change counts against (an invoice issued), checked for every ticked
@@ -654,5 +654,8 @@ export function confirmationOf(
     return null;
   }
   const fields = change.fields;
-  return rule.fields.some((name) => Object.hasOwn(fields, name)) ? rule.confirm : null;
+  if (!rule.fields.some((name) => Object.hasOwn(fields, name))) {
+    return null;
+  }
+  return typeof rule.confirm === "function" ? rule.confirm(fields) : rule.confirm;
 }

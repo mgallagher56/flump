@@ -248,10 +248,21 @@ export async function assertTaxAccountLinks(
     if (!found.has(accountId)) {
       found.set(accountId, await accounts.findOne({ where: { id: accountId, userId } }));
     }
-    const account = found.get(accountId);
-    if (!account || !accountFitsRecord(record, account)) {
-      throw accountLinkRefusal();
-    }
+    assertAccountFits(record, found);
+  }
+}
+
+/** A record's account link, when it has one, against the user's own accounts already read. */
+export function assertAccountFits(
+  record: Partial<TaxRecord>,
+  accounts: ReadonlyMap<string, Account | null>,
+): void {
+  if (record.accountId === undefined || record.accountId === null) {
+    return;
+  }
+  const account = accounts.get(record.accountId);
+  if (!account || !accountFitsRecord(record, account)) {
+    throw accountLinkRefusal();
   }
 }
 
@@ -431,17 +442,13 @@ export async function deleteTaxRecordIn(
 /**
  * Creates the records, in order, each the row createTaxRecordIn saves for its body, in one INSERT
  * a thousand records (insertRowsIn): the change-set commit's batch of Self Assessment adds. Every
- * row must already be built by newTaxRecordRow and carry no account, so no rule reads another row
- * (an agent's add never names one). Returns each record's id and version, in the same order.
+ * row must already be built by newTaxRecordRow and its account link checked. Returns each record's id and version, in the same order.
  */
 export function createTaxRecordsIn(
   em: EntityManager,
   rows: ReadonlyArray<Partial<TaxRecord>>,
 ): Promise<Array<{ id: string; updatedAt: Date }>> {
-  if (rows.some((row) => row.accountId !== undefined && row.accountId !== null)) {
-    throw new Error("A batch of tax record adds takes no account link");
-  }
-  return insertRowsIn(em, TaxRecord, rows);
+  return insertRowsIn(em, TaxRecord, rows).catch(rethrowAccountLinkError);
 }
 
 /**

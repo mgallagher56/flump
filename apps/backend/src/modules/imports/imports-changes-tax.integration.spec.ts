@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { randomUUID } from "node:crypto";
 import { etagFor } from "@flump/api-contract";
 import type { CreateTaxRecordChangeRequest } from "@flump/api-contract";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
@@ -16,6 +17,7 @@ import { ALL_AREAS_ON } from "../../testing/feature-states";
 import { must } from "../../testing/must";
 import { createTaxRecordIn } from "../tax/tax-writes";
 import { ImportsService } from "./imports.service";
+import type { StageChangesInput } from "./imports.service";
 
 // Agent change sets PR D: staging, review, commit and undo of Self Assessment record changes
 // against real Postgres, through the same tax record writes as the form. This suite DROPs the
@@ -55,6 +57,22 @@ interface StoredRecord {
   receiptKey: string | null;
   receiptData: string | null;
 }
+
+const interest = (ref: string, accountId: string, fields: Record<string, string> = {}) => ({
+  ref,
+  kind: "tax_record",
+  action: "add" as const,
+  fields: {
+    type: "income",
+    source: "savings",
+    category: "savings_interest",
+    name: `Interest ${ref}`,
+    amount: 20,
+    date: "2026-05-10",
+    accountId,
+    ...fields,
+  },
+});
 
 describe.skipIf(resolveDbTestMode(process.env) === "skip")(
   "agent change sets over Self Assessment records (real Postgres)",
@@ -527,6 +545,170 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(must(await record(b.id)).accountId).toBeNull();
     });
 
+    const stage = (changes: StageChangesInput["changes"]) =>
+      svc.stageChanges(
+        OWNER_ID,
+        { idempotencyKey: `tax-links-${randomUUID()}`, changes },
+        new Date(),
+      );
+
+    it("adds and moves a record's linked account, shown by name, and undoes both", async () => {
+      const now = new Date();
+      const first = await insertAccount(OWNER_ID);
+      const second = await insertAccount(OWNER_ID, "Investment");
+      await ds.query("UPDATE accounts SET name = 'Second pot' WHERE id = $1", [second]);
+      const rec = await insertRecord(OWNER_ID, {
+        name: "Bank interest",
+        amount: 10,
+        source: "savings",
+        category: "savings_interest",
+        accountId: first,
+      });
+      const staged = await stage([
+        interest("a", first),
+        {
+          ref: "e",
+          kind: "tax_record",
+          action: "edit",
+          targetId: rec.id,
+          fields: { accountId: second },
+        },
+      ]);
+      expect(staged.changeErrors).toEqual([]);
+      const { changes } = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+      expect(changes[0]?.fields).toContainEqual({
+        name: "accountId",
+        before: null,
+        after: "Easy saver",
+        format: "text",
+      });
+      expect(changes[1]?.fields).toEqual([
+        { name: "accountId", before: "Easy saver", after: "Second pot", format: "text" },
+      ]);
+      await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["a", "e"] }, now);
+      expect(must(await record(rec.id)).accountId).toBe(second);
+      expect(
+        await ds.query("SELECT account_id AS id FROM tax_records WHERE name = 'Interest a'"),
+      ).toEqual([{ id: first }]);
+
+      await svc.revert(OWNER_ID, staged.batchId, now);
+      expect(must(await record(rec.id)).accountId).toBe(first);
+      expect(await namesOf(OWNER_ID)).toEqual(["Bank interest"]);
+    });
+
+    it("refuses an account that is not theirs, does not fit, or that the set deletes or retypes", async () => {
+      const theirs = await insertAccount(OTHER_ID);
+      const card = await insertAccount(OWNER_ID, "Current");
+      const pension = await insertAccount(OWNER_ID, "Pension");
+      const saver = await insertAccount(OWNER_ID);
+      const retyped = await insertAccount(OWNER_ID);
+      const { changeErrors } = await stage([
+        interest("theirs", theirs),
+        interest("card", card),
+        interest("pension", pension),
+        interest("paid-in", pension, { type: "expense", category: "personal_pension" }),
+        interest("deleted", saver),
+        { ref: "gone", kind: "account", action: "delete", targetId: saver },
+        {
+          ref: "type",
+          kind: "account",
+          action: "edit",
+          targetId: retyped,
+          fields: { type: "Pension" },
+        },
+        interest("retyped", retyped),
+      ]);
+      const unfit = { code: "account_not_countable", field: "accountId" };
+      expect(changeErrors).toEqual([
+        { ref: "theirs", ...unfit },
+        { ref: "card", ...unfit },
+        { ref: "pension", ...unfit },
+        { ref: "gone", code: "deleted_in_set" },
+        { ref: "retyped", code: "retyped_in_set", field: "accountId" },
+      ]);
+    });
+
+    it("tells only the review that a record leaves an account the set retypes", async () => {
+      const old = await insertAccount(OWNER_ID);
+      const next = await insertAccount(OWNER_ID);
+      const rec = await insertRecord(OWNER_ID, {
+        name: "Bank interest",
+        amount: 10,
+        source: "savings",
+        category: "savings_interest",
+        accountId: old,
+      });
+      for (const accountId of [next, null]) {
+        const { batchId, changeErrors } = await stage([
+          {
+            ref: "type",
+            kind: "account",
+            action: "edit",
+            targetId: old,
+            fields: { type: "Current" },
+          },
+          { ref: "e", kind: "tax_record", action: "edit", targetId: rec.id, fields: { accountId } },
+        ]);
+        expect(changeErrors).toEqual([]);
+        const { changes } = await svc.preview(OWNER_ID, batchId, {}, new Date());
+        expect(changes.map((c) => [c.status, c.code])).toEqual([
+          ["ready", undefined],
+          ["conflict", "retyped_in_set"],
+        ]);
+      }
+    });
+
+    it("refuses a new category that leaves the saved link unfit, unless the link ends with it", async () => {
+      const saver = await insertAccount(OWNER_ID);
+      const rec = await insertRecord(OWNER_ID, {
+        name: "Bank interest",
+        amount: 10,
+        source: "savings",
+        category: "savings_interest",
+        accountId: saver,
+      });
+      const edit = (fields: Record<string, string | null>) =>
+        stage([{ ref: "e", kind: "tax_record", action: "edit", targetId: rec.id, fields }]);
+      const pension = { type: "expense", category: "personal_pension" };
+      expect((await edit(pension)).changeErrors).toHaveLength(1);
+      expect((await edit({ ...pension, accountId: null })).changeErrors).toEqual([]);
+    });
+
+    it("flags a link whose account went since staging, and undo leaves no link to one gone", async () => {
+      const now = new Date();
+      const gone = await insertAccount(OWNER_ID);
+      const kept = await insertAccount(OWNER_ID);
+      const waiting = await stage([interest("w", gone)]);
+      const rec = await insertRecord(OWNER_ID, {
+        name: "Bank interest",
+        amount: 10,
+        source: "savings",
+        category: "savings_interest",
+        accountId: gone,
+      });
+      const moved = await stage([
+        {
+          ref: "e",
+          kind: "tax_record",
+          action: "edit",
+          targetId: rec.id,
+          fields: { accountId: kept, amount: 12 },
+        },
+      ]);
+      await svc.commit(OWNER_ID, moved.batchId, { version: 1, rows: ["e"] }, now);
+      await ds.query("DELETE FROM accounts WHERE id = $1", [gone]);
+      expect(
+        (await svc.preview(OWNER_ID, waiting.batchId, {}, now)).changes.map((c) => [
+          c.status,
+          c.code,
+        ]),
+      ).toEqual([["conflict", "account_not_countable"]]);
+      expect((await svc.revert(OWNER_ID, moved.batchId, now)).revert).toMatchObject({
+        restored: 1,
+      });
+      expect(await record(rec.id)).toMatchObject({ accountId: null, amount: 10 });
+    });
+
     it("keeps records changed after the commit, and undoes the rest", async () => {
       const now = new Date();
       const { fees, staged } = await stageMixed(now);
@@ -615,7 +797,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(await record(rec.id)).toBeDefined();
     });
 
-    it("refuses receipt and account fields, and a merged record the form refuses, writing nothing", async () => {
+    it("refuses a receipt, an id that is no account, and a merged record the form refuses, writing nothing", async () => {
       const now = new Date();
       const fees = await insertRecord(OWNER_ID, { name: "Design fees", amount: 1200 });
       const staged = await svc.stageChanges(
@@ -651,7 +833,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       );
       expect(staged.changeErrors).toEqual([
         { ref: "r", code: "unknown_field" },
-        { ref: "a", code: "unknown_field" },
+        { ref: "a", code: "account_not_countable", field: "accountId" },
         { ref: "s", code: "invalid_fields" },
       ]);
       // The staging check ran the write in a savepoint and rolled it back: nothing moved.

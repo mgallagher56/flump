@@ -3,7 +3,7 @@ import type {
   UpdateInvoiceRequest,
   UpdateInvoicingSettingsRequest,
 } from "@flump/api-contract";
-import { getUkCalendarDate } from "@flump/finance-engine";
+import { getUkCalendarDate, SELF_EMPLOYED_INCOME_CATEGORY } from "@flump/finance-engine";
 import {
   calculateInvoiceTotals,
   checkPaidDate,
@@ -19,7 +19,9 @@ import { withChangeRefusal } from "../../changes/change-handler";
 import { claimVersion, preconditionFailed } from "../../contract/etag";
 import { Invoice } from "../../entities/invoice.entity";
 import { InvoicingSettings } from "../../entities/invoicing-settings.entity";
+import { TaxRecord } from "../../entities/tax-record.entity";
 import { WorkLogEntry } from "../../entities/work-log-entry.entity";
+import { isInvoicePayment, taxRecordHasReceipt } from "../tax/tax-writes";
 
 /**
  * The draft invoice and invoicing settings writes, each on a caller's EntityManager.
@@ -552,25 +554,105 @@ export async function markInvoicePaidIn(
   return invoiceRepo.save(invoice);
 }
 
+/** Adds a paid invoice's subtotal to Self Assessment as one-off self-employed income; the record's id. */
+export async function addInvoiceToSelfAssessment(
+  em: EntityManager,
+  userId: string,
+  invoice: Invoice,
+): Promise<string> {
+  const records = em.getRepository(TaxRecord);
+  const created = await records.save(
+    records.create({
+      userId,
+      type: "income",
+      source: "self-employed",
+      category: SELF_EMPLOYED_INCOME_CATEGORY,
+      name: `Invoice ${invoice.invoiceNumber} - ${invoice.clientName}`,
+      amount: Number(invoice.subtotal),
+      frequency: "one-off",
+      date: invoice.paidDate ?? invoice.issueDate,
+      endDate: null,
+      notes: null,
+      receiptFilename: null,
+      receiptMimeType: null,
+      receiptData: null,
+      accountId: null,
+    }),
+  );
+  return created.id;
+}
+
+export async function syncInvoiceToTaxIn(
+  em: EntityManager,
+  userId: string,
+  id: string,
+  expected?: Date,
+): Promise<Invoice> {
+  const invoiceRepo = em.getRepository(Invoice);
+  const invoice = await lockInvoiceAt(invoiceRepo, id, userId, expected);
+  if (invoice.status !== "paid") {
+    throw invoiceStateConflict("Only paid invoices can be synced to Self Assessment.");
+  }
+  if (
+    invoice.taxRecordId &&
+    (await em.getRepository(TaxRecord).findOne({ where: { id: invoice.taxRecordId, userId } }))
+  ) {
+    return invoice;
+  }
+  invoice.taxRecordId = await addInvoiceToSelfAssessment(em, userId, invoice);
+  return invoiceRepo.save(invoice);
+}
+
+export interface InvoiceStatusBefore {
+  status: "draft" | "issued" | "paid";
+  paidDate: string | null;
+  addedIncome?: true;
+}
+
 /**
- * Undoes a proposed issue or payment at the version it left: back to issued, or to draft, where it
- * leaves the monthly count. Refused once the payment is in Self Assessment.
+ * Undoes a proposed issue, payment or Self Assessment income at the version it left; back to draft,
+ * it leaves the monthly count. Refused when the person added the income, or has changed the record
+ * this change added. The record is locked before the invoice, as every payment change locks them.
  */
 export async function undoInvoiceStatusIn(
   em: EntityManager,
   userId: string,
   id: string,
-  before: "draft" | "issued",
+  before: InvoiceStatusBefore,
   expected: Date,
 ): Promise<Invoice> {
   const invoiceRepo = em.getRepository(Invoice);
+  const recordRepo = em.getRepository(TaxRecord);
+  const read = before.addedIncome
+    ? await invoiceRepo.findOne({ where: { id, userId }, select: { id: true, taxRecordId: true } })
+    : null;
+  const record = read?.taxRecordId
+    ? await recordRepo.findOne({
+        where: { id: read.taxRecordId, userId },
+        lock: { mode: "pessimistic_write" },
+      })
+    : null;
   const invoice = await lockInvoiceAt(invoiceRepo, id, userId, expected);
-  if (invoice.taxRecordId !== null || (invoice.status !== "issued" && invoice.status !== "paid")) {
+  if (
+    invoice.taxRecordId !== (record?.id ?? null) ||
+    (invoice.status !== "issued" && invoice.status !== "paid")
+  ) {
     throw invoiceStateConflict("This invoice has changed since.");
   }
-  invoice.status = before;
-  invoice.paidDate = null;
-  if (before === "draft") {
+  if (record) {
+    const untouched =
+      isInvoicePayment(record) &&
+      record.updatedAt.getTime() === record.createdAt.getTime() &&
+      !(await taxRecordHasReceipt(em, userId, record.id));
+    if (!untouched) {
+      throw invoiceStateConflict("This invoice's Self Assessment record has changed since.");
+    }
+    await recordRepo.delete({ id: record.id, userId });
+    invoice.taxRecordId = null;
+  }
+  invoice.status = before.status;
+  invoice.paidDate = before.paidDate;
+  if (before.status === "draft") {
     invoice.issuedAt = null;
   }
   return invoiceRepo.save(invoice);

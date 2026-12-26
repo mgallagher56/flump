@@ -224,6 +224,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       return rows[0];
     };
 
+    const payHistory = async (): Promise<Array<{ month: string | null; amount: number }>> =>
+      ds.query(
+        `SELECT to_char(start_month, 'YYYY-MM') AS month, amount::float AS amount
+           FROM pay_history WHERE user_id = $1 ORDER BY start_month NULLS FIRST`,
+        [OWNER_ID],
+      );
+
     describe("profile_finance", () => {
       it("previews, commits and undoes a salary edit, the take-home figure it clears included", async () => {
         const now = new Date();
@@ -273,6 +280,73 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           taxRegion: "ENGLAND",
           pensionPercent: 5,
           firstName: "Ada",
+        });
+      });
+
+      describe("the month a new amount of pay began", () => {
+        const now = new Date("2026-05-15T12:00:00Z");
+        const paidFrom = async (key: string, fields: JsonObject) =>
+          stage(
+            key,
+            [{ ...profileEdit("p", fields), version: etagFor((await profile()).updatedAt) }],
+            now,
+          );
+
+        it("previews, commits and undoes a salary paid from an earlier month", async () => {
+          await insertProfile(OWNER_ID);
+          const staged = await paidFrom("pf-paid-from", {
+            annualSalary: 48_000,
+            payPaidFrom: "2026-03",
+          });
+          expect(staged.changeErrors).toEqual([]);
+          const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+          expect(preview.changes[0]).toMatchObject({ status: "ready" });
+          expect(preview.changes[0]?.fields.at(-1)).toEqual({
+            name: "payPaidFrom",
+            before: null,
+            after: "March 2026",
+            format: "text",
+          });
+          await svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["p"] }, now);
+          expect(await payHistory()).toEqual([
+            { month: null, amount: 42_000 },
+            { month: "2026-03", amount: 48_000 },
+          ]);
+          await svc.revert(OWNER_ID, staged.batchId, now);
+          expect(await profile()).toMatchObject({ annualSalary: 42_000, monthlyTakeHome: 2700 });
+          expect(await payHistory()).toEqual([]);
+        });
+
+        it.each([
+          ["next month", { annualSalary: 48_000, payPaidFrom: "2027-02" }],
+          ["pay that stays the same", { annualSalary: 42_000, payPaidFrom: "2026-03" }],
+          ["no pay at all", { pensionPercent: 6, payPaidFrom: "2026-03" }],
+          ["pay that is cleared", { annualSalary: null, payPaidFrom: "2026-03" }],
+        ])("refuses it with %s", async (_name, fields) => {
+          await insertProfile(OWNER_ID);
+          expect((await paidFrom("pf-refused", fields)).changeErrors).toEqual([
+            { ref: "p", code: "invalid_fields", field: "payPaidFrom" },
+          ]);
+        });
+
+        it.each([
+          ["the last pay began later", 42_000, "2026-03"],
+          ["the last pay was the same amount", 48_000, "2026-05"],
+        ])("tells the person, never the app, that %s", async (_name, amount, payPaidFrom) => {
+          await insertProfile(OWNER_ID);
+          await ds.query(
+            `INSERT INTO pay_history (user_id, start_month, kind, amount)
+             VALUES ($1, '2026-04-01', 'salary', $2)`,
+            [OWNER_ID, amount],
+          );
+          const staged = await paidFrom("pf-moved", { annualSalary: 48_000, payPaidFrom });
+          expect(staged.changeErrors).toEqual([]);
+          const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+          expect(preview.changes[0]).toMatchObject({ status: "conflict", code: "invalid_fields" });
+          await expect(
+            svc.commit(OWNER_ID, staged.batchId, { version: 1, rows: ["p"] }, now),
+          ).rejects.toThrow(ConflictException);
+          expect((await profile()).annualSalary).toBe(42_000);
         });
       });
 

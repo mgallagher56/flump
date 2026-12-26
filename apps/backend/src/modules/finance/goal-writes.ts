@@ -249,6 +249,23 @@ export async function updateGoalIn(
 
 const StoredLabel = z.object({ label: z.string().nullable() });
 
+/** A goal's label as it is stored, unread: ciphertext when name encryption is on. */
+export async function storedLabelIn(
+  em: EntityManager,
+  userId: string,
+  goalId: string,
+): Promise<string | null> {
+  const [stored] = parseRows(
+    "account-goals.stored-label",
+    StoredLabel,
+    await em.query(`SELECT "label" FROM "account_goals" WHERE "id" = $1 AND "user_id" = $2`, [
+      goalId,
+      userId,
+    ]),
+  );
+  return stored?.label ?? null;
+}
+
 /** A deleted goal, with its label as stored (ciphertext when name encryption is on). */
 export interface DeletedGoal {
   goal: AccountGoal;
@@ -283,13 +300,9 @@ export async function deleteGoalIn(
   if (!goal) {
     throw goalNotFound();
   }
-  const [stored] = parseRows(
-    "account-goals.stored-label",
-    StoredLabel,
-    await em.query(`SELECT "label" FROM "account_goals" WHERE "id" = $1`, [goalId]),
-  );
+  const storedLabel = await storedLabelIn(em, userId, goalId);
   await goalRepo.delete({ id: goalId, userId });
-  return { goal, storedLabel: stored?.label ?? null };
+  return { goal, storedLabel };
 }
 
 /** A deleted goal to put back, as its change-set snapshot holds it. */

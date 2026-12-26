@@ -845,8 +845,8 @@ const locksRows = (handlers: ChangeHandlers, record: { kind: string }): number =
  * kinds claims an account's version. Work log, Self Assessment and budget adds, the other
  * batches, pass the adds of the kinds at order 0 (savings goals and each other; every other kind
  * there only edits, and edits go after adds): a work log add writes only its entry, a Self
- * Assessment add only its record (an agent's add names no account), and a budget add only its
- * line, reading only the user's other lines linked to take-home pay or housing. A savings goal add
+ * Assessment add only its record, reading only the account it names, and a budget add only its
+ * line, reading only the user's other linked lines and whether an account is open and of a fitting type. A savings goal add
  * reads and writes only goals and accounts, a business cost add only the business's costs, and none of the batched adds reads what another
  * writes (only invoices, at order 1, read work log entries or Self Assessment records).
  * `uses` (requires_change) is checked before any write and so does not depend on the order. The

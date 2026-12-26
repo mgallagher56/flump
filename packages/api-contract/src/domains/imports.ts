@@ -211,15 +211,21 @@ export const CommitImportRequest = z.strictObject({
    * `invoice_status_confirmation_required` before anything is written.
    */
   confirmInvoiceStatus: z.literal(true).optional(),
+  confirmInvoiceIncome: z.literal(true).optional(),
 });
 
 /**
  * Why a staged change needs the user to confirm a warning before it is saved, on top of ticking
  * it: `business_details` is an edit of the invoicing settings' business name, email, address or
- * VAT number, which every invoice prints; `invoice_status` issues an invoice or marks it as paid.
+ * VAT number, which every invoice prints; `invoice_status` issues an invoice or marks it as paid;
+ * `invoice_income` adds an invoice's income to Self Assessment, on its own or with either.
  * Such a row starts unticked on the review page.
  */
-export const CHANGE_CONFIRMATIONS = ["business_details", "invoice_status"] as const;
+export const CHANGE_CONFIRMATIONS = [
+  "business_details",
+  "invoice_status",
+  "invoice_income",
+] as const;
 export const ChangeConfirmation = z.enum(CHANGE_CONFIRMATIONS);
 export type ChangeConfirmation = z.infer<typeof ChangeConfirmation>;
 
@@ -243,6 +249,15 @@ export const CHANGE_KINDS = [
 ] as const;
 export const ChangeKind = z.enum(CHANGE_KINDS);
 export type ChangeKind = z.infer<typeof ChangeKind>;
+
+/** The kinds a proposed change writes: an invoice added to Self Assessment writes a tax record too. */
+export const kindsWritten = <K extends string>(change: {
+  kind: K;
+  fields?: { addToSelfAssessment?: unknown };
+}): ReadonlyArray<K | "tax_record"> =>
+  change.kind === "invoice" && change.fields?.addToSelfAssessment !== undefined
+    ? [change.kind, "tax_record"]
+    : [change.kind];
 
 export const CHANGE_ACTIONS = ["add", "edit", "delete"] as const;
 export const ChangeAction = z.enum(CHANGE_ACTIONS);

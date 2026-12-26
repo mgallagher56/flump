@@ -252,6 +252,7 @@ const invoice = (i: number): McpInvoice => ({
   vatRatePct: null,
   vatAmount: 0,
   total: 1,
+  inSelfAssessment: false,
   workLogEntryIds: [],
   updatedAt: AT,
 });
@@ -325,6 +326,7 @@ const budgetEntry = (i: number, frequency: string): McpBudgetEntry => ({
   ownership: "sole",
   sharePercent: null,
   linkKind: null,
+  linkAccountId: null,
   startMonth: null,
   endMonth: null,
   amountChanges: [],
