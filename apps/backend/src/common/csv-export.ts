@@ -1,12 +1,4 @@
-const CSV_FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
-/**
- * Protects spreadsheet readers (Excel, Google Sheets, LibreOffice Calc) from CSV formula
- * injection by prefixing any string starting with `=`, `+`, `-`, `@`, `\t`, or `\r` with `'`.
- */
-export function sanitizeCsvFormula(value: string): string {
-  return CSV_FORMULA_PREFIX.test(value) ? `'${value}` : value;
-}
+import { sanitizeCsvFormula } from "@flump/format";
 
 /**
  * Formats a single value as an RFC 4180 CSV cell with formula-injection protection.
