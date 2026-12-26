@@ -47,6 +47,7 @@ The full table from section 19 of [`AGENTS.md`](../../AGENTS.md), moved here wor
 | Entity lists come from `ENTITIES`, never a hand copy | Architecture: the migrations and privacy registry specs derive them |
 | Generated files (lockfile, changelogs, styled-system, `.env`) never hand-edited | `.claude/hooks/protect-files.sh` |
 | No mock auth literals | `bun run check:auth` in CI |
+| The website's phone pictures match the app | `check:laws`: `check-phone-pictures` (a warning: it names the picture whose screen changed since it was taken); that the change can be seen: None |
 | Test databases labelled, removed before ready and on archive (18) | `scripts/ops/clean-test-dbs.sh` and `scripts/ops/clean-test-dbs.test.ts` (run by the coordinator when archiving); labelling and removal before ready: None |
 | Test database clean-up acts only on local OrbStack, never in CI (18) | `scripts/ops/clean-test-dbs.sh` refusals and `clean-test-dbs.test.ts`; `scripts/ci-config.test.ts` (no workflow, action or package script calls it) |
 | Maestro flows take passed values from the runner | None (one instance so far) |
