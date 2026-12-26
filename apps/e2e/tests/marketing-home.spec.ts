@@ -1038,10 +1038,13 @@ test.describe("marketing home: controls", () => {
   test("FAQ answers open in place and in order, never overlapping (MK9)", async ({ page }) => {
     await page.goto(HOME);
     const faq = page.locator("#faq");
-    await faq.scrollIntoViewIfNeeded();
     // The band's entrance is set up (GSAP loads after first paint) and has finished, so only an
-    // opening answer moves the items.
-    await expect(faq.locator("[data-enhanced=true]").first()).toBeAttached({ timeout: 15_000 });
+    // opening answer moves the items. The bands above lay out meanwhile, so it scrolls on each look.
+    await expect(async () => {
+      await faq.scrollIntoViewIfNeeded();
+      await expect(faq.locator("[data-enhanced=true]").first()).toBeAttached({ timeout: 500 });
+    }).toPass({ timeout: 15_000 });
+    await faq.scrollIntoViewIfNeeded();
     await untilStill(page, "#faq li");
     const items = faq.locator("li");
     const count = await items.count();
