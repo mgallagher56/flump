@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { Server } from "node:http";
 import { join } from "node:path";
 import {
   AccountListResponse,
@@ -722,5 +724,43 @@ describe("callBackendAll requests", () => {
       (error: unknown) => error,
     );
     expect(err).toMatchObject({ kind: "bad-response", requestId: "loop-1" });
+  });
+});
+
+describe("callBackend and redirects", () => {
+  const servers: Array<Server> = [];
+  afterEach(() => {
+    for (const server of servers.splice(0)) {
+      server.closeAllConnections();
+      server.close();
+    }
+  });
+
+  const serve = async (handler: Parameters<typeof createServer>[1]): Promise<string> => {
+    const server = createServer({}, handler);
+    servers.push(server);
+    await new Promise<void>((resolve) => {
+      server.listen(0, "127.0.0.1", resolve);
+    });
+    const address = server.address();
+    if (address === null || typeof address === "string") {
+      throw new Error("expected a TCP port");
+    }
+    return `http://127.0.0.1:${address.port}`;
+  };
+
+  it("reports a redirect as unavailable and never requests where it points", async () => {
+    const reached = vi.fn();
+    const elsewhere = await serve((req, res) => {
+      reached(req.url);
+      res.end("[]");
+    });
+    const baseUrl = await serve((_req, res) => {
+      res.writeHead(307, { Location: `${elsewhere}/taken` }).end();
+    });
+    await expect(
+      callBackend({ baseUrl }, "/accounts", { schema: AccountListResponse }),
+    ).rejects.toMatchObject({ kind: "unavailable", endpoint: "/accounts" });
+    expect(reached).not.toHaveBeenCalled();
   });
 });

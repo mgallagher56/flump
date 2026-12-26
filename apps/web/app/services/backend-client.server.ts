@@ -405,6 +405,7 @@ export async function backendFetchBytes(
           withRequestIdHeader({ Authorization: `Bearer ${opts.accessToken}` }),
         ),
         signal: controller.signal,
+        redirect: "error",
       },
     );
     if (!res.ok) {

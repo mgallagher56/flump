@@ -132,6 +132,15 @@ describe("loadApiConfig", () => {
       }
     });
 
+    it("holds VITE_API_URL to the same rule when it is the one the server calls", () => {
+      const env = { NODE_ENV: "production", VITE_API_URL: "http://api.example.test" };
+      expect(() => loadApiConfig(env)).toThrow(/^VITE_API_URL must use https in production/);
+      expect(loadApiConfig({ ...env, VITE_API_URL: "http://localhost:4000" }).apiBaseUrl).toBe(
+        "http://localhost:4000",
+      );
+      expect(loadApiConfig({ ...env, BACKEND_INTERNAL_URL: INTERNAL }).apiBaseUrl).toBe(INTERNAL);
+    });
+
     it("allows plain http to any host outside production", () => {
       expect(
         loadApiConfig({ VITE_API_URL: PUBLIC, BACKEND_INTERNAL_URL: "http://api.example.test" })

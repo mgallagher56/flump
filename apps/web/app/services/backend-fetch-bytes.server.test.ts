@@ -39,6 +39,13 @@ describe("backendFetchBytes", () => {
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer tok");
   });
 
+  it("does not let fetch follow a redirect", async () => {
+    const fetchMock = respond(200);
+    globalThis.fetch = fetchMock;
+    await backendFetchBytes("/tax-records/x/receipt", { accessToken: "tok" });
+    expect(fetchMock.mock.calls[0][1].redirect).toBe("error");
+  });
+
   it("defaults the type and tolerates a missing or malformed filename", async () => {
     globalThis.fetch = respond(200, {
       "Content-Disposition": "attachment; filename*=UTF-8''%E0%A4%A",
