@@ -50,6 +50,7 @@ import type {
   McpTaxRecord,
   McpUserDataProvider,
   McpWorkLogPage,
+  McpYearPlanChoices,
   MonthRange,
 } from "@flump/mcp";
 import { Injectable } from "@nestjs/common";
@@ -577,6 +578,17 @@ export class AgentDataService implements McpUserDataProvider {
       select: { userId: true, checkInDay: true },
     });
     return profile?.checkInDay ?? null;
+  }
+
+  async getYearPlanChoices(userId: string): Promise<McpYearPlanChoices> {
+    const [profile, moneyInOut] = await Promise.all([
+      this.userProfileRepository.findOne({
+        where: { userId },
+        select: { userId: true, yearStartMonth: true },
+      }),
+      this.features.isEnabled("moneyInOut", userId),
+    ]);
+    return { startMonth: profile?.yearStartMonth ?? null, moneyInOut };
   }
 
   async getEditableDetails(userId: string): Promise<McpEditableDetails> {

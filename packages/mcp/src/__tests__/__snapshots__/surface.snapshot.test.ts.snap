@@ -57,7 +57,10 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tool names 1`] = `
   "get_import_status",
   "get_profile_and_plan",
   "get_retirement_picture",
+  "get_tax_allowances",
   "get_tax_year_position",
+  "get_year_history",
+  "get_year_plan",
   "list_accounts",
   "list_balances",
   "list_budget_entries",
@@ -6795,6 +6798,1136 @@ exports[`MCP surface snapshot (E17-N1) > pins tools/list > tools/list 1`] = `
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "How much of this tax year's ISA allowance, Personal Savings Allowance and dividend allowance the user's saved figures use, as the Savings page shows it. The ISA figure is worked out from the monthly saving on their adult ISAs since 6 April, and is null when none has one or when an ISA was closed this tax year. Interest and dividends come from the Self Assessment records for the whole tax year, and are not_known, with a reason in missing[], when a fact they need is not saved or not shared. Pension annual allowance and capital gains made are not worked out: capitalGainsExemptGbp is only the year's exempt amount. These are facts about what is recorded, never a suggestion to use an allowance.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "responseFormat": {
+          "default": "concise",
+          "description": "concise (default) keeps the answer short; detailed returns the full breakdown",
+          "enum": [
+            "concise",
+            "detailed",
+          ],
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "get_tax_allowances",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "asOf": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string",
+        },
+        "assumptions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+              },
+              "reason": {
+                "type": "string",
+              },
+              "source": {
+                "enum": [
+                  "agent_supplied",
+                  "default",
+                  "user_profile",
+                  "derived",
+                ],
+                "type": "string",
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                ],
+              },
+            },
+            "required": [
+              "field",
+              "source",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "currency": {
+          "type": "string",
+        },
+        "missing": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "askUser": {
+                "type": "string",
+              },
+              "field": {
+                "type": "string",
+              },
+              "why": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "field",
+              "why",
+              "askUser",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "notice": {
+          "type": "string",
+        },
+        "provenance": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "result": {
+          "additionalProperties": false,
+          "properties": {
+            "capitalGainsExemptGbp": {
+              "type": [
+                "number",
+                "null",
+              ],
+            },
+            "dividends": {
+              "additionalProperties": false,
+              "properties": {
+                "aboveGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "allowanceGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "recordedGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "status": {
+                  "enum": [
+                    "known",
+                    "no_records",
+                    "not_known",
+                  ],
+                  "type": "string",
+                },
+                "usedGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+              },
+              "required": [
+                "status",
+                "allowanceGbp",
+                "usedGbp",
+                "aboveGbp",
+                "recordedGbp",
+              ],
+              "type": "object",
+            },
+            "isa": {
+              "additionalProperties": false,
+              "properties": {
+                "allowanceGbp": {
+                  "type": "number",
+                },
+                "closedThisTaxYear": {
+                  "type": "boolean",
+                },
+                "paidInGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "usedGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+              },
+              "required": [
+                "allowanceGbp",
+                "usedGbp",
+                "paidInGbp",
+                "closedThisTaxYear",
+              ],
+              "type": "object",
+            },
+            "notes": {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "savingsInterest": {
+              "additionalProperties": false,
+              "properties": {
+                "aboveGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "allowanceGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "recordedGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "status": {
+                  "enum": [
+                    "known",
+                    "no_records",
+                    "not_known",
+                  ],
+                  "type": "string",
+                },
+                "usedGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+              },
+              "required": [
+                "status",
+                "allowanceGbp",
+                "usedGbp",
+                "aboveGbp",
+                "recordedGbp",
+              ],
+              "type": "object",
+            },
+            "taxYear": {
+              "type": "string",
+            },
+          },
+          "required": [
+            "taxYear",
+            "isa",
+            "savingsInterest",
+            "dividends",
+            "capitalGainsExemptGbp",
+            "notes",
+          ],
+          "type": "object",
+        },
+        "schemaVersion": {
+          "const": "2.0",
+          "type": "string",
+        },
+        "taxYear": {
+          "type": "string",
+        },
+        "truncated": {
+          "type": "boolean",
+        },
+        "verification": {
+          "additionalProperties": false,
+          "properties": {
+            "detail": {
+              "type": "string",
+            },
+            "status": {
+              "enum": [
+                "verified",
+                "unverified",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "status",
+            "detail",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "schemaVersion",
+        "asOf",
+        "currency",
+        "result",
+        "provenance",
+        "assumptions",
+        "missing",
+        "truncated",
+        "nextCursor",
+      ],
+      "type": "object",
+    },
+    "title": "Tax allowances used",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "The user's budget over twelve months, as the Year plan page shows it: money in, going out, saved and left over in each month, the yearly and one-off bills due in it, the months where more goes out than comes in and what covers them, and the year's totals. It starts at the month the user chose, or this month, and yearsAhead 1 gives the year after. bills spread counts a yearly bill as a monthly share in place of in full when due. Past months are worked out from today's budget, because Flump keeps no budget history. It is the saved budget carried forward, not a forecast of pay or prices. A figure that needs something not saved or not shared is null, with the reason in missing[]. Detailed format lists each line's total for the year. budgetEntryId is the line's id in list_budget_entries, or null for one Flump works out.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "bills": {
+          "default": "landing",
+          "description": "Yearly and one-off bills in the month they are due (default), or spread evenly",
+          "enum": [
+            "landing",
+            "spread",
+          ],
+          "type": "string",
+        },
+        "responseFormat": {
+          "default": "concise",
+          "description": "concise (default) keeps the answer short; detailed returns the full breakdown",
+          "enum": [
+            "concise",
+            "detailed",
+          ],
+          "type": "string",
+        },
+        "yearsAhead": {
+          "default": 0,
+          "description": "0 for this year (default), 1 for the year after",
+          "maximum": 1,
+          "minimum": 0,
+          "type": "integer",
+        },
+      },
+      "type": "object",
+    },
+    "name": "get_year_plan",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "asOf": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string",
+        },
+        "assumptions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+              },
+              "reason": {
+                "type": "string",
+              },
+              "source": {
+                "enum": [
+                  "agent_supplied",
+                  "default",
+                  "user_profile",
+                  "derived",
+                ],
+                "type": "string",
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                ],
+              },
+            },
+            "required": [
+              "field",
+              "source",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "currency": {
+          "type": "string",
+        },
+        "missing": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "askUser": {
+                "type": "string",
+              },
+              "field": {
+                "type": "string",
+              },
+              "why": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "field",
+              "why",
+              "askUser",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "notice": {
+          "type": "string",
+        },
+        "provenance": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "result": {
+          "additionalProperties": false,
+          "properties": {
+            "ending": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "fromMonth": {
+                      "type": "string",
+                    },
+                    "leftOverGbp": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "setAsideGbp": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "shortMonthsNeedGbp": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "toMonth": {
+                      "type": "string",
+                    },
+                  },
+                  "required": [
+                    "fromMonth",
+                    "toMonth",
+                    "setAsideGbp",
+                    "leftOverGbp",
+                    "shortMonthsNeedGbp",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+            },
+            "fromMonth": {
+              "type": "string",
+            },
+            "goingOutByCategory": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "category": {
+                    "type": "string",
+                  },
+                  "sharePct": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                  "yearGbp": {
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "category",
+                  "yearGbp",
+                  "sharePct",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "lines": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "amountGbp": {
+                    "type": "number",
+                  },
+                  "budgetEntryId": {
+                    "type": [
+                      "string",
+                      "null",
+                    ],
+                  },
+                  "category": {
+                    "type": "string",
+                  },
+                  "kind": {
+                    "enum": [
+                      "in",
+                      "out",
+                      "saved",
+                    ],
+                    "type": "string",
+                  },
+                  "name": {
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "budgetEntryId",
+                  "name",
+                  "category",
+                  "kind",
+                  "amountGbp",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "months": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "billsDue": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "amountGbp": {
+                          "type": "number",
+                        },
+                        "budgetEntryId": {
+                          "type": [
+                            "string",
+                            "null",
+                          ],
+                        },
+                        "category": {
+                          "type": "string",
+                        },
+                        "kind": {
+                          "enum": [
+                            "in",
+                            "out",
+                            "saved",
+                          ],
+                          "type": "string",
+                        },
+                        "name": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "budgetEntryId",
+                        "name",
+                        "category",
+                        "kind",
+                        "amountGbp",
+                      ],
+                      "type": "object",
+                    },
+                    "type": "array",
+                  },
+                  "goingOutGbp": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                  "leftOverGbp": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                  "moneyInGbp": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                  "month": {
+                    "type": "string",
+                  },
+                  "savedGbp": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                  "short": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "byGbp": {
+                            "type": "number",
+                          },
+                          "fromEarlierMonthsGbp": {
+                            "type": [
+                              "number",
+                              "null",
+                            ],
+                          },
+                          "fromSavingsGbp": {
+                            "type": [
+                              "number",
+                              "null",
+                            ],
+                          },
+                          "notCoveredGbp": {
+                            "type": [
+                              "number",
+                              "null",
+                            ],
+                          },
+                        },
+                        "required": [
+                          "byGbp",
+                          "fromEarlierMonthsGbp",
+                          "fromSavingsGbp",
+                          "notCoveredGbp",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "timing": {
+                    "enum": [
+                      "past",
+                      "current",
+                      "ahead",
+                    ],
+                    "type": "string",
+                  },
+                },
+                "required": [
+                  "moneyInGbp",
+                  "goingOutGbp",
+                  "savedGbp",
+                  "leftOverGbp",
+                  "month",
+                  "timing",
+                  "billsDue",
+                  "short",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "notes": {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "shortMonths": {
+              "type": [
+                "number",
+                "null",
+              ],
+            },
+            "toMonth": {
+              "type": "string",
+            },
+            "year": {
+              "additionalProperties": false,
+              "properties": {
+                "goingOutGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "leftOverGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "moneyInGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+                "savedGbp": {
+                  "type": [
+                    "number",
+                    "null",
+                  ],
+                },
+              },
+              "required": [
+                "moneyInGbp",
+                "goingOutGbp",
+                "savedGbp",
+                "leftOverGbp",
+              ],
+              "type": "object",
+            },
+          },
+          "required": [
+            "fromMonth",
+            "toMonth",
+            "months",
+            "shortMonths",
+            "year",
+            "ending",
+            "notes",
+          ],
+          "type": "object",
+        },
+        "schemaVersion": {
+          "const": "2.0",
+          "type": "string",
+        },
+        "taxYear": {
+          "type": "string",
+        },
+        "truncated": {
+          "type": "boolean",
+        },
+        "verification": {
+          "additionalProperties": false,
+          "properties": {
+            "detail": {
+              "type": "string",
+            },
+            "status": {
+              "enum": [
+                "verified",
+                "unverified",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "status",
+            "detail",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "schemaVersion",
+        "asOf",
+        "currency",
+        "result",
+        "provenance",
+        "assumptions",
+        "missing",
+        "truncated",
+        "nextCursor",
+      ],
+      "type": "object",
+    },
+    "title": "Year plan",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "Net worth one calendar year at a time, as the Your year page shows it: each year with a recorded month, its last recorded net worth and the change over it, then every account in one year with its balance at the start and end. year picks that year, else the latest. A year is compared from the last month recorded before it, and the first from its own first recorded month. changeGbp is null when a first year has one recorded month. Debts are the amount owed as a positive number, and effectOnNetWorthGbp says how each change moved net worth. carriedForward means no balance was recorded in the year's last month, so an earlier one is used. addedLater means the money was already held but was first recorded after that year, so the later balance is used. Net worth follows the user's choices of what counts, and netWorthLeavesOut says what it leaves out. For single months or another range, use get_balance_history.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "responseFormat": {
+          "default": "concise",
+          "description": "concise (default) keeps the answer short; detailed returns the full breakdown",
+          "enum": [
+            "concise",
+            "detailed",
+          ],
+          "type": "string",
+        },
+        "year": {
+          "description": "The calendar year, as 2026",
+          "maximum": 2199,
+          "minimum": 1900,
+          "type": "integer",
+        },
+      },
+      "type": "object",
+    },
+    "name": "get_year_history",
+    "outputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "asOf": {
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+          "type": "string",
+        },
+        "assumptions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+              },
+              "reason": {
+                "type": "string",
+              },
+              "source": {
+                "enum": [
+                  "agent_supplied",
+                  "default",
+                  "user_profile",
+                  "derived",
+                ],
+                "type": "string",
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "string",
+                ],
+              },
+            },
+            "required": [
+              "field",
+              "source",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "currency": {
+          "type": "string",
+        },
+        "missing": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "askUser": {
+                "type": "string",
+              },
+              "field": {
+                "type": "string",
+              },
+              "why": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "field",
+              "why",
+              "askUser",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "notice": {
+          "type": "string",
+        },
+        "provenance": {
+          "additionalProperties": {
+            "type": "string",
+          },
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "result": {
+          "additionalProperties": false,
+          "properties": {
+            "accounts": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "addedLater": {
+                    "type": "boolean",
+                  },
+                  "carriedForward": {
+                    "type": "boolean",
+                  },
+                  "effectOnNetWorthGbp": {
+                    "type": "number",
+                  },
+                  "endGbp": {
+                    "type": "number",
+                  },
+                  "id": {
+                    "type": "string",
+                  },
+                  "isLiability": {
+                    "type": "boolean",
+                  },
+                  "label": {
+                    "type": "string",
+                  },
+                  "startGbp": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "isLiability",
+                  "startGbp",
+                  "endGbp",
+                  "effectOnNetWorthGbp",
+                  "carriedForward",
+                  "addedLater",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+            "netWorthLeavesOut": {
+              "items": {
+                "enum": [
+                  "property",
+                  "mortgage",
+                  "studentLoan",
+                  "pension",
+                  "childSavings",
+                  "homeValueMissing",
+                ],
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "notes": {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "year": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "changeGbp": {
+                      "type": [
+                        "number",
+                        "null",
+                      ],
+                    },
+                    "comparedWithMonth": {
+                      "type": [
+                        "string",
+                        "null",
+                      ],
+                    },
+                    "isCurrent": {
+                      "type": "boolean",
+                    },
+                    "lastRecordedMonth": {
+                      "type": "string",
+                    },
+                    "netWorthGbp": {
+                      "type": "number",
+                    },
+                    "year": {
+                      "type": "number",
+                    },
+                  },
+                  "required": [
+                    "year",
+                    "isCurrent",
+                    "lastRecordedMonth",
+                    "netWorthGbp",
+                    "comparedWithMonth",
+                    "changeGbp",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+            },
+            "years": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "changeGbp": {
+                    "type": [
+                      "number",
+                      "null",
+                    ],
+                  },
+                  "comparedWithMonth": {
+                    "type": [
+                      "string",
+                      "null",
+                    ],
+                  },
+                  "isCurrent": {
+                    "type": "boolean",
+                  },
+                  "lastRecordedMonth": {
+                    "type": "string",
+                  },
+                  "netWorthGbp": {
+                    "type": "number",
+                  },
+                  "year": {
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "year",
+                  "isCurrent",
+                  "lastRecordedMonth",
+                  "netWorthGbp",
+                  "comparedWithMonth",
+                  "changeGbp",
+                ],
+                "type": "object",
+              },
+              "type": "array",
+            },
+          },
+          "required": [
+            "years",
+            "year",
+            "accounts",
+            "netWorthLeavesOut",
+            "notes",
+          ],
+          "type": "object",
+        },
+        "schemaVersion": {
+          "const": "2.0",
+          "type": "string",
+        },
+        "taxYear": {
+          "type": "string",
+        },
+        "truncated": {
+          "type": "boolean",
+        },
+        "verification": {
+          "additionalProperties": false,
+          "properties": {
+            "detail": {
+              "type": "string",
+            },
+            "status": {
+              "enum": [
+                "verified",
+                "unverified",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "status",
+            "detail",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "schemaVersion",
+        "asOf",
+        "currency",
+        "result",
+        "provenance",
+        "assumptions",
+        "missing",
+        "truncated",
+        "nextCursor",
+      ],
+      "type": "object",
+    },
+    "title": "Your year",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false,
     },
     "description": "Stages the user's own account list and month-end balances (for example mapped from a spreadsheet) as an import batch for the user to review in Flump. Nothing is saved to their Flump data: the user opens reviewUrl, matches each ref to a new or existing account and commits there. Send large sheets in chunks: the first call returns batchId, pass it on later calls, with more: true on every call but the last; give each call its own idempotencyKey (resending the same key returns the same batch without adding rows). Leave out months after the current month and, on a bank-connected account, past months from the bank's first one on (they are not saved). A batch can also hold changes to other records: send them to stage_changes with this batchId, so the user reviews everything once. Rows the server refuses come back in validationErrors as ref, month and code. Up to 5,000 rows, changes included, and 200 accounts per batch, 3 open batches and 30 calls an hour.",
@@ -8386,7 +9519,10 @@ exports[`per-tool output size (E17-N1) > calls every registered tool and pins th
   "get_import_status": 1500,
   "get_profile_and_plan": 1000,
   "get_retirement_picture": 2500,
+  "get_tax_allowances": 1500,
   "get_tax_year_position": 3000,
+  "get_year_history": 1000,
+  "get_year_plan": 2500,
   "list_accounts": 1500,
   "list_balances": 500,
   "list_budget_entries": 500,

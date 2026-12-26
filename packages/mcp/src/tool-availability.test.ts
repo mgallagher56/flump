@@ -11,6 +11,7 @@ const UK_TOOLS = new Set([
   "get_tax_year_position",
   "get_retirement_picture",
   "list_hours_log",
+  "get_tax_allowances",
 ]);
 
 // Every tool that reads the retirement plan, as a host hiding retirement would hide

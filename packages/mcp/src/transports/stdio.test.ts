@@ -406,6 +406,13 @@ describe("runStdio", () => {
     expect(await names(okInput)).not.toContain("list_business");
   }, 20_000);
 
+  it("leaves out the tools of areas still being rolled out, whose state its input never says", async () => {
+    const listed = await names(okInput);
+    for (const tool of ["get_tax_allowances", "get_year_plan", "get_year_history"]) {
+      expect(listed).not.toContain(tool);
+    }
+  }, 20_000);
+
   it("leaves the UK tax and retirement tools out for a person outside the UK", async () => {
     const abroad = {
       ...okInput,

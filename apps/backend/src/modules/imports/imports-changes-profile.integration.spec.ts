@@ -1270,6 +1270,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           ]);
           await svc.discard(OWNER_ID, batchId, now);
         }
+        const kept = await stage(
+          "pf-order-kept",
+          [account(card, { type: "Loan" }), inOrder.debt],
+          now,
+        );
+        expect(kept.changeErrors).toEqual([]);
+        await svc.discard(OWNER_ID, kept.batchId, now);
         const none = await stage("pf-order-none", [profileEdit("p", { goalOrder: [] })], now);
         expect(none.changeErrors).toEqual([{ ref: "p", code: "no_change" }]);
       });

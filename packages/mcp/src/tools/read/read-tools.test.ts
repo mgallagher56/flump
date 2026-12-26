@@ -56,7 +56,7 @@ const budgetLine = (over: Record<string, unknown>) => ({
 });
 
 describe("read tools v2: registration", () => {
-  it("registers the eighteen read tools in a fixed order", () => {
+  it("registers the read tools in a fixed order", () => {
     expect(READ_TOOLS.map((t) => t.name)).toEqual([
       "get_financial_snapshot",
       "get_balance_history",
@@ -76,6 +76,9 @@ describe("read tools v2: registration", () => {
       "get_profile_and_plan",
       "list_hours_log",
       "list_business",
+      "get_tax_allowances",
+      "get_year_plan",
+      "get_year_history",
     ]);
   });
 });

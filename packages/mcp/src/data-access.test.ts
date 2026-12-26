@@ -131,6 +131,7 @@ describe("through the MCP server", () => {
         "get_budget_summary",
         "get_debt_overview",
         "get_import_status",
+        "get_year_plan",
         "list_budget_entries",
         "stage_changes",
       ].sort(),

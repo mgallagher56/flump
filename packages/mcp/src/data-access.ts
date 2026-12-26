@@ -76,6 +76,9 @@ export const MCP_TOOL_DATA_SETS = {
   // The hours log sets the logged hours average, and for hourly pay the salary, on the Pay page.
   list_hours_log: "profile",
   list_business: "business",
+  get_tax_allowances: "accounts",
+  get_year_plan: "budget",
+  get_year_history: "accounts",
   // stage_import adds accounts and month-end balances.
   stage_import: "accounts",
   // Each change kind is checked against its own set (CHANGE_KIND_DATA_SET).
@@ -93,6 +96,7 @@ const UK_RULES_TOOLS: ReadonlySet<string> = new Set([
   "get_tax_year_position",
   "get_retirement_picture",
   "list_hours_log",
+  "get_tax_allowances",
 ] satisfies ReadonlyArray<keyof typeof MCP_TOOL_DATA_SETS>);
 
 /** Whether a tool needs Flump's UK rules to mean anything. */

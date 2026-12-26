@@ -451,6 +451,17 @@ describe("getCheckInDay", () => {
   });
 });
 
+describe("getYearPlanChoices", () => {
+  it.each([
+    [{ yearStartMonth: 4 }, 4],
+    [{ yearStartMonth: null }, null],
+    [null, null],
+  ])("reads the month a year starts in from %j", async (profileRow, startMonth) => {
+    const { service } = await build({ profileRow });
+    expect(await service.getYearPlanChoices("u1")).toMatchObject({ startMonth });
+  });
+});
+
 const nullProfile = {
   birthYear: null,
   employmentType: null,

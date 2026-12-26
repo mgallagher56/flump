@@ -21,6 +21,7 @@ import type {
   McpTaxRecord,
   McpUserDataProvider,
   McpWorkLogEntry,
+  McpYearPlanChoices,
   MonthRange,
 } from "../types.js";
 import {
@@ -68,6 +69,7 @@ export type InMemoryDataSet = BuildContextPackInput & {
   /** Monthly check-ins (month, when finished); the accounts counted are worked out here. */
   checkIns?: ReadonlyArray<Pick<McpCheckIn, "month" | "completedAt">>;
   checkInDay?: number | null;
+  yearPlanChoices?: McpYearPlanChoices;
   /** What get_profile_and_plan reads; without it, no profile row and the default plan. */
   editableDetails?: McpEditableDetails;
 };
@@ -379,6 +381,9 @@ export function inMemoryQueries(load: (userId: string) => Promise<InMemoryDataSe
           );
           return { month: c.month, completedAt: c.completedAt, accountsWithBalance: accounts.size };
         });
+    },
+    async getYearPlanChoices(userId) {
+      return (await load(userId)).yearPlanChoices ?? { startMonth: null, moneyInOut: false };
     },
     async getCheckInDay(userId) {
       return (await load(userId)).checkInDay ?? null;

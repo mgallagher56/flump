@@ -13,6 +13,7 @@ import {
   apiPayFrequency,
   API_PAY_FREQUENCIES,
   canBeTaxPot,
+  categorizeAccountType,
   payFrequencyFromApi,
   payFrequencyOrMonthly,
   salaryFromHourlyAnswers,
@@ -571,6 +572,16 @@ function accountsMoved(changes: ReadonlyArray<StagedChange>) {
   };
 }
 
+const noLongerDebts = (changes: ReadonlyArray<StagedChange>) =>
+  changes.flatMap(({ kind, targetId, fields }) =>
+    kind === "account" &&
+    targetId &&
+    typeof fields?.type === "string" &&
+    categorizeAccountType(fields.type) !== "debt"
+      ? [targetId.toLowerCase()]
+      : [],
+  );
+
 async function orderLosesOne(
   em: EntityManager,
   userId: string,
@@ -578,8 +589,9 @@ async function orderLosesOne(
   changes: ReadonlyArray<StagedChange>,
 ): Promise<boolean> {
   const order = orderOf(fields?.goalOrder);
-  const { deleted, closed, retyped } = accountsMoved(changes);
-  const accounts = new Set([...deleted, ...closed, ...retyped]);
+  const { deleted, closed } = accountsMoved(changes);
+  const accounts = new Set([...deleted, ...closed]);
+  const debtsLost = new Set([...accounts, ...noLongerDebts(changes)]);
   const goalsLost = new Set(
     changes.flatMap(({ kind, action, targetId, fields: sent }) =>
       kind === "savings_goal" && targetId && (action === "delete" || sent?.targetAmount === null)
@@ -587,7 +599,7 @@ async function orderLosesOne(
         : [],
     ),
   );
-  if (order.some(({ kind, id }) => (kind === "goal" ? goalsLost : accounts).has(id))) {
+  if (order.some(({ kind, id }) => (kind === "goal" ? goalsLost : debtsLost).has(id))) {
     return true;
   }
   const goalIds = order.flatMap(({ kind, id }) => (kind === "goal" ? [id] : []));
