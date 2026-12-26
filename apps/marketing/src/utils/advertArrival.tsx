@@ -1,4 +1,5 @@
-import { ADVERT_PARAM, advertNamed } from "@flump/product/adverts";
+import { advertNamed } from "@flump/business-details/adverts";
+import { ADVERT_PARAM } from "@flump/product/adverts";
 import type { AdvertName } from "@flump/product/adverts";
 import { VisuallyHidden } from "@repo/ui";
 import { browserAsksNotToTrack } from "@repo/ui/analytics";
@@ -45,14 +46,20 @@ export function carryAdvert(name: AdvertName, doc: Document = document): () => v
   };
 }
 
+function answer(said: AdvertAnswer): void {
+  saveAdvertAnswer(said);
+  // The button that had focus has gone.
+  document.getElementById("main")?.focus({ preventScroll: true });
+}
+
 /**
  * Asks, unless they have answered before, the name is not ours, or the browser asks sites not to
  * track. An answer ends all of it, even in a browser that will not store the cookie. Returns the end.
  */
-export function startAdvertArrival(): () => void {
+export function startAdvertArrival(): (() => void) | undefined {
   const name = advertNamed(new URLSearchParams(window.location.search).get(ADVERT_PARAM));
   if (name === null || browserAsksNotToTrack(navigator) || readAdvertAnswer() !== null) {
-    return () => {};
+    return undefined;
   }
   const place = document.createElement("div");
   const root = createRoot(place);
@@ -64,11 +71,6 @@ export function startAdvertArrival(): () => void {
     root.unmount();
     place.remove();
   }
-  const answer = (said: AdvertAnswer) => {
-    saveAdvertAnswer(said);
-    // The button that had focus has gone.
-    document.getElementById("main")?.focus({ preventScroll: true });
-  };
   // Before the page, so that the keyboard and a screen reader meet the question first. A skip link
   // is still the first stop.
   document.body.prepend(place);

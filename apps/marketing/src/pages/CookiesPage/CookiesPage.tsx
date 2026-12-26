@@ -1,4 +1,4 @@
-import { ADVERT_COOKIE } from "@flump/product/adverts";
+import { COOKIES } from "@flump/product";
 import { MOTION_STORAGE_KEY, SECTION_OPEN_STORAGE_KEY, THEME_STORAGE_KEY } from "@repo/ui";
 import { VISIT_COUNTING_STORAGE_KEY } from "@repo/ui/analytics";
 import type { FC } from "react";
@@ -154,7 +154,7 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
 /** Set only for somebody who came from one of our adverts and answered the question. */
 export const ADVERT_ITEMS: Array<StoredItem> = [
   {
-    name: ADVERT_COOKIE,
+    name: COOKIES.advert,
     kind: "Cookie on this site and in the Flump app",
     purpose:
       'Holds the name of the advert you came from if you accept, or the word "no" if you reject it. It says nothing else about you.',

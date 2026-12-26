@@ -76,8 +76,8 @@ const NO_LIFETIME_EFFECTIVE_FROM = "2027-01-12";
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
     // 0.24 (the advert that brought somebody, round 46 of docs/legal/legal-pages-review.md) applies
-    // with 0.19 to 0.23, so people are asked once, if it is released by 29 December 2026 for 14 days'
-    // notice. If not, its date moves.
+    // with 0.19 to 0.23, so people are asked once. A notice needs no 14 days, so it may be released
+    // after 29 December 2026. Released on or after 12 January 2027, it takes its release day instead.
     {
       version: "0.24",
       updated: "26 December 2026",

@@ -69,7 +69,7 @@ const baselinePath = resolve(import.meta.dir, "value-map-baseline.json");
 
 /**
  * Where browser storage keys are written: the web app, the shared UI, the marketing site, the
- * engine's storage driver, the product's settings, and the mobile app's sign-in (its one secure store key, E12 S2a), its
+ * engine's storage driver, and the mobile app's sign-in (its one secure store key, E12 S2a), its
  * other secure store keys (S9) and its offline cache (S7).
  */
 const STORAGE_ROOTS = [
@@ -77,8 +77,6 @@ const STORAGE_ROOTS = [
   "packages/ui/src",
   "apps/marketing/src",
   "packages/finance-engine/src",
-  // The advert cookie, which the website writes and the web app's server reads.
-  "packages/product/src",
   "apps/mobile/src/auth",
   // The other secure store keys (E12 S9): their names live here, and src/auth reads them.
   "apps/mobile/src/device",

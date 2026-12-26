@@ -1,4 +1,5 @@
-import { ADVERT_PARAM, advertNamed } from "@flump/product/adverts";
+import { advertNamed } from "@flump/business-details/adverts";
+import { ADVERT_PARAM } from "@flump/product/adverts";
 import { configure, getSignUpUrl } from "@workos-inc/authkit-react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";

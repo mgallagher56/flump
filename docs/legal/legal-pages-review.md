@@ -12,7 +12,7 @@ Decisions: open. The owner steps and the solicitor list below are not answered h
 
 | Page | Route | Source | Verdict |
 | --- | --- | --- | --- |
-| Privacy notice | `/privacy` | `packages/copy/src/legalPrivacy.ts` | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22); 0.13 approved (rounds 23, 25, 26) |
+| Privacy notice | `/privacy` | `packages/copy/src/legalPrivacy.ts` | 0.6 approved in round 13; 0.7 and 0.8 await a decider (rounds 14, 16); 0.11 approved with changes (rounds 17, 18, 19); 0.12 approved with changes (rounds 21, 22); 0.13 approved (rounds 23, 25, 26); 0.24 approved with changes (round 46) |
 | Terms of use | `/terms` | `packages/copy/src/legalTerms.ts` | 0.1 approved on the second look; 0.2 awaits a decider (round 14); 0.5 approved with changes (round 22) |
 | Cookies and browser storage | `/cookies` | `apps/marketing/src/pages/CookiesPage/CookiesPage.tsx` | Approved on the first look; 0.5 approved with changes (rounds 17, 18); 0.12 in round 43; 0.13 in round 45; 0.14 in round 46 |
 | Accessibility statement | `/accessibility` | `apps/marketing/src/pages/AccessibilityPage/AccessibilityPage.tsx` | 0.1 approved on the second look; 0.2 in round 40 |
@@ -466,6 +466,20 @@ Signed by an independent Fable decider on 26 December 2026, with changes, applie
 Owner decision, 25 December 2026: no banner and one small "Privacy choices" link in place of the two switches in the web app's Settings (`docs/audit/plans/decisions/2026-12-26-privacy-choices-link.md`). The cookies page loses its "Optional items" section and switch, because scroll positions, which illustrations have played and the setup step count are now held in the page's memory only. `flump.section-open` moves to "Items Flump needs": it is written only when the person opens or closes a section, as `flump-theme` is when they pick a theme (PECR Schedule A1 paragraph 4, a record of selections made). `react-router-manifest-version`, which the routing library writes to stop repeated reloads after a release, is listed for the first time. Nothing rests on paragraph 6 any more. The way to stop visits being counted in the app is worded for the new link. The privacy notice says "switch off "Count my visits" in Settings", which stays true, so it does not change.
 
 Signed by an independent Fable decider on 26 December 2026, signed with changes (applied verbatim): the line about reloading in the section's introduction, and a plain statement that the remembered sections can no longer be switched off. Not verified: production, and that the date on the page is the day it is released. If the release is later than 26 December 2026, the date moves on the page and in `legalPages.ts`. The decider signed this as 0.12; view-only access took that number first, so it is 0.13, with the same words. The owner approved the words, and that sections stay remembered with no switch, on 26 December 2026 at 1:44 AM, from a card. Not legal advice; Fable is not a solicitor.
+
+### Round 46: which advert brought somebody (privacy notice 0.24 and cookies page 0.14)
+
+The owner will run paid adverts and chose on 26 December 2026 to save the advert's name with a new account and to remember it in the browser, with consent (`docs/audit/plans/decisions/2026-12-26-measure-our-adverts.md`).
+
+- **The question** is asked only of somebody who arrives by an advert's link, with "Reject" and "Accept" alike. It says that the name is saved with an account unless they reject.
+- **Accept:** one cookie, `flump_advert`, for 30 days or until an account is created (consent, PECR regulation 6). **Reject:** the word "no" for 183 days, which records a choice (Schedule A1 paragraph 4), and nothing is saved with an account.
+- **No answer:** nothing is stored in the browser. The name stays in the links they press and is saved with a new account, on legitimate interests. A "Reject" is the objection made in advance.
+- **Global Privacy Control or Do Not Track:** not asked, and nothing carried or saved.
+- **Replaced as no longer plainly true:** "Flump uses no advertising or tracking tools", in the notice and on the security page. "No other company's trackers are loaded" stays, and is still true.
+- **Dates:** notice 0.24 applies from 12 January 2027 with 0.19 to 0.23, so people are asked once. It needs no 14 days' notice. Released on or after 12 January 2027, it takes its release day. Cookies 0.14 applies from the day it is released, so its date moves if that is later than 26 December 2026.
+- **Weakest point, by the decider's own account:** somebody who ignores the question is treated as somebody who accepts, except for the cookie. Three questions are on the solicitor list. If a solicitor says that a name in a link needs consent, save it only after "Accept".
+
+Signed by an independent Fable decider on 26 December 2026, signed with changes, applied verbatim: the question's second sentence, the notice's whole paragraph, "What we do not hold", the ways to withdraw and to object, two lines on the cookies page and the security page's line. Its conditions: a "Reject" is honoured where cookies are blocked (fixed, with a test), and the owner approves the changed lines. The owner chose the question's sentence on 26 December 2026 at 1:22 AM, from a card. The page lines wait for the owner's approval. After signing, the status under the cookies page's button was made to speak of "this browser" only. Not verified: the law's text, the ICO's final guidance and production. Not legal advice; Fable is not a solicitor.
 
 ## Judgement calls the reviewer made
 

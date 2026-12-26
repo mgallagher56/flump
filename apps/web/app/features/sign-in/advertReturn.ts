@@ -1,5 +1,6 @@
 /** The advert's name on its way from an advert's link, through signing up, to the terms page. */
-import { ADVERT_PARAM, advertNamed } from "@flump/product/adverts";
+import { advertNamed } from "@flump/business-details/adverts";
+import { ADVERT_PARAM } from "@flump/product/adverts";
 import type { AdvertName } from "@flump/product/adverts";
 
 const HOST = "https://path.invalid";

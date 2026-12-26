@@ -1,5 +1,5 @@
 import type { AdvertReportResponse, AdvertResponse, SaveAdvertRequest } from "@flump/api-contract";
-import { advertNamed } from "@flump/product/adverts";
+import { advertNamed } from "@flump/business-details/adverts";
 import { Inject, Injectable } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { z } from "zod";

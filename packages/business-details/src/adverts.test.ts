@@ -1,6 +1,7 @@
 // @vitest-environment node
+import { ADVERTS } from "@flump/product/adverts";
 import { describe, expect, it } from "vite-plus/test";
-import { ADVERTS, advertChoice, advertCookie, advertNamed } from "./adverts.js";
+import { advertChoice, advertCookie, advertNamed } from "./adverts.js";
 
 describe("the adverts' names", () => {
   it("are lower case words with hyphens that fit the column, each listed once", () => {

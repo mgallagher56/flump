@@ -1,5 +1,5 @@
 import { SITE_ORIGINS } from "@flump/business-details";
-import { advertChoice, advertCookie } from "@flump/product/adverts";
+import { advertChoice, advertCookie } from "@flump/business-details/adverts";
 import type { ADVERT_REFUSED, AdvertName } from "@flump/product/adverts";
 
 /** What this browser remembers about adverts: a name they accepted, "no", or nothing. */

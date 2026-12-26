@@ -1,7 +1,8 @@
 import { AdvertReportResponse, AdvertResponse } from "@flump/api-contract";
 import type { SaveAdvertRequest } from "@flump/api-contract";
 import { SITE_ORIGINS } from "@flump/business-details";
-import { ADVERT_REFUSED, advertChoice, advertCookie } from "@flump/product/adverts";
+import { advertChoice, advertCookie } from "@flump/business-details/adverts";
+import { ADVERT_REFUSED } from "@flump/product/adverts";
 import { data } from "react-router";
 import { advertIn } from "~/features/sign-in/advertReturn";
 import { backendFetch } from "~/services/backend-client.server";
