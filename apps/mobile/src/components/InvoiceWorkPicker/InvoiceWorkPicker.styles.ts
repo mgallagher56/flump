@@ -24,7 +24,8 @@ export const createStyles = (theme: Theme, largeText: boolean) =>
       borderBottomWidth: 1,
       borderBottomColor: theme.colors["border.subtle"],
     },
-    words: largeText ? {} : { flexGrow: 1, flexShrink: 1, flexBasis: WORDS_WIDTH },
+    words: largeText ? {} : { flexGrow: 1, flexBasis: WORDS_WIDTH },
+    allWords: largeText ? {} : { flexGrow: 1, flexShrink: 1, minWidth: theme.spacing["32"] },
     count: { paddingVertical: theme.spacing["2"] },
     row: {
       ...(largeText

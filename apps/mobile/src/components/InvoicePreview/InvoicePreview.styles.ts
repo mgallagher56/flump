@@ -55,7 +55,6 @@ export const createStyles = (theme: Theme, table: boolean, textScale: number) =>
       ? { flexGrow: 1, width: 0, minWidth: 0 }
       : {
           flexGrow: largeText ? 0 : 1,
-          flexShrink: largeText ? 0 : 1,
           width: largeText ? "auto" : WORDS_WIDTH,
           gap: theme.spacing["1"],
         },

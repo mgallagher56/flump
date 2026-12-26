@@ -118,7 +118,7 @@ export function InvoiceWorkPicker({
         <View style={styles.header}>
           <View
             key={largeText ? "stacked" : "beside"}
-            style={styles.words}
+            style={styles.allWords}
             testID={`${testID}-all-words`}
           >
             <TickBox

@@ -22,7 +22,7 @@ function shareOf({ flex, flexBasis }: Style): Box["share"] {
   if (typeof flexBasis === "number" || (typeof flexBasis === "string" && flexBasis !== "auto")) {
     return flexBasis;
   }
-  return flexBasis === undefined && typeof flex === "number" && flex > 0 ? 0 : null;
+  return typeof flex === "number" && flex > 0 ? 0 : null;
 }
 
 export function drawnBoxes(root: Node): DrawnBoxes {
@@ -52,4 +52,35 @@ export function staleShares(before: DrawnBoxes, root: Node): Array<string> {
       ? [`${String(node.props.testID ?? node.type)}: ${JSON.stringify(styleOf(node))}`]
       : [];
   });
+}
+
+const isLaidOut = (node: Node) => styleOf(node).position !== "absolute";
+
+const grows = ({ flex, flexGrow }: Style) => (flexGrow ?? flex ?? 0) > 0;
+
+const shrinks = ({ flexShrink }: Style) => (flexShrink ?? 0) > 0;
+
+export function rowsThatNeverWrap(root: Node): Array<string> {
+  const found: Array<string> = [];
+  const walk = (node: Node) => {
+    const children = node.children.filter(isNode);
+    const { flexDirection, flexWrap } = styleOf(node);
+    if (flexDirection?.startsWith("row") === true && flexWrap === "wrap") {
+      const boxes = children.filter(isLaidOut).map(styleOf);
+      const flexible = boxes.filter((style) => grows(style) || shrinks(style));
+      const startsAtNoWidth = (style: Style) =>
+        !style.minWidth &&
+        (shareOf(style) === 0 || (flexible.length === 1 && grows(style) && shrinks(style)));
+      if (boxes.length > 1) {
+        found.push(
+          ...boxes
+            .filter(startsAtNoWidth)
+            .map((style) => `${String(node.props.testID ?? node.type)}: ${JSON.stringify(style)}`),
+        );
+      }
+    }
+    children.forEach(walk);
+  };
+  walk(root);
+  return found;
 }

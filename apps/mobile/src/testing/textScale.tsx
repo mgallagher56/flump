@@ -4,7 +4,7 @@ import { Dimensions, StyleSheet } from "react-native";
 import type { TextStyle } from "react-native";
 import { SHRINK_FLOOR } from "../theme/textStyle";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
-import { drawnBoxes, staleShares } from "./keptShares";
+import { drawnBoxes, rowsThatNeverWrap, staleShares } from "./keptShares";
 
 /** A host node as `screen.toJSON()` returns it. */
 interface HostNode {
@@ -71,6 +71,7 @@ async function expectSharesAfterTextSizeChange(
       const before = drawnBoxes(view.container);
       await view.rerender(atScale(ui, textScale));
       expect(staleShares(before, view.container)).toEqual([]);
+      expect(rowsThatNeverWrap(view.container)).toEqual([]);
     }
   } finally {
     size.mockRestore();

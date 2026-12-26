@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useTextScale } from "../../theme/useTextScale";
 import { Icon } from "../Icon/Icon";
 import { Pressable } from "../Pressable/Pressable";
 import { Text } from "../Text/Text";
@@ -36,7 +37,8 @@ export function OnboardingStepper({
   testID = "onboarding-stepper",
 }: OnboardingStepperProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const textScale = useTextScale();
+  const styles = useMemo(() => createStyles(theme, textScale), [theme, textScale]);
   const total = labels.length;
   const index = Math.min(Math.max(Math.round(current), 1), Math.max(total, 1)) - 1;
   return (

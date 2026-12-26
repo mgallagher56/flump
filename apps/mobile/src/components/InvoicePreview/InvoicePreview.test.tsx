@@ -1,6 +1,7 @@
 import { dark, light } from "@flump/tokens/native";
 import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { Dimensions } from "react-native";
+import { rowsThatNeverWrap } from "../../testing/keptShares";
 import { viewStyle } from "../../testing/styles";
 import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -46,6 +47,13 @@ describe("InvoicePreview", () => {
       within(screen.getByTestId(LINE)).getByText("5 Nov 2026 · 5.00 hours · £80.00 per hour"),
     ).toBeOnTheScreen();
     expect(screen.queryByText("Hours", HEADING)).toBeNull();
+  });
+
+  it("lets an amount go under its words where a narrow phone has no room for both", async () => {
+    atWidth(390, 1.2);
+    await show(invoicePreviewStates.draftWithTwoRates);
+    expect(viewStyle(screen.getByTestId(LINE).props.style).flexWrap).toBe("wrap");
+    expect(rowsThatNeverWrap(screen.container)).toEqual([]);
   });
 
   it("draws the invoice as it will be sent, with pence on every figure", async () => {
