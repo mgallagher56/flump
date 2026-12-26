@@ -157,12 +157,18 @@ describe("PricingPage (D10 b)", () => {
 
     vi.stubGlobal("__FLUMP_OPEN_AREAS__", ["pay", "plus", "plusForTwo"]);
     const { container } = renderPage();
-    const plus = htmlElement(container.querySelector('[data-plan="plus"]')).textContent;
-    expect(plus).toContain(
-      "For two people: £7.49 a month or £64.99 a year. One person pays. Each has their own account, and neither sees the other's.",
-    );
-    expect(plus).toContain(
-      `${PLUS_TERMS_NOTE} If you move from a plan for one to a plan for two, you can change your mind within 14 days of moving and get a full refund of what you paid to move.`,
+    const plus = htmlElement(container.querySelector('[data-plan="plus"]'));
+    const forTwo = within(plus).getByRole("heading", { level: 3, name: "For two people" });
+    expect(
+      Array.from(htmlElement(forTwo.parentElement).querySelectorAll("p")).map((p) => p.textContent),
+    ).toEqual([
+      "£7.49 a month",
+      "£64.99 a year",
+      "One person pays. Each has their own account, and neither sees the other's.",
+    ]);
+    expect(within(plus).getByText(PLUS_TERMS_NOTE)).toBeDefined();
+    expect(plus.textContent).toContain(
+      `If you move from a plan for one to a plan for two, you can change your mind within 14 days of moving and get a full refund of what you paid to move.`,
     );
   });
 

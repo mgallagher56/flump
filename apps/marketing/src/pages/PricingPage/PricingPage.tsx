@@ -32,14 +32,18 @@ import {
   featureIcon,
   featureItem,
   featureList,
+  forTwoName,
+  forTwoPrice,
   mainContent,
   planActions,
   planBand,
   planCard,
   planHeading,
   planName,
+  planPart,
   planNote,
   planPrice,
+  planTerms,
   plans,
   priceList,
   pricePeriod,
@@ -230,31 +234,36 @@ export const PricingPage: FC<PricingPageProps> = ({
                   </h2>
                   {PLUS_PRICE_OPTIONS.length > 0 && (
                     <dl className={priceList}>
-                      {PLUS_PRICE_OPTIONS.map((option) => {
-                        const [amount, ...period] = option.price.split(" ");
-                        return (
-                          <div className={priceRow} key={option.label}>
-                            <dt>{option.label}</dt>
-                            <dd className={planPrice}>
-                              {amount} <span className={pricePeriod}>{period.join(" ")}</span>
-                            </dd>
-                          </div>
-                        );
-                      })}
+                      {PLUS_PRICE_OPTIONS.map((option) => (
+                        <div className={priceRow} key={option.label}>
+                          <dt>{option.label}</dt>
+                          <dd className={planPrice}>{renderPrice(option.price)}</dd>
+                        </div>
+                      ))}
                     </dl>
                   )}
-                  {forTwoOpen && (
-                    <p className={planNote}>
-                      <strong>For two people:</strong>{" "}
-                      {plusPricesSentence(PLUS_FOR_TWO_PRICE_OPTIONS)}. One person pays. Each has
-                      their own account, and neither sees the other&apos;s.
-                    </p>
-                  )}
                 </div>
-                {renderFeatures(plusFeatures(connectAiOpen))}
-                <p className={planNote}>
-                  {forTwoOpen ? `${PLUS_TERMS_NOTE} ${PLUS_FOR_TWO_TERMS_NOTE}` : PLUS_TERMS_NOTE}
-                </p>
+                {forTwoOpen && (
+                  <div className={planPart}>
+                    <h3 className={forTwoName}>For two people</h3>
+                    <div className={priceList}>
+                      {PLUS_FOR_TWO_PRICE_OPTIONS.map((option) => (
+                        <p className={forTwoPrice} key={option.label}>
+                          {renderPrice(option.price)}
+                        </p>
+                      ))}
+                    </div>
+                    <p className={planNote}>
+                      One person pays. Each has their own account, and neither sees the
+                      other&apos;s.
+                    </p>
+                  </div>
+                )}
+                <div className={planPart}>{renderFeatures(plusFeatures(connectAiOpen))}</div>
+                <div className={planTerms}>
+                  <p className={planNote}>{PLUS_TERMS_NOTE}</p>
+                  {forTwoOpen && <p className={planNote}>{PLUS_FOR_TWO_TERMS_NOTE}</p>}
+                </div>
                 <div className={planActions}>
                   <Button asChild size="lg" variant="primary">
                     <a href={plusSignUpHref()}>{GET_PLUS_LABEL}</a>
@@ -271,6 +280,15 @@ export const PricingPage: FC<PricingPageProps> = ({
     </MarketingPageShell>
   );
 };
+
+function renderPrice(price: string) {
+  const [amount, ...period] = price.split(" ");
+  return (
+    <>
+      {amount} <span className={pricePeriod}>{period.join(" ")}</span>
+    </>
+  );
+}
 
 /** A plan's ticked list. */
 function renderFeatures(features: ReadonlyArray<string>) {
