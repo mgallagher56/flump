@@ -1,6 +1,7 @@
 import { SIGN_UP_ADVERT } from "@flump/copy/settings";
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "storybook/test";
+import { createRoutesStub } from "react-router";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { SignUpAdvertSetting } from "./SignUpAdvertSetting";
 
 const meta: Meta<typeof SignUpAdvertSetting> = {
@@ -27,9 +28,20 @@ export const Dark: Story = {
   play,
 };
 
+const RemovingStub = createRoutesStub([
+  {
+    path: "/",
+    action: () => ({ ok: true }),
+    Component: () => <SignUpAdvertSetting advert="meta-budget-jan" />,
+  },
+]);
+
 export const Removed: Story = {
-  args: { advert: null },
+  render: () => <RemovingStub />,
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(SIGN_UP_ADVERT.removed)).toHaveFocus();
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: SIGN_UP_ADVERT.remove }));
+    const removed = await canvas.findByText(SIGN_UP_ADVERT.removed);
+    await waitFor(() => expect(removed).toHaveFocus());
   },
 };
