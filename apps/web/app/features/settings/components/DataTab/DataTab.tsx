@@ -45,9 +45,10 @@ const ViewAccessSection = lazy(async () => {
 export interface DataTabProps {
   /** Who can look at the person's finances; null when it could not be read, absent when not asked. */
   viewAccess?: ViewAccessState;
+  signUpAdvert?: string | null;
 }
 
-export const DataTab: FC<DataTabProps> = ({ viewAccess }) => {
+export const DataTab: FC<DataTabProps> = ({ viewAccess, signUpAdvert = null }) => {
   const { resetFinancialData } = useUserProfile();
   const ukRules = useUkRules();
   const features = useRolloutFeatures();
@@ -136,7 +137,7 @@ export const DataTab: FC<DataTabProps> = ({ viewAccess }) => {
 
       <DataExportSection />
 
-      <PrivacyChoicesSection />
+      <PrivacyChoicesSection signUpAdvert={signUpAdvert} />
 
       <PageSection
         headingId="reset-data-heading"

@@ -182,7 +182,7 @@ cmd_up() {
     VITE_MARKETING_URL="$MARKETING_URL" nohup bun server.ts) >"$EVIDENCE_DIR/logs/web.log" 2>&1 </dev/null &
   echo "WEB_PID=$!" >>"$STATE_DIR/run.env"
   log "starting marketing on $MARKETING_URL"
-  (cd "$REPO/apps/marketing" && exec env NODE_ENV=production PORT="$MARKETING_PORT" nohup bun server.ts) \
+  (cd "$REPO/apps/marketing" && exec env NODE_ENV=production PORT="$MARKETING_PORT" VITE_APP_URL="$WEB_URL" nohup bun server.ts) \
     >"$EVIDENCE_DIR/logs/marketing.log" 2>&1 </dev/null &
   echo "MARKETING_PID=$!" >>"$STATE_DIR/run.env"
   # shellcheck disable=SC1091

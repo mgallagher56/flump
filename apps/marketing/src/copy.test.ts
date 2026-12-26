@@ -158,7 +158,7 @@ describe("no links to old addresses (E42)", () => {
 
 describe("index.html (R-13)", () => {
   const html = read("../index.html");
-  it("has no static <title> (Helmet owns it via the head-meta slot)", () => {
+  it("has no static <title> (PageMeta owns it via the head-meta slot)", () => {
     expect(html).not.toMatch(/<title>/);
     expect(html).toContain("<!--head-meta-->");
   });

@@ -1,6 +1,5 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, waitFor, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { SelfEmployedPage } from "./SelfEmployedPage";
@@ -15,11 +14,9 @@ const EVERY_SWITCH = ["workLog", "taxPot", "receiptReading", "business"];
 const renderPage = (switches: ReadonlyArray<string> = EVERY_SWITCH) => {
   vi.stubGlobal("__FLUMP_OPEN_AREAS__", switches);
   return render(
-    <HelmetProvider>
-      <MemoryRouter>
-        <SelfEmployedPage />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter>
+      <SelfEmployedPage />
+    </MemoryRouter>,
   );
 };
 

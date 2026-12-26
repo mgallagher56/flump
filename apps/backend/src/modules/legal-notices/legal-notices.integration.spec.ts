@@ -44,7 +44,7 @@ const user = (name: string) => ["user", "notice", name, run].join("_");
 const A = user("a");
 const B = user("b");
 const C = user("c");
-/** Before terms 0.13 and privacy 0.23 (both 12 January 2027), the newest, apply. */
+/** Before terms 0.13 and privacy 0.24 (both 12 January 2027), the newest, apply. */
 const NOW = new Date("2026-12-20T10:00:00Z");
 const TERMS = legalPage("terms").history[0];
 const PRIVACY = legalPage("privacy").history[0];
@@ -130,7 +130,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
 
   it("counts on a dry run: agreed people, minus those emailed or already on this version", async () => {
     // A agreed to terms 0.1 and was shown privacy 0.7; B the same, twice; C already agreed to
-    // terms 0.13 and was shown privacy 0.23 (the newest of each).
+    // terms 0.13 and was shown privacy 0.24 (the newest of each).
     await agree(A, "0.1", "0.7");
     await agree(B, "0.1", "0.7");
     await agree(B, "0.1", "0.6");
@@ -153,12 +153,12 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("legal notices (real 
       failed: 0,
       remaining: 2,
     });
-    // A and B were shown 0.7 or older; C was shown 0.23.
+    // A and B were shown 0.7 or older; C was shown 0.24.
     expect(await service.run({ document: "privacy", dryRun: true })).toMatchObject({
-      version: "0.23",
-      // 0.19 to 0.23 all apply from 12 January 2027, so the email says each change.
+      version: "0.24",
+      // 0.19 to 0.24 all apply from 12 January 2027, so the email says each change.
       summary: expect.stringMatching(
-        /^Adds past pay\. .* Adds sharing a household with one other person: what we hold, what each of you can see, how to stop, how long we keep it and what a copy of your data leaves out\. Our phone app can now also give RevenueCat your account reference from the screens for setting up with an AI app, not only from Settings\. It still does so only when you choose to see the plans or restore purchases\. Adds view-only access: what we hold when you let someone look at your figures, what they can see, how to stop it, how long we keep it, and a section for the person given access\. Removes the line that said Flump is in a test phase, and the word "preview" from three headings\. What we hold and how we use it stay the same\.$/,
+        /^Adds past pay\. .* Adds sharing a household with one other person: what we hold, what each of you can see, how to stop, how long we keep it and what a copy of your data leaves out\. Our phone app can now also give RevenueCat your account reference from the screens for setting up with an AI app, not only from Settings\. It still does so only when you choose to see the plans or restore purchases\. Adds view-only access: what we hold when you let someone look at your figures, what they can see, how to stop it, how long we keep it, and a section for the person given access\. Removes the line that said Flump is in a test phase, and the word "preview" from three headings\. What we hold and how we use it stay the same\. Adds the advert that brought you\. If you come from one of our adverts and create an account, we save the advert's name with it, unless you reject that when we ask\. You can remove it in Settings\.$/,
       ),
       pending: 2,
     });

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { buildHeadMeta, splitHoistables } from "./headMeta";
 
 const base = {
-  helmet: { title: "<title>T</title>", meta: '<meta name="d" />', link: "" },
+  hoisted: '<title>T</title><meta name="d" />',
   appUrlScript: "<script>x</script>",
   siteUrl: "https://flump.example",
   url: "/pricing?x=1",
@@ -11,7 +11,7 @@ const base = {
 };
 
 describe("buildHeadMeta", () => {
-  it("includes helmet output, canonical and the app url script in order", () => {
+  it("includes the page's own tags, canonical and the app url script in order", () => {
     const out = buildHeadMeta(base);
     const order = [
       "<title>T</title>",
@@ -65,8 +65,8 @@ describe("buildHeadMeta", () => {
     expect(buildHeadMeta({ ...base, status: 404 })).not.toContain("canonical");
   });
 
-  it("tolerates a missing helmet", () => {
-    expect(buildHeadMeta({ ...base, helmet: undefined })).toContain("<script>x</script>");
+  it("works for a page with no tags of its own", () => {
+    expect(buildHeadMeta({ ...base, hoisted: "" })).toContain("<script>x</script>");
   });
 });
 

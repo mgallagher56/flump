@@ -1,5 +1,4 @@
 import { render, screen, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
 import App from "../../App";
@@ -9,21 +8,17 @@ import { NotFoundPage } from "./NotFoundPage";
 
 const renderAt = (path: string) =>
   render(
-    <HelmetProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <App pages={eagerPages} />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter initialEntries={[path]}>
+      <App pages={eagerPages} />
+    </MemoryRouter>,
   );
 
 describe("NotFoundPage", () => {
   it("renders a not-found heading with a link home", () => {
     render(
-      <HelmetProvider>
-        <MemoryRouter>
-          <NotFoundPage />
-        </MemoryRouter>
-      </HelmetProvider>,
+      <MemoryRouter>
+        <NotFoundPage />
+      </MemoryRouter>,
     );
     expect(
       screen.getByRole("heading", { level: 1, name: "We cannot find that page" }),
@@ -35,11 +30,9 @@ describe("NotFoundPage", () => {
 
   it("matches the web not-found card and says 'not found' once, with one way back", () => {
     const { container } = render(
-      <HelmetProvider>
-        <MemoryRouter>
-          <NotFoundPage />
-        </MemoryRouter>
-      </HelmetProvider>,
+      <MemoryRouter>
+        <NotFoundPage />
+      </MemoryRouter>,
     );
     const main = screen.getByRole("main");
     expect(container.querySelector('[data-scene="not-found"]')).not.toBeNull();
@@ -49,11 +42,9 @@ describe("NotFoundPage", () => {
 
   it("puts the heading in one glass card beside one still orb, hidden from assistive technology (the approved prototype)", () => {
     render(
-      <HelmetProvider>
-        <MemoryRouter>
-          <NotFoundPage />
-        </MemoryRouter>
-      </HelmetProvider>,
+      <MemoryRouter>
+        <NotFoundPage />
+      </MemoryRouter>,
     );
     const card = screen.getByRole("region", { name: "We cannot find that page" });
     expect(card.querySelector('svg[data-scene="not-found"]')).not.toBeNull();

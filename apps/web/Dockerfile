@@ -14,15 +14,14 @@ RUN find apps packages -name node_modules -type d -prune -exec rm -rf {} + ; \
     find apps packages -type f ! -name package.json -delete ; \
     find apps packages -type d -empty -delete
 
-# Stage 1b: install only the workspaces this image needs. Web also needs marketing:
-# apps/web/vite.config.mts resolves react-helmet-async via ../marketing/package.json.
+# Stage 1b: install only the workspaces this image needs.
 FROM base AS deps
 COPY package.json bun.lock ./
 # The install below needs the files package.json lists in patchedDependencies.
 COPY patches ./patches
 COPY --from=manifests /app/apps ./apps
 COPY --from=manifests /app/packages ./packages
-RUN bun install --frozen-lockfile --ignore-scripts --filter './' --filter '@flump/web' --filter 'marketing' --filter './packages/*'
+RUN bun install --frozen-lockfile --ignore-scripts --filter './' --filter '@flump/web' --filter './packages/*'
 
 # Stage 2: Build the application
 FROM deps AS build
@@ -54,7 +53,7 @@ RUN bun run --cwd apps/web prepare \
  && SENTRY_AUTH_TOKEN="${SENTRY_AUTH_TOKEN:-}" \
     bun turbo run build --filter=@flump/web... \
  && find . -name node_modules -type d -prune -exec rm -rf {} + \
- && bun install --frozen-lockfile --ignore-scripts --production --filter './' --filter '@flump/web' --filter 'marketing' --filter './packages/*'
+ && bun install --frozen-lockfile --ignore-scripts --production --filter './' --filter '@flump/web' --filter './packages/*'
 # The runtime file set (M17): the build output, the translation files the server reads from disk
 # (app/entry.server.tsx: ./public/locales), the Express server (server.ts, server/ and the two
 # app/security modules it imports) and the manifest. No routes, components, tests, stories or

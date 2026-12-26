@@ -199,6 +199,7 @@ describe("the export's feedbackReports section", () => {
             "billingCustomer",
             "checkInReminderConsent",
             "newsEmails",
+            "signUpAdvert",
             "aiDataAccess",
           ].includes(k)
             ? null

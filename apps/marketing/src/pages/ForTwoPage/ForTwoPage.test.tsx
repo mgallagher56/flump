@@ -2,18 +2,15 @@ import { addedByLine } from "@flump/copy/household";
 import { HOUSEHOLD_BUDGET } from "@flump/copy/householdBudget";
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, waitFor, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { ForTwoPage } from "./ForTwoPage";
 
 const renderPage = () =>
   render(
-    <HelmetProvider>
-      <MemoryRouter>
-        <ForTwoPage />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter>
+      <ForTwoPage />
+    </MemoryRouter>,
   );
 
 const band = (id: string) => document.querySelector(`#${id}`)?.textContent ?? "";

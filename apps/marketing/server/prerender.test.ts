@@ -38,7 +38,7 @@ const MANIFEST = {
 // The SSR bundle's render (src/entry-server.tsx): the not-found page answers 404.
 const ENTRY_SERVER = `export function render(url) {
   const status = url === "/${NOT_FOUND_FILE}" ? 404 : 200;
-  return { html: "<title>" + url + "</title><main>" + url + "</main>", helmet: null, status };
+  return { html: "<title>" + url + "</title><main>" + url + "</main>", status };
 }
 `;
 

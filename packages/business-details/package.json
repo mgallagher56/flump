@@ -12,6 +12,12 @@
       "import": "./dist/index.js",
       "default": "./src/index.ts"
     },
+    "./adverts": {
+      "types": "./dist/adverts.d.ts",
+      "bun": "./src/adverts.ts",
+      "import": "./dist/adverts.js",
+      "default": "./src/adverts.ts"
+    },
     "./preview-gate": {
       "types": "./dist/previewGate.d.ts",
       "bun": "./src/previewGate.ts",

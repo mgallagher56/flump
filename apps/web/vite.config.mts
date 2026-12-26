@@ -2,7 +2,6 @@
 /// <reference types="vite-plus/client" />
 
 import { appendFileSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { relative, resolve, sep } from "node:path";
 import pandacss from "@pandacss/dev/postcss";
 import { reactRouter } from "@react-router/dev/vite";
@@ -72,7 +71,6 @@ function storyBaselinePath(data: Parameters<typeof storyShotPath>[1]): string {
   return path;
 }
 
-const marketingRequire = createRequire(`${import.meta.dirname}/../marketing/package.json`);
 const configDir = import.meta.dirname;
 
 // Release string for feedback mails, e.g. "1.29.1+a1b2c3d" (package version + Railway commit sha).
@@ -235,15 +233,6 @@ export default defineConfig(({ command, mode }) => {
         },
         {
           extends: true,
-          resolve: {
-            alias: [
-              // Only a dependency of apps/marketing, so it cannot be resolved by bare name from here.
-              {
-                find: "react-helmet-async",
-                replacement: marketingRequire.resolve("react-helmet-async"),
-              },
-            ],
-          },
           plugins: [
             storybookTest({
               configDir: `${configDir}/.storybook`,
@@ -272,7 +261,6 @@ export default defineConfig(({ command, mode }) => {
               "i18next",
               "react-i18next",
               "recharts",
-              "react-helmet-async",
             ],
           },
           test: {

@@ -159,7 +159,6 @@ Import and compose shared layout patterns from `@repo/ui`:
 
 3. **Storybook `play()` tests (`ComponentName.stories.tsx`)**:
    - Import `expect`, `userEvent`, `within`, `fn` from `"storybook/test"`.
-   - Wrap components that render `<Helmet>` in `<HelmetProvider>` inside the story `decorators`.
    - Verify primary user interactions and assertions inside `play: async ({ canvasElement }) => { ... }`.
 4. **No `autoFocus` prop**: Use callback refs or Radix Dialog focus management instead of `autoFocus` to satisfy Oxlint `jsx-a11y/no-autofocus`.
 

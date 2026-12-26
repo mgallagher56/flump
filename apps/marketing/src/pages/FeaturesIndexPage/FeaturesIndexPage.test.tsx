@@ -1,6 +1,5 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
 import { openFeatureGroups } from "../../utils/featureIndex";
@@ -8,11 +7,9 @@ import { FeaturesIndexPage } from "./FeaturesIndexPage";
 
 const renderPage = () =>
   render(
-    <HelmetProvider>
-      <MemoryRouter initialEntries={["/features"]}>
-        <FeaturesIndexPage />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter initialEntries={["/features"]}>
+      <FeaturesIndexPage />
+    </MemoryRouter>,
   );
 
 describe("FeaturesIndexPage", () => {

@@ -13,6 +13,13 @@
       "module": "./src/index.ts",
       "import": "./dist/index.js",
       "default": "./src/index.ts"
+    },
+    "./adverts": {
+      "types": "./dist/adverts.d.ts",
+      "bun": "./src/adverts.ts",
+      "module": "./src/adverts.ts",
+      "import": "./dist/adverts.js",
+      "default": "./src/adverts.ts"
     }
   },
   "scripts": {

@@ -1,7 +1,6 @@
 import { expectPageRules } from "@repo/ui/testing";
 import { TOOL_CATALOGUE } from "@repo/ui/tools";
 import { render, screen, waitFor, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { tiltLight } from "../../components/TiltLight/TiltLight.styles";
@@ -25,11 +24,9 @@ function htmlElement(found: EventTarget | null | undefined): HTMLElement {
 
 const renderPage = (props: { plusOpen?: boolean } = {}) =>
   render(
-    <HelmetProvider>
-      <MemoryRouter>
-        <PricingPage {...props} />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter>
+      <PricingPage {...props} />
+    </MemoryRouter>,
   );
 
 /** Both plans' ticked lines with Flump Plus and these areas on for everyone. */

@@ -450,6 +450,16 @@ export const AccountExportNewsEmails = z.strictObject({
   updatedAt: ExportTimestamp,
 });
 
+/**
+ * `signUpAdvert`: the name of the advert that brought the person to their account, whether they
+ * pressed "Accept" when the website asked, and when it was saved. Null when none is saved.
+ */
+export const AccountExportSignUpAdvert = z.strictObject({
+  advert: z.string(),
+  accepted: z.boolean(),
+  savedAt: ExportTimestamp,
+});
+
 export const AccountExportRetirementPlan = z.strictObject({
   id: Uuid,
   retirementAge: z.number().int().nullable(),
@@ -818,6 +828,8 @@ export const AccountExportDocument = z.strictObject({
   businessCosts: z.array(AccountExportBusinessCost).default([]),
   /** Added 22 Dec 2026 with news and offers by email; null against an older backend. */
   newsEmails: AccountExportNewsEmails.nullable().default(null),
+  /** Added 26 Dec 2026 with adverts; null against an older backend. */
+  signUpAdvert: AccountExportSignUpAdvert.nullable().default(null),
   businessPayments: z.array(AccountExportBusinessPayment).default([]),
   /** Added 24 Dec 2026 with saved plans; empty against an older backend. */
   plans: z.array(AccountExportPlan).default([]),
@@ -876,6 +888,7 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   businesses: AccountExportBusiness,
   businessCosts: AccountExportBusinessCost,
   newsEmails: AccountExportNewsEmails,
+  signUpAdvert: AccountExportSignUpAdvert,
   businessPayments: AccountExportBusinessPayment,
   plans: AccountExportPlan,
   businessDates: AccountExportBusinessDate,

@@ -7,8 +7,8 @@ import type { LegalPageKey } from "./index.js";
  */
 export const LEGAL_VERSIONS: Readonly<Record<LegalPageKey, { version: string; updated: string }>> =
   {
-    privacy: { version: "0.23", updated: "26 December 2026" },
+    privacy: { version: "0.24", updated: "26 December 2026" },
     terms: { version: "0.13", updated: "26 December 2026" },
-    cookies: { version: "0.13", updated: "26 December 2026" },
+    cookies: { version: "0.14", updated: "26 December 2026" },
     accessibility: { version: "0.2", updated: "24 December 2026" },
   };

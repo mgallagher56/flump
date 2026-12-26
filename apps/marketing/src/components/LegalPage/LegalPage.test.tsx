@@ -1,6 +1,5 @@
 import { BUSINESS_DETAILS, LEGAL_REVIEW_NOTE } from "@flump/business-details";
 import { render, screen, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -22,17 +21,15 @@ function htmlElement(found: EventTarget | null | undefined): HTMLElement {
 
 const renderPage = () =>
   render(
-    <HelmetProvider>
-      <MemoryRouter>
-        <LegalPage description="A test page." intro="A short introduction." page="terms">
-          <LegalSection id="first" title="First section">
-            <p>
-              Write to <ContactEmail subject="Test subject" />.
-            </p>
-          </LegalSection>
-        </LegalPage>
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter>
+      <LegalPage description="A test page." intro="A short introduction." page="terms">
+        <LegalSection id="first" title="First section">
+          <p>
+            Write to <ContactEmail subject="Test subject" />.
+          </p>
+        </LegalSection>
+      </LegalPage>
+    </MemoryRouter>,
   );
 
 describe("LegalPage", () => {

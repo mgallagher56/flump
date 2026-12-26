@@ -57,6 +57,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Business and receipts](./business.md) covers a business's regular costs, a payment with its receipt and what is owed back. Needs `V up --admin`. Shipped journey: `business`.
 - [Imports](./imports.md) covers reviewing, saving, undoing and discarding an import. Needs the `everything` persona. Shipped journeys: `imports` and `imports-discard`.
 - [Your year](./your-year.md) covers the year's change, its sum by account and choosing what shows. Needs `V up --admin`. Shipped journey: `your-year`.
+- [Which advert brought somebody](./adverts.md) covers the question on the website, saving the name at sign-up, removing it and the owner's counts. Needs `V up --no-seed --admin`. Shipped journey: `adverts`.
 - [App colours](./app-colours.md) covers choosing the colour of the app with Flump Plus, the Plus tag, both themes and what the free plan sees. Needs `V up --admin`. Shipped journey: `app-colours`.
 - [Clear view](./clear-view.md) covers choosing the plain page of figures, its totals, Home giving way to it and switching back. Needs `V up --admin`. Shipped journey: `clear-view`.
 - [Year plan](./year-plan.md) covers twelve months of the budget, the saved start month and money in and out. Needs `V up --admin`. Shipped journey: `year-plan`.

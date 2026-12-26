@@ -8,17 +8,17 @@ import { sectionCard } from "~/features/settings/settings.styles";
 import { legalHref, useMarketingOrigin } from "~/utils/legalLinks";
 import { AiAnswersSetting } from "../AiAnswersSetting/AiAnswersSetting";
 import { ReceiptReadingSetting } from "../ReceiptReadingSetting/ReceiptReadingSetting";
+import { SignUpAdvertSetting } from "../SignUpAdvertSetting/SignUpAdvertSetting";
 import { VisitCountSetting } from "../VisitCountSetting/VisitCountSetting";
 import { choicesButton, choicesCard, legalLink, legalList } from "./PrivacyChoicesSection.styles";
 
 export const PRIVACY_CHOICES = "Privacy choices";
 
-/**
- * Privacy and browser storage (E19): "Privacy choices", which opens the switch that stops counting
- * visits (the way to object that the privacy notice promises), and links to the four legal pages on the marketing site
- * at every width, since the one-line footer has room for two of them from 1024px only.
- */
-export const PrivacyChoicesSection: FC = () => {
+export interface PrivacyChoicesSectionProps {
+  signUpAdvert?: string | null;
+}
+
+export const PrivacyChoicesSection: FC<PrivacyChoicesSectionProps> = ({ signUpAdvert = null }) => {
   const marketingOrigin = useMarketingOrigin();
   const [choicesOpen, setChoicesOpen] = useState(false);
   return (
@@ -42,6 +42,7 @@ export const PrivacyChoicesSection: FC = () => {
         </Button>
         <Dialog onOpenChange={setChoicesOpen} open={choicesOpen} title={PRIVACY_CHOICES}>
           <VisitCountSetting />
+          <SignUpAdvertSetting advert={signUpAdvert} />
         </Dialog>
         <AiAnswersSetting />
         <ReceiptReadingSetting />

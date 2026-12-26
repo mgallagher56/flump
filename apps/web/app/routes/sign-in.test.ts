@@ -140,6 +140,14 @@ describe("Flump's own sign-in page", () => {
     expect(await get("/sign-in")).toMatchObject({ data: { email: null } });
   });
 
+  it("carries an advert's name in the address and never in the cookie", async () => {
+    const sent = redirected(await askForCode("", "/app?campaign=meta-budget-jan"));
+    expect(sent.headers.get("Location")).toBe(
+      "/sign-in?returnTo=%2Fapp%3Fcampaign%3Dmeta-budget-jan",
+    );
+    expect(await get("/sign-in", cookiesOf(sent))).toMatchObject({ data: { returnTo: "/app" } });
+  });
+
   it("knows a second code to the same address from a first to another", async () => {
     const step = cookiesOf(await askForCode());
     expect(await get("/sign-in", step)).toMatchObject({ data: { isSentAgain: false } });

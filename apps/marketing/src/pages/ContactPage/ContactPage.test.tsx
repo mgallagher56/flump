@@ -2,18 +2,15 @@ import { BUSINESS_DETAILS } from "@flump/business-details";
 import { WEB_DELETE } from "@flump/copy/accountData";
 import { expectPageRules } from "@repo/ui/testing";
 import { render, screen, waitFor, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { ContactPage } from "./ContactPage";
 
 const renderPage = () =>
   render(
-    <HelmetProvider>
-      <MemoryRouter>
-        <ContactPage />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter>
+      <ContactPage />
+    </MemoryRouter>,
   );
 
 describe("ContactPage", () => {

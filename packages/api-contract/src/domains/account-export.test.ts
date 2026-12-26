@@ -456,6 +456,7 @@ const ROWS = {
     unsubscribeSource: null,
     updatedAt: LATER,
   },
+  signUpAdvert: { advert: "meta-budget-jan", accepted: true, savedAt: AT },
   businessPayments: {
     id: id(30),
     businessId: id(28),
@@ -715,6 +716,7 @@ const MORE_ROWS = {
       unsubscribeSource: "resend",
     },
   ],
+  signUpAdvert: [{ ...ROWS.signUpAdvert, accepted: false }],
   businessPayments: [{ ...ROWS.businessPayments, id: id(50), notes: "Paid by card" }],
   plans: [{ ...ROWS.plans, id: id(53), changes: [], updatedAt: LATER }],
 } satisfies {
@@ -734,6 +736,7 @@ const SINGLE: ReadonlySet<string> = new Set([
   "checkInReminderConsent",
   "aiDataAccess",
   "newsEmails",
+  "signUpAdvert",
 ]);
 
 const HEADER = { schemaVersion: 1, exportedAt: LATER, userId: "user_1" };
@@ -833,6 +836,7 @@ describe("an export written by an older backend", () => {
       businesses: [],
       businessCosts: [],
       newsEmails: null,
+      signUpAdvert: null,
       businessPayments: [],
       plans: [],
       businessDates: [],

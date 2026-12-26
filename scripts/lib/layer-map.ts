@@ -251,6 +251,8 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "sign-in-providers.ts",
       "sign-in.ts",
     ]),
+    // Reads the product's settings only, so sign-in can carry an advert's name.
+    "packages/business-details/src/adverts.ts",
     "packages/format",
     "packages/icons",
     "packages/observability",
@@ -388,10 +390,12 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "household.entity.ts",
       "plus-invitation.entity.ts",
       "plus-member.entity.ts",
+      "sign-up-advert.entity.ts",
       "view-access.entity.ts",
     ]),
     ...under(BACKEND, ["migrations", "modules"]),
     ...under(`${BACKEND}/modules`, [
+      "adverts",
       "agent",
       "ask",
       "billing/plus-sharing.controller.ts",
@@ -506,6 +510,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "utils",
     ]),
     ...under(`${CONTRACT}/domains`, [
+      "adverts.ts",
       "ai-set-up.ts",
       "app-colours.ts",
       "areas.ts",

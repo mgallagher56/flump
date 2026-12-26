@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { buildSitemap, canonicalLinkTag } from "../../server/sitemap";
@@ -55,11 +54,9 @@ const PAGES = [
 
 const renderAt = (path: string, element: React.ReactNode) =>
   render(
-    <HelmetProvider>
-      <ThemeProvider>
-        <MemoryRouter initialEntries={[path]}>{element}</MemoryRouter>
-      </ThemeProvider>
-    </HelmetProvider>,
+    <ThemeProvider>
+      <MemoryRouter initialEntries={[path]}>{element}</MemoryRouter>
+    </ThemeProvider>,
   );
 
 /** The page's link in what was rendered, with the header's menu open, or undefined. */

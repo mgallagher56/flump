@@ -16,3 +16,5 @@ web/business.balance-form: Only testers see Business. Its articles are written b
 web/business.next-dates: Only testers see Business. Its articles are written before it opens.
 web/business.date-form: Only testers see Business. Its articles are written before it opens.
 web/business.done-form: Only testers see Business. Its articles are written before it opens.
+web/settings.sign-up-advert: Shown only to somebody who came from one of our adverts. It says what is kept and has one button to remove it.
+web/settings.advert-report: Admins only.

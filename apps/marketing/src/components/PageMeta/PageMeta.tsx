@@ -1,5 +1,4 @@
 import type { FC } from "react";
-import { Helmet } from "react-helmet-async";
 
 const SOCIAL_SITE_NAME = "Flump";
 const SOCIAL_LOCALE = "en_GB";
@@ -10,12 +9,12 @@ export interface PageMetaProps {
 }
 
 /**
- * Title, description, Open Graph and Twitter card tags for a page, emitted through Helmet so SSR
- * output carries each exactly once. og:url and the share image are not emitted here: they need
+ * Title, description, Open Graph and Twitter card tags for a page, which React puts in the
+ * document's head and `server/headMeta.ts` does for the server's copy. og:url and the share image are not emitted here: they need
  * SITE_URL and are added server-side next to the canonical link (see server/headMeta.ts).
  */
 export const PageMeta: FC<PageMetaProps> = ({ title, description }) => (
-  <Helmet>
+  <>
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
@@ -26,5 +25,5 @@ export const PageMeta: FC<PageMetaProps> = ({ title, description }) => (
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-  </Helmet>
+  </>
 );

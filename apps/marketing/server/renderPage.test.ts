@@ -9,7 +9,7 @@ const TEMPLATE = `<html><head><!--head-meta-->${THEME_MARKER}theme()</script></h
 
 const input = (overrides: Partial<PageDocumentInput> = {}): PageDocumentInput => ({
   template: TEMPLATE,
-  rendered: { html: "<title>Pricing</title><main>Plans</main>", helmet: null, status: 200 },
+  rendered: { html: "<title>Pricing</title><main>Plans</main>", status: 200 },
   url: "/pricing",
   appUrl: "https://app.flump.test",
   siteUrl: undefined,
@@ -39,7 +39,7 @@ describe("pageDocument", () => {
     const hold = '<link rel="expect" href="#home-hero-end" blocking="render">';
     const home = pageDocument(
       input({
-        rendered: { html: '<section>Hero<span id="home-hero-end"></span></section>', helmet: null },
+        rendered: { html: '<section>Hero<span id="home-hero-end"></span></section>' },
       }),
     );
     expect(home.slice(0, home.indexOf("</head>"))).toContain(hold);

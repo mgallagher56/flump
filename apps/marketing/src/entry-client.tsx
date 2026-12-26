@@ -11,6 +11,10 @@ import { startVisitCounting } from "./utils/visitCounting";
 // tracker sends nothing by itself, so without this bundle nothing is counted.
 startVisitCounting();
 
+if (window.location.search.includes("campaign=")) {
+  void import("./utils/advertArrival").then((m) => m.startAdvertArrival());
+}
+
 const ClientApp = () => <App pages={lazyPages} />;
 
 // Load this page's chunk first, so hydration finds it ready and never suspends. The server has

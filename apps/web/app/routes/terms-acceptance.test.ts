@@ -225,6 +225,63 @@ describe("terms-acceptance action", () => {
     expect(asked()).toEqual(["/user-profile/terms-acceptance"]);
   });
 
+  describe("somebody who came from an advert", () => {
+    const FROM_ADVERT = "/app?campaign=meta-budget-jan";
+    const agreeWith = async (headers: Record<string, string>, next = FROM_ADVERT) => {
+      const request = new Request("https://app.flump.io/terms-acceptance", {
+        method: "POST",
+        headers,
+        body: new URLSearchParams({ termsVersion: "0.1", privacyNoticeVersion: "0.2", next }),
+      });
+      const sent = responseOf(await action(routeArgs(request)).catch((error: unknown) => error));
+      const call = backendFetch.mock.calls.find(([path]) => path === "/advert");
+      return {
+        saved: call?.[1]?.body,
+        next: sent.headers.get("Location"),
+        cookie: sent.headers.get("Set-Cookie"),
+      };
+    };
+    const ENDED = "flump_advert=; Path=/; Max-Age=0; SameSite=Lax; Domain=flump.io; Secure";
+
+    beforeEach(() => backendFetch.mockResolvedValue({ advert: null }));
+
+    it.each([
+      ["no answer", {}, FROM_ADVERT, { accepted: false }, null],
+      [
+        "Accept",
+        { Cookie: "a=b; flump_advert=meta-budget-jan" },
+        "/app",
+        { accepted: true },
+        ENDED,
+      ],
+    ])("saves the name after %s", async (_answer, headers, next, saved, cookie) => {
+      expect(await agreeWith(headers, next)).toEqual({
+        saved: { advert: "meta-budget-jan", ...saved },
+        next: "/app",
+        cookie,
+      });
+    });
+
+    it.each([
+      ["Reject", { Cookie: "flump_advert=no" }],
+      ["Global Privacy Control", { "Sec-GPC": "1" }],
+      ["Do Not Track", { DNT: "1", Cookie: "flump_advert=meta-budget-jan" }],
+    ])("saves nothing after %s", async (_answer, headers) => {
+      expect(await agreeWith(headers)).toEqual({ saved: undefined, next: "/app", cookie: null });
+    });
+
+    it("lets the person in when the name cannot be saved, and keeps the cookie", async () => {
+      backendFetch.mockImplementation(async (path: string) => {
+        if (path === "/advert") {
+          throw refusal(500);
+        }
+        return {};
+      });
+      const answer = await agreeWith({ Cookie: "flump_advert=meta-budget-jan" });
+      expect(answer).toMatchObject({ next: "/app", cookie: null });
+    });
+  });
+
   it("says the pages changed when the versions are no longer the newest", async () => {
     backendFetch.mockRejectedValue(refusal(409));
     const res = await post({

@@ -2,18 +2,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expectPageRules } from "@repo/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { CookiesPage, NEEDED_ITEMS } from "./CookiesPage";
+import { ADVERT_ITEMS, CookiesPage, NEEDED_ITEMS } from "./CookiesPage";
 
 const renderPage = () =>
   render(
-    <HelmetProvider>
-      <MemoryRouter>
-        <CookiesPage />
-      </MemoryRouter>
-    </HelmetProvider>,
+    <MemoryRouter>
+      <CookiesPage />
+    </MemoryRouter>,
   );
 
 /** Keys React Router writes itself, so the value map, which reads our code, has no entry. */
@@ -104,6 +101,7 @@ describe("CookiesPage", () => {
       "The short version",
       "Items Flump needs",
       "Counting visits",
+      "If you came from an advert",
       "Clearing what is stored",
       "Changes to this page",
       "Related pages",
@@ -122,7 +120,7 @@ describe("CookiesPage", () => {
   it("lists every key the value map says the code writes, or names why it is left out", () => {
     const keys = valueMapKeys();
     expect(keys.length).toBeGreaterThanOrEqual(13);
-    const listed = new Set(NEEDED_ITEMS.map((i) => i.name));
+    const listed = new Set([...NEEDED_ITEMS, ...ADVERT_ITEMS].map((i) => i.name));
     const missing = keys.filter((key) => !listed.has(key) && !(key in NOT_LISTED));
     expect(missing).toEqual([]);
     // And nothing on the page that the code does not write.
@@ -148,7 +146,7 @@ describe("CookiesPage", () => {
 
   it("shows each item with what it is for and how long it lasts", () => {
     const { container } = renderPage();
-    for (const stored of NEEDED_ITEMS) {
+    for (const stored of [...NEEDED_ITEMS, ...ADVERT_ITEMS]) {
       const block = container.querySelector(`[data-storage-key="${stored.name}"]`);
       expect(block?.querySelector("dt")?.textContent).toBe(stored.name);
       expect(Array.from(block?.querySelectorAll("dd") ?? []).map((dd) => dd.textContent)).toEqual([
@@ -159,11 +157,13 @@ describe("CookiesPage", () => {
     }
   });
 
-  it("says there are no advertising or analytics cookies and no banner", () => {
+  it("says there is one advertising cookie, only if accepted, and who is asked", () => {
     renderPage();
     const summary = screen.getByRole("region", { name: "The short version" }).textContent ?? "";
-    expect(summary).toContain("no advertising cookies and no tracking or analytics cookies");
-    expect(summary).toContain("so there is no cookie banner");
+    expect(summary).toContain(
+      "one cookie to remember which advert brought you here, and only if you accept it. It uses no other advertising, tracking or analytics cookies.",
+    );
+    expect(summary).toContain("We ask you only if you come from one of our adverts.");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

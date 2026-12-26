@@ -35,6 +35,7 @@ export type MatrixRow =
         | "business"
         | "plans"
         | "news-emails"
+        | "adverts"
         | "plus-sharing"
         | "view-access";
     }
@@ -70,6 +71,7 @@ const ask = { status: "covered", spec: "ask" } as const;
 const checkInReminders = { status: "covered", spec: "check-in-reminders" } as const;
 const exchangeRates = { status: "covered", spec: "exchange-rates" } as const;
 const newsEmails = { status: "covered", spec: "news-emails" } as const;
+const adverts = { status: "covered", spec: "adverts" } as const;
 const plusSharing = { status: "covered", spec: "plus-sharing" } as const;
 const viewAccess = { status: "covered", spec: "view-access" } as const;
 const splitCosts = { status: "covered", spec: "split-costs" } as const;
@@ -246,6 +248,10 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
       "the reminder email's unsubscribe link: the token is the only credential and can only turn reminders off; always 204 (E30 PR3)",
     spec: "check-in-reminders",
   },
+  "GET /advert": adverts,
+  "PUT /advert": adverts,
+  "DELETE /advert": adverts,
+  "GET /beta/admin/adverts": adverts,
   // News and offers by email: the caller's own choice only.
   "GET /news-emails": newsEmails,
   "PUT /news-emails": newsEmails,

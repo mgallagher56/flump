@@ -28,9 +28,14 @@ const pill = {
 export const dock = css({
   position: "fixed",
   left: "2",
-  bottom: "calc(token(spacing.2) + env(safe-area-inset-bottom, 0px))",
+  bottom:
+    "calc(token(spacing.2) + env(safe-area-inset-bottom, 0px) + var(--advert-question-room, 0px))",
   "@media (min-width: 30rem)": {
     left: "3",
+    bottom:
+      "calc(token(spacing.3) + env(safe-area-inset-bottom, 0px) + var(--advert-question-room, 0px))",
+  },
+  "@media (min-width: 48rem)": {
     bottom: "calc(token(spacing.3) + env(safe-area-inset-bottom, 0px))",
   },
   zIndex: "banner",

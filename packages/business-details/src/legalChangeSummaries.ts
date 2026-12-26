@@ -9,6 +9,8 @@ import type { LegalPageKey } from "./index.js";
  */
 const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>> = {
   privacy: {
+    "0.24":
+      "Adds the advert that brought you. If you come from one of our adverts and create an account, we save the advert's name with it, unless you reject that when we ask. You can remove it in Settings.",
     "0.23":
       'Removes the line that said Flump is in a test phase, and the word "preview" from three headings. What we hold and how we use it stay the same.',
     "0.22":

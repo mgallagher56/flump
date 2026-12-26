@@ -13,6 +13,7 @@ export * from "./domains/budget.js";
 export * from "./domains/budget-requests.js";
 export * from "./domains/business.js";
 export * from "./domains/check-in-reminders.js";
+export * from "./domains/adverts.js";
 export * from "./domains/news-emails.js";
 export * from "./domains/feedback.js";
 export * from "./domains/countries.js";

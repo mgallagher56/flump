@@ -164,6 +164,8 @@ export const USER_DATA_TABLES = [
   "check_in_reminder_sends",
   // News and offers by email. Its delete trigger queues each person's Resend contact for deletion.
   "news_subscriptions",
+  // The advert that brought somebody to their account.
+  "sign_up_adverts",
 ] as const;
 
 /**

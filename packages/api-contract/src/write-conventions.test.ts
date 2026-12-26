@@ -213,6 +213,7 @@ describe("conditional updates (BE-09, audit M7, L15)", () => {
       .sort();
     expect(unconditional).toEqual([...UNCONDITIONAL_UPDATE_ROUTES].sort());
     expect(unconditional).toEqual([
+      "adverts.save",
       "ask.setConsent",
       "checkInReminders.update",
       "newsEmails.update",
