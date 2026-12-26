@@ -26,6 +26,21 @@ export const Payments: Story = {
   },
 };
 
+export const MoneyIn: Story = { args: { page: "money-in" } };
+
+export const NoMoneyIn: Story = { args: { page: "money-in", moneyIn: [], payments: [] } };
+
+export const Overdrawn: Story = {
+  args: { business: { ...ACME.business, balance: { amount: -250, date: TODAY } } },
+};
+
+export const NoBalance: Story = { args: { business: { ...ACME.business, balance: null } } };
+
+export const Dates: Story = { args: { page: "dates" } };
+
+/** With none yet, the common ones are open to pick from. */
+export const NoDates: Story = { args: { page: "dates", dates: [] } };
+
 export const Empty: Story = {
   args: { business: null, costs: [], payments: [], dates: [], moneyIn: [] },
 };

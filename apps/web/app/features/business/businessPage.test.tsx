@@ -1,7 +1,7 @@
 import type { BusinessOverviewResponse } from "@flump/api-contract";
 import { SaveBusinessCostRequest } from "@flump/api-contract";
 import { ToastProvider } from "@repo/ui";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRoutesStub, data } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
@@ -50,13 +50,32 @@ import CostsRoute, {
   loader as costsLoader,
   shouldRevalidate as costsReload,
 } from "~/routes/app.business_.costs";
+import DatesRoute, {
+  action as datesAction,
+  loader as datesLoader,
+  shouldRevalidate as datesReload,
+} from "~/routes/app.business_.dates";
+import MoneyRoute, {
+  action as moneyAction,
+  loader as moneyLoader,
+  shouldRevalidate as moneyReload,
+} from "~/routes/app.business_.money-in";
 import PaymentsRoute, {
   action as paymentsAction,
   loader as paymentsLoader,
   shouldRevalidate as paymentsReload,
 } from "~/routes/app.business_.payments";
 import { CONFLICT_MESSAGE } from "~/services/conflict";
-import { ACME, HOSTING, HOSTING_BILL, LAPTOP, TODAY, VERSION } from "./business.fixtures";
+import {
+  ACME,
+  HOSTING,
+  HOSTING_BILL,
+  LAPTOP,
+  SALES,
+  TAX_RETURN,
+  TODAY,
+  VERSION,
+} from "./business.fixtures";
 
 const saved = () => ({ success: true });
 const LATER = "2026-12-20T12:00:00.000Z";
@@ -81,6 +100,10 @@ const SHELL = { ErrorBoundary: ErrorPage, HydrateFallback: Nothing };
 beforeAll(async () => {
   await import("./components/BusinessCostDialog/BusinessCostDialog");
   await import("./components/BusinessPaymentDialog/BusinessPaymentDialog");
+  await import("./components/BusinessBalanceDialog/BusinessBalanceDialog");
+  await import("./components/BusinessDateDialog/BusinessDateDialog");
+  await import("./components/BusinessDoneDialog/BusinessDoneDialog");
+  await import("./components/BusinessMoneyInDialog/BusinessMoneyInDialog");
 });
 
 const openAt = (at: string) => {
@@ -108,6 +131,22 @@ const openAt = (at: string) => {
       loader: paymentsLoader,
       action: paymentsAction,
       shouldRevalidate: paymentsReload,
+    },
+    {
+      ...SHELL,
+      path: "/app/business/money-in",
+      Component: MoneyRoute,
+      loader: moneyLoader,
+      action: moneyAction,
+      shouldRevalidate: moneyReload,
+    },
+    {
+      ...SHELL,
+      path: "/app/business/dates",
+      Component: DatesRoute,
+      loader: datesLoader,
+      action: datesAction,
+      shouldRevalidate: datesReload,
     },
   ]);
   render(
@@ -421,5 +460,116 @@ describe("a payment on the Business page", () => {
       { paymentIds: [HOSTING_BILL, LAPTOP], total: 604.6, repaidOn: TODAY },
       { paymentIds: [LAPTOP], total: 600, repaidOn: TODAY },
     ]);
+  });
+});
+
+describe("dates, money in and the balance", () => {
+  it("adds one of the common dates, and gives the next one a new key", async () => {
+    const user = await open("Dates", "/app/business/dates");
+    await user.click(press("Common dates for a company"));
+    await user.click(press("Add VAT Return"));
+    await screen.findByRole("dialog");
+    expect(field("What is due?")).toHaveProperty("value", "VAT Return");
+    fireEvent.change(screen.getByLabelText(/^Date it is due/), { target: { value: "2027-02-07" } });
+    server.act.mockImplementation(saved);
+    await user.click(press("Save"));
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(server.act.mock.lastCall?.[0]).toMatchObject({
+      intent: "add-date",
+      payload: { name: "VAT Return", dueOn: "2027-02-07", repeats: "quarterly" },
+    });
+    await user.click(press("Add PAYE payment"));
+    await screen.findByRole("dialog");
+    fireEvent.change(screen.getByLabelText(/^Date it is due/), { target: { value: "2027-01-22" } });
+    await user.click(press("Save"));
+    await waitFor(() => expect(server.act).toHaveBeenCalledTimes(2));
+    const [first, second] = server.act.mock.calls.map(([sent]) => sent.id);
+    expect(first).toBeTruthy();
+    expect(second).toBeTruthy();
+    expect(second).not.toBe(first);
+  });
+
+  it("marks a date as done over the latest when it was changed somewhere else", async () => {
+    const elsewhere = {
+      name: "Tax return",
+      notes: "Ask Sam",
+      repeats: "quarterly" as const,
+      updatedAt: LATER,
+    };
+    const user = await openHome();
+    await user.click(press("Mark as done: Company Tax Return"));
+    await screen.findByRole("dialog");
+    server.act.mockImplementationOnce(() => {
+      const dates = ACME.dates.map((d) => (d.id === TAX_RETURN ? { ...d, ...elsewhere } : d));
+      page = { ...ACME, dates };
+      return refused(412, CONFLICT_MESSAGE, true);
+    });
+    await user.click(press("Mark as done"));
+    await screen.findByText(CONFLICT_MESSAGE);
+    server.act.mockImplementation(saved);
+    await user.click(press("Mark as done"));
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(server.act.mock.calls.map(([sent]) => [sent.intent, sent.id, sent.version])).toEqual([
+      ["update-date", TAX_RETURN, VERSION],
+      ["update-date", TAX_RETURN, LATER],
+    ]);
+    // Nothing the form does not show goes back to what it was.
+    expect(server.act.mock.lastCall?.[0].payload).toEqual({
+      name: "Tax return",
+      notes: "Ask Sam",
+      repeats: "quarterly",
+      dueOn: "2027-03-20",
+      doneOn: TODAY,
+    });
+  });
+
+  it("asks about a deleted record by its latest name", async () => {
+    const user = await open("Money in", "/app/business/money-in");
+    await user.click(press("App sales"));
+    await screen.findByRole("dialog");
+    server.act.mockImplementationOnce(() => {
+      const moneyIn = ACME.moneyIn.map((m) =>
+        m.id === SALES ? { ...m, name: "Renamed", updatedAt: LATER } : m,
+      );
+      page = { ...ACME, moneyIn };
+      return refused(412, CONFLICT_MESSAGE, true);
+    });
+    await user.click(press("Save"));
+    await screen.findByText(CONFLICT_MESSAGE);
+    await user.click(press("Delete money in"));
+    expect(await screen.findByText("Delete Renamed?")).toBeDefined();
+  });
+
+  it("asks before money in is deleted", async () => {
+    const user = await open("Money in", "/app/business/money-in");
+    await user.click(press("App sales"));
+    await user.click(await screen.findByRole("button", { name: "Delete money in" }));
+    await screen.findByText("Delete App sales?");
+    server.act.mockImplementation(() => {
+      page = { ...ACME, moneyIn: ACME.moneyIn.filter((m) => m.id !== SALES) };
+      return saved();
+    });
+    await user.click(press("Delete money in"));
+    await waitFor(() => expect(dialog()).toBeNull());
+    expect(server.act.mock.lastCall?.[0]).toMatchObject({ intent: "delete-money-in", id: SALES });
+  });
+
+  it("saves the balance with the business's version, and says on the page when that has gone", async () => {
+    const user = await openHome();
+    await user.click(press("Update balance"));
+    await user.type(await screen.findByRole("textbox", { name: "Balance" }), "250");
+    server.act.mockImplementationOnce(() => {
+      page = { business: null, costs: [], payments: [], dates: [], moneyIn: [] };
+      return refused(404, "Refused");
+    });
+    await user.click(press("Save"));
+    await screen.findByRole("heading", { level: 1, name: "Business" });
+    expect(dialog()).toBeNull();
+    expect(screen.getByText("Refused")).toBeDefined();
+    expect(server.act.mock.lastCall?.[0]).toMatchObject({
+      intent: "save-balance",
+      version: VERSION,
+      payload: { balance: { amount: 250, date: TODAY } },
+    });
   });
 });

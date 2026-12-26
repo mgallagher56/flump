@@ -783,6 +783,9 @@ A person also lists each payment, on its own or for one of the costs, with who m
 What the owner paid and has not had back is added up as "Owed back to you" (`businessPaymentTotals`), and can be marked as paid back in one go or payment by payment.
 Receipts count towards the same free 20 a tax year as Self Assessment ones, and share their space.
 What was paid each month shows as bars over the payments, the business's part only, for up to the last twelve months, once two of them hold a payment (web and phone).
+Dates (`/app/business/dates`) keeps the deadlines the business has to meet: the person types each one, Flump never works one out, and one that repeats is given a suggested next date once it is marked as done.
+Money in (`/app/business/money-in`) lists what came in, with money the owner put in as its own kind that never counts as earned, and compares each month with what was paid.
+The balance is typed with its day; Home shows what is in the bank today, worked out from what is dated since, and how many months of the active regular costs that covers, rounded down, with a shared cost counted in full.
 It is a record, not the company's accounts: nothing here counts towards the budget, net worth or Self Assessment, and Flump works out no tax for it and never says what can be claimed.
 
 ### 3.6 Imports, settings, redirects, and system routes

@@ -36,15 +36,20 @@ const ACCOUNTS_PAGE: Array<PageAction> = [
 ];
 
 describe("buildBusinessAddMenu", () => {
-  it("offers a payment and a cost, each once, whatever the page adds itself", () => {
+  it("offers each kind of record once, whatever the page adds itself", () => {
     const run = vi.fn();
-    expect(shape(buildBusinessAddMenu([], run))).toEqual(["Add a payment", "Add a cost"]);
+    expect(shape(buildBusinessAddMenu([], run))).toEqual([
+      "Add a payment",
+      "Add a cost",
+      "Add money in",
+      "Add a date",
+    ]);
     const onSelect = vi.fn();
     const entries = buildBusinessAddMenu(
       [{ id: "business-add-cost", label: "Add a cost", onSelect }],
       run,
     );
-    expect(shape(entries)).toEqual(["Add a cost", "Add a payment"]);
+    expect(shape(entries)).toEqual(["Add a cost", "Add a payment", "Add money in", "Add a date"]);
     for (const entry of entries) {
       if ("onSelect" in entry) {
         entry.onSelect?.(new Event("select"));
@@ -53,6 +58,8 @@ describe("buildBusinessAddMenu", () => {
     expect(run.mock.calls).toEqual([
       [{ onSelect, href: undefined }],
       [{ href: "/app/business/payments?add=1" }],
+      [{ href: "/app/business/money-in?add=1" }],
+      [{ href: "/app/business/dates?add=1" }],
     ]);
   });
 });

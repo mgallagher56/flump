@@ -43,6 +43,8 @@
   "business": "Business",
   "costs": "Costs",
   "payments": "Payments",
+  "moneyIn": "Money in",
+  "dates": "Dates",
   "mortgageEstimates": "Mortgage estimates",
   "comingSoon": "Coming soon"
 }

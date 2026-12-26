@@ -739,6 +739,9 @@ export const PAGES_NOT_LISTED: Readonly<Record<string, string>> = {
   business: "Behind an off switch (22 December 2026): gets its line when it opens to everyone.",
   "business-costs": "Part of 'business': what the company pays for.",
   "business-payments": "Part of 'business': each payment, its receipt and what the company owes.",
+  "business-money-in":
+    "Part of 'business': what came in and how each month compares with what was paid.",
+  "business-dates": "Part of 'business': the deadlines the person types in.",
   "your-year": "Behind an off switch (23 December 2026): gets its line when it opens to everyone.",
   "clear-view": "Behind an off switch (25 December 2026): gets its line when it opens to everyone.",
   "view-access-give":

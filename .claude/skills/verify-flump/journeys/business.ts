@@ -2,7 +2,7 @@
  * business: switch Business on in Settings, open it from Income and name it, which brings the
  * Personal and business switch. Add a monthly and a yearly cost on Costs, and see the regular costs a year on its Home. Then
  * add a payment you made yourself with a receipt on Payments, open the saved receipt, and mark the
- * payment as paid back.
+ * payment as paid back. Type a bank balance, see the months it covers and add money in, then add a yearly date, mark it as done and agree the next one.
  * Expects a run started with `up --admin` and a persona in pounds with no business yet.
  * The business is not on the /api allow-list, so the saved state is proved by a reload.
  */
@@ -25,6 +25,8 @@ await journey("business", async (j) => {
     const own = page.locator("#section-switch-business");
     if (!(await own.isChecked())) {
       await own.click();
+      // The switch moves at once. Leaving before its save is answered would cut the save short.
+      await page.waitForLoadState("networkidle");
     }
     await expect(own).toBeChecked();
     await open(page, "/app/take-home");
@@ -123,6 +125,54 @@ await journey("business", async (j) => {
     await page.reload();
     await expect(payments).toContainText("paid back");
     await expect(owed).toHaveCount(0);
+  });
+
+  const inBank = page.getByRole("region", { name: "In the bank" });
+  await step("type £500 in the bank: it covers 20 months of £25", async () => {
+    await open(page, "/app/business");
+    await inBank.getByRole("button", { name: "Add bank balance" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add bank balance" });
+    await dialog.getByRole("textbox", { name: "Balance" }).fill("500");
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(inBank).toContainText("£500.00");
+    await expect(inBank).toContainText("20 months");
+  });
+
+  await step("add £250 of sales: this month shows it beside what was paid", async () => {
+    await open(page, "/app/business/money-in");
+    await page.getByRole("button", { name: "Add money in" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Add money in" });
+    await dialog.getByRole("textbox", { name: "What was it for?" }).fill("First sales");
+    await dialog.getByRole("textbox", { name: "Amount", exact: true }).fill("250");
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("region", { name: "All money in" })).toContainText("First sales");
+    await expect(page.getByRole("region", { name: "Month by month" })).toContainText(
+      "£250.00 in and £20.00 out",
+    );
+  });
+
+  await step("add a common date, mark it as done and agree the next one", async () => {
+    await open(page, "/app/business/dates");
+    await page.getByRole("button", { name: "Add Confirmation statement" }).click();
+    const form = page.getByRole("dialog", { name: "Add a date" });
+    await expect(form.getByRole("textbox", { name: "What is due?" })).toHaveValue(
+      "Confirmation statement",
+    );
+    await form.getByLabel("Date it is due").fill("2099-01-04");
+    await form.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(form).toHaveCount(0);
+    const ahead = page.getByRole("region", { name: "Coming up" });
+    await expect(ahead).toContainText("Due 4 Jan 2099, every year");
+    await ahead.getByRole("button", { name: "Mark as done: Confirmation statement" }).click();
+    const done = page.getByRole("dialog", { name: "Mark as done" });
+    await expect(done.getByLabel("Next date it is due")).toHaveValue("2100-01-04");
+    await done.getByRole("button", { name: "Mark as done" }).click();
+    await expect(done).toHaveCount(0);
+    await page.reload();
+    await expect(ahead).toContainText("Due 4 Jan 2100, every year. Last done");
   });
 
   await step("the switch goes back to the person's own Home and menu", async () => {

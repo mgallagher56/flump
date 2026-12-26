@@ -6,8 +6,13 @@
  * As in `business-costs`, nothing here is read by Budget, net worth, breathing room or Self
  * Assessment, nothing here works out a tax, and every sum is in whole pennies inside.
  */
-import { addMonthsToDate, businessPaidAmounts, businessShare } from "./business-costs.js";
-import type { BusinessPaymentInput } from "./business-costs.js";
+import {
+  addMonthsToDate,
+  businessCostTotals,
+  businessPaidAmounts,
+  businessShare,
+} from "./business-costs.js";
+import type { BusinessCostInput, BusinessPaymentInput } from "./business-costs.js";
 
 export interface BusinessMoneyInInput {
   amount: number;
@@ -60,10 +65,15 @@ export function businessBalanceToday(
 /**
  * How many months of its regular costs a balance pays for if no more money comes in, to one decimal
  * place, rounded down so that it never says longer than is so. None when nothing is left. Null when
- * there are no regular costs to divide by.
+ * there are no regular costs to divide by. A shared cost counts in full, as the whole of it leaves
+ * the bank when the business pays the bill.
  */
-export function businessMonthsCovered(balance: number, costsAYear: number): number | null {
-  const aYear = pennies(costsAYear);
+export function businessMonthsCovered(
+  balance: number,
+  costs: ReadonlyArray<BusinessCostInput>,
+): number | null {
+  const whole = costs.map((cost) => ({ ...cost, sharePercent: null }));
+  const aYear = pennies(businessCostTotals(whole).aYear);
   if (aYear <= 0) {
     return null;
   }
@@ -175,3 +185,15 @@ export function groupBusinessDates<T extends BusinessDateInput>(
       .sort((a, b) => compare(b.doneOn ?? "", a.doneOn ?? "") || byDueDate(a, b)),
   };
 }
+
+/**
+ * The done day to save with a changed deadline. One that never repeats is over once it is done, and
+ * one that does only remembers the last time, so a done day is dropped when a deadline goes from
+ * one to the other: it was about something else.
+ */
+export const keptDoneOn = (
+  saved: Pick<BusinessDateInput, "repeats"> | null,
+  repeats: BusinessDateInput["repeats"],
+  doneOn: string | null,
+): string | null =>
+  saved !== null && (saved.repeats === "never") === (repeats === "never") ? doneOn : null;

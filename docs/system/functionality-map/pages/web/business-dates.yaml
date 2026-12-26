@@ -1,0 +1,37 @@
+id: business-dates
+app: web
+route: /app/business/dates
+title: Business dates
+auth: required
+purpose: |-
+  Keep the deadlines the business has to meet. The person types each date: Flump never works one out.
+  Mark one as done. One that repeats is then given a suggested next date to agree or change.
+  Start from a list of common dates for a company, with links to GOV.UK.
+  Closed until the business rollout flag is on. Once the person switches Business on in Settings it is one of the Income pages. When the business has a name, the switch at the start of the top bar leads to it instead.
+route_file: apps/web/app/routes/app.business_.dates.tsx
+
+sections:
+  - id: view
+    component: apps/web/app/features/business/components/BusinessView/BusinessView.tsx
+    facts_read:
+      - business
+
+  - id: dates
+    component: apps/web/app/features/business/components/BusinessDates/BusinessDates.tsx
+    facts_read:
+      - business-dates
+
+  - id: date-rows
+    component: apps/web/app/features/business/components/BusinessDateList/BusinessDateList.tsx
+    facts_read:
+      - business-dates
+
+  - id: date-form
+    component: apps/web/app/features/business/components/BusinessDateDialog/BusinessDateDialog.tsx
+    facts_read:
+      - business-dates
+
+  - id: done-form
+    component: apps/web/app/features/business/components/BusinessDoneDialog/BusinessDoneDialog.tsx
+    facts_read:
+      - business-dates

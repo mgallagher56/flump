@@ -1,0 +1,27 @@
+id: business-money-in
+app: web
+route: /app/business/money-in
+title: Business money in
+auth: required
+purpose: |-
+  List what came into the business, each with its day and whether it was sales, money its owner put in, or something else.
+  See the last twelve months one by one: what came in beside the business's part of what was paid. The owner's own money is shown but not counted as coming in.
+  Closed until the business rollout flag is on. Once the person switches Business on in Settings it is one of the Income pages. When the business has a name, the switch at the start of the top bar leads to it instead.
+route_file: apps/web/app/routes/app.business_.money-in.tsx
+
+sections:
+  - id: view
+    component: apps/web/app/features/business/components/BusinessView/BusinessView.tsx
+    facts_read:
+      - business
+
+  - id: money-in
+    component: apps/web/app/features/business/components/BusinessMoneyIn/BusinessMoneyIn.tsx
+    facts_read:
+      - business-money-in
+      - business-payments
+
+  - id: money-in-form
+    component: apps/web/app/features/business/components/BusinessMoneyInDialog/BusinessMoneyInDialog.tsx
+    facts_read:
+      - business-money-in
