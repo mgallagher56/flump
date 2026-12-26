@@ -28,6 +28,11 @@ async function show(props: Partial<ComponentProps<typeof Search>> = {}) {
 }
 
 describe("Search", () => {
+  it("opens with the keyboard ready to type", async () => {
+    await show();
+    expect(screen.getByTestId("search-field")).toHaveProp("autoFocus", true);
+  });
+
   it("starts with a few answers, and no recent pages where there are none", async () => {
     await show();
     expect(screen.getByRole("header", { name: "Help to start with" })).toBeOnTheScreen();
@@ -54,6 +59,13 @@ describe("Search", () => {
     expect(say).not.toHaveBeenCalled();
     await act(async () => jest.advanceTimersByTime(1000));
     expect(say.mock.calls).toEqual([["Nothing found"]]);
+    await type("zzzz");
+    await act(async () => jest.advanceTimersByTime(800));
+    await type("zzzzz");
+    await act(async () => jest.advanceTimersByTime(800));
+    expect(say).toHaveBeenCalledTimes(1);
+    await act(async () => jest.advanceTimersByTime(200));
+    expect(say.mock.calls).toEqual([["Nothing found"], ["Nothing found"]]);
     jest.useRealTimers();
   });
 

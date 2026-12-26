@@ -3790,6 +3790,16 @@ describe("search", () => {
     expect(screen.queryByTestId("help-answer-website")).toBeNull();
   });
 
+  it("links to the site only once everything an article needs is open to everyone", async () => {
+    const forMe = [...OPEN, "appColours", "plus"];
+    await openSearch("/help/change-the-colour", forMe, ["helpCentre", "appColours"]);
+    expect(await screen.findByTestId("help-answer-open")).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(current.queryClient.getQueryState(queryKeys.publicFeatures())?.status).toBe("success"),
+    );
+    expect(screen.queryByTestId("help-answer-website")).toBeNull();
+  });
+
   it("forgets the last pages when the person signs out", async () => {
     const { app } = await openSearch("/budget", OPEN);
     await screen.findByTestId("budget");

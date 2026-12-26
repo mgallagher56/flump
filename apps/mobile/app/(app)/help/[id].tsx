@@ -1,3 +1,4 @@
+import { isHelpOpenTo } from "@flump/copy/help/articles";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Linking } from "react-native";
 import { usePublicFeatures } from "../../../src/data/publicFeatures";
@@ -23,7 +24,8 @@ export default function HelpAnswerRoute() {
   const everyone = usePublicFeatures(!shell.offline).data;
   const onSite =
     everyone?.includes("helpCentre") === true &&
-    (article?.feature === undefined || everyone.includes(article.feature));
+    article !== undefined &&
+    isHelpOpenTo(article, (key) => everyone.includes(key));
   return (
     <AreaGate pageKey="search" stacked>
       <Stack.Screen options={{ title: article?.title ?? "" }} />

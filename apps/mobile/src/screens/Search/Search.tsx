@@ -117,7 +117,7 @@ export function Search({
     guides: showGuides ? searchGuides(typed).slice(0, MOST_IN_A_GROUP) : [],
   };
   const count = found.places.length + found.articles.length + found.guides.length;
-  useAnnounce(typed && APP_SEARCH.found(count), { afterMs: SPEAK_AFTER_MS });
+  useAnnounce(typed && APP_SEARCH.found(count), { afterMs: SPEAK_AFTER_MS, about: typed });
 
   const openPlace = (from: ReadonlyArray<SearchPlace>) => (key: string) => {
     const place = from.find((item) => item.key === key);

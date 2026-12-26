@@ -137,8 +137,17 @@ export function searchPlaces(facts: SearchFacts): ReadonlyArray<SearchPlace> {
   ];
 }
 
-const pathOf = ({ key, href }: SearchPlace): string =>
-  href ?? (key === "profile" || key === "settings" ? `/${key}` : `/page/${key}`);
+const OWN_PATHS: Readonly<Record<string, string>> = {
+  home: "/",
+  profile: "/profile",
+  settings: "/settings",
+  imports: "/imports",
+  plans: "/plan-a-change",
+  splitCosts: "/split-costs",
+  business: "/business",
+};
+
+const pathOf = ({ key, href }: SearchPlace): string => href ?? OWN_PATHS[key] ?? `/page/${key}`;
 
 export function placesAt(
   places: ReadonlyArray<SearchPlace>,

@@ -1,3 +1,4 @@
+import { FEATURE_KEYS } from "@flump/api-contract";
 import { PAGE_WORDS } from "@flump/copy/help/appSearch";
 import { createSearch } from "@flump/copy/help/search";
 import { placesAt, searchPlaces } from "./searchPlaces";
@@ -93,5 +94,20 @@ describe("placesAt", () => {
       "whatYouUse",
       "profile",
     ]);
+  });
+
+  it.each([
+    ["/", "home"],
+    ["/imports", "imports"],
+    ["/plan-a-change", "plans"],
+    ["/split-costs", "splitCosts"],
+    ["/business", "business"],
+  ])("knows %s as a page with an address of its own", (path, key) => {
+    const places = searchPlaces({
+      ...EVERYTHING,
+      features: FEATURE_KEYS,
+      enabledPages: ["budget", "splitCosts", "business"],
+    });
+    expect(placesAt(places, [path]).map((place) => place.key)).toEqual([key]);
   });
 });

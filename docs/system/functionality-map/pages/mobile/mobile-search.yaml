@@ -10,6 +10,7 @@ purpose: |-
   Only pages open to the person are found: their rollout areas, the pages they have switched on and their country.
   Help answers follow the rollout areas and not the switches, so a person can read about a page before switching it on.
   When nothing matches it offers the help topics, and Send feedback with the words in the message, which the person can change or not send (not offline).
+  Those words stay in the phone's memory with the open form, so they are still there after an app lock, and nowhere else.
   Opened from the box at the top of More and from Search in the tablet's side menu, in the helpCentre rollout area.
 route_file: apps/mobile/app/(app)/search.tsx
 
