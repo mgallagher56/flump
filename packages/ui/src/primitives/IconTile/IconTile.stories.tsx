@@ -70,6 +70,7 @@ import {
   Rocket,
   RotateCcw,
   Scale,
+  Search,
   Settings,
   ShieldCheck,
   SlidersHorizontal,
@@ -208,7 +209,7 @@ export const TonesColouredDark: Story = {
   play: tonesPlay,
 };
 
-// The stamp sheet (A2, W6): the approved take B set (owner, 4 Dec 2026; Banknote for the app, M3), 89 glyphs from
+// The stamp sheet (A2, W6): the approved take B set (owner, 4 Dec 2026; Banknote for the app, M3), 90 glyphs from
 // @flump/icons in their solid form, grouped by use, at 16, 20, 24 and 40px, in a light and a dark
 // panel. Neutral is `primary` here: the sheet has no page area.
 type SheetEntry = readonly [icon: IconComponent, label: string, tone: IconTileTone];
@@ -251,6 +252,7 @@ const SHEET: ReadonlyArray<{ title: string; note: string; items: ReadonlyArray<S
     note: "Inside buttons and menus, shown as the small stamp in the app.",
     items: [
       [Plus, "Add", "neutral"],
+      [Search, "Search", "neutral"],
       [Pencil, "Edit", "neutral"],
       [Trash2, "Delete", "neutral"],
       [Download, "Download", "neutral"],
@@ -429,11 +431,11 @@ const StampSheetPage = () => (
 
 const sheetPlay: Story["play"] = async ({ canvasElement }) => {
   // Every glyph of the set, once each.
-  await expect(SHEET_COUNT).toBe(89);
+  await expect(SHEET_COUNT).toBe(90);
   await expect(new Set(SHEET.flatMap((g) => g.items.map(([icon]) => icon)))).toEqual(new Set(SET));
   const tiles = canvasElement.querySelectorAll("[data-tile-tone]");
   // Every glyph at four sizes in two panels.
-  await expect(tiles).toHaveLength(89 * 4 * 2);
+  await expect(tiles).toHaveLength(90 * 4 * 2);
   // Each seal shows the glyph's solid form; its line form is hidden.
   for (const tile of Array.from(tiles)) {
     const line = tile.querySelector('svg > g[data-glyph-form="line"]');
@@ -450,7 +452,7 @@ const sheetPlay: Story["play"] = async ({ canvasElement }) => {
   await expect(within(canvasElement).queryAllByRole("img")).toHaveLength(0);
 };
 
-/** The stamp sheet: the 89 stamp glyphs, solid, at 16, 20, 24 and 40px, light and dark. */
+/** The stamp sheet: the 90 stamp glyphs, solid, at 16, 20, 24 and 40px, light and dark. */
 export const StampSheet: Story = {
   parameters: { layout: "fullscreen" },
   globals: { theme: "light" },
@@ -485,7 +487,7 @@ export const StampSheetForcedColours: Story = {
   render: () => <StampSheetPage />,
   play: async ({ canvasElement }) => {
     const tiles = canvasElement.querySelectorAll("[data-tile-tone]");
-    await expect(tiles).toHaveLength(89 * 4 * 2);
+    await expect(tiles).toHaveLength(90 * 4 * 2);
     // Every seal carries its line form, which forced colours switches to (app-look.css).
     for (const tile of Array.from(tiles)) {
       await expect(tile.querySelector('svg > g[data-glyph-form="line"]')).not.toBeNull();
