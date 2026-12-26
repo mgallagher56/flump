@@ -351,7 +351,7 @@ describe("securityMiddleware session refresh cookies (E20-N2)", () => {
       expect(await policyOf(true, 500)).not.toContain("cloudflare");
     });
 
-    it("adds Google's Drive Picker sources only while all three Drive values are set", async () => {
+    it("adds Google's Drive Picker sources and popup opener policy only while all three Drive values are set", async () => {
       // Sample values of the shapes Google gives, built at run time.
       const clientId = ["1234", "sample.apps.googleusercontent.com"].join("-");
       const apiKey = ["sample", "picker", "key", "0123456789"].join("-");
@@ -366,11 +366,16 @@ describe("securityMiddleware session refresh cookies (E20-N2)", () => {
           "frame-src 'self' https://docs.google.com https://accounts.google.com",
         );
         expect(policy).toContain("https://www.googleapis.com https://accounts.google.com");
+        // Google's sign-in popup hands the token back through window.opener.
+        expect(on.headers.get("cross-origin-opener-policy")).toBe("same-origin-allow-popups");
+        const notHtml = await run(new Request(`${APP}/app.data`), data);
+        expect(notHtml.headers.get("cross-origin-opener-policy")).toBe("same-origin");
         vi.stubEnv("GOOGLE_CLOUD_PROJECT_NUMBER", "");
         const off = await run(new Request(`${APP}/app`), html);
         const without = off.headers.get("content-security-policy") ?? "";
         expect(without).not.toContain("google");
         expect(without).not.toContain("frame-src");
+        expect(off.headers.get("cross-origin-opener-policy")).toBe("same-origin");
       } finally {
         vi.unstubAllEnvs();
       }

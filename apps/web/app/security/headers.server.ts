@@ -25,6 +25,25 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
  */
 export const NON_DOCUMENT_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";
 
+/**
+ * The opener policy for HTML documents while the Google Drive Picker is set up
+ * (`driveReceiptsConfig`). Google's sign-in opens a popup that hands the access token back through
+ * `window.opener`; under `same-origin` the browser cuts that link, so the popup stays blank and
+ * "Choose from Google Drive" never gets a token. `same-origin-allow-popups` keeps the page isolated
+ * from any window that opens it, and keeps the link only to popups the page opens itself.
+ *
+ * Site-wide on documents, as the Picker's CSP sources are: a policy belongs to the document, and
+ * the app moves to Self Assessment without loading a new one.
+ */
+const DRIVE_PICKER_OPENER_POLICY = "same-origin-allow-popups";
+
+/** Returns the response with the opener policy that lets Google's sign-in popup answer. */
+export function allowGoogleSignInPopup(response: Response): Response {
+  return withHeaders(response, (headers) => {
+    headers.set("Cross-Origin-Opener-Policy", DRIVE_PICKER_OPENER_POLICY);
+  });
+}
+
 function withHeaders(response: Response, apply: (headers: Headers) => void): Response {
   try {
     apply(response.headers);

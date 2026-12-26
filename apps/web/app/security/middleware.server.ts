@@ -11,7 +11,7 @@ import {
   umamiOrigin,
 } from "./csp.server";
 import { csrfRejection, isOneClickUnsubscribe, isSameOriginRequest } from "./csrf.server";
-import { applyCachePolicy, applySecurityHeaders } from "./headers.server";
+import { allowGoogleSignInPopup, applyCachePolicy, applySecurityHeaders } from "./headers.server";
 import { applyRefreshedCookies } from "./session-cookies.server";
 
 /**
@@ -43,7 +43,8 @@ export const securityMiddleware: MiddlewareFunction<Response> = async (
     return response;
   }
   const umami = umamiOrigin(request.url, process.env);
-  return applyFullCsp(response, {
+  const googleDrivePicker = driveReceiptsConfig(process.env) !== null;
+  return applyFullCsp(googleDrivePicker ? allowGoogleSignInPopup(response) : response, {
     nonce,
     formActionOrigins: formActionOrigins(process.env, getMarketingUrl(request.url)),
     connectOrigins: [sentryConnectOrigin(process.env), umami].filter(
@@ -52,7 +53,8 @@ export const securityMiddleware: MiddlewareFunction<Response> = async (
     scriptOrigins: umami ? [umami] : [],
     upgradeInsecureRequests: process.env.NODE_ENV === "production",
     // Google's Picker origins only while the Drive config is set (see GOOGLE_DRIVE_PICKER_SOURCES).
-    googleDrivePicker: driveReceiptsConfig(process.env) !== null,
+    // and the opener policy that lets Google's sign-in popup answer (`allowGoogleSignInPopup`).
+    googleDrivePicker,
     humanCheck: context.get(humanCheckContext) && response.status < 500,
   });
 };
