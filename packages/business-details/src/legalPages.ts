@@ -76,6 +76,11 @@ const NO_LIFETIME_EFFECTIVE_FROM = "2027-01-12";
 const LEGAL_PAGE_HISTORY: Readonly<Record<LegalPageKey, ReadonlyArray<LegalPageVersion>>> = {
   privacy: [
     {
+      version: "0.26",
+      updated: "26 December 2026",
+      effectiveFrom: NO_LIFETIME_EFFECTIVE_FROM,
+    },
+    {
       version: "0.25",
       updated: "26 December 2026",
       effectiveFrom: NO_LIFETIME_EFFECTIVE_FROM,

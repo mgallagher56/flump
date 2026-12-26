@@ -41,6 +41,7 @@ A DPIA is done because the feature holds details of people who may not use Flump
 3. **Before everyone:** confirm with the solicitor the lawful basis for people named without an account, that Flump does not have to tell them itself when it has no way to reach them, and that a record of who owes whom, with no money held or moved, is not a regulated payment service.
 4. **Before everyone:** decide how a named person's emailed request is handled: finding the group once names are encrypted, and checking that the person asking is the one named.
 5. Done: the owner approved this addendum on 23 December 2026.
+6. **Before an AI app can read a group:** redo the balancing test for people named without an account, add a risk row, and add the AI app as a recipient (owner decision, 26 December 2026; notice 0.26).
 
 Residual risk with item 1 done: medium (R1, R2). No prior consultation with the ICO is proposed. Flump has no data protection officer and no users yet, so no views were sought.
 

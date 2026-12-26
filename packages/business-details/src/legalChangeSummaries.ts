@@ -9,6 +9,8 @@ import type { LegalPageKey } from "./index.js";
  */
 const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>> = {
   privacy: {
+    "0.26":
+      "Says that an AI app you connect can read your past pay, or the expense groups you are in, if you share them with it. It gets other people's names only if you also turn on Show names and details.",
     "0.25":
       "Adds the emails we send about a Flump Plus plan you pay for on the web, and the record we keep of them.",
     "0.24":

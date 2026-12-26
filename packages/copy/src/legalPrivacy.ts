@@ -60,7 +60,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "your name, country, tax region, birth year and employment type",
           "the number of children you get Child Benefit for, if you choose to save it. We never ask for their names or ages",
           "your pay, housing costs, mortgage, pension and savings details",
-          "your past pay. When your pay changes, we keep the amount you had before. We also keep the month the new amount began. If you do not give a month, we use the month you made the change. If you change your pay again in the same month, or say that a change fixes a mistake, we replace the amount and do not keep the old one. We do this so that you can see your pay over time. You can add, correct or remove past amounts. We never show them to an AI app or to someone you share a household with",
+          "your past pay. When your pay changes, we keep the amount you had before. We also keep the month the new amount began. If you do not give a month, we use the month you made the change. If you change your pay again in the same month, or say that a change fixes a mistake, we replace the amount and do not keep the old one. We do this so that you can see your pay over time. You can add, correct or remove past amounts. An AI app you connect can read them only if you share Income and profile details with it. We never show them to someone you share a household with",
           "your accounts and debts, their balances and their monthly history",
           "the months in which you started or finished a monthly check-in",
           "budget entries, goals and your retirement plan",
@@ -139,6 +139,9 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         ),
         p(
           "Anyone in the group with an account can turn on a link to it. While the link is on, anyone who has it can see the names, costs and payments without an account. Without an account they cannot change anything, and they do not see the list of who changed what. If they sign in to a Flump account, they can join the group under a name that has no account yet. They are then in the group like everyone else. Anyone in the group with an account can turn the link off. Someone who joined before them can also end their access.",
+        ),
+        p(
+          "If you connect an AI app and share Group expenses with it, it can read the costs, the payments and who owes what. It gets other people's names only if you also turn on Show names and details. It can propose costs and payments, and nothing is saved until you save it in Flump.",
         ),
         p(
           "Lawful basis: our contract with you. For the people in a group who have no Flump account, our legitimate interest, and that of the people who use Flump, in keeping track of what a group has spent. The section [If someone added you to an expense group](/privacy#expense-groups) is for them.",
@@ -285,7 +288,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         list(
           "**What we hold:** the name they gave you, the costs you paid or have a part in, and the payments they say you made or got. It came from the people in the group. We do not have your email address or phone number, so we cannot tell you ourselves.",
           "**Why:** so that the group can see who owes what. We use it for nothing else. Lawful basis: our legitimate interest, and that of the group, in keeping track of what the group has spent.",
-          "**Who can see it:** the people in the group who have a Flump account, and anyone who has the group's link while it is on. Someone with the link and a Flump account can join the group under a name that has no account yet, and yours may be one. Flump's servers are run by Railway, as set out below.",
+          "**Who can see it:** the people in the group who have a Flump account, and anyone who has the group's link while it is on. Someone with the link and a Flump account can join the group under a name that has no account yet, and yours may be one. If someone in the group shares it with an AI app, that app can read its costs and payments, and your name if they chose to show names. Flump's servers are run by Railway, as set out below.",
           `**How long we keep it:** for as long as the group is kept. "How long we keep it" below says when a group is deleted.`,
           "**To change it:** ask someone in the group who has a Flump account. They can change your name, correct a cost or turn the link off. If the wrong person has joined under your name, someone who was in the group before them can end their access.",
           `**Your rights:** you have the rights listed under [Your rights](/privacy#rights), including the right to object. Email ${contactEmail(SUBJECT)} and tell us the group's name and yours, or send us its link, so that we can find it. You can also [complain](/privacy#complaints).`,
@@ -453,6 +456,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "When this notice changes, we put the new version and its date at the top of this page. If a change affects how we use data you have already given us, we will tell you before it takes effect.",
         ),
         history(
+          "Version 0.26, 26 December 2026: says that an AI app you connect can read your past pay, or the expense groups you are in, if you share them with it. It gets other people's names only if you also turn on Show names and details.",
           "Version 0.25, 26 December 2026: adds the emails we send about a Flump Plus plan you pay for on the web, and the record we keep of them.",
           "Version 0.24, 26 December 2026: adds the advert that brought you. If you come from one of our adverts and create an account, we save the advert's name with it, unless you reject that when we ask. You can remove it in Settings.",
           'Version 0.23, 26 December 2026: removes the line that said Flump is in a test phase, and the word "preview" from three headings. What we hold and how we use it stay the same.',
