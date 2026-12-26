@@ -105,13 +105,18 @@ export function usePlusPurchaseWith<Pkg>(
         // A plan for two bought just now has a second place to offer.
         queryClient.invalidateQueries({ queryKey: queryKeys.plusSharing() }),
       ]);
-      return await queryClient.fetchQuery({
+      const plan = await queryClient.fetchQuery({
         queryKey: queryKeys.entitlements(),
         queryFn: ({ signal }) => fetchEntitlements(api, signal),
         staleTime: 0,
         // One read: the caller decides whether to try again.
         retry: false,
       });
+      if (plan.plus) {
+        // The profile says whether Plus shows (`plusLook`): the tag and the colours open at once.
+        void queryClient.invalidateQueries({ queryKey: queryKeys.userProfile() });
+      }
+      return plan;
     } catch {
       return null;
     }

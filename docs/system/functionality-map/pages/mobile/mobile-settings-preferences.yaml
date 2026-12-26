@@ -7,6 +7,7 @@ purpose: |-
   Settings, Preferences.
   Holds how Flump behaves across your account, moved from Profile.
   Opens with How Flump looks, the choice of Full view or Clear view, shown only while the clearView rollout flag, Off by default, is on.
+  Then Colour, shown only while the appColours and plus rollout flags are on: Mint, Sky, Cobalt, Violet, Orchid or Rose, saved at once, or Your own, which opens a colour wheel with two sliders and saves from Use this colour; never kept to send later; without Flump Plus every colour but mint waits, with a link to Your plan.
   Includes Phone tabs (picking the three middle tabs of the bottom bar, Work log offered only to people who work for themselves, and Use the default tabs), what counts in your net worth (property, the student loan and pensions, pensions left out until turned on; shown only for accounts they change, opened directly from Home's and Accounts' Change what counts via ?focus=net-worth), and check-in day (1st to 31st) with a device-only monthly reminder switch (local notifications via expo-notifications, no push tokens) and an "Email me a reminder" switch (GET and PUT /v1/check-in-reminders, shown only while the server can send reminders).
   Behind the dateReminders switch (off by default), Date reminders holds a switch for each kind of date the person has (a fixed mortgage rate ending, a card's 0% deal ending, and in the UK the Self Assessment payment dates), how long before (one week to six months), and the day each reminder comes; the choices and the notifications stay on this phone and work offline.
   Last comes the News by email switch (GET and PUT /v1/news-emails), shown only while the mailingList rollout flag, Off by default, is on or the person still gets them.
@@ -18,6 +19,10 @@ sections:
     component: apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.tsx
     facts_read:
       - clear-view
+  - id: colour
+    component: apps/mobile/src/components/AppColourSetting/AppColourSetting.tsx
+    facts_read:
+      - app-colour
   - id: phone-tabs
     component: apps/mobile/src/components/PhoneTabsSetting/PhoneTabsSetting.tsx
     facts_read:

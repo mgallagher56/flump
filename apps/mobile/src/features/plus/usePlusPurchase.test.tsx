@@ -187,6 +187,19 @@ describe("usePlusPurchase", () => {
     expect(entitlementReads()).toBe(1);
   });
 
+  it("reads the profile again once Plus is on, so the tag and colours open at once", async () => {
+    const plan: { now: EntitlementsResponse } = { now: FREE };
+    const { queryClient, wrapper } = setUp(() => plan.now);
+    queryClient.setQueryData(queryKeys.userProfile(), { plusLook: false });
+    const isStale = () => queryClient.getQueryState(queryKeys.userProfile())?.isInvalidated;
+    const { result } = await renderHook(() => usePlusPurchaseWith(fakePlus()), { wrapper });
+    await act(async () => void (await result.current.refreshEntitlements()));
+    expect(isStale()).toBe(false);
+    plan.now = PLUS;
+    await act(async () => void (await result.current.refreshEntitlements()));
+    expect(isStale()).toBe(true);
+  });
+
   it("refreshEntitlements answers null when the backend cannot be reached", async () => {
     const { wrapper } = setUp(() => fail("unavailable"));
     const plus = fakePlus();

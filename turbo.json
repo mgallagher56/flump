@@ -9,6 +9,7 @@
     "generate:tokens": {
       "outputs": [
         "src/native.generated.ts",
+        "src/native-app-colours.generated.ts",
         "$TURBO_ROOT$/packages/ui/src/assets/app-colours/app-colours.css"
       ],
       "cache": true

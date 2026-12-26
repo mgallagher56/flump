@@ -16,3 +16,4 @@ What follows, chosen by Claude:
 - **Their own colour is saved as "#rrggbb"** in the same column, and its stylesheet comes from an address of its own (`/app-colour/`), so no page's script carries the sums.
 - **It saves from a button, not on each move of the wheel.** The named colours still save at once.
 - **It ships behind the `appColours` switch, off for everyone**, and shows only where `plus` is on too.
+- **The phone app follows the same choice.** It takes the colour from the profile and stores nothing new, so signed-out pages are mint. A phone page has no logo, so the tag sits under Profile in More, and by the logo in a tablet's menu. The home screen widgets stay mint.

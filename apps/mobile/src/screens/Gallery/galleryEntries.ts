@@ -35,6 +35,8 @@ import { AiSetUpOffer } from "../../components/AiSetUpOffer/AiSetUpOffer";
 import { aiSetUpOfferStates } from "../../components/AiSetUpOffer/AiSetUpOffer.states";
 import { AllowanceComparison } from "../../components/AllowanceComparison/AllowanceComparison";
 import { allowanceComparisonStates } from "../../components/AllowanceComparison/AllowanceComparison.states";
+import { AppColourSetting } from "../../components/AppColourSetting/AppColourSetting";
+import { appColourSettingStates } from "../../components/AppColourSetting/AppColourSetting.states";
 import { AppHeader } from "../../components/AppHeader/AppHeader";
 import { appHeaderStates } from "../../components/AppHeader/AppHeader.states";
 import { AppLockSetting } from "../../components/AppLockSetting/AppLockSetting";
@@ -125,6 +127,10 @@ import { CollapsibleDrawer } from "../../components/CollapsibleDrawer/Collapsibl
 import { collapsibleDrawerStates } from "../../components/CollapsibleDrawer/CollapsibleDrawer.states";
 import { CollapsibleSection } from "../../components/CollapsibleSection/CollapsibleSection";
 import { collapsibleSectionStates } from "../../components/CollapsibleSection/CollapsibleSection.states";
+import { ColourSlider } from "../../components/ColourSlider/ColourSlider";
+import { colourSliderStates } from "../../components/ColourSlider/ColourSlider.states";
+import { ColourWheel } from "../../components/ColourWheel/ColourWheel";
+import { colourWheelStates } from "../../components/ColourWheel/ColourWheel.states";
 import { CommitBar } from "../../components/CommitBar/CommitBar";
 import { commitBarStates } from "../../components/CommitBar/CommitBar.states";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
@@ -373,6 +379,8 @@ import { orbGroupStates } from "../../components/OrbGroup/OrbGroup.states";
 import { ORB_GROUP_BOX } from "../../components/OrbGroup/OrbGroup.styles";
 import { OverTimeSection } from "../../components/OverTimeSection/OverTimeSection";
 import { overTimeSectionStates } from "../../components/OverTimeSection/OverTimeSection.states";
+import { OwnColourPicker } from "../../components/OwnColourPicker/OwnColourPicker";
+import { ownColourPickerStates } from "../../components/OwnColourPicker/OwnColourPicker.states";
 import { OwnPensionDetails } from "../../components/OwnPensionDetails/OwnPensionDetails";
 import { ownPensionDetailsStates } from "../../components/OwnPensionDetails/OwnPensionDetails.states";
 import { PageGrid } from "../../components/PageGrid/PageGrid";
@@ -469,6 +477,8 @@ import { PlusPicture } from "../../components/PlusPicture/PlusPicture";
 import { plusPictureStates } from "../../components/PlusPicture/PlusPicture.states";
 import { PlusPlans } from "../../components/PlusPlans/PlusPlans";
 import { plusPlansStates } from "../../components/PlusPlans/PlusPlans.states";
+import { PlusTag } from "../../components/PlusTag/PlusTag";
+import { plusTagStates } from "../../components/PlusTag/PlusTag.states";
 import { PotList } from "../../components/PotList/PotList";
 import { potListStates } from "../../components/PotList/PotList.states";
 import { Pressable } from "../../components/Pressable/Pressable";
@@ -1137,6 +1147,10 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("PlusHero", PlusHero, plusHeroStates),
   entry("PlusBenefits", PlusBenefits, plusBenefitsStates),
   entry("PlusCompare", PlusCompare, plusCompareStates),
+  entry("PlusTag", PlusTag, plusTagStates),
+  entry("OwnColourPicker", OwnColourPicker, ownColourPickerStates),
+  entry("ColourSlider", ColourSlider, colourSliderStates),
+  entry("ColourWheel", ColourWheel, colourWheelStates),
   entry("FlumpLogo", FlumpLogo, flumpLogoStates),
   entry("LegalLinks", LegalLinks, legalLinksStates),
   entry("ProviderMark", ProviderMark, providerMarkStates),
@@ -1239,6 +1253,7 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("ExportDataSection", ExportDataSection, exportDataSectionStates),
   entry("NamedTextInput", NamedTextInput, namedTextInputStates),
   entry("PhraseConfirm", PhraseConfirm, phraseConfirmStates),
+  entry("AppColourSetting", AppColourSetting, appColourSettingStates),
   entry("AppLockSetting", AppLockSetting, appLockSettingStates),
   entry("HideAmountsSetting", HideAmountsSetting, hideAmountsSettingStates),
   entry("AiAnswersSetting", AiAnswersSetting, aiAnswersSettingStates),

@@ -138,6 +138,16 @@ describe("Sidebar", () => {
     await expectHoldsAtDoubleText(<Sidebar {...sidebarStates.spaceSwitch} />);
   });
 
+  it("has the Plus tag by the logo for a person on Flump Plus only, and holds at 200% text", async () => {
+    const { view } = await sidebar({ ...sidebarStates.spaceSwitch, hasPlusLook: true });
+    expect(within(screen.getByTestId("sidebar-brand")).getByText("Plus")).toBeOnTheScreen();
+    await view.unmount();
+    await sidebar(sidebarStates.defaultPages);
+    expect(screen.queryByTestId("plus-tag")).toBeNull();
+    await screen.unmount();
+    await expectHoldsAtDoubleText(<Sidebar {...sidebarStates.spaceSwitch} hasPlusLook />);
+  });
+
   it("is 264 wide at the default text size", async () => {
     const spy = jest
       .spyOn(Dimensions, "get")

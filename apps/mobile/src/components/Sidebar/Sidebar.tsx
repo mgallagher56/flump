@@ -31,6 +31,7 @@ import { pressedStyle } from "../Button/Button.styles";
 import { FlumpLogo } from "../FlumpLogo/FlumpLogo";
 import { Icon, PlainIcons } from "../Icon/Icon";
 import { IconTile } from "../IconTile/IconTile";
+import { PlusTag } from "../PlusTag/PlusTag";
 import { Pressable } from "../Pressable/Pressable";
 import type { PressableRef } from "../Pressable/Pressable";
 import { RIPPLE_ALPHA } from "../QuickActionsButton/QuickActionsButton.styles";
@@ -99,6 +100,8 @@ export interface SidebarProps {
   onOpen: (key: string) => void;
   /** The person's full name for the Profile row, or null/empty to show "Profile". */
   profileName?: string | null;
+  /** Whether the person has Flump Plus: the tag by the logo. */
+  hasPlusLook?: boolean;
   onSendFeedback: () => void;
   /** Asks first (SessionGate's confirmation). */
   onSignOut: () => void;
@@ -292,6 +295,7 @@ export function Sidebar({
   waiting = false,
   footerPages = MORE_FOOTER,
   waitingImports = 0,
+  hasPlusLook = false,
   plusTagged = false,
   currentKey,
   currentAtRoot,
@@ -625,7 +629,12 @@ export function Sidebar({
                     {/* The button is above the switch, which comes later, so it never moves. */}
                     <View style={[styles.brandRow, rail ? styles.brandRowRail : null]}>
                       <FlumpLogo size="sm" />
-                      {rail ? null : <Text textStyle="heading.sm">{APP_NAME}</Text>}
+                      {rail ? null : (
+                        <View style={styles.brandName}>
+                          <Text textStyle="heading.sm">{APP_NAME}</Text>
+                          {hasPlusLook ? <PlusTag /> : null}
+                        </View>
+                      )}
                       <Pressable
                         accessibilityLabel={rail ? SIDEBAR.expand : SIDEBAR.collapse}
                         accessibilityState={{ expanded: !rail }}

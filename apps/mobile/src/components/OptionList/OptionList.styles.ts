@@ -49,6 +49,14 @@ export const createStyles = (theme: Theme) =>
       borderRadius: theme.radii.full,
       backgroundColor: theme.colors["primary.solid"],
     },
+    swatch: {
+      width: theme.spacing["6"],
+      height: theme.spacing["6"],
+      borderRadius: theme.radii.full,
+      borderWidth: 1,
+      borderColor: theme.colors.border,
+      overflow: "hidden",
+    },
     // Segmented (spec 2.6): web's Tabs track, sunken with a faint shade pressed in at the top.
     // Segments share the row and wrap onto their own rows at large text rather than clip.
     track: {

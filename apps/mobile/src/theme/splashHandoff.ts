@@ -13,15 +13,21 @@ export function holdSplashScreen(): void {
 }
 
 /**
- * The root view's hand-off from the splash screen: the native root takes the theme's canvas, so
- * anything behind the first screen matches the splash background, and the splash hides on the root
- * view's first layout. Returns the `onLayout` for that view.
+ * The native root takes the theme's canvas, so anything behind a screen matches it, the first one's
+ * splash background included. Called where the theme has the person's colour.
  */
-export function useSplashHandoff(): () => void {
+export function useRootCanvas(): void {
   const canvas = useTheme().colors["surface.canvas"];
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(canvas).catch(() => undefined);
   }, [canvas]);
+}
+
+/**
+ * The root view's hand-off from the splash screen, which hides on that view's first layout. Returns
+ * the `onLayout` for that view.
+ */
+export function useSplashHandoff(): () => void {
   const hidden = useRef(false);
   return useCallback(() => {
     if (!hidden.current) {

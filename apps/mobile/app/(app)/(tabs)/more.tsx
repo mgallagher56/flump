@@ -45,6 +45,7 @@ export default function MoreTab() {
       onSignOut={shell.signOut}
       onSendFeedback={() => router.push("/feedback?from=more")}
       profileName={profileFullName(profile.data)}
+      hasPlusLook={profile.data?.plusLook}
       profilePicture={parseProfileSummary(profile.data)?.avatarUrl}
       enabledPages={profile.data?.enabledPages}
       features={features}

@@ -77,7 +77,7 @@ const luminance = ([red, green, blue]: Linear): number =>
 const inGamut = (colour: Linear): boolean =>
   colour.every((channel) => channel >= -0.0005 && channel <= 1.0005);
 
-const toHex = (colour: Linear): string =>
+const toHex = (colour: Linear): `#${string}` =>
   `#${colour
     .map((channel) =>
       Math.round(toGamma(Math.min(1, Math.max(0, channel))) * 255)
@@ -122,7 +122,7 @@ export interface WheelPoint {
 }
 
 /** The colour at a point of the wheel, as "#rrggbb". */
-export function wheelColour({ hue, strength }: WheelPoint): string {
+export function wheelColour({ hue, strength }: WheelPoint): `#${string}` {
   const chroma = highest(FULL_STRENGTH * strength, (strong) =>
     inGamut(linearOf(WHEEL_LIGHTNESS, strong, hue)),
   );

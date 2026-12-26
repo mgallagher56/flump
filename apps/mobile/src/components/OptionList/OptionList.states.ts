@@ -1,3 +1,4 @@
+import { appColours, MINT_SWATCH } from "@flump/tokens/app-colours";
 import type { OptionListProps } from "./OptionList";
 
 const noop = () => {};
@@ -23,6 +24,15 @@ export const optionListStates = {
       { value: "3", label: "3rd" },
     ],
     value: "2",
+    onChange: noop,
+  },
+  colours: {
+    label: "Colour",
+    options: [
+      { value: "mint", label: "Mint", swatch: MINT_SWATCH[1] },
+      { value: "sky", label: "Sky", swatch: appColours.sky.swatch[1], disabled: true },
+    ],
+    value: "mint",
     onChange: noop,
   },
   saving: {

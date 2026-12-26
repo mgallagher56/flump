@@ -54,6 +54,18 @@
       "module": "./src/native.generated.ts",
       "import": "./dist/native.generated.js",
       "default": "./dist/native.generated.js"
+    },
+    "./native-app-colours": {
+      "types": "./dist/native-app-colours.generated.d.ts",
+      "module": "./src/native-app-colours.generated.ts",
+      "import": "./dist/native-app-colours.generated.js",
+      "default": "./dist/native-app-colours.generated.js"
+    },
+    "./native-own-colour": {
+      "types": "./dist/nativeOwnColour.d.ts",
+      "module": "./src/nativeOwnColour.ts",
+      "import": "./dist/nativeOwnColour.js",
+      "default": "./dist/nativeOwnColour.js"
     }
   },
   "scripts": {

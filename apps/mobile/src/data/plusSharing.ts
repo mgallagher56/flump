@@ -175,6 +175,8 @@ export function usePlusSharingWrites(): PlusSharingWrites {
         : Promise.all([
             queryClient.invalidateQueries({ queryKey: queryKeys.plusSharing() }),
             queryClient.invalidateQueries({ queryKey: queryKeys.entitlements() }),
+            // Joining or leaving changes the Plus tag and the colours, which the profile carries.
+            queryClient.invalidateQueries({ queryKey: queryKeys.userProfile() }),
           ]),
   });
   const { variables } = mutation;

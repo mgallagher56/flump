@@ -81,6 +81,7 @@ export function PreferencesSettingsPage({ focus }: Pick<SettingsPreferencesProps
       onSignOut={shell.signOut}
       marketingOrigin={shell.marketingOrigin}
       focus={focus}
+      onOpenPlus={() => router.push("/settings/plan")}
     />
   );
 }

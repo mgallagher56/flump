@@ -1,3 +1,4 @@
+import type { AppColourName } from "@flump/tokens/app-colours";
 import {
   dark,
   durations,
@@ -9,6 +10,8 @@ import {
   textStyles,
 } from "@flump/tokens/native";
 import type { NativeTheme } from "@flump/tokens/native";
+import { nativeAppColours } from "@flump/tokens/native-app-colours";
+import { nativeOwnColour } from "@flump/tokens/native-own-colour";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Appearance, AppState } from "react-native";
@@ -39,6 +42,24 @@ export interface Theme {
 }
 
 const SETS: Record<ColorScheme, NativeTheme> = { light, dark };
+
+/** One of the named colours, or one of the person's own. */
+type PickedColour = AppColourName | `#${string}`;
+
+const isNamed = (colour: PickedColour): colour is AppColourName => colour in nativeAppColours;
+
+/** A theme in the colour a person picked: what the colour changes over the app's own. */
+function inColour(theme: Theme, colour: PickedColour): Theme {
+  const picked = (isNamed(colour) ? nativeAppColours[colour] : nativeOwnColour(colour))[
+    theme.scheme
+  ];
+  return {
+    ...theme,
+    colors: { ...theme.colors, ...picked.colors },
+    shadows: { ...theme.shadows, ...picked.shadows },
+    gradients: { ...theme.gradients, ...picked.gradients },
+  };
+}
 
 function buildTheme(scheme: ColorScheme, textScale: number): Theme {
   return {
@@ -156,6 +177,19 @@ export function ThemeProvider({ children, scheme, textScale = 1, store }: ThemeP
       <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>
     </ThemeChoiceContext.Provider>
   );
+}
+
+/** Draws what is inside in the colour the person picked, or as it is with none (mint). */
+export function ColouredTheme({
+  colour,
+  children,
+}: {
+  colour: PickedColour | null;
+  children: ReactNode;
+}) {
+  const theme = useTheme();
+  const coloured = useMemo(() => (colour ? inColour(theme, colour) : theme), [theme, colour]);
+  return <ThemeContext.Provider value={coloured}>{children}</ThemeContext.Provider>;
 }
 
 /** The colour theme choice: System, Light or Dark, and the way to change it. */

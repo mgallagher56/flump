@@ -107,6 +107,14 @@ export const START_ARTICLES = [
     answer:
       "With Flump Plus, you can pick the colour of your Flump. Choose one of six, or any colour of your own.",
     words: "color theme appearance look pink blue purple green mint customise personalise wheel",
+    phone: {
+      open: { label: "Open Preferences", path: "/settings/preferences" },
+      steps: [
+        "Open **More**, then **Settings**, then **Preferences**.",
+        "Under **Colour**, choose a colour. It is saved straight away.",
+        "For any other colour, choose **Your own**. Move the wheel or the sliders, then select **Use this colour**.",
+      ],
+    },
     web: {
       open: { label: "Open Settings", path: "/app/settings" },
       steps: [
@@ -131,7 +139,7 @@ export const START_ARTICLES = [
       },
     ],
     related: ["choose-what-you-see"],
-    parts: ["web/settings.app-colour-setting"],
+    parts: ["web/settings.app-colour-setting", "mobile/mobile-settings-preferences.colour"],
     feature: "appColours",
   },
 ] as const satisfies ReadonlyArray<HelpArticle>;
