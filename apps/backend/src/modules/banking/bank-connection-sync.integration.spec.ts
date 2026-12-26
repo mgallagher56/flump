@@ -946,7 +946,18 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
       expect(a.state).not.toEqual(b.state);
       expect(a.state).not.toContain(PERSON);
 
-      const consumed = await consumeOAuthState(manager, a.state, "monzo");
+      expect(
+        await consumeOAuthState(manager, {
+          userId: "someone_else",
+          state: a.state,
+          institutionId: "monzo",
+        }),
+      ).toBeNull();
+      const consumed = await consumeOAuthState(manager, {
+        userId: PERSON,
+        state: a.state,
+        institutionId: "monzo",
+      });
       expect(consumed).toMatchObject({
         userId: PERSON,
         institutionId: "monzo",
@@ -956,8 +967,20 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
         .update(must(consumed, "consumed state").codeVerifier)
         .digest("base64url");
       expect(challenge).toBe(a.codeChallenge);
-      expect(await consumeOAuthState(manager, a.state, "monzo")).toBeNull();
-      expect(await consumeOAuthState(manager, b.state, "starling")).toBeNull();
+      expect(
+        await consumeOAuthState(manager, {
+          userId: PERSON,
+          state: a.state,
+          institutionId: "monzo",
+        }),
+      ).toBeNull();
+      expect(
+        await consumeOAuthState(manager, {
+          userId: PERSON,
+          state: b.state,
+          institutionId: "starling",
+        }),
+      ).toBeNull();
       // Only the hash is stored.
       const rows = await ds.query("SELECT state_hash FROM bank_oauth_states");
       expect(JSON.stringify(rows)).not.toContain(b.state);
@@ -970,7 +993,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")("bank sync (real Post
         redirectUri: "https://api.test/cb",
         now: new Date(Date.now() - 11 * 60 * 1000),
       });
-      expect(await consumeOAuthState(ds.manager, issued.state, "monzo")).toBeNull();
+      expect(
+        await consumeOAuthState(ds.manager, {
+          userId: PERSON,
+          state: issued.state,
+          institutionId: "monzo",
+        }),
+      ).toBeNull();
     });
 
     it("a new issue prunes this user's states from their exact expiry instant", async () => {

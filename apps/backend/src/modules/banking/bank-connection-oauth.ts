@@ -61,22 +61,21 @@ export async function issueOAuthState(
 /**
  * Spends a state exactly once: the row is deleted in the same statement that reads it, so a
  * replayed or concurrent callback gets null. Null too when expired, tampered, or for another
- * institution.
+ * institution. A state issued to anyone but `userId`, the signed-in person, is null and kept.
  */
 export async function consumeOAuthState(
   manager: EntityManager,
-  state: string,
-  institutionId: string,
-  now: Date = new Date(),
+  input: { userId: string; state: string; institutionId: string; now?: Date },
 ): Promise<ConsumedOAuthState | null> {
+  const { userId, state, institutionId, now = new Date() } = input;
   if (!state || state.length > MAX_OAUTH_STATE_LENGTH) {
     return null;
   }
   const stateHash = hashOAuthState(state);
   const result: unknown = await manager.query(
-    `DELETE FROM "bank_oauth_states" WHERE "state_hash" = $1
+    `DELETE FROM "bank_oauth_states" WHERE "state_hash" = $1 AND "user_id" = $2
      RETURNING "user_id", "institution_id", "code_verifier", "redirect_uri", "expires_at"`,
-    [stateHash],
+    [stateHash, userId],
   );
   // A DELETE RETURNING through query() yields [rows, count] on the pg driver; parseRows reads
   // both shapes. A row that does not parse throws after the delete: the state is spent and the
