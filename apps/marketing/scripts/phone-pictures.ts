@@ -1,10 +1,16 @@
 /**
  * Puts new screenshots into the site's phone (AppPhone and AppPhoneTour):
  *   bun run --cwd apps/marketing phone-pictures <the folder E2E_OUT named>
- * How to take them: apps/mobile/e2e/README.md, "Take the website's phone pictures".
+ * Run it in the checkout the app was built from: it records what the screens' files were, so
+ * check-phone-pictures can say when they change. How to take them: apps/mobile/e2e/README.md, "Take the website's phone pictures".
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
+import {
+  PHONE_PICTURES_RECORD,
+  phonePictureFingerprints,
+} from "../../../scripts/lib/phone-pictures";
+import { repoRoot } from "../../../scripts/lib/scan";
 
 const COMPONENTS = resolve(import.meta.dir, "../src/components");
 const PICTURES = {
@@ -61,3 +67,8 @@ for (const { from, to } of jobs) {
   }
   process.stdout.write(`${to} ${Math.round(Bun.file(to).size / 1024)} KB\n`);
 }
+
+writeFileSync(
+  join(repoRoot, PHONE_PICTURES_RECORD),
+  `${JSON.stringify(phonePictureFingerprints(repoRoot), null, 2)}\n`,
+);

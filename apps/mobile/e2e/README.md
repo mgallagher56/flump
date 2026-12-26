@@ -64,7 +64,7 @@ E2E_OUT=/tmp/site-pictures bun run test:e2e:android both site
 bun run --cwd apps/marketing phone-pictures /tmp/site-pictures   # needs cwebp (brew install webp)
 ```
 
-Look at each picture, then change the words that describe it (`APP_PHONE_ALT` in `AppPhone.tsx`, `TOUR_SCREENS` in `AppPhoneTour.tsx`) where a figure moved.
+Run both in the same checkout. The second also records what the screens' files were in `scripts/phone-pictures.json`, and `check:laws` warns once they change. Look at each picture, then change the words that describe it (`APP_PHONE_ALT` in `AppPhone.tsx`, `TOUR_SCREENS` in `AppPhoneTour.tsx`) where a figure moved.
 
 ### Tablet flows
 
