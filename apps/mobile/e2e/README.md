@@ -66,7 +66,7 @@ bun run --cwd apps/marketing phone-pictures /tmp/site-pictures   # needs cwebp (
 
 Run both in the same checkout. The second also records what the screens' files were in `scripts/phone-pictures.json`, and `check:laws` warns once they change. Look at each picture, then change the words that describe it (`APP_PHONE_ALT` in `AppPhone.tsx`, `TOUR_SCREENS` in `AppPhoneTour.tsx`) where a figure moved.
 
-When the warning comes from a change that cannot be seen in the pictures (read the change to be sure), `bun run --cwd apps/marketing phone-pictures --look-unchanged` updates the record and keeps the pictures. Say in the commit which change it was.
+When the warning comes from a change that cannot be seen in the pictures (read the change to be sure), `bun run --cwd apps/marketing phone-pictures --look-unchanged` updates the record and keeps the pictures. It clears the warning for all three screens, so read every change since they were taken. Say in the commit which change it was.
 
 ### Tablet flows
 

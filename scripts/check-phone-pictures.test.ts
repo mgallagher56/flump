@@ -9,7 +9,9 @@ import { repoRoot } from "./lib/scan";
 const WATCHED = [
   "apps/mobile/src/components",
   "apps/mobile/src/screens",
+  "apps/mobile/assets/grain",
   "apps/mobile/assets/orbs",
+  "packages/ui/src/assets/orbs",
   "packages/tokens/src",
   "packages/finance-engine/src/sample-households",
 ];
@@ -71,6 +73,9 @@ describe("the website's phone pictures", () => {
     ["apps/mobile/src/components/KpiStrip/KpiStrip.styles.ts", ["budget"]],
     ["apps/mobile/src/screens/CheckIn/CheckIn.tsx", ["check-in"]],
     ["apps/mobile/src/components/TabBar/TabBar.tsx", ["home", "budget"]],
+    ["apps/mobile/src/components/IconTile/IconTile.styles.ts", ["home", "budget"]],
+    ["packages/ui/src/assets/orbs/rose-light.webp", ["home", "budget", "check-in"]],
+    ["apps/mobile/assets/grain/grain-standard-light.webp", ["home", "budget", "check-in"]],
     ["apps/mobile/assets/orbs/sky-dark.webp", ["home", "budget", "check-in"]],
     ["apps/mobile/src/screens/Home/Home.test.tsx", []],
     ["apps/mobile/src/components/BudgetEntryForm/BudgetEntryForm.tsx", []],

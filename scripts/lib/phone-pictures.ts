@@ -28,13 +28,20 @@ const EVERY_PICTURE = [
     "Screen",
     "Text",
   ].map(component),
+  "apps/mobile/assets/grain",
   "apps/mobile/assets/orbs",
+  "packages/ui/src/assets/orbs",
   "packages/tokens/src/native.generated.ts",
   "packages/finance-engine/src/sample-households/homeowner.ts",
 ];
-const TAB_PAGE = ["AppHeader", "HeroFigure", "InfoTip", "QuickActionsButton", "TabBar"].map(
-  component,
-);
+const TAB_PAGE = [
+  "AppHeader",
+  "HeroFigure",
+  "InfoTip",
+  "QuickActionsButton",
+  "TabBar",
+  "TokenGradient",
+].map(component);
 
 const IN_VIEW_FILES: Record<PhonePicture, ReadonlyArray<string>> = {
   home: [
@@ -54,7 +61,7 @@ const IN_VIEW_FILES: Record<PhonePicture, ReadonlyArray<string>> = {
   budget: [
     ...EVERY_PICTURE,
     ...TAB_PAGE,
-    ...["BudgetCategoryList", "BudgetRing", "KpiStrip"].map(component),
+    ...["BudgetCategoryList", "BudgetRing", "IconTile", "KpiStrip"].map(component),
     "apps/mobile/src/screens/Budget/Budget.tsx",
   ],
   "check-in": [
