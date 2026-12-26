@@ -160,6 +160,7 @@ type Job = {
     env?: Record<string, string>;
     with?: { name?: string };
   }>;
+  "timeout-minutes"?: number;
   "continue-on-error"?: unknown;
   strategy?: { matrix?: { include?: Array<Record<string, unknown>>; specs?: unknown } };
 };
@@ -1525,20 +1526,35 @@ describe("App release (docs/runbooks/google-play.md, docs/runbooks/testflight.md
     expect(gate?.env?.SHA).toBe("${{ github.sha }}");
     const gh = `#!/bin/bash
 [[ "$*" == *"-f head_sha=abc -f branch=main -f event=push"* ]] || exit 9
-printf '%s' "$RUNS" | jq -r "\${@: -1}"
+run=$(printf '%s' "$READS" | jq -c --argjson n "$(wc -l < slept)" '.[$n] // .[-1]')
+[ "$run" != '"unreadable"' ] || exit 1
+jq -n --argjson run "$run" '{ workflow_runs: [$run | select(. != "none")] }' | jq -r "\${@: -1}"
 `;
-    const exitFor = (runs: Array<object>) =>
-      runStep(
-        gate?.run,
-        { gh },
-        { SHA: "abc", GITHUB_REPOSITORY: "o/r", RUNS: JSON.stringify({ workflow_runs: runs }) },
-      ).code;
-    expect(exitFor([{ status: "completed", conclusion: "success" }])).toBe(0);
+    const sleep = '#!/bin/bash\necho "$1" >> slept\n';
+    const gateOn = (...reads: Array<object | string>) => {
+      const { code, output } = runStep(
+        `touch slept\ntrap 'echo slept $(<slept)' EXIT\n${gate?.run}`,
+        { gh, sleep },
+        { SHA: "abc", GITHUB_REPOSITORY: "o/r", READS: JSON.stringify(reads) },
+      );
+      const sleeps = output.match(/slept (.*)\n$/)?.[1]?.split(" ") ?? [];
+      return { code, waited: sleeps.reduce((sum, seconds) => sum + Number(seconds), 0) };
+    };
+    const passed = { status: "completed", conclusion: "success" };
+    expect(gateOn(passed)).toEqual({ code: 0, waited: 0 });
     for (const conclusion of ["failure", "cancelled", "skipped"]) {
-      expect(exitFor([{ status: "completed", conclusion }]), conclusion).toBe(1);
+      const ended = { status: "completed", conclusion };
+      expect(gateOn(ended), conclusion).toEqual({ code: 1, waited: 0 });
+      expect(gateOn({ status: "in_progress", conclusion: null }, ended).code, conclusion).toBe(1);
     }
-    expect(exitFor([{ status: "in_progress", conclusion: null }])).toBe(1);
-    expect(exitFor([])).toBe(1);
+    expect(gateOn("none")).toEqual({ code: 1, waited: 0 });
+    for (const status of ["queued", "pending", "in_progress"]) {
+      const unfinished = { status, conclusion: null };
+      expect(gateOn(unfinished, unfinished, passed), status).toEqual({ code: 0, waited: 120 });
+      expect(gateOn(unfinished), status).toEqual({ code: 1, waited: 45 * 60 });
+    }
+    expect(gateOn("unreadable", passed)).toEqual({ code: 0, waited: 60 });
+    expect(readWorkflow("app-release.yml").jobs.due?.["timeout-minutes"]).toBe(55);
   });
 
   test("gives the Expo token to one step, from the environment only main can use, and uses no other secret", () => {

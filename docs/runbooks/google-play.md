@@ -57,7 +57,7 @@ Nothing here does it. The service account cannot, until the owner adds "Release 
 
 | What it says                                                  | Why                                                                                                                                                           |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "CI Pipeline has not passed on this commit"                   | main's CI run failed or has not finished, so nothing was built. Once it is green, run the workflow by hand                                                    |
+| "CI Pipeline has not passed on this commit"                   | main's CI run failed, or was not finished after a 45 minute wait, so nothing was built. Once it is green, run the workflow by hand                            |
 | "The google-play environment has no EXPO_TOKEN secret"        | step 6                                                                                                                                                        |
 | Google says the bundle is signed with the wrong key           | the keystore in Expo was removed or replaced, and Expo made another. Put the old one back, or ask for an upload key reset in the Play Console (App integrity) |
 | `EXPO_PUBLIC_...` "is not set"                                | step 3                                                                                                                                                        |
