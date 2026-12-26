@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.7.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v3.6.1...flump/marketing-v3.7.0) (2026-12-26)
+
+
+### Features ✨
+
+* approve an AI app inside its sign-in window ([#1848](https://github.com/mgallagher56/flump/issues/1848)) ([a9e69f8](https://github.com/mgallagher56/flump/commit/a9e69f8000efab04d87170ce5327f24d6a4bb71d))
+* **app:** sign people out of the website by itself ([#1851](https://github.com/mgallagher56/flump/issues/1851)) ([abd08a5](https://github.com/mgallagher56/flump/commit/abd08a52ed53bdff87add6f704c0622e04063425))
+* **help:** articles on balances, savings, retirement and debts ([#1853](https://github.com/mgallagher56/flump/issues/1853)) ([80e2569](https://github.com/mgallagher56/flump/commit/80e2569879c6048d622f6fa62432a515ea98790e))
+* **help:** articles on work, invoices and Connect AI ([#1858](https://github.com/mgallagher56/flump/issues/1858)) ([0633d93](https://github.com/mgallagher56/flump/commit/0633d9332fec1bab9a88d6e0599f50649f4f3da3))
+
 ## [3.6.1](https://github.com/mgallagher56/flump/compare/flump/marketing-v3.6.0...flump/marketing-v3.6.1) (2026-12-26)
 
 
