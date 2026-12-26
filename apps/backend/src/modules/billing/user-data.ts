@@ -1,6 +1,7 @@
 import { BillingCustomer } from "../../entities/billing-customer.entity";
 import { EntitlementGrant } from "../../entities/entitlement-grant.entity";
-import { GIVEN_ONCE, OWNER, ROW_ID, WRITTEN_AT, table } from "../../user-data/user-data";
+import { PlusEmail } from "../../entities/plus-email.entity";
+import { GIVEN_ONCE, OWNER, ROW_ID, table, WRITTEN_AT } from "../../user-data/user-data";
 
 export const ENTITLEMENT_GRANTS = table({
   entity: EntitlementGrant,
@@ -78,6 +79,38 @@ export const BILLING_CUSTOMER = table({
     notFacts: {
       userId: OWNER,
       createdAt: WRITTEN_AT,
+    },
+  },
+});
+
+export const PLUS_EMAILS = table({
+  entity: PlusEmail,
+  key: "plusEmails",
+  deleteOnErasure: true,
+  export: {
+    shape: "rows",
+    columns: ["providerRef", "kind", "aboutAt", "createdAt", "sentAt", "outcome"],
+    excluded: { userId: GIVEN_ONCE },
+    orderBy: ["createdAt", "providerRef", "kind"],
+    batchSize: 500,
+    holds: "bookkeeping",
+  },
+  reset: {
+    kind: "keep",
+    reason:
+      "the record of emails about the paid plan is not financial data, and it proves that the notices the law asks for were sent",
+  },
+  valueMap: {
+    facts: {
+      kind: "plus-email-sent",
+      aboutAt: "plus-email-sent",
+      createdAt: "plus-email-sent",
+      sentAt: "plus-email-sent",
+      outcome: "plus-email-sent",
+    },
+    notFacts: {
+      userId: OWNER,
+      providerRef: "the Stripe subscription the email is about, part of the key",
     },
   },
 });

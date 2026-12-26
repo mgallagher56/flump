@@ -13,13 +13,35 @@ import { checkInReminderEmail } from "../apps/backend/src/modules/check-in-remin
 import { legalNoticeEmail } from "../apps/backend/src/modules/legal-notices/legal-notice-email";
 import { confirmNewsEmail } from "../apps/backend/src/modules/news-emails/confirm-email";
 import { newsEmail } from "../apps/backend/src/modules/news-emails/news-frame";
+import {
+  cancelledEmail,
+  reminderEmail,
+  renewedEmail,
+} from "../apps/backend/src/modules/plus-emails/plus-email-words";
 import { emailChangedEmail } from "../apps/backend/src/modules/profile/email-changed-email";
 
 const root = resolve(import.meta.dir, "..");
 const out = resolve(process.argv[2] ?? join(tmpdir(), "flump-email-previews"));
 const logo = `data:image/png;base64,${readFileSync(join(root, "apps/marketing/public/email/logo.png")).toString("base64")}`;
 
+const plusPlan = {
+  plan: "annual",
+  people: 1,
+  webOrigin: "https://app.example.invalid",
+  today: "2028-01-04",
+} as const;
+
 const emails = {
+  "plus-reminder": reminderEmail({
+    ...plusPlan,
+    renewsOn: "2028-01-15",
+    amountDue: 4499,
+    laterPrice: 4499,
+    thenOn: "2029-01-15",
+    previous: { amount: 4499, paidOn: "2027-01-15" },
+  }),
+  "plus-renewed": renewedEmail({ ...plusPlan, today: "2028-01-15", renewedOn: "2028-01-15" }),
+  "plus-cancelled": cancelledEmail({ ...plusPlan, endsOn: "2028-01-15" }),
   "legal-change": legalNoticeEmail(
     "terms",
     {

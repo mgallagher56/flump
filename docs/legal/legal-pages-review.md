@@ -481,6 +481,19 @@ The owner will run paid adverts and chose on 26 December 2026 to save the advert
 
 Signed by an independent Fable decider on 26 December 2026, signed with changes, applied verbatim: the question's second sentence, the notice's whole paragraph, "What we do not hold", the ways to withdraw and to object, two lines on the cookies page and the security page's line. Its conditions: a "Reject" is honoured where cookies are blocked (fixed, with a test), and the owner approves the changed lines. The owner chose the question's sentence on 26 December 2026 at 1:22 AM, from a card. The owner approved the page lines on 26 December 2026 at 1:45 AM, in a message. After signing, the status under the cookies page's button was made to speak of "this browser" only. Not verified: the law's text, the ICO's final guidance and production. Not legal advice; Fable is not a solicitor.
 
+### Round 47: emails about a Flump Plus plan (privacy notice 0.25 and terms 0.14)
+
+The UK subscription rules in the Digital Markets, Competition and Consumers Act 2024 start on 1 January 2027. The owner asked on 26 December 2026 for the reminders to be built, and chose a full refund when a yearly plan renews and somebody cancels within 14 days.
+
+- **Key terms on the order form:** each of the six texts says when reminders go. The three annual ones add the new 14 days at each renewal. The Act asks for both before somebody pays (Schedule 23, paragraphs 10 and 11).
+- **Terms 0.14:** the same two facts, in "Flump Plus".
+- **Privacy notice 0.25:** a group for the emails and the record kept of them, and that record's time limit.
+- **Dates:** both apply from 12 January 2027 with terms 0.5 to 0.13 and notice 0.19 to 0.24, so people are asked once. Both must be released by 29 December 2026, or their dates move. The key terms apply to each order from the day they are released.
+- **Approved:** the owner approved the exact words on 26 December 2026 at 1:47 AM, from a card.
+- **Checked:** an independent Fable decider read the words on 26 December 2026. Its changes to the terms, the notice and the renewal email are in. It asked for the first payment as the "previous amount" before a first renewal. That was not taken, because the Act asks only for the previous renewal payment, if there is one (Schedule 23, paragraph 32).
+- **The reminder periods** are Flump's own. The Act asks the seller to state the period and to leave reasonable time before the last day to cancel (section 259).
+- **Not checked:** no solicitor has read the emails or the new lines. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

@@ -1,5 +1,6 @@
 import type { BillingPlan, PlanPeople } from "@flump/api-contract";
 import { PRODUCT } from "@flump/product";
+import type { BillingSubscription } from "./stripe.client";
 
 /** What a Flump Plus product sells: how often it is paid, and for how many people. */
 export interface PlusProduct {
@@ -23,6 +24,16 @@ const PLUS_PRODUCTS: ReadonlyMap<string, PlusProduct> = new Map([
 /** The product with this id, or null for anything Flump does not sell. */
 export function plusProduct(id: string | null | undefined): PlusProduct | null {
   return PLUS_PRODUCTS.get(id ?? "") ?? null;
+}
+
+export function subscriptionProduct(sub: BillingSubscription): PlusProduct | null {
+  for (const item of sub.items?.data ?? []) {
+    const product = plusProduct(item.price?.lookup_key);
+    if (product) {
+      return product;
+    }
+  }
+  return null;
 }
 
 /** The Stripe lookup key of the price for a plan. */

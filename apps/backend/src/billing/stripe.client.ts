@@ -33,6 +33,10 @@ export interface BillingSubscription {
   id: string;
   customer: string | { id: string };
   status: string;
+  canceled_at?: number | null;
+  cancel_at?: number | null;
+  ended_at?: number | null;
+  cancellation_details?: { reason?: string | null } | null;
   metadata?: Partial<Record<string, string>> | null;
   items?: {
     data?: Array<{
@@ -49,6 +53,8 @@ export interface BillingSubscription {
 interface BillingInvoice {
   id: string;
   customer: string | { id: string } | null;
+  billing_reason?: string | null;
+  period_end?: number;
   metadata?: Partial<Record<string, string>> | null;
   parent?: {
     subscription_details?: {
@@ -105,6 +111,16 @@ interface ListedSubscription {
   isEnding: boolean;
 }
 
+export interface BillingRenewal {
+  renewsAt: Date;
+  startedAt: Date;
+  billingAnchor: Date;
+  lookupKey: string | null;
+  amountDue: number;
+  laterPrice: number;
+  previous: { amount: number; paidAt: Date } | null;
+}
+
 export interface BillingStripeClient {
   createCustomer(userId: string): Promise<{ id: string }>;
   findPriceByLookupKey(lookupKey: string): Promise<{ id: string } | null>;
@@ -121,6 +137,7 @@ export interface BillingStripeClient {
   ): Promise<BillingStripeEvent | null>;
   retrieveCheckoutSession(sessionId: string): Promise<BillingCheckoutSession>;
   retrieveSubscription(subscriptionId: string): Promise<BillingSubscription>;
+  findRenewal(subscriptionId: string): Promise<BillingRenewal | null>;
   retrieveInvoice(invoiceId: string): Promise<BillingInvoice>;
   retrieveCharge(chargeId: string): Promise<BillingCharge>;
   retrieveDispute(disputeId: string): Promise<BillingDispute>;
@@ -270,6 +287,53 @@ export class StripeSdkClient implements BillingStripeClient {
     return this.sdk.subscriptions.retrieve(subscriptionId, {
       expand: ["items.data.price"],
     });
+  }
+
+  async findRenewal(subscriptionId: string): Promise<BillingRenewal | null> {
+    const sub = await this.retrieveSubscription(subscriptionId);
+    const renewsAt = subscriptionPeriodEnd(sub);
+    if (
+      !renewsAt ||
+      sub.status !== "active" ||
+      sub.cancel_at_period_end ||
+      (sub.cancel_at !== null && sub.cancel_at * 1000 <= renewsAt.getTime())
+    ) {
+      return null;
+    }
+    const schedule = typeof sub.schedule === "string" ? sub.schedule : sub.schedule?.id;
+    const [preview, invoices] = await Promise.all([
+      this.sdk.invoices.createPreview(schedule ? { schedule } : { subscription: sub.id }),
+      this.sdk.invoices.list({ subscription: sub.id, status: "paid", limit: 12 }),
+    ]);
+    const line = preview.lines.data.find(
+      ({ parent }) =>
+        parent?.type === "subscription_item_details" &&
+        !parent.subscription_item_details?.proration,
+    );
+    const priceRef = line?.pricing?.price_details?.price;
+    if (!priceRef) {
+      throw new Error(`Stripe subscription ${sub.id} has no price on its next invoice`);
+    }
+    const price =
+      typeof priceRef === "string" ? await this.sdk.prices.retrieve(priceRef) : priceRef;
+    if (price.unit_amount === null) {
+      throw new Error(`Stripe price ${price.id} has no amount`);
+    }
+    const last = invoices.data.find((invoice) => invoice.billing_reason === "subscription_cycle");
+    return {
+      renewsAt,
+      startedAt: new Date(sub.start_date * 1000),
+      billingAnchor: new Date(sub.billing_cycle_anchor * 1000),
+      lookupKey: price.lookup_key,
+      amountDue: preview.amount_due,
+      laterPrice: price.unit_amount,
+      previous: last
+        ? {
+            amount: last.amount_paid,
+            paidAt: new Date((last.status_transitions.paid_at ?? last.created) * 1000),
+          }
+        : null,
+    };
   }
 
   async retrieveInvoice(invoiceId: string): Promise<Stripe.Invoice> {

@@ -396,6 +396,14 @@ const ROWS = {
     updatedAt: LATER,
   },
   checkInReminderSends: { month: "2026-12", claimedAt: AT, sentAt: LATER, outcome: "sent" },
+  plusEmails: {
+    providerRef: "sub_1",
+    kind: "reminder",
+    aboutAt: LATER,
+    createdAt: AT,
+    sentAt: AT,
+    outcome: "sent",
+  },
   aiDataAccess: {
     dataSets: ["budget"],
     showPersonalDetails: false,
@@ -829,6 +837,7 @@ describe("an export written by an older backend", () => {
       legalNotices: [],
       checkInReminderConsent: null,
       checkInReminderSends: [],
+      plusEmails: [],
       aiDataAccess: null,
       mcpOAuthConnections: [],
       workTimers: [],

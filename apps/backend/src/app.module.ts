@@ -27,6 +27,7 @@ import { invoicingSettingsHandler } from "./modules/invoicing/invoicing-settings
 import { InvoicingModule } from "./modules/invoicing/invoicing.module";
 import { workLogHandler } from "./modules/invoicing/work-log-change.handler";
 import { PlansModule } from "./modules/plans/plans.module";
+import { PlusEmailsModule } from "./modules/plus-emails/plus-emails.module";
 import { payHoursEntryHandler } from "./modules/profile/pay-hours-entry-change.handler";
 import { profileFinanceHandler } from "./modules/profile/profile-finance-change.handler";
 import { ProfileModule } from "./modules/profile/profile.module";
@@ -99,6 +100,7 @@ const changeHandlers: Record<ChangeKind, ChangeHandler> = {
     ReceiptReadingModule,
     PlusSharingModule,
     CheckInRemindersModule,
+    PlusEmailsModule,
     HouseholdModule,
     SplitCostsModule,
     BusinessModule,

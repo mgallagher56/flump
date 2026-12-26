@@ -83,6 +83,11 @@ const answersOnBun = (): Array<string> => {
   );
 };
 
+const previewLine = (price: string, proration: boolean) => ({
+  parent: { type: "subscription_item_details", subscription_item_details: { proration } },
+  pricing: { price_details: { price } },
+});
+
 describe("checking a Stripe webhook's signature", () => {
   const expected = CASES.map((entry) => entry.answer);
 
@@ -127,4 +132,89 @@ it("tells a subscription already set to end from one that renews", async () => {
   });
   const subscriptions = await client.listCustomerSubscriptions("cus_1");
   expect(subscriptions.map(({ isEnding }) => isEnding)).toEqual([false, true, true]);
+});
+
+describe("StripeSdkClient.findRenewal", () => {
+  const START = Date.UTC(2027, 0, 15) / 1000;
+  const RENEWS = Date.UTC(2027, 6, 15) / 1000;
+  const live = {
+    id: "sub_1",
+    status: "active",
+    cancel_at_period_end: false,
+    cancel_at: null,
+    schedule: null,
+    start_date: START,
+    billing_cycle_anchor: START,
+    items: { data: [{ current_period_end: RENEWS }] },
+  };
+  const clientFor = (sub: object) => {
+    const previews: Array<string> = [];
+    const client = new StripeSdkClient("unused", {
+      httpClient: Stripe.createFetchHttpClient(async (url: string | URL | Request, init) => {
+        const { pathname } = new URL(url instanceof Request ? url.url : url);
+        if (pathname === "/v1/subscriptions/sub_1") {
+          return Response.json({ ...live, ...sub });
+        }
+        if (pathname === "/v1/invoices/create_preview") {
+          previews.push(String(init?.body));
+          const lines = [previewLine("price_old", true), previewLine("price_new", false)];
+          return Response.json({ amount_due: 700, lines: { object: "list", data: lines } });
+        }
+        if (pathname === "/v1/invoices") {
+          return Response.json({
+            object: "list",
+            has_more: false,
+            data: [
+              { billing_reason: "subscription_update", amount_paid: 100, created: START + 3 },
+              {
+                billing_reason: "subscription_cycle",
+                amount_paid: 499,
+                created: START + 2,
+                status_transitions: { paid_at: START + 7 * 86_400 },
+              },
+              { billing_reason: "subscription_create", amount_paid: 499, created: START },
+            ],
+          });
+        }
+        expect(pathname).toBe("/v1/prices/price_new");
+        return Response.json({
+          id: "price_new",
+          lookup_key: "flump_plus_two_monthly",
+          unit_amount: 749,
+        });
+      }),
+    });
+    return { client, previews };
+  };
+
+  it("answers the next payment, the price after it and the last renewal payment", async () => {
+    const { client, previews } = clientFor({});
+    expect(await client.findRenewal("sub_1")).toEqual({
+      renewsAt: new Date(RENEWS * 1000),
+      startedAt: new Date(START * 1000),
+      billingAnchor: new Date(START * 1000),
+      lookupKey: "flump_plus_two_monthly",
+      amountDue: 700,
+      laterPrice: 749,
+      previous: { amount: 499, paidAt: new Date((START + 7 * 86_400) * 1000) },
+    });
+    expect(previews).toEqual(["subscription=sub_1"]);
+  });
+
+  it("reads a change of plan that waits for the renewal from its schedule", async () => {
+    const { client, previews } = clientFor({ schedule: "sub_sched_1" });
+    await client.findRenewal("sub_1");
+    expect(previews).toEqual(["schedule=sub_sched_1"]);
+  });
+
+  it.each([
+    [{ status: "past_due" }],
+    [{ cancel_at_period_end: true }],
+    [{ cancel_at: RENEWS }],
+    [{ items: { data: [] } }],
+  ])("answers null for a plan that will not renew: %o", async (sub) => {
+    const { client, previews } = clientFor(sub);
+    expect(await client.findRenewal("sub_1")).toBeNull();
+    expect(previews).toEqual([]);
+  });
 });

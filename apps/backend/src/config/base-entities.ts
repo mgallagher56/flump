@@ -14,6 +14,7 @@ import { LegalNotice } from "../entities/legal-notice.entity";
 import { McpOAuthConnection } from "../entities/mcp-oauth-connection.entity";
 import { McpToken } from "../entities/mcp-token.entity";
 import { NewsSubscription } from "../entities/news-subscription.entity";
+import { PlusEmail } from "../entities/plus-email.entity";
 import { ReceiptObjectDeletion } from "../entities/receipt-object-deletion.entity";
 import { ResendContactDeletion } from "../entities/resend-contact-deletion.entity";
 import { RevenueCatCustomerDeletion } from "../entities/revenuecat-customer-deletion.entity";
@@ -41,6 +42,7 @@ export const BASE_ENTITIES: ReadonlyArray<EntityClass> = [
   McpOAuthConnection,
   McpToken,
   NewsSubscription,
+  PlusEmail,
   ReceiptObjectDeletion,
   ResendContactDeletion,
   RevenueCatCustomerDeletion,

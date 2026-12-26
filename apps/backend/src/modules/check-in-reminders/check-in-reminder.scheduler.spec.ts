@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { inSendingWindow } from "../../mail/daytime-mail-run";
 import {
   CHECK_IN_REMINDER_LOCK_KEY,
   CheckInReminderScheduler,
-  inSendingWindow,
 } from "./check-in-reminder.scheduler";
 import type { CheckInReminderRunReport } from "./check-in-reminder.sender";
 

@@ -185,7 +185,7 @@ describe("<PlusPage />", () => {
     withFeatures(["plus"], <PlusPage entitlements={FREE} onCheckout={onCheckout} />);
     fireEvent.click(screen.getByRole("radio", { name: /Annual/ }));
     expect(screen.getByTestId("plus-key-terms").textContent).toBe(
-      "Flump Plus annual. £44.99 a year, paid today and then every year. It renews until you cancel. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on until the end of the year you have paid for. You can change your mind within 14 days of your first payment and get a full refund. To ask, use Send feedback in the menu.",
+      "Flump Plus annual. £44.99 a year, paid today and then every year. It renews until you cancel. We email you a reminder 21 to 40 days before each renewal and another 7 to 14 days before it. You can cancel online at any time in Settings, under Manage subscription. Plus then stays on until the end of the year you have paid for. You can change your mind within 14 days of your first payment and get a full refund. Each time your plan renews, you have a new 14 days to change your mind and get a full refund of that payment. To ask, use Send feedback in the menu.",
     );
     expect(tick().required).toBe(true);
     expect(tick().checked).toBe(false);

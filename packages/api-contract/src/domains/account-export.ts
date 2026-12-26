@@ -436,6 +436,21 @@ export const AccountExportCheckInReminderSend = z.strictObject({
 });
 
 /**
+ * `plusEmails`: each email about a Flump Plus plan paid for on the website: a reminder before a
+ * renewal (`reminder`, `early_reminder`), the notice that a yearly plan renewed (`renewed`) and the
+ * notice of a cancellation (`cancelled`). `aboutAt` is the renewal or the cancellation. `outcome` is
+ * `sent`, `no_address`, `address_rejected` or `not_needed`. The address is not stored.
+ */
+export const AccountExportPlusEmail = z.strictObject({
+  providerRef: z.string(),
+  kind: z.string(),
+  aboutAt: ExportTimestamp,
+  createdAt: ExportTimestamp,
+  sentAt: ExportTimestamp.nullable(),
+  outcome: z.string().nullable(),
+});
+
+/**
  * `newsEmails`: the person's choice about news and offers by email: whether they are on the list,
  * when, where (`sign_up`, `settings`, `site`) and to which wording version they agreed, and when
  * and where (`settings`, `resend`) they left. The address is held at Resend, not in the database.
@@ -815,6 +830,8 @@ export const AccountExportDocument = z.strictObject({
   checkInReminderConsent: AccountExportCheckInReminderConsent.nullable().default(null),
   /** Added 20 Dec 2026 with check-in reminder emails; empty against an older backend. */
   checkInReminderSends: z.array(AccountExportCheckInReminderSend).default([]),
+  /** Added 26 Dec 2026 with the emails about Flump Plus plans; empty against an older backend. */
+  plusEmails: z.array(AccountExportPlusEmail).default([]),
   /** Added 20 Dec 2026 with AI data access; null (nothing shared) against an older backend. */
   aiDataAccess: AccountExportAiDataAccess.nullable().default(null),
   /** Added 20 Dec 2026 with OAuth sign-in for AI apps; empty against an older backend. */
@@ -881,6 +898,7 @@ export const ACCOUNT_EXPORT_SECTIONS = {
   legalNotices: AccountExportLegalNotice,
   checkInReminderConsent: AccountExportCheckInReminderConsent,
   checkInReminderSends: AccountExportCheckInReminderSend,
+  plusEmails: AccountExportPlusEmail,
   aiDataAccess: AccountExportAiDataAccess,
   mcpOAuthConnections: AccountExportMcpOAuthConnection,
   workTimers: AccountExportWorkTimer,

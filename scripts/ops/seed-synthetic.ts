@@ -166,6 +166,7 @@ export const USER_DATA_TABLES = [
   "news_subscriptions",
   // The advert that brought somebody to their account.
   "sign_up_adverts",
+  "plus_emails",
 ] as const;
 
 /**
