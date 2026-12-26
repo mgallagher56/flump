@@ -99,7 +99,10 @@ chrome_granted=0
 demo_status_bar() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null; }
 restore_emulator() {
   restore_scales
-  if [ "$flow_set" = site ]; then demo_status_bar exit || true; fi
+  if [ "$flow_set" = site ]; then
+    demo_status_bar exit || true
+    adb shell cmd statusbar send-disable-flag none || true
+  fi
   if [ "$chrome_granted" = 1 ]; then adb shell pm revoke "$chrome_id" "$local_network" || true; fi
 }
 trap restore_emulator EXIT
@@ -125,6 +128,8 @@ if [ "$flow_set" = site ]; then
   demo_status_bar network -e wifi show -e level 4 -e fully true
   demo_status_bar network -e mobile hide
   demo_status_bar notifications -e visible false
+  # Android 17's demo mode leaves notification icons beside the clock ("Set a screen lock").
+  adb shell cmd statusbar send-disable-flag notification-icons
 fi
 
 mkdir -p "$out"
