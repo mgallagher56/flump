@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { RunWatch } from "./stuckFileReporter";
+import { describePages, RunWatch } from "./stuckFileReporter";
+import type { BrowserPage } from "./stuckFileReporter";
 
 const repoRoot = resolve(import.meta.dir, "../..");
 const SECOND = 1000;
@@ -104,6 +105,25 @@ describe("when a run is ended", () => {
     watch.progressed("app.test.ts", 0);
     expect(watch.check(6 * MINUTE, PLENTY)).toBeNull();
     expect(checkUntil(watch, 6 * MINUTE, 20 * MINUTE)?.now).toBe(11 * MINUTE);
+  });
+});
+
+describe("where the browser pages stopped", () => {
+  test("each page says it, and a page that fails to answer does not hide the others", async () => {
+    const answers: BrowserPage = { evaluate: () => Promise.resolve("  a.stories.tsx") };
+    const closed: BrowserPage = { evaluate: () => Promise.reject(new Error("page closed")) };
+    const text = await describePages([closed, answers]);
+    expect(text).toContain("Browser page 1:\n  no answer: Error: page closed");
+    expect(text).toContain("Browser page 2:\n  a.stories.tsx");
+  });
+
+  test("a page that never answers is given up on", async () => {
+    const silent: BrowserPage = { evaluate: () => new Promise(() => {}) };
+    expect(await describePages([silent])).toContain("no answer from the page");
+  });
+
+  test("a run without a browser says nothing", async () => {
+    expect(await describePages([])).toBe("");
   });
 });
 
