@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { trackedFiles } from "./scan";
 
-/** Where the pictures' fingerprints are kept, written as the pictures are (apps/marketing/scripts/phone-pictures.ts). */
 export const PHONE_PICTURES_RECORD = "scripts/phone-pictures.json";
 export const RETAKE_GUIDE =
   'apps/mobile/e2e/README.md, "Take the website\'s phone pictures": bun run test:e2e:android both site';
@@ -14,7 +13,6 @@ export type Fingerprints = Record<PhonePicture, string>;
 
 const component = (name: string) => `apps/mobile/src/components/${name}`;
 
-/** What every one of the pictures shows: the frame of a page, its surfaces, words and figures. */
 const EVERY_PICTURE = [
   ...[
     "Button",
@@ -35,11 +33,7 @@ const TAB_PAGE = ["AppHeader", "HeroFigure", "InfoTip", "QuickActionsButton", "T
   component,
 );
 
-/**
- * The files that draw what is in view in each picture, and not all that a screen can show: a form
- * nobody sees there would warn for nothing. A part new to a screen changes the screen's own file.
- */
-const DRAWN_BY: Record<PhonePicture, ReadonlyArray<string>> = {
+const IN_VIEW_FILES: Record<PhonePicture, ReadonlyArray<string>> = {
   home: [
     ...EVERY_PICTURE,
     ...TAB_PAGE,
@@ -61,17 +55,16 @@ const DRAWN_BY: Record<PhonePicture, ReadonlyArray<string>> = {
 
 const NOT_DRAWN = /\.(?:test|states)\.tsx?$/;
 
-/** One short hash per picture of the files that draw it, as they are in the working tree. */
 export function phonePictureFingerprints(root: string): Fingerprints {
-  const tracked = trackedFiles(root, [...new Set(Object.values(DRAWN_BY).flat())]);
+  const tracked = trackedFiles(root, [...new Set(Object.values(IN_VIEW_FILES).flat())]);
   const print = (picture: PhonePicture) => {
     const hash = createHash("sha256");
-    for (const path of DRAWN_BY[picture]) {
+    for (const path of IN_VIEW_FILES[picture]) {
       const files = tracked.filter(
         (file) => (file === path || file.startsWith(`${path}/`)) && !NOT_DRAWN.test(file),
       );
       if (files.length === 0) {
-        throw new Error(`${path} is gone: correct DRAWN_BY in scripts/lib/phone-pictures.ts`);
+        throw new Error(`${path} is gone: correct IN_VIEW_FILES in scripts/lib/phone-pictures.ts`);
       }
       for (const file of files) {
         hash
@@ -85,6 +78,5 @@ export function phonePictureFingerprints(root: string): Fingerprints {
   return { home: print("home"), budget: print("budget"), "check-in": print("check-in") };
 }
 
-/** The pictures whose screen has changed since they were taken. */
 export const stalePhonePictures = (taken: Partial<Fingerprints>, now: Fingerprints) =>
   PHONE_PICTURES.filter((picture) => taken[picture] !== now[picture]);

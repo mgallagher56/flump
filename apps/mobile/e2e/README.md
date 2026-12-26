@@ -57,7 +57,7 @@ bun run test:e2e:android light --rebuild     # prebuild the native project even 
 
 ### Take the website's phone pictures
 
-The phone on the marketing site shows stored screenshots, so they go out of date whenever the look of Home, Budget or the check-in changes. `flows-site/` takes all six again, as the sample homeowner, with only the areas the site names switched on (`{"areas": "site"}`). On a Pixel 8 emulator (1080 x 2400), from the repo root:
+The phone on the marketing site shows stored screenshots, so they go out of date whenever the look of Home, Budget or the check-in changes. `flows-site/` takes all six again, as the sample homeowner, with only the areas the site names switched on (`{"areas": "site"}`; an area joins `AREAS_THE_WEBSITE_NAMES` in `fixture-server/server.ts` once it is on for everyone). On a Pixel 8 emulator (1080 x 2400), from the repo root:
 
 ```bash
 E2E_OUT=/tmp/site-pictures bun run test:e2e:android both site

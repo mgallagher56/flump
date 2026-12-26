@@ -50,7 +50,7 @@ describe("run-android-flows.sh themes and flow sets", () => {
     const { result, calls } = run({ themes: "light", flowSet: "site" });
     expect(result.status).toBe(0);
     expect(calls.filter((c) => c.startsWith("maestro "))).toEqual(["maestro site-pictures light"]);
-    expect(demo(calls)).toEqual([
+    expect(demoStatusBar(calls)).toEqual([
       "enter",
       "clock -e hhmm 0941",
       "battery -e level 100 -e plugged false",
@@ -65,7 +65,7 @@ describe("run-android-flows.sh themes and flow sets", () => {
     const missing = run({ themes: "light", flowSet: "site", skipShot: "site-budget" });
     expect(missing.result.status).toBe(1);
     expect(missing.result.stderr).toContain("Missing screenshot site-budget-light.png");
-    expect(demo(run({ themes: "light", flowSet: "smoke" }).calls)).toEqual([]);
+    expect(demoStatusBar(run({ themes: "light", flowSet: "smoke" }).calls)).toEqual([]);
   });
 
   it("a list of flow names runs just those flows, in the order given", () => {
@@ -159,7 +159,6 @@ function flowText(dir: "flows" | "flows-site" | "flows-tablet"): string {
     .join("\n");
 }
 
-/** What the emulator's status bar was told to show, in order. */
-function demo(calls: Array<string>): Array<string> {
+function demoStatusBar(calls: Array<string>): Array<string> {
   return calls.flatMap((c) => /systemui\.demo -e command (.*)$/.exec(c)?.[1] ?? []);
 }

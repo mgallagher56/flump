@@ -14,7 +14,6 @@ const WATCHED = [
   "packages/finance-engine/src/sample-households",
 ];
 
-// One copy of the app for every case: each puts its file back.
 const root = mkdtempSync(join(tmpdir(), "phone-pictures-"));
 beforeAll(() => {
   for (const path of WATCHED) {
@@ -25,7 +24,6 @@ beforeAll(() => {
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-/** The pictures called stale once `file` has changed since they were taken. */
 function staleAfter(file: string): Array<string> {
   const path = join(root, file);
   const before = readFileSync(path);
@@ -43,7 +41,6 @@ describe("the website's phone pictures", () => {
     ["apps/mobile/src/screens/CheckIn/CheckIn.tsx", ["check-in"]],
     ["apps/mobile/src/components/TabBar/TabBar.tsx", ["home", "budget"]],
     ["apps/mobile/assets/orbs/sky-dark.webp", ["home", "budget", "check-in"]],
-    // Not in any picture: a test, and a form that opens over the page.
     ["apps/mobile/src/screens/Home/Home.test.tsx", []],
     ["apps/mobile/src/components/BudgetEntryForm/BudgetEntryForm.tsx", []],
   ])("a change to %s makes %p stale", (file, stale) => {

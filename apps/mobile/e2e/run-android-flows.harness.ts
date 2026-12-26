@@ -123,7 +123,6 @@ export const TABLET_SHOTS = [
   "tablet-upright-calculator",
 ];
 
-/** The screenshots the website's phone pictures come from (flows-site, the "site" flow set). */
 export const SITE_SHOTS = ["site-home", "site-budget", "site-check-in"];
 
 /** A line of `dumpsys package` for Chrome's local network permission. */
