@@ -19,7 +19,6 @@ function runnerWith(state: { present: boolean; found: boolean }) {
   };
 }
 
-// What up() makes is proved on real Postgres by authz.adverts.spec.ts and the entity drift test.
 describe("AddSignUpAdverts1799040000000 down()", () => {
   it("drops the empty table", async () => {
     const { runner, dropped } = runnerWith({ present: true, found: false });

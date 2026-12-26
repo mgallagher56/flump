@@ -10,7 +10,6 @@ const [name] = ADVERTS;
 const APP = "https://app.example.invalid";
 let stop: (() => void) | undefined;
 
-/** Where a press of the link goes, and what its address says once the press is over. */
 function press(href: string, type: "click" | "auxclick" = "click") {
   const link = document.createElement("a");
   link.setAttribute("href", href);

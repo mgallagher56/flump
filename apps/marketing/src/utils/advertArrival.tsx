@@ -9,19 +9,6 @@ import { readAdvertAnswer, saveAdvertAnswer, subscribeAdvertAnswer } from "./adv
 import type { AdvertAnswer } from "./advertChoice";
 import { getAppUrl } from "./url";
 
-/**
- * Somebody arrived from one of our adverts. A chunk of its own (`entry-client.tsx`), so nobody else
- * loads it.
- *
- * Until they answer, the name is only in the page's address and in the links they press, and never
- * in the browser's storage. Accepting puts it in the cookie, which the web app reads at sign-up, and
- * rejecting takes it out of the links.
- */
-
-/**
- * Puts the name on a pressed link to this site or the web app while the question is unanswered, for
- * as long as the press takes: the page's own links stay as they were drawn.
- */
 export function carryAdvert(name: AdvertName, doc: Document = document): () => void {
   const ours = new Set([window.location.origin, new URL(getAppUrl()).origin]);
   const onPress = (event: MouseEvent) => {
@@ -48,14 +35,9 @@ export function carryAdvert(name: AdvertName, doc: Document = document): () => v
 
 function answer(said: AdvertAnswer): void {
   saveAdvertAnswer(said);
-  // The button that had focus has gone.
   document.getElementById("main")?.focus({ preventScroll: true });
 }
 
-/**
- * Asks, unless they have answered before, the name is not ours, or the browser asks sites not to
- * track. An answer ends all of it, even in a browser that will not store the cookie. Returns the end.
- */
 export function startAdvertArrival(): (() => void) | undefined {
   const name = advertNamed(new URLSearchParams(window.location.search).get(ADVERT_PARAM));
   if (name === null || browserAsksNotToTrack(navigator) || readAdvertAnswer() !== null) {
@@ -71,8 +53,6 @@ export function startAdvertArrival(): (() => void) | undefined {
     root.unmount();
     place.remove();
   }
-  // Before the page, so that the keyboard and a screen reader meet the question first. A skip link
-  // is still the first stop.
   document.body.prepend(place);
   root.render(
     <>

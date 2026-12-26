@@ -45,7 +45,6 @@ const ViewAccessSection = lazy(async () => {
 export interface DataTabProps {
   /** Who can look at the person's finances; null when it could not be read, absent when not asked. */
   viewAccess?: ViewAccessState;
-  /** The advert that brought the person here; null when none is saved. */
   signUpAdvert?: string | null;
 }
 

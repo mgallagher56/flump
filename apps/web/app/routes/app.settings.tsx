@@ -150,9 +150,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       // Who can look at the person's finances, read whatever `viewAccess` says: somebody who gave
       // access can always see it and stop it.
       readViewAccessState(accessToken, args.request.signal),
-      // The advert that brought them, for "Privacy choices". Any failure: null, nothing shows.
       readSignUpAdvert(accessToken, args.request.signal),
-      // What each advert brought, for an admin. Undefined: no section. Null: could not be read.
       isBetaAdminRead.then((admin) =>
         admin ? readAdvertReport(accessToken, args.request.signal) : undefined,
       ),

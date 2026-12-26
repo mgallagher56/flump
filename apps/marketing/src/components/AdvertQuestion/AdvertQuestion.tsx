@@ -8,7 +8,6 @@ export interface AdvertQuestionProps {
   onReject: () => void;
 }
 
-/** Leaves the end of the page, whatever has focus and `HomeStopControl` room above the card. */
 function useRoomBelow() {
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -26,11 +25,6 @@ function useRoomBelow() {
   return ref;
 }
 
-/**
- * Asks somebody who came from one of our adverts whether a cookie may remember which one. The owner
- * chose these words on 26 December 2026. Both answers look the same, and nothing is kept until
- * one is pressed.
- */
 export const AdvertQuestion: FC<AdvertQuestionProps> = ({ onAccept, onReject }) => {
   const headingId = useId();
   const ref = useRoomBelow();

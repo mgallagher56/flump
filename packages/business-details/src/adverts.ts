@@ -17,11 +17,7 @@ export function advertChoice(cookies: string): AdvertName | typeof ADVERT_REFUSE
   return value === ADVERT_REFUSED ? ADVERT_REFUSED : advertNamed(value);
 }
 
-/**
- * A `Set-Cookie` value, or one for `document.cookie`. The website asks and the web app reads the
- * answer at sign-up, so the cookie belongs to `site` and every address under it. Anywhere else (a
- * preview, a developer's machine) it belongs to the one host.
- */
+/** A `Set-Cookie` value, for `site` and every address under it, or for the one host elsewhere. */
 export function advertCookie(
   value: AdvertName | typeof ADVERT_REFUSED | "",
   days: number,

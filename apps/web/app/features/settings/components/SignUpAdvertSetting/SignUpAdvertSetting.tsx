@@ -9,20 +9,13 @@ import type { SignUpAdvertActionData } from "~/features/settings/signUpAdvert";
 import { advertHeading, advertSetting, advertText } from "./SignUpAdvertSetting.styles";
 
 export interface SignUpAdvertSettingProps {
-  /** The saved advert's name; null when none is saved, or when it could not be read. */
   advert: string | null;
 }
 
-/**
- * The advert that brought somebody here, saved with their account at sign-up, and the way to take
- * it off again (privacy notice, "The advert that brought you"). Shown only to somebody who has one,
- * and says that it has gone only after they removed it here.
- */
 export const SignUpAdvertSetting: FC<SignUpAdvertSettingProps> = ({ advert }) => {
   const fetcher = useFetcher<SignUpAdvertActionData>();
   const removed = fetcher.data?.ok === true;
   const removedRef = useRef<HTMLParagraphElement>(null);
-  // The button that had focus has gone.
   useEffect(() => {
     if (removed) {
       removedRef.current?.focus();

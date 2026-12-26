@@ -11,7 +11,6 @@ import { startVisitCounting } from "./utils/visitCounting";
 // tracker sends nothing by itself, so without this bundle nothing is counted.
 startVisitCounting();
 
-// Somebody from one of our adverts (`ADVERT_PARAM`). Everyone else loads none of it.
 if (window.location.search.includes("campaign=")) {
   void import("./utils/advertArrival").then((m) => m.startAdvertArrival());
 }

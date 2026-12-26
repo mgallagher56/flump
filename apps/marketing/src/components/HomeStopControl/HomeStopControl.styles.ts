@@ -28,7 +28,6 @@ const pill = {
 export const dock = css({
   position: "fixed",
   left: "2",
-  // `AdvertQuestion` spans a phone's screen, so below 48rem the control sits above it.
   bottom:
     "calc(token(spacing.2) + env(safe-area-inset-bottom, 0px) + var(--advert-question-room, 0px))",
   "@media (min-width: 30rem)": {

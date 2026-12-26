@@ -13,7 +13,6 @@ const ReportRow = z.object({
   paying: z.number(),
 });
 
-/** The advert that brought each person to their account, and what each advert brought. */
 @Injectable()
 export class AdvertsService {
   constructor(
@@ -31,10 +30,6 @@ export class AdvertsService {
     return { advert: row?.advert ?? null };
   }
 
-  /**
-   * Saves nothing for an account that has agreed to the terms more than once: an older one that is
-   * asked again. The web app calls this only right after an agreement, so exactly one means new.
-   */
   async save(userId: string, { advert, accepted }: SaveAdvertRequest): Promise<AdvertResponse> {
     const name = advertNamed(advert);
     if (name !== null) {
@@ -58,7 +53,6 @@ export class AdvertsService {
     return { advert: null };
   }
 
-  /** Paying: a paid plan of their own that has not run out. One given by hand is not a sale. */
   async report(): Promise<AdvertReportResponse> {
     const adverts = parseRows(
       "adverts.report",

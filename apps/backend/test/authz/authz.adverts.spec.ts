@@ -8,7 +8,6 @@ import { ROUTE_MATRIX } from "./matrix";
 import { bootAuthzHarness, sansRequestId, truncateAll, USER_A, USER_B } from "./support";
 import type { AuthzHarness } from "./support";
 
-// Migrations run on boot; see support.ts.
 vi.mock("../../src/config/typeorm.options", async (importOriginal) =>
   (await import("./support.js")).withMigrations(await importOriginal()),
 );
@@ -17,7 +16,6 @@ const dbMode = resolveDbTestMode(process.env);
 const [advert] = ADVERTS;
 const accepted = { advert, accepted: true };
 
-/** The advert that brought somebody to their account, on the real AppModule and real Postgres. */
 describe.skipIf(dbMode === "skip")("authz: adverts (real Postgres)", () => {
   let h: AuthzHarness;
   const exercised = new Set<string>();
@@ -36,7 +34,6 @@ describe.skipIf(dbMode === "skip")("authz: adverts (real Postgres)", () => {
     await h?.close();
   });
 
-  // Leaves each person with one agreement to the terms, as somebody has right after signing up.
   beforeEach(async () => {
     await truncateAll(h.dataSource);
     await h.resetRateLimits();
@@ -118,8 +115,6 @@ describe.skipIf(dbMode === "skip")("authz: adverts (real Postgres)", () => {
       sansRequestId((await h.call("get", "/beta/nothing/adverts", h.tokens.b)).body),
     );
 
-    // Five from one advert: finished and paying, finished and lapsed, given the plan by hand,
-    // ended early, and only just signed up. One from an advert no longer listed.
     const people = ["paying", "lapsed", "given", "ended", "new", "other"];
     for (const who of people) {
       await h.dataSource.query(

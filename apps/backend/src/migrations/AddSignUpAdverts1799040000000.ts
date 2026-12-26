@@ -6,7 +6,6 @@ import { takeMigrationLock } from "../config/migration-lock";
 export const SIGN_UP_ADVERTS_DOWN_REFUSAL =
   "sign_up_adverts has rows; reverting would lose which adverts people came from and what they accepted";
 
-/** The advert that brought each person to their account (26 Dec 2026). One new, empty table. */
 export class AddSignUpAdverts1799040000000 implements MigrationInterface {
   name = "AddSignUpAdverts1799040000000";
 

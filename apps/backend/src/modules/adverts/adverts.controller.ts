@@ -15,7 +15,6 @@ import type { AuthenticatedRequest } from "../../auth/authenticated-request";
 import { BetaAdminGuard } from "../../beta/beta-admin.guard";
 import { AdvertsService } from "./adverts.service";
 
-/** The advert that brought the caller to their account. */
 @Controller("advert")
 @UseGuards(AuthGuard)
 export class AdvertController {
@@ -43,7 +42,6 @@ export class AdvertController {
   }
 }
 
-/** What each advert brought, admin only (the 404 of an unknown route for anyone else). */
 @Controller("beta/admin/adverts")
 @UseGuards(AuthGuard, BetaAdminGuard)
 export class AdvertReportController {

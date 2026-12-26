@@ -6,13 +6,11 @@ import { sectionCard } from "~/features/settings/settings.styles";
 import { reportNote, reportTable } from "./AdvertReportSection.styles";
 
 export interface AdvertReportSectionProps {
-  /** One line for each advert; null when the counts could not be read. */
   adverts: AdvertReportResponse["adverts"] | null;
 }
 
 const count = (n: number): string => n.toLocaleString("en-GB");
 
-/** For an admin: how many accounts each advert brought, and how far those people got. */
 export const AdvertReportSection: FC<AdvertReportSectionProps> = ({ adverts }) => (
   <PageSection
     description='Only you see this. It leaves out people who pressed "Reject", people who removed the name in Settings and people whose browser asks sites not to track them.'

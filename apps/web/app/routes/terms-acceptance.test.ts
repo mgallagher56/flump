@@ -227,7 +227,6 @@ describe("terms-acceptance action", () => {
 
   describe("somebody who came from an advert", () => {
     const FROM_ADVERT = "/app?campaign=meta-budget-jan";
-    /** What was sent to PUT /advert, where the person went, and the cookie that was set. */
     const agreeWith = async (headers: Record<string, string>, next = FROM_ADVERT) => {
       const request = new Request("https://app.flump.io/terms-acceptance", {
         method: "POST",

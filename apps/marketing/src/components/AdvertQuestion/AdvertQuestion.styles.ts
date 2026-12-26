@@ -1,6 +1,5 @@
 import { css } from "@repo/ui/styled-system/css";
 
-/** A card in the corner, or across the bottom of a phone. */
 export const card = css({
   position: "fixed",
   zIndex: "banner",
@@ -31,7 +30,6 @@ export const detail = css({
   "& a": { color: "primary", textDecoration: "underline", textUnderlineOffset: "2px" },
 });
 
-/** The two answers look the same, so that neither is easier to choose. */
 export const answers = css({ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2.5" });
 
 export const answer = css({ minHeight: "touch", borderRadius: "full" });

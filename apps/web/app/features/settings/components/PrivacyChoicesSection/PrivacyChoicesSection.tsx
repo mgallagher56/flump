@@ -15,7 +15,6 @@ import { choicesButton, choicesCard, legalLink, legalList } from "./PrivacyChoic
 export const PRIVACY_CHOICES = "Privacy choices";
 
 export interface PrivacyChoicesSectionProps {
-  /** The advert that brought the person here; null when none is saved. */
   signUpAdvert?: string | null;
 }
 

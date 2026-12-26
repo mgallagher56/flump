@@ -20,7 +20,6 @@ import {
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { accountIcon, accountIdentity, accountRow, buttonRow } from "./SecurityTab.styles";
 
-/* Loaded only for an admin, so Settings keeps its first load inside its weight budget (W1 G11). */
 const AdvertReportSection = lazy(async () => {
   const module =
     await import("~/features/settings/components/AdvertReportSection/AdvertReportSection");
@@ -32,7 +31,6 @@ export interface SecurityTabProps {
   email?: string | null;
   /** True for a beta admin: sections link to the feedback and rollout pages. */
   isBetaAdmin?: boolean;
-  /** An admin's counts for each advert: null when they could not be read, absent for anyone else. */
   advertReport?: AdvertReportResponse["adverts"] | null;
 }
 

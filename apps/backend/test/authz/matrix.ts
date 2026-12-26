@@ -248,7 +248,6 @@ export const ROUTE_MATRIX: Readonly<Record<string, MatrixRow>> = {
       "the reminder email's unsubscribe link: the token is the only credential and can only turn reminders off; always 204 (E30 PR3)",
     spec: "check-in-reminders",
   },
-  // The advert that brought the caller: their own only. The report is admin only, and counts.
   "GET /advert": adverts,
   "PUT /advert": adverts,
   "DELETE /advert": adverts,

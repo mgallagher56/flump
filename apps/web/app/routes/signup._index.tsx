@@ -21,7 +21,6 @@ export const loader = async ({ request, url: reqUrl }: LoaderFunctionArgs) => {
   const home = fromGroup ? requested : "/app";
   // The pricing page's "Get Flump Plus" goes on to the order form (owner, 25 December 2026).
   const goingTo = reqUrl.searchParams.get("plan") === "plus" ? PLUS_ORDER_PATH : home;
-  // One of our adverts brought them: its name goes along to the terms page, which saves it.
   const returnTo = fromGroup
     ? goingTo
     : withAdvert(goingTo, advertNamed(reqUrl.searchParams.get(ADVERT_PARAM)));

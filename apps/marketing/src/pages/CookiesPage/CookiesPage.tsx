@@ -151,7 +151,6 @@ export const NEEDED_ITEMS: Array<StoredItem> = [
   },
 ];
 
-/** Set only for somebody who came from one of our adverts and answered the question. */
 export const ADVERT_ITEMS: Array<StoredItem> = [
   {
     name: COOKIES.advert,

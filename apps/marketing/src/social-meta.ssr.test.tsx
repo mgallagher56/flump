@@ -36,7 +36,6 @@ const SINGLE = [
   'name="twitter:description"',
 ];
 
-// React renders the tags as a leading run of the app HTML; renderPage.ts splits that run into <head>. head is what lands in <head>, body the rest.
 const parts = (url: string, siteUrl: string | undefined) => {
   const { html, status } = render(url);
   const { hoisted, rest } = splitHoistables(html);

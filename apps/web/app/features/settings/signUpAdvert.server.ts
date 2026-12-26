@@ -13,11 +13,9 @@ import type { SignUpAdvertActionData } from "./signUpAdvert";
 
 const SITE = new URL(SITE_ORIGINS.marketing).hostname;
 
-/** The browser asks sites not to track, with Global Privacy Control or Do Not Track. */
 const asksNotToTrack = (headers: Headers) =>
   headers.get("Sec-GPC") === "1" || headers.get("DNT") === "1";
 
-/** What to save: the accepted name in the cookie, else the one in the links; nothing after a no. */
 function advertToSave(request: Request, next: string): SaveAdvertRequest | null {
   if (asksNotToTrack(request.headers)) {
     return null;
@@ -30,12 +28,6 @@ function advertToSave(request: Request, next: string): SaveAdvertRequest | null 
   return advert === null ? null : { advert, accepted: choice !== null };
 }
 
-/**
- * Right after somebody first agrees to the terms: saves the advert that brought them, and answers
- * the `Set-Cookie` that ends the website's cookie, which has then done its work. The backend saves
- * nothing for an account that was there before. Never throws: a missing name must not hold the
- * person up.
- */
 export async function saveAdvertAtSignUp(
   accessToken: string,
   request: Request,
@@ -59,7 +51,6 @@ export async function saveAdvertAtSignUp(
   return advertCookie("", 0, { hostname, protocol, site: SITE });
 }
 
-/** GET /advert: the saved advert's name. Any failure gives null, so Settings shows nothing of it. */
 export const readSignUpAdvert = (
   accessToken: string,
   signal?: AbortSignal,
@@ -69,7 +60,6 @@ export const readSignUpAdvert = (
     (): null => null,
   );
 
-/** GET /beta/admin/adverts, for an admin. Null when it cannot be read. */
 export const readAdvertReport = (
   accessToken: string,
   signal?: AbortSignal,
@@ -79,7 +69,6 @@ export const readAdvertReport = (
     (): null => null,
   );
 
-/** Settings action handler for `SIGN_UP_ADVERT_INTENT`. */
 export async function signUpAdvertAction(accessToken: string) {
   try {
     await backendFetch("/advert", { accessToken, method: "DELETE", schema: AdvertResponse });

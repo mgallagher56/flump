@@ -14,10 +14,6 @@ export const ADVERT_REFUSED_STATUS =
   "This browser does not remember which advert you came from. We will not ask again for six months.";
 export const ADVERT_NOTHING = "This browser remembers nothing about our adverts.";
 
-/**
- * The cookies page's way to change the answer to `AdvertQuestion`: a toggle button, pressed while
- * the answer is no. Pressing it again forgets the answer, so the next advert asks once more.
- */
 export const AdvertChoice: FC = () => {
   const answer = useSyncExternalStore(subscribeAdvertAnswer, readAdvertAnswer, () => null);
   const statusId = useId();

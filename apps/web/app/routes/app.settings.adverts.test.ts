@@ -18,7 +18,6 @@ import { BackendError } from "~/services/backend-error";
 import { forgetRootFeatures } from "~/services/root-features.server";
 import { action, loader } from "./app.settings";
 
-/** The backend answers the person's profile and these, and 404 to everything else. */
 const backend = (...answers: Array<[path: string, answer: object]>) => {
   const all = new Map<string, object>([["/user-profile", { id: "u1", email: null }], ...answers]);
   backendFetch.mockImplementation(async (endpoint) => {

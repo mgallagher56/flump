@@ -99,7 +99,6 @@ export async function sendCode(
     const step = {
       email: email.data,
       ticket,
-      // An advert's name stays in the address: keeping it in a cookie needs a yes, not asked here.
       returnTo: withoutAdvert(returnPathOr(input.returnTo)),
       isSentAgain: last?.email === email.data,
     };

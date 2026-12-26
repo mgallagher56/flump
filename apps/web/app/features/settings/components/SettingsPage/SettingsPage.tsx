@@ -69,9 +69,7 @@ export interface SettingsPageProps {
   adminPlusEnabled?: boolean | null;
   /** Who can look at the person's finances (view-only access); null when it could not be read. */
   viewAccess?: ViewAccessState;
-  /** The advert that brought the person here; null when none is saved. */
   signUpAdvert?: string | null;
-  /** An admin's counts for each advert: null when they could not be read, absent for anyone else. */
   advertReport?: AdvertReportResponse["adverts"] | null;
   /** The signed-in auth user. */
   user?: {
