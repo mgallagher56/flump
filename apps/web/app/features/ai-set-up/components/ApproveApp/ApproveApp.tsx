@@ -6,6 +6,9 @@ import { Button, Dialog, InlineAlert } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { useMcpConnections } from "~/features/ai-connections/useMcpConnections";
+import { AI_SET_UP_PATH, RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
+import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import { isRecentLoginRequired } from "~/services/backend-error";
 import { smallPrint, tickList } from "../AiSetUpFrame/AiSetUpFrame.styles";
 import { TickLine } from "../TickLine/TickLine";
 import { approveBody, signedInLine, waitingApp, waitingLine } from "./ApproveApp.styles";
@@ -26,6 +29,7 @@ export interface ApproveAppProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onAnswered: () => void;
+  onSignInAgain: () => void;
 }
 
 export const ApproveApp: FC<ApproveAppProps> = ({
@@ -37,6 +41,7 @@ export const ApproveApp: FC<ApproveAppProps> = ({
   isOpen,
   onOpenChange,
   onAnswered,
+  onSignInAgain,
 }) => {
   const { approve, disconnect } = useMcpConnections({ enabled: false, messages: MESSAGES });
   const [busy, setBusy] = useState<"approve" | "refuse" | null>(null);
@@ -54,7 +59,13 @@ export const ApproveApp: FC<ApproveAppProps> = ({
       onOpenChange(false);
       onAnswered();
     } catch (error_) {
-      setError(error_ instanceof Error ? error_.message : COPY.failed);
+      setError(
+        isRecentLoginRequired(error_)
+          ? RECENT_LOGIN_MESSAGE
+          : error_ instanceof Error
+            ? error_.message
+            : COPY.failed,
+      );
     } finally {
       setBusy(null);
     }
@@ -127,7 +138,18 @@ export const ApproveApp: FC<ApproveAppProps> = ({
           </ul>
           <p className={smallPrint()}>{COPY.note(name)}</p>
           {isConnectedToo ? <p className={smallPrint()}>{COPY.disconnectsAll(name)}</p> : null}
-          {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
+          {error ? (
+            <InlineAlert
+              action={
+                error === RECENT_LOGIN_MESSAGE ? (
+                  <SignInAgainButton onCleared={onSignInAgain} returnPath={AI_SET_UP_PATH} />
+                ) : undefined
+              }
+              tone="danger"
+            >
+              {error}
+            </InlineAlert>
+          ) : null}
         </div>
       </Dialog>
     </>

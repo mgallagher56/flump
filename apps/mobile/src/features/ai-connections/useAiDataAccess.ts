@@ -4,6 +4,7 @@
  * Kept in this hook's state only, never in `queryClient` or `offlineCache`.
  */
 import type { AiDataAccessResponse, AiDataSet } from "@flump/api-contract";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { AI_DATA_ACCESS } from "@flump/copy/connectAi";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -12,6 +13,7 @@ import {
   saveAiDataAccess,
 } from "../../data/aiDataAccess";
 import { useApi } from "../../data/ApiProvider";
+import { isRecentLoginRequired } from "../../data/household";
 
 interface AiDataAccessChoice {
   dataSets: ReadonlyArray<AiDataSet>;
@@ -98,6 +100,9 @@ export function useAiDataAccess(options: { online: boolean }): UseAiDataAccessRe
       } catch (error) {
         if (isStaleAiDataAccessSave(error)) {
           throw new Error(AI_DATA_ACCESS.conflict, { cause: error });
+        }
+        if (isRecentLoginRequired(error)) {
+          throw new Error(RECENT_LOGIN, { cause: error });
         }
         // The answer can be lost after the choice was saved, or the choices changed elsewhere. Read
         // them back, so the switches show what is saved.

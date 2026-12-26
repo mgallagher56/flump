@@ -315,6 +315,7 @@ export async function callBackend<T>(
             ? undefined
             : JSON.stringify(body),
         signal: controller.signal,
+        redirect: "error",
         ...(cfg.credentials && { credentials: cfg.credentials }),
       });
     } catch (error) {

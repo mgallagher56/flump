@@ -26,8 +26,9 @@ jobs:
     name: 📅 Look for a release since yesterday
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 55 # up to 45 of them waiting for main's CI run
     permissions:
+      actions: read # the state of main's CI run
       contents: read
     outputs:
       build: ${{ steps.look.outputs.build }}
@@ -50,6 +51,28 @@ jobs:
           fi
           echo "Releases to build: $releases"
           echo "build=$([ "$releases" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: 🚦 Stop unless CI passed on this commit
+        if: steps.look.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          for minute in {0..45}; do
+            if [ "$minute" -gt 0 ]; then sleep 60; fi
+            result=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci-pipeline.yml/runs" \
+              -f head_sha="$SHA" -f branch=main -f event=push \
+              --jq '.workflow_runs[0] | .conclusion // .status // "missing"') || result=unreadable
+            echo "CI Pipeline on $SHA after $minute minutes: $result"
+            case "$result" in
+              queued | pending | in_progress | unreadable) ;;
+              *) break ;;
+            esac
+          done
+          if [ "$result" != "success" ]; then
+            echo "::error::CI Pipeline has not passed on this commit ($result), so nothing was built. Once it is green, run this workflow by hand. See docs/runbooks/google-play.md."
+            exit 1
+          fi
 
   app-release:
     name: 📲 Build and send to testers (${{ matrix.platform }})

@@ -1,7 +1,9 @@
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { PLAN } from "@flump/copy/plan";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import type { SignInAgainButtonProps } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import type { RolloutFeatures } from "~/utils/rollout";
 import {
@@ -12,6 +14,12 @@ import {
   PORTAL_FAILED,
   PORTAL_NO_CUSTOMER,
 } from "./PlanSection";
+
+vi.mock("~/features/settings/components/SignInAgainButton/SignInAgainButton", () => ({
+  SignInAgainButton: ({ returnPath }: SignInAgainButtonProps) => (
+    <button type="button">{`Sign in again to ${returnPath}`}</button>
+  ),
+}));
 
 /** Renders with the rollout flags given, as the app shell provides them. */
 const withFeatures = (features: RolloutFeatures, ui: ReactElement) =>
@@ -161,5 +169,28 @@ describe("<PlanSection />", () => {
     const err = screen.getByTestId("plan-admin-plus-error");
     expect(err.getAttribute("role")).toBe("alert");
     expect(err.textContent).toBe(`Error: ${ADMIN_PLUS_FAILED}`);
+    expect(screen.queryByRole("button", { name: /Sign in again/ })).toBeNull();
+  });
+
+  it("offers signing in again, back to the plan, when the last sign-in is too old", () => {
+    withFeatures(
+      ["plus"],
+      <PlanSection
+        adminPlus={{
+          checked: false,
+          pending: false,
+          failed: true,
+          signInAgain: true,
+          onToggle: vi.fn(),
+        }}
+        entitlements={FREE}
+        onManage={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(RECENT_LOGIN)).toBeDefined();
+    expect(screen.queryByText(ADMIN_PLUS_FAILED)).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Sign in again to /app/settings?tab=plan" }),
+    ).toBeDefined();
   });
 });

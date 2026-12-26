@@ -3,7 +3,8 @@ import type { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/com
 import { Reflector } from "@nestjs/core";
 import { from, switchMap } from "rxjs";
 import type { Observable } from "rxjs";
-import { clientKey } from "./client-key";
+import { addressLimits } from "./client-key";
+import type { AddressLimit } from "./client-key";
 import {
   ADDRESS_KEYED_RATE_LIMIT_CLASSES,
   FAIL_CLOSED_RATE_LIMIT_CLASSES,
@@ -16,7 +17,7 @@ import {
 import type { RateLimitClass } from "./rate-limit.decorator";
 import { rejectRateLimited } from "./rate-limit.http";
 import { RateLimitStore } from "./rate-limit.store";
-import type { RateLimitDecision, SharedRateLimitStore } from "./rate-limit.store";
+import type { RateLimitDecision, RateLimitWindow, SharedRateLimitStore } from "./rate-limit.store";
 import { isMissingTableError, SHARED_RATE_LIMIT_STORE } from "./shared-rate-limit";
 import { resolveClientIpHmacKey, verifiedClientIp } from "./signed-client-ip";
 
@@ -71,10 +72,12 @@ export class UserRateLimitInterceptor implements NestInterceptor {
       this.reflector.getAllAndOverride<RateLimitClass>(RATE_LIMIT_CLASS, targets) ??
       (READ_METHODS.has(String(req.method).toUpperCase()) ? "read" : "write");
 
-    const keys = [`user:${userId}:${cls}`];
+    const policy = RATE_LIMIT_POLICIES[cls];
+    const userKey = `user:${userId}:${cls}`;
+    let addresses: Array<AddressLimit> = [];
     if (ADDRESS_KEYED_RATE_LIMIT_CLASSES.has(cls)) {
       const ip = verifiedClientIp(req.headers ?? {}, this.clientIpKey) ?? req.ip;
-      keys.push(`ip:${clientKey(ip)}:${cls}`);
+      addresses = addressLimits(ip, policy);
     }
     const enforce = (decision: RateLimitDecision) => {
       if (!decision.allowed) {
@@ -83,12 +86,13 @@ export class UserRateLimitInterceptor implements NestInterceptor {
       }
     };
     if (!SHARED_RATE_LIMIT_CLASSES.has(cls)) {
-      for (const key of keys) {
-        enforce(this.store.hit(key, RATE_LIMIT_POLICIES[cls]));
+      enforce(this.store.hit(userKey, policy));
+      for (const { address, windows } of addresses) {
+        enforce(this.store.hit(`ip:${address}:${cls}`, windows));
       }
       return next.handle();
     }
-    return from(this.sharedHits(keys, cls)).pipe(
+    return from(this.sharedHits(userKey, addresses, cls)).pipe(
       switchMap((decision) => {
         enforce(decision);
         return next.handle();
@@ -96,21 +100,26 @@ export class UserRateLimitInterceptor implements NestInterceptor {
     );
   }
 
-  /** Every key is counted (so the address bucket fills even when the user bucket refuses). */
-  private async sharedHits(keys: Array<string>, cls: RateLimitClass): Promise<RateLimitDecision> {
-    let refused: RateLimitDecision | null = null;
-    let last: RateLimitDecision | null = null;
-    for (const key of keys) {
-      last = await this.sharedHit(key, cls);
-      if (!last.allowed && !refused) {
-        refused = last;
+  private async sharedHits(
+    userKey: string,
+    addresses: ReadonlyArray<AddressLimit>,
+    cls: RateLimitClass,
+  ): Promise<RateLimitDecision> {
+    const user = await this.sharedHit(userKey, RATE_LIMIT_POLICIES[cls], cls);
+    for (const { address, windows } of addresses) {
+      const decision = await this.sharedHit(`ip:${address}:${cls}`, windows, cls);
+      if (!decision.allowed) {
+        return user.allowed ? decision : user;
       }
     }
-    return (refused ?? last) as RateLimitDecision;
+    return user;
   }
 
-  private async sharedHit(key: string, cls: RateLimitClass): Promise<RateLimitDecision> {
-    const windows = RATE_LIMIT_POLICIES[cls];
+  private async sharedHit(
+    key: string,
+    windows: ReadonlyArray<RateLimitWindow>,
+    cls: RateLimitClass,
+  ): Promise<RateLimitDecision> {
     try {
       return await this.shared.hit(key, windows);
     } catch (error) {

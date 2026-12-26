@@ -47,6 +47,8 @@ describe("auth.server startup check (runs when the server code loads)", () => {
   it("does not throw at import with the dev combination", async () => {
     vi.stubEnv("AUTH_DEV_BYPASS", "true");
     vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("WORKOS_API_KEY", "");
+    vi.stubEnv("RAILWAY_ENVIRONMENT", "");
     await expect(import("./auth.server")).resolves.toBeDefined();
   });
 

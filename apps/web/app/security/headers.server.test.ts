@@ -1,7 +1,12 @@
 // @vitest-environment node
 // Node's Response.redirect has immutable headers (like authkit/fetch responses); happy-dom's does not.
 import { describe, expect, it } from "vite-plus/test";
-import { applyCachePolicy, applySecurityHeaders, SECURITY_HEADERS } from "./headers.server";
+import {
+  applyCachePolicy,
+  applySecurityHeaders,
+  NON_DOCUMENT_CSP,
+  SECURITY_HEADERS,
+} from "./headers.server";
 
 describe("applySecurityHeaders", () => {
   it("sets the full header set", () => {
@@ -10,7 +15,7 @@ describe("applySecurityHeaders", () => {
       "max-age=31536000; includeSubDomains",
     );
     expect(res.headers.get("x-frame-options")).toBe("DENY");
-    expect(res.headers.get("content-security-policy")).toBe("frame-ancestors 'none'");
+    expect(res.headers.get("content-security-policy")).toBe(NON_DOCUMENT_CSP);
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
     expect(res.headers.get("permissions-policy")).toBe(
@@ -19,6 +24,23 @@ describe("applySecurityHeaders", () => {
     expect(res.headers.get("cross-origin-opener-policy")).toBe("same-origin");
     expect(res.headers.get("cross-origin-resource-policy")).toBe("same-origin");
   });
+
+  it("keeps a policy the route set itself", () => {
+    const policy = "sandbox; default-src 'none'";
+    const res = applySecurityHeaders(
+      new Response("x", { headers: { "Content-Security-Policy": policy } }),
+    );
+    expect(res.headers.get("content-security-policy")).toBe(policy);
+    expect(res.headers.get("x-frame-options")).toBe("DENY");
+  });
+
+  it.each(["application/json", "text/x-script; charset=utf-8"])(
+    "gives %s the policy of a response that is not a document",
+    (type) => {
+      const res = applySecurityHeaders(new Response("[]", { headers: { "Content-Type": type } }));
+      expect(res.headers.get("content-security-policy")).toBe(NON_DOCUMENT_CSP);
+    },
+  );
 
   it("never preloads HSTS", () => {
     expect(SECURITY_HEADERS["Strict-Transport-Security"]).not.toMatch(/preload/i);

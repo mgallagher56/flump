@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { etagFor } from "@flump/api-contract";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import type { LoaderFunctionArgs } from "react-router";
 import { RouterContextProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -202,6 +203,43 @@ describe("/app/features", () => {
       conflict: false,
     });
     expect(puts().some(({ area }) => area === "plus")).toBe(false);
+  });
+
+  it.each([
+    ["a state", { intent: "setState", key: "budget", state: "on" }],
+    [
+      "a recorded step",
+      {
+        intent: "addReview",
+        key: "budget",
+        step: "copy",
+        checkedBy: "Marc",
+        checkedOn: "2026-12-01",
+      },
+    ],
+    ["a deleted record", { intent: "deleteReview", key: "budget", id: REVIEW.id }],
+  ])("asks to sign in again for %s when the last sign-in is too old", async (_name, fields) => {
+    globalThis.fetch = vi.fn(async () =>
+      json(403, { code: "recent_login_required" }),
+    ) as typeof fetch;
+    const result = await post(fields);
+    expect(result.init?.status).toBe(403);
+    expect(result.data).toEqual({ success: false, error: RECENT_LOGIN });
+  });
+
+  it("asks to sign in again for several areas when the last sign-in is too old", async () => {
+    globalThis.fetch = vi.fn(async () =>
+      json(403, { code: "recent_login_required" }),
+    ) as typeof fetch;
+    const result = await several(THREE_AREAS);
+    expect(result.data).toMatchObject({
+      success: false,
+      changed: [],
+      notChanged: ["budget", "debt", "plus"],
+      error: RECENT_LOGIN,
+      conflict: false,
+    });
+    expect(puts()).toHaveLength(1);
   });
 
   it.each([

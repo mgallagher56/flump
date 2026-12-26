@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { GUARDS_METADATA, HTTP_CODE_METADATA, PATH_METADATA } from "@nestjs/common/constants";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { AuthGuard } from "../../auth/auth.guard";
+import { RecentLoginGuard } from "../../auth/recent-login";
 import { BetaAdminGuard } from "../../beta/beta-admin.guard";
 import { RATE_LIMIT_CLASS } from "../../security/rate-limit.decorator";
 import { LegalNoticesAdminController } from "./legal-notices-admin.controller";
@@ -17,6 +18,12 @@ describe("LegalNoticesAdminController", () => {
     expect(
       Reflect.getMetadata(HTTP_CODE_METADATA, LegalNoticesAdminController.prototype.send),
     ).toBe(200);
+  });
+
+  it("needs a recent sign-in to send", () => {
+    expect(
+      Reflect.getMetadata(GUARDS_METADATA, LegalNoticesAdminController.prototype.send),
+    ).toEqual([RecentLoginGuard]);
   });
 
   it("hands the body to the service unchanged and returns its answer", async () => {

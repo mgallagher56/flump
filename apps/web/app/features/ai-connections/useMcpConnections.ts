@@ -1,6 +1,6 @@
 import type { McpConnectionDto } from "@flump/api-contract";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BackendError } from "~/services/backend-error";
+import { BackendError, isRecentLoginRequired } from "~/services/backend-error";
 import type { McpConnectedApp } from "./mcpConnectedApp";
 
 export interface McpConnectionsApi {
@@ -106,6 +106,9 @@ export function useMcpConnections({
       } catch (error) {
         if (isCode(error, 409, "ai_data_access_required")) {
           throw new Error(messages.needsData, { cause: error });
+        }
+        if (isRecentLoginRequired(error)) {
+          throw error;
         }
         // The answer may be lost after the app was approved, so the list is read again.
         refresh();

@@ -1,4 +1,5 @@
 import type { AdminFeatureDto, FeatureKey } from "@flump/api-contract";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { FeatureFlagList } from "./FeatureFlagList";
@@ -25,6 +26,7 @@ const meta: Meta<typeof FeatureFlagList> = {
       feature("bankSync", "off"),
     ],
     today: "2026-12-16",
+    signInAgain: { message: RECENT_LOGIN, action: <button type="button">Sign in again</button> },
   },
 };
 

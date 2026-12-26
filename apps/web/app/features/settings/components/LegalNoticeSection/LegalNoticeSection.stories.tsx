@@ -62,3 +62,19 @@ export const EmailOff: Story = {
 };
 
 export const EmailOffDark: Story = { ...EmailOff, globals: { theme: "dark" } };
+
+export const SignInAgain: Story = {
+  tags: ["!visual"],
+  args: { error: "recent_login_required" },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", { name: "Sign in again" }),
+    ).toBeVisible();
+  },
+};
+
+export const SignInAgainDark: Story = {
+  tags: ["!visual"],
+  ...SignInAgain,
+  globals: { theme: "dark" },
+};

@@ -1283,7 +1283,6 @@
     "apps/backend/src/security/pg-rate-limit.store.ts": 1,
     "apps/backend/src/security/signed-client-ip.ts": 1,
     "apps/backend/src/security/user-rate-limit.interceptor.spec.ts": 7,
-    "apps/backend/src/security/user-rate-limit.interceptor.ts": 1,
     "apps/backend/src/shutdown.spec.ts": 2,
     "apps/backend/src/testing/assertSafeTestDatabase.spec.ts": 1,
     "apps/backend/src/testing/dbTestMode.spec.ts": 1,

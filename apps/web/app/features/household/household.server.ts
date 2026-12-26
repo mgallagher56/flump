@@ -23,7 +23,7 @@ import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
 import { expectedOrigin } from "~/security/csrf.server";
 import { withRequestIdHeader } from "~/security/request-id.server";
 import { backendFetch } from "~/services/backend-client.server";
-import { BackendError } from "~/services/backend-error";
+import { BackendError, isRecentLoginRequired } from "~/services/backend-error";
 import { withClientIpHeaders } from "~/services/client-ip.server";
 import { actionErrorResponse } from "~/services/route-error.server";
 import { ALREADY_IN_HOUSEHOLD_MESSAGE, HOUSEHOLD_INTENT } from "./household";
@@ -44,10 +44,6 @@ export const isBackendStatus = (error: unknown, status: number, code?: string): 
 
 export const isAlreadyInHousehold = (error: unknown): boolean =>
   isBackendStatus(error, 409, "already_in_household");
-
-/** The last sign-in is too old to start sharing. No other 403 carries this code. */
-export const isRecentLoginRequired = (error: unknown): boolean =>
-  isBackendStatus(error, 403, "recent_login_required");
 
 /** Household figures refused: an amount needs converting and there is no recent rate. */
 const isRatesUnavailable = (error: unknown): boolean =>

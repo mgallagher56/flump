@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { previewGate, previewGateMiddleware } from "./previewGate.js";
 
 const basic = (user: string, password: string) =>
@@ -92,7 +92,15 @@ interface SentResponse {
   body?: string;
 }
 
-const run = (env: Record<string, string | undefined>, authorization?: string) => {
+const run = (
+  env: Record<string, string | undefined>,
+  authorization?: string,
+  {
+    gate = previewGateMiddleware(env),
+    ip,
+    path = "/",
+  }: { gate?: ReturnType<typeof previewGateMiddleware>; ip?: string; path?: string } = {},
+) => {
   const sent: SentResponse = {};
   let passed = false;
   const res = {
@@ -109,10 +117,11 @@ const run = (env: Record<string, string | undefined>, authorization?: string) =>
     },
   };
   const req = {
-    path: "/",
+    path,
+    ip,
     get: (name: string) => (name === "authorization" ? authorization : undefined),
   };
-  previewGateMiddleware(env)(req, res, () => {
+  gate(req, res, () => {
     passed = true;
   });
   return { passed, sent };
@@ -128,5 +137,96 @@ describe("previewGateMiddleware", () => {
 
   it("calls next with the right password", () => {
     expect(run(ON, basic("flump", PASS)).passed).toBe(true);
+  });
+});
+
+describe("previewGateMiddleware limit on wrong passwords", () => {
+  const RIGHT = basic("flump", PASS);
+  const WRONG = basic("flump", `${PASS}x`);
+  const HOME = "203.0.113.7";
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-12-26T09:00:00Z") });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const gateAfter = (times: number, ip = HOME, authorization: string | undefined = WRONG) => {
+    const gate = previewGateMiddleware(ON);
+    for (let i = 0; i < times; i++) {
+      expect(run(ON, authorization, { gate, ip }).sent.status).toBe(401);
+    }
+    return gate;
+  };
+
+  it("still takes the right password after nine wrong ones", () => {
+    expect(run(ON, RIGHT, { gate: gateAfter(9), ip: HOME }).passed).toBe(true);
+  });
+
+  it("refuses every password from the address after ten wrong ones, the right one too", () => {
+    const gate = gateAfter(10);
+    for (const authorization of [WRONG, RIGHT]) {
+      const { passed, sent } = run(ON, authorization, { gate, ip: HOME });
+      expect(passed).toBe(false);
+      expect(sent.status).toBe(429);
+      expect(sent.headers?.["Retry-After"]).toBe("900");
+      expect(sent.headers?.["Cache-Control"]).toBe("no-store");
+    }
+  });
+
+  it("opens again once the 15 minutes from the first wrong one are over", () => {
+    const gate = gateAfter(10);
+    vi.advanceTimersByTime(15 * 60_000 - 1);
+    expect(run(ON, RIGHT, { gate, ip: HOME }).sent.status).toBe(429);
+    vi.advanceTimersByTime(1);
+    expect(run(ON, RIGHT, { gate, ip: HOME }).passed).toBe(true);
+  });
+
+  it("does not count a request that gives no password", () => {
+    const gate = previewGateMiddleware(ON);
+    for (let i = 0; i < 11; i++) {
+      expect(run(ON, undefined, { gate, ip: HOME }).sent.status).toBe(401);
+    }
+    expect(run(ON, RIGHT, { gate, ip: HOME }).passed).toBe(true);
+  });
+
+  it("counts each address alone, and keeps the health check open", () => {
+    const gate = gateAfter(10);
+    expect(run(ON, RIGHT, { gate, ip: "203.0.113.8" }).passed).toBe(true);
+    expect(run(ON, WRONG, { gate, ip: HOME, path: "/healthz" }).passed).toBe(true);
+  });
+
+  it("counts an IPv6 network as one address, and an IPv4 address written as IPv6 whole", () => {
+    const network = gateAfter(10, "2001:db8:1:2:3:4:5:6");
+    expect(run(ON, RIGHT, { gate: network, ip: "2001:db8:1:2:a:b:c:d" }).sent.status).toBe(429);
+    expect(run(ON, RIGHT, { gate: network, ip: "2001:db8:1:3:3:4:5:6" }).passed).toBe(true);
+    const mapped = gateAfter(10, "::ffff:203.0.113.7");
+    expect(run(ON, RIGHT, { gate: mapped, ip: "::ffff:203.0.113.7" }).sent.status).toBe(429);
+    expect(run(ON, RIGHT, { gate: mapped, ip: "::ffff:203.0.113.8" }).passed).toBe(true);
+  });
+
+  it.each([
+    ["2001:db8::1:0:0:1", "2001:db8::2:0:0:1", "2001:db8:0:1::1"],
+    ["2001:db8::1", "2001:DB8:0:0:ffff::", "2001:db8:1::1"],
+    ["2001:db8:1:2::", "2001:0db8:0001:0002::9", "2001:db8:1:20::"],
+    ["::1", "::2:0:0:1", "0:0:0:1::1"],
+    ["fe80::1%eth0", "fe80::2", "fe80:0:0:1::1"],
+    ["::ffff:203.0.113.7", "203.0.113.7", "203.0.113.8"],
+    ["::ffff:cb00:7107", "203.0.113.7", "::ffff:cb00:7108"],
+  ])("counts %s with %s, however it is written, and apart from %s", (ip, same, other) => {
+    const gate = gateAfter(10, ip);
+    expect(run(ON, RIGHT, { gate, ip: same }).sent.status).toBe(429);
+    expect(run(ON, RIGHT, { gate, ip: other }).passed).toBe(true);
+  });
+
+  it("forgets the oldest address, never the newest, once it holds ten thousand", () => {
+    const gate = gateAfter(10);
+    for (let i = 0; i < 9999; i++) {
+      run(ON, WRONG, { gate, ip: `10.0.${Math.floor(i / 256)}.${i % 256}` });
+    }
+    expect(run(ON, RIGHT, { gate, ip: HOME }).sent.status).toBe(429);
+    run(ON, WRONG, { gate, ip: "198.51.100.1" });
+    expect(run(ON, RIGHT, { gate, ip: HOME }).passed).toBe(true);
   });
 });

@@ -1,5 +1,6 @@
 import { Controller, Get, Injectable, Post, UseGuards } from "@nestjs/common";
 import type { CanActivate, ExecutionContext, INestApplication } from "@nestjs/common";
+import { APP_INTERCEPTOR } from "@nestjs/core";
 import { Test } from "@nestjs/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { RateLimit, SkipRateLimit } from "../../src/security";
@@ -10,6 +11,7 @@ import {
   CLIENT_IP_SIG_HEADER,
   signClientIp,
 } from "../../src/security/signed-client-ip";
+import { UserRateLimitInterceptor } from "../../src/security/user-rate-limit.interceptor";
 
 @Injectable()
 class FakeAuthGuard implements CanActivate {
@@ -97,6 +99,7 @@ describe("rate limiting (E20-N13)", () => {
         ProbeMcpController,
         ProbeStripeWebhookController,
       ],
+      providers: [{ provide: APP_INTERCEPTOR, useClass: UserRateLimitInterceptor }],
     }).compile();
     app = moduleRef.createNestApplication();
     await app.listen(0, "127.0.0.1");

@@ -1,9 +1,10 @@
+import { sanitizeCsvFormula } from "@flump/format";
 import { PRODUCT } from "@flump/product";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import type { EntityManager, FindOptionsOrder } from "typeorm";
 import { recordAuditEvent } from "../../audit/audit-events";
-import { formatCsvRow, sanitizeCsvFormula } from "../../common/csv-export";
+import { formatCsvRow } from "../../common/csv-export";
 import { withDeadline } from "../../common/stream-download";
 import type { DownloadWriter } from "../../common/stream-download";
 import { RECEIPT_OBJECT_STORE } from "../../receipts/receipt-object-store";

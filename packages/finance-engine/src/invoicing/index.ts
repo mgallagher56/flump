@@ -5,6 +5,7 @@
  * invoice number formatting, KPI summaries, and UK tax year grouping.
  */
 
+import { sanitizeCsvFormula } from "@flump/format";
 import { getUkTaxYearForDate } from "../uk-tax-year-calendar.js";
 
 export { getUkTaxYearForDate };
@@ -224,8 +225,6 @@ export interface InvoiceCsvRowInput {
   total: number;
 }
 
-const FORMULA_INJECTION_PREFIX_RE = /^[=+\-@\t\r]/;
-
 /**
  * Formats and escapes a single CSV cell per RFC 4180 while neutralising spreadsheet
  * formula injection: any cell whose raw or left-trimmed string begins with `=`, `+`,
@@ -241,10 +240,7 @@ export function sanitizeCsvCell(value: string | number | null | undefined): stri
     }
     return String(value);
   }
-  const safe =
-    FORMULA_INJECTION_PREFIX_RE.test(value) || FORMULA_INJECTION_PREFIX_RE.test(value.trimStart())
-      ? `'${value}`
-      : value;
+  const safe = sanitizeCsvFormula(value);
 
   if (safe.includes(",") || safe.includes('"') || safe.includes("\n") || safe.includes("\r")) {
     return `"${safe.replaceAll('"', '""')}"`;

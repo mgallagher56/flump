@@ -26,7 +26,8 @@ concurrency:
 jobs:
   mobile-device-apk:
     name: 📲 Mobile device APK (label)
-    if: contains(github.event.pull_request.labels.*.name, 'mobile-device-apk')
+    # Never for a pull request from a fork.
+    if: contains(github.event.pull_request.labels.*.name, 'mobile-device-apk') && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

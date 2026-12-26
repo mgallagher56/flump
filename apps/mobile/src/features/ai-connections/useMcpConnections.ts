@@ -1,3 +1,4 @@
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { CONNECTED_APPS } from "@flump/copy/connectAi";
 /**
  * Connected apps on the Connect AI screen (21 Dec 2026): AI apps connected by signing in with
@@ -9,6 +10,7 @@ import { NavigationContext } from "expo-router/react-navigation";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useApi } from "../../data/ApiProvider";
+import { isRecentLoginRequired } from "../../data/household";
 import {
   approveMcpConnection,
   isApprovalNeedsData,
@@ -134,7 +136,11 @@ export function useMcpConnections(options: { online: boolean }): UseMcpConnectio
         // The answer may be lost after the app was approved, so the list is read again.
         void refresh();
         setError(
-          isApprovalNeedsData(error_) ? CONNECTED_APPS.needsData : CONNECTED_APPS.approveFailed,
+          isRecentLoginRequired(error_)
+            ? RECENT_LOGIN
+            : isApprovalNeedsData(error_)
+              ? CONNECTED_APPS.needsData
+              : CONNECTED_APPS.approveFailed,
         );
         return false;
       }

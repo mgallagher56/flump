@@ -9,6 +9,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import type { CanActivate, ExecutionContext, INestApplication } from "@nestjs/common";
+import { APP_INTERCEPTOR } from "@nestjs/core";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import {
@@ -38,6 +39,7 @@ import {
 import type { SharedRateLimitStore } from "../../security/rate-limit.store";
 import { SecurityModule } from "../../security/security.module";
 import { SHARED_RATE_LIMIT_STORE } from "../../security/shared-rate-limit";
+import { UserRateLimitInterceptor } from "../../security/user-rate-limit.interceptor";
 import { at } from "../../testing/must";
 import { withProfileManager } from "../../testing/profile-manager";
 import { EmailChangeService } from "./email-change.service";
@@ -827,6 +829,7 @@ describe("GET /user-profile/email rate limiting (HTTP, SecurityModule)", () => {
       imports: [SecurityModule],
       controllers: [UserProfileController],
       providers: [
+        { provide: APP_INTERCEPTOR, useClass: UserRateLimitInterceptor },
         { provide: UserProfileService, useValue: service },
         { provide: TermsAcceptanceService, useValue: {} },
         { provide: EmailChangeService, useValue: {} },

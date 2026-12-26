@@ -1,4 +1,5 @@
 import { AI_DATA_SETS } from "@flump/api-contract";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { CONNECTED_APPS } from "@flump/copy/connectAi";
 import { STAGED_BATCH } from "@flump/finance-engine/imports-fixtures";
 import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
@@ -591,6 +592,51 @@ describe("ConnectAi connected apps", () => {
       ),
     );
     expect(screen.queryByTestId("waiting-app-request-error")).toBeNull();
+  });
+
+  it("offers signing in again once, where they approved, when the last sign-in is too old", async () => {
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "GET /ai-data-access": () => SHARING,
+      "GET /mcp-connections": () => fakePage([app()], null),
+      [`POST /mcp-connections/${APP_ID}/approve`]: () =>
+        fail("client", 403, "recent_login_required"),
+    });
+    jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => {
+      buttons?.find((b) => b.style !== "cancel")?.onPress?.();
+    });
+    const { ui } = renderScreen(api);
+    await render(ui);
+    const user = userEvent.setup();
+    await user.press(await screen.findByTestId("waiting-app-approve"));
+    await waitFor(() =>
+      expect(screen.getByTestId("waiting-app-request-error")).toHaveTextContent(RECENT_LOGIN),
+    );
+    expect(screen.getAllByRole("button", { name: "Sign in again" })).toHaveLength(1);
+    expect(screen.queryByTestId("connected-apps-error")).toBeNull();
+    await user.press(screen.getByTestId(`approve-app-${APP_ID}`));
+    await waitFor(() =>
+      expect(screen.getByTestId("connected-apps-error")).toHaveTextContent(RECENT_LOGIN),
+    );
+    expect(screen.getAllByRole("button", { name: "Sign in again" })).toHaveLength(1);
+    expect(screen.queryByTestId("waiting-app-request-error")).toBeNull();
+  });
+
+  it("offers signing in again when sharing more is refused for an old sign-in", async () => {
+    const api = fakeApi({
+      "GET /mcp-tokens": () => [],
+      "GET /ai-data-access": () => ({ ...SHARING, dataSets: [], version: 0, updatedAt: null }),
+      "PUT /ai-data-access": () => fail("client", 403, "recent_login_required"),
+      "GET /mcp-connections": () => fakePage([], null),
+    });
+    const { ui } = renderScreen(api);
+    await render(ui);
+    await userEvent.setup().press(await screen.findByTestId("ai-access-all"));
+    await waitFor(() =>
+      expect(screen.getByTestId("ai-data-access-error")).toHaveTextContent(RECENT_LOGIN),
+    );
+    expect(screen.getAllByRole("button", { name: "Sign in again" })).toHaveLength(1);
+    expect(screen.getByTestId("ai-access-all")).not.toBeChecked();
   });
 
   it("opens a closed Connected apps from See the apps waiting", async () => {

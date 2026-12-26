@@ -8,6 +8,15 @@ node_modules
 .DS_Store
 *.pem
 
+# signing keys, and the Google key that uploads a build
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+*service-account*.json
+*service_account*.json
+
 # turbo
 .turbo
 

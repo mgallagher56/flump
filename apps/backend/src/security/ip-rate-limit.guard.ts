@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { CanActivate, ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { clientKey } from "./client-key";
+import { addressLimits } from "./client-key";
 import {
   IP_OVERRIDE_RATE_LIMIT_CLASSES,
   IP_RATE_LIMIT,
@@ -13,6 +13,7 @@ import {
 import type { RateLimitClass } from "./rate-limit.decorator";
 import { rejectRateLimited } from "./rate-limit.http";
 import { RateLimitStore } from "./rate-limit.store";
+import type { RateLimitDecision } from "./rate-limit.store";
 import { resolveClientIpHmacKey, verifiedClientIp } from "./signed-client-ip";
 
 function isIpOverrideRateLimitClass(value: unknown): value is RateLimitClass {
@@ -63,18 +64,29 @@ export class IpRateLimitGuard implements CanActivate {
     }
 
     const ip = verifiedClientIp(req.headers, this.clientIpKey) ?? req.ip;
-    const addrKey = clientKey(ip);
     const rawClass: unknown = this.reflector.getAllAndOverride(RATE_LIMIT_CLASS, targets);
     const overrideClass = isIpOverrideRateLimitClass(rawClass) ? rawClass : null;
-    const bucketKey = overrideClass ? `ip:${addrKey}:${overrideClass}` : `ip:${addrKey}`;
-    const windows = overrideClass ? RATE_LIMIT_POLICIES[overrideClass] : IP_RATE_LIMIT;
-    const decision = this.store.hit(bucketKey, windows);
-    if (!decision.allowed) {
-      rejectRateLimited(
-        http.getResponse(),
-        decision,
-        `${req.method} ${req.route?.path ?? "unknown"}`,
-      );
+    const policy = overrideClass ? RATE_LIMIT_POLICIES[overrideClass] : IP_RATE_LIMIT;
+    const enforce = (decision: RateLimitDecision) => {
+      if (!decision.allowed) {
+        rejectRateLimited(
+          http.getResponse(),
+          decision,
+          `${req.method} ${req.route?.path ?? "unknown"}`,
+        );
+      }
+    };
+    const limits = addressLimits(ip, policy).map(({ address, windows }) => ({
+      key: overrideClass ? `ip:${address}:${overrideClass}` : `ip:${address}`,
+      windows,
+    }));
+    for (const { key, windows } of limits.slice(1)) {
+      for (const window of windows) {
+        enforce(this.store.peek(key, window));
+      }
+    }
+    for (const { key, windows } of limits) {
+      enforce(this.store.hit(key, windows));
     }
     return true;
   }

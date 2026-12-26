@@ -223,6 +223,38 @@ describe("UserRateLimitInterceptor householdInviteAccept (per user and per addre
     expect(memory.size()).toBe(0);
   });
 
+  it("holds a whole IPv6 /48 to ten times the limit, over any number of accounts and /64s", async () => {
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const shared = new MemorySharedRateLimitStore();
+    const from = (n: number, ip: string) => {
+      const { ctx, reflector } = redeemContext(`user-${n}`, ip);
+      return run(new UserRateLimitInterceptor(reflector, new RateLimitStore(), shared), ctx).then(
+        () => "ok",
+        (error: unknown) => (error instanceof HttpException ? error.getStatus() : error),
+      );
+    };
+    // Five tries an hour for a /64, so 5 x 10 = 50 for its /48.
+    for (let n = 1; n <= 50; n += 1) {
+      await expect(from(n, `2001:db8:abcd:${n}::1`)).resolves.toBe("ok");
+    }
+    await expect(from(51, "2001:db8:abcd:99::1")).resolves.toBe(429);
+    await expect(from(52, "2001:db8:abce:99::1")).resolves.toBe("ok");
+  });
+
+  it("does not count a refused address against the rest of its /48", async () => {
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const shared = new MemorySharedRateLimitStore();
+    const hit = vi.spyOn(shared, "hit");
+    for (let n = 1; n <= 6; n += 1) {
+      const { ctx, reflector } = redeemContext(`user-${n}`, "2001:db8:abcd:1::1");
+      await run(new UserRateLimitInterceptor(reflector, new RateLimitStore(), shared), ctx).catch(
+        () => undefined,
+      );
+    }
+    const range = hit.mock.calls.filter(([key]) => key.includes("/48"));
+    expect(range).toHaveLength(5);
+  });
+
   it("refuses when the user's tries are spent even though the address still has some", async () => {
     vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
     // The user bucket is full (retry in 20 minutes); the address bucket, counted second, is not.

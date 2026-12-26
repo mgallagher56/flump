@@ -1,7 +1,7 @@
 import { AdminPlusResponse } from "@flump/api-contract";
 import { data } from "react-router";
 import { backendFetch } from "~/services/backend-client.server";
-import { BackendError, isTermsNotAccepted } from "~/services/backend-error";
+import { BackendError, isRecentLoginRequired, isTermsNotAccepted } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { ADMIN_PLUS_INTENT } from "./adminPlus";
 import type { AdminPlusActionData } from "./adminPlus";
@@ -41,6 +41,12 @@ export async function adminPlusAction(accessToken: string, form: FormData) {
   } catch (error) {
     if (!(error instanceof BackendError) || isTermsNotAccepted(error)) {
       throwRouteError(error);
+    }
+    if (isRecentLoginRequired(error)) {
+      return data<AdminPlusActionData>(
+        { intent: ADMIN_PLUS_INTENT, ok: false, signInAgain: true },
+        { status: 403 },
+      );
     }
     return data<AdminPlusActionData>(
       { intent: ADMIN_PLUS_INTENT, ok: false },

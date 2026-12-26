@@ -1,26 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
-import { formatCsvCell, formatCsvRow, sanitizeCsvFormula } from "./csv-export";
+import { formatCsvCell, formatCsvRow } from "./csv-export";
 
 describe("csv-export (E19 portability)", () => {
-  describe("sanitizeCsvFormula", () => {
-    it.each([
-      ["=SUM(A1:A2)", "'=SUM(A1:A2)"],
-      ["+1+1", "'+1+1"],
-      ["-cmd|' /C calc'!A0", "'-cmd|' /C calc'!A0"],
-      ["@SUM(1,1)", "'@SUM(1,1)"],
-      ["\t=1", "'\t=1"],
-      ["\r=1", "'\r=1"],
-    ])("prefixes dangerous leading character in %j", (input, expected) => {
-      expect(sanitizeCsvFormula(input)).toBe(expected);
-    });
-
-    it("leaves safe strings unchanged", () => {
-      expect(sanitizeCsvFormula("Current account")).toBe("Current account");
-      expect(sanitizeCsvFormula("2026-11-16")).toBe("2026-11-16");
-      expect(sanitizeCsvFormula("")).toBe("");
-    });
-  });
-
   describe("formatCsvCell", () => {
     it("handles null, undefined, numbers, booleans, dates, and objects", () => {
       expect(formatCsvCell(null)).toBe("");
@@ -47,6 +28,7 @@ describe("csv-export (E19 portability)", () => {
       );
       expect(formatCsvCell("\r=1+1")).toBe('"\'\r=1+1"');
       expect(formatCsvCell("\t+1")).toBe("'\t+1");
+      expect(formatCsvCell("  =1+1")).toBe("'  =1+1");
     });
   });
 

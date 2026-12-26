@@ -1,4 +1,5 @@
 import { isIPv4, isIPv6 } from "node:net";
+import type { RateLimitWindow } from "./rate-limit.store";
 
 /** The one key every value that is not an address shares, so a bad value never gets its own. */
 const INVALID_KEY = "invalid";
@@ -39,6 +40,27 @@ export function clientKey(ip: string | undefined): string {
     .slice(0, 4)
     .map((g) => g.toString(16))
     .join(":")}::/64`;
+}
+
+export interface AddressLimit {
+  address: string;
+  windows: ReadonlyArray<RateLimitWindow>;
+}
+
+const NETWORK_LIMIT_FACTOR = 10;
+
+export function addressLimits(
+  ip: string | undefined,
+  windows: ReadonlyArray<RateLimitWindow>,
+): Array<AddressLimit> {
+  const address = clientKey(ip);
+  const own = { address, windows };
+  if (!address.endsWith("::/64")) {
+    return [own];
+  }
+  const network = `${address.split(":").slice(0, 3).join(":")}::/48`;
+  const wider = windows.map((w) => ({ ...w, limit: w.limit * NETWORK_LIMIT_FACTOR }));
+  return [own, { address: network, windows: wider }];
 }
 
 /**

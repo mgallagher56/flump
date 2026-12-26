@@ -11,7 +11,10 @@ import type { EmailChangeDb } from "./email-change.service";
 
 const USER = ["user", "1"].join("_");
 const OLD = "old@example.test";
+const SESSION = ["session", "1"].join("_");
 const NEW = "new@example.test";
+const NOW = new Date("2026-12-23T14:00:00.000Z");
+const secondsLater = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);
 const CODE = InMemoryIdentityAdapter.EMAIL_CHANGE_CODE;
 
 interface SetUp {
@@ -52,7 +55,7 @@ describe("EmailChangeService", () => {
 
   beforeEach(() => {
     logged.length = 0;
-    vi.useFakeTimers();
+    vi.useFakeTimers({ now: NOW });
     for (const level of ["warn", "error"] as const) {
       vi.spyOn(Logger.prototype, level).mockImplementation((message: string) => {
         logged.push(message);
@@ -89,7 +92,7 @@ describe("EmailChangeService", () => {
     const { service, identity } = setUp({ mailer: new DisabledMailer() });
     expect((await refusal(service.start(USER, NEW)))?.status).toBe(503);
     identity.pendingEmails.set(USER, NEW);
-    expect((await refusal(service.confirm(USER, CODE)))?.status).toBe(503);
+    expect((await refusal(service.confirm(USER, CODE, SESSION)))?.status).toBe(503);
     expect(identity.emails.get(USER)).toBe(OLD);
   });
 
@@ -115,25 +118,29 @@ describe("EmailChangeService", () => {
 
   it("makes the change, records it without either address, and tells the old one", async () => {
     const mailer = new InMemoryMailer();
-    const { service, insert } = setUp({ mailer });
+    const { service, identity, insert } = setUp({ mailer });
     await service.start(USER, NEW);
-    await expect(service.confirm(USER, CODE)).resolves.toEqual({ email: NEW });
+    await expect(service.confirm(USER, CODE, SESSION)).resolves.toEqual({ email: NEW });
     expect(insert).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ userId: USER, action: "user.email_changed", metadata: {} }),
     );
     expect(mailer.sent.map((message) => message.to)).toEqual([OLD]);
     expect(JSON.stringify(mailer.sent)).not.toContain(NEW);
+    expect(identity.endedOtherSessions).toEqual([
+      { userId: USER, keep: SESSION, startedBefore: NOW },
+    ]);
   });
 
   it("refuses a wrong code, and tells nobody", async () => {
     const mailer = new InMemoryMailer();
-    const { service, insert } = setUp({ mailer });
+    const { service, identity, insert } = setUp({ mailer });
     await service.start(USER, NEW);
-    expect(await refusal(service.confirm(USER, "000000"))).toEqual({
+    expect(await refusal(service.confirm(USER, "000000", SESSION))).toEqual({
       status: 422,
       code: "email_change_code_refused",
     });
     expect(insert).not.toHaveBeenCalled();
+    expect(identity.endedOtherSessions).toEqual([]);
     expect(mailer.sent).toEqual([]);
   });
 
@@ -144,7 +151,7 @@ describe("EmailChangeService", () => {
       identity.emails.set(USER, NEW);
       throw new Error("socket closed");
     });
-    await expect(service.confirm(USER, CODE)).resolves.toEqual({ email: NEW });
+    await expect(service.confirm(USER, CODE, SESSION)).resolves.toEqual({ email: NEW });
     expect(mailer.sent.map((message) => message.to)).toEqual([OLD]);
   });
 
@@ -156,12 +163,15 @@ describe("EmailChangeService", () => {
         setTimeout(() => resolve(NEW), 11_000);
       }),
     );
-    const outcome = refusal(service.confirm(USER, CODE));
+    const outcome = refusal(service.confirm(USER, CODE, SESSION));
     await vi.advanceTimersByTimeAsync(10_000);
     expect((await outcome)?.status).toBe(503);
     expect(mailer.sent).toEqual([]);
     await vi.advanceTimersByTimeAsync(1000);
     expect(mailer.sent.map((message) => message.to)).toEqual([OLD]);
+    expect(identity.endedOtherSessions).toEqual([
+      { userId: USER, keep: SESSION, startedBefore: secondsLater(10) },
+    ]);
   });
 
   it("tells the old address when the answer is late and the address cannot be read meanwhile", async () => {
@@ -174,7 +184,7 @@ describe("EmailChangeService", () => {
     );
     const lookup = vi.spyOn(identity, "getUserEmail").mockResolvedValueOnce(OLD);
     lookup.mockRejectedValue(new Error("down"));
-    const outcome = refusal(service.confirm(USER, CODE));
+    const outcome = refusal(service.confirm(USER, CODE, SESSION));
     await vi.advanceTimersByTimeAsync(11_000);
     expect((await outcome)?.status).toBe(503);
     expect(mailer.sent.map((message) => message.to)).toEqual([OLD]);
@@ -185,13 +195,26 @@ describe("EmailChangeService", () => {
     const mailer = new InMemoryMailer();
     const { service, identity, insert } = setUp({ mailer });
     vi.spyOn(identity, "confirmEmailChange").mockRejectedValue(new Error("socket closed"));
-    expect((await refusal(service.confirm(USER, CODE)))?.status).toBe(503);
+    expect((await refusal(service.confirm(USER, CODE, SESSION)))?.status).toBe(503);
     await vi.advanceTimersByTimeAsync(5000);
     expect(mailer.sent).toEqual([]);
     identity.emails.set(USER, NEW);
     await vi.advanceTimersByTimeAsync(200_000);
     expect(mailer.sent.map((message) => message.to)).toEqual([OLD]);
     expect(insert).toHaveBeenCalledTimes(1);
+    expect(identity.endedOtherSessions).toEqual([
+      { userId: USER, keep: SESSION, startedBefore: NOW },
+    ]);
+  });
+
+  it("ends no session, and says so in the log, when the request names none to keep", async () => {
+    const mailer = new InMemoryMailer();
+    const { service, identity } = setUp({ mailer });
+    await service.start(USER, NEW);
+    await expect(service.confirm(USER, CODE, undefined)).resolves.toEqual({ email: NEW });
+    expect(identity.endedOtherSessions).toEqual([]);
+    expect(mailer.sent.map((message) => message.to)).toEqual([OLD]);
+    expect(logged).toEqual(["Email changed, but other sessions not ended: no current session id"]);
   });
 
   it("tells the old address once when a second try works while the first is followed up", async () => {
@@ -199,8 +222,8 @@ describe("EmailChangeService", () => {
     const { service, identity, insert } = setUp({ mailer });
     await service.start(USER, NEW);
     vi.spyOn(identity, "confirmEmailChange").mockRejectedValueOnce(new Error("socket closed"));
-    expect((await refusal(service.confirm(USER, CODE)))?.status).toBe(503);
-    await expect(service.confirm(USER, CODE)).resolves.toEqual({ email: NEW });
+    expect((await refusal(service.confirm(USER, CODE, SESSION)))?.status).toBe(503);
+    await expect(service.confirm(USER, CODE, SESSION)).resolves.toEqual({ email: NEW });
     await vi.advanceTimersByTimeAsync(200_000);
     expect(mailer.sent.map((message) => message.to)).toEqual([OLD]);
     expect(insert).toHaveBeenCalledTimes(1);
@@ -211,7 +234,7 @@ describe("EmailChangeService", () => {
     vi.spyOn(identity, "confirmEmailChange").mockRejectedValue(new Error("socket closed"));
     const lookup = vi.spyOn(identity, "getUserEmail").mockResolvedValueOnce(OLD);
     lookup.mockRejectedValue(new Error("down"));
-    expect((await refusal(service.confirm(USER, CODE)))?.status).toBe(503);
+    expect((await refusal(service.confirm(USER, CODE, SESSION)))?.status).toBe(503);
     await vi.advanceTimersByTimeAsync(200_000);
     expect(logged).toContain("Email change with a lost answer: the address could not be checked");
   });
@@ -220,7 +243,7 @@ describe("EmailChangeService", () => {
     const mailer = new InMemoryMailer();
     const { service, identity, insert } = setUp({ mailer });
     vi.spyOn(identity, "confirmEmailChange").mockRejectedValue(new Error("socket closed"));
-    expect((await refusal(service.confirm(USER, CODE)))?.status).toBe(503);
+    expect((await refusal(service.confirm(USER, CODE, SESSION)))?.status).toBe(503);
     await vi.advanceTimersByTimeAsync(200_000);
     expect(mailer.sent).toEqual([]);
     expect(insert).not.toHaveBeenCalled();
@@ -231,9 +254,22 @@ describe("EmailChangeService", () => {
     const { service, insert } = setUp({ mailer });
     insert.mockRejectedValue(new Error("db down"));
     await service.start(USER, NEW);
-    await expect(service.confirm(USER, CODE)).resolves.toEqual({ email: NEW });
+    await expect(service.confirm(USER, CODE, SESSION)).resolves.toEqual({ email: NEW });
     expect(mailer.sent).toHaveLength(1);
     expect(logged).toContain("Email change not recorded: Error (db down)");
+  });
+
+  it("still answers when the other sessions cannot be ended, or are slow to end", async () => {
+    const { service, identity } = setUp();
+    const end = vi.spyOn(identity, "endOtherSessions");
+    end.mockRejectedValueOnce(new Error("down"));
+    await service.start(USER, NEW);
+    await expect(service.confirm(USER, CODE, SESSION)).resolves.toEqual({ email: NEW });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(logged).toContain("Email changed, but other sessions not ended: Error (down)");
+    end.mockReturnValueOnce(new Promise(() => {}));
+    await service.start(USER, OLD);
+    await expect(service.confirm(USER, CODE, SESSION)).resolves.toEqual({ email: OLD });
   });
 
   it("tries the notice again with the same key, without holding up the answer", async () => {
@@ -242,7 +278,7 @@ describe("EmailChangeService", () => {
     mailer.failWith = new MailError("unavailable");
     const { service } = setUp({ mailer });
     await service.start(USER, NEW);
-    await expect(service.confirm(USER, CODE)).resolves.toEqual({ email: NEW });
+    await expect(service.confirm(USER, CODE, SESSION)).resolves.toEqual({ email: NEW });
     expect(send).toHaveBeenCalledTimes(1);
     mailer.failWith = null;
     await vi.advanceTimersByTimeAsync(2000);
@@ -256,7 +292,7 @@ describe("EmailChangeService", () => {
     mailer.failWith = new MailError("unavailable");
     const { service } = setUp({ mailer });
     await service.start(USER, NEW);
-    await service.confirm(USER, CODE);
+    await service.confirm(USER, CODE, SESSION);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(send).toHaveBeenCalledTimes(3);
     expect(logged).toEqual([expect.stringContaining("Email change notice not sent")]);
@@ -264,7 +300,7 @@ describe("EmailChangeService", () => {
     send.mockClear();
     mailer.failWith = new MailError("rejected", 403);
     await service.start(USER, OLD);
-    await service.confirm(USER, CODE);
+    await service.confirm(USER, CODE, SESSION);
     await vi.advanceTimersByTimeAsync(60_000);
     expect(send).toHaveBeenCalledTimes(1);
   });

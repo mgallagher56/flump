@@ -48,6 +48,7 @@ export interface UserIdentityAdapter {
    * on any other failure, and when no WorkOS client is configured.
    */
   revokeSession(sessionId: string): Promise<void>;
+  endOtherSessions(userId: string, keepSessionId: string, startedBefore: Date): Promise<void>;
   /**
    * Ends every authorization the user gave one app connected through sign-in (OAuth), by the app's
    * client id: its consent and refresh tokens go, so its next sign-in is a new authorization.
@@ -269,6 +270,29 @@ export class WorkOSIdentityAdapter implements UserIdentityAdapter {
     }
   }
 
+  async endOtherSessions(
+    userId: string,
+    keepSessionId: string,
+    startedBefore: Date,
+  ): Promise<void> {
+    if (!this.client) {
+      throw new Error("WorkOS client not configured");
+    }
+    const pages = await this.client.userManagement.listSessions(userId);
+    const sessions = await pages.autoPagination();
+    const others = sessions.filter(
+      (s) =>
+        s.status === "active" &&
+        s.id !== keepSessionId &&
+        new Date(s.createdAt).getTime() < startedBefore.getTime(),
+    );
+    const ended = await Promise.allSettled(others.map((s) => this.revokeSession(s.id)));
+    const failed = ended.find((result) => result.status === "rejected");
+    if (failed) {
+      throw failed.reason;
+    }
+  }
+
   async endAppAuthorizations(userId: string, clientId: string): Promise<void> {
     if (!this.singleAttemptClient) {
       throw new Error("WorkOS client not configured");
@@ -309,6 +333,16 @@ export class InMemoryIdentityAdapter implements UserIdentityAdapter {
       throw this.endAuthorizationsFailure;
     }
     this.endedAuthorizations.push({ userId, clientId });
+  }
+
+  public endedOtherSessions: Array<{ userId: string; keep: string; startedBefore: Date }> = [];
+
+  async endOtherSessions(
+    userId: string,
+    keepSessionId: string,
+    startedBefore: Date,
+  ): Promise<void> {
+    this.endedOtherSessions.push({ userId, keep: keepSessionId, startedBefore });
   }
 
   async updateName(userId: string, firstName?: string, lastName?: string): Promise<void> {

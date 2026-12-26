@@ -1,8 +1,14 @@
 import type { AdminFeatureDto } from "@flump/api-contract";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { FeatureFlagRow, STATE_SAVE_ERROR } from "./FeatureFlagRow";
+
+const SIGN_IN_AGAIN = {
+  message: RECENT_LOGIN,
+  action: <button type="button">Sign in again</button>,
+};
 
 // Each change has its own fetcher, keyed `rollout-<change>-<key>`: data and state are set per change.
 const router = vi.hoisted(() => ({
@@ -59,6 +65,7 @@ const row = (props: Partial<ComponentProps<typeof FeatureFlagRow>> = {}) => (
     feature={SAVED}
     open={false}
     selected={false}
+    signInAgain={SIGN_IN_AGAIN}
     today={TODAY}
     onOpenChange={vi.fn()}
     onSelectedChange={vi.fn()}
@@ -186,6 +193,20 @@ describe("<FeatureFlagRow />", () => {
     rerender(row({ feature: { ...SAVED } }));
     expect(screen.getByText(STATE_SAVE_ERROR)).toBeTruthy();
   });
+
+  it.each(["state", "review", "delete"])(
+    "offers signing in again when a %s change needs it",
+    (change) => {
+      router.data.set(change, { success: false, error: "That did not work." });
+      const { rerender } = render(row({ open: true }));
+      expect(screen.getByText("That did not work.")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Sign in again" })).toBeNull();
+      router.data.set(change, { success: false, error: RECENT_LOGIN });
+      rerender(row({ open: true, feature: { ...SAVED } }));
+      expect(screen.getByText(RECENT_LOGIN)).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Sign in again" })).toBeTruthy();
+    },
+  );
 
   it("records a step and deletes a record through the rollout action", () => {
     render(row({ open: true }));

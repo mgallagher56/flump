@@ -25,7 +25,7 @@ import { applyRefreshedCookies } from "./session-cookies.server";
  * Every request gets a fresh nonce in the router context (read by `entry.server.tsx`). HTML
  * responses get the full nonce-bearing `Content-Security-Policy` (enforced since BE-07; it replaces
  * the `frame-ancestors`-only default). `.data` and resource responses have no scripts and keep the
- * default (upgraded to `NON_DOCUMENT_CSP` by `server/securityHeaders.ts` where eligible).
+ * default.
  */
 export const securityMiddleware: MiddlewareFunction<Response> = async (
   { request, url, context },

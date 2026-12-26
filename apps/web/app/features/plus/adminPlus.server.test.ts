@@ -16,6 +16,7 @@ vi.mock("~/services/backend-client.server", () => ({
 }));
 
 import { BackendError } from "~/services/backend-error";
+import { recentLoginRequired } from "~/testUtils/recentLoginRequired";
 import { ADMIN_PLUS_INTENT } from "./adminPlus";
 import { adminPlusAction, readAdminPlusEnabled } from "./adminPlus.server";
 
@@ -113,6 +114,14 @@ describe("adminPlusAction", () => {
       expect(JSON.stringify(res.data)).not.toContain("sensitive detail");
     },
   );
+
+  it("asks to sign in again when the last sign-in is too old", async () => {
+    backendFetch.mockRejectedValueOnce(recentLoginRequired());
+    expect(settled(await adminPlusAction(accessToken, formWith({ enabled: "true" })))).toEqual({
+      status: 403,
+      data: { intent: ADMIN_PLUS_INTENT, ok: false, signInAgain: true },
+    });
+  });
 
   it("rethrows terms_not_accepted through throwRouteError", async () => {
     const error = new BackendError("forbidden", "/beta/admin/plus", 403);

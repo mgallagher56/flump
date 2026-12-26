@@ -2,7 +2,7 @@
 
 One list of every outside service, what it is for, and where it is set up in this repo. The repo is public, so this page holds names, purposes and regions only: no keys, account ids or personal details. Values live in each service's dashboard or in Railway variables (see `docs/runbooks/staging.md`).
 
-"Status" is as last recorded on 21 December 2026. Check the runbook before relying on it.
+"Status" is as last recorded on 25 December 2026. Check the runbook before relying on it.
 
 ## How it connects
 
@@ -15,7 +15,7 @@ flowchart LR
   end
 
   subgraph Edge
-    DNS[Cloudflare<br/>DNS, Email Routing,<br/>Access gate until launch]
+    DNS[Cloudflare<br/>DNS, Email Routing,<br/>password Worker until launch]
     Reg[GoDaddy<br/>registrar]
   end
 
@@ -26,7 +26,7 @@ flowchart LR
     PG[(Postgres)]
     Bucket[(Receipts bucket)]
     Umami[Umami]
-    Cron[Backup cron]
+    Cron[Backup cron<br/>not set up yet]
   end
 
   Reg --> DNS
@@ -70,14 +70,14 @@ Dotted lines: Umami only when switched on, and GitHub only checks and releases (
 
 ## Hosting and infrastructure
 
-| Service                                                              | What it is for                                                                                                                                                                                                                                                           | Where it is configured                                                                                                                      | Status                     |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Railway                                                              | Hosts the web app, backend, marketing static site, Postgres, the receipts bucket, the backup cron service and self-hosted Umami. Region: Amsterdam (europe-west4). Its `production` environment is currently staging; there is no separate production yet.               | `docs/runbooks/staging.md`, `docs/runbooks/first-deploy-pr368.md`, `docs/runbooks/region-move.md`, `docs/runbooks/marketing-static-site.md` | Live (staging)             |
-| Railway Buckets (S3-compatible)                                      | Stores encrypted receipt files.                                                                                                                                                                                                                                          | `apps/backend/src/receipts/`, `docs/runbooks/receipt-object-storage.md` (`AWS_*` variables)                                                 | Live (staging)             |
-| Cloudflare                                                           | DNS for `flump.io`, Email Routing for inbound addresses such as `support@`, and a Zero Trust Access gate (email one-time PIN) in front of `flump.io` and `www`, live since 19 December 2026 and set up in the Cloudflare account, outside the repo. Remove it at launch. | `docs/runbooks/launch-domain-and-email.md`                                                                                                  | Live                       |
-| GoDaddy                                                              | Registrar for `flump.io`.                                                                                                                                                                                                                                                | Not in the repo (owner's account)                                                                                                           | Live                       |
-| Offsite S3-compatible storage                                        | Holds encrypted (age) database backups, on a different provider from Railway.                                                                                                                                                                                            | `scripts/ops/backup-run.ts`, `scripts/ops/backup.env.example`, `docs/runbooks/backup-restore.md`                                            | Owner setup, check runbook |
-| Uptime monitor (Better Stack or UptimeRobot, not chosen in the repo) | Checks `/health/ready` and `/healthz`, and receives the backup heartbeat.                                                                                                                                                                                                | `docs/runbooks/uptime-and-alerts.md`                                                                                                        | Not confirmed              |
+| Service                                                              | What it is for                                                                                                                                                                                                                                                                       | Where it is configured                                                                                                                      | Status                                          |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Railway                                                              | Hosts the web app, backend, marketing static site, Postgres, the receipts bucket, the backup cron service and self-hosted Umami. Region: Amsterdam (europe-west4). Its `production` environment is currently staging; there is no separate production yet.                           | `docs/runbooks/staging.md`, `docs/runbooks/first-deploy-pr368.md`, `docs/runbooks/region-move.md`, `docs/runbooks/marketing-static-site.md` | Live (staging); scheduled backup not set up yet |
+| Railway Buckets (S3-compatible)                                      | Stores encrypted receipt files.                                                                                                                                                                                                                                                      | `apps/backend/src/receipts/`, `docs/runbooks/receipt-object-storage.md` (`AWS_*` variables)                                                 | Live (staging)                                  |
+| Cloudflare                                                           | DNS for `flump.io`, Email Routing for inbound addresses such as `support@`, and a Worker that asks for a shared password on `flump.io` and `www`, set up in the Cloudflare account, outside the repo. It replaced a Zero Trust Access gate on 23 December 2026. Remove it at launch. | `docs/runbooks/launch-domain-and-email.md`                                                                                                  | Live                                            |
+| GoDaddy                                                              | Registrar for `flump.io`.                                                                                                                                                                                                                                                            | Not in the repo (owner's account)                                                                                                           | Live                                            |
+| Offsite S3-compatible storage                                        | Holds encrypted (age) database backups, on a different provider from Railway.                                                                                                                                                                                                        | `scripts/ops/backup-run.ts`, `scripts/ops/backup.env.example`, `docs/runbooks/backup-restore.md`                                            | Owner setup, check runbook                      |
+| Uptime monitor (Better Stack or UptimeRobot, not chosen in the repo) | Checks `/health/ready` and `/healthz`, and receives the backup heartbeat.                                                                                                                                                                                                            | `docs/runbooks/uptime-and-alerts.md`                                                                                                        | Not confirmed                                   |
 
 ## Accounts, billing and email
 

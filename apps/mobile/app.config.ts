@@ -290,7 +290,11 @@ const baseConfig: ExpoConfig = {
   android: {
     package: APP_ID,
     // Drawing over other apps comes from Expo's template. Flump never does it, and Google asks why.
-    blockedPermissions: ["android.permission.SYSTEM_ALERT_WINDOW"],
+    blockedPermissions: [
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.READ_EXTERNAL_STORAGE",
+    ],
+    allowBackup: false,
     // The logo inside Android's safe zone, on the Midnight canvas, for every launcher mask.
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",

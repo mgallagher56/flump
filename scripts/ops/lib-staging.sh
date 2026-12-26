@@ -11,14 +11,18 @@
 #
 # Not covered: libpq environment variables (PGHOST etc.) and ~/.pg_service.conf are not read here.
 #
-# This file only defines functions and a variable; it does not set shell options or exit on load.
+# This file only defines functions and a variable (and loads lib-pg-url.sh); it does not set shell options or exit on load.
+
+# shellcheck source=lib-pg-url.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib-pg-url.sh"
 
 STAGING_MARKER="flump-staging"
 
 # conn_target <url>: prints "host:port/db" (host lower-cased; localhost, 127.0.0.1 and [::1] all
 # normalise to 127.0.0.1; default port 5432; no credentials, no query string). Returns 1 when the
 # URL is not a plain single-host postgres URL: a comma in the authority (multi-host) or a query
-# parameter that can override the target (host, hostaddr, port, dbname, service) is refused.
+# parameter that can override the target (host, hostaddr, port, dbname, service) or holds a
+# password is refused.
 conn_target() {
   local url="$1" rest authority path query hostport host port db lower_query
   case "$url" in
@@ -35,7 +39,7 @@ conn_target() {
   case "$path" in *\?*) query="${path#*\?}" ;; esac
   lower_query="$(printf '%s' "$query" | tr '[:upper:]' '[:lower:]')"
   case "&$lower_query" in
-    *'&host='* | *'&hostaddr='* | *'&port='* | *'&dbname='* | *'&service='*) return 1 ;;
+    *'&host='* | *'&hostaddr='* | *'&port='* | *'&dbname='* | *'&service='* | *password=*) return 1 ;;
   esac
   hostport="${authority##*@}"
   case "$hostport" in
@@ -77,11 +81,11 @@ assert_distinct_targets() {
     exit 2
   fi
   prod_target="$(conn_target "$prod")" || {
-    echo "ERROR: PGURL is not a plain single-host postgres:// URL (no host=, port=, dbname=, service= parameters)" >&2
+    echo "ERROR: PGURL is not a plain single-host postgres:// URL (no host=, port=, dbname=, service= or password= parameters)" >&2
     exit 2
   }
   staging_target="$(conn_target "$staging")" || {
-    echo "ERROR: STAGING_PGURL is not a plain single-host postgres:// URL (no host=, port=, dbname=, service= parameters)" >&2
+    echo "ERROR: STAGING_PGURL is not a plain single-host postgres:// URL (no host=, port=, dbname=, service= or password= parameters)" >&2
     exit 2
   }
   if [ "$prod_target" = "$staging_target" ]; then
@@ -103,7 +107,8 @@ assert_staging_marker() {
     echo "ERROR: the staging URL is not a plain single-host postgres:// URL; refusing" >&2
     exit 2
   fi
-  comment="$("${psql_cmd[@]}" "$url" -X -A -t -q -v ON_ERROR_STOP=1 -c \
+  split_pg_url "$url"
+  comment="$(PGPASSWORD="$PG_URL_PASSWORD" "${psql_cmd[@]}" "$PG_URL_BARE" -X -A -t -q -v ON_ERROR_STOP=1 -c \
     "SELECT coalesce(shobj_description(d.oid, 'pg_database'), '') FROM pg_database d WHERE d.datname = current_database()" \
     </dev/null 2>/dev/null)" || status=$?
   if [ "$status" -ne 0 ]; then

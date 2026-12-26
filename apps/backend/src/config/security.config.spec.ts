@@ -9,6 +9,7 @@ import {
   parseTrustProxyHops,
   RECEIPT_RAW_LIMIT,
   resolveTrustProxyHops,
+  securityEnv,
   STRIPE_WEBHOOK_RAW_LIMIT,
 } from "./security.config";
 
@@ -119,6 +120,31 @@ describe("applySecurity", () => {
     const b = fakeApp();
     secure(b, { NODE_ENV: "production", TRUST_PROXY_HOPS: "0" });
     expect(b.set).toHaveBeenCalledWith("trust proxy", 0);
+  });
+
+  it("treats a boot environment on Railway as production, with NODE_ENV unset", () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const app = fakeApp();
+    secure(app, securityEnv({ RAILWAY_ENVIRONMENT: "staging" }));
+    expect(app.set).toHaveBeenCalledWith("trust proxy", 1);
+    expect(app.enableCors).toHaveBeenCalledWith(expect.objectContaining({ origin: [] }));
+    err.mockRestore();
+  });
+
+  it("takes every setting it reads from the boot environment", () => {
+    expect(
+      securityEnv({
+        NODE_ENV: "production",
+        RAILWAY_ENVIRONMENT: "production",
+        CORS_ALLOWED_ORIGINS: "https://a.example",
+        TRUST_PROXY_HOPS: 0,
+      }),
+    ).toEqual({
+      NODE_ENV: "production",
+      RAILWAY_ENVIRONMENT: "production",
+      CORS_ALLOWED_ORIGINS: "https://a.example",
+      TRUST_PROXY_HOPS: "0",
+    });
   });
 
   it("exposes limits", () => {

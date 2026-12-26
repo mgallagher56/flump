@@ -14,7 +14,7 @@ import {
   TextInput,
 } from "@repo/ui";
 import { useState } from "react";
-import type { FC, FormEvent } from "react";
+import type { FC, FormEvent, ReactNode } from "react";
 import { STEP_OPTIONS } from "../../rolloutAdmin";
 import { addReviewActions, addReviewFields, addReviewForm } from "./AddReviewForm.styles";
 
@@ -41,6 +41,7 @@ export interface AddReviewFormProps {
   pending?: boolean;
   /** The save's error, if it failed. */
   error?: string | null;
+  errorAction?: ReactNode;
 }
 
 /**
@@ -54,6 +55,7 @@ export const AddReviewForm: FC<AddReviewFormProps> = ({
   onSubmit,
   pending = false,
   error = null,
+  errorAction,
 }) => {
   const [step, setStep] = useState<string>(STEP_OPTIONS[0].value);
   const [checkedBy, setCheckedBy] = useState("");
@@ -159,7 +161,11 @@ export const AddReviewForm: FC<AddReviewFormProps> = ({
           )}
         </FormField>
       </div>
-      {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
+      {error ? (
+        <InlineAlert action={errorAction} tone="danger">
+          {error}
+        </InlineAlert>
+      ) : null}
       <div className={addReviewActions()}>
         <Button disabled={pending} size="sm" type="submit" variant="outline">
           {pending ? "Saving…" : "Record step"}

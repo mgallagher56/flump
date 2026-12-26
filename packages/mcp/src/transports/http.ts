@@ -1,9 +1,11 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { ErrorCode } from "@modelcontextprotocol/sdk/types.js";
 import { FailedAuthLimiter } from "../auth/failed-auth-limiter.js";
 import type { LimitStore } from "../auth/limit-store.js";
 import { McpRateLimiter } from "../auth/rate-limiter.js";
+import type { RateLimitResult } from "../auth/rate-limiter.js";
 import {
   AuthenticationError,
   AuthorizationError,
@@ -203,8 +205,42 @@ function clientIpFromHeaders(headers: Headers): string {
 
 /** Largest request body the web path buffers for usage counting. */
 export const MAX_BODY_BYTES = 1_048_576;
-/** Batch messages beyond this many are not counted. */
-export const MAX_BATCH_COUNTED = 100;
+export const MAX_BATCH_SIZE = 10;
+
+const BATCH_TOO_LARGE_BODY = {
+  jsonrpc: "2.0",
+  id: null,
+  error: {
+    code: ErrorCode.InvalidRequest,
+    message: `Too many messages in one batch. Send at most ${MAX_BATCH_SIZE}.`,
+  },
+};
+
+const isBatchTooLarge = (body: unknown): boolean =>
+  Array.isArray(body) && body.length > MAX_BATCH_SIZE;
+
+const batchTooLarge = () =>
+  new Response(JSON.stringify(BATCH_TOO_LARGE_BODY), { status: 400, headers: JSON_HEADERS });
+
+const rateLimitedBody = (result: RateLimitResult) => ({
+  error: "rate_limit_exceeded",
+  message: result.message,
+  retryAfter: result.resetSeconds,
+});
+
+const rateLimited = (result: RateLimitResult) =>
+  new Response(JSON.stringify(rateLimitedBody(result)), {
+    status: 429,
+    headers: { ...JSON_HEADERS, "Retry-After": String(result.resetSeconds) },
+  });
+
+function isLargeBatchText(text: string): boolean {
+  try {
+    return isBatchTooLarge(JSON.parse(text));
+  } catch {
+    return false;
+  }
+}
 
 /** Reads a stream up to `max` bytes; returns null when the limit is exceeded. */
 async function readLimited(stream: ReadableStream<Uint8Array> | null, max: number) {
@@ -255,7 +291,7 @@ function payloadTooLarge() {
 
 /** Counts `tools/call` messages in a JSON-RPC body (a single message or a batch). */
 export function countToolCalls(body: unknown): number {
-  const messages = Array.isArray(body) ? body.slice(0, MAX_BATCH_COUNTED) : [body];
+  const messages = Array.isArray(body) ? body : [body];
   return messages.filter(
     (m) =>
       typeof m === "object" && m !== null && (m as { method?: unknown }).method === "tools/call",
@@ -342,6 +378,19 @@ export class HttpMcpHandler {
     }
   }
 
+  private async chargeRemainingCalls(
+    limitKey: string,
+    body: unknown,
+  ): Promise<RateLimitResult | null> {
+    for (let charged = 1; charged < countToolCalls(body); charged++) {
+      const result = await this.rateLimiter.checkLimit(limitKey);
+      if (!result.allowed) {
+        return result;
+      }
+    }
+    return null;
+  }
+
   /** 503 when the kill switch is on, 403 for a disallowed Origin, otherwise null. Runs before auth. */
   private gate(origin: unknown): { status: number; body: object } | null {
     if (!this.isEnabled()) {
@@ -401,18 +450,21 @@ export class HttpMcpHandler {
       );
 
       // 2. Check rate limits before deciding on the caller, so a refused one is limited as well
-      const limitResult = await this.rateLimiter.checkLimit(caller.limitKey);
-      if (!limitResult.allowed) {
+      const first = await this.rateLimiter.checkLimit(caller.limitKey);
+      if (first.allowed && isBatchTooLarge(usageBody)) {
+        await this.failedAuthLimiter.forgive(ip);
+        return { ok: false, status: 400, body: BATCH_TOO_LARGE_BODY };
+      }
+      const limited = first.allowed
+        ? await this.chargeRemainingCalls(caller.limitKey, usageBody)
+        : first;
+      if (limited) {
         await this.failedAuthLimiter.forgive(ip);
         return {
           ok: false,
           status: 429,
-          headers: { "Retry-After": String(limitResult.resetSeconds) },
-          body: {
-            error: "rate_limit_exceeded",
-            message: limitResult.message,
-            retryAfter: limitResult.resetSeconds,
-          },
+          headers: { "Retry-After": String(limited.resetSeconds) },
+          body: rateLimitedBody(limited),
         };
       }
 
@@ -508,8 +560,12 @@ export class HttpMcpHandler {
       });
     }
     try {
-      if ((await readBodyCopy(request)) === null) {
+      const text = await readBodyCopy(request);
+      if (text === null) {
         return payloadTooLarge();
+      }
+      if (isLargeBatchText(text)) {
+        return batchTooLarge();
       }
       const transport = new WebStandardStreamableHTTPServerTransport();
       await createRefusedMcpServer(refusal).connect(transport);
@@ -563,20 +619,7 @@ export class HttpMcpHandler {
       const limitResult = await this.rateLimiter.checkLimit(caller.limitKey);
       if (!limitResult.allowed) {
         await this.failedAuthLimiter.forgive(ip);
-        return new Response(
-          JSON.stringify({
-            error: "rate_limit_exceeded",
-            message: limitResult.message,
-            retryAfter: limitResult.resetSeconds,
-          }),
-          {
-            status: 429,
-            headers: {
-              "Content-Type": "application/json",
-              "Retry-After": String(limitResult.resetSeconds),
-            },
-          },
-        );
+        return rateLimited(limitResult);
       }
 
       const verified = await caller.resolve();
@@ -598,6 +641,13 @@ export class HttpMcpHandler {
         } catch {
           body = undefined;
         }
+      }
+      if (isBatchTooLarge(body)) {
+        return batchTooLarge();
+      }
+      const limited = await this.chargeRemainingCalls(caller.limitKey, body);
+      if (limited) {
+        return rateLimited(limited);
       }
       await this.recordUsage(verified, body);
 

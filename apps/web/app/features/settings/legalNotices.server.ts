@@ -1,7 +1,7 @@
 import { LegalNoticeDocument, SendLegalNoticesResponse } from "@flump/api-contract";
 import { data } from "react-router";
 import { backendFetch } from "~/services/backend-client.server";
-import { BackendError, isTermsNotAccepted } from "~/services/backend-error";
+import { BackendError, isRecentLoginRequired, isTermsNotAccepted } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { LEGAL_NOTICES_INTENT } from "./legalNotices";
 import type { LegalNoticesActionData, LegalNoticesError } from "./legalNotices";
@@ -16,7 +16,9 @@ const errorFor = (error: BackendError): LegalNoticesError =>
       ? "mail_not_configured"
       : error.status === 409
         ? "not_ready"
-        : "failed";
+        : isRecentLoginRequired(error)
+          ? "recent_login_required"
+          : "failed";
 
 /**
  * Settings action handler for `intent=legal-notices`: `dryRun=true` counts who is due the email

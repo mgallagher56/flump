@@ -3,6 +3,8 @@ import { Mail, Scale } from "@flump/icons/web";
 import { Button, Card, Icon, PageSection, SegmentedControl } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
+import { RECENT_LOGIN_MESSAGE, SECURITY_SETTINGS_PATH } from "~/features/settings/account";
+import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import type { LegalNoticesError } from "~/features/settings/legalNotices";
 import { statusText } from "~/features/settings/settings.styles";
 import {
@@ -36,6 +38,7 @@ const ERRORS: Record<LegalNoticesError, string> = {
   not_ready: "This version cannot be sent yet, or a send is already running. Try again shortly.",
   mail_rejected:
     "The email service refused to send, so the batch stopped. Check the API key and the sending domain in Resend.",
+  recent_login_required: RECENT_LOGIN_MESSAGE,
   failed: "We could not do that. Try again.",
 };
 
@@ -191,6 +194,9 @@ export const LegalNoticeSection: FC<LegalNoticeSectionProps> = ({
           >
             {ERRORS[error]}
           </p>
+        ) : null}
+        {error === "recent_login_required" ? (
+          <SignInAgainButton returnPath={SECURITY_SETTINGS_PATH} />
         ) : null}
       </Card>
     </PageSection>

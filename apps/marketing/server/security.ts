@@ -107,6 +107,8 @@ export function setStaticCacheHeaders(
   }
 }
 
+export const CLIENT_FILE_OPTIONS = { extensions: [], setHeaders: setStaticCacheHeaders };
+
 /** Logs the error server-side and returns the only body a client may see. */
 export function genericServerError(
   err: unknown,

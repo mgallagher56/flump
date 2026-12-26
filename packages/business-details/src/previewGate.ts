@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { isIPv6 } from "node:net";
 
 /**
  * The pre-launch password gate (owner, 17 December 2026: the site must not be public before
@@ -80,8 +81,75 @@ export function previewGate(
   };
 }
 
+const MAX_WRONG_ANSWERS = 10;
+const WRONG_ANSWER_WINDOW_MS = 15 * 60_000;
+const MAX_ADDRESSES = 10_000;
+
+function addressKey(ip: string | undefined): string {
+  const bare = ip?.split("%")[0] ?? "";
+  if (!isIPv6(bare)) {
+    return bare;
+  }
+  const [head = "", tail = ""] = new URL(`http://[${bare}]/`).hostname.slice(1, -1).split("::");
+  const start = head ? head.split(":") : [];
+  const end = tail ? tail.split(":") : [];
+  const zeros = Array<string>(8 - start.length - end.length).fill("0");
+  const groups = [...start, ...zeros, ...end];
+  if (groups.slice(0, 6).join(":") === "0:0:0:0:0:ffff") {
+    return groups
+      .slice(6)
+      .map((group) => Number.parseInt(group, 16))
+      .flatMap((group) => [group >> 8, group & 0xff])
+      .join(".");
+  }
+  return groups.slice(0, 4).join(":");
+}
+
+function wrongAnswers() {
+  const seen = new Map<string, { count: number; until: number }>();
+  const current = (key: string) => {
+    const entry = seen.get(key);
+    if (!entry || entry.until > Date.now()) {
+      return entry;
+    }
+    seen.delete(key);
+    return null;
+  };
+  return {
+    secondsLeft(key: string): number {
+      const entry = current(key);
+      return entry && entry.count >= MAX_WRONG_ANSWERS
+        ? Math.ceil((entry.until - Date.now()) / 1000)
+        : 0;
+    },
+    add(key: string): void {
+      const entry = current(key);
+      if (entry) {
+        entry.count += 1;
+        return;
+      }
+      const [oldest] = seen.keys();
+      if (seen.size >= MAX_ADDRESSES && oldest !== undefined) {
+        seen.delete(oldest);
+      }
+      seen.set(key, { count: 1, until: Date.now() + WRONG_ANSWER_WINDOW_MS });
+    },
+  };
+}
+
+const tooManyAnswers = (seconds: number): PreviewGateResponse => ({
+  status: 429,
+  headers: {
+    "Retry-After": String(seconds),
+    "Cache-Control": "no-store",
+    "Content-Type": "text/plain; charset=utf-8",
+  },
+  body: "Too many wrong passwords. Try again in 15 minutes.",
+});
+
 interface GateRequest {
   path: string;
+  ip?: string | undefined;
   get(name: string): string | undefined;
 }
 interface GateResponse {
@@ -92,8 +160,20 @@ interface GateResponse {
 
 /** `previewGate` as Express middleware, shared by the marketing site and the web app. */
 export function previewGateMiddleware(env: Env = process.env) {
+  const wrong = wrongAnswers();
   return (req: GateRequest, res: GateResponse, next: () => void): void => {
-    const refusal = previewGate(env, req.path, req.get("authorization"));
+    const authorization = req.get("authorization");
+    let refusal = previewGate(env, req.path, authorization);
+    const isGated = Boolean(env.SITE_PREVIEW_PASSWORD) && !OPEN_PATHS.has(req.path);
+    if (isGated && credentialsFrom(authorization)) {
+      const key = addressKey(req.ip);
+      const seconds = wrong.secondsLeft(key);
+      if (seconds > 0) {
+        refusal = tooManyAnswers(seconds);
+      } else if (refusal) {
+        wrong.add(key);
+      }
+    }
     if (!refusal) {
       next();
       return;

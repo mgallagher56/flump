@@ -1,5 +1,6 @@
 import { AI_DATA_SET_NAME, offeredAiDataSets } from "@flump/api-contract";
 import { AI_APP_SETUP } from "@flump/copy/aiAppSetup";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import {
   AI_CONNECTIONS,
   CONTEXT_PACK,
@@ -353,7 +354,7 @@ export function ConnectAi({
           setErrorAtTop(false);
           return connectedApps.disconnect(id);
         }}
-        error={connectedApps.error}
+        error={errorAtTop && connectedApps.error === RECENT_LOGIN ? null : connectedApps.error}
         needsData={needsData}
         sharedNames={sharedNames}
         step={AI_APP_SETUP.stepLabel(3)}

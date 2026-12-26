@@ -57,16 +57,55 @@ describe("RateLimitStore", () => {
     expect(store.hit("k", windows, MIN).allowed).toBe(true); // second hourly slot still free
   });
 
-  it("never grows past the cap, evicting the oldest buckets first", () => {
+  it("keeps every live counter when full, and counts new keys together", () => {
     const store = new RateLimitStore(3);
-    const windows = [{ limit: 1, windowMs: MIN }];
-    for (let i = 0; i < 10; i++) {
-      store.hit(`k${i}`, windows, i);
+    const windows = [{ limit: 2, windowMs: MIN }];
+    for (const key of ["a", "b", "c"]) {
+      store.hit(key, windows, 0);
+      store.hit(key, windows, 0);
     }
-    expect(store.size()).toBe(3);
-    // k9 is still counted; k0 was evicted.
-    expect(store.hit("k9", windows, 20).allowed).toBe(false);
-    expect(store.hit("k0", windows, 20).allowed).toBe(true);
+    expect(store.hit("d", windows, 1).allowed).toBe(true);
+    expect(store.hit("e", windows, 1).allowed).toBe(true);
+    expect(store.hit("f", windows, 1).allowed).toBe(false);
+    expect(store.peek("g", { limit: 2, windowMs: MIN }, 1).allowed).toBe(false);
+    for (const key of ["a", "b", "c"]) {
+      expect(store.hit(key, windows, 2).allowed).toBe(false);
+    }
+    expect(store.size()).toBe(4);
+  });
+
+  it("shares a full store's spare bucket only between keys with the same limit", () => {
+    const store = new RateLimitStore(1);
+    store.hit("a", [{ limit: 9, windowMs: MIN }], 0);
+    expect(store.hit("b", [{ limit: 1, windowMs: MIN }], 0).allowed).toBe(true);
+    expect(store.hit("c", [{ limit: 1, windowMs: MIN }], 0).allowed).toBe(false);
+    expect(store.hit("d", [{ limit: 2, windowMs: MIN }], 0).allowed).toBe(true);
+  });
+
+  it("keeps people's counters apart from a full address store, and admits new addresses", () => {
+    const store = new RateLimitStore(1);
+    const windows = [{ limit: 1, windowMs: MIN }];
+    for (const key of ["ip:192.0.2.1", "ip:192.0.2.2", "ip:192.0.2.2"]) {
+      expect(store.hit(key, windows, 0).allowed).toBe(true);
+    }
+    expect(store.peek("ip:192.0.2.2", { limit: 1, windowMs: MIN }, 0).allowed).toBe(true);
+    expect(store.hit("ip:192.0.2.1", windows, 0).allowed).toBe(false);
+    expect(store.hit("user:a:read", windows, 0).allowed).toBe(true);
+    expect(store.hit("user:a:read", windows, 0).allowed).toBe(false);
+    expect(store.size()).toBe(2);
+    expect(store.hit("ip:192.0.2.2", windows, MIN).allowed).toBe(true);
+    expect(store.hit("ip:192.0.2.2", windows, MIN).allowed).toBe(false);
+  });
+
+  it("gives new keys their own counters again once buckets expire", () => {
+    const store = new RateLimitStore(1);
+    const windows = [{ limit: 1, windowMs: MIN }];
+    store.hit("a", windows, 0);
+    store.hit("b", windows, 0);
+    expect(store.hit("c", windows, 1).allowed).toBe(false);
+    expect(store.hit("c", windows, MIN).allowed).toBe(true);
+    expect(store.hit("c", windows, MIN).allowed).toBe(false);
+    expect(store.size()).toBe(1);
   });
 
   it("reports the longest wait when every window is full, whatever their order", () => {
@@ -115,7 +154,7 @@ describe("RateLimitStore", () => {
     expect(store.hit("a", windows, 3).allowed).toBe(false);
   });
 
-  it("at the cap drops expired buckets before evicting live ones", () => {
+  it("at the cap a new key takes the room of an expired bucket", () => {
     const store = new RateLimitStore(3);
     store.hit("long", [{ limit: 1, windowMs: 10 * MIN }], 0);
     store.hit("short1", [{ limit: 1, windowMs: MIN }], 0);

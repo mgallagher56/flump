@@ -20,6 +20,7 @@ import {
 } from "@nestjs/common";
 import type { Response } from "express";
 import { AuthGuard } from "../auth/auth.guard";
+import { RecentLoginGuard } from "../auth/recent-login";
 import { BetaAdminGuard } from "../beta/beta-admin.guard";
 import { expectedVersion, setEtag } from "../contract/etag";
 import { RateLimit } from "../security/rate-limit.decorator";
@@ -45,6 +46,7 @@ export class FeaturesAdminController {
   /** `If-Match` with the area's ETag (its `updatedAt`): 412 when it changed since. */
   @Put(":key/state")
   @HttpCode(200)
+  @UseGuards(RecentLoginGuard)
   async setState(
     @Param("key") key: string,
     @Body() body: unknown,
@@ -58,12 +60,14 @@ export class FeaturesAdminController {
 
   @Post(":key/reviews")
   @HttpCode(201)
+  @UseGuards(RecentLoginGuard)
   addReview(@Param("key") key: string, @Body() body: unknown): Promise<FeatureReviewDto> {
     return this.admin.addReview(key, body);
   }
 
   @Delete(":key/reviews/:id")
   @HttpCode(200)
+  @UseGuards(RecentLoginGuard)
   removeReview(
     @Param("key") key: string,
     @Param("id", new ParseUUIDPipe()) id: string,

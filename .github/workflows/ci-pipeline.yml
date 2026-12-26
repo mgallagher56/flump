@@ -1124,9 +1124,12 @@ jobs:
       # Policy: exit 1 (real high/critical advisory with no allow-list entry) fails the job on
       # every event (PRs, push to main, and weekly schedule) so known high/critical advisories
       # never fail open.
-      # Exit 2 (registry outage / unreadable report, after one retry in the script) is a
-      # warning on every event: an outage is not the PR's fault and must not turn main red.
+      # Exit 2 (registry outage / unreadable report, after one retry in the script) fails a pull
+      # request, which must not merge unaudited, and is a warning elsewhere: an outage must not
+      # turn main red.
       - name: 🛡️ Audit dependencies (high and critical block)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set +e
           bun run check:audit 2>&1 | tee audit-output.txt
@@ -1155,6 +1158,10 @@ jobs:
                 cat audit-output.txt
                 echo '```'
               } >> "$GITHUB_STEP_SUMMARY"
+              if [ "$EVENT_NAME" = "pull_request" ]; then
+                echo "::error title=Dependency audit unavailable::bun audit could not produce a usable report after one retry (exit $code). Re-run the job once the registry answers."
+                exit 1
+              fi
               echo "::warning title=Dependency audit unavailable::bun audit could not produce a usable report after one retry (exit $code). Not failing the job; re-run or check the registry."
               ;;
             *)

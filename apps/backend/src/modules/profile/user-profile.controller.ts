@@ -225,7 +225,7 @@ export class UserProfileController {
     if (!parsed.success) {
       throw new BadRequestException("Enter the code from the email.");
     }
-    return this.emailChange.confirm(req.user.id, parsed.data.code);
+    return this.emailChange.confirm(req.user.id, parsed.data.code, req.user.sessionId);
   }
 
   /**

@@ -23,6 +23,7 @@ import {
   STATE_OPTIONS,
   versionOf,
 } from "../../rolloutAdmin";
+import type { SignInAgain } from "../../rolloutAdmin";
 import { AddReviewForm } from "../AddReviewForm/AddReviewForm";
 import type { AddReviewValues } from "../AddReviewForm/AddReviewForm";
 import { ReviewChecklist } from "../ReviewChecklist/ReviewChecklist";
@@ -54,6 +55,7 @@ export interface FeatureFlagRowProps {
   feature: AdminFeatureDto;
   /** Today's UK date (YYYY-MM-DD), the latest date a step can be recorded on. */
   today: string;
+  signInAgain: SignInAgain;
   /** Ticked, to change it together with other areas. */
   selected: boolean;
   onSelectedChange: (selected: boolean) => void;
@@ -95,6 +97,7 @@ function savedLine(feature: AdminFeatureDto): string {
 export const FeatureFlagRow: FC<FeatureFlagRowProps> = ({
   feature,
   today,
+  signInAgain,
   selected,
   onSelectedChange,
   open,
@@ -140,6 +143,8 @@ export const FeatureFlagRow: FC<FeatureFlagRowProps> = ({
   const stateError = resultStands ? failure(stateUpdate, STATE_SAVE_ERROR) : null;
   const reviewError = failure(review, REVIEW_SAVE_ERROR);
   const removeError = failure(remove, DELETE_ERROR);
+  const actionFor = (error: string | null) =>
+    error === signInAgain.message ? signInAgain.action : undefined;
   const saving = stateUpdate.state !== "idle";
   // The state being saved shows at once; a refused save falls back to the saved one.
   const sending = STATE_OPTIONS.find(({ value }) => value === stateUpdate.formData?.get("state"));
@@ -226,7 +231,11 @@ export const FeatureFlagRow: FC<FeatureFlagRowProps> = ({
           <output className={flagSaveNote()}>{saveNote}</output>
         </div>
       </div>
-      {stateError ? <InlineAlert tone="danger">{stateError}</InlineAlert> : null}
+      {stateError ? (
+        <InlineAlert action={actionFor(stateError)} tone="danger">
+          {stateError}
+        </InlineAlert>
+      ) : null}
 
       <DisclosurePanel keepMounted className={flagDetails()} id={detailsId} open={open}>
         {everOpen ? (
@@ -242,12 +251,17 @@ export const FeatureFlagRow: FC<FeatureFlagRowProps> = ({
                 reviews={feature.reviews}
                 onDelete={deleteReview}
               />
-              {removeError ? <InlineAlert tone="danger">{removeError}</InlineAlert> : null}
+              {removeError ? (
+                <InlineAlert action={actionFor(removeError)} tone="danger">
+                  {removeError}
+                </InlineAlert>
+              ) : null}
             </div>
             <div className={flagBlock()}>
               <h2 className={flagSubheading()}>Record a step</h2>
               <AddReviewForm
                 error={reviewError}
+                errorAction={actionFor(reviewError)}
                 featureName={name}
                 idPrefix={`rollout-${feature.key}-review`}
                 key={formRound}

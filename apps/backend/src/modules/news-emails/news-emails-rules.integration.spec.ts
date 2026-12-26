@@ -33,7 +33,7 @@ const PERSON = ["user", "news", "rules"].join("_");
 const OTHER = `${PERSON}_other`;
 const ADDRESS = "person@example.invalid";
 const VISITOR = "visitor@example.invalid";
-const CLIENT = "client-1";
+const CLIENT = "203.0.113.7";
 const version = NEWS_EMAIL_CONSENT.version;
 const JOIN = { subscribed: true, consentVersion: version, source: "sign_up" };
 const LEAVE = { subscribed: false };
@@ -338,7 +338,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await ask();
         expect(hit.mock.calls).toEqual([
           [
-            "news-confirm:client:client-1",
+            "news-confirm:client:203.0.113.7",
             [
               { limit: 5, windowMs: HOUR_MS },
               { limit: 10, windowMs: DAY_MS },
@@ -419,6 +419,30 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         await expect(ask()).rejects.toMatchObject(UNAVAILABLE);
         expect(hit).not.toHaveBeenCalled();
         expect(mailer.sent).toEqual([]);
+      });
+
+      it("counts a whole IPv6 /48 as well, at ten times the limits for one caller", async () => {
+        const hit = vi.spyOn(limits, "hit");
+        await serviceWith().requestFromSite(
+          { email: VISITOR, consentVersion: version },
+          "2001:db8:1:2::1",
+        );
+        expect(hit.mock.calls.slice(0, 2)).toEqual([
+          [
+            "news-confirm:client:2001:db8:1:2::/64",
+            [
+              { limit: 5, windowMs: HOUR_MS },
+              { limit: 10, windowMs: DAY_MS },
+            ],
+          ],
+          [
+            "news-confirm:client:2001:db8:1::/48",
+            [
+              { limit: 50, windowMs: HOUR_MS },
+              { limit: 100, windowMs: DAY_MS },
+            ],
+          ],
+        ]);
       });
 
       it("refuses old wording before it counts anything", async () => {

@@ -1,3 +1,4 @@
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import {
   approveAppMessage,
   CONNECTED_APPS,
@@ -12,6 +13,7 @@ import { Card } from "../Card/Card";
 import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import type { McpConnectedApp } from "../McpConnectedApps/McpConnectedApps";
+import { SharingFailureNote } from "../SharingFailureNote/SharingFailureNote";
 import { Text } from "../Text/Text";
 
 export interface WaitingAppRequestProps {
@@ -79,7 +81,9 @@ export function WaitingAppRequest({
       {needsData || !several ? (
         <Text color="secondary">{needsData ? CONNECTED_APPS.needsData : WAITING_APP.check}</Text>
       ) : null}
-      {error && failedId === first.id ? (
+      {error === RECENT_LOGIN && failedId === first.id ? (
+        <SharingFailureNote failure="signInAgain" testID="waiting-app-request-error" />
+      ) : error && failedId === first.id ? (
         // The section below, opened by the screen, reads the same failure out and gives the tap.
         <InlineAlert
           announce={false}

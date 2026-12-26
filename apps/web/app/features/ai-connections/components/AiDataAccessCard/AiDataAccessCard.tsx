@@ -17,6 +17,7 @@ import { useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { useUkRules } from "~/hooks/useUkRules";
+import { isRecentLoginRequired } from "~/services/backend-error";
 import type { AiDataAccessChoice } from "../../useAiDataAccess";
 import { DATA_ACCESS_CONFLICT, DATA_ACCESS_SAVE_FAILED } from "../../useAiDataAccess";
 import { dataSetLegend, dataSetList, detailsBlock, dialogBody } from "./AiDataAccessCard.styles";
@@ -34,6 +35,7 @@ export interface AiDataAccessCardProps {
   onSave: (choice: AiDataAccessChoice) => Promise<void>;
   /** Reads the saved choices again. */
   onReload: () => void;
+  signInAgain: { message: string; action: ReactNode };
   /** Beside the heading: the set-up step this section is. */
   titleAddon?: ReactNode;
 }
@@ -54,6 +56,7 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
   offeredSets,
   onSave,
   onReload,
+  signInAgain,
   titleAddon,
 }) => {
   const toast = useOptionalToast()?.toast;
@@ -114,7 +117,13 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
     } catch (error) {
       wanted.current = null;
       const message = error instanceof Error ? error.message : "";
-      setError(message === DATA_ACCESS_CONFLICT ? DATA_ACCESS_CONFLICT : DATA_ACCESS_SAVE_FAILED);
+      setError(
+        isRecentLoginRequired(error)
+          ? signInAgain.message
+          : message === DATA_ACCESS_CONFLICT
+            ? DATA_ACCESS_CONFLICT
+            : DATA_ACCESS_SAVE_FAILED,
+      );
     } finally {
       saving.current = false;
       setChoice(null);
@@ -163,6 +172,7 @@ export const AiDataAccessCard: FC<AiDataAccessCardProps> = ({
           </Button>
         </FormActions>
       ) : null}
+      {error === signInAgain.message ? signInAgain.action : null}
     </>
   ) : null;
 

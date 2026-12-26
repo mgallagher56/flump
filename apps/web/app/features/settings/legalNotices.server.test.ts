@@ -17,6 +17,7 @@ vi.mock("~/services/backend-client.server", () => ({
 }));
 
 import { BackendError } from "~/services/backend-error";
+import { recentLoginRequired } from "~/testUtils/recentLoginRequired";
 import { LEGAL_NOTICES_INTENT } from "./legalNotices";
 import { legalNoticesAction } from "./legalNotices.server";
 
@@ -146,6 +147,22 @@ describe("legalNoticesAction", () => {
       document: "terms",
     });
     expect(JSON.stringify(res.data)).not.toContain("sensitive detail");
+  });
+
+  it("says when the last sign-in is too old", async () => {
+    backendFetch.mockRejectedValueOnce(recentLoginRequired());
+    const res = settled(
+      await legalNoticesAction(accessToken, formWith({ document: "terms", dryRun: "false" })),
+    );
+    expect(res).toEqual({
+      status: 403,
+      data: {
+        intent: LEGAL_NOTICES_INTENT,
+        ok: false,
+        error: "recent_login_required",
+        document: "terms",
+      },
+    });
   });
 
   it("rethrows terms_not_accepted through throwRouteError", async () => {

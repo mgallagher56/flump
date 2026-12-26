@@ -1,7 +1,13 @@
 import type { AdminFeatureDto, FeatureKey } from "@flump/api-contract";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { FeatureFlagList } from "./FeatureFlagList";
+
+const SIGN_IN_AGAIN = {
+  message: RECENT_LOGIN,
+  action: <button type="button">Sign in again</button>,
+};
 
 interface FakeFetcher {
   state: string;
@@ -40,7 +46,9 @@ const FEATURES = [
   feature("mortgageEstimates", "off"),
 ];
 
-const list = (features = FEATURES) => <FeatureFlagList features={features} today="2026-12-16" />;
+const list = (features = FEATURES) => (
+  <FeatureFlagList features={features} signInAgain={SIGN_IN_AGAIN} today="2026-12-16" />
+);
 const names = () =>
   within(screen.getByRole("list", { name: "Areas" }))
     .queryAllByRole("checkbox")
@@ -190,6 +198,29 @@ describe("<FeatureFlagList />", () => {
       screen.getByText("1 area set to Testers. Not saved: Mortgage estimates. Try again."),
     ).toBeTruthy();
     expect([isTicked("Debt"), isTicked("Mortgage estimates")]).toEqual([false, true]);
+  });
+
+  it("offers signing in again when the last sign-in is too old", () => {
+    const answer = {
+      intent: "setStates",
+      success: false,
+      state: "testers",
+      changed: [],
+      notChanged: ["debt"],
+    };
+    router.fetchers.set("rollout-bulk", {
+      state: "idle",
+      data: { ...answer, error: "Try again." },
+    });
+    const { rerender } = render(list());
+    expect(screen.queryByRole("button", { name: "Sign in again" })).toBeNull();
+    router.fetchers.set("rollout-bulk", {
+      state: "idle",
+      data: { ...answer, error: RECENT_LOGIN },
+    });
+    rerender(list());
+    expect(screen.getByText(`Not saved: Debt. ${RECENT_LOGIN}`)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sign in again" })).toBeTruthy();
   });
 
   it("keeps every tick when the whole change is refused", () => {

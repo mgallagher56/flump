@@ -1,12 +1,13 @@
 import { AI_SET_UP, AI_SET_UP_MESSAGE, aiSetUpMessage } from "@flump/copy/aiSetUp";
 import { EXISTING_ACCOUNTS, PREVIEW, STAGED_BATCH } from "@flump/finance-engine/imports-fixtures";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { createRoutesStub, useLoaderData, useLocation } from "react-router";
+import { createRoutesStub, redirect, useLoaderData, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { BillingOutcome } from "~/features/plus/billing";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import { RefusedRootDataContext } from "~/hooks/useRootData";
 import { BackendError } from "~/services/backend-error";
+import { recentLoginRequired } from "~/testUtils/recentLoginRequired";
 import { AI_SET_UP_VISIT_KEY } from "~/utils/userStorage";
 import { forgetAiSetUpVisit, updateAiSetUpVisit } from "../../aiSetUpVisit";
 import type { AiSetUpFacts, AiSetUpProgress } from "../../loadAiSetUp.server";
@@ -112,6 +113,7 @@ const Page = () => {
 const TwoWays = () => <p>Two ways</p>;
 const Questions = () => <p>The questions</p>;
 const Home = () => <p>Home</p>;
+const SignedOut = () => <p>Signed out</p>;
 
 const open = async (progress: AiSetUpProgress | null, setUpDone = false, step = "") => {
   server.progress = progress;
@@ -121,6 +123,8 @@ const open = async (progress: AiSetUpProgress | null, setUpDone = false, step = 
     { path: "/app/start", Component: TwoWays },
     { path: "/app/onboarding", Component: Questions },
     { path: "/", Component: Home },
+    { path: "/logout", action: () => redirect("/signed-out") },
+    { path: "/signed-out", Component: SignedOut },
   ]);
   await act(
     async () =>
@@ -227,6 +231,21 @@ describe("<AiSetUpFlow />", () => {
     expect(saveAccess).toHaveBeenCalledWith({
       dataSets: ["accounts"],
       showPersonalDetails: true,
+    });
+  });
+
+  it("keeps the visit over signing in again, so set-up carries on where it was", async () => {
+    updateAiSetUpVisit(ME, { app: "claude", agreed: true });
+    await open({ ...CONNECTED, apps: [{ ...CLAUDE, status: "pending" }] });
+    approve.mockRejectedValueOnce(recentLoginRequired());
+    await act(async () => press(AI_SET_UP.approve.approve));
+    await act(async () => press("Sign in again"));
+    expect(await screen.findByText("Signed out")).toBeDefined();
+    expect(JSON.parse(kept() ?? "{}")).toEqual({
+      app: "claude",
+      agreed: true,
+      finishing: false,
+      userId: ME,
     });
   });
 

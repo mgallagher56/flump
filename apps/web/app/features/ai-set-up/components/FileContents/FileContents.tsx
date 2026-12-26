@@ -17,6 +17,9 @@ import type { IconTileDomain } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { DATA_ACCESS_CONFLICT, useAiDataAccess } from "~/features/ai-connections/useAiDataAccess";
+import { AI_SET_UP_PATH, RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
+import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import { isRecentLoginRequired } from "~/services/backend-error";
 import { AiSetUpFrame, NextAction } from "../AiSetUpFrame/AiSetUpFrame";
 import type { AiSetUpScreenProps } from "../AiSetUpFrame/AiSetUpFrame";
 import { smallPrint } from "../AiSetUpFrame/AiSetUpFrame.styles";
@@ -38,11 +41,19 @@ export interface FileContentsProps extends AiSetUpScreenProps {
   offered: ReadonlyArray<AiDataSet>;
   saved: ReadonlyArray<AiDataSet>;
   onSaved: () => void;
+  onSignInAgain: () => void;
 }
 
 const COPY = AI_SET_UP.data;
 
-export const FileContents: FC<FileContentsProps> = ({ app, offered, saved, onSaved, ...frame }) => {
+export const FileContents: FC<FileContentsProps> = ({
+  app,
+  offered,
+  saved,
+  onSaved,
+  onSignInAgain,
+  ...frame
+}) => {
   const { access, status, reload, save } = useAiDataAccess();
   const [ticked, setTicked] = useState<ReadonlyArray<AiDataSet>>(() =>
     offered.filter((set) => saved.includes(set)),
@@ -58,8 +69,14 @@ export const FileContents: FC<FileContentsProps> = ({ app, offered, saved, onSav
       await save({ dataSets: ticked, showPersonalDetails: access?.showPersonalDetails ?? false });
       onSaved();
     } catch (error_) {
-      const isStale = error_ instanceof Error && error_.message === DATA_ACCESS_CONFLICT;
-      setError(isStale ? DATA_ACCESS_CONFLICT : COPY.failed);
+      const message = error_ instanceof Error ? error_.message : "";
+      setError(
+        isRecentLoginRequired(error_)
+          ? RECENT_LOGIN_MESSAGE
+          : message === DATA_ACCESS_CONFLICT
+            ? message
+            : COPY.failed,
+      );
       reload();
     } finally {
       setIsSaving(false);
@@ -108,7 +125,18 @@ export const FileContents: FC<FileContentsProps> = ({ app, offered, saved, onSav
         </div>
       </fieldset>
       <p className={smallPrint()}>{COPY.note}</p>
-      {error ? <InlineAlert tone="danger">{error}</InlineAlert> : null}
+      {error ? (
+        <InlineAlert
+          action={
+            error === RECENT_LOGIN_MESSAGE ? (
+              <SignInAgainButton onCleared={onSignInAgain} returnPath={AI_SET_UP_PATH} />
+            ) : undefined
+          }
+          tone="danger"
+        >
+          {error}
+        </InlineAlert>
+      ) : null}
     </AiSetUpFrame>
   );
 };

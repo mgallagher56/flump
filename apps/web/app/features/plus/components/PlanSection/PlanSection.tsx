@@ -4,8 +4,10 @@ import { WalletCards } from "@flump/icons/web";
 import { Button, Card, InlineAlert, PageSection, Switch } from "@repo/ui";
 import type { FC } from "react";
 import type { BillingOutcome } from "~/features/plus/billing";
-import { PLUS_PAGE_PATH } from "~/features/plus/plusCopy";
+import { PLAN_SETTINGS_PATH, PLUS_PAGE_PATH } from "~/features/plus/plusCopy";
 import { usePlusOn } from "~/features/plus/usePlusOn";
+import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
+import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import {
   adminPlusDivider,
   planCard,
@@ -42,6 +44,7 @@ export interface PlanSectionProps {
     checked: boolean;
     pending: boolean;
     failed: boolean;
+    signInAgain?: boolean;
     onToggle: (enabled: boolean) => void;
   };
 }
@@ -133,11 +136,16 @@ export const PlanSection: FC<PlanSectionProps> = ({
             />
             {adminPlus.failed ? (
               <InlineAlert
+                action={
+                  adminPlus.signInAgain ? (
+                    <SignInAgainButton returnPath={PLAN_SETTINGS_PATH} />
+                  ) : undefined
+                }
                 data-testid="plan-admin-plus-error"
                 id="plan-admin-plus-error"
                 tone="danger"
               >
-                {ADMIN_PLUS_FAILED}
+                {adminPlus.signInAgain ? RECENT_LOGIN_MESSAGE : ADMIN_PLUS_FAILED}
               </InlineAlert>
             ) : null}
           </div>

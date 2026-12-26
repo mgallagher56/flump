@@ -74,6 +74,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
   const emailChanges: Array<[userId: string, sent: string]> = [];
   const deletedLogins: Array<string> = [];
   const revokedSessions: Array<string> = [];
+  const endedOthers: Array<[userId: string, keep: string | undefined]> = [];
 
   // The newest pair in LEGAL_PAGES (packages/business-details): terms 0.3 with privacy notice 0.9.
   // A person with no agreement is shown it, and the harness users were seeded with it.
@@ -113,6 +114,9 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     vi.spyOn(adapter, "revokeSession").mockImplementation(async (sessionId) => {
       revokedSessions.push(sessionId);
     });
+    vi.spyOn(adapter, "endOtherSessions").mockImplementation(async (userId, keep) => {
+      endedOthers.push([userId, keep]);
+    });
   }, 60_000);
 
   afterAll(async () => {
@@ -135,6 +139,7 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     mailer.sent.length = 0;
     deletedLogins.length = 0;
     revokedSessions.length = 0;
+    endedOthers.length = 0;
     const patched = await h.call("patch", "/user-profile", h.tokens.a, {
       firstName: "A Secret Name",
       annualSalary: 50_000,
@@ -964,12 +969,13 @@ describe.skipIf(dbMode === "skip")("authz: user-profile controller (real Postgre
     const res = await h.call(
       "post",
       `/user-profile/email-change/confirm?userId=${USER_A}`,
-      h.tokens.b,
+      await h.signIn(USER_B, { sid: sessionOf("b") }),
       { code: "123456" },
     );
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ email: "new@example.test" });
     expect(emailChanges).toEqual([[USER_B, "123456"]]);
+    expect(endedOthers).toEqual([[USER_B, sessionOf("b")]]);
     expect(mailer.sent.map((message) => message.to)).toEqual([emails[USER_B]]);
     expect(await auditRowsFor(USER_B)).toBe(1);
     expect(await auditRowsFor(USER_A)).toBe(0);

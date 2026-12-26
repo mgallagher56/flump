@@ -23,7 +23,7 @@ import type { McpUserDataProvider } from "../types.js";
 import {
   countToolCalls,
   HttpMcpHandler,
-  MAX_BATCH_COUNTED,
+  MAX_BATCH_SIZE,
   MAX_BODY_BYTES,
   wwwAuthenticateFor,
 } from "./http.js";
@@ -320,6 +320,8 @@ const rpc = (method: string, id = 1) => ({ jsonrpc: "2.0", id, method, params: {
 const expressReq = (body: unknown) =>
   nodeReq({ headers: { authorization: `Bearer ${PAT}` }, body });
 
+const toolCalls = (length: number) => Array.from({ length }, (_, i) => rpc("tools/call", i + 1));
+
 describe("usage counted per tools/call", () => {
   const record = (id: string) => ({
     id,
@@ -384,9 +386,87 @@ describe("usage counted per tools/call", () => {
     expect(countToolCalls("x")).toBe(0);
   });
 
-  it("countToolCalls caps the counted batch length", () => {
-    const batch = Array.from({ length: 500 }, (_, i) => rpc("tools/call", i));
-    expect(countToolCalls(batch)).toBe(MAX_BATCH_COUNTED);
+  const batchRefusal = {
+    jsonrpc: "2.0",
+    id: null,
+    error: {
+      code: -32_600,
+      message: `Too many messages in one batch. Send at most ${MAX_BATCH_SIZE}.`,
+    },
+  };
+
+  it("counts and charges every call of the largest batch", async () => {
+    const { handler, calls, keys } = setup(true);
+    const batch = toolCalls(MAX_BATCH_SIZE);
+    await handler.handleWebRequest(webReq(batch));
+    expect(keys).toHaveLength(MAX_BATCH_SIZE);
+    keys.length = 0;
+    expect((await handler.authenticateExpress(expressReq(batch), batch)).ok).toBe(true);
+    expect(keys).toHaveLength(MAX_BATCH_SIZE);
+    expect(calls).toEqual([
+      ["tok-1", MAX_BATCH_SIZE],
+      ["tok-1", MAX_BATCH_SIZE],
+    ]);
+  });
+
+  it("refuses a larger batch with a JSON-RPC error, charged once and not recorded", async () => {
+    const { handler, calls, keys } = setup(true);
+    const batch = [...toolCalls(MAX_BATCH_SIZE), rpc("ping", 99)];
+    const web = await handler.handleWebRequest(webReq(batch));
+    expect(web.status).toBe(400);
+    expect(await web.json()).toEqual(batchRefusal);
+    expect(await handler.authenticateExpress(expressReq(batch), batch)).toEqual({
+      ok: false,
+      status: 400,
+      body: batchRefusal,
+    });
+    expect(keys).toHaveLength(2);
+    expect(calls).toEqual([]);
+  });
+
+  it("charges a request without a tool call once", async () => {
+    const { handler, keys } = setup(true);
+    await handler.handleWebRequest(webReq([rpc("ping"), rpc("tools/list", 2)]));
+    await handler.authenticateExpress(expressReq(rpc("tools/list")), rpc("tools/list"));
+    await handler.authenticateExpress(expressReq(undefined));
+    expect(keys).toHaveLength(3);
+  });
+
+  it("holds the limit per tool call, across single and batched calls", async () => {
+    for (const path of ["web", "express"] as const) {
+      const recordRequest = vi.fn(async () => {});
+      const forgive = vi.spyOn(FailedAuthLimiter.prototype, "forgive");
+      const handler = new HttpMcpHandler({
+        dataProvider: noDataProvider,
+        tokenStore: { findTokenByHash: async () => record("tok-1"), recordRequest },
+        rateLimiter: new McpRateLimiter(5, 100),
+      });
+      const statusOf = async (body: unknown) => {
+        if (path === "web") {
+          return (await handler.handleWebRequest(webReq(body))).status;
+        }
+        const outcome = await handler.authenticateExpress(expressReq(body), body);
+        return outcome.ok ? 200 : outcome.status;
+      };
+      expect(await statusOf(toolCalls(4))).toBe(200);
+      expect(await statusOf(toolCalls(2))).toBe(429);
+      expect(await statusOf(rpc("tools/call"))).toBe(429);
+      expect(recordRequest).toHaveBeenCalledTimes(1);
+      expect(forgive.mock.calls.length).toBeGreaterThan(0);
+      forgive.mockRestore();
+    }
+  });
+
+  it("still asks an unknown caller to sign in, whatever the batch size", async () => {
+    const { handler, keys } = setup(true);
+    const batch = toolCalls(MAX_BATCH_SIZE + 1);
+    expect((await handler.handleWebRequest(webReq(batch, {}, "nope"))).status).toBe(401);
+    const outcome = await handler.authenticateExpress(
+      nodeReq({ headers: { authorization: "Bearer nope" } }),
+      batch,
+    );
+    expect(outcome).toMatchObject({ ok: false, status: 401 });
+    expect(keys).toEqual([]);
   });
 
   it("web: initialize plus list counts 0 tool calls", async () => {
@@ -1841,6 +1921,25 @@ describe("HttpMcpHandler with OAuth", () => {
       }
     },
   );
+
+  it("refuses a large batch from a caller waiting for approval, on both paths", async () => {
+    const { handler } = oauthHandler();
+    const batch = Array.from({ length: MAX_BATCH_SIZE + 1 }, (_, i) => rpc("ping", i + 1));
+    const web = await handler.handleWebRequest(
+      new Request("http://localhost/mcp", {
+        method: "POST",
+        headers: { authorization: `Bearer ${pendingJwt}`, "content-type": "application/json" },
+        body: JSON.stringify(batch),
+      }),
+    );
+    expect(web.status).toBe(400);
+    expect(await web.json()).toMatchObject({ id: null, error: { code: -32_600 } });
+    expect(await handler.authenticateExpress(req(`Bearer ${pendingJwt}`), batch)).toMatchObject({
+      ok: false,
+      status: 400,
+      body: { id: null, error: { code: -32_600 } },
+    });
+  });
 
   it("gives a null id when the body is a batch or unreadable", async () => {
     const { handler } = oauthHandler();

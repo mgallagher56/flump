@@ -1,6 +1,6 @@
 import { HttpException, HttpStatus, Logger } from "@nestjs/common";
 import type { ExecutionContext } from "@nestjs/common";
-import type { Reflector } from "@nestjs/core";
+import { Reflector } from "@nestjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { StripeWebhookController } from "../modules/billing/stripe-webhook.controller";
 import { clientKey } from "./client-key";
@@ -11,7 +11,7 @@ import {
   RATE_LIMIT_POLICIES,
   RATE_LIMIT_SKIP,
 } from "./rate-limit.decorator";
-import type { RateLimitStore } from "./rate-limit.store";
+import { RateLimitStore } from "./rate-limit.store";
 import { CLIENT_IP_HEADER, CLIENT_IP_SIG_HEADER, signClientIp } from "./signed-client-ip";
 
 function make(allowed: boolean, options: { metadataClass?: unknown; skip?: boolean } = {}) {
@@ -26,9 +26,10 @@ function make(allowed: boolean, options: { metadataClass?: unknown; skip?: boole
     return;
   });
   const reflector: Pick<Reflector, "getAllAndOverride"> = { getAllAndOverride };
-  const store: Pick<RateLimitStore, "hit"> = { hit };
+  const peek = vi.fn(() => ({ allowed: true, retryAfterSeconds: 0 }));
+  const store: Pick<RateLimitStore, "hit" | "peek"> = { hit, peek };
   const guard = new IpRateLimitGuard(reflector as Reflector, store as RateLimitStore);
-  return { guard, hit, getAllAndOverride };
+  return { guard, hit, peek, getAllAndOverride };
 }
 
 function makeHttpCtx(
@@ -197,5 +198,86 @@ describe("IpRateLimitGuard", () => {
     expect(
       Reflect.getMetadata(RATE_LIMIT_CLASS, StripeWebhookController.prototype.handleStripeWebhook),
     ).toBe("stripeWebhook");
+  });
+
+  it("counts an IPv6 caller against its /64, then its /48 at ten times the limit", () => {
+    const { guard, hit } = make(true);
+    const req = { path: "/x", url: "/x", method: "GET", headers: {}, ip: "2001:db8:abcd:12::1" };
+    expect(guard.canActivate(makeHttpCtx(req))).toBe(true);
+    // 300 a minute for the /64, so 300 x 10 = 3,000 for the /48.
+    expect(hit.mock.calls).toEqual([
+      ["ip:2001:db8:abcd:12::/64", IP_RATE_LIMIT],
+      ["ip:2001:db8:abcd::/48", [{ limit: 3000, windowMs: 60_000 }]],
+    ]);
+  });
+
+  it("refuses an IPv6 caller whose /48 is spent without counting it, and does not count one whose /64 is", () => {
+    const { guard, hit, peek } = make(true);
+    const req = { path: "/x", url: "/x", method: "GET", headers: {}, ip: "2001:db8:abcd:12::1" };
+    peek.mockReturnValueOnce({ allowed: false, retryAfterSeconds: 30 });
+    expect(() => guard.canActivate(makeHttpCtx(req))).toThrow(HttpException);
+    expect(peek).toHaveBeenCalledWith("ip:2001:db8:abcd::/48", { limit: 3000, windowMs: 60_000 });
+    expect(hit).not.toHaveBeenCalled();
+    hit.mockReturnValueOnce({ allowed: false, retryAfterSeconds: 30 });
+    expect(() => guard.canActivate(makeHttpCtx(req))).toThrow(HttpException);
+    expect(hit).toHaveBeenCalledTimes(1);
+  });
+});
+
+const handler = () => undefined;
+class ProbeController {}
+
+const real = (store: RateLimitStore) => {
+  const guard = new IpRateLimitGuard(new Reflector(), store);
+  return (ip: string): boolean => {
+    const req = { path: "/x", url: "/x", method: "GET", headers: {}, ip };
+    try {
+      return guard.canActivate(makeHttpCtx(req, { handler, cls: ProbeController }));
+    } catch {
+      return false;
+    }
+  };
+};
+const servedOf = (count: number, serve: (n: number) => boolean) =>
+  Array.from({ length: count }, (_, n) => serve(n)).filter(Boolean).length;
+const ipv4 = (n: number) => `198.51.${100 + Math.floor(n / 250)}.${n % 250}`;
+
+describe("IpRateLimitGuard with the real store", () => {
+  beforeEach(() => {
+    createWarnSpy();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("serves new callers and signed-in people while one IPv6 /48 floods", () => {
+    const store = new RateLimitStore();
+    const serve = real(store);
+    // The /48 holds 300 x 10 = 3,000 a minute, whatever the number of /64s.
+    expect(servedOf(50_500, (n) => serve(`2001:db8:abcd:${n.toString(16)}::1`))).toBe(3000);
+    // 3,000 /64 buckets and one /48 bucket: nothing is stored for a refused request.
+    expect(store.size()).toBe(3001);
+    expect(servedOf(1000, (n) => serve(ipv4(n)))).toBe(1000);
+    expect(
+      servedOf(1000, (n) => store.hit(`user:u${n}:read`, RATE_LIMIT_POLICIES.read).allowed),
+    ).toBe(1000);
+  });
+
+  it("serves new callers and signed-in people while many IPv6 /48s flood, and still holds each /48", () => {
+    const store = new RateLimitStore(200);
+    const serve = real(store);
+    const flood = (n: number) => serve(`2001:db8:${(n % 500).toString(16)}:${n.toString(16)}::1`);
+    servedOf(5000, flood);
+    // Two address pools of 200 each, and nothing for people yet.
+    expect(store.size()).toBe(400);
+    expect(servedOf(1000, (n) => serve(ipv4(n)))).toBe(1000);
+    expect(
+      servedOf(200, (n) => store.hit(`user:u${n}:read`, RATE_LIMIT_POLICIES.read).allowed),
+    ).toBe(200);
+    // The first /48 has had 5,000 / 500 = 10 requests, so 3,000 - 10 = 2,990 are left.
+    expect(servedOf(4000, (n) => serve(`2001:db8:0:${(n + 6000).toString(16)}::1`))).toBe(2990);
   });
 });

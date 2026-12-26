@@ -27,6 +27,12 @@ export function isDevBypass(env: Record<string, string | undefined>): boolean {
   if (env.NODE_ENV === "production") {
     throw new Error("AUTH_DEV_BYPASS must not be enabled in production");
   }
+  if (env.RAILWAY_ENVIRONMENT) {
+    throw new Error("AUTH_DEV_BYPASS is not permitted when RAILWAY_ENVIRONMENT is set");
+  }
+  if (env.WORKOS_API_KEY) {
+    throw new Error("AUTH_DEV_BYPASS must not be combined with WORKOS_API_KEY");
+  }
   return env.NODE_ENV === "development";
 }
 

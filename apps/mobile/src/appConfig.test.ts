@@ -94,7 +94,14 @@ describe("app.config (E12 S9)", () => {
   });
 
   it("never asks Android to draw over other apps", () => {
-    expect(config.android?.blockedPermissions).toEqual(["android.permission.SYSTEM_ALERT_WINDOW"]);
+    expect(config.android?.blockedPermissions).toContain("android.permission.SYSTEM_ALERT_WINDOW");
+  });
+
+  it("never asks Android to read the phone's files, but keeps the write access the camera needs on Android 9 and earlier", () => {
+    expect(config.android?.blockedPermissions).toEqual([
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.READ_EXTERNAL_STORAGE",
+    ]);
   });
 
   it("gives Apple every reason a library in the app gives for its system calls", () => {
@@ -149,6 +156,10 @@ describe("app.config store id (owner, 24 December 2026)", () => {
 });
 
 describe("app.config Android backup rules", () => {
+  it("turns Android's backup off", () => {
+    expect(config.android?.allowBackup).toBe(false);
+  });
+
   it("replaces both of expo-secure-store's rule files, by the names its plugin gives the manifest", () => {
     const library = resolve(
       require.resolve("expo-secure-store/package.json"),

@@ -1,5 +1,6 @@
 import { AI_DATA_SET_NAME, AI_DATA_SETS, aiDataSetDescription } from "@flump/api-contract";
 import type { AiDataAccessResponse, AiDataSet } from "@flump/api-contract";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { AI_DATA_ACCESS } from "@flump/copy/connectAi";
 import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
@@ -13,6 +14,7 @@ import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
 import { InlineAlert } from "../InlineAlert/InlineAlert";
 import { Screen } from "../Screen/Screen";
 import { SectionHeader } from "../SectionHeader/SectionHeader";
+import { SharingFailureNote } from "../SharingFailureNote/SharingFailureNote";
 import { useSaidNotSaved } from "../SheetModal/savingOff";
 import { SheetModal } from "../SheetModal/SheetModal";
 import { Switch } from "../Switch/Switch";
@@ -131,7 +133,9 @@ export function AiDataAccessSection({
       setSaves(0);
       const message = error instanceof Error ? error.message : "";
       setError(
-        message === AI_DATA_ACCESS.conflict ? AI_DATA_ACCESS.conflict : AI_DATA_ACCESS.saveFailed,
+        message === AI_DATA_ACCESS.conflict || message === RECENT_LOGIN
+          ? message
+          : AI_DATA_ACCESS.saveFailed,
       );
     } finally {
       saving.current = false;
@@ -156,22 +160,25 @@ export function AiDataAccessSection({
     void save({ dataSets: on ? setsToShare : [], showPersonalDetails: false });
 
   const anyOn = shown.dataSets.length > 0;
-  const problem = error ? (
-    <>
-      <InlineAlert message={error} testID="ai-data-access-error" />
-      {error === AI_DATA_ACCESS.conflict ? (
-        <View style={styles.actionRow}>
-          <Button
-            label={AI_DATA_ACCESS.reload}
-            variant="outline"
-            size="sm"
-            testID="ai-data-access-reload"
-            onPress={onReload}
-          />
-        </View>
-      ) : null}
-    </>
-  ) : null;
+  const problem =
+    error === RECENT_LOGIN ? (
+      <SharingFailureNote failure="signInAgain" testID="ai-data-access-error" />
+    ) : error ? (
+      <>
+        <InlineAlert message={error} testID="ai-data-access-error" />
+        {error === AI_DATA_ACCESS.conflict ? (
+          <View style={styles.actionRow}>
+            <Button
+              label={AI_DATA_ACCESS.reload}
+              variant="outline"
+              size="sm"
+              testID="ai-data-access-reload"
+              onPress={onReload}
+            />
+          </View>
+        ) : null}
+      </>
+    ) : null;
 
   let body;
   if (access === null) {

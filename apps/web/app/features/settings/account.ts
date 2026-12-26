@@ -1,4 +1,5 @@
 import { RECENT_LOGIN } from "@flump/copy/conflict";
+import { PLAN_SETTINGS_PATH } from "~/features/plus/plusCopy";
 import { ACCOUNT_ERASED_PATH } from "~/services/backend-error";
 
 /**
@@ -48,6 +49,14 @@ export const HOUSEHOLD_JOIN_PATH = "/household/join";
 /** Where a person gives view-only access, which needs a recent sign-in. */
 export const VIEW_ACCESS_GIVE_PATH = "/app/view-access/give";
 
+export const CONNECT_AI_SETTINGS_PATH = "/app/settings?tab=connect-ai";
+
+export const AI_SET_UP_PATH = "/app/start/ai";
+
+const ROLLOUT_PATH = "/app/features";
+
+export const SECURITY_SETTINGS_PATH = "/app/settings?tab=security";
+
 /** The page a view-only link opens: somebody signs in there, or with another address. */
 export const VIEW_JOIN_PATH = "/view/join";
 
@@ -60,6 +69,11 @@ const ALLOWED_RETURN_PATHS = [
   HOUSEHOLD_SETTINGS_PATH,
   HOUSEHOLD_JOIN_PATH,
   VIEW_ACCESS_GIVE_PATH,
+  CONNECT_AI_SETTINGS_PATH,
+  AI_SET_UP_PATH,
+  ROLLOUT_PATH,
+  SECURITY_SETTINGS_PATH,
+  PLAN_SETTINGS_PATH,
   VIEW_JOIN_PATH,
 ] as const;
 export type AllowedReturnPath = (typeof ALLOWED_RETURN_PATHS)[number];

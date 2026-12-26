@@ -21,6 +21,7 @@ import type { Response } from "express";
 import type { z } from "zod";
 import { AuthGuard } from "../../auth/auth.guard";
 import type { AuthenticatedRequest } from "../../auth/authenticated-request";
+import { RecentLoginGuard } from "../../auth/recent-login";
 import { setEtag } from "../../contract/etag";
 import { resolvePage, sendPage } from "../../contract/pagination";
 import { RateLimit } from "../../security/rate-limit.decorator";
@@ -100,7 +101,7 @@ export class McpConnectionsController {
   @Post("mcp-connections/:id/approve")
   @HttpCode(200)
   @RateLimit("write")
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, RecentLoginGuard)
   async approve(
     @Req() req: AuthenticatedRequest,
     @Param("id", new ParseUUIDPipe()) id: string,

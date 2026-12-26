@@ -1,8 +1,16 @@
 import type { SendLegalNoticesResponse } from "@flump/api-contract";
+import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import type { SignInAgainButtonProps } from "../SignInAgainButton/SignInAgainButton";
 import { LegalNoticeSection } from "./LegalNoticeSection";
 import type { LegalNoticeSectionProps } from "./LegalNoticeSection";
+
+vi.mock("~/features/settings/components/SignInAgainButton/SignInAgainButton", () => ({
+  SignInAgainButton: ({ returnPath }: SignInAgainButtonProps) => (
+    <button type="button">{`Sign in again to ${returnPath}`}</button>
+  ),
+}));
 
 const dryRun: SendLegalNoticesResponse = {
   document: "terms",
@@ -147,5 +155,14 @@ describe("LegalNoticeSection", () => {
   ] as const)("shows the fixed words for %s", (error, words) => {
     renderSection({ error });
     expect(screen.getByRole("alert").textContent).toBe(words);
+    expect(screen.queryByRole("button", { name: /Sign in again/ })).toBeNull();
+  });
+
+  it("offers signing in again, back to the same tab, when the last sign-in is too old", () => {
+    renderSection({ error: "recent_login_required" });
+    expect(screen.getByRole("alert").textContent).toBe(RECENT_LOGIN);
+    expect(
+      screen.getByRole("button", { name: "Sign in again to /app/settings?tab=security" }),
+    ).toBeDefined();
   });
 });

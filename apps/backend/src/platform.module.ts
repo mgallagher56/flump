@@ -37,6 +37,7 @@ import { slowQueryOptions } from "./observability/slow-query.logger";
 import { PLATFORM_RETENTION, PLATFORM_USER_DATA } from "./platform.data";
 import { NoStoreInterceptor } from "./security/no-store.interceptor";
 import { SecurityModule } from "./security/security.module";
+import { UserRateLimitInterceptor } from "./security/user-rate-limit.interceptor";
 import type { BeforeErasure, UserData } from "./user-data/user-data";
 import { UserDataModule } from "./user-data/user-data.module";
 
@@ -105,6 +106,7 @@ function refuseMissingPlatformParts({ routes, userData, retention }: ProductSett
     { provide: APP_INTERCEPTOR, useClass: FeatureGateInterceptor },
     { provide: APP_INTERCEPTOR, useClass: DeprecationInterceptor },
     { provide: APP_INTERCEPTOR, useClass: ContractShadowInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: UserRateLimitInterceptor },
     // After the contract interceptor, so the key's hash is over the parsed request body.
     { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
     // BE-06: last_active_at for the 24-month inactive-account rule (D4).

@@ -42,9 +42,9 @@ function createFakeOAuthStateManager() {
         return [];
       }
       if (normalized.startsWith('DELETE FROM "bank_oauth_states" WHERE "state_hash" = $1')) {
-        const [stateHash] = parameters as [string];
+        const [stateHash, userId] = parameters as [string, string?];
         const found = rows.get(stateHash);
-        if (!found) {
+        if (!found || (normalized.includes('"user_id" = $2') && found.user_id !== userId)) {
           return [[], 0];
         }
         rows.delete(stateHash);
@@ -85,7 +85,12 @@ describe("bank-connection-oauth (M4, database-free unit tests)", () => {
     expect(stored?.state_hash).not.toBe(issued.state);
     expect(stored?.code_verifier).toMatch(/^v1:/);
 
-    const consumed = await consumeOAuthState(manager, issued.state, "monzo", now);
+    const consumed = await consumeOAuthState(manager, {
+      userId: "user-123",
+      state: issued.state,
+      institutionId: "monzo",
+      now,
+    });
     expect(consumed).toMatchObject({
       userId: "user-123",
       institutionId: "monzo",
@@ -97,7 +102,14 @@ describe("bank-connection-oauth (M4, database-free unit tests)", () => {
     expect(derivedChallenge).toBe(issued.codeChallenge);
 
     // Single-use: a replay returns null.
-    expect(await consumeOAuthState(manager, issued.state, "monzo", now)).toBeNull();
+    expect(
+      await consumeOAuthState(manager, {
+        userId: "user-123",
+        state: issued.state,
+        institutionId: "monzo",
+        now,
+      }),
+    ).toBeNull();
   });
 
   it("refuses expired, mismatched-institution, tampered, or oversized states", async () => {
@@ -111,12 +123,12 @@ describe("bank-connection-oauth (M4, database-free unit tests)", () => {
       now: t0,
     });
     expect(
-      await consumeOAuthState(
-        manager,
-        expired.state,
-        "monzo",
-        new Date(t0.getTime() + 10 * 60 * 1000),
-      ),
+      await consumeOAuthState(manager, {
+        userId: "user-123",
+        state: expired.state,
+        institutionId: "monzo",
+        now: new Date(t0.getTime() + 10 * 60 * 1000),
+      }),
     ).toBeNull();
 
     const wrongBank = await issueOAuthState(manager, {
@@ -125,7 +137,14 @@ describe("bank-connection-oauth (M4, database-free unit tests)", () => {
       redirectUri: "https://api.test/cb",
       now: t0,
     });
-    expect(await consumeOAuthState(manager, wrongBank.state, "starling", t0)).toBeNull();
+    expect(
+      await consumeOAuthState(manager, {
+        userId: "user-123",
+        state: wrongBank.state,
+        institutionId: "starling",
+        now: t0,
+      }),
+    ).toBeNull();
 
     const tampered = await issueOAuthState(manager, {
       userId: "user-123",
@@ -138,10 +157,46 @@ describe("bank-connection-oauth (M4, database-free unit tests)", () => {
         row.code_verifier.endsWith("ff") ? "00" : "ff"
       }`;
     }
-    expect(await consumeOAuthState(manager, tampered.state, "monzo", t0)).toBeNull();
+    expect(
+      await consumeOAuthState(manager, {
+        userId: "user-123",
+        state: tampered.state,
+        institutionId: "monzo",
+        now: t0,
+      }),
+    ).toBeNull();
 
-    expect(await consumeOAuthState(manager, "", "monzo", t0)).toBeNull();
-    expect(await consumeOAuthState(manager, "x".repeat(129), "monzo", t0)).toBeNull();
+    expect(
+      await consumeOAuthState(manager, {
+        userId: "user-123",
+        state: "",
+        institutionId: "monzo",
+        now: t0,
+      }),
+    ).toBeNull();
+    expect(
+      await consumeOAuthState(manager, {
+        userId: "user-123",
+        state: "x".repeat(129),
+        institutionId: "monzo",
+        now: t0,
+      }),
+    ).toBeNull();
+  });
+
+  it("gives nothing for another person's state, and leaves it for its owner", async () => {
+    const { manager } = createFakeOAuthStateManager();
+    const now = new Date("2026-11-16T12:00:00.000Z");
+    const { state } = await issueOAuthState(manager, {
+      userId: "user-123",
+      institutionId: "monzo",
+      redirectUri: "https://api.test/cb",
+      now,
+    });
+    const as = (userId: string) =>
+      consumeOAuthState(manager, { userId, state, institutionId: "monzo", now });
+    expect(await as("user-456")).toBeNull();
+    expect(await as("user-123")).toMatchObject({ userId: "user-123" });
   });
 
   it("refuses an empty or over-long state without touching the database", async () => {
@@ -154,8 +209,22 @@ describe("bank-connection-oauth (M4, database-free unit tests)", () => {
       },
     } as unknown as EntityManager;
     const t0 = new Date("2026-11-16T12:00:00.000Z");
-    await expect(consumeOAuthState(manager, "", "monzo", t0)).resolves.toBeNull();
-    await expect(consumeOAuthState(manager, "x".repeat(129), "monzo", t0)).resolves.toBeNull();
+    await expect(
+      consumeOAuthState(manager, {
+        userId: "user-123",
+        state: "",
+        institutionId: "monzo",
+        now: t0,
+      }),
+    ).resolves.toBeNull();
+    await expect(
+      consumeOAuthState(manager, {
+        userId: "user-123",
+        state: "x".repeat(129),
+        institutionId: "monzo",
+        now: t0,
+      }),
+    ).resolves.toBeNull();
   });
 
   it("refuses a spent state row that does not parse with RowShapeError, never verifying it", async () => {
@@ -171,9 +240,14 @@ describe("bank-connection-oauth (M4, database-free unit tests)", () => {
     for (const row of rows.values()) {
       Object.assign(row, { expires_at: "2026-11-16T12:10:00.000Z" });
     }
-    await expect(consumeOAuthState(manager, issued.state, "monzo", t0)).rejects.toThrow(
-      new RowShapeError("oauth.consume-state", ["[0].expires_at"]).message,
-    );
+    await expect(
+      consumeOAuthState(manager, {
+        userId: "user-123",
+        state: issued.state,
+        institutionId: "monzo",
+        now: t0,
+      }),
+    ).rejects.toThrow(new RowShapeError("oauth.consume-state", ["[0].expires_at"]).message);
     // Spent all the same: the delete ran, so the state cannot be replayed (fails closed).
     expect(rows.size).toBe(0);
   });

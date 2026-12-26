@@ -346,6 +346,19 @@ describe("limits", () => {
     expect(status).toBe(429);
   });
 
+  it("counts a whole IPv6 /48 as well, at ten times each limit for one place", async () => {
+    const hit = vi.spyOn(store, "hit");
+    const ip = "2001:db8:1:2::1";
+    const { ticket } = (await send(MEMBER, {}, ip)).body;
+    await post("session", { ticket, code: world.codes.get(MEMBER) }, ip);
+    // 60, 20 and 30 in 15 minutes for one place, each times 10. 15 minutes is 900,000 ms.
+    expect(hit.mock.calls.filter(([key]) => key.includes("/48"))).toEqual([
+      ["sign-in:ip:2001:db8:1::/48:ask", [{ limit: 600, windowMs: 900_000 }]],
+      ["sign-in:ip:2001:db8:1::/48:send", [{ limit: 200, windowMs: 900_000 }]],
+      ["sign-in:ip:2001:db8:1::/48:check", [{ limit: 300, windowMs: 900_000 }]],
+    ]);
+  });
+
   it("gives five tries at a code, even all at once, then refuses the right one", async () => {
     const { ticket } = (await send(MEMBER)).body;
     const code = world.codes.get(MEMBER);

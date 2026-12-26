@@ -15,9 +15,12 @@ import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react
 import { data, useLoaderData } from "react-router";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { FeatureFlagList } from "~/features/rollout-admin/components/FeatureFlagList/FeatureFlagList";
+import { ROLLOUT_ACTION } from "~/features/rollout-admin/rolloutAdmin";
 import type { BulkStateResult, StateChange } from "~/features/rollout-admin/rolloutAdmin";
+import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
+import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import { backendFetch } from "~/services/backend-client.server";
-import { BackendError } from "~/services/backend-error";
+import { BackendError, isRecentLoginRequired } from "~/services/backend-error";
 import {
   ifMatchFromForm,
   isConflict,
@@ -67,6 +70,11 @@ export const REVIEW_INPUT_ERROR =
 export const FUTURE_DATE_ERROR = "The date cannot be after today.";
 
 const fail = (error: string) => data<RolloutActionData>({ success: false, error }, { status: 400 });
+
+const refused = (error: unknown) =>
+  isRecentLoginRequired(error)
+    ? data({ success: false as const, error: RECENT_LOGIN_MESSAGE }, { status: 403 })
+    : actionErrorResponse(error);
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 
@@ -121,7 +129,7 @@ async function setStates(form: FormData, accessToken: string) {
       });
       changed.push(key);
     } catch (error) {
-      failure = actionErrorResponse(error).data.error;
+      failure = refused(error).data.error;
       conflict = isConflict(error);
       if (!conflict) {
         break;
@@ -210,7 +218,7 @@ export const action = async (args: ActionFunctionArgs) => {
       return data<RolloutActionData>({ intent, success: true });
     }
   } catch (error) {
-    return actionErrorResponse(error);
+    return refused(error);
   }
   return fail(UNKNOWN_CHANGE_ERROR);
 };
@@ -225,7 +233,14 @@ const RolloutRoute = (): ReactElement => {
         description="Choose who can use each area of Flump: nobody, testers or everyone. Only you see this page."
         title="Rollout"
       />
-      <FeatureFlagList features={features} today={today} />
+      <FeatureFlagList
+        features={features}
+        signInAgain={{
+          message: RECENT_LOGIN_MESSAGE,
+          action: <SignInAgainButton returnPath={ROLLOUT_ACTION} />,
+        }}
+        today={today}
+      />
     </PageBody>
   );
 };

@@ -237,6 +237,23 @@ describe.skipIf(dbMode === "skip")("write conventions (real Postgres)", () => {
     h.call("post", "/accounts/home-pair", h.tokens.a, sent).set("Idempotency-Key", "home-1");
 
   describe("Idempotency-Key (M7)", () => {
+    it("counts every request against the person's allowance before it claims the key", async () => {
+      const note = {
+        kind: "bug",
+        message: "It did not load.",
+        source: "app.budget",
+        appVersion: "1.4.0",
+        platform: "web",
+      };
+      const post = () =>
+        h.call("post", "/feedback", h.tokens.a, note).set("Idempotency-Key", "note-1");
+      for (let n = 0; n < 5; n += 1) {
+        expect((await post()).status).toBe(201);
+      }
+      expect((await post()).status).toBe(429);
+      expect(await keys().count()).toBe(1);
+    });
+
     const body = { name: "Rainy day", type: "Saving", balance: 250 };
 
     it("replays the first response for the same key and body, creating one row", async () => {

@@ -8,6 +8,7 @@ import { createServer } from "node:net";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { NON_DOCUMENT_CSP, SECURITY_HEADERS } from "../app/security/headers.server";
+import { DEFAULT_BODY_BYTES } from "./bodyLimit";
 
 /**
  * Spawns the real `server.ts` against the production build (`build/server/index.js`) with dummy
@@ -229,7 +230,7 @@ describe.skipIf(!buildReady)("web express server (built)", () => {
   it("serves /healthz (the Docker HEALTHCHECK path) with the full header set", async () => {
     const res = await send(`${base}/healthz`);
     expect(res.status).toBe(200);
-    assertSecurityHeaders(res);
+    assertSecurityHeaders(res, NON_DOCUMENT_CSP);
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
@@ -292,6 +293,13 @@ describe.skipIf(!buildReady)("web express server (built)", () => {
     assertSecurityHeaders(res);
     expect(res.headers.get("cache-control")).toMatch(/no-store|private/);
   });
+
+  it.each(["/tools.data", "/api/accounts"])(
+    "sends the restrictive non-document CSP on %s",
+    async (urlPath) => {
+      assertSecurityHeaders(await send(`${base}${urlPath}`), NON_DOCUMENT_CSP);
+    },
+  );
 
   it("stamps /__manifest responses", async () => {
     const res = await send(`${base}/__manifest`);
@@ -368,6 +376,20 @@ describe.skipIf(!buildReady)("web express server (built)", () => {
     for (const css of readdirSync(dir).filter((f) => f.endsWith(".css"))) {
       expect(readFileSync(path.join(dir, css), "utf8")).not.toMatch(/data:(font|application)/);
     }
+  });
+
+  it.each([
+    ["declared", { "Content-Length": String(DEFAULT_BODY_BYTES + 1) }],
+    ["streamed", { "Transfer-Encoding": "chunked" }],
+  ])("answers 413 to a form over the body limit, %s, with the headers", async (_label, headers) => {
+    const res = await send(`${base}/logout`, {
+      method: "POST",
+      headers: { Origin: base, "Content-Type": "application/x-www-form-urlencoded", ...headers },
+      body: `a=${"x".repeat(DEFAULT_BODY_BYTES - 1)}`,
+    });
+    expect(res.status).toBe(413);
+    expect(res.body).toBe("Payload Too Large");
+    assertSecurityHeaders(res, NON_DOCUMENT_CSP);
   });
 
   it("never writes query values to the access log", async () => {

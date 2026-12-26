@@ -25,7 +25,7 @@ Tools on your Mac: `pg_dump`, `pg_restore`, `psql` client 18 or newer (`brew ins
 
 Drill targets: `restore_seconds` under 30 minutes; newest backup at most 26 h old at drill time.
 
-> **Argv exposure:** the manual shell scripts pass connection URLs to `psql`, `pg_dump` and `pg_restore` as command-line arguments, so other local users can see them in `ps`. Run them on your own Mac only, never on a shared machine. The scripts never print URLs and show tool errors with URLs removed.
+> **Argv exposure:** `backup-dump.sh` and `restore-to-staging.sh` give the database password to `psql`, `pg_dump` and `pg_restore` in their environment (`PGPASSWORD`), not as an argument, so `ps` does not show it to other local users. The host, user and database name are still arguments. A tool wrapper must pass the password on (`docker run -e PGPASSWORD ...`). The one-off `psql` and `pg_restore` commands typed by hand in the runbooks still put the whole URL in their arguments. Run everything on your own Mac only, never on a shared machine. The scripts never print URLs and show tool errors with URLs removed.
 
 ## 1. Scheduled backups (the cron service)
 
@@ -60,10 +60,10 @@ Use when the cron service is not set up yet, or for a plaintext local copy.
 ```bash
 railway connect Postgres --tunnel-only      # in a second terminal; copy the URL it prints into PGURL below
 read -s 'PGURL?tunnel URL: ' && export PGURL; echo
-bash scripts/ops/backup-dump.sh --owner '<your WorkOS user id>' [--age-recipient age1...]
+bash scripts/ops/backup-dump.sh --owner '<your WorkOS user id>' [--age-recipient age1... [--keep-plaintext]]
 ```
 
-It writes to `~/flump-backups` (a directory the script creates is `0700`; files are `0600`): `flump-prod-<stamp>.dump` (`pg_dump --format=custom --no-owner`), `.schema.sql`, `.counts.txt` (with `--owner`; `prod-counts.sql` taken just before the dump, not atomic with it), `.sha256`, and `.dump.age` (with `--age-recipient`; **upload only this one**). It prints `dump_seconds`, `dump_bytes` and `table_data_entries`. The dump holds financial data, encrypted bank tokens and PAT hashes: keep it on FileVault disk and encrypt it before any upload.
+It writes to `~/flump-backups` (a directory the script creates is `0700`; files are `0600`): `flump-prod-<stamp>.dump` (`pg_dump --format=custom --no-owner`), `.schema.sql`, `.counts.txt` (with `--owner`; `prod-counts.sql` taken just before the dump, not atomic with it), `.sha256`, and `.dump.age` (with `--age-recipient`; **upload only this one**). Once the `.dump.age` file is written, the plain `.dump` is deleted, unless you add `--keep-plaintext`. Its checksum stays in `.sha256`, to check a decrypted copy against. It prints `dump_seconds`, `dump_bytes` and `table_data_entries`. The dump holds financial data, encrypted bank tokens and PAT hashes: keep it on FileVault disk and encrypt it before any upload.
 
 ## 3. Restore drill (do this; the CI law checks it)
 
@@ -187,6 +187,8 @@ bash scripts/ops/restore-to-staging.sh --owner '<your WorkOS user id>' \
   --before-counts ~/flump-backups/flump-prod-<stamp>.counts.txt \
   ~/flump-backups/flump-prod-<stamp>.dump
 ```
+
+If the dump was encrypted, decrypt it first (`age -d -i <identity file> -o <file>.dump <file>.dump.age`) and delete the plain copy afterwards.
 
 The script refuses (exit 2, nothing changed) unless `STAGING_PGURL` and `PGURL` name different databases, the staging comment is exactly `flump-staging`, and the staging `public` schema is empty (or `--replace` after you type `restore-into-staging`). It runs `pg_restore --no-owner --exit-on-error --single-transaction`, writes `staging-counts.txt` and `staging-verify.txt`, and diffs counts against `--before-counts`. Pass: `counts_diff: clean`, `verify_restore: PASS`, `bash scripts/ops/smoke.sh staging` passes, and you can sign in to staging and see your data.
 

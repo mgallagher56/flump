@@ -43,6 +43,10 @@ export const PlanTab: FC<PlanTabProps> = ({ plan, adminPlusEnabled = null, plusS
                   adminPlusFetcher.state === "idle" &&
                   adminPlusFetcher.data !== undefined &&
                   !adminPlusFetcher.data.ok,
+                signInAgain:
+                  adminPlusFetcher.data !== undefined &&
+                  "signInAgain" in adminPlusFetcher.data &&
+                  adminPlusFetcher.data.signInAgain,
                 onToggle: (enabled) => {
                   void adminPlusFetcher.submit(
                     { intent: ADMIN_PLUS_INTENT, enabled: String(enabled) },
