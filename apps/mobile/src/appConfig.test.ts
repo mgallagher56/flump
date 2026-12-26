@@ -98,12 +98,10 @@ describe("app.config (E12 S9)", () => {
   });
 
   it("never asks Android to read the phone's files, but keeps the write access the camera needs on Android 9 and earlier", () => {
-    expect(config.android?.blockedPermissions).toContain(
+    expect(config.android?.blockedPermissions).toEqual([
+      "android.permission.SYSTEM_ALERT_WINDOW",
       "android.permission.READ_EXTERNAL_STORAGE",
-    );
-    expect(config.android?.blockedPermissions).not.toContain(
-      "android.permission.WRITE_EXTERNAL_STORAGE",
-    );
+    ]);
   });
 
   it("gives Apple every reason a library in the app gives for its system calls", () => {
