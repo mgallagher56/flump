@@ -212,6 +212,27 @@ function runsOnPullRequest(condition: string | undefined): boolean {
   return Boolean(new Function(`return (${js});`)());
 }
 
+function runStep(
+  script: string | undefined,
+  fakes: Record<string, string>,
+  env: Record<string, string>,
+) {
+  const dir = mkdtempSync(join(tmpdir(), "ci-step-"));
+  try {
+    const result = Bun.spawnSync(["bash", "-e", "-c", script ?? "exit 99"], {
+      cwd: dir,
+      env: {
+        PATH: isolatedPath(dir, { fakes, tools: ["jq"] }),
+        GITHUB_STEP_SUMMARY: join(dir, "summary"),
+        ...env,
+      },
+    });
+    return { code: result.exitCode, output: result.stdout.toString() };
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+}
+
 describe("merge gate (BE-01)", () => {
   const required = readJson(".github/required-checks.json") as {
     strict: boolean;
@@ -640,6 +661,30 @@ describe("merge gate (BE-01)", () => {
     expect(jobs.semgrep?.if).toBe("github.event_name != 'push'");
   });
 
+  test("the full Semgrep scan fails on a finding or a scan that did not finish", () => {
+    const scan = readWorkflow("security-scan.yml").jobs.semgrep?.steps?.find((step) =>
+      step.run?.includes("semgrep scan"),
+    );
+    for (const event of ["pull_request", "schedule", "workflow_dispatch"]) {
+      for (const status of [0, 1, 2]) {
+        const fakes = {
+          git: "#!/bin/sh\necho base\n",
+          docker: `#!/bin/sh\necho "$@"\nexit ${status}\n`,
+        };
+        const result = runStep(scan?.run, fakes, {
+          EVENT_NAME: event,
+          BASE_REF: "main",
+          SEMGREP_IMAGE: "semgrep",
+        });
+        expect(result.code, `${event} ${status}`).toBe(status);
+        expect(result.output, event).toContain("--error");
+        expect(result.output.includes("--baseline-commit=base"), event).toBe(
+          event === "pull_request",
+        );
+      }
+    }
+  });
+
   test("the Docker job builds on any backend, web, marketing, package or lockfile change", () => {
     const wf = readFileSync(resolve(repoRoot, ".github/workflows/ci-pipeline.yml"), "utf8");
     const filter = wf.slice(wf.indexOf("Did anything that goes into an image change?"));
@@ -755,6 +800,19 @@ describe("the AI evals stay off CI (docs/runbooks/ask-eval.md, receipt-eval.md)"
 const TRUSTED_DEPENDENCIES_ALLOWLIST: Record<string, string> = {};
 
 describe("supply chain (BE-01 L8, M17, E36 2(a))", () => {
+  test("a pull request from a fork never uses the shared Turbo cache", () => {
+    const action = readFileSync(resolve(repoRoot, ".github/actions/bun-setup/action.yml"), "utf8");
+    expect(action).toContain(
+      "if: ${{ inputs.turbo == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}\n      uses: felixmosh/turborepo-gh-artifacts@",
+    );
+    for (const file of workflowFiles) {
+      expect(
+        readFileSync(resolve(repoRoot, ".github/workflows", file), "utf8"),
+        file,
+      ).not.toContain("turborepo-gh-artifacts@");
+    }
+  });
+
   const files = [...workflowFiles.map((f) => `.github/workflows/${f}`), ...actionFiles];
 
   test("every third-party action across all workflows and composite actions is pinned to a full 40-char commit SHA", () => {
@@ -985,8 +1043,23 @@ describe("backend type safety (BE-01 M21)", () => {
 
     const auditJob = ci.slice(ci.indexOf("\n  audit:"));
     expect(auditJob).toContain("bun run check:audit");
-    expect(auditJob).not.toContain('if [ "$EVENT_NAME" = "pull_request" ]');
-    expect(auditJob).toContain("exit 1");
+  });
+
+  test("the audit job fails on an advisory everywhere, and on an outage for a pull request only", () => {
+    const audit = readWorkflow("ci-pipeline.yml").jobs.audit?.steps?.find((step) =>
+      step.run?.includes("bun run check:audit"),
+    );
+    expect(audit?.env).toEqual({ EVENT_NAME: "${{ github.event_name }}" });
+    const exitOf = (event: string, code: number) =>
+      runStep(audit?.run, { bun: `#!/bin/sh\nexit ${code}\n` }, { EVENT_NAME: event }).code;
+    for (const event of ["pull_request", "push", "schedule"]) {
+      expect(exitOf(event, 0), event).toBe(0);
+      expect(exitOf(event, 1), event).toBe(1);
+      expect(exitOf(event, 3), event).toBe(1);
+    }
+    expect(exitOf("pull_request", 2)).toBe(1);
+    expect(exitOf("push", 2)).toBe(0);
+    expect(exitOf("schedule", 2)).toBe(0);
   });
 });
 
@@ -1160,10 +1233,6 @@ describe("CI hardening (SEC-E)", () => {
       expect(source, file).not.toMatch(
         /\$\{\{\s*github\.(head_ref|event\.(pull_request\.(title|body|head\.ref)|head_commit\.message|issue\.title|comment\.body))/,
       );
-      // release-please opens the release PR, so it alone holds write permissions at the top.
-      if (file === "release-please.yml") {
-        continue;
-      }
       expect(workflow.permissions, file).toEqual({ contents: "read" });
     }
   });
@@ -1414,7 +1483,7 @@ describe("App release (docs/runbooks/google-play.md, docs/runbooks/testflight.md
     expect(due?.if).toBe("github.ref == 'refs/heads/main'");
     expect(build?.if).toBe("github.ref == 'refs/heads/main' && needs.due.outputs.build == 'true'");
     expect(workflow).toMatch(/\npermissions:\n {2}contents: read\n/);
-    expect(due?.permissions).toEqual({ contents: "read" });
+    expect(due?.permissions).toEqual({ actions: "read", contents: "read" });
     expect(build?.permissions).toEqual({ contents: "read" });
     expect(workflow).toContain("persist-credentials: false");
   });
@@ -1447,6 +1516,29 @@ describe("App release (docs/runbooks/google-play.md, docs/runbooks/testflight.md
       "path=.release-please-manifest.json -f since=START -f until=END",
     );
     expect(run("workflow_dispatch", 0)).toEqual({ output: "build=true", asked: "" });
+  });
+
+  test("builds only a commit whose CI run on main passed", () => {
+    const steps = readWorkflow("app-release.yml").jobs.due?.steps ?? [];
+    const gate = steps.find((step) => step.run?.includes("ci-pipeline.yml/runs"));
+    expect(gate?.if).toBe("steps.look.outputs.build == 'true'");
+    expect(gate?.env?.SHA).toBe("${{ github.sha }}");
+    const gh = `#!/bin/bash
+[[ "$*" == *"-f head_sha=abc -f branch=main -f event=push"* ]] || exit 9
+printf '%s' "$RUNS" | jq -r "\${@: -1}"
+`;
+    const exitFor = (runs: Array<object>) =>
+      runStep(
+        gate?.run,
+        { gh },
+        { SHA: "abc", GITHUB_REPOSITORY: "o/r", RUNS: JSON.stringify({ workflow_runs: runs }) },
+      ).code;
+    expect(exitFor([{ status: "completed", conclusion: "success" }])).toBe(0);
+    for (const conclusion of ["failure", "cancelled", "skipped"]) {
+      expect(exitFor([{ status: "completed", conclusion }]), conclusion).toBe(1);
+    }
+    expect(exitFor([{ status: "in_progress", conclusion: null }])).toBe(1);
+    expect(exitFor([])).toBe(1);
   });
 
   test("gives the Expo token to one step, from the environment only main can use, and uses no other secret", () => {
@@ -1511,6 +1603,7 @@ describe("App release (docs/runbooks/google-play.md, docs/runbooks/testflight.md
     ).not.toBe(0);
     expect(checkStoreConfig({ EAS_BUILD_PROFILE: "e2e" })).toBe(0);
   });
+
 });
 
 describe("mobile device APK workflow (E12 S2a)", () => {
@@ -1522,7 +1615,7 @@ describe("mobile device APK workflow (E12 S2a)", () => {
   test("runs only on the mobile-device-apk label", () => {
     expect(workflow).toContain("types: [labeled, synchronize]");
     expect(workflow).toContain(
-      "if: contains(github.event.pull_request.labels.*.name, 'mobile-device-apk')",
+      "if: contains(github.event.pull_request.labels.*.name, 'mobile-device-apk') && github.event.pull_request.head.repo.full_name == github.repository\n",
     );
   });
 

@@ -15,8 +15,9 @@ inputs:
 runs:
   using: "composite"
   steps:
+    # Never for a pull request from a fork: the cache is shared with runs on main.
     - name: TurboRepo local server
-      if: ${{ inputs.turbo == 'true' }}
+      if: ${{ inputs.turbo == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
       uses: felixmosh/turborepo-gh-artifacts@118f869397261f74bc39cb8565f2d02c0ed4209f # v4.1.1
       with:
         repo-token: ${{ inputs.ghToken }}

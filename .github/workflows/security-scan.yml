@@ -2,7 +2,7 @@ name: 🔐 Security Scan
 
 # Security scanners, one job per tool. gitleaks and Semgrep are required checks on
 # pull requests (BE-01, .github/required-checks.json); ZAP stays advisory. The
-# weekly schedule and workflow_dispatch run ZAP and a full, report-only Semgrep scan;
+# weekly schedule and workflow_dispatch run ZAP and a full Semgrep scan that fails on any finding;
 # gitleaks runs on push and pull_request. gitleaks scans a commit range, and the
 # full-history scan is a manual local command (docs/runbooks/secret-scan.md).
 
@@ -14,7 +14,7 @@ on:
     branches:
       - main
   schedule:
-    - cron: "17 3 * * 1" # Mondays 03:17 UTC, ZAP baseline and full Semgrep report
+    - cron: "17 3 * * 1" # Mondays 03:17 UTC, ZAP baseline and full Semgrep scan
   workflow_dispatch:
 
 concurrency:
@@ -68,9 +68,9 @@ jobs:
   # Blocking with a baseline (BE-01, H11): on a pull request Semgrep runs diff-aware against the
   # merge base with main and fails only on findings the PR introduces, so existing findings are the
   # baseline and never block. A false positive is silenced in code with `// nosemgrep: <rule-id>`
-  # plus a reason. Weekly and by hand it runs a full
-  # report-only scan for the SARIF artifact. Not on push to main: every commit there came through
-  # a pull request that this job already checked.
+  # plus a reason. Weekly and by hand it scans everything and fails on any finding, so a new rule or
+  # an old finding is seen. Not on push to main: every commit there came through a pull request that
+  # this job already checked.
   semgrep:
     name: 🔎 SAST (Semgrep CE)
     if: github.event_name != 'push'
@@ -100,7 +100,7 @@ jobs:
             echo "Semgrep baseline commit: $BASELINE (only new findings fail the job)"
             MODE="--baseline-commit=$BASELINE --error"
           else
-            MODE=""
+            MODE="--error"
           fi
           status=0
           # safe.directory: the checkout is owned by the runner user, not the container's.
@@ -118,9 +118,14 @@ jobs:
               1) echo "::error title=Semgrep::This PR adds Semgrep findings (see the log above and the SARIF artifact). Fix them, or add // nosemgrep: <rule-id> with a reason." ;;
               *) echo "::error title=Semgrep did not complete::Semgrep exited $status (rules download or scan error, not a finding). Re-run the job; if it persists, check the log." ;;
             esac
-            exit "$status"
+          else
+            case "$status" in
+              0) ;;
+              1) echo "::error title=Semgrep::The full scan has findings (see the log above and the SARIF artifact)." ;;
+              *) echo "::error title=Semgrep did not complete::Semgrep exited $status (rules download or scan error, not a finding). Re-run the job; if it persists, check the log." ;;
+            esac
           fi
-          exit 0
+          exit "$status"
 
       - name: 📦 Upload Semgrep report
         if: always()

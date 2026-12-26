@@ -341,12 +341,12 @@ bun run test
 - **Retry**: if `bun audit` yields no usable JSON (registry outage), the script waits 10 seconds and retries once. JSON that parsed is never retried.
 - **Exit codes**: `0` clean, `1` real advisory failures, `2` no usable report after the retry (or unreadable allow-list / unrecognised report shape).
 
-| Event                      | Exit 1 (advisories)                                           | Exit 2 (outage / unreadable)   |
-| :------------------------- | :------------------------------------------------------------ | :----------------------------- |
-| `pull_request`             | Job fails (`::error::` plus job summary)                      | `::warning::` only, job passes |
-| push to `main`, `schedule` | `::warning::` plus job summary listing advisories, job passes | `::warning::` only, job passes |
+| Event                      | Exit 1 (advisories)                      | Exit 2 (outage / unreadable)       |
+| :------------------------- | :--------------------------------------- | :--------------------------------- |
+| `pull_request`             | Job fails (`::error::` plus job summary) | Job fails (`::error::`), re-run it |
+| push to `main`, `schedule` | Job fails (`::error::` plus job summary) | `::warning::` only, job passes     |
 
-Advisories only report on `main` and `schedule` so Railway "Wait for CI" deploys are never blocked by a new upstream advisory; check the job summary of the scheduled run and triage it. An outage is not the PR's fault, so exit 2 never fails a run. Exit 3 (a broken `audit-allowlist.json` or an unrecognised report shape) is a repo bug, not an outage, so it fails the job on every event.
+An advisory fails the job on every event. An outage fails a pull request, so that nothing merges unaudited, and never turns `main` red. Exit 3 (a broken `audit-allowlist.json` or an unrecognised report shape) is a repo bug, not an outage, so it fails the job on every event.
 
 To add an allow entry, append to `audit-allowlist.json` with a concrete reason and an `expires` date at most 90 days out, then revisit it before it lapses:
 
