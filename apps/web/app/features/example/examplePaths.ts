@@ -1,5 +1,7 @@
 import { EXAMPLE_ID_START } from "@flump/example/ids";
 
+export const PUBLIC_AREAS_PATH = "/app/public-areas";
+
 /** Pages that only show things, and the example's own notice. */
 const OPEN_PAGES: ReadonlySet<string> = new Set([
   "/",
@@ -45,6 +47,7 @@ export function opensInExample(pathname: string): boolean {
   return (
     OPEN_PAGES.has(path) ||
     isAccountPage(path) ||
+    path === PUBLIC_AREAS_PATH ||
     path.startsWith(API) ||
     OPEN_SECTIONS.some((section) => path === section || path.startsWith(`${section}/`))
   );
@@ -62,7 +65,8 @@ export function exampleReturnPath(value: unknown): string {
     return "/";
   }
   const { origin, pathname, search } = new URL(value, HOST);
-  if (origin !== HOST || !opensInExample(pathname) || pathname.startsWith(API)) {
+  const isRead = pathname.startsWith(API) || pathname === PUBLIC_AREAS_PATH;
+  if (origin !== HOST || !opensInExample(pathname) || isRead) {
     return "/";
   }
   // One account belongs to one example.

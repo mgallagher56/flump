@@ -13,6 +13,7 @@ import {
   renderHomeLogoPlusLink,
 } from "~/components/navigation/renderHomeLogoLink";
 import { createRenderNavLink } from "~/components/navigation/renderNavLink";
+import { SearchButton } from "~/components/navigation/SearchButton/SearchButton";
 import { SpaceSwitchSlot } from "~/components/navigation/SpaceSwitch/SpaceSwitchSlot";
 import { useNavItems } from "~/components/navigation/useNavItems";
 import UserLogin from "~/components/navigation/UserLogin/UserLogin";
@@ -60,10 +61,12 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
   // 2026-11-14): both open the same grid of every page.
   const { isMobile, isMobileDrawerOpen, setMobileDrawerOpen } = useResponsive();
   const [localDrawerOpen, setLocalDrawerOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const canSearch = Boolean(user) && features?.includes("helpCentre") === true;
 
   const drawerOpen = isMobileDrawerOpen || localDrawerOpen;
 
-  const { preference, setPreference } = useThemeContext();
+  const { theme, preference, setPreference } = useThemeContext();
   const items = useNavItems();
   const renderLink = useMemo(() => createRenderNavLink(), []);
   const areas = useMemo(() => topBarItems(items), [items]);
@@ -112,6 +115,9 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
           <>
             {showPause && <PauseMotionButton />}
             {/* The business has three pages, all beside the button already. */}
+            {canSearch && (
+              <SearchButton open={searchOpen} theme={theme} onOpenChange={setSearchOpen} />
+            )}
             {!!user && !inBusiness && <AllFeaturesButton />}
             {!!user && <AddButton />}
             {/* One 44px button up to navRoomy; from there the three-way switch shows. */}
@@ -171,7 +177,18 @@ const Header: FC<HeaderProps> = (): ReactElement<FC> => {
         onMenuClick={() => handleOpenChange(!drawerOpen)}
       />
       {user && allFeatures && (
-        <allFeatures.Grid open={drawerOpen} onOpenChange={handleOpenChange} />
+        <allFeatures.Grid
+          open={drawerOpen}
+          onOpenChange={handleOpenChange}
+          onSearch={
+            canSearch
+              ? () => {
+                  handleCloseDrawer();
+                  setSearchOpen(true);
+                }
+              : undefined
+          }
+        />
       )}
       {!user && signedOutMenu && (
         <signedOutMenu.Drawer isOpen={drawerOpen} onClose={handleCloseDrawer} />

@@ -62,6 +62,7 @@ export const navConditions = {
       "html:not([data-side-menu-rail]) [data-side-menu-place] ~ * &": "@slot",
     },
   },
+  navTight: `@media screen and (min-width: ${NAV_WIDE_BREAKPOINT}) and (max-width: calc(70rem - 0.02px))`,
   navRoomy: `@media screen and (min-width: ${NAV_ROOMY_BREAKPOINT})`,
   navSpacious: `@media screen and (min-width: ${NAV_SPACIOUS_BREAKPOINT})`,
   // Between `navWide` and `navSpacious` on a touch screen, where every control is 44px wide.

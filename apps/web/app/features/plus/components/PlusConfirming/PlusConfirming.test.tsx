@@ -2,7 +2,7 @@ import { AI_SET_UP } from "@flump/copy/aiSetUp";
 import { PLAN_ACTION } from "@flump/copy/plan";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vite-plus/test";
-import { PORTAL_FAILED } from "../PlanSection/PlanSection";
+import { PORTAL_FAILED } from "~/features/plus/plusCopy";
 import { PlusConfirming } from "./PlusConfirming";
 
 const { revalidate } = vi.hoisted(() => ({ revalidate: vi.fn<() => Promise<undefined>>() }));

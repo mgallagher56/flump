@@ -38,3 +38,7 @@ export const PLUS_JOIN_PATH = "/plus/join";
 export const PLUS_PAGE_PATH = "/app/plus";
 /** Asks the Plus page to open at its order form. A query, because sign-in and the terms page drop a `#`. */
 export const PLUS_ORDER_PATH = `${PLUS_PAGE_PATH}?order=1`;
+
+/** Said when the Stripe subscription page did not open. */
+export const PORTAL_FAILED =
+  "We could not open your subscription page. Nothing has changed. Try again.";

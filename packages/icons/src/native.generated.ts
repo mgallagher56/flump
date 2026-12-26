@@ -776,6 +776,14 @@ export const scale: NativeGlyph = {
   ],
 };
 
+export const search: NativeGlyph = {
+  lucide: "Search",
+  parts: [
+    { role: "stem", d: "M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z" },
+    { role: "stem", d: "M16.75 16.75 21 21" },
+  ],
+};
+
 export const settings: NativeGlyph = {
   lucide: "Settings",
   parts: [
@@ -1037,6 +1045,7 @@ export const nativeGlyphs = {
   rocket,
   "rotate-ccw": rotateCcw,
   scale,
+  search,
   settings,
   "shield-check": shieldCheck,
   "sliders-horizontal": slidersHorizontal,

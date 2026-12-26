@@ -1,13 +1,11 @@
 import { cva } from "@repo/ui/styled-system/css";
 
 /**
- * The top bar's All features button, from navWide, where the bar's links are the only menu: a round
- * icon button like the Accounts link beside it, 44px on a touch screen.
+ * The top bar's All features button, from navWide, where the bar's links are the only menu, and its
+ * Search button: a round icon button like the Accounts link beside it, 44px on a touch screen.
  */
 export const allFeaturesButton = cva({
   base: {
-    display: "none",
-    _navWide: { display: "inline-flex" },
     alignItems: "center",
     justifyContent: "center",
     flexShrink: "0",
@@ -29,4 +27,11 @@ export const allFeaturesButton = cva({
       outlineOffset: "2px",
     },
   },
+  variants: {
+    from: {
+      tablet: { display: { base: "none", md: "inline-flex", _navTight: "none" } },
+      navWide: { display: "none", _navWide: { display: "inline-flex" } },
+    },
+  },
+  defaultVariants: { from: "navWide" },
 });

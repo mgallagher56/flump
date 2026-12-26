@@ -50,7 +50,7 @@ export interface DialogProps {
    * `screen` fills the window, and is a large centred window on a very large screen. Its title row
    * keeps to 1056px and centred; give the children the same width.
    */
-  size?: "sm" | "md" | "lg" | "screen";
+  size?: "sm" | "md" | "lg" | "xl" | "screen";
   /** Accessible name for the close button. */
   closeLabel?: string;
   /**

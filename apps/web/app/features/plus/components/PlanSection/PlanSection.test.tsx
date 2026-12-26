@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import type { SignInAgainButtonProps } from "~/components/structure/SignInAgainButton/SignInAgainButton";
+import { PORTAL_FAILED } from "~/features/plus/plusCopy";
 import { RolloutFeaturesContext } from "~/hooks/useRolloutFeatures";
 import type { RolloutFeatures } from "~/utils/rollout";
 import {
@@ -11,7 +12,6 @@ import {
   ADMIN_PLUS_HINT,
   ADMIN_PLUS_LABEL,
   PlanSection,
-  PORTAL_FAILED,
   PORTAL_NO_CUSTOMER,
 } from "./PlanSection";
 

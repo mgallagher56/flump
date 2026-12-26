@@ -118,6 +118,7 @@ export const dialogContentRecipe = cva({
       sm: { maxWidth: { base: "100%", md: "400px" } },
       md: { maxWidth: { base: "100%", md: "480px" } },
       lg: { maxWidth: { base: "100%", md: "640px" } },
+      xl: { maxWidth: { base: "100%", md: "960px" } },
       // The whole screen, for a choice from everything there is.
       screen: {
         maxWidth: "100%",

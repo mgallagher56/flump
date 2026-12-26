@@ -80,7 +80,7 @@ Web application (apps/web)
 ├── /learn/help                     # Where to get help with money: UK public bodies and charities by topic
 ├── /learn, /learn/:slug            # Money guides: public guidance on everyday money, payslips, help with costs, scams, debt, renting, mortgages, savings, investing, pensions and self-employment
 ├── /login, /signup, /callback, /logout, /account-deleted
-└── /app/forecast, /app/tax, /:feature, /app/tax/receipts/:id, /app/onboarding/mortgage-with-property, /app/send-feedback, /api/*, /account/export, /healthz, /ping, /robots.txt, /csp-report
+└── /app/forecast, /app/tax, /:feature, /app/tax/receipts/:id, /app/onboarding/mortgage-with-property, /app/send-feedback, /app/public-areas, /api/*, /account/export, /healthz, /ping, /robots.txt, /csp-report
 
 Mobile app (apps/mobile, Expo Router; see section 4)
 ├── Signed out: /, /tools, /tools/:slug    # Sign in or create account, and the eleven calculators with no account

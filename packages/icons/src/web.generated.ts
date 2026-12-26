@@ -776,6 +776,15 @@ export const Scale = /* @__PURE__ */ createGlyph({
   ],
 });
 
+export const Search = /* @__PURE__ */ createGlyph({
+  name: "Search",
+  classes: "lucide-search",
+  parts: [
+    ["stem", "M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z"],
+    ["stem", "M16.75 16.75 21 21"],
+  ],
+});
+
 export const Settings = /* @__PURE__ */ createGlyph({
   name: "Settings",
   classes: "lucide-settings",
@@ -1074,6 +1083,7 @@ export const webGlyphs = {
   Rocket,
   RotateCcw,
   Scale,
+  Search,
   Settings,
   ShieldCheck,
   SlidersHorizontal,

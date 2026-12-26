@@ -29,6 +29,7 @@ export interface SendFeedbackFormProps {
   status: SendFeedbackStatus;
   /** Why the last send failed, shown above the buttons while `status` is `failed`. */
   error?: string | null;
+  initialMessage?: string;
   onSubmit: (values: SendFeedbackValues) => void;
   onClose: () => void;
 }
@@ -45,11 +46,12 @@ export interface SendFeedbackFormProps {
 export const SendFeedbackForm: FC<SendFeedbackFormProps> = ({
   status,
   error = null,
+  initialMessage = "",
   onSubmit,
   onClose,
 }) => {
   const [kind, setKind] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(initialMessage);
   const [tried, setTried] = useState(false);
   const sending = status === "sending";
   const sent = status === "sent";
