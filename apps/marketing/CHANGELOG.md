@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.6.1](https://github.com/mgallagher56/flump/compare/flump/marketing-v3.6.0...flump/marketing-v3.6.1) (2026-12-26)
+
+
+### Documentation 📙
+
+* **legal:** say what an AI app can read of past pay and groups ([#1843](https://github.com/mgallagher56/flump/issues/1843)) ([54ee5f2](https://github.com/mgallagher56/flump/commit/54ee5f24f6d92cfa66f7bb4f9ff2c73e4d74e624))
+
 ## [3.6.0](https://github.com/mgallagher56/flump/compare/flump/marketing-v3.5.0...flump/marketing-v3.6.0) (2026-12-26)
 
 
