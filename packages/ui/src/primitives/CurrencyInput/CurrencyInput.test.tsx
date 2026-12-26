@@ -1,5 +1,5 @@
-import { fireEvent, render, renderHook, screen } from "@testing-library/react";
-import { useState } from "react";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { startTransition, useState } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { CurrencyInput } from "./CurrencyInput";
@@ -592,5 +592,16 @@ describe("useNumericText: when there is no number to format", () => {
     input.focus();
     fireEvent.change(input, { target: { value: "12345" } });
     expect(moved).toHaveBeenCalled();
+  });
+
+  it("shows a new saved figure after the field was passed through without a change", async () => {
+    const { rerender } = render(<CurrencyInput aria-label="Amount" value={1200} />);
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Amount" });
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    await act(async () =>
+      startTransition(() => rerender(<CurrencyInput aria-label="Amount" value={900} />)),
+    );
+    expect(input.value).toBe("900");
   });
 });

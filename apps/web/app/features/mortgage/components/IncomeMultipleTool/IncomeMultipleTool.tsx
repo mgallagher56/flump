@@ -24,9 +24,10 @@ import {
   SimulatorSplitLayout,
   SliderField,
   TextInput,
+  useFollowed,
 } from "@repo/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import type { FC } from "react";
 import { wholePoundsText } from "~/utils/roundEstimate";
 import {
@@ -86,16 +87,8 @@ export const IncomeMultipleTool: FC<IncomeMultipleToolProps> = ({
     depositDrawerStartsOpen(depositGbp, buyingCostsGbp),
   );
 
-  const [lowText, setLowText] = useState(String(lowMultiple));
-  const [highText, setHighText] = useState(String(highMultiple));
-
-  useEffect(() => {
-    setLowText(String(lowMultiple));
-  }, [lowMultiple]);
-
-  useEffect(() => {
-    setHighText(String(highMultiple));
-  }, [highMultiple]);
+  const [lowText, setLowText] = useFollowed(String(lowMultiple));
+  const [highText, setHighText] = useFollowed(String(highMultiple));
 
   const view = useMemo(
     () =>

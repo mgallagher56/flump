@@ -7,7 +7,10 @@ import AvatarMenu from "./AvatarMenu";
 vi.unmock("react-router");
 vi.mock("../UserAvatar", () => ({ default: () => <span>avatar</span> }));
 const hydration = vi.hoisted(() => ({ hydrated: true }));
-vi.mock("~/hooks/useHydrated", () => ({ useHydrated: () => hydration.hydrated }));
+vi.mock("@repo/ui", async (original) => ({
+  ...(await original<typeof import("@repo/ui")>()),
+  useHydrated: () => hydration.hydrated,
+}));
 
 const trigger = () => screen.getByTestId("avatar-menu-trigger");
 const avatar = () => screen.getByRole("link", { name: "yourProfile" });

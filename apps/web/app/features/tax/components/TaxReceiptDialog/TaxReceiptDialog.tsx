@@ -1,8 +1,8 @@
 import { RECEIPT, receiptTitle } from "@flump/copy/selfAssessment";
 import type { TaxRecord } from "@flump/finance-engine";
 import { FileText } from "@flump/icons/web";
-import { Button, Dialog, Icon, VisuallyHidden } from "@repo/ui";
-import { useEffect, useState } from "react";
+import { Button, Dialog, Icon, VisuallyHidden, useWhenChanged } from "@repo/ui";
+import { useState } from "react";
 import type { FC } from "react";
 import { driveFileViewUrl } from "../../driveReceipts";
 import {
@@ -35,11 +35,11 @@ export const TaxReceiptDialog: FC<TaxReceiptDialogProps> = ({ record, onClose })
   const [failed, setFailed] = useState(false);
   const recordId = record?.id;
   // A new record gets a fresh try at its preview.
-  useEffect(() => {
+  useWhenChanged(recordId, () => {
     if (recordId !== undefined) {
       setFailed(false);
     }
-  }, [recordId]);
+  });
   const filename = record?.receiptFilename || (isPdf ? "receipt.pdf" : "receipt");
   // The Drive file the receipt was copied from, only when its id has a Drive file id's shape.
   const driveUrl = driveFileViewUrl(record?.receiptDriveFileId);

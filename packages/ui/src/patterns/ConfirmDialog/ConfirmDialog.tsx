@@ -1,6 +1,7 @@
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
+import { useWhenChanged } from "../../hooks/useFollowed";
 import { Button } from "../../primitives/Button/Button";
 import { withDialogStandIn } from "../../primitives/Dialog/DialogStandIn";
 import { useDialogFocusReturn } from "../../primitives/Dialog/useDialogFocusReturn";
@@ -145,9 +146,13 @@ const ConfirmWindow: FC<ConfirmDialogProps> = ({
   }, []);
 
   // Parent-driven closes (e.g. after onConfirm resolves) keep this component mounted.
-  useEffect(() => {
+  useWhenChanged(open, () => {
     if (!open) {
       setTyped("");
+    }
+  });
+  useEffect(() => {
+    if (!open) {
       return;
     }
     enterArmed.current = !enterHeld.current;

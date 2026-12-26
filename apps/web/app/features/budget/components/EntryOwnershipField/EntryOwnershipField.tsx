@@ -1,6 +1,6 @@
 import { DEFAULT_JOINT_SHARE_PERCENT } from "@flump/finance-engine";
-import { PercentInput, Select } from "@repo/ui";
-import { useEffect, useRef, useState } from "react";
+import { PercentInput, Select, useFollowed } from "@repo/ui";
+import { useLayoutEffect, useRef } from "react";
 import type { FC } from "react";
 import { ENTRY_OWNERSHIP_OPTIONS } from "../../budgetLabels";
 import { ownershipField, shareField, shareLabel } from "./EntryOwnershipField.styles";
@@ -41,13 +41,12 @@ export const EntryOwnershipField: FC<EntryOwnershipFieldProps> = ({
   locked = false,
 }) => {
   const savedShare = sharePercent ?? DEFAULT_JOINT_SHARE_PERCENT;
-  const [share, setShare] = useState<number | null>(savedShare);
+  const [share, setShare] = useFollowed<number | null>(savedShare);
   // The latest typed share, read on blur after PercentInput has rounded and clamped it.
   const shareRef = useRef<number | null>(savedShare);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     shareRef.current = savedShare;
-    setShare(savedShare);
   }, [savedShare]);
 
   const saveShare = () => {

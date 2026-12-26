@@ -15,7 +15,7 @@ import {
   rateChangeFixEnd,
   rateChangeView,
 } from "@flump/finance-engine/mortgage-estimates";
-import { ResultBlock, SimulatorSplitLayout, SliderField } from "@repo/ui";
+import { ResultBlock, SimulatorSplitLayout, SliderField, useFollowed } from "@repo/ui";
 import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
@@ -65,19 +65,11 @@ export const RateChangeTool: FC<RateChangeToolProps> = ({
 }) => {
   const { formatCurrency } = useFormatCurrency();
 
-  const [localLoan, setLocalLoan] = useState<number | null>(loanGbp);
-  const [localRate, setLocalRate] = useState<number | null>(annualRatePct);
+  const [localLoan, setLocalLoan] = useFollowed<number | null>(loanGbp);
+  const [localRate, setLocalRate] = useFollowed<number | null>(annualRatePct);
   const [localDelta, setLocalDelta] = useState<number>(
     controlledDeltaPct ?? DEFAULT_RATE_CHANGE_DELTA_PCT,
   );
-
-  useEffect(() => {
-    setLocalLoan(loanGbp);
-  }, [loanGbp]);
-
-  useEffect(() => {
-    setLocalRate(annualRatePct);
-  }, [annualRatePct]);
 
   useEffect(() => {
     if (controlledDeltaPct !== undefined) {

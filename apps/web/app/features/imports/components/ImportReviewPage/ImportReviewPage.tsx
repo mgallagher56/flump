@@ -1,5 +1,6 @@
 import type { ExistingAccount, ImportBatch, ImportPreview } from "@flump/finance-engine/imports";
-import { useEffect, useRef, useState } from "react";
+import { useFollowed } from "@repo/ui";
+import { useEffect, useRef } from "react";
 import type { FC } from "react";
 import type { ImportActions } from "../../useImportActions";
 import { ClosedImport } from "../ClosedImport/ClosedImport";
@@ -26,15 +27,9 @@ export const ImportReviewPage: FC<ImportReviewPageProps> = ({
   nextId,
   now,
 }) => {
-  const [batch, setBatch] = useState<ImportBatch>(loadedBatch);
-  const [loaded, setLoaded] = useState(loadedBatch);
+  const [batch, setBatch] = useFollowed<ImportBatch>(loadedBatch);
   const resultRef = useRef<HTMLParagraphElement>(null);
   const movedByAction = useRef(false);
-
-  if (loaded !== loadedBatch) {
-    setLoaded(loadedBatch);
-    setBatch(loadedBatch);
-  }
 
   useEffect(() => {
     if (movedByAction.current && (batch.status === "committed" || batch.status === "reverted")) {

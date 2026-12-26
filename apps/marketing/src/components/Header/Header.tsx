@@ -9,11 +9,13 @@ import {
   TopBar,
   topBarOptionalAction,
   VisuallyHidden,
+  useHydrated,
+  useWhenChanged,
 } from "@repo/ui";
 import type { AppNavChild, AppNavItem, AppNavRenderLink, HomeLogoLinkProps } from "@repo/ui";
 import { cx } from "@repo/ui/styled-system/css";
 import { ExternalLink } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link, useLocation } from "react-router";
 import { useThemeContext } from "../../context/ThemeContext";
@@ -138,7 +140,8 @@ const activeKeyFor = (pathname: string): string | undefined => {
  * to action are the site's own.
  */
 export const Header: FC = () => {
-  const [hasSession, setHasSession] = useState(false);
+  const hydrated = useHydrated();
+  const hasSession = useMemo(() => hydrated && isSessionInCookies(document.cookie), [hydrated]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   const { preference, setPreference } = useThemeContext();
@@ -174,14 +177,8 @@ export const Header: FC = () => {
     [],
   );
 
-  useEffect(() => {
-    setHasSession(isSessionInCookies(document.cookie));
-  }, []);
-
   // Close the drawer on every route change.
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [location.pathname]);
+  useWhenChanged(location.pathname, () => setMobileMenuOpen(false));
 
   const closeMenu = useCallback(() => setMobileMenuOpen(false), []);
 

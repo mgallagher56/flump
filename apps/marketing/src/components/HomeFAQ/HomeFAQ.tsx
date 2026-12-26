@@ -1,6 +1,6 @@
-import { Icon } from "@repo/ui";
+import { Icon, useHydrated } from "@repo/ui";
 import { ChevronDown } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import { unstackMoment } from "../../motion/moments/bandMoments";
@@ -103,8 +103,7 @@ export const HomeFAQ: FC = () => {
   const listRef = useRef<HTMLUListElement>(null);
   // Closed answers leave the tab order only once script runs; the server HTML keeps every answer
   // reachable for a page with no JavaScript.
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => setHydrated(true), []);
+  const hydrated = useHydrated();
   useGsapMoment(listRef, faqMoment);
 
   return (

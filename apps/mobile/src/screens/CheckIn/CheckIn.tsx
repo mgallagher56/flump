@@ -115,11 +115,9 @@ export function CheckIn({
   // else brings newer ones in.
   const [inputs, setInputs] = useState<CheckInInputs | null>(null);
   const settled = data.status === "ready" && !data.fetching ? data.inputs : null;
-  useEffect(() => {
-    if (settled) {
-      setInputs((held) => held ?? settled);
-    }
-  }, [settled]);
+  if (settled && !inputs) {
+    setInputs(settled);
+  }
   const held = inputs ?? settled;
   const readAgain = useCallback(
     ({ accounts, details }: MonthReadAgain, moved: ReadonlySet<string>) => {

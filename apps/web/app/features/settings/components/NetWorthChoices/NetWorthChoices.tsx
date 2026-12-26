@@ -1,8 +1,9 @@
 import { SAVE_FAILED } from "@flump/copy/conflict";
 import { NET_WORTH_CHOICES } from "@flump/copy/netWorthChoices";
 import { Scale } from "@flump/icons/web";
-import { Card, PageSection, Switch } from "@repo/ui";
-import { useEffect, useState } from "react";
+import { Card, PageSection, Switch, useFollowed } from "@repo/ui";
+
+import { useEffect, useMemo, useState } from "react";
 import type { FC } from "react";
 import { sectionCard, statusText } from "~/features/settings/settings.styles";
 import { bareHelper, bareStack, choiceList, choicesAnchor } from "./NetWorthChoices.styles";
@@ -72,13 +73,13 @@ export const NetWorthChoices: FC<NetWorthChoicesProps> = ({
   onSave,
   frame = "section",
 }) => {
-  const [values, setValues] = useState({ countProperty, countStudentLoan, countPension });
+  const saved = useMemo(
+    () => ({ countProperty, countStudentLoan, countPension }),
+    [countProperty, countStudentLoan, countPension],
+  );
+  const [values, setValues] = useFollowed(saved);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setValues({ countProperty, countStudentLoan, countPension });
-  }, [countProperty, countStudentLoan, countPension]);
 
   // A "Change what counts" link lands here; the tab renders after the page, so scroll once.
   useEffect(() => {

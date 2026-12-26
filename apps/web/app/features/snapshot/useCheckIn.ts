@@ -1,3 +1,4 @@
+import { useWhenChanged } from "@repo/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { trackAppEvent } from "~/services/analytics";
 import {
@@ -133,10 +134,12 @@ export function useCheckIn({
   const justAnswered = useRef(false);
 
   // A new month starts a fresh check-in.
-  useEffect(() => {
-    answersRef.current = {};
+  useWhenChanged(month, () => {
     setAnswers({});
     setDrafts({});
+  });
+  useEffect(() => {
+    answersRef.current = {};
   }, [month]);
 
   const hasFigure = useCallback(
@@ -148,7 +151,7 @@ export function useCheckIn({
   // On opening: resume at the first step with nothing recorded this month. The summary ("November
   // is checked in.") opens only when the month's check-in was finished (`snapshot_checkins`, system
   // audit slice 4): a history row alone (a new account, a balance edit) is not a check-in (CH-3).
-  useEffect(() => {
+  const resume = () => {
     if (!open) {
       return;
     }
@@ -160,7 +163,8 @@ export function useCheckIn({
     const done = steps.length > 0 && firstOpen === -1 && checkedIn;
     setFinished(done);
     setOpenedFinished(done);
-  }, [open]);
+  };
+  useWhenChanged(open, resume, false);
 
   // Once the last open step is saved, the summary shows.
   useEffect(() => {

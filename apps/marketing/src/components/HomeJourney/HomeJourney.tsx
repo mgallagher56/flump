@@ -1,6 +1,6 @@
-import { usePrefersReducedMotion } from "@repo/ui";
+import { usePrefersReducedMotion, useHydrated } from "@repo/ui";
 import { ArrowRight } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useMemo, useState } from "react";
 import type { FC } from "react";
 import { useStillMotion } from "../../context/StillMotionContext";
 import type { JourneyPalette } from "../../motion/journey/journeyScene";
@@ -93,8 +93,11 @@ export const HomeJourney: FC = () => {
   const live = ready && !prefersReduced && !still && !stopped.current;
   // `?stops=scroll` (owner, 28 Nov 2026), read on the client after mount like `?hero=timed`, and
   // always before the journey goes live, so the server HTML and first paint are the same either way.
-  const [mode, setMode] = useState<StopsMode>("pinned");
-  useEffect(() => setMode(stopsModeFrom(window.location.search)), []);
+  const hydrated = useHydrated();
+  const mode = useMemo<StopsMode>(
+    () => (hydrated ? stopsModeFrom(window.location.search) : "pinned"),
+    [hydrated],
+  );
 
   // The pinned changeovers need GSAP: go live only once it has loaded (never under reduced motion).
   // The first render after hydration reads motion as allowed (the server's answer), so the request

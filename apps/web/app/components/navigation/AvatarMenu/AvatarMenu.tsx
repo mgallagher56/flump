@@ -1,11 +1,10 @@
 import { LogOut, Settings, UserRound } from "@flump/icons/web";
-import { FloatingPanel, focusWithoutJump, Icon, useEventListener } from "@repo/ui";
+import { FloatingPanel, focusWithoutJump, Icon, useEventListener, useHydrated } from "@repo/ui";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FC, KeyboardEvent, MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Form, Link } from "react-router";
-import { useHydrated } from "~/hooks/useHydrated";
 import { PROFILE_ROUTE, SETTINGS_ROUTE } from "../navConfig";
 import UserAvatar from "../UserAvatar";
 import { avatarLink, container, divider, item, panel, srOnly, trigger } from "./AvatarMenu.styles";

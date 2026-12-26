@@ -192,7 +192,6 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "useCountPageViews.ts",
       "useFormCheck.ts",
       "useFormatCurrency.ts",
-      "useHydrated.ts",
       "useIntentSave.ts",
       "useIsMobile.ts",
       "useNavigateOrLoad.ts",

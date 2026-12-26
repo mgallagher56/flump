@@ -29,6 +29,8 @@ export { SECTION_OPEN_STORAGE_KEY } from "./hooks/optionalStorage";
 export * from "./hooks/useDrawOnce";
 export * from "./hooks/useEventListener";
 export * from "./hooks/useFocusWhen";
+export * from "./hooks/useFollowed";
+export * from "./hooks/useHydrated";
 export * from "./hooks/useMovingFigure";
 export * from "./hooks/usePageArrival";
 export * from "./hooks/usePointerLight";

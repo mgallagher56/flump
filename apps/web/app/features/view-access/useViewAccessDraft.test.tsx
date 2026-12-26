@@ -1,8 +1,8 @@
+import { useHydrated } from "@repo/ui";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { useHydrated } from "~/hooks/useHydrated";
 import { VIEW_ACCESS_DRAFT_KEY } from "~/utils/userStorage";
 import { useViewAccessDraft } from "./useViewAccessDraft";
 import { keepViewAccessDraft } from "./viewAccessDraft";

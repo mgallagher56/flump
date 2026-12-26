@@ -1,6 +1,6 @@
 import { resolveUserInitials } from "@flump/format";
 import { css, cva, cx } from "@repo/ui/styled-system/css";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { FC } from "react";
 import { useSavedProfile } from "~/hooks/useUserProfile";
 import type { UserProfile } from "~/hooks/useUserProfile";
@@ -134,15 +134,10 @@ const UserAvatar: FC<UserAvatarProps> = ({
     user?.user_metadata?.avatar_url ||
     null;
 
-  const [imageError, setImageError] = useState(false);
-
-  // Reset image error if avatarUrl changes
-  useEffect(() => {
-    setImageError(false);
-  }, [avatarUrl]);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   const sizeVariant = resolveSizeVariant(size);
-  const hasImage = Boolean(avatarUrl && !imageError);
+  const hasImage = Boolean(avatarUrl && avatarUrl !== failedUrl);
 
   return (
     <span
@@ -163,7 +158,7 @@ const UserAvatar: FC<UserAvatarProps> = ({
           data-testid="user-avatar-image"
           id="user-avatar-image"
           src={avatarUrl}
-          onError={() => setImageError(true)}
+          onError={() => setFailedUrl(avatarUrl)}
         />
       ) : (
         <span

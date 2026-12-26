@@ -37,11 +37,13 @@ import {
   Switch,
   TextInput,
   Th,
+  useFollowed,
   useTableSort,
   VisuallyHidden,
+  useWhenChanged,
 } from "@repo/ui";
 import { ArrowRight } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
 import { useFetcherOutcome } from "~/features/feedback/hooks/useFetcherOutcome";
@@ -99,7 +101,8 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
   const [capPreviousOpenEnded, setCapPreviousOpenEnded] = useState<boolean>(true);
 
   // Sync initial props when opened
-  useEffect(() => {
+  const asked = [open, initialTargetYear, initialSourceYear, initialSourceSection].join(" ");
+  useWhenChanged(asked, () => {
     if (open) {
       if (initialTargetYear) {
         setTargetYear(initialTargetYear);
@@ -113,7 +116,7 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
         setSectionFilter(initialSourceSection);
       }
     }
-  }, [open, initialTargetYear, initialSourceYear, initialSourceSection]);
+  });
 
   // Records from the source year that match the choices. Salary records are never copied: the
   // salary comes from the profile, so they are counted only to say they were left out. A record
@@ -135,12 +138,11 @@ export const CopyTaxYearModal: FC<CopyTaxYearModalProps> = ({
   );
 
   // Editable row state map: recordId -> its new name and amount
-  const [rowStates, setRowStates] = useState<Record<string, CopyTaxYearRow>>({});
-
-  // Reset row states when candidate records or target year change
-  useEffect(() => {
-    setRowStates(copyTaxYearRows(candidateRecords, sourceYear, targetYear));
-  }, [candidateRecords, sourceYear, targetYear]);
+  const freshRows = useMemo(
+    () => copyTaxYearRows(candidateRecords, sourceYear, targetYear),
+    [candidateRecords, sourceYear, targetYear],
+  );
+  const [rowStates, setRowStates] = useFollowed<Record<string, CopyTaxYearRow>>(freshRows);
 
   // Adjust all selected items by percentage
   const handleApplyPercentage = (pct: number) => {
