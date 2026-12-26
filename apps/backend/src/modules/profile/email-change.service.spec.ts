@@ -13,6 +13,8 @@ const USER = ["user", "1"].join("_");
 const OLD = "old@example.test";
 const SESSION = ["session", "1"].join("_");
 const NEW = "new@example.test";
+const NOW = new Date("2026-12-23T14:00:00.000Z");
+const secondsLater = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);
 const CODE = InMemoryIdentityAdapter.EMAIL_CHANGE_CODE;
 
 interface SetUp {
@@ -53,7 +55,7 @@ describe("EmailChangeService", () => {
 
   beforeEach(() => {
     logged.length = 0;
-    vi.useFakeTimers();
+    vi.useFakeTimers({ now: NOW });
     for (const level of ["warn", "error"] as const) {
       vi.spyOn(Logger.prototype, level).mockImplementation((message: string) => {
         logged.push(message);
@@ -124,7 +126,9 @@ describe("EmailChangeService", () => {
     );
     expect(mailer.sent.map((message) => message.to)).toEqual([OLD]);
     expect(JSON.stringify(mailer.sent)).not.toContain(NEW);
-    expect(identity.endedOtherSessions).toEqual([{ userId: USER, keep: SESSION }]);
+    expect(identity.endedOtherSessions).toEqual([
+      { userId: USER, keep: SESSION, startedBefore: NOW },
+    ]);
   });
 
   it("refuses a wrong code, and tells nobody", async () => {
@@ -165,7 +169,9 @@ describe("EmailChangeService", () => {
     expect(mailer.sent).toEqual([]);
     await vi.advanceTimersByTimeAsync(1000);
     expect(mailer.sent.map((message) => message.to)).toEqual([OLD]);
-    expect(identity.endedOtherSessions).toEqual([{ userId: USER, keep: SESSION }]);
+    expect(identity.endedOtherSessions).toEqual([
+      { userId: USER, keep: SESSION, startedBefore: secondsLater(10) },
+    ]);
   });
 
   it("tells the old address when the answer is late and the address cannot be read meanwhile", async () => {
@@ -196,6 +202,19 @@ describe("EmailChangeService", () => {
     await vi.advanceTimersByTimeAsync(200_000);
     expect(mailer.sent.map((message) => message.to)).toEqual([OLD]);
     expect(insert).toHaveBeenCalledTimes(1);
+    expect(identity.endedOtherSessions).toEqual([
+      { userId: USER, keep: SESSION, startedBefore: NOW },
+    ]);
+  });
+
+  it("ends no session, and says so in the log, when the request names none to keep", async () => {
+    const mailer = new InMemoryMailer();
+    const { service, identity } = setUp({ mailer });
+    await service.start(USER, NEW);
+    await expect(service.confirm(USER, CODE, undefined)).resolves.toEqual({ email: NEW });
+    expect(identity.endedOtherSessions).toEqual([]);
+    expect(mailer.sent.map((message) => message.to)).toEqual([OLD]);
+    expect(logged).toEqual(["Email changed, but other sessions not ended: no current session id"]);
   });
 
   it("tells the old address once when a second try works while the first is followed up", async () => {

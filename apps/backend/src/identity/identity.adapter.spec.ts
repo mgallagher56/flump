@@ -122,7 +122,13 @@ describe("WorkOSIdentityAdapter.endAppAuthorizations", () => {
   });
 });
 
-const session = (id: string, status = "active") => ({ object: "session", id, status });
+const CHANGED_AT = new Date("2026-12-23T14:00:00.000Z");
+const session = (id: string, status = "active", created_at = "2026-12-23T13:59:59.999Z") => ({
+  object: "session",
+  id,
+  status,
+  created_at,
+});
 
 describe("WorkOSIdentityAdapter.endOtherSessions", () => {
   const revoked: Array<unknown> = [];
@@ -155,29 +161,31 @@ describe("WorkOSIdentityAdapter.endOtherSessions", () => {
       { data: [session("s1"), session("mine"), session("old", "expired")], after: "old" },
       { data: [session("s2"), session("gone", "revoked")], after: null },
     ];
-    await adapter().endOtherSessions("user_1", "mine");
+    await adapter().endOtherSessions("user_1", "mine", CHANGED_AT);
     expect(revoked).toEqual(["s1", "s2"]);
     expect(listed).toHaveLength(2);
     expect(listed[0]).toMatch(/^\/user_management\/users\/user_1\/sessions/);
     expect(listed[1]).toContain("after=old");
   });
 
-  it("ends every live session when it is not told which to keep", async () => {
-    lists = [{ data: [session("s1"), session("s2")], after: null }];
-    await adapter().endOtherSessions("user_1", undefined);
-    expect(revoked).toEqual(["s1", "s2"]);
+  it("keeps a session started at or after the cut-off", async () => {
+    const later = session("later", "active", "2026-12-23T14:00:30.000Z");
+    const same = session("same", "active", "2026-12-23T14:00:00.000Z");
+    lists = [{ data: [session("s1"), same, later], after: null }];
+    await adapter().endOtherSessions("user_1", "mine", CHANGED_AT);
+    expect(revoked).toEqual(["s1"]);
   });
 
   it("tries them all, then fails, when one cannot be ended", async () => {
     refusedId = "s1";
     lists = [{ data: [session("s1"), session("s2")], after: null }];
-    await expect(adapter().endOtherSessions("user_1", "mine")).rejects.toThrow();
+    await expect(adapter().endOtherSessions("user_1", "mine", CHANGED_AT)).rejects.toThrow();
     expect(revoked).toEqual(["s1", "s2"]);
   });
 
   it("throws when no WorkOS client is configured", async () => {
     const unset = new WorkOSIdentityAdapter(new ConfigService({}));
-    await expect(unset.endOtherSessions("user_1", "mine")).rejects.toThrow(
+    await expect(unset.endOtherSessions("user_1", "mine", CHANGED_AT)).rejects.toThrow(
       "WorkOS client not configured",
     );
   });
