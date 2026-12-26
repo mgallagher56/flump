@@ -1,4 +1,5 @@
 import type { FeatureKey } from "@flump/api-contract";
+import { APP_SEARCH } from "@flump/copy/help/appSearch";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { EXAMPLE_LEAVE } from "@flump/copy/menuWords";
 import { PLAN } from "@flump/copy/plan";
@@ -11,6 +12,7 @@ import { PlusTag } from "../../components/PlusTag/PlusTag";
 import { Pressable } from "../../components/Pressable/Pressable";
 import { isShownPicture, ProfilePicture } from "../../components/ProfilePicture/ProfilePicture";
 import { Screen } from "../../components/Screen/Screen";
+import { SearchLink } from "../../components/SearchLink/SearchLink";
 import { StatusBadge } from "../../components/StatusBadge/StatusBadge";
 import { Text } from "../../components/Text/Text";
 import { ThemeSwitch } from "../../components/ThemeSwitch/ThemeSwitch";
@@ -33,6 +35,7 @@ export interface MoreProps {
   onSignOut: () => void;
   /** Opens the Send feedback form (`/feedback`). */
   onSendFeedback: () => void;
+  onSearch?: () => void;
   /** The person's own picture, shown on the Profile tile in place of its icon. */
   profilePicture?: string | null;
   /** The person's full name, for the initials shown when their picture cannot be drawn. */
@@ -72,6 +75,7 @@ export function More({
   onOpenPage,
   onSignOut,
   onSendFeedback,
+  onSearch,
   profilePicture,
   profileName,
   hasPlusLook = false,
@@ -91,6 +95,9 @@ export function More({
   return (
     <Screen edges={["right", "left"]}>
       <View style={styles.page}>
+        {onSearch ? (
+          <SearchLink label={APP_SEARCH.label} testID="more-search" onPress={onSearch} />
+        ) : null}
         {groups.map((group) => (
           <View key={group.key} style={styles.group} testID={`more-group-${group.key}`}>
             <Text

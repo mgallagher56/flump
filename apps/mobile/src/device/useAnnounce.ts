@@ -1,7 +1,10 @@
 import { useEffect } from "react";
 import { AccessibilityInfo } from "react-native";
 
-export function useAnnounce(text: string | null | undefined, { afterMs = 0 } = {}): void {
+export function useAnnounce(
+  text: string | null | undefined,
+  { afterMs = 0, about = "" }: { afterMs?: number; about?: string } = {},
+): void {
   useEffect(() => {
     if (!text) {
       return;
@@ -12,5 +15,5 @@ export function useAnnounce(text: string | null | undefined, { afterMs = 0 } = {
     }
     const timer = setTimeout(() => AccessibilityInfo.announceForAccessibility(text), afterMs);
     return () => clearTimeout(timer);
-  }, [text, afterMs]);
+  }, [text, afterMs, about]);
 }

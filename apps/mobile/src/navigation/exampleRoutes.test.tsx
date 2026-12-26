@@ -29,6 +29,7 @@ import CalculatorRoute from "../../app/(app)/calculators/[slug]";
 import CheckInRoute from "../../app/(app)/check-in";
 import LearnGuideRoute from "../../app/(app)/learn/[slug]";
 import MorePageRoute from "../../app/(app)/page/[key]";
+import SearchRoute from "../../app/(app)/search";
 import SettingsRoute from "../../app/(app)/settings/index";
 import { SessionProvider } from "../auth/SessionProvider";
 import type { ApiClient } from "../data/apiClient";
@@ -119,6 +120,7 @@ async function openSignedOut(features: ReadonlyArray<FeatureKey> = ALL_OPEN) {
       "(app)/learn/[slug]": LearnGuideRoute,
       "(app)/page/[key]": MorePageRoute,
       "(app)/settings/index": SettingsRoute,
+      "(app)/search": SearchRoute,
       "(app)/+not-found": NotFoundRoute,
     },
     { initialUrl: "/" },

@@ -88,6 +88,7 @@ Mobile app (apps/mobile, Expo Router; see section 4)
 ├── /accounts/:id, /accounts/:id/edit, /accounts/new, /accounts/history, /accounts/your-year, /check-in
 ├── /page/:key                      # Pages under /page/:key: Self Assessment, Savings, Pension, Retirement, Cards and loans, Mortgage, Connect AI, Calculators from More; Year plan from Budget and More; Mortgage estimates from Mortgage, Savings and More
 ├── /self-assessment/:source, /calculators/:slug, /onboarding, /ai-set-up
+├── /search, /help/:id, /help/topic/:topic    # Search pages and help, from More
 └── /settings, /settings/profile, /settings/phone, /settings/widgets, /settings/security, /settings/plan, /settings/data, /settings/household, /settings/reset-data, /settings/change-email, /settings/change-pin, /settings/delete-account
 ```
 
@@ -1014,7 +1015,7 @@ Screen: `More`.
 Every page the person can open, the ones on the tab bar included, as an icon tile over its name, in the groups of web's All features grid: Everyday (Home, Accounts, and an area left with one page), Income, Savings and retirement, Debt and borrowing with Mortgage estimates, Tools and guides, and Your account (Profile, with the person's own picture once they have one, Settings, and the phone's own Imports, which says how many wait for review). Web leaves Profile and Settings to its profile menu.
 Three tiles to a row on most phones, two on the narrowest, and fewer as the text grows.
 A page whose area is not open yet is left out, where the website marks it "Coming soon" (both app stores refuse unfinished parts).
-Somebody on Flump Plus has a **Plus** tag under Profile (behind `appColours`). Under the grid: the colour theme, Send feedback (opens `/feedback`), Sign out and the app's version.
+Somebody on Flump Plus has a **Plus** tag under Profile (behind `appColours`). While the `helpCentre` flag is on, a search box above the grid opens `/search`. Under the grid: the colour theme, Send feedback (opens `/feedback`), Sign out and the app's version.
 
 ### 4.3 Pages and flows
 
@@ -1117,12 +1118,28 @@ Screen: `ConnectAi`.
 Connect AI, in the same three steps as web: What AI can use (one switch, with the detail in a sheet), `AiAppSetup` (pick an AI app for its own steps), and Connected apps. The steps, connected apps and the summary open and close. While an app waits, its approval request (`WaitingAppRequest`) heads the screen. Then any tokens made before 24 December 2026, to disconnect them, the Imports section, first on the screen (once an app is approved or while an import waits; it opens the phone's own list), and copying a summary for an AI assistant.
 Never cached offline.
 
+#### `/search`
+
+Screen: `Search`.
+
+Opened from the box at the top of More and from Search in the tablet side menu, while the `helpCentre` flag is on.
+Finds pages, settings, calculators, help answers and, where UK rules apply, money guides as the person types, on the phone itself: what is typed is not sent.
+Before typing it lists the last three pages the person was on and three help answers to start with.
+When nothing matches it offers the help topics and Send feedback.
+
+#### `/help/:id`, `/help/topic/:topic`
+
+Screen: `HelpAnswer`, `HelpTopic`.
+
+A help article's short answer and phone steps, a button to the page it is about and related answers, or the answers in one topic.
+"Read the full article on our website" shows only once the help centre and everything the article needs are open to everyone.
+
 #### `/feedback`
 
 Screen: `SendFeedback`, `SendFeedbackForm`.
 
-Web's Send feedback form, opened from More: what it is about (bug, problem or idea), the message (up to 4,000 characters) and the note to leave out account numbers and amounts.
-Sends `POST /feedback` with the source `mobile.more`, the app version and `ios` or `android`, one Idempotency-Key per draft.
+Web's Send feedback form, opened from More, or from Search when nothing matches, with the words already in the message: what it is about (bug, problem or idea), the message (up to 4,000 characters) and the note to leave out account numbers and amounts.
+Sends `POST /feedback` with the source `mobile.more` or `mobile.search`, the app version and `ios` or `android`, one Idempotency-Key per draft.
 A failed send keeps the words; offline nothing is sent or queued, and it says so.
 
 #### `/page/tools`, `/calculators/:slug`
@@ -1191,7 +1208,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
 - **Tablets** (11 December 2026): one app for phones and tablets.
   Phones stay in portrait; on an iPad or Android tablet (smallest width 600 dp or more) the app turns with the device, and every page keeps one column of at most 720 points (dp on Android) in the middle with the page title lined up over it, measured from the page's own width so Split View windows and sheets keep the phone gutter.
   From 600 points wide (less the side safe areas, so a narrow Split View window keeps the phone layout) a sidebar 264 points wide replaces the tab bar, More, the header menu button and the floating plus.
-  Top to bottom it shows the Flump logo and name; Add, which opens the same menu the plus does for the page in view (its own actions, then the person's quick actions; none offline, while typing or where the plus would not show); Home; every page the person has switched on, in web's groups and names (a group left with one page is one row; one group is open at a time, the one holding the current page until another is opened); then Accounts, Tools and guides (Calculators, Money guides, Where to get help with money), Settings, the colour theme switch, the Profile row with the person's name, Send feedback and Sign out.
+  Top to bottom it shows the Flump logo and name; Add, which opens the same menu the plus does for the page in view (its own actions, then the person's quick actions; none offline, while typing or where the plus would not show); Search, while the `helpCentre` flag is on; Home; every page the person has switched on, in web's groups and names (a group left with one page is one row; one group is open at a time, the one holding the current page until another is opened); then Accounts, Tools and guides (Calculators, Money guides, Where to get help with money), Settings, the colour theme switch, the Profile row with the person's name, Send feedback and Sign out.
   Connect AI and Add or remove features open from Settings, and mark it (23 December 2026).
   A button beside the name collapses it to a strip of icons 72 points wide and opens it again (owner, 25 December 2026): one icon for each area, which opens its first page, and one for each page outside an area, Imports only while one waits, with the names for screen readers and no theme switch. The row of page tabs then shows above the title, for Tools and guides too.
   It starts collapsed in a window held upright and open in one on its side, and each choice is remembered on the device. In Settings it collapses by itself; opening it there is not remembered.
@@ -1285,7 +1302,7 @@ Sign-out, deleting the account and a financial data reset cancel them all.
 - **Send feedback (`SendFeedbackDialog`; on the phone `SendFeedback`)**: "Send feedback" in the app footer and at the foot of the All features grid opens a dialog (what it is about: bug, problem or idea; the message; a note to leave out account numbers and amounts).
   Once sent, the dialog's title is "Feedback sent" and it thanks the person; opening it again starts a new note.
   It posts to the `/app/send-feedback` resource route, which sends `POST /feedback` with the page key, app version and platform `web` and one Idempotency-Key per draft.
-  The mobile app's More row opens the same form at `/feedback` and sends platform `ios` or `android` with the source `mobile.more`.
+  The mobile app's More row opens the same form at `/feedback` and sends platform `ios` or `android` with the source `mobile.more`, or `mobile.search` from Search.
   The owner reads notes at `/app/feedback`.
   The signed-out footer, error pages and the sign-in callback keep the support mailto.
 - **Dark and light themes**: Theme switcher in the marketing and web headers (light, dark or system), and in the mobile app's menu (More on a phone, the sidebar on a tablet) and Settings, This phone.

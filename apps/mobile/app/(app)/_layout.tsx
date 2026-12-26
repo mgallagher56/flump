@@ -2,6 +2,7 @@ import { ACCOUNT_FORM } from "@flump/copy/accountForms";
 import { ACCOUNT, HISTORY } from "@flump/copy/accounts";
 import { SET_UP_START } from "@flump/copy/aiSetUp";
 import { BUSINESS_PAGE } from "@flump/copy/business";
+import { APP_SEARCH } from "@flump/copy/help/appSearch";
 import { HEADER } from "@flump/copy/onboarding";
 import { SPLIT_COSTS_PAGE } from "@flump/copy/splitCosts";
 import { YOUR_YEAR } from "@flump/copy/yourYear";
@@ -21,6 +22,7 @@ import { useSharedGroupWithoutAccount } from "../../src/navigation/sharedGroupPa
 import { SidebarFrame } from "../../src/navigation/sidebarFrame";
 import { useSignedInStackOptions } from "../../src/navigation/signedInStackOptions";
 import { SpacesProvider } from "../../src/navigation/spaces";
+import { useRememberPages } from "../../src/navigation/useRememberPages";
 import { DisplayCurrencyProvider } from "../../src/screens/DisplayCurrencyProvider/DisplayCurrencyProvider";
 import { ExampleNotice } from "../../src/screens/ExampleNotice/ExampleNotice";
 import { HideAmountsProvider } from "../../src/screens/HideAmountsProvider/HideAmountsProvider";
@@ -67,6 +69,7 @@ function SignedInStack() {
   const { features, profile } = usePhoneTabs();
   const example = useExample();
   useTabsForLinks();
+  useRememberPages();
   const screenOptions = useSignedInStackOptions(features, profile.data);
   return (
     <Stack
@@ -108,6 +111,7 @@ function SignedInStack() {
         options={{ headerShown: false, title: BUSINESS_PAGE.title }}
       />
       <Stack.Screen name="split" options={{ title: SPLIT_COSTS_PAGE.title }} />
+      <Stack.Screen name="search" options={{ headerShown: false, title: APP_SEARCH.title }} />
       <Stack.Screen name="+not-found" />
     </Stack>
   );

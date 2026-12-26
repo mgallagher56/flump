@@ -43,6 +43,9 @@ export default function MoreTab() {
         }
       }}
       onSignOut={shell.signOut}
+      onSearch={
+        features?.includes("helpCentre") === true ? () => router.push("/search") : undefined
+      }
       onSendFeedback={() => router.push("/feedback?from=more")}
       profileName={profileFullName(profile.data)}
       hasPlusLook={profile.data?.plusLook}

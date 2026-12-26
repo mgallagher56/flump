@@ -1,0 +1,13 @@
+id: mobile-help-topic
+app: mobile
+route: /help/topic/:topic
+title: The topic's name
+auth: required
+purpose: |-
+  The help answers of one topic, each opening in the app.
+  Opened from the search when nothing matches, in the helpCentre rollout area.
+route_file: apps/mobile/app/(app)/help/topic/[topic].tsx
+
+sections:
+  - id: answers
+    component: apps/mobile/src/screens/HelpTopic/HelpTopic.tsx

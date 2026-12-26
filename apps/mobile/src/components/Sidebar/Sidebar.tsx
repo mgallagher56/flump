@@ -1,5 +1,6 @@
 import type { QuickActionKey } from "@flump/api-contract";
 import { APP_NAME } from "@flump/copy/brand";
+import { APP_SEARCH } from "@flump/copy/help/appSearch";
 import { WAITING_IMPORTS } from "@flump/copy/importsWaiting";
 import { EXAMPLE_LEAVE } from "@flump/copy/menuWords";
 import { PLAN } from "@flump/copy/plan";
@@ -104,6 +105,7 @@ export interface SidebarProps {
   /** Whether the person has Flump Plus: the tag by the logo. */
   hasPlusLook?: boolean;
   onSendFeedback: () => void;
+  onSearch?: () => void;
   /** Asks first (SessionGate's confirmation). */
   onSignOut: () => void;
   /**
@@ -303,6 +305,7 @@ export function Sidebar({
   onOpen,
   profileName,
   onSendFeedback,
+  onSearch,
   onSignOut,
   menu,
   onQuickAction,
@@ -690,6 +693,16 @@ export function Sidebar({
                     onLayout={(event) => measured("pages", event)}
                     testID="sidebar-pages"
                   >
+                    {onSearch && !waiting ? (
+                      <Row
+                        label={APP_SEARCH.title}
+                        icon="search"
+                        {...place("search")}
+                        rail={rail}
+                        testID="sidebar-row-search"
+                        onPress={onSearch}
+                      />
+                    ) : null}
                     {waiting ? null : (
                       <Row
                         label={HOME_TAB_ITEM.label}

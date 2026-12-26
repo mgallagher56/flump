@@ -99,7 +99,8 @@ export type DirectionIconName =
   | "chevron-down"
   | "check"
   | "x"
-  | "minus";
+  | "minus"
+  | "search";
 
 /** Any glyph the app draws. */
 export type IconName = StampIconName | DirectionIconName;

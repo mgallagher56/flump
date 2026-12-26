@@ -1,5 +1,5 @@
 /**
- * The direction glyphs (spec 3.5: chevrons, arrows, the tick, the cross and minus), which stay with lucide on every
+ * The direction glyphs (spec 3.5: chevrons, arrows, the tick, the cross, minus and search), which stay with lucide on every
  * platform (W6, G16), copied as plain path data so the app needs no lucide dependency (E12 S4). From
  * lucide-react 1.74.0, ISC licence (https://lucide.dev/license), drawn on a 24 by 24 grid with a
  * 2 point round stroke. Every other glyph is a stamp glyph from `@flump/icons/native` (M3). Plain
@@ -21,4 +21,5 @@ export const DIRECTION_SHAPES: Readonly<Record<DirectionIconName, ReadonlyArray<
   check: ["M20 6 9 17l-5-5"],
   x: ["M18 6 6 18", "m6 6 12 12"],
   minus: ["M5 12h14"],
+  search: ["m21 21-4.34-4.34", "M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0"],
 };

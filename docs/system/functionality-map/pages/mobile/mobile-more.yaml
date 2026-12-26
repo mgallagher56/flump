@@ -9,6 +9,7 @@ purpose: |-
   Web's grid leaves Profile and Settings to its profile menu, which the phone does not have (owner, 25 Dec 2026).
   Somebody on Flump Plus has a Plus tag under Profile, while the appColours rollout flag, Off by default, is on.
   A page the person has switched off is left out, and so is one whose rollout area is not open to them, where web marks it Coming soon (23 December 2026: both app stores refuse unfinished parts).
+  A box at the top opens the search (/search), only while the help centre's rollout area is known to be open to the person; the tablet's side menu has a Search row in its place.
   Three tiles to a row on most phones, two on the narrowest, and fewer as the text grows.
   Under the grid: the colour theme switch (System, Light and Dark, the same stored choice as Settings, This phone), Send feedback, which opens the in-app form at /feedback, Sign out, which asks first and says how many changes kept on the phone are not sent yet and will be deleted, and the app's version.
   While somebody looks around with an example, Connect AI has a tile here too, tagged Flump Plus once that area is open, and the sign-out row reads "Leave the example".
