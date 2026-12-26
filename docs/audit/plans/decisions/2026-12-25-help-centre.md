@@ -26,6 +26,6 @@
 **Room for the help pages in every page's first load (26 December 2026):**
 
 - The privacy page was 0.3 KB over its limit with the help pages' links and routes in it. Its own words are 15 KB of its 150, so the shared code was made lighter. The limit did not move.
-- The build now keeps what every page loads round its own words, the header, the footer and their parts, in one file (`SITE_FRAME` in `apps/marketing/vite.config.ts`). It had been cut into several by what other pages happened to share, so an unrelated change could add 0.4 KB to every page.
+- The build now keeps what every page loads round its own words, the header, the footer and their parts, in one file (`SITE_FRAME` in `apps/marketing/vite.config.ts`). It had been cut into several by what other pages happened to share, so an unrelated change could add 0.4 KB to every page. Name in it only what the header, the footer and their parts use, because anything named there loads on every page.
 - The header reads the signed-in cookie from the browser's own cookie string (`isSessionInCookies`), so the site no longer loads the calculators' storage code. The pages with a fixed address are listed once, in `pageSet.ts`, and the routes are made from that list.
 - Loading the privacy notice's list of past versions after the page was tried and dropped: it saved 0.9 KB of words and cost 0.7 KB of loading code.

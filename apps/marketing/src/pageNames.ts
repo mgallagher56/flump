@@ -1,6 +1,5 @@
 import type { PageName } from "./pageSet";
 
-/** Every page name, once (the type checker keeps it complete). Only the weight check reads it, so no page loads it. */
 const EVERY_PAGE: Record<PageName, true> = {
   HomePage: true,
   FeaturesIndexPage: true,

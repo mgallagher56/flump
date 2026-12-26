@@ -18,10 +18,7 @@ export function hasSessionPresenceCookie(rawCookie?: string): boolean {
   return getStorageDriver().getCookie(SESSION_PRESENCE_COOKIE) === "1";
 }
 
-/**
- * The same check on the browser's own cookie string. It needs no storage driver, so the marketing
- * site, which reads the cookie on every page, does not load one.
- */
+/** The same check on `document.cookie`, with no storage driver to load. */
 export const isSessionInCookies = (cookies: string): boolean =>
   cookies.split("; ").includes(`${SESSION_PRESENCE_COOKIE}=1`);
 

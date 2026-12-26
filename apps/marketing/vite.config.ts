@@ -66,9 +66,6 @@ const LATE_PART = /marketing\/src\/utils\/latePart[.]/;
 const HERO_PARTS =
   /marketing\/src\/(components\/(LitCtas|SceneStage)\/|utils\/areaOrbTones)|packages\/ui\/src\/(primitives\/StatusBadge\/|hooks\/useScenePower)/;
 
-// What every page loads round its own words, in one file: the header, the footer and all they are made
-// of. Left to itself the build cuts it by what other pages happen to share, and each cut costs every
-// page about 0.4 KB. Name only what those parts use: anything named here loads on every page.
 const SITE_FRAME = new RegExp(
   [
     "marketing/src/components/(Header|Footer|GlassOrb|MotionToggle|PageMeta|StoreBadges)/",

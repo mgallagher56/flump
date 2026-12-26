@@ -41,13 +41,11 @@ export interface PageSet {
 
 export type PageName = keyof PageSet;
 
-/** Every page that is drawn from its address alone. */
 type PlainPageName = Exclude<PageName, "AreaPage">;
 
 /** Each page's module, relative to the app root: the key Vite's build manifest uses. */
 export const pageSource = (name: PageName) => `src/pages/${name}/${name}.tsx`;
 
-/** The page at each address that never changes. `App.tsx` makes its routes from the same list. */
 export const FIXED_PAGES: Readonly<Record<string, PlainPageName>> = {
   "/": "HomePage",
   [FEATURES_INDEX_LINK.path]: "FeaturesIndexPage",
