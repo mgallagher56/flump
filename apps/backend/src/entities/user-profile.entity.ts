@@ -1,14 +1,8 @@
 import type { GoalOrderEntry } from "@flump/api-contract";
 import type { PayBasis, PayFrequency } from "@flump/finance-engine";
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  Index,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-} from "typeorm";
+import { Column, Entity, Index } from "typeorm";
 import { numericTransformer } from "./numeric.transformer";
+import { PersonColumns } from "./person.columns";
 
 export const TAX_REGIONS = ["ENGLAND", "WALES", "SCOTLAND", "NORTHERN_IRELAND"] as const;
 export type TaxRegion = (typeof TAX_REGIONS)[number];
@@ -38,28 +32,7 @@ export interface SavedHomeChart {
   where: '"tax_pot_account_id" IS NOT NULL',
 })
 @Entity("user_profiles")
-export class UserProfile {
-  @PrimaryGeneratedColumn("uuid")
-  id: string;
-
-  @Column({ name: "user_id", unique: true })
-  userId: string;
-
-  @Column({ name: "first_name", type: "varchar", nullable: true })
-  firstName: string | null;
-
-  @Column({ name: "last_name", type: "varchar", nullable: true })
-  lastName: string | null;
-
-  @Column({ name: "avatar_url", type: "text", nullable: true })
-  avatarUrl: string | null;
-
-  @Column({ default: "GBP" })
-  currency: string;
-
-  @Column({ default: "GB" })
-  country: string;
-
+export class UserProfile extends PersonColumns {
   @Column({ name: "employment_type", type: "varchar", nullable: true })
   employmentType: "employed" | "self-employed" | "other" | null;
 
@@ -302,9 +275,6 @@ export class UserProfile {
   @Column({ name: "has_reset_financial_data", default: false })
   hasResetFinancialData: boolean;
 
-  @Column({ name: "onboarding_completed", default: false })
-  onboardingCompleted: boolean;
-
   // E23 D06/D07 profile facts. Nullable with no default: null means "not set" (section 3.4).
   /** One of TAX_REGIONS. England, Wales and NI share income-tax bands; Scotland does not. */
   @Column({ name: "tax_region", type: "varchar", nullable: true })
@@ -441,18 +411,4 @@ export class UserProfile {
    */
   @Column({ name: "app_colour", type: "text", nullable: true })
   appColour: string | null;
-
-  /**
-   * Last authenticated request, at day precision (BE-06, ruling D4: accounts inactive for 24 months
-   * are due for erasure). Written by LastActiveInterceptor; new rows start at now().
-   */
-  @Index("IDX_user_profiles_last_active_at")
-  @Column({ name: "last_active_at", type: "timestamptz", default: () => "now()" })
-  lastActiveAt: Date;
-
-  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
-  updatedAt: Date;
 }

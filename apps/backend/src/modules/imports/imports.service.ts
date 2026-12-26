@@ -802,7 +802,7 @@ export class ImportsService {
       // Before any account or budget line goes, with its share: the other member may be leaving.
       await keepHouseholdOpen(m, userId);
       // The profile before any account, as a profile write locks them.
-      const currency = await lockPersonCurrency(m, userId);
+      const currency = await lockPersonCurrency(m.getRepository(UserProfile), userId);
       const batch = await findOwned(m, userId, id, true);
       if (!batch) {
         throw new NotFoundException(NOT_FOUND);
@@ -1259,7 +1259,7 @@ export class ImportsService {
       // Before any account or budget line goes, with its share: the other member may be leaving.
       await keepHouseholdOpen(m, userId);
       // The profile before any account, as in commit: an undo can put accounts back.
-      await lockPersonCurrency(m, userId);
+      await lockPersonCurrency(m.getRepository(UserProfile), userId);
       const batch = await findOwned(m, userId, id, true);
       if (!batch) {
         throw new NotFoundException(NOT_FOUND);

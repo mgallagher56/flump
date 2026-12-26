@@ -1,3 +1,4 @@
+import { getMetadataArgsStorage } from "typeorm";
 import { describe, expect, it } from "vite-plus/test";
 import { BankConnection } from "../entities/bank-connection.entity";
 import { ENTITIES, typeOrmOptionsFromEnv } from "./typeorm.options";
@@ -19,6 +20,11 @@ describe("typeOrmOptionsFromEnv", () => {
     // lists from ENTITIES. Each entity is listed once.
     expect(new Set(ENTITIES).size).toBe(ENTITIES.length);
     expect(ENTITIES).toContain(BankConnection);
+    const tables = getMetadataArgsStorage()
+      .filterTables([...ENTITIES])
+      .map((t) => t.name);
+    expect(tables).toHaveLength(ENTITIES.length);
+    expect(new Set(tables).size).toBe(ENTITIES.length);
   });
 
   it("points the migrations glob at ../migrations", () => {

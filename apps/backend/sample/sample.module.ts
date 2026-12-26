@@ -9,6 +9,8 @@ import type { RouteTable } from "../src/contract/route-table";
 import { PLATFORM_RETENTION } from "../src/platform.data";
 import { PlatformModule } from "../src/platform.module";
 import type { ProductSettings } from "../src/platform.module";
+import { NameEncryptionSubscriber } from "../src/security/name-encryption.subscriber";
+import { Person } from "./person";
 import { SampleAuthGateModule } from "./sample-auth-gate";
 import { NothingBeforeErasure, SAMPLE_USER_DATA } from "./sample-user-data";
 import { Task, TASK_ROUTES, TasksModule } from "./tasks";
@@ -23,12 +25,13 @@ export const SAMPLE_ROUTES: RouteTable = {
   isIdempotent: (route) => route.method === "POST" && successStatusOf(route) === 201,
 };
 
-export const SAMPLE_ENTITIES = [...BASE_ENTITIES, Task];
+export const SAMPLE_ENTITIES = [...BASE_ENTITIES, Person, Task];
 
 /** The sample's database: a local one, given as DATABASE_URL. */
 const database = (env: NodeJS.ProcessEnv): TypeOrmModuleOptions => ({
   ...postgresConnection(resolveDbConfig(env)),
   entities: SAMPLE_ENTITIES,
+  subscribers: [NameEncryptionSubscriber],
 });
 
 /** What the sample tells the shared server about itself. */

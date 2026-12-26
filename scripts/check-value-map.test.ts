@@ -39,7 +39,9 @@ const FILES: Record<string, string> = {
   "packages/finance-engine/src/picture/selectors/net-worth.ts": fixture("net-worth.ts"),
 };
 
-const entities = readEntities("account.entity.ts", fixture("account.entity.ts"));
+const entities = readEntities([
+  { file: "account.entity.ts", source: fixture("account.entity.ts") },
+]);
 const registryText = fixture("user-data-registry.ts");
 
 function repoOf(files: Record<string, string> = FILES): RepoView {
@@ -538,5 +540,36 @@ describe("second formulas (warning only)", () => {
     expect(compareWarnings([], baseline, map).improved).toEqual([
       "apps/web/x.ts [share-arithmetic] 0 matches, baseline 1",
     ]);
+  });
+});
+
+describe("entity columns", () => {
+  const base = {
+    file: "person.columns.ts",
+    source: 'export abstract class Person { @Column({ name: "user_id" }) userId: string; }',
+  };
+  const child = {
+    file: "profile.entity.ts",
+    source: '@Entity("profiles") export class Profile extends Person { @Column() salary: number; }',
+  };
+
+  test("a table has the columns its class inherits, whichever file is read first", () => {
+    const expected = [
+      {
+        className: "Profile",
+        table: "profiles",
+        columns: [
+          { property: "userId", column: "user_id" },
+          { property: "salary", column: "salary" },
+        ],
+      },
+    ];
+    expect(readEntities([base, child])).toEqual(expected);
+    expect(readEntities([child, base])).toEqual(expected);
+  });
+
+  test("a parent it cannot find is an error, not a missing column", () => {
+    expect(() => readEntities([child])).toThrow("profile.entity.ts extends Person");
+    expect(() => readEntities([base, child, base])).toThrow("Two entity files declare Person");
   });
 });

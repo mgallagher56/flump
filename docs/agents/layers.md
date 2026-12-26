@@ -41,6 +41,8 @@ Both baselines hold what was there on 23 December 2026 and may only shrink. When
 
 `PlatformModule.forRoot` (`apps/backend/src/platform.module.ts`) is the server every product starts from: sign-in, the request checks, payments, deletion, the export, emails, feedback and switches. A product's root module imports it first, hands it the product's own lists, and adds its own modules. Flump's is `app.module.ts`.
 
+The person's row is one table, `user_profiles`. Its shared columns (names, country, currency, set-up and last active day) are `PersonColumns` in `apps/backend/src/entities/person.columns.ts`, and a new piece of shared code reads only those. Each product declares one entity on that table that extends it: Flump's `UserProfile` adds income, tax and choices, and the sample's `Person` adds nothing.
+
 These lists hold the shared server's own part, and a product adds its own to each: `BASE_ENTITIES` (tables), `PLATFORM_USER_DATA` and `PLATFORM_RETENTION` (what is erased, and when rows are cleaned up), and `PLATFORM_ROUTES` (routes, so their requests are checked). The server refuses to start when one of the last three is left out, when its request checks would miss one of the product's routes, or when a table is missing from the export. `postgresConnection` gives a product its database connection, with TLS and the time limits.
 
 `apps/backend/sample/` is a second product, a task list, built that way. It is labelled `base`, so it can import nothing of Flump's, and its test signs in, exports and erases over a real database. When it fails, base code has started to need Flump: fix the base code, not the sample. Its `README.md` says what it cannot catch yet.

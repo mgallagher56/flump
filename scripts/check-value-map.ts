@@ -50,12 +50,7 @@ import {
   readRegistry,
   stringConstants,
 } from "./lib/value-map-sources";
-import type {
-  EntityInfo,
-  FoundKey,
-  SecondFormulaHit,
-  SharedConstant,
-} from "./lib/value-map-sources";
+import type { FoundKey, SecondFormulaHit, SharedConstant } from "./lib/value-map-sources";
 
 const repoRoot = resolve(import.meta.dir, "..");
 const MAP = "docs/system/value-map.yaml";
@@ -125,10 +120,12 @@ const read = (path: string) => readFileSync(resolve(repoRoot, path), "utf8");
 
 const map = parseValueMap(read(MAP));
 
-const entities: Array<EntityInfo> = [];
-for (const path of sourceFiles(resolve(repoRoot, ENTITIES))) {
-  entities.push(...readEntities(rel(path), readFileSync(path, "utf8")));
-}
+const entities = readEntities(
+  [...sourceFiles(resolve(repoRoot, ENTITIES))].map((path) => ({
+    file: rel(path),
+    source: readFileSync(path, "utf8"),
+  })),
+);
 const tables = new Map(entities.map((e) => [e.table, new Set(e.columns.map((c) => c.column))]));
 
 const repo: RepoView = {

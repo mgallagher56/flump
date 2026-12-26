@@ -9,6 +9,7 @@ import {
 } from "typeorm";
 import { describe, expect, it } from "vite-plus/test";
 import { ENTITIES } from "../config/typeorm.options";
+import { columnsOf, withParents } from "../testing/entity-columns";
 
 // Index law (backend audit H7, plan BE-02). Every `user_id` column must lead an index, a unique
 // key or the primary key, so a per-user read never scans every user's rows. Every other `*_id`
@@ -49,7 +50,8 @@ function tableName(entity: EntityClass): string {
 /** Database column names that lead an index, a unique key or the primary key. */
 function leadingColumns(entity: EntityClass): Set<string> {
   const storage = getMetadataArgsStorage();
-  const columns = storage.filterColumns(entity);
+  const classes = withParents(entity);
+  const columns = columnsOf(entity);
   const dbName = (property: string): string =>
     columns.find((c) => c.propertyName === property)?.options.name ?? property;
 
@@ -63,13 +65,13 @@ function leadingColumns(entity: EntityClass): Set<string> {
       leading.add(dbName(column.propertyName));
     }
   }
-  for (const index of storage.filterIndices(entity)) {
+  for (const index of storage.indices.filter((i) => classes.includes(i.target))) {
     const first = Array.isArray(index.columns) ? index.columns[0] : undefined;
     if (typeof first === "string") {
       leading.add(dbName(first));
     }
   }
-  for (const unique of storage.filterUniques(entity)) {
+  for (const unique of storage.uniques.filter((u) => classes.includes(u.target))) {
     const first = Array.isArray(unique.columns) ? unique.columns[0] : undefined;
     if (typeof first === "string") {
       leading.add(dbName(first));
@@ -82,8 +84,7 @@ function leadingColumns(entity: EntityClass): Set<string> {
 function unindexedIdColumns(entity: EntityClass): Array<string> {
   const table = tableName(entity);
   const leading = leadingColumns(entity);
-  return getMetadataArgsStorage()
-    .filterColumns(entity)
+  return columnsOf(entity)
     .map((c) => c.options.name ?? c.propertyName)
     .filter((name) => name.endsWith("_id") && !leading.has(name))
     .map((name) => `${table}.${name}`)
@@ -103,9 +104,7 @@ describe("table laws: indexed id columns", () => {
   it("lists only columns that exist and still have no index", () => {
     const real = new Set(
       ENTITIES.flatMap((e) =>
-        getMetadataArgsStorage()
-          .filterColumns(e)
-          .map((c) => `${tableName(e)}.${c.options.name ?? c.propertyName}`),
+        columnsOf(e).map((c) => `${tableName(e)}.${c.options.name ?? c.propertyName}`),
       ),
     );
     const indexed = new Set(
@@ -152,6 +151,13 @@ describe("table laws: indexed id columns", () => {
       "law_fixture_unindexed.widget_id",
     ]);
     expect(unindexedIdColumns(Indexed)).toEqual([]);
+
+    @Entity("law_fixture_inherits")
+    class Inherits extends Unindexed {}
+    expect(unindexedIdColumns(Inherits)).toEqual([
+      "law_fixture_inherits.user_id",
+      "law_fixture_inherits.widget_id",
+    ]);
   });
 });
 
@@ -163,8 +169,7 @@ const TIMESTAMP_TYPES = new Set(["timestamp", "timestamp without time zone", "da
 /** `table.column` for every column stored as a timestamp without a time zone. */
 function timestampsWithoutTimeZone(entity: EntityClass): Array<string> {
   const table = tableName(entity);
-  return getMetadataArgsStorage()
-    .filterColumns(entity)
+  return columnsOf(entity)
     .filter((c) => {
       const type = typeof c.options.type === "string" ? c.options.type : undefined;
       if (type !== undefined) {
