@@ -38,7 +38,7 @@ export const createStyles = (theme: Theme, table: boolean, textScale: number) =>
     stack: { flexShrink: 1, gap: theme.spacing["1"] },
     title: { marginLeft: "auto", alignItems: "flex-end", gap: theme.spacing["1"] },
     details: { flexDirection: table ? "row" : "column", gap: theme.spacing["5"] },
-    half: table ? { flex: 1, minWidth: 0 } : {},
+    half: table ? { flexGrow: 1, width: 0, minWidth: 0 } : {},
     facts: { flexDirection: "row", flexWrap: "wrap", rowGap: theme.spacing["3"] },
     fact: { width: largeText ? "100%" : "50%", paddingRight: theme.spacing["3"] },
     line: {
@@ -52,11 +52,11 @@ export const createStyles = (theme: Theme, table: boolean, textScale: number) =>
     headLine: { borderBottomColor: ruleStrong },
     date: column(COLUMN.date),
     words: table
-      ? { flex: 1, minWidth: 0 }
+      ? { flexGrow: 1, width: 0, minWidth: 0 }
       : {
           flexGrow: largeText ? 0 : 1,
           flexShrink: largeText ? 0 : 1,
-          flexBasis: largeText ? "auto" : WORDS_WIDTH,
+          width: largeText ? "auto" : WORDS_WIDTH,
           gap: theme.spacing["1"],
         },
     figure: {

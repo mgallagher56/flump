@@ -84,7 +84,7 @@ export function PlusPlans({
             const { label, period } = PLAN_ACTION.plans[plan];
             return (
               <Pressable
-                key={plan}
+                key={`${plan}-${largeText ? "stacked" : "beside"}`}
                 accessibilityRole="radio"
                 accessibilityLabel={`${label}. ${storePriceLine(price, plan)}`}
                 accessibilityState={{ checked: chosen }}

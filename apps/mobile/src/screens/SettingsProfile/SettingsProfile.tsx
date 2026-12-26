@@ -385,7 +385,10 @@ function PictureRow({
         lastName={profile.lastName ?? null}
         email={email}
       />
-      <View style={stacked ? styles.pictureWordsStacked : styles.pictureWords}>
+      <View
+        key={stacked ? "stacked" : "beside"}
+        style={stacked ? styles.pictureWordsStacked : styles.pictureWords}
+      >
         <Text textStyle="label.md">{PROFILE_PICTURE.title}</Text>
         <Text textStyle="body.sm" color="secondary">
           {picture ? PROFILE_PICTURE.shown : PROFILE_PICTURE.initials}

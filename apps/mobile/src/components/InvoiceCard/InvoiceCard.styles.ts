@@ -42,5 +42,5 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       gap: theme.spacing["2"],
     },
-    sync: { gap: theme.spacing["2"], flexBasis: "100%" },
+    sync: { gap: theme.spacing["2"], width: "100%" },
   });

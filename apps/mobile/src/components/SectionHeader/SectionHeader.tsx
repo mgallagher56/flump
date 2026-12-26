@@ -81,6 +81,7 @@ export function SectionHeader({
         ]}
       >
         <View
+          key={largeText ? "stacked" : "beside"}
           style={[
             action && !description ? styles.textBesideAction : styles.text,
             description ? null : styles.textAlone,

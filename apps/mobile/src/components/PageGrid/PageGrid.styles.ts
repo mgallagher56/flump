@@ -28,7 +28,7 @@ export const createStyles = (theme: Theme, gap: PageGridGap = "density.gap", col
     cell: {
       flexGrow: 1,
       flexShrink: 1,
-      flexBasis: `${100 / (columns + 1)}%`,
+      width: `${100 / (columns + 1)}%`,
       minWidth: 0,
     },
     // A full-width item, or a lone cell under the odd rule: the whole line.

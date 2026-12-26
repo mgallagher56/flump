@@ -79,7 +79,7 @@ export function ClosedAccounts({
               key={account.id}
               style={[stacked ? null : styles.beside, index === 0 ? null : styles.divided]}
             >
-              <View style={stacked ? null : styles.row}>
+              <View key={stacked ? "stacked" : "beside"} style={stacked ? null : styles.row}>
                 <AccountRow
                   name={account.name}
                   typeLine={CLOSE_ACCOUNT.rowDetail(account.closedOn)}

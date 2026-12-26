@@ -198,10 +198,7 @@ function Side({
   const { label, title } = side === "yours" ? SIDES[0] : SIDES[1];
   const Frame = inMonth ? View : Card;
   return (
-    <Frame
-      style={[styles.side, inMonth ? styles.inMonth : null, { flexBasis: basis }]}
-      testID={testID}
-    >
+    <Frame style={[styles.side, inMonth ? styles.inMonth : null, { width: basis }]} testID={testID}>
       <View style={styles.title}>
         <StatusBadge label={label} testID={`${testID}-label`} />
         <Text accessibilityRole="header" textStyle="heading.sm">
@@ -301,7 +298,10 @@ function Months({ title, period, testID }: { title: string; period: PlanPeriod; 
                     {monthName(month.month, "short")}
                   </Text>
                   {SIDES.map(({ key, label, title: side }) => (
-                    <View key={key} style={stacked ? null : styles.cell}>
+                    <View
+                      key={`${key}-${stacked ? "stacked" : "beside"}`}
+                      style={stacked ? null : styles.cell}
+                    >
                       {stacked ? (
                         <Text textStyle="body.sm" color="secondary">
                           {`${label}. ${side}`}

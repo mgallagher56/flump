@@ -61,7 +61,10 @@ export function SplitRow({
   const edge = divided ? styles.divided : null;
   const line = (
     <>
-      <View style={stacked ? styles.wordsStacked : styles.words}>
+      <View
+        key={stacked ? "stacked" : "beside"}
+        style={stacked ? styles.wordsStacked : styles.words}
+      >
         <Text wholeWords>{label}</Text>
         {detail ? (
           <Text textStyle="body.sm" color="onCardSecondary" style={styles.figure}>

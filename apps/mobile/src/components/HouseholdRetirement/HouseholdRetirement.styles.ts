@@ -9,7 +9,7 @@ export const createStyles = (theme: Theme) =>
     members: { gap: theme.spacing["3"] },
     /** Side by side from 840, as web's two columns. */
     membersWide: { flexDirection: "row", gap: theme.spacing["4"] },
-    memberWide: { flex: 1 },
+    memberWide: { flexGrow: 1, width: 0 },
     memberBody: { gap: theme.spacing["2"] },
     form: { gap: theme.spacing["3"] },
     actions: { gap: theme.spacing["2"] },

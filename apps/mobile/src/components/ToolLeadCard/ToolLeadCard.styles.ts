@@ -47,7 +47,7 @@ export const createStyles = (theme: Theme, pictureWidth: number) =>
       padding: theme.spacing["density.cardPad"],
       paddingBottom: 0,
     },
-    wordsBeside: { flex: 1, paddingBottom: theme.spacing["density.cardPad"] },
+    wordsBeside: { flexGrow: 1, width: 0, paddingBottom: theme.spacing["density.cardPad"] },
     wordsAlone: { paddingBottom: theme.spacing["density.cardPad"] },
     top: { flexDirection: "row", alignItems: "flex-start", gap: theme.spacing["3"] },
     title: { flex: 1, fontWeight: "700" },

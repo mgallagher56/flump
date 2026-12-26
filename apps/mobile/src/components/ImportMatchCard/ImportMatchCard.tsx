@@ -35,7 +35,11 @@ export function ImportMatchCard({
     isKept: boolean,
     id: string,
   ) => (
-    <View style={largeText ? styles.stackedSide : styles.side} testID={id}>
+    <View
+      key={`${id}-${largeText ? "stacked" : "beside"}`}
+      style={largeText ? styles.stackedSide : styles.side}
+      testID={id}
+    >
       <Text textStyle="body.sm" color="secondary">
         {title}
       </Text>

@@ -36,7 +36,7 @@ export function gridLines(testID = "page-grid"): Array<Array<Node>> {
       lines.push([child]);
       continue;
     }
-    const columns = Math.round(100 / Number.parseFloat(String(style.flexBasis))) - 1;
+    const columns = Math.round(100 / Number.parseFloat(String(style.width))) - 1;
     line.push(child);
     if (line.length === columns) {
       lines.push(line);
@@ -57,7 +57,7 @@ function styleOfNode(node: { props: { style?: unknown } }) {
 
 /**
  * The test ids of every `PageGrid` on screen drawn as a wrapping row (a wide page): a wrapping row
- * whose cells start at a share of it (a percentage `flexBasis`) or run its width, as only
+ * whose cells start at a share of it (a percentage `width`) or run its width, as only
  * `PageGrid`'s do. Other wrapping rows (links, chips) are left out.
  */
 export function wideGridIds(): Array<string | undefined> {
@@ -71,10 +71,7 @@ export function wideGridIds(): Array<string | undefined> {
           return false;
         }
         const style = styleOfNode(child);
-        return (
-          style.width === "100%" ||
-          (typeof style.flexBasis === "string" && style.flexBasis.endsWith("%"))
-        );
+        return typeof style.width === "string" && style.width.endsWith("%");
       });
     })
     .map((node) => (typeof node.props.testID === "string" ? node.props.testID : undefined));

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { View } from "react-native";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
 import type { IconName } from "../../navigation/navItems";
@@ -150,7 +150,7 @@ export function ListRow({
       onPress={onPress}
     >
       {stacked ? (
-        <>
+        <Fragment key="stacked">
           {/* With nothing to lead the row, the label does: a chevron alone on the line above it
               reads as belonging to the row before (Settings, iPad device pass, 21 Dec 2026). */}
           <View
@@ -162,13 +162,13 @@ export function ListRow({
           </View>
           {leading ? words(styles.labelStacked, styles.labelStacked) : null}
           {badgeTag ? <View style={styles.badgeStacked}>{badgeTag}</View> : null}
-        </>
+        </Fragment>
       ) : (
-        <>
+        <Fragment key="beside">
           {leading}
           {words(styles.label, styles.label)}
           {trailing}
-        </>
+        </Fragment>
       )}
     </Pressable>
   );

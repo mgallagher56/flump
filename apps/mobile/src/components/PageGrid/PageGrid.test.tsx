@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react-native";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { stringProp } from "../../testing/hostTree";
+import { drawnBoxes, staleShares } from "../../testing/keptShares";
 import { gridLines } from "../../testing/pageGrid";
 import { viewStyle } from "../../testing/styles";
 import { pageLayoutFor, PageLayoutContext, usePageLayout } from "../../theme/pageColumn";
@@ -201,6 +202,15 @@ describe("PageGrid", () => {
     expect(gridLines()).toEqual([]);
     expect(screen.getByTestId("a").props.children).toBe("false 1");
     expect(screen.getByTestId("b").props.children).toBe("false 1");
+  });
+
+  it("sizes every cell afresh across 840 and 1024", async () => {
+    const { container, rerender } = await render(mountedGrid(600));
+    for (const width of [840, 1376]) {
+      const before = drawnBoxes(container);
+      await rerender(mountedGrid(width));
+      expect(staleShares(before, container)).toEqual([]);
+    }
   });
 
   it("keeps every cell's own tree across 840, so what is open or typed in one stays as the tablet turns", async () => {

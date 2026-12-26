@@ -28,8 +28,8 @@ export const createStyles = (theme: Theme) =>
     byApp: { alignSelf: "flex-start", backgroundColor: theme.colors["surface.sunken"] },
     months: { flexDirection: "row", gap: theme.spacing["3"] },
     monthsStacked: { flexDirection: "column" },
-    month: { flexGrow: 1, flexBasis: 0 },
-    monthStacked: { flexBasis: "auto" },
+    month: { flexGrow: 1, width: 0 },
+    monthStacked: { width: "auto" },
     amount: { fontVariant: ["tabular-nums"] },
     receipts: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing["2"] },
   });
