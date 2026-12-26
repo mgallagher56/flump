@@ -73,6 +73,10 @@ HOUSEHOLD_ENABLED=true V up ios
 
 A journey whose first line has `needs: household` starts with Alex and Sam in one household. `V household` does the same to the current data. People join on the website, so the phone has no journey for that part.
 
+### Pictures for the public
+
+A journey whose first line has `needs: closed areas` starts with the areas that `scripts/seed.ts` opens (`AREAS`) closed again, so a picture never shows one the public does not have.
+
 ## Evidence
 
 Kept in `~/.flump-verify/evidence/<run-id>/`, outside the checkout, so it outlives `V down`. `VERIFY_EVIDENCE_ROOT` moves it.

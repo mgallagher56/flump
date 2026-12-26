@@ -3,6 +3,7 @@ import { existingUserSwitches, HOMEOWNER, RENTER } from "../../../../apps/e2e/su
  * Writes the run's starting data through the real backend's own API, as each person:
  *   seed.ts start      opens the areas that are off by default, then sets up Alex and Sam
  *   seed.ts household  Alex invites Sam and Sam accepts, which people do on the website
+ *   seed.ts closed     closes those areas again, for pictures the public will see
  * Called by verify-phone. Journeys do everything else on the phone itself.
  */
 import { getUkCalendarDate } from "../../../../packages/format/src/index";
@@ -72,12 +73,16 @@ async function setUp(person: PersonKey, profile: Profile): Promise<Call> {
   return call;
 }
 
+async function setAreas(owner: Call, state: "on" | "off") {
+  for (const area of AREAS) {
+    await owner("PUT", `/features/admin/${area}/state`, { state });
+  }
+}
+
 async function start() {
   const owner = await as("owner");
   await agreeToTerms(owner);
-  for (const area of AREAS) {
-    await owner("PUT", `/features/admin/${area}/state`, { state: "on" });
-  }
+  await setAreas(owner, "on");
 
   // Alex has chosen both pages in "Add or remove features". Sam has chosen neither.
   const alex = await setUp("alex", {
@@ -117,6 +122,14 @@ async function household() {
   )("POST", "/household/invitations/accept", { token });
 }
 
+const STEPS = { start, household, closed: async () => setAreas(await as("owner"), "off") };
+
+const isStep = (name: string | undefined): name is keyof typeof STEPS =>
+  name !== undefined && Object.hasOwn(STEPS, name);
+
 const what = process.argv[2];
-await (what === "household" ? household() : start());
+if (!isStep(what)) {
+  throw new Error(`usage: seed.ts ${Object.keys(STEPS).join("|")}`);
+}
+await STEPS[what]();
 console.log(`seeded: ${what}`);
