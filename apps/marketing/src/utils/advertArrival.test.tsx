@@ -3,6 +3,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AskAboutAdvert, carryAdvert, startAdvertArrival } from "./advertArrival";
 import { readAdvertAnswer, saveAdvertAnswer } from "./advertChoice";
+import { plusSignUpHref } from "./site";
+import { watchSignUpPresses } from "./visitCounting";
 
 const [name] = ADVERTS;
 const APP = "https://app.example.invalid";
@@ -55,6 +57,17 @@ describe("carryAdvert", () => {
     expect(new URL(press("/pricing").went).search).toBe(`?campaign=${name}`);
     expect(press("https://elsewhere.example/").went).toBe("https://elsewhere.example/");
     expect(press("mailto:support@example.invalid").went).toBe("mailto:support@example.invalid");
+  });
+
+  it("still lets the press be counted as a sign-up", () => {
+    const track = vi.fn();
+    window.umami = { track };
+    const stopCounting = watchSignUpPresses();
+    stop = carryAdvert(name);
+    expect(press(plusSignUpHref()).went).toContain(`campaign=${name}`);
+    expect(track).toHaveBeenCalledWith("sign-up", expect.anything());
+    stopCounting();
+    delete window.umami;
   });
 
   it.each([name, "no"] as const)("adds nothing once they have answered (%s)", (answer) => {
