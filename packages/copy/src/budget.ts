@@ -15,6 +15,7 @@ import type {
 } from "@flump/finance-engine/budget-dates";
 import { PROJECTION_NOTICE, PROJECTION_NOTICE_SHORT } from "@flump/finance-engine/disclaimers";
 import { formatCurrency, formatMonthYear, zeroAmount } from "@flump/format";
+import { paymentDayText } from "./budgetPayments.js";
 import { BREATHING_ROOM_WORDS, categoryLabel } from "./budgetShared.js";
 import { CONFLICT_MESSAGE } from "./conflict.js";
 /**
@@ -648,10 +649,19 @@ export function budgetDatesText(
   month: BudgetMonth,
 ): string | undefined {
   if (line.oneOff && line.startMonth && line.endMonth) {
-    return oneOffText({ ...line, startMonth: line.startMonth, endMonth: line.endMonth }, month);
+    const once = oneOffText(
+      { ...line, startMonth: line.startMonth, endMonth: line.endMonth },
+      month,
+    );
+    return line.paymentDay && line.endMonth >= month
+      ? `${once} ${paymentDayText(line.paymentDay)}.`
+      : once;
   }
   const paidIn = paidInText(line.dueMonths);
   const parts: Array<string> = paidIn ? [paidIn] : [];
+  if (line.paymentDay && budgetLineTiming(line, month) !== "ended") {
+    parts.push(paymentDayText(line.paymentDay));
+  }
   if (line.startMonth) {
     parts.push(
       `${line.startMonth > month ? "Starts" : "Started"} ${budgetMonthLabel(line.startMonth)}`,

@@ -1366,3 +1366,69 @@ describe("BudgetEditor", () => {
     });
   });
 });
+
+const chooseDay = (label: string, day: string) => {
+  fireEvent.click(screen.getByRole("button", { name: "Set payment dates" }));
+  fireEvent.change(screen.getByRole("combobox", { name: label }), { target: { value: day } });
+};
+
+describe("payment dates in the editor", () => {
+  it("offers the dates on request, and says the saved ones without it", () => {
+    setup({ entries: [row({ id: "gym", name: "Gym", category: "bills", paymentDay: 14 })] });
+    expect(screen.queryByRole("combobox", { name: "Payment date, Gym" })).toBeNull();
+    expect(screen.getByText(/^Comes out on the 14th/)).toBeTruthy();
+    chooseDay("Payment date, Gym", "15");
+    fireEvent.click(screen.getByRole("button", { name: "Hide payment dates" }));
+    expect(screen.queryByRole("combobox", { name: "Payment date, Gym" })).toBeNull();
+  });
+
+  it("saves the date on the cost it belongs to", () => {
+    const { onUpdate } = setup({ entries: [row({ id: "gym", name: "Gym", category: "bills" })] });
+    chooseDay("Payment date, Gym", "14");
+    expect(onUpdate).toHaveBeenCalledWith("gym", { paymentDay: 14 });
+  });
+
+  it("saves a rent Flump adds itself, linked, to keep its date on", async () => {
+    const rent = row({
+      id: "linked:housing",
+      name: "Rent",
+      category: "housing",
+      amount: 950,
+      linked: "housing",
+    });
+    const { onAdd } = setup({ entries: [], linkedEntries: [rent] });
+    chooseDay("Payment date, Rent", "1");
+    await waitFor(() =>
+      expect(onAdd).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Rent", linkKind: "housing", amount: 0, paymentDay: 1 }),
+      ),
+    );
+  });
+
+  it("adds a new cost with its date", async () => {
+    const { onAdd } = setup({ entries: [] });
+    fireEvent.click(screen.getByRole("button", { name: "Add to bills" }));
+    fireEvent.change(screen.getByLabelText("New entry name in Bills"), {
+      target: { value: "Water" },
+    });
+    fireEvent.change(screen.getByLabelText("New entry amount in Bills"), {
+      target: { value: "30" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Set payment dates" }));
+    fireEvent.change(screen.getByTestId("budget-editor-new-bills-payment-day"), {
+      target: { value: "5" },
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("budget-editor-new-bills-payment-day")).toHaveProperty(
+        "value",
+        "5",
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add to Bills" }));
+    await waitFor(() =>
+      expect(onAdd).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "Water", amount: 30, paymentDay: 5 }),
+      ),
+    );
+  });
+});

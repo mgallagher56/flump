@@ -71,6 +71,16 @@ sections:
       - left-over
       - budget-page
 
+  - id: payments
+    component: apps/web/app/features/budget/components/BudgetPayments/BudgetPayments.tsx
+    facts_read:
+      - budget-entries
+      - budget-entry-dates
+      - budget-entry-bills
+      - budget-entry-payment-day
+    figures_shown:
+      - budget-payments
+
   - id: yearly-bills
     component: apps/web/app/features/budget/components/YearlyBills/YearlyBills.tsx
     facts_read:
@@ -96,12 +106,14 @@ sections:
       - housing-cost
       - account-monthly-amount
       - budget-entry-bills
+      - budget-entry-payment-day
 
   - id: entry-dates
     component: apps/web/app/features/budget/components/EntryDates/EntryDates.tsx
     facts_read:
       - budget-entry-dates
       - budget-entry-bills
+      - budget-entry-payment-day
 
   - id: setup-wizard
     component: apps/web/app/features/budget/components/BudgetSetupWizard/BudgetSetupWizard.tsx

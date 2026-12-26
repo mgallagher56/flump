@@ -35,6 +35,8 @@ export interface BudgetBillFields {
   /** The calendar months a yearly line is paid in, 1 to 12, in order. Empty: not said. */
   dueMonths?: ReadonlyArray<number> | null;
   oneOff?: boolean | null;
+  /** The day of the month a cost leaves the person's account, 1 to 31. It moves no figure. */
+  paymentDay?: number | null;
 }
 
 /** The most changes of amount one line can hold. */
@@ -111,6 +113,22 @@ export function budgetDatesProblem(line: BudgetLineDates): BudgetDatesProblem | 
   return new Set(changes.map((change) => change.month)).size < changes.length
     ? "changeTwice"
     : null;
+}
+
+export function isBudgetPaymentDay(value: unknown): value is number {
+  return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 31;
+}
+
+/** Whether a line can hold a payment day: a cost with a known month. A linked one is monthly, whatever it stores. */
+export function takesBudgetPaymentDay(
+  line: BudgetBillFields & { frequency: string; isIncome?: boolean; linkKind?: string | null },
+): boolean {
+  return (
+    line.isIncome !== true &&
+    (Boolean(line.linkKind) ||
+      line.frequency === "monthly" ||
+      (line.frequency === "annual" && (line.oneOff === true || (line.dueMonths ?? []).length > 0)))
+  );
 }
 
 export type BudgetBillProblem =

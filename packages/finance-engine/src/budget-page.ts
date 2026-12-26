@@ -9,6 +9,8 @@ import { budgetLineAt, budgetLineMonths, budgetLineTiming } from "./budget-dates
 import type { BudgetBillFields, BudgetLineDates, BudgetMonth } from "./budget-dates.js";
 import { applyBudgetEntryShare } from "./budget-entry-share.js";
 import type { BudgetEntryShareInput } from "./budget-entry-share.js";
+import { selectBudgetPayments } from "./budget-payments.js";
+import type { BudgetPayments } from "./budget-payments.js";
 import { budgetCountsWorkedOutTakeHome } from "./home-strip.js";
 import { selectBudgetFigures } from "./picture/budget-figures.js";
 import { budgetEntryFromRow } from "./picture/budget-rows.js";
@@ -260,6 +262,7 @@ export interface LinkedBudgetPageRow {
   notSet?: true;
   startMonth?: string;
   endMonth?: string;
+  paymentDay?: number;
   createdAt: "";
   updatedAt: "";
 }
@@ -300,6 +303,7 @@ export function pageBudgetRows<
         ...(row.linkAccountId ? { linkAccountId: row.linkAccountId } : {}),
         ...(row.notSet ? { notSet: true as const } : {}),
         ...budgetLineMonths(row),
+        ...(row.paymentDay && { paymentDay: row.paymentDay }),
         createdAt: "",
         updatedAt: "",
       });
@@ -359,7 +363,8 @@ export function listedEntryDates(
     | undefined,
 ): BudgetLineDates &
   BudgetBillFields & { frequency: string; isIncome?: boolean; madeFromSavedFigure: boolean } {
-  const { startMonth, endMonth, frequency, amountChanges, dueMonths, oneOff } = saved ?? row;
+  const { startMonth, endMonth, frequency, amountChanges, dueMonths, oneOff, paymentDay } =
+    saved ?? row;
   return {
     startMonth,
     endMonth,
@@ -367,6 +372,7 @@ export function listedEntryDates(
     isIncome: row.isIncome,
     dueMonths,
     oneOff,
+    paymentDay,
     amountChanges: amountChanges?.map((change) => ({
       ...change,
       amount: applyBudgetEntryShare(change.amount, saved ?? {}),
@@ -820,6 +826,8 @@ export interface BudgetPage<A, E> extends BudgetPageFigures {
   changesAhead: Array<BudgetMonthChange>;
   /** "Yearly and one-off bills": what lands in the next 12 months and what to set aside. */
   bills: BudgetBills;
+  /** "What comes out when": this month's costs by payment day. */
+  payments: BudgetPayments;
   /** "Where your money goes", in its fixed order, each with its entries and their source lines. */
   categories: Array<
     BudgetCategoryRank & {
@@ -872,6 +880,7 @@ export function selectBudgetPage<
     ...budgetLinesOutsideMonth(input.saved, figures.budgetRowsEveryMonth, input.month),
     changesAhead: selectBudgetChangesAhead(figures.budgetRowsEveryMonth, input.month),
     bills: selectBudgetBills(figures.budgetRowsEveryMonth, input.month),
+    payments: selectBudgetPayments(figures.budgetRowsEveryMonth, input.month),
     categories,
     basis: selectBreathingRoomBasis(rows, accounts, details),
     runway: selectRunwayIllustration({

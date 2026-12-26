@@ -21,6 +21,7 @@ import {
   BudgetEntryLinkKind,
   BudgetFrequency,
   BudgetMonth,
+  BudgetPaymentDay,
   MAX_BUDGET_CATEGORY_NAME_LENGTH,
 } from "./budget.js";
 
@@ -53,6 +54,10 @@ export const BUDGET_BILL_PROBLEM = {
     "A cost that happens once is sent as yearly, with one amount, and cannot read a saved figure",
   oneOffIncome: "Money in that happens once counts in the month it arrives only",
 } as const;
+
+/** Why a payment day was refused, as the 400 says it. */
+export const BUDGET_PAYMENT_DAY_PROBLEM =
+  "Only a cost paid monthly, once, or yearly in months you name can have a day it is paid";
 
 /** The dates a request sends, checked on their own; the server checks them with the saved line's. */
 function refineBudgetDates(dates: BudgetLineDates, ctx: z.RefinementCtx): void {
@@ -103,6 +108,7 @@ const BudgetBillRequest = {
     .optional()
     .meta({ description: DUE_MONTHS }),
   oneOff: z.boolean().optional().meta({ description: ONE_OFF }),
+  paymentDay: BudgetPaymentDay.nullable().optional(),
 };
 
 /**

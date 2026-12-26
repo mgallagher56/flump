@@ -1,6 +1,7 @@
 import {
   BUDGET_BILL_PROBLEM,
   BUDGET_DATES_PROBLEM,
+  BUDGET_PAYMENT_DAY_PROBLEM,
   MAX_BUDGET_CATEGORY_NAME_LENGTH,
 } from "@flump/api-contract";
 import type { FeatureKey, UpdateBudgetEntryRequest } from "@flump/api-contract";
@@ -551,5 +552,74 @@ describe("BudgetService yearly and one-off bills", () => {
     const off = build(budget, undefined, undefined, []).service;
     const repairs = { category: "housing", name: "Repairs", amount: 50, endMonth: "2026-12" };
     expect(status(await caught(off.createEntry(USER, repairs)))).toBe(404);
+  });
+});
+
+const expectDayRefused = async (saving: Promise<unknown>) => {
+  const error = await caught(saving);
+  expect(status(error)).toBe(400);
+  expect(error).toMatchObject({ message: BUDGET_PAYMENT_DAY_PROBLEM });
+};
+
+describe("BudgetService payment dates", () => {
+  const rent = { category: "housing", name: "Rent", amount: 900, paymentDay: 1 };
+
+  it("needs no feature switch, and a cost that says nothing has none", async () => {
+    const { service } = build(undefined, undefined, undefined, []);
+    expect(await service.createEntry(USER, rent)).toMatchObject({ paymentDay: 1 });
+    expect(await service.createEntry(USER, spending)).toMatchObject({ paymentDay: null });
+  });
+
+  it("keeps the day an update leaves out, changes it, and takes it off", async () => {
+    const { service } = build();
+    const { id } = await service.createEntry(USER, rent);
+    const after = (body: UpdateBudgetEntryRequest) =>
+      service.updateEntry(USER, id, body, undefined);
+    expect(await after({ amount: 950 })).toMatchObject({ paymentDay: 1 });
+    expect(await after({ linkKind: "housing" })).toMatchObject({ paymentDay: 1 });
+    expect(await after({ paymentDay: 28 })).toMatchObject({ paymentDay: 28 });
+    expect(await after({ paymentDay: null })).toMatchObject({ paymentDay: null });
+  });
+
+  it("refuses a day on money in, a weekly cost and a yearly one with no months", async () => {
+    const { service, budget } = build();
+    await expectDayRefused(service.createEntry(USER, { ...rent, frequency: "weekly" }));
+    await expectDayRefused(service.createEntry(USER, { ...rent, frequency: "annual" }));
+    await expectDayRefused(service.createEntry(USER, { ...rent, isIncome: true }));
+    expect(budget.save).not.toHaveBeenCalled();
+    const { id } = await service.createEntry(USER, { ...spending, frequency: "weekly" });
+    await expectDayRefused(service.updateEntry(USER, id, { paymentDay: 5 }, undefined));
+  });
+
+  it("takes a day on a line that was weekly before it was linked, until it is unlinked", async () => {
+    const { service } = build();
+    const { id } = await service.createEntry(USER, {
+      ...rent,
+      paymentDay: null,
+      frequency: "weekly",
+    });
+    const after = (body: UpdateBudgetEntryRequest) =>
+      service.updateEntry(USER, id, body, undefined);
+    await after({ amount: 0, linkKind: "housing" });
+    expect(await after({ paymentDay: 1 })).toMatchObject({ paymentDay: 1 });
+    expect(await after({ linkKind: null, amount: 200 })).toMatchObject({ paymentDay: null });
+  });
+
+  it("lets the day go when the cost can no longer hold one, whoever sends the change", async () => {
+    const { service } = build();
+    for (const body of [{ frequency: "weekly" as const }, { frequency: "annual" as const }]) {
+      const { id } = await service.createEntry(USER, rent);
+      expect(await service.updateEntry(USER, id, body, undefined)).toMatchObject({
+        paymentDay: null,
+      });
+    }
+    const { id } = await service.createEntry(USER, rent);
+    const yearly = { frequency: "annual" as const, dueMonths: [3] };
+    expect(await service.updateEntry(USER, id, yearly, undefined)).toMatchObject({
+      paymentDay: 1,
+    });
+    expect(await service.updateEntry(USER, id, { dueMonths: [] }, undefined)).toMatchObject({
+      paymentDay: null,
+    });
   });
 });

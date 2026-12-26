@@ -78,6 +78,16 @@ sections:
     figures_shown:
       - left-over
 
+  - id: payments
+    component: apps/mobile/src/components/BudgetPayments/BudgetPayments.tsx
+    facts_read:
+      - budget-entries
+      - budget-entry-dates
+      - budget-entry-bills
+      - budget-entry-payment-day
+    figures_shown:
+      - budget-payments
+
   - id: yearly-bills
     component: apps/mobile/src/components/YearlyBills/YearlyBills.tsx
     facts_read:
@@ -110,6 +120,7 @@ sections:
     facts_read:
       - budget-entries
       - budget-entry-bills
+      - budget-entry-payment-day
       - custom-budget-categories
 
   - id: entry-ownership
@@ -123,6 +134,7 @@ sections:
     facts_read:
       - budget-entry-link-kind
       - budget-entry-link-account
+      - budget-entry-payment-day
       - account-name
       - account-monthly-amount
       - housing-status

@@ -13,6 +13,7 @@ import {
   usesSavedFigure,
 } from "@flump/copy/budgetEdit";
 import type { LinkedLineSource } from "@flump/copy/budgetEdit";
+import { PAYMENT_DAY } from "@flump/copy/budgetPayments";
 import {
   applyBudgetEntryShare,
   BUDGET_ACCOUNT_LINK_CATEGORY,
@@ -23,8 +24,10 @@ import {
   INCOME_CATEGORY as INCOME,
   isBudgetAccountLink,
   isIncomeEntry,
+  linkedBudgetEntry,
   oneOffDraftFor,
   repeatingLineUpdate,
+  takesBudgetPaymentDay,
 } from "@flump/finance-engine";
 import type { BudgetAccountLinkOffer, BudgetLinkOffer, BudgetMonth } from "@flump/finance-engine";
 import { getUkMonth } from "@flump/finance-engine/budget";
@@ -137,7 +140,7 @@ export interface BudgetEditorProps {
   /** Show sole/joint ownership and share controls for sole/new items (profile preference). */
   partnerMode?: boolean;
   /**
-   * An "Add an expense" request (`?add=1`, the quick action): each new number above 0 opens the
+   * An "Add a budget expense" request (`?add=1`, the quick action): each new number above 0 opens the
    * everyday expenses add row (else the first spending section's) and focuses its name, on
    * opening the editor or while it is open. 0 asks for nothing.
    */
@@ -149,7 +152,6 @@ export interface BudgetEditorProps {
   canSetBills?: boolean;
 }
 
-/** Everyday expenses: where "Add an expense" starts, as on the app. */
 const EVERYDAY_EXPENSES = "expenses";
 
 const FREQUENCY_OPTIONS = [
@@ -218,6 +220,7 @@ interface EntryRowProps {
   partnerMode?: boolean;
   month: BudgetMonth;
   canSetDates: boolean;
+  settingDays: boolean;
   canSetBills: boolean;
 }
 
@@ -230,6 +233,7 @@ const EntryRow: FC<EntryRowProps> = ({
   partnerMode = false,
   month,
   canSetDates,
+  settingDays,
   canSetBills,
 }) => {
   // The amount that counts this month: a change of amount already in force, else the entry's own.
@@ -389,10 +393,12 @@ const EntryRow: FC<EntryRowProps> = ({
       <EntryDates
         canSetBills={canSetBills}
         canSetDates={canSetDates}
+        settingDays={settingDays}
         entry={entry}
         idPrefix={`budget-editor-${entry.id}`}
         month={month}
         onSave={(when) => onSave(entry.id, when)}
+        onSaveDay={(paymentDay) => onSave(entry.id, { paymentDay })}
       />
       {choosingOnce ? (
         <BudgetOneOffDialog
@@ -436,8 +442,10 @@ interface LinkedEntryRowProps {
   partnerMode?: boolean;
   month: BudgetMonth;
   canSetDates: boolean;
+  settingDays: boolean;
   /** Saves the first and last month on the stored row (`entry.linkedRowId`). */
   onSaveDates: (rowId: string, dates: EntryWhen) => Promise<boolean>;
+  onKeepWithDay: (entry: BudgetEntry, paymentDay: number | null) => Promise<boolean>;
 }
 
 const sourceWords = (words: LinkedLineSource, to: string) => (
@@ -477,7 +485,9 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
   partnerMode = false,
   month,
   canSetDates,
+  settingDays,
   onSaveDates,
+  onKeepWithDay,
 }) => {
   const ukRules = useUkRules();
   const notSet = isNotSetEntry(entry);
@@ -635,11 +645,15 @@ const LinkedEntryRow: FC<LinkedEntryRowProps> = ({
       ) : null}
       <EntryDates
         canSetDates={canSetDates}
+        settingDays={settingDays}
         entry={entry}
         idPrefix={`budget-editor-${idPart}`}
         linked
         month={month}
         onSave={storedRowId ? (dates) => onSaveDates(storedRowId, dates) : undefined}
+        onSaveDay={(paymentDay) =>
+          storedRowId ? onSaveDates(storedRowId, { paymentDay }) : onKeepWithDay(entry, paymentDay)
+        }
       />
       {entry.linkedRowId && onUnlink ? (
         <div className={sourceLine()}>
@@ -667,6 +681,7 @@ interface AddEntryRowProps {
   onAdd: (entry: NewEntryFields) => Promise<boolean>;
   month: BudgetMonth;
   canSetDates: boolean;
+  settingDays: boolean;
   canSetBills: boolean;
 }
 
@@ -729,6 +744,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
   openRequest = 0,
   month,
   canSetDates,
+  settingDays,
   canSetBills,
 }) => {
   const [open, setOpen] = useState(openRequest > 0);
@@ -772,8 +788,10 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
       return;
     }
     setAdding(true);
+    const fitsDay = takesBudgetPaymentDay({ ...when, frequency: draft.frequency });
     const added = await onAdd({
       ...draft,
+      when: fitsDay || !when ? when : { ...when, paymentDay: null },
       name: trimmed,
       amount: amount ?? 0,
       isEssential: showEssential ? isEssential : true,
@@ -905,10 +923,11 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
           />
         </div>
       ) : null}
-      {(canSetDates || canSetBills) && !adding ? (
+      {!adding ? (
         <EntryDates
           canSetBills={canSetBills}
           canSetDates={canSetDates}
+          settingDays={settingDays}
           entry={{
             ...when,
             name: name.trim(),
@@ -921,6 +940,7 @@ const AddEntryRow: FC<AddEntryRowProps & { partnerMode?: boolean; openRequest?: 
           idPrefix={`budget-editor-new-${slug}`}
           month={month}
           onSave={saveWhen}
+          onSaveDay={(paymentDay) => saveWhen({ paymentDay })}
         />
       ) : null}
       {choosingOnce ? (
@@ -1044,7 +1064,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
   const sectionOrder = Array.from(
     new Set([INCOME, ...rankedOrder.filter((c) => categories.includes(c)), ...categories]),
   );
-  // Where "Add an expense" starts: everyday expenses, as on the app, or the first spending section
+  // Where "Add a budget expense" starts: everyday expenses, as on the app, or the first spending section
   // when this budget has no such category. Chosen once per request, so a section that appears
   // later (after an add) does not open its row for the same request.
   const addTargetFor = (request: number) => {
@@ -1064,6 +1084,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
     setAddTarget({ request: addRequest, category: addTargetFor(addRequest) });
   }
 
+  const [settingDays, setSettingDays] = useState(false);
   const [openedWith] = useState(() => new Set(entries.map((e) => e.id)));
   const isNew = (entry: BudgetEntry) => !openedWith.has(entry.id);
   // Saved rows a linked row stands in for count nowhere, so they are not listed.
@@ -1167,6 +1188,23 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
       sharePercent: null,
       when: endMonth ? { ...NO_BUDGET_DATES, endMonth } : undefined,
     });
+  };
+
+  const keepWithDay = async (line: BudgetEntry, paymentDay: number | null) => {
+    try {
+      await onAdd({
+        ...linkedBudgetEntry("housing", null, line.endMonth),
+        name: line.name,
+        isPrimaryIncome: false,
+        notes: null,
+        isDefault: false,
+        paymentDay,
+      });
+      toast?.toast({ title: EDITOR.saved });
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   // "Type my own figure" (decision 1): the linked row keeps the figure it showed as the person's
@@ -1277,6 +1315,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
       onSave={save}
       canSetBills={canSetBills}
       canSetDates={canSetDates}
+      settingDays={settingDays}
       month={month}
     />
   );
@@ -1309,6 +1348,16 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
         <p className={editor.hint}>Changes save as you go.</p>
         {/* What the rows' Essential switches mean, said once where they are. */}
         <p className={editor.hint}>{ESSENTIAL_SPENDING_HINT}</p>
+        <Button
+          className={editor.paymentDates}
+          data-testid="budget-editor-payment-dates-btn"
+          id="budget-editor-payment-dates-btn"
+          size="sm"
+          variant="outline"
+          onClick={() => setSettingDays((setting) => !setting)}
+        >
+          {settingDays ? PAYMENT_DAY.hide : PAYMENT_DAY.set}
+        </Button>
       </div>
 
       <div className={editor.sections}>
@@ -1335,6 +1384,7 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
                   onAdd={add(category)}
                   canSetBills={canSetBills}
                   canSetDates={canSetDates}
+                  settingDays={settingDays}
                   month={month}
                 />
                 {onDeleteCategory && removableCategories.includes(category) && isEmpty ? (
@@ -1370,8 +1420,10 @@ export const BudgetEditor: FC<BudgetEditorProps> = ({
                       onSaveHousing={saveHousing}
                       onUnlink={unlink}
                       canSetDates={canSetDates}
+                      settingDays={settingDays}
                       month={month}
                       onSaveDates={save}
+                      onKeepWithDay={keepWithDay}
                     />
                   ))}
                   {rows.filter((e) => !isNew(e)).map(rowFor)}

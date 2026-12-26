@@ -154,6 +154,7 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
             isEssential: false,
             linkKind: "savings",
             linkAccountId,
+            paymentDay: 5,
           }),
         );
       const mine = await line(id, "Holiday");
@@ -164,11 +165,13 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
         amount: 0,
         linkKind: null,
         linkAccountId: null,
+        paymentDay: null,
       });
       expect(await entries.findOneByOrFail({ id: other.id })).toMatchObject({
         amount: 25,
         linkKind: "savings",
         linkAccountId: kept,
+        paymentDay: 5,
       });
     });
 

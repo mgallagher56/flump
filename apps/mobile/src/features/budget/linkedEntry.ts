@@ -63,7 +63,11 @@ export function linkedEntryView(
   const { stored, housingStatus, ukRules } = facts;
   const notSet = line.notSet === true;
   const figure = notSet ? null : line.amount;
-  const base = { title: line.name, dates: stored ? savedDates(stored) : undefined };
+  const dated = { title: line.name, dates: stored ? savedDates(stored) : undefined };
+  const base = {
+    ...dated,
+    ...(line.linked !== "take_home" && { paymentDay: stored?.paymentDay ?? null }),
+  };
   if (line.linked === "take_home") {
     const page = PAY.title;
     return {
@@ -141,7 +145,6 @@ export function linkedEntryView(
 }
 
 export interface LinkedLineChanges {
-  /** The person's own pay, typed over the linked line when no saved entry is behind it. */
   add?: CreateBudgetEntryRequest;
   /** What to save on the entry the line stands in for. */
   row?: { id: string; update: UpdateBudgetEntryRequest };
@@ -157,7 +160,7 @@ export interface LinkedLineChanges {
 export function linkedLineChanges(
   line: LinkedLine,
   facts: Pick<LinkedLineFacts, "stored" | "monthlyHousingCost">,
-  { amount, ownership, dates }: LinkedEntryValues,
+  { amount, ownership, dates, paymentDay }: LinkedEntryValues,
   sent: LinkedLineChanges = {},
 ): LinkedLineChanges {
   const { stored } = facts;
@@ -171,10 +174,24 @@ export function linkedLineChanges(
       Object.assign(update, ownership);
     }
   }
-  const values: UpdateBudgetEntryRequest = { ...dates, ...ownership };
+  if (stored && paymentDay !== undefined && paymentDay !== (stored.paymentDay ?? null)) {
+    update.paymentDay = paymentDay;
+  }
+  const values: UpdateBudgetEntryRequest = {
+    ...dates,
+    ...ownership,
+    ...(paymentDay !== undefined && { paymentDay }),
+  };
   const again = Object.entries(values).filter(([key]) => key in (sent.row?.update ?? {}));
   Object.assign(update, Object.fromEntries(again));
   const changes: LinkedLineChanges = {};
+  if (!stored && paymentDay && line.linked === "housing") {
+    changes.add = {
+      ...linkedBudgetEntry("housing", null, line.endMonth),
+      name: line.name,
+      paymentDay,
+    };
+  }
   if (amount !== undefined && line.linked === "take_home") {
     if (differs(amount, notSet ? null : line.amount)) {
       if (stored) {

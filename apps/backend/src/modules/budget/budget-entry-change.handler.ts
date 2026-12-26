@@ -2,6 +2,7 @@ import {
   BUDGET_ENTRY_LINK_KINDS,
   BUDGET_FREQUENCIES,
   BudgetMonth,
+  BudgetPaymentDay,
   BudgetSharePercent,
   CreateBudgetEntryChangeRequest,
   etagFor,
@@ -9,7 +10,11 @@ import {
   UpdateBudgetEntryChangeRequest,
   Uuid,
 } from "@flump/api-contract";
-import { accountFitsBudgetLink, isBudgetAccountLink } from "@flump/finance-engine";
+import {
+  accountFitsBudgetLink,
+  isBudgetAccountLink,
+  takesBudgetPaymentDay,
+} from "@flump/finance-engine";
 import { Not } from "typeorm";
 import { z } from "zod";
 import { matchedPlaces, revertAddsInBatch } from "../../changes/batch-writes";
@@ -54,6 +59,7 @@ export const BudgetEntrySnapshot = z.strictObject({
   amountChanges: AmountChanges.default([]),
   dueMonths: DueMonths.default([]),
   oneOff: z.boolean().default(false),
+  paymentDay: BudgetPaymentDay.nullable().default(null),
   isDefault: z.boolean(),
   createdAt: IsoDateTime,
 });
@@ -84,6 +90,8 @@ const PriorShare = z.object({
   dueMonths: DueMonths.default([]),
   oneOff: z.boolean().default(false),
   isIncome: z.boolean().default(false),
+  frequency: z.enum(BUDGET_FREQUENCIES).default("monthly"),
+  paymentDay: BudgetPaymentDay.nullable().default(null),
 });
 
 /** Fields whose change makes the write check a linked line's link against other rows. */
@@ -130,6 +138,7 @@ const toPrior = (row: BudgetEntry): JsonObject => ({
   amountChanges: row.amountChanges.map(({ month, amount }) => ({ month, amount })),
   dueMonths: row.dueMonths,
   oneOff: row.oneOff,
+  paymentDay: row.paymentDay,
 });
 
 const reviewValue = (value: JsonValue | undefined): ReviewValue =>
@@ -254,7 +263,19 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
         return { field };
       }
     }
-    const { isIncome } = change.fields;
+    const { isIncome, frequency } = change.fields;
+    if (
+      (isIncome ?? frequency ?? change.fields.linkKind) !== undefined &&
+      prior.data.paymentDay !== null &&
+      !takesBudgetPaymentDay({
+        ...prior.data,
+        linkKind,
+        frequency: frequency ?? prior.data.frequency,
+        isIncome: isIncome ?? prior.data.isIncome,
+      })
+    ) {
+      return { field: isIncome ? "isIncome" : frequency ? "frequency" : "linkKind" };
+    }
     if (prior.data.oneOff && isIncome !== undefined && isIncome !== prior.data.isIncome) {
       return { field: "isIncome" };
     }
@@ -432,6 +453,7 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
         amountChanges: row.amountChanges.map(({ month, amount }) => ({ month, amount })),
         dueMonths: row.dueMonths,
         oneOff: row.oneOff,
+        paymentDay: row.paymentDay,
         isDefault: row.isDefault,
         createdAt: row.createdAt.toISOString(),
       },
@@ -467,6 +489,7 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
       amountChanges: snapshot.amountChanges,
       dueMonths: snapshot.dueMonths,
       oneOff: snapshot.oneOff,
+      paymentDay: snapshot.paymentDay,
       isDefault: snapshot.isDefault,
       createdAt: new Date(snapshot.createdAt),
     });

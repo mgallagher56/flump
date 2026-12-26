@@ -38,21 +38,23 @@ export function changedDates(
   };
 }
 
-type EntryBill = Pick<ValidEntryValues, "dueMonths" | "oneOff">;
+type EntryBill = Pick<ValidEntryValues, "dueMonths" | "oneOff" | "paymentDay">;
 
-export function addedBill({ dueMonths = [], oneOff }: EntryBill) {
+export function addedBill({ dueMonths = [], oneOff, paymentDay }: EntryBill) {
   return {
     ...(dueMonths.length > 0 ? { dueMonths } : null),
     ...(oneOff ? { oneOff } : null),
+    ...(paymentDay ? { paymentDay } : null),
   };
 }
 
 export function changedBill(
-  { dueMonths = [], oneOff = false }: EntryBill,
+  { dueMonths = [], oneOff = false, paymentDay = null }: EntryBill,
   was: AppBudgetEntry,
 ): Partial<Required<EntryBill>> {
   return {
     ...(dueMonths.join() === (was.dueMonths ?? []).join() ? null : { dueMonths }),
     ...(oneOff === (was.oneOff ?? false) ? null : { oneOff }),
+    ...(paymentDay === (was.paymentDay ?? null) ? null : { paymentDay }),
   };
 }

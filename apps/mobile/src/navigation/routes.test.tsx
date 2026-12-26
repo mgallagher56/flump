@@ -2557,7 +2557,7 @@ describe("the quick actions plus (build spec, 10 Dec 2026)", () => {
     expect(screen.getByTestId("quick-actions-button")).toHaveStyle({ bottom: 92 });
   });
 
-  it("on Home: no page action; Add an expense opens Budget's add sheet on everyday expenses", async () => {
+  it("on Home: no page action; Add a budget expense opens Budget's add sheet on everyday expenses", async () => {
     const { router } = await openApp("/");
     await screen.findByTestId("home");
     await openMenu();

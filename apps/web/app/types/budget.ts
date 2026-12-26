@@ -47,6 +47,7 @@ export interface BudgetEntry {
   amountChanges?: Array<BudgetAmountChange>;
   dueMonths?: Array<number>;
   oneOff?: boolean;
+  paymentDay?: number | null;
   createdAt: string;
   updatedAt: string;
 }

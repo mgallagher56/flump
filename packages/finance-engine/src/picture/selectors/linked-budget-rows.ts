@@ -363,7 +363,15 @@ export function withLinkedBudgetRows(
   const everyMonth: Array<BudgetEntryItem> = addTakeHome ? [addTakeHome] : [];
   for (const row of budget) {
     const linked = replaced.get(row.id);
-    everyMonth.push(linked ? { ...linked, ...budgetLineMonths(row) } : row);
+    everyMonth.push(
+      linked
+        ? {
+            ...linked,
+            ...budgetLineMonths(row),
+            ...(row.paymentDay && { paymentDay: row.paymentDay }),
+          }
+        : row,
+    );
   }
   if (addHousing) {
     everyMonth.push(addHousing);

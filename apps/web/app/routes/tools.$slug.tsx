@@ -128,7 +128,7 @@ export const ToolDetailPage: FC = () => {
   const { tool } = loaderData;
   const navigate = useNavigate();
   const signedIn = Boolean(useRootUser());
-  // Budget is open to this person and not switched off, as for the "Add an expense" quick action.
+  // Budget is open to this person and not switched off, as for the "Add a budget expense" quick action.
   const { enabledPages } = useSavedProfile();
   const features = useRolloutFeatures();
   const canAddExpense = isQuickActionAvailable(enabledPages, "addExpense", { features });

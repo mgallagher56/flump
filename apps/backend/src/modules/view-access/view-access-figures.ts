@@ -38,6 +38,7 @@ const BUDGET_COLUMNS = {
   amountChanges: true,
   dueMonths: true,
   oneOff: true,
+  paymentDay: true,
   isDefault: true,
   createdAt: true,
 } as const satisfies FindOptionsSelect<BudgetEntry>;
