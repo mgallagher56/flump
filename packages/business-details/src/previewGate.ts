@@ -80,8 +80,62 @@ export function previewGate(
   };
 }
 
+const MAX_WRONG_ANSWERS = 10;
+const WRONG_ANSWER_WINDOW_MS = 15 * 60_000;
+const MAX_ADDRESSES = 10_000;
+
+function addressKey(ip: string | undefined): string {
+  if (!ip?.includes(":") || ip.includes(".")) {
+    return ip ?? "";
+  }
+  return ip.split(":").slice(0, 4).join(":");
+}
+
+function wrongAnswers() {
+  const seen = new Map<string, { count: number; until: number }>();
+  const current = (key: string) => {
+    const entry = seen.get(key);
+    if (!entry || entry.until > Date.now()) {
+      return entry;
+    }
+    seen.delete(key);
+    return null;
+  };
+  return {
+    secondsLeft(key: string): number {
+      const entry = current(key);
+      return entry && entry.count >= MAX_WRONG_ANSWERS
+        ? Math.ceil((entry.until - Date.now()) / 1000)
+        : 0;
+    },
+    add(key: string): void {
+      const entry = current(key);
+      if (entry) {
+        entry.count += 1;
+        return;
+      }
+      const [oldest] = seen.keys();
+      if (seen.size >= MAX_ADDRESSES && oldest !== undefined) {
+        seen.delete(oldest);
+      }
+      seen.set(key, { count: 1, until: Date.now() + WRONG_ANSWER_WINDOW_MS });
+    },
+  };
+}
+
+const tooManyAnswers = (seconds: number): PreviewGateResponse => ({
+  status: 429,
+  headers: {
+    "Retry-After": String(seconds),
+    "Cache-Control": "no-store",
+    "Content-Type": "text/plain; charset=utf-8",
+  },
+  body: "Too many wrong passwords. Try again in 15 minutes.",
+});
+
 interface GateRequest {
   path: string;
+  ip?: string | undefined;
   get(name: string): string | undefined;
 }
 interface GateResponse {
@@ -90,10 +144,25 @@ interface GateResponse {
   send(body: string): void;
 }
 
-/** `previewGate` as Express middleware, shared by the marketing site and the web app. */
+/**
+ * `previewGate` as Express middleware, shared by the marketing site and the web app. An address that
+ * gives ten wrong passwords gets a 429 to every password for the rest of its 15 minutes.
+ */
 export function previewGateMiddleware(env: Env = process.env) {
+  const wrong = wrongAnswers();
   return (req: GateRequest, res: GateResponse, next: () => void): void => {
-    const refusal = previewGate(env, req.path, req.get("authorization"));
+    const authorization = req.get("authorization");
+    let refusal = previewGate(env, req.path, authorization);
+    const isGated = Boolean(env.SITE_PREVIEW_PASSWORD) && !OPEN_PATHS.has(req.path);
+    if (isGated && credentialsFrom(authorization)) {
+      const key = addressKey(req.ip);
+      const seconds = wrong.secondsLeft(key);
+      if (seconds > 0) {
+        refusal = tooManyAnswers(seconds);
+      } else if (refusal) {
+        wrong.add(key);
+      }
+    }
     if (!refusal) {
       next();
       return;
