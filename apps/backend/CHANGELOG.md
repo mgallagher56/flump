@@ -1,5 +1,46 @@
 # Changelog
 
+## [3.7.0](https://github.com/mgallagher56/flump/compare/flump/backend-v3.6.0...flump/backend-v3.7.0) (2026-12-26)
+
+
+### Features ✨
+
+* **app,mobile:** move Security to Profile, and give the phone app its own PIN ([#1831](https://github.com/mgallagher56/flump/issues/1831)) ([5245667](https://github.com/mgallagher56/flump/commit/5245667782cec0471eb76b0afaa0e14a260a7be2))
+* **billing:** email reminders and notices about Flump Plus ([#1829](https://github.com/mgallagher56/flump/issues/1829)) ([c4e0c61](https://github.com/mgallagher56/flump/commit/c4e0c61b0c988b2d634230b7101d0006d8829787))
+* **budget:** set the day each cost comes out, and see what comes out when ([#1814](https://github.com/mgallagher56/flump/issues/1814)) ([c575715](https://github.com/mgallagher56/flump/commit/c575715b98e363aa5bc8f1c0caf63fb756e4b0e6))
+* **business:** a year pack for the accountant ([#1822](https://github.com/mgallagher56/flump/issues/1822)) ([8412b85](https://github.com/mgallagher56/flump/commit/8412b85fb41dd9b021fb4551e0e13867ace31f3c))
+* **business:** download a year pack on the website ([#1839](https://github.com/mgallagher56/flump/issues/1839)) ([9c69589](https://github.com/mgallagher56/flump/commit/9c69589bcd29eca96c55cfdd1de27205e9ed3111))
+* **business:** keep a business's dates, money in and bank balance ([#1805](https://github.com/mgallagher56/flump/issues/1805)) ([fce8362](https://github.com/mgallagher56/flump/commit/fce83627601a11449928c40162b79ac233a58e79))
+* **help:** help pages at flump.io/help, behind their own switch ([#1832](https://github.com/mgallagher56/flump/issues/1832)) ([9b69c99](https://github.com/mgallagher56/flump/commit/9b69c99586674b6e2d6c5c483ee79f7f737d95f4))
+* **legal:** publish the words for view-only access ([#1807](https://github.com/mgallagher56/flump/issues/1807)) ([c7d96a6](https://github.com/mgallagher56/flump/commit/c7d96a68e678887803c595684e27e80ad316f096))
+* **legal:** take "test phase" out of the terms and the privacy notice ([#1813](https://github.com/mgallagher56/flump/issues/1813)) ([63ab480](https://github.com/mgallagher56/flump/commit/63ab4803661c67118d462cfd3388753a4344684e))
+* **mcp:** read and propose business costs and payments ([#1827](https://github.com/mgallagher56/flump/issues/1827)) ([3966114](https://github.com/mgallagher56/flump/commit/3966114cf439cf26d4307b1fb89082f12cc381e7))
+* **mcp:** read whole accounts and propose names, closing and rate dates ([#1834](https://github.com/mgallagher56/flump/issues/1834)) ([31c8c32](https://github.com/mgallagher56/flump/commit/31c8c32be6bfa898fb405b03d0559f4b9e8c9328))
+* mix Home's cards and charts in one section you can drag ([#1794](https://github.com/mgallagher56/flump/issues/1794)) ([7bc69da](https://github.com/mgallagher56/flump/commit/7bc69dae263442b40bf97dac82105cc2b2e1c43b))
+* **settings:** choose the app's colour with Flump Plus, switched off ([#1799](https://github.com/mgallagher56/flump/issues/1799)) ([47f4e57](https://github.com/mgallagher56/flump/commit/47f4e57720573529b85a0fa9de255b3aaf5263d8))
+* **view-access:** view-only access on the server, switched off ([#1768](https://github.com/mgallagher56/flump/issues/1768)) ([7c26407](https://github.com/mgallagher56/flump/commit/7c264073409478e4b440cbd91a79ad81493c08be))
+* **web:** ask people from an advert if we may remember which one ([#1826](https://github.com/mgallagher56/flump/issues/1826)) ([aa572d2](https://github.com/mgallagher56/flump/commit/aa572d22f37719aef3e712a5c3f27e25f2f58b42))
+
+
+### Bug Fixes 🪲
+
+* **security:** tighten limits, sign-in checks and CI gates ([#1823](https://github.com/mgallagher56/flump/issues/1823)) ([67303f4](https://github.com/mgallagher56/flump/commit/67303f40669768bbefaa1ece9a1519757f17578d))
+
+
+### Performance ⚡️
+
+* **marketing:** keep the legal pages' version history out of every page ([#1797](https://github.com/mgallagher56/flump/issues/1797)) ([c6329e7](https://github.com/mgallagher56/flump/commit/c6329e796e8e78276293770d6b1e0b584833d174))
+
+
+### Refactor 🔥
+
+* **backend:** build the server on a platform any product can start from ([#1803](https://github.com/mgallagher56/flump/issues/1803)) ([c787560](https://github.com/mgallagher56/flump/commit/c78756008d8e06c6b2e551a1ccbf24be394f117d))
+* **backend:** give deletion and export their list of tables from the product ([#1791](https://github.com/mgallagher56/flump/issues/1791)) ([1604604](https://github.com/mgallagher56/flump/commit/16046049ffe763c980c888b372571b86210ac213))
+* **backend:** keep each feature's data lists and clean-up rules beside its code ([#1796](https://github.com/mgallagher56/flump/issues/1796)) ([6a2253d](https://github.com/mgallagher56/flump/commit/6a2253d84898dfdcddffe91221ad6ee13ccff771))
+* **backend:** let the product supply its rollout switches and API routes ([#1801](https://github.com/mgallagher56/flump/issues/1801)) ([e53d4b9](https://github.com/mgallagher56/flump/commit/e53d4b93dab63513eaacad70ccc25747e2598d86))
+* **backend:** read the product name, addresses and prices from one file ([#1787](https://github.com/mgallagher56/flump/issues/1787)) ([789a597](https://github.com/mgallagher56/flump/commit/789a5970f03463cc3ebc15203e9dcba887498766))
+* **web:** read the product's name, cookies and storage names from one file ([#1812](https://github.com/mgallagher56/flump/issues/1812)) ([d3158a5](https://github.com/mgallagher56/flump/commit/d3158a53d3c40776f8065e045926fb5434e402f1))
+
 ## [3.6.0](https://github.com/mgallagher56/flump/compare/flump/backend-v3.5.0...flump/backend-v3.6.0) (2026-12-25)
 
 
