@@ -85,7 +85,7 @@ describe("AllFeatures", () => {
       "link",
     );
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["Security", "/app/settings?tab=security"],
+      ["Security", "/app/profile#settings-security"],
       ["Data and export", "/app/settings?tab=data"],
     ]);
     fireEvent.click(screen.getByRole("link", { name: "Security" }));

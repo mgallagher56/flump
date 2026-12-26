@@ -7,7 +7,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AppState } from "react-native";
 import type { AppStateStatus } from "react-native";
-import { createAppLock } from "../../auth/deviceLock";
 import type { AppLock } from "../../auth/deviceLock";
 import { SessionProvider } from "../../auth/SessionProvider";
 import { OFFLINE_HEADING } from "../../copy/auth";
@@ -28,6 +27,7 @@ import {
   RECONNECT_STEPS_MS,
 } from "../../features/offline/useSavedFigures";
 import { OWNER_PLAN, retirementPlanDto } from "../../features/retirement/retirementTestData";
+import { fakeAppLock } from "../../testing/fakeAppLock";
 import { fakeApp } from "../../testing/fakeAppSession";
 import type { FakeApp } from "../../testing/fakeAppSession";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -200,25 +200,21 @@ describe("the app lock and the cache", () => {
       await lock.unlock();
       confirms = false;
     });
-  function lockWith(over: { pending?: boolean; level?: number }) {
+  function lockWith({ pending = false, pin }: { pending?: boolean; pin?: null }) {
     lockClock = 0;
     confirms = false;
-    const lock: AppLock = createAppLock({
-      auth: {
-        getEnrolledLevelAsync: () =>
-          over.pending ? new Promise<number>(() => {}) : Promise.resolve(over.level ?? 3),
-        authenticateAsync: async () => ({ success: confirms }),
-      },
-      now: () => lockClock,
-      prompt: "u",
-    });
+    const { lock, biometrics } = fakeAppLock({ now: () => lockClock, pin });
+    biometrics.confirm.mockImplementation(async () => confirms);
+    if (pending) {
+      biometrics.kind.mockReturnValue(new Promise(() => {}));
+    }
     return lock;
   }
 
   it.each([
     ["checking", { pending: true }],
     ["locked", {}],
-    ["noScreenLock", { level: 0 }],
+    ["signInNeeded", { pin: null }],
   ] as const)(
     "while %s, the cache is never read and no figure is rendered",
     async (phase, over) => {

@@ -16,7 +16,6 @@ const meta: Meta<typeof SettingsPage> = {
       lastName: "Doe",
       taxRegion: "ENGLAND",
     },
-    user: { email: "jane.doe@example.com" },
   },
 };
 

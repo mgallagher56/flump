@@ -12,7 +12,7 @@ import type {
   MetaFunction,
   ShouldRevalidateFunction,
 } from "react-router";
-import { data, useLoaderData } from "react-router";
+import { data, redirect, useLoaderData } from "react-router";
 import { apiConfig } from "~/config.server";
 import { isHouseholdIntent } from "~/features/household/household";
 import { householdAction, loadHouseholdSettings } from "~/features/household/household.server";
@@ -33,7 +33,7 @@ import { LEGAL_NOTICES_INTENT } from "~/features/settings/legalNotices";
 import { legalNoticesAction } from "~/features/settings/legalNotices.server";
 import { NEWS_EMAILS_INTENT } from "~/features/settings/newsEmails";
 import { newsEmailsAction, readNewsEmails } from "~/features/settings/newsEmails.server";
-import { parseSettingsTab } from "~/features/settings/settings-tabs";
+import { parseSettingsTab, securityRedirect } from "~/features/settings/settings-tabs";
 import { SIGN_UP_ADVERT_INTENT } from "~/features/settings/signUpAdvert";
 import {
   readAdvertReport,
@@ -43,7 +43,6 @@ import {
 import { VIEW_ACCESS_INTENT } from "~/features/view-access/viewAccess";
 import { readViewAccessState, stopAction } from "~/features/view-access/viewAccess.server";
 import type { UserProfile } from "~/hooks/useUserProfile";
-import { readAccountEmail } from "~/services/account-email.server";
 import { backendFetch, backendFetchAll } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { loadRootFeatures } from "~/services/root-features.server";
@@ -55,11 +54,15 @@ import { isFeatureOn } from "~/utils/rollout";
 export const meta: MetaFunction = () => [{ title: "Settings | Flump" }];
 
 export const loader = async (args: LoaderFunctionArgs) => {
-  const { user, accessToken } = await getAuthSession(args, { ensureSignedIn: true });
+  const { accessToken } = await getAuthSession(args, { ensureSignedIn: true });
+  // Once signed in: signing in comes back to this address, and would lose the target's `#`.
+  const securityTarget = securityRedirect(args.url);
+  if (securityTarget) {
+    throw redirect(securityTarget, 301);
+  }
   if (!accessToken) {
     throwRouteError(new BackendError("unauthorised", "/user-profile"));
   }
-  const hasSessionEmail = typeof user?.email === "string" && user.email.trim().length > 0;
   try {
     // Admins (BETA_ADMIN_USER_IDS) get a link to the invites page; anyone else gets a 404.
     const isBetaAdminRead = backendFetch("/beta/admin", {
@@ -70,7 +73,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
       (): boolean => true,
       (): boolean => false,
     );
-    // The root loader's flags, kept for 30 seconds. The phone app opens Security here marked
+    // The root loader's flags, kept for 30 seconds. The phone app opens Data here marked
     // `app=1`, and then nothing about Plus is read or shown: its own store sells Plus, and both
     // stores refuse a link that leads to another way to pay.
     const fromPhoneApp = args.url.searchParams.get("app") === "1";
@@ -91,7 +94,6 @@ export const loader = async (args: LoaderFunctionArgs) => {
     );
     const [
       userProfile,
-      accountEmail,
       netWorthChoices,
       isBetaAdmin,
       household,
@@ -109,11 +111,6 @@ export const loader = async (args: LoaderFunctionArgs) => {
         signal: args.request.signal,
         schema: UserProfileResponse,
       }) as Promise<UserProfile>,
-      // Resolves the sign-in email server-side from WorkOS only when the AuthKit session lacks one.
-      // Any failure (including 404 from an older backend) gives null so Settings still renders.
-      hasSessionEmail
-        ? Promise.resolve<string | null>(null)
-        : readAccountEmail(accessToken, args.request.signal),
       ownAccountsRead.then((accounts): NetWorthChoicesAvailable | null =>
         accounts ? netWorthChoicesAvailable(accounts) : null,
       ),
@@ -164,7 +161,6 @@ export const loader = async (args: LoaderFunctionArgs) => {
       }) ?? "general";
     return data({
       userProfile,
-      accountEmail,
       initialTab,
       netWorthChoices,
       isBetaAdmin,
@@ -177,7 +173,6 @@ export const loader = async (args: LoaderFunctionArgs) => {
       viewAccess,
       signUpAdvert,
       advertReport,
-      user,
       aiGuideUrl: `${getMarketingUrl(args.request.url)}/features/ai-connection#setup`,
       mcpServerUrl: `${apiConfig.publicApiBaseUrl}/mcp`,
     });
@@ -259,8 +254,6 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({ formData, defaultSh
 const SettingsRoute = (): ReactElement => {
   const {
     userProfile,
-    accountEmail,
-    user,
     aiGuideUrl,
     mcpServerUrl,
     netWorthChoices,
@@ -279,7 +272,6 @@ const SettingsRoute = (): ReactElement => {
 
   return (
     <SettingsPage
-      accountEmail={accountEmail}
       aiGuideUrl={aiGuideUrl}
       initialProfile={userProfile}
       mcpServerUrl={mcpServerUrl}
@@ -295,7 +287,6 @@ const SettingsRoute = (): ReactElement => {
       viewAccess={viewAccess}
       signUpAdvert={signUpAdvert}
       {...(advertReport !== undefined && { advertReport })}
-      user={user}
     />
   );
 };

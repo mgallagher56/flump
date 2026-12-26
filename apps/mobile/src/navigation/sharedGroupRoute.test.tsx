@@ -1,4 +1,4 @@
-import { APP_LOCK, LOCKED } from "@flump/copy/accountData";
+import { APP_LOCK, LOCKED } from "@flump/copy/appLock";
 import { SIGN_IN_CODE } from "@flump/copy/signIn";
 import { userEvent } from "@testing-library/react-native";
 import { router as appRouter, Stack } from "expo-router";
@@ -9,7 +9,6 @@ import SignedInLayout, { unstable_settings as signedInSettings } from "../../app
 import SharedGroupRoute from "../../app/(app)/split";
 import SplitCostsRoute from "../../app/(app)/split-costs/index";
 import SignedOutLayout from "../../app/(signed-out)/_layout";
-import { createAppLock } from "../auth/deviceLock";
 import { sessionHoldsData } from "../auth/sessionMachine";
 import type { SessionState } from "../auth/sessionMachine";
 import { SessionProvider } from "../auth/SessionProvider";
@@ -19,6 +18,7 @@ import type { SignInCodes } from "../data/signInCodes";
 import { GROUP, SHARED_LISBON } from "../data/splitCostsTestData";
 import { deviceSplitLink } from "../device/splitLink";
 import { household, routes } from "../features/check-in/checkInTestData";
+import { fakeAppLock } from "../testing/fakeAppLock";
 import { fakeApp } from "../testing/fakeAppSession";
 import type { FakeApp } from "../testing/fakeAppSession";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
@@ -280,22 +280,14 @@ describe("a shared group's address in the app", () => {
   });
 
   it("signed in, nothing is read or shown until the app lock is confirmed", async () => {
-    // The prompt that comes by itself is cancelled; the one after Unlock is confirmed.
-    let confirms = false;
-    const appLock = createAppLock({
-      auth: {
-        getEnrolledLevelAsync: async () => 3,
-        authenticateAsync: async () => ({ success: confirms }),
-      },
-      now: () => 1_000_000,
-      prompt: APP_LOCK.prompt,
-    });
+    const { lock: appLock, biometrics } = fakeAppLock();
+    biometrics.confirm.mockResolvedValue(false);
     const { api, user } = await openApp(LINK, { status: "signedIn" }, { appLock });
     expect(await screen.findByText(LOCKED.heading)).toBeOnTheScreen();
     expect(screen.queryByText("Lisbon")).toBeNull();
     expect(api.calls.some((c) => c.path === "/split-links/open")).toBe(false);
-    confirms = true;
-    await user.press(screen.getByRole("button", { name: LOCKED.unlock }));
+    biometrics.confirm.mockResolvedValue(true);
+    await user.press(screen.getByRole("button", { name: APP_LOCK.openWithBiometrics("faceId") }));
     expect(await group()).toBeOnTheScreen();
   });
 

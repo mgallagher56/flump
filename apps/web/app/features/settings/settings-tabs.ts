@@ -1,9 +1,9 @@
 import { SETTINGS } from "@flump/copy/settings";
+import { SECURITY_SECTION_ID } from "./securityPath";
 
 const SETTINGS_TABS = [
   "general",
   "what-you-use",
-  "security",
   "plan",
   "connect-ai",
   "data",
@@ -29,7 +29,6 @@ export const settingsTabItems = ({
 }: OptionalSettingsTabs = {}): ReadonlyArray<{ value: SettingsTab; label: string }> => [
   { value: "general", label: "General" },
   { value: "what-you-use", label: SETTINGS.whatYouUse },
-  { value: "security", label: SETTINGS.security },
   ...(planAvailable ? [{ value: "plan" as const, label: SETTINGS.plan }] : []),
   { value: "connect-ai", label: SETTINGS.connectAi },
   { value: "data", label: SETTINGS.data },
@@ -38,15 +37,12 @@ export const settingsTabItems = ({
 
 /**
  * Every `?tab=` name that opens a Settings tab, old names included, so existing links and
- * bookmarks keep landing in the right place: `ai_connections` (the AI tab before it was named
- * Connect AI) and `profile_security` (the old "Profile and security" tab, whose sign-in part is
- * Security). `profile` is not here: it names the Profile page.
+ * bookmarks keep landing in the right place: `ai_connections` is the AI tab before it was named
+ * Connect AI. `profile` and `security` are not here: both are on the Profile page.
  */
 const TAB_NAMES = {
   general: "general",
   "what-you-use": "what-you-use",
-  security: "security",
-  profile_security: "security",
   plan: "plan",
   "connect-ai": "connect-ai",
   ai_connections: "connect-ai",
@@ -78,12 +74,34 @@ export const parseSettingsTab = (
   return tab;
 };
 
+/** The tab names Security had on Settings, and before that on Profile. */
+const SECURITY_TAB_NAMES: ReadonlySet<string | null> = new Set(["security", "profile_security"]);
+
+/**
+ * Where an old link to the Security tab now lives: the section on Profile (the owner, 25 December
+ * 2026), with every other query parameter kept. Null for any other link.
+ */
+export const securityRedirect = (url: URL): string | null => {
+  if (!SECURITY_TAB_NAMES.has(url.searchParams.get("tab"))) {
+    return null;
+  }
+  const params = new URLSearchParams(url.searchParams);
+  params.delete("tab");
+  const search = params.toString();
+  return `/app/profile${search ? `?${search}` : ""}#${SECURITY_SECTION_ID}`;
+};
+
 /**
  * Where an old `/app/profile?tab=...` link now lives (the Profile and Settings split, December
- * 2026): `/app/settings` with the tab's new name and every other query parameter kept. Null when
- * the link is the Profile page's own (no tab, `tab=profile` or an unknown name).
+ * 2026): Security's section, or `/app/settings` with the tab's new name and every other query
+ * parameter kept. Null when the link is the Profile page's own (no tab, `tab=profile` or an unknown
+ * name).
  */
 export const settingsRedirectForProfileUrl = (url: URL): string | null => {
+  const security = securityRedirect(url);
+  if (security) {
+    return security;
+  }
   const tab = settingsTabFromName(url.searchParams.get("tab"));
   if (tab === null) {
     return null;

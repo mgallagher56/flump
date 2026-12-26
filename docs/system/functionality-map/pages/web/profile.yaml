@@ -4,9 +4,9 @@ route: /app/profile
 title: Profile
 auth: required
 purpose: |-
-  Facts about you that the figures use, saved as they change (your name, picture and sign-in email, your age and pay, and how we work out your tax), in a row of tabs with Settings.
+  Facts about you that the figures use, saved as they change (your name, picture and sign-in email, your age and pay, and how we work out your tax), and Security (Change password emails a link), in a row of tabs with Settings.
   Change email opens a dialog: a code goes to the new address, the email changes only when that code is typed in, and the old address is told. A sign-in older than 15 minutes offers Sign in again and sends nothing.
-  Old settings links (/app/profile?tab=security, data, household, ai_connections, profile_security) answer 301 to the matching Settings tab.
+  Old settings links (/app/profile?tab=data, household, ai_connections) answer 301 to the matching Settings tab; ?tab=security and profile_security, here or on /app/settings, to Security on this page.
 route_file: apps/web/app/routes/app.profile.tsx
 
 sections:
@@ -32,3 +32,6 @@ sections:
     facts_read:
       - tax-region
       - student-loan-plan
+
+  - id: security
+    component: apps/web/app/features/settings/components/SecuritySection/SecuritySection.tsx

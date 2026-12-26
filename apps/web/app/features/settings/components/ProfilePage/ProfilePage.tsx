@@ -17,7 +17,7 @@ export interface ProfilePageProps {
 
 /**
  * Profile (`/app/profile`): facts about you that Flump's figures use. Your details, your age and
- * pay, how we work out your tax, in the standard page width with no hero. How
+ * pay, how we work out your tax, and Security, in the standard page width with no hero. How
  * the app behaves is in Settings, the other tab under the top bar. Every change saves straight away.
  */
 export const ProfilePage: FC<ProfilePageProps> = ({ initialProfile, email, user }) => {

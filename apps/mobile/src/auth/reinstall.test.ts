@@ -1,4 +1,5 @@
 import {
+  APP_PIN_KEY,
   CHECK_IN_REMINDER_ID_KEY,
   CHECK_IN_REMINDER_KEY,
   DATE_REMINDERS_KEY,
@@ -126,6 +127,7 @@ describe("the device keys after a reinstall (E12 S9)", () => {
       [OFFLINE_CACHE_KEY, { keychainAccessible: 7 }],
       [OUTBOX_KEY, { keychainAccessible: 7 }],
       [HIDE_AMOUNTS_KEY, { keychainAccessible: 7 }],
+      [APP_PIN_KEY, { keychainAccessible: 7 }],
       [CHECK_IN_REMINDER_KEY, { keychainAccessible: 7 }],
       [CHECK_IN_REMINDER_ID_KEY, { keychainAccessible: 7 }],
       [DATE_REMINDERS_KEY, { keychainAccessible: 7 }],

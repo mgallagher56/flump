@@ -162,7 +162,7 @@ describe("LegalNoticeSection", () => {
     renderSection({ error: "recent_login_required" });
     expect(screen.getByRole("alert").textContent).toBe(RECENT_LOGIN);
     expect(
-      screen.getByRole("button", { name: "Sign in again to /app/settings?tab=security" }),
+      screen.getByRole("button", { name: "Sign in again to /app/settings?tab=general" }),
     ).toBeDefined();
   });
 });

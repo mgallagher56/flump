@@ -23,4 +23,17 @@ describe("useScreenReaderOn", () => {
     await act(async () => {});
     expect(later.result.current).toBe(false);
   });
+
+  it("keeps an answer that comes after the screen that asked has gone, for the next one", async () => {
+    const late = Promise.withResolvers<boolean>();
+    jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockReturnValue(late.promise);
+    const asked = await renderHook(() => useScreenReaderOn());
+    await asked.unmount();
+    await act(async () => late.resolve(true));
+    const seen: Array<boolean> = [];
+    await renderHook(() => {
+      seen.push(useScreenReaderOn());
+    });
+    expect(seen[0]).toBe(true);
+  });
 });

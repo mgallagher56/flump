@@ -2,6 +2,8 @@ import type { EntitlementsResponse, FeatureKey } from "@flump/api-contract";
 import { plusBenefitsOn } from "@flump/copy/plusBenefits";
 import { router } from "expo-router";
 import { useState } from "react";
+import { useSession } from "../auth/SessionProvider";
+import { useAppLockDetails } from "../auth/useAppLock";
 import { AiAnswersSetting } from "../components/AiAnswersSetting/AiAnswersSetting";
 import { PlanAction } from "../components/PlanAction/PlanAction";
 import { ReceiptReadingSetting } from "../components/ReceiptReadingSetting/ReceiptReadingSetting";
@@ -15,8 +17,10 @@ import { useProfile } from "../data/profile";
 import { useReceiptReadingClient } from "../data/receiptReading";
 import { useStopViewAccess, useViewAccess } from "../data/viewAccess";
 import { useVisitCountingState } from "../device/visitCounting";
+import { useReplacePin } from "../features/account-data/useReplacePin";
 import { plusPurchases } from "../features/plus/plusPurchases";
 import { usePlusPurchase } from "../features/plus/usePlusPurchase";
+import { ChangePin } from "../screens/ChangePin/ChangePin";
 import { DataSettings } from "../screens/DataSettings/DataSettings";
 import { SettingsHousehold } from "../screens/SettingsHousehold/SettingsHousehold";
 import { SettingsPhone } from "../screens/SettingsPhone/SettingsPhone";
@@ -53,6 +57,7 @@ export function ProfileSettingsPage({ focus }: Pick<SettingsProfileProps, "focus
       marketingOrigin={shell.marketingOrigin}
       onEditPayDetails={() => openTab({ pathname: "/pay", params: { edit: "1" } })}
       onChangeEmail={() => router.push("/settings/change-email")}
+      onOpenSecurity={() => router.push("/settings/security")}
       focus={focus}
     />
   );
@@ -86,13 +91,44 @@ export function PreferencesSettingsPage({ focus }: Pick<SettingsPreferencesProps
   );
 }
 
-/** Security: account email and Change password on website. Connect AI and Plan are their own pages. */
 export function SecuritySettingsPage() {
   const shell = useShell();
+  const lock = useSession()?.appLock;
+  const details = useAppLockDetails(lock);
   return (
     <SettingsSecurity
       offline={shell.offline}
       changePassword={webLink(shell, SECURITY_SETTINGS_WEB_ROUTE)}
+      appLock={
+        lock && details
+          ? {
+              details,
+              onChangePin: () => router.push("/settings/change-pin"),
+            }
+          : null
+      }
+    />
+  );
+}
+
+export function ChangePinPage() {
+  const lock = useSession()?.appLock;
+  const details = useAppLockDetails(lock);
+  const { pending, problem, replacePin } = useReplacePin(lock);
+  if (!lock || !details) {
+    return null;
+  }
+  return (
+    <ChangePin
+      triesLeft={details.triesLeft}
+      onCheck={lock.checkPin}
+      onChange={lock.changePin}
+      offer={details.biometricsOn ? null : details.biometricKind}
+      onUseBiometrics={lock.turnOnBiometrics}
+      onReplacePin={replacePin}
+      replacing={pending}
+      replaceProblem={problem}
+      onDone={() => router.dismissTo("/settings/security")}
     />
   );
 }

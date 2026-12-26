@@ -87,13 +87,14 @@ export const YOU_ARTICLES = [
     topic: "you",
     title: "Open the app when it is locked",
     answer:
-      "The phone app locks itself. It asks for your face, fingerprint or passcode when you open it, and after a minute away.",
-    words: "face id touch id fingerprint pin passcode security locked out screenshot turn off lock",
+      "The phone app locks itself. It asks for your PIN, face or fingerprint when you open it, and after a minute away.",
+    words:
+      "face id touch id fingerprint pin passcode forgot change security locked out screenshot turn off lock",
     phone: {
-      open: { label: "Open Settings", path: "/settings/phone" },
+      open: { label: "Open Security", path: "/settings/security" },
       steps: [
-        "Open Flump and use your face, fingerprint or passcode when your phone asks.",
-        "If it does not ask, select the large button under **Flump is locked**.",
+        "Type the 6 digits you chose when you signed in.",
+        "If you use your face or fingerprint, your phone asks for it first. Cancel that to type your PIN.",
       ],
     },
     questions: [
@@ -102,9 +103,18 @@ export const YOU_ARTICLES = [
         answer: "No. It is on for everyone, because the app shows your money.",
       },
       {
-        question: "Flump asks me to set a screen lock. Why?",
+        question: "What if I forget my PIN?",
         answer:
-          "App lock uses your phone's own screen lock. Set one in your phone's settings, then open Flump again.",
+          "Select **Forgotten your PIN?** and sign in again. You can then choose a new one. Nothing you have saved in Flump is lost.",
+      },
+      {
+        question: "How do I change my PIN?",
+        answer: "Open **More**, then **Profile**, then **Security**, and select **Change PIN**.",
+      },
+      {
+        question: "Can I start or stop using my face or fingerprint?",
+        answer:
+          "To start, change your PIN, and Flump then asks if you want it. To stop, sign out and in again, choose a PIN, then select **Not now**.",
       },
       {
         question: "Can I hide my figures as well?",
@@ -113,7 +123,11 @@ export const YOU_ARTICLES = [
       },
     ],
     related: ["change-your-email", "download-your-data"],
-    parts: ["mobile/mobile-settings-phone.app-lock", "mobile/mobile-settings-phone.hide-amounts"],
+    parts: [
+      "mobile/mobile-settings-security.app-lock",
+      "mobile/mobile-settings-change-pin.change-pin",
+      "mobile/mobile-settings-phone.hide-amounts",
+    ],
   },
   {
     id: "delete-your-account",

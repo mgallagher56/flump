@@ -227,8 +227,8 @@ const RolloutRoute = (): ReactElement => {
   const { features, today } = useLoaderData<typeof loader>();
   return (
     <PageBody>
-      {/* Opened from Settings > Security ("Manage rollout"). */}
-      <BackLink to="/app/settings?tab=security">Back to settings</BackLink>
+      {/* Opened from Settings, General ("Manage rollout"). */}
+      <BackLink to="/app/settings">Back to settings</BackLink>
       <PageHeader
         description="Choose who can use each area of Flump: nobody, testers or everyone. Only you see this page."
         title="Rollout"

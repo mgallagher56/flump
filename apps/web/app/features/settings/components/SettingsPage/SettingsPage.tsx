@@ -16,7 +16,6 @@ import { ConnectAiTab } from "~/features/settings/components/ConnectAiTab/Connec
 import { DataTab } from "~/features/settings/components/DataTab/DataTab";
 import { GeneralTab } from "~/features/settings/components/GeneralTab/GeneralTab";
 import { PlanTab } from "~/features/settings/components/PlanTab/PlanTab";
-import { SecurityTab } from "~/features/settings/components/SecurityTab/SecurityTab";
 import { WhatYouUseTab } from "~/features/settings/components/WhatYouUseTab/WhatYouUseTab";
 import { parseSettingsTab, settingsTabItems } from "~/features/settings/settings-tabs";
 import type { SettingsTab } from "~/features/settings/settings-tabs";
@@ -31,8 +30,6 @@ import { headerAndTabs } from "./SettingsPage.styles";
 export interface SettingsPageProps {
   /** The profile from the route loader. */
   initialProfile: UserProfile;
-  /** The sign-in email resolved server-side from GET /user-profile/email. */
-  accountEmail?: string | null;
   /** The public Connect AI page (marketing `/features/ai-connection#setup`), for the Connect AI tab's steps. */
   aiGuideUrl?: string;
   /** The address an AI assistant connects to (the backend's `/mcp`). */
@@ -43,7 +40,7 @@ export interface SettingsPageProps {
   checkInReminders?: CheckInRemindersResponse | null;
   /** News and offers by email; null when unread (no switch shows). */
   newsEmails?: NewsEmailsResponse | null;
-  /** True for a beta admin: the Security tab links to the feedback and rollout pages. */
+  /** True for a beta admin: General ends with links to the feedback and rollout pages. */
   isBetaAdmin?: boolean;
   /**
    * The household state from the loader (E34 C3). Null or absent when GET /household did not
@@ -71,26 +68,17 @@ export interface SettingsPageProps {
   viewAccess?: ViewAccessState;
   signUpAdvert?: string | null;
   advertReport?: AdvertReportResponse["adverts"] | null;
-  /** The signed-in auth user. */
-  user?: {
-    email?: string;
-    firstName?: string;
-    lastName?: string;
-    user_metadata?: Record<string, string>;
-  } | null;
 }
 
 /**
  * Settings (E15 T3.10, E16 PR 9, R2-9): how the app behaves for you, in General, What you use,
- * Security, Plan (while the `plus` area is on), Connect AI, Data and (when available) Household tabs, in the standard page width with no hero. Facts
- * about you are on the Profile page, the other tab under the top bar. The email shows once, on the
- * Security tab. Every change saves straight away, so there is nothing unsaved to guard when
- * switching tabs.
+ * Plan (while the `plus` area is on), Connect AI, Data and (when available) Household tabs, in the
+ * standard page width with no hero. Facts about you and Security are on the Profile page, the other
+ * tab under the top bar. Every change saves straight away, so there is nothing unsaved to guard
+ * when switching tabs.
  */
 export const SettingsPage: FC<SettingsPageProps> = ({
   initialProfile,
-  accountEmail,
-  user,
   aiGuideUrl,
   mcpServerUrl,
   netWorthChoices,
@@ -113,7 +101,6 @@ export const SettingsPage: FC<SettingsPageProps> = ({
   const { profile, updateProfile } = useUserProfile();
   const features = useRolloutFeatures();
   const effectiveProfile = profile.id ? profile : initialProfile;
-  const email = accountEmail || user?.email || effectiveProfile.email;
 
   let search: string;
   try {
@@ -148,7 +135,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({
       <div className={headerAndTabs()}>
         <PageHeader
           title="Settings"
-          description="How Flump works for you, how you sign in, Connect AI and your data."
+          description="How Flump works for you, Connect AI and your data."
         />
 
         <PageSectionsBeside>
@@ -169,6 +156,8 @@ export const SettingsPage: FC<SettingsPageProps> = ({
                 key={effectiveProfile.id}
                 netWorthChoices={netWorthChoices}
                 checkInReminders={checkInReminders}
+                isBetaAdmin={isBetaAdmin}
+                {...(advertReport !== undefined && { advertReport })}
                 newsEmails={newsEmails}
                 plusShown={plan !== undefined}
                 profile={effectiveProfile}
@@ -180,13 +169,6 @@ export const SettingsPage: FC<SettingsPageProps> = ({
                 key={effectiveProfile.id}
                 profile={effectiveProfile}
                 onSave={(update) => updateProfile(update)}
-              />
-            </Tabs.Panel>
-            <Tabs.Panel value="security">
-              <SecurityTab
-                email={email}
-                isBetaAdmin={isBetaAdmin}
-                {...(advertReport !== undefined && { advertReport })}
               />
             </Tabs.Panel>
             {plan === undefined ? null : (

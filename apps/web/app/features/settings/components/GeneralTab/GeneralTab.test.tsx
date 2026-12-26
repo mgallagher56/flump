@@ -23,6 +23,10 @@ function NewsTab() {
   return <GeneralTab profile={DEFAULT_PROFILE} newsEmails={news} />;
 }
 
+function AdminTab() {
+  return <GeneralTab profile={DEFAULT_PROFILE} isBetaAdmin />;
+}
+
 const mockUpdateProfile = vi.fn().mockResolvedValue(undefined);
 
 vi.mock("~/hooks/useUserProfile", async () => {
@@ -52,6 +56,19 @@ describe("<GeneralTab />", () => {
     // The anchors other pages link to stay as they were.
     expect(document.getElementById("net-worth")).not.toBeNull();
     expect(document.getElementById("settings-check-in")).not.toBeNull();
+  });
+
+  it("ends with the admin's own sections for a beta admin alone", async () => {
+    const Stub = createRoutesStub([{ path: "/", Component: AdminTab }]);
+    const { unmount } = render(<Stub initialEntries={["/"]} />);
+    await screen.findByRole("heading", { name: "Feedback and rollout" });
+    expect(screen.getAllByRole("heading", { level: 2 }).at(-1)?.textContent).toBe(
+      "Legal change emails",
+    );
+    unmount();
+    render(<GeneralTab profile={DEFAULT_PROFILE} />);
+    expect(screen.queryByRole("heading", { name: "Feedback and rollout" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Legal change emails" })).toBeNull();
   });
 
   it("offers only the net worth choices that apply to the accounts, and all when unknown", () => {

@@ -21,6 +21,7 @@ import type { ChangeEvent, FC, MouseEvent } from "react";
 import UserAvatar from "~/components/navigation/UserAvatar";
 import { AgeAndPaySection } from "~/features/settings/components/AgeAndPaySection/AgeAndPaySection";
 import { EmailChangeDialog } from "~/features/settings/components/EmailChangeDialog/EmailChangeDialog";
+import { SecuritySection } from "~/features/settings/components/SecuritySection/SecuritySection";
 import {
   accountEmail,
   accountLabel,
@@ -79,7 +80,7 @@ export interface ProfileSectionsProps {
 
 /**
  * The Profile page's sections (R2-9): facts about you. Your details, Your age and pay, How we work
- * out your tax. How the app behaves is in Settings. One save model. Every change saves straight away, as the net worth choices
+ * out your tax, Security. How the app behaves is in Settings. One save model. Every change saves straight away, as the net worth choices
  * already did: a name when the field is left, a list or switch when it changes, a picture when it
  * is chosen. Each save shows the saved value in place and a short "Saved" toast; a failed save puts
  * the saved value back and says so on the card, so the toast is never the only record.
@@ -462,6 +463,8 @@ export const ProfileSections: FC<ProfileSectionsProps> = ({ profile, email, user
           </Card>
         </PageSection>
       ) : null}
+
+      <SecuritySection />
     </div>
   );
 };

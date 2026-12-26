@@ -1,25 +1,25 @@
 import {
   ACCOUNT_DELETED_CLOSE,
-  LOCKED,
   WEB_ACCOUNT_DELETED,
   WEB_DELETE,
   WEB_EXPORT,
   WEB_FINISH_DELETION,
 } from "@flump/copy/accountData";
+import { APP_LOCK, APP_PIN, BIOMETRICS_OFFER, LOCKED } from "@flump/copy/appLock";
 /**
  * The session gate's S9 screens: the deletion states, the in-place delete on the Not invited and
  * Terms screens, and the app lock's cover over the shell.
  */
-import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { useEffect } from "react";
 import { Alert, AppState, Platform } from "react-native";
 import type { AppStateStatus } from "react-native";
-import { createAppLock, LOCK_AFTER_MS } from "../../auth/deviceLock";
-import type { AppLock } from "../../auth/deviceLock";
+import { LOCK_AFTER_MS } from "../../auth/deviceLock";
 import { SessionProvider } from "../../auth/SessionProvider";
 import { SheetModal } from "../../components/SheetModal/SheetModal";
 import { Text } from "../../components/Text/Text";
 import { SIGN_OUT } from "../../copy/auth";
+import { fakeAppLock, TEST_PIN } from "../../testing/fakeAppLock";
 import { fakeApp } from "../../testing/fakeAppSession";
 import type { FakeApp } from "../../testing/fakeAppSession";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -155,30 +155,26 @@ const shellHidden = () =>
   screen.queryByText(/£/, { includeHiddenElements: true }) === null;
 
 function lockWith(over: {
-  level?: number;
+  pin?: null;
   succeed?: boolean;
   /** The person confirms the prompt that comes by itself. */
   confirmsAtOnce?: boolean;
   /** The phone never answers, so the lock stays `checking`. */
   pending?: boolean;
 }) {
-  const auth = {
-    getEnrolledLevelAsync: jest.fn(() =>
-      over.pending ? new Promise<number>(() => {}) : Promise.resolve(over.level ?? 3),
-    ),
-    authenticateAsync: jest.fn(async () => ({ success: over.succeed ?? true })),
-  };
+  const { lock, biometrics } = fakeAppLock({ pin: over.pin });
+  biometrics.confirm.mockResolvedValue(over.succeed ?? true);
+  if (over.pending) {
+    biometrics.kind.mockReturnValue(new Promise(() => {}));
+  }
   // The prompt that comes by itself is cancelled, unless a test says otherwise.
   if (!over.confirmsAtOnce) {
-    auth.authenticateAsync.mockResolvedValueOnce({ success: false });
+    biometrics.confirm.mockResolvedValueOnce(false);
   }
-  const lock: AppLock = createAppLock({
-    auth,
-    now: () => 0,
-    prompt: "u",
-  });
-  return { lock, auth };
+  return { lock, biometrics };
 }
+
+const FACE_ID = APP_LOCK.openWithBiometrics("faceId");
 
 describe("the app lock over the shell", () => {
   let appStateListeners: Array<(next: AppStateStatus) => void> = [];
@@ -196,7 +192,7 @@ describe("the app lock over the shell", () => {
   it.each([
     ["checking", { pending: true }, null],
     ["locked", {}, LOCKED.heading],
-    ["noScreenLock", { level: 0 }, LOCKED.noScreenLockHeading],
+    ["signInNeeded", { pin: null }, LOCKED.noPinHeading],
   ] as const)("while %s, no part of the shell is rendered", async (phase, over, heading) => {
     const { lock } = lockWith(over);
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
@@ -204,21 +200,21 @@ describe("the app lock over the shell", () => {
     if (heading) {
       expect(screen.getByRole("header")).toHaveTextContent(heading);
     } else {
-      expect(screen.getByTestId("locked")).toBeOnTheScreen();
+      expect(screen.getByTestId("lock-cover")).toBeOnTheScreen();
     }
     expect(shellHidden()).toBe(true);
   });
 
   it("the phone asks by itself, once: confirming opens the shell with nothing to press", async () => {
-    const { lock, auth } = lockWith({ confirmsAtOnce: true });
+    const { lock, biometrics } = lockWith({ confirmsAtOnce: true });
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     expect(shell()).toHaveTextContent(FIGURE);
     expect(screen.queryByText(LOCKED.heading)).toBeNull();
-    expect(auth.authenticateAsync).toHaveBeenCalledTimes(1);
+    expect(biometrics.confirm).toHaveBeenCalledTimes(1);
   });
 
   it("a cancelled prompt does not ask again by itself, even when the app comes back", async () => {
-    const { lock, auth } = lockWith({ succeed: false });
+    const { lock, biometrics } = lockWith({ succeed: false });
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     for (const next of ["inactive", "active"] as const) {
       await act(async () => {
@@ -227,49 +223,58 @@ describe("the app lock over the shell", () => {
         }
       });
     }
-    expect(auth.authenticateAsync).toHaveBeenCalledTimes(1);
+    expect(biometrics.confirm).toHaveBeenCalledTimes(1);
     expect(shellHidden()).toBe(true);
   });
 
-  it("a screen lock set in the phone's settings is noticed on the way back", async () => {
-    const { lock, auth } = lockWith({ level: 0, confirmsAtOnce: true });
+  it("the PIN opens it too", async () => {
+    const { lock } = lockWith({ succeed: false });
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
-    expect(screen.getByText(LOCKED.noScreenLock)).toBeOnTheScreen();
-    auth.getEnrolledLevelAsync.mockResolvedValue(1);
-    for (const next of ["background", "active"] as const) {
-      await act(async () => {
-        for (const listener of appStateListeners) {
-          listener(next);
-        }
-      });
-    }
-    expect(shell()).toHaveTextContent(FIGURE);
+    await act(async () => {
+      await fireEvent.changeText(screen.getByTestId("locked-pin"), TEST_PIN);
+    });
+    await waitFor(() => expect(shell()).toHaveTextContent(FIGURE));
   });
 
-  it("a screen lock set since, and its prompt cancelled: asks once, then waits for Unlock", async () => {
-    const { lock, auth } = lockWith({ level: 0 });
+  it("someone just signed in chooses a PIN, is offered Face ID, and only then sees the shell", async () => {
+    const { lock } = lockWith({ pin: null, confirmsAtOnce: true });
+    await lock.signedInNow();
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
-    auth.getEnrolledLevelAsync.mockResolvedValue(1);
-    // The prompt itself takes the app out of the front and back.
-    for (const next of ["background", "active", "inactive", "active"] as const) {
+    expect(screen.getByRole("header")).toHaveTextContent(APP_PIN.heading);
+    expect(shellHidden()).toBe(true);
+    for (const field of [APP_PIN.new, APP_PIN.again]) {
+      expect(await screen.findByText(field)).toBeOnTheScreen();
       await act(async () => {
-        for (const listener of appStateListeners) {
-          listener(next);
-        }
+        await fireEvent.changeText(screen.getByTestId("new-pin"), TEST_PIN);
       });
     }
-    expect(auth.authenticateAsync).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: LOCKED.unlock })).toBeOnTheScreen();
+    expect(await screen.findByText(BIOMETRICS_OFFER.heading("faceId"))).toBeOnTheScreen();
+    expect(shellHidden()).toBe(true);
+    await fireEvent.press(screen.getByRole("button", { name: FACE_ID }));
+    await waitFor(() => expect(shell()).toHaveTextContent(FIGURE));
+  });
+
+  it("a forgotten PIN: signing in again as the same person goes on to a new one", async () => {
+    const { lock } = lockWith({ succeed: false });
+    const app = fakeApp({ status: "signedIn" }, { appLock: lock });
+    await gate(app);
+    app.session.reauthenticate.mockResolvedValueOnce("differentAccount");
+    await fireEvent.press(screen.getByRole("button", { name: LOCKED.forgotten }));
+    await waitFor(() => expect(app.session.reauthenticate).toHaveBeenCalledTimes(1));
+    expect(lock.getPhase()).toBe("locked");
+    expect(await screen.findByRole("alert")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: LOCKED.forgotten }));
+    expect(await screen.findByText(APP_PIN.heading)).toBeOnTheScreen();
     expect(shellHidden()).toBe(true);
   });
 
-  it("a cold start covers the shell; Unlock uncovers it", async () => {
+  it("a cold start covers the shell; Use Face ID uncovers it", async () => {
     const { lock } = lockWith({});
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
     expect(screen.getByRole("header")).toHaveTextContent(LOCKED.heading);
     // The shell is not rendered behind the cover; the route lives in expo-router's global state.
     expect(shellHidden()).toBe(true);
-    await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
+    await fireEvent.press(screen.getByRole("button", { name: FACE_ID }));
     expect(shell()).toBeOnTheScreen();
     expect(screen.queryByText(LOCKED.heading)).toBeNull();
   });
@@ -277,19 +282,19 @@ describe("the app lock over the shell", () => {
   it("a failed unlock stays locked", async () => {
     const { lock } = lockWith({ succeed: false });
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
-    await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
+    await fireEvent.press(screen.getByRole("button", { name: FACE_ID }));
     expect(screen.getByText(LOCKED.heading)).toBeOnTheScreen();
     expect(shellHidden()).toBe(true);
   });
 
   it("Sign out from the lock screen asks first, then signs out", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    const { lock } = lockWith({ level: 0 });
+    const { lock } = lockWith({ pin: null });
     const app = fakeApp({ status: "signedIn" }, { appLock: lock });
     await gate(app);
-    expect(screen.getByText(LOCKED.noScreenLock)).toBeOnTheScreen();
-    expect(screen.queryByRole("button", { name: LOCKED.unlock })).toBeNull();
-    expect(screen.getByRole("button", { name: LOCKED.tryAgain })).toBeOnTheScreen();
+    expect(screen.getByText(LOCKED.noPin)).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: FACE_ID })).toBeNull();
+    expect(screen.getByRole("button", { name: LOCKED.signInAgain })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: SIGN_OUT }));
     await confirmAlert(alert, SIGN_OUT);
     expect(app.session.signOut).toHaveBeenCalledTimes(1);
@@ -298,7 +303,7 @@ describe("the app lock over the shell", () => {
   it("while unlocked on iOS, a system sheet or the app switcher puts a cover over the shell, which stays mounted", async () => {
     const { lock } = lockWith({});
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
-    await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
+    await fireEvent.press(screen.getByRole("button", { name: FACE_ID }));
     expect(shell()).toBeOnTheScreen();
     expect(cover()).toBeNull();
     for (const state of ["inactive", "background"] as const) {
@@ -375,7 +380,7 @@ describe("the app lock over the shell", () => {
   it("the sign-in browser keeps the shell mounted", async () => {
     const { lock } = lockWith({});
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
-    await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
+    await fireEvent.press(screen.getByRole("button", { name: FACE_ID }));
     await act(async () => {
       for (const listener of appStateListeners) {
         listener("background");
@@ -432,19 +437,11 @@ describe("S18 iOS switcher cover and the sign-in browser", () => {
 
   it("on iOS while the sign-in or re-auth browser is open, the cover still shows, and a sign-in that went through leaves it open", async () => {
     let clock = 1_000_000;
-    let confirms = false;
-    const lock = createAppLock({
-      auth: {
-        getEnrolledLevelAsync: async () => 3,
-        authenticateAsync: async () => ({ success: confirms }),
-      },
-      now: () => clock,
-      prompt: "u",
-    });
+    const { lock, biometrics } = fakeAppLock({ now: () => clock });
+    biometrics.confirm.mockResolvedValueOnce(false);
 
     await gate(fakeApp({ status: "signedIn" }, { appLock: lock }));
-    confirms = true;
-    await fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock }));
+    await fireEvent.press(screen.getByRole("button", { name: FACE_ID }));
     expect(lock.getPhase()).toBe("unlocked");
 
     const ended = lock.signInAgainStarted();

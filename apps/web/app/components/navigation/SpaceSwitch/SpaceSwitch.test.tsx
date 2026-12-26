@@ -101,7 +101,7 @@ describe("the menus inside the business", () => {
     // The bar has room for three. The rest are under its More.
     expect(hrefsIn(bar)).toEqual(PAGES.slice(0, 3));
     expect(hrefsIn(side)).toEqual([...PAGES, "/app/settings", "/app/profile"]);
-    const gridFooter = ["/app/settings?tab=security", "/app/settings?tab=data"];
+    const gridFooter = ["/app/profile#settings-security", "/app/settings?tab=data"];
     expect(hrefsIn(grid)).toEqual([...PAGES, ...gridFooter]);
     for (const menu of [bar, side, grid]) {
       expect(

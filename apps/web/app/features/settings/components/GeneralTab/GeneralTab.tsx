@@ -1,5 +1,9 @@
 import { NEWS_EMAIL_CONSENT } from "@flump/api-contract";
-import type { CheckInRemindersResponse, NewsEmailsResponse } from "@flump/api-contract";
+import type {
+  AdvertReportResponse,
+  CheckInRemindersResponse,
+  NewsEmailsResponse,
+} from "@flump/api-contract";
 import { netWorthBasisFromProfile } from "@flump/finance-engine";
 import type { NetWorthChoicesAvailable } from "@flump/finance-engine";
 import type { FC } from "react";
@@ -7,6 +11,7 @@ import { useFetcher } from "react-router";
 import { appColoursOpen, shownAppColour } from "~/features/app-colours/appColour";
 import { CHECK_IN_REMINDERS_INTENT } from "~/features/settings/checkInReminders";
 import type { CheckInRemindersActionData } from "~/features/settings/checkInReminders";
+import { AdminSections } from "~/features/settings/components/AdminSections/AdminSections";
 import { AppColourSetting } from "~/features/settings/components/AppColourSetting/AppColourSetting";
 import { CheckInDaySetting } from "~/features/settings/components/CheckInDaySetting/CheckInDaySetting";
 import { CheckInReminderSetting } from "~/features/settings/components/CheckInReminderSetting/CheckInReminderSetting";
@@ -44,12 +49,15 @@ export interface GeneralTabProps {
   newsEmails?: NewsEmailsResponse | null;
   /** Whether Settings may speak of Flump Plus: not when the phone app opens it. */
   plusShown?: boolean;
+  /** True for a beta admin: the tab ends with the sections only an admin sees. */
+  isBetaAdmin?: boolean;
+  advertReport?: AdvertReportResponse["adverts"] | null;
 }
 
 /**
  * Settings' General tab: how the app behaves for you. What counts in your net worth, the monthly
  * check-in day, news by email, Motion, then the two that matter only on a phone: phone tabs and
- * quick actions. Every change saves straight away.
+ * quick actions, and for a beta admin what only they see. Every change saves straight away.
  */
 export const GeneralTab: FC<GeneralTabProps> = ({
   profile,
@@ -57,6 +65,8 @@ export const GeneralTab: FC<GeneralTabProps> = ({
   checkInReminders,
   newsEmails,
   plusShown = false,
+  isBetaAdmin = false,
+  advertReport,
 }) => {
   const { updateProfile } = useUserProfile();
   const features = useRolloutFeatures();
@@ -114,6 +124,7 @@ export const GeneralTab: FC<GeneralTabProps> = ({
         quickActions={profile.quickActions ?? null}
         onSave={(update) => updateProfile(update)}
       />
+      {isBetaAdmin ? <AdminSections {...(advertReport !== undefined && { advertReport })} /> : null}
     </div>
   );
 };

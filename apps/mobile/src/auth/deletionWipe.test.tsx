@@ -15,32 +15,22 @@ import { createCheckInReminder } from "../device/checkInReminder";
 import { createDateReminders } from "../device/dateReminders";
 import { fakeLocalNotifications } from "../device/localNotifications";
 import {
+  APP_PIN_KEY,
   CHECK_IN_REMINDER_ID_KEY,
   CHECK_IN_REMINDER_KEY,
   DATE_REMINDERS_KEY,
   THEME_KEY,
 } from "../device/storageKeys";
+import { fakeAppLock, memorySecureStore, TEST_PIN } from "../testing/fakeAppLock";
 import { readQuery } from "./authorizeUrl";
 import { createDeviceHousekeeping } from "./deviceHousekeeping";
-import { createAppLock } from "./deviceLock";
 import { createSession } from "./session";
 import type { Session } from "./session";
 import { sessionHoldsData } from "./sessionMachine";
 import { createTokenStore, REFRESH_TOKEN_KEY } from "./tokenStore";
-import type { SecureStoreLike } from "./tokenStore";
 
 const CONTAINER = "file:///var/mobile/Containers/Data/Application/ABC";
 const CACHE = `${CONTAINER}/Library/Caches/`;
-
-function memorySecureStore(): SecureStoreLike & { values: Map<string, string> } {
-  const values = new Map<string, string>();
-  return {
-    values,
-    getItemAsync: async (key) => values.get(key) ?? null,
-    setItemAsync: async (key, value) => void values.set(key, value),
-    deleteItemAsync: async (key) => void values.delete(key),
-  };
-}
 
 function memoryFiles(): ExportFiles & { files: Set<string> } {
   const files = new Set<string>();
@@ -80,15 +70,7 @@ it("a deletion leaves no token, cached answer, open app lock or export file; the
   const secure = memorySecureStore();
   const files = memoryFiles();
   const screenCapture = { prevent: jest.fn(async () => {}), allow: jest.fn(async () => {}) };
-  const lock = createAppLock({
-    screenCapture,
-    auth: {
-      getEnrolledLevelAsync: async () => 3,
-      authenticateAsync: async () => ({ success: true }),
-    },
-    now: () => 0,
-    prompt: "u",
-  });
+  const { lock } = fakeAppLock({ screenCapture, store: secure, pin: null });
   const fakeNotifications = fakeLocalNotifications(true);
   const checkInReminder = createCheckInReminder({
     store: secure,
@@ -141,7 +123,10 @@ it("a deletion leaves no token, cached answer, open app lock or export file; the
   await session.restore();
   await session.signIn();
   await lock.signedInNow();
+  await lock.choosePin(TEST_PIN);
+  await lock.answerOffer(true);
   expect(lock.getPhase()).toBe("unlocked");
+  expect(secure.values.has(APP_PIN_KEY)).toBe(true);
   await checkInReminder.start();
   expect(await checkInReminder.enable(14)).toBe(true);
   expect(await dateReminders.turnOn("fixedRate", "1m")).toBe(true);
@@ -168,6 +153,7 @@ it("a deletion leaves no token, cached answer, open app lock or export file; the
   expect(session.getState()).toEqual({ status: "accountDeleted" });
   expect(session.getAccessToken()).toBeNull();
   expect(secure.values.has(REFRESH_TOKEN_KEY)).toBe(false);
+  expect(secure.values.has(APP_PIN_KEY)).toBe(false);
   expect(secure.values.has(CHECK_IN_REMINDER_KEY)).toBe(false);
   expect(secure.values.has(CHECK_IN_REMINDER_ID_KEY)).toBe(false);
   expect(secure.values.has(DATE_REMINDERS_KEY)).toBe(false);

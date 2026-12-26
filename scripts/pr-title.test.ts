@@ -7,7 +7,7 @@ const TYPES = ["feat", "fix", "chore"];
 const passes = (title: string) => checkPrTitle({ title }, TYPES).length === 0;
 
 const run = (title: string) =>
-  spawnSync("bun", [join(import.meta.dir, "check-pr-body.ts"), "-"], {
+  spawnSync("bun", [join(import.meta.dir, "check-pr-body.ts"), "-", "--diff", "/dev/null"], {
     input: JSON.stringify({ title, body: "Tests: x\nGuard changes: None\nReview: x" }),
     encoding: "utf8",
   });

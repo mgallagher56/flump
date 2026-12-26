@@ -8,25 +8,17 @@ let lastKnown = false;
 export function useScreenReaderOn(): boolean {
   const [on, setOn] = useState(lastKnown);
   useEffect(() => {
-    let live = true;
     const hear = (enabled: boolean) => {
       lastKnown = enabled;
       setOn(enabled);
     };
     AccessibilityInfo.isScreenReaderEnabled()
-      .then((enabled) => {
-        if (live) {
-          hear(enabled);
-        }
-      })
+      .then(hear)
       .catch(() => {
         // Unknown: a change event still sets it.
       });
     const subscription = AccessibilityInfo.addEventListener("screenReaderChanged", hear);
-    return () => {
-      live = false;
-      subscription.remove();
-    };
+    return () => subscription.remove();
   }, []);
   return on;
 }

@@ -1,0 +1,13 @@
+id: mobile-settings-change-pin
+app: mobile
+route: /settings/change-pin
+title: Change PIN
+auth: required
+purpose: |-
+  Changes the app lock's PIN on this phone, from Change PIN in Security: the current one, then the new one twice. Then it offers Face ID, Touch ID or a fingerprint, where the phone has one set up and it is not used yet.
+  A wrong current PIN counts towards the same 5 tries as the lock. "Forgotten your PIN?" signs in again as the same person, then chooses a new one. It works offline but for that.
+route_file: apps/mobile/app/(app)/settings/change-pin.tsx
+
+sections:
+  - id: change-pin
+    component: apps/mobile/src/screens/ChangePin/ChangePin.tsx

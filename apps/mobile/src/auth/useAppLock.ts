@@ -2,8 +2,8 @@
  * The app lock as the session gate reads it (E12 S9, updated in S18 ruling 6 and owner question 3):
  * its phase, whether the signed-in shell must be taken away (`locked`: locked, or still checking on
  * a cold start), and whether an opaque cover goes over the still-mounted shell (`switcherCover`).
- * It starts the lock once someone is signed in, and asks the phone as soon as the app locks, as a
- * bank's app does; after a cancelled prompt it waits for Unlock.
+ * It starts the lock once someone is signed in, and asks for Face ID or a fingerprint as soon as the
+ * app locks, for someone who uses one, as a bank's app does; after a cancelled prompt it waits.
  *
  * The cover is iOS only: whenever the signed-in shell is mounted and the app is `background` or
  * `inactive`, so the switcher's snapshot shows no figures, the sign-in and re-auth browser included.
@@ -12,15 +12,22 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppState, Platform } from "react-native";
 import type { AppStateStatus } from "react-native";
-import type { AppLock, AppLockPhase } from "./deviceLock";
+import type { AppLock, AppLockDetails, AppLockPhase } from "./deviceLock";
 
 const noSubscription = () => () => {};
-/** A build with no lock: the end-to-end one, or one without the native module. */
 const open = (): AppLockPhase => "unlocked";
+const noDetails = () => null;
+
+export function useAppLockDetails(lock: AppLock | undefined): AppLockDetails | null {
+  return useSyncExternalStore(
+    lock ? lock.subscribe : noSubscription,
+    lock ? lock.getDetails : noDetails,
+  );
+}
 
 /** Whether the shell is taken away, not merely covered: nothing of it is rendered. */
 export function lockHidesShell(phase: AppLockPhase): boolean {
-  return phase === "checking" || phase === "locked" || phase === "noScreenLock";
+  return phase !== "unlocked";
 }
 
 /** Whether the cover goes over the mounted shell, for a phase, the app's state and the platform. */
@@ -70,12 +77,6 @@ export function useAppLock(
       asked.current = false;
     } else if (signedIn && appState === "active" && !asked.current) {
       asked.current = true;
-      void lock?.unlock();
-    }
-  }, [lock, signedIn, phase, appState]);
-  // Back from the phone's settings, where a screen lock may have been set.
-  useEffect(() => {
-    if (signedIn && phase === "noScreenLock" && appState === "active") {
       void lock?.unlock();
     }
   }, [lock, signedIn, phase, appState]);

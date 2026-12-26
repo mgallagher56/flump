@@ -150,6 +150,7 @@ export const REAUTH = {
   differentAccount:
     "A different account signed in, so nothing has changed. You are still signed in to this account.",
   failed: "Sign-in did not finish. Nothing has changed. Try again.",
+  offline: "We could not reach Flump. Check your connection, then try again.",
   /** No answer, a 5xx, a 429 or a body we could not read: it names no cause. */
   unavailable: "Sign-in could not be checked just now. Nothing has changed. Try again.",
 } as const;
@@ -163,27 +164,3 @@ export const CANCEL = "Cancel";
 
 /** After the deletion confirmation, on to the sign-in screen. */
 export const ACCOUNT_DELETED_CLOSE = "Close";
-
-/** Phone. App lock. A screen gate on this phone: never called encryption or account protection. */
-export const APP_LOCK = {
-  label: "App lock",
-  body: "Always on. Flump asks for your face, fingerprint or passcode when you open it, and after a minute away.",
-  /** Android only: FLAG_SECURE is set while someone is signed in. */
-  screenshotsOff: "Screenshots of Flump are off.",
-  prompt: "Unlock Flump",
-} as const;
-
-/** Phone. The cover while the app is locked. It shows no figures. */
-export const LOCKED = {
-  heading: "Flump is locked",
-  body: "Confirm it is you with your face, fingerprint or passcode to carry on.",
-  unlock: "Unlock",
-  noScreenLockHeading: "Set a screen lock to open Flump",
-  get noScreenLock() {
-    return `Flump only opens on a device with a screen lock, such as a face, fingerprint or passcode. Set one in the settings of ${thisDevice()}, then try again. You can still use the Flump website.`;
-  },
-  tryAgain: "Try again",
-} as const;
-
-/** The iOS Face ID permission sentence (`app.config.ts`). */
-export const FACE_ID_PERMISSION = "Flump uses Face ID to check it is you when you open the app.";

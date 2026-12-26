@@ -13,6 +13,7 @@ import { LeaveExample } from "~/features/example/components/LeaveExample/LeaveEx
 import { PlusTag } from "~/features/example/components/PlusTag/PlusTag";
 import { EXAMPLE_PATH } from "~/features/example/examplePaths";
 import { LazySendFeedbackDialog } from "~/features/send-feedback/lazySendFeedbackDialog";
+import { SECURITY_PATH } from "~/features/settings/securityPath";
 import { useExample } from "~/hooks/useExample";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useSpaces } from "~/hooks/useSpaces";
@@ -46,7 +47,7 @@ const EXAMPLE_FOOTER_LINKS: Array<SiteFooterLink> = [
 ];
 /** The foot of the grid: what no tile opens. Phones have room for the first two. */
 const FOOTER_LINKS: Array<SiteFooterLink> = [
-  { key: "security", label: "Security", href: "/app/settings?tab=security" },
+  { key: "security", label: "Security", href: SECURITY_PATH },
   { key: "feedback", label: "Send feedback", href: "#send-feedback" },
   { key: "data", label: "Data and export", href: "/app/settings?tab=data", show: "fromMd" },
 ];

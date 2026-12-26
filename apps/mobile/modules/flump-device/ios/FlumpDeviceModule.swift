@@ -1,4 +1,5 @@
 import ExpoModulesCore
+import UIKit
 
 // The app lock's clock (apps/mobile/src/auth/nativeClock.ts). CLOCK_MONOTONIC_RAW is Darwin's
 // mach_continuous_time clock: it keeps counting while the phone sleeps (man clock_gettime: "like
@@ -13,5 +14,12 @@ public final class FlumpDeviceModule: Module {
     Function("elapsedRealtimeMs") { () -> Double in
       Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e6
     }
+
+    AsyncFunction("arriveAt") { (viewTag: Int) in
+      guard let view = self.appContext?.findView(withTag: viewTag, ofType: UIView.self) else {
+        return
+      }
+      UIAccessibility.post(notification: .screenChanged, argument: view)
+    }.runOnQueue(.main)
   }
 }

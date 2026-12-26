@@ -45,13 +45,15 @@ type RefreshOutcome = "refreshed" | "ended" | "retryable";
 /**
  * What a re-authentication for a recent sign-in came to (E12 S9). `confirmed`: the same person
  * signed in again and the session now carries the fresh sign-in. `differentAccount`: someone else
- * signed in; their tokens were dropped and the current session kept. Nothing else changes anything.
+ * signed in; their tokens were dropped and the current session kept. `offline`: Flump could not be
+ * reached, so no browser opened. Nothing else changes anything.
  */
 export type ReauthResult =
   | "confirmed"
   | "differentAccount"
   | "cancelled"
   | "failed"
+  | "offline"
   | "unavailable";
 
 /** The states a re-authentication may start from: signed in, with a live login. */
@@ -112,7 +114,7 @@ export interface SessionDeps {
    */
   clearSplitLink?(starting: boolean): void;
   /**
-   * The person has just typed their sign-in, so the app lock opens without asking again. Never for a
+   * The person has just typed their sign-in, so the app lock goes on to choosing a PIN. Never for a
    * restored session. Must not throw.
    */
   signedInNow?(): Promise<void>;
@@ -477,6 +479,8 @@ export function createSession(deps: SessionDeps): Session {
     }
   }
 
+  const isRestoredOffline = () => state.status === "restoredOffline";
+
   let reconnecting: Promise<void> | null = null;
 
   function reconnect(): Promise<void> {
@@ -580,18 +584,30 @@ export function createSession(deps: SessionDeps): Session {
   let reauthenticating: Promise<ReauthResult> | null = null;
 
   function reauthenticate(): Promise<ReauthResult> {
-    if (!REAUTH_FROM.has(state.status)) {
-      return Promise.resolve("failed");
-    }
-    if (!reauthenticating) {
-      const ended = deps.signInAgainStarted?.();
-      reauthenticating = runReauthentication().then((result) => {
-        reauthenticating = null;
-        ended?.(result === "confirmed");
-        return result;
-      });
-    }
+    reauthenticating ??= reauthenticateOnline().finally(() => {
+      reauthenticating = null;
+    });
     return reauthenticating;
+  }
+
+  /**
+   * Restored offline, it reconnects first: behind the app lock nothing else does, and a phone with a
+   * connection that could not reach Flump at launch would refuse every press.
+   */
+  async function reauthenticateOnline(): Promise<ReauthResult> {
+    if (state.status === "restoredOffline") {
+      await reconnect();
+      if (isRestoredOffline()) {
+        return "offline";
+      }
+    }
+    if (!REAUTH_FROM.has(state.status)) {
+      return "failed";
+    }
+    const ended = deps.signInAgainStarted?.();
+    const result = await runReauthentication();
+    ended?.(result === "confirmed");
+    return result;
   }
 
   /**
@@ -746,7 +762,7 @@ export function createSession(deps: SessionDeps): Session {
     retry,
     reconnect,
     connectionLost,
-    isRestoredOffline: () => state.status === "restoredOffline",
+    isRestoredOffline,
     async cacheOwner() {
       try {
         return (await deps.tokens.readOwner?.()) || null;

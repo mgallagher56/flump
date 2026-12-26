@@ -293,6 +293,7 @@ describe("<ProfileSections />", () => {
       "Your details",
       "Your age and pay",
       "How we work out your tax",
+      "Security",
     ]);
     for (const moved of [
       "What you use",

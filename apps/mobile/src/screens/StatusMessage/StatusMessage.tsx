@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { Image, View } from "react-native";
 import type { Edge } from "react-native-safe-area-context";
 import { Card } from "../../components/Card/Card";
@@ -7,6 +7,7 @@ import { FlumpLogo } from "../../components/FlumpLogo/FlumpLogo";
 import { ORB_IMAGES } from "../../components/OrbGroup/OrbGroup.styles";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
+import type { TextRef } from "../../components/Text/Text";
 import { ButtonsFillContext } from "../../theme/pageColumn";
 import { usePlainSurfaces } from "../../theme/plainSurfaces";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
@@ -14,6 +15,7 @@ import { createStyles } from "./StatusMessage.styles";
 
 export interface StatusMessageProps {
   heading: string;
+  headingRef?: Ref<TextRef>;
   body?: string;
   /** The way on: one or two buttons, inside the card. */
   children?: ReactNode;
@@ -58,6 +60,7 @@ function StillOrb() {
  */
 export function StatusMessage({
   heading,
+  headingRef,
   body,
   children,
   after,
@@ -75,7 +78,12 @@ export function StatusMessage({
             <StillOrb />
             <View style={styles.content}>
               {illustration === undefined ? <FlumpLogo size="md" /> : illustration}
-              <Text accessibilityRole="header" textStyle="heading.lg" style={styles.heading}>
+              <Text
+                ref={headingRef}
+                accessibilityRole="header"
+                textStyle="heading.lg"
+                style={styles.heading}
+              >
                 {heading}
               </Text>
               {body ? (

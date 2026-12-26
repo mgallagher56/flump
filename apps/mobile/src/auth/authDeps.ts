@@ -1,4 +1,4 @@
-import { APP_LOCK } from "@flump/copy/accountData";
+import { APP_LOCK } from "@flump/copy/appLock";
 /**
  * The real devices behind the session (plan section 5.2): expo-crypto for PKCE, expo-secure-store
  * for the refresh token, the system browser sheet from expo-web-browser, and the app's API client.
@@ -61,10 +61,12 @@ import {
 import type { HomeWidgets } from "../widgets/homeWidgets";
 import { createWidgetFigures } from "../widgets/widgetFigures";
 import type { WidgetFigures, WidgetFiguresDeps } from "../widgets/widgetFigures";
+import { createAppPin } from "./appPin";
+import { createBiometrics, NO_BIOMETRICS } from "./biometrics";
 import { createDeviceHousekeeping } from "./deviceHousekeeping";
 import { deviceKeys } from "./deviceKeys";
 import { createAppLock } from "./deviceLock";
-import type { AppLock, Authenticator } from "./deviceLock";
+import type { AppLock } from "./deviceLock";
 import { createHideAmounts } from "./hideAmounts";
 import type { HideAmounts } from "./hideAmounts";
 import { monotonicNow } from "./nativeClock";
@@ -78,7 +80,7 @@ import { createSession } from "./session";
 import type { BrowserResult, Session } from "./session";
 import { createTokenStore, OWNER_UNAVAILABLE } from "./tokenStore";
 
-const pkceCrypto = {
+const deviceCrypto = {
   randomBytes: (count: number) => Crypto.getRandomBytes(count),
   async sha256(text: string) {
     // The verifier is base64url, so ASCII: one byte per character.
@@ -118,40 +120,33 @@ function deviceConnectivity(): Connectivity | undefined {
   return createConnectivity(network, AppState);
 }
 
-/** For a release build without the module: it can confirm nobody, so the app stays locked. */
-const NO_AUTHENTICATOR: Authenticator = {
-  getEnrolledLevelAsync: () => Promise.reject(new Error("No local authentication")),
-  authenticateAsync: async () => ({ success: false }),
-};
-
 /**
- * The app lock, when this app binary carries expo-local-authentication (a development build from
- * before S9 does not): the module is required only once it is known to be there. The end-to-end
- * build has none either: a simulator has no screen lock, and a release build cannot be that build.
- * A release without the module is a broken build: it stays locked, never open.
+ * The app lock, with the PIN in the secure store and, when this app binary carries
+ * expo-local-authentication, Face ID or a fingerprint: the module is required only once it is known
+ * to be there. The end-to-end build has no lock, and a release build cannot be that build.
  */
 function createDeviceAppLock(
   screenCapture: ScreenCaptureGuard,
   signIn: AuthConfig,
+  accessible: number,
 ): AppLock | undefined {
   if (usesFixtureSignIn(signIn)) {
     return undefined;
   }
-  const present = requireOptionalNativeModule("ExpoLocalAuthentication") !== null;
-  if (!present && __DEV__) {
-    return undefined;
-  }
-  let auth = NO_AUTHENTICATOR;
-  if (present) {
+  let biometrics = NO_BIOMETRICS;
+  if (requireOptionalNativeModule("ExpoLocalAuthentication") !== null) {
     const native: typeof LocalAuthentication = require("expo-local-authentication");
-    auth = native;
+    biometrics = createBiometrics(native, Platform.OS === "ios" ? "ios" : "android", {
+      prompt: APP_LOCK.prompt,
+      usePin: APP_LOCK.usePin,
+    });
   }
   return createAppLock({
-    auth,
+    pin: createAppPin({ store: SecureStore, accessible, crypto: deviceCrypto }),
+    biometrics,
     screenCapture,
     now: () => Date.now(),
     monotonicNow,
-    prompt: APP_LOCK.prompt,
   });
 }
 
@@ -282,7 +277,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
   const tokens = createTokenStore(SecureStore, accessible);
   const files = createDeviceFiles();
   const screenCaptureGuard = createScreenCaptureGuard(createNativeScreenCapture());
-  const appLock = createDeviceAppLock(screenCaptureGuard, config.auth);
+  const appLock = createDeviceAppLock(screenCaptureGuard, config.auth, accessible);
   // Hide amounts (E12 S18): its flag, kept as the refresh token is.
   const hideAmounts = createHideAmounts({
     store: SecureStore,
@@ -347,7 +342,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
   const housekeeping = createDeviceHousekeeping({
     sweepExports: () => sweepExports(files),
     sweepHttpCache: () => sweepHttpCache(createSweepFiles()),
-    clearLock: () => appLock?.clear(),
+    clearLock: async () => appLock?.clear(),
     clearHideAmounts: () => hideAmounts.clear(),
     clearCheckInReminder: () => checkInReminder.clear(),
     clearDateReminders: () => dateReminders.clear(),
@@ -366,7 +361,7 @@ export function createAppSession(config: { api: MobileConfig; auth: AuthConfig }
   const signInPass = createSignInDevicePass(SecureStore, accessible);
   const session = createSession({
     config: config.auth,
-    crypto: pkceCrypto,
+    crypto: deviceCrypto,
     workos: createWorkosClient(config.auth),
     tokens,
     openBrowser,

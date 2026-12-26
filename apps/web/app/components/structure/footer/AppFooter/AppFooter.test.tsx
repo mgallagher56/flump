@@ -51,7 +51,7 @@ describe("AppFooter", () => {
       .map((link) => link.getAttribute("href")?.split("?subject")[0]);
     expect(hrefs).toEqual([
       "/app/settings",
-      "/app/settings?tab=security",
+      "/app/profile#settings-security",
       "/app/settings?tab=data",
       "/tools",
       "/tools",

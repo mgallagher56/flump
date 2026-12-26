@@ -7,6 +7,7 @@ import type { FC } from "react";
 import { Link as RouterLink } from "react-router";
 import { renderFooterLogoLink } from "~/components/navigation/renderHomeLogoLink";
 import { LazySendFeedbackDialog } from "~/features/send-feedback/lazySendFeedbackDialog";
+import { SECURITY_PATH } from "~/features/settings/securityPath";
 import { useExample } from "~/hooks/useExample";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
@@ -27,13 +28,13 @@ const GUIDES_LINK_KEY = "learn";
 /**
  * The footer's links, as many as fit on one line at each width (owner ruling: the links stay on
  * the logo's line, never a second line). On phones: Settings, Calculators, Send feedback; Security
- * and Data and export are tabs on Settings. From 768px: all six, with the
+ * is on Profile and Data and export is a tab on Settings. From 768px: all six, with the
  * Money guides link that was only in the account menu before. Privacy and Terms join from 1024px and open the marketing site, the one home of the legal pages;
  * all four legal pages are linked from Settings, "Data and export", at every width.
  */
 export const APP_FOOTER_LINKS: Array<SiteFooterLink> = [
   { key: "settings", label: "Settings", href: "/app/settings" },
-  { key: "security", label: "Security", href: "/app/settings?tab=security", show: "fromMd" },
+  { key: "security", label: "Security", href: SECURITY_PATH, show: "fromMd" },
   { key: "data", label: "Data and export", href: "/app/settings?tab=data", show: "fromMd" },
   { key: "tools-short", label: "Calculators", href: "/tools", show: "belowMd" },
   { key: "tools", label: "All calculators", href: "/tools", show: "fromMd" },

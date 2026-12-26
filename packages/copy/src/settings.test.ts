@@ -12,7 +12,7 @@ describe("web-only settings words", () => {
     expect(QUICK_ACTIONS.webSwitchedOffNote).toBe(
       "An action for a page you have switched off is not shown in the menu until you switch the page on.",
     );
-    expect(SECURITY.webDescription).toBe("Your sign-in email and password.");
+    expect(SECURITY.webDescription).toBe("The password you sign in with.");
   });
 
   it("words visit counting for a browser", () => {

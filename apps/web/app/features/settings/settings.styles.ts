@@ -34,7 +34,7 @@ export const sharedHeadingRows = cva({
   },
 });
 
-/** The account email's label and the address itself, on Profile and on Settings, Security. */
+/** The account email's label and the address itself, on Profile. */
 export const accountLabel = cva({
   base: { textStyle: "label.sm", color: "text.muted", margin: 0 },
 });

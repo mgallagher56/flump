@@ -75,7 +75,7 @@ describe("Settings", () => {
 
   it("leaves Connect AI out while its area is not open to the person", async () => {
     await drawAt(400, { connectAiOpen: false });
-    expect(screen.getByTestId("settings-row-security")).toBeOnTheScreen();
+    expect(screen.getByTestId("settings-row-data")).toBeOnTheScreen();
     expect(screen.queryByTestId("settings-row-connect-ai")).toBeNull();
   });
 
@@ -100,14 +100,10 @@ describe("Settings", () => {
     expect(screen.queryByTestId("settings-row-household")).toBeNull();
   });
 
-  it("lists Plan straight after Security only while it is open, and opens its page", async () => {
+  it("lists Plan just before Data only while it is open, and opens its page", async () => {
     const onOpen = await drawAt(400, { plan: true });
     const ids = screen.getAllByRole("link").map((r) => stringProp(r, "testID"));
-    expect(ids.slice(4)).toEqual([
-      "settings-row-security",
-      "settings-row-plan",
-      "settings-row-data",
-    ]);
+    expect(ids.slice(4)).toEqual(["settings-row-plan", "settings-row-data"]);
     await userEvent.setup().press(screen.getByRole("link", { name: "Plan" }));
     expect(onOpen.mock.calls).toEqual([["plan"]]);
     await screen.unmount();
@@ -133,7 +129,7 @@ describe("Settings", () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
-  it("lists Preferences, What you use, This phone, Connect AI, Security and Data, in order, each opening its page", async () => {
+  it("lists Preferences, What you use, This phone, Connect AI and Data, in order, each opening its page", async () => {
     const onOpen = jest.fn();
     await render(
       <ThemeProvider scheme="light">
@@ -146,10 +142,10 @@ describe("Settings", () => {
       "settings-row-what-you-use",
       "settings-row-phone",
       "settings-row-connect-ai",
-      "settings-row-security",
       "settings-row-data",
     ]);
     expect(screen.queryByRole("link", { name: "Profile" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Security" })).toBeNull();
     expect(screen.getByRole("link", { name: "Preferences" })).toBeOnTheScreen();
     expect(screen.getByRole("link", { name: "This phone" })).toBeOnTheScreen();
     expect(screen.getByRole("link", { name: "Connect AI" })).toBeOnTheScreen();
@@ -162,7 +158,6 @@ describe("Settings", () => {
       ["whatYouUse"],
       ["phone"],
       ["connectAi"],
-      ["security"],
       ["data"],
     ]);
   });
@@ -171,7 +166,7 @@ describe("Settings", () => {
     it("at 839 the phone's list opens each page; at 840 the list sits beside Preferences, selected", async () => {
       const onOpen = await drawAt(839);
       expect(screen.queryByTestId("settings-list-detail")).toBeNull();
-      expect(screen.getAllByRole("link")).toHaveLength(6);
+      expect(screen.getAllByRole("link")).toHaveLength(5);
       expect(screen.queryAllByRole("button")).toHaveLength(0);
       await userEvent.setup().press(screen.getByRole("link", { name: "Data" }));
       expect(onOpen.mock.calls).toEqual([["data"]]);
@@ -183,7 +178,7 @@ describe("Settings", () => {
       expect(detail.getByRole("header", { name: "Preferences" })).toBeOnTheScreen();
       expect(detail.getByText("The preferences page")).toBeOnTheScreen();
       expect(row("Preferences")).toBeSelected();
-      for (const name of ["What you use", "This phone", "Security", "Data"]) {
+      for (const name of ["What you use", "This phone", "Data"]) {
         expect(row(name)).not.toBeSelected();
       }
       // Connect AI opens on its own page there too: a link, never selected.
@@ -202,9 +197,9 @@ describe("Settings", () => {
     it("a row picks its page in place, announced as selected; Connect AI still opens its own page", async () => {
       const onOpen = await drawAt(1024);
       const user = userEvent.setup();
-      await user.press(row("Security"));
-      expect(paneShown()).toEqual(["security"]);
-      expect(row("Security")).toBeSelected();
+      await user.press(row("This phone"));
+      expect(paneShown()).toEqual(["phone"]);
+      expect(row("This phone")).toBeSelected();
       expect(row("Preferences")).not.toBeSelected();
       await user.press(row("Data"));
       expect(paneShown()).toEqual(["data"]);
@@ -226,11 +221,11 @@ describe("Settings", () => {
       const moves = () => focus.mock.calls.length + focusEvent.mock.calls.length;
       // Whatever the page itself moved on first draw is not this heading's.
       const before = moves();
-      await userEvent.setup().press(row("Security"));
+      await userEvent.setup().press(row("This phone"));
       expect(moves() - before).toBe(1);
       expect(
-        within(screen.getByTestId("settings-pane-security")).getByRole("header", {
-          name: "Security",
+        within(screen.getByTestId("settings-pane-phone")).getByRole("header", {
+          name: "This phone",
         }),
       ).toBeOnTheScreen();
       if (focusEvent.mock.calls.length) {
@@ -255,15 +250,15 @@ describe("Settings", () => {
 
     it("narrowing with a picked page opens that page, so the person stays on it; widening shows it again", async () => {
       const onOpen = await drawAt(1024);
-      await userEvent.setup().press(row("Security"));
+      await userEvent.setup().press(row("This phone"));
       await layOutScreen("settings", 839);
-      expect(onOpen.mock.calls).toEqual([["security"]]);
+      expect(onOpen.mock.calls).toEqual([["phone"]]);
       expect(screen.queryByTestId("settings-list-detail")).toBeNull();
-      expect(screen.getAllByRole("link")).toHaveLength(6);
+      expect(screen.getAllByRole("link")).toHaveLength(5);
       // The last page picked shows by default when the page is wide again.
       await layOutScreen("settings", 840);
-      expect(paneShown()).toEqual(["security"]);
-      expect(row("Security")).toBeSelected();
+      expect(paneShown()).toEqual(["phone"]);
+      expect(row("This phone")).toBeSelected();
       expect(onOpen).toHaveBeenCalledTimes(1);
     });
 
@@ -271,7 +266,7 @@ describe("Settings", () => {
       const onOpen = await drawAt(1024);
       await layOutScreen("settings", 839);
       expect(onOpen).not.toHaveBeenCalled();
-      expect(screen.getAllByRole("link")).toHaveLength(6);
+      expect(screen.getAllByRole("link")).toHaveLength(5);
     });
 
     it("known: a value typed in a pane and not saved is not carried to the page opened on narrowing", async () => {
@@ -289,9 +284,9 @@ describe("Settings", () => {
     it("with no pages to show beside it, the list at 840 is the phone's list", async () => {
       const onOpen = await drawAt(1024, { pane: undefined });
       expect(screen.queryByTestId("settings-list-detail")).toBeNull();
-      expect(screen.getAllByRole("link")).toHaveLength(6);
-      await userEvent.setup().press(screen.getByRole("link", { name: "Security" }));
-      expect(onOpen.mock.calls).toEqual([["security"]]);
+      expect(screen.getAllByRole("link")).toHaveLength(5);
+      await userEvent.setup().press(screen.getByRole("link", { name: "This phone" }));
+      expect(onOpen.mock.calls).toEqual([["phone"]]);
     });
   });
 });
@@ -340,7 +335,7 @@ describe("Settings turned while a page opened from a pane covers it (device pass
     await view.rerender(settings(onOpen));
     await layOutScreen("settings", 768);
     expect(onOpen).not.toHaveBeenCalled();
-    expect(screen.getAllByRole("link")).toHaveLength(6);
+    expect(screen.getAllByRole("link")).toHaveLength(5);
   });
 
   it("still opens the picked page when the window narrows with Settings in front", async () => {

@@ -48,6 +48,7 @@ import PlanAChangeRoute from "../../app/(app)/plan-a-change/index";
 import ProfileRoute from "../../app/(app)/profile";
 import SelfAssessmentSourceRoute from "../../app/(app)/self-assessment/[source]";
 import SettingsChangeEmailRoute from "../../app/(app)/settings/change-email";
+import SettingsChangePinRoute from "../../app/(app)/settings/change-pin";
 import SettingsDeleteAccountRoute from "../../app/(app)/settings/delete-account";
 import SettingsRoute from "../../app/(app)/settings/index";
 import SettingsPhoneRoute from "../../app/(app)/settings/phone";
@@ -84,6 +85,7 @@ import {
 import { answerAlert } from "../testing/answerAlert";
 import { savedFrom } from "../testing/bodies";
 import { fingerOn } from "../testing/drag";
+import { fakeAppLock, TEST_PIN } from "../testing/fakeAppLock";
 import { fakeWidgetFigures } from "../testing/fakeWidgetFigures";
 import { stringProp } from "../testing/hostTree";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
@@ -109,6 +111,7 @@ function fakeSession(initial: SessionState) {
     signOut: jest.fn(async () => {}),
     getAccessToken: () => null,
     refresh: jest.fn(),
+    reauthenticate: jest.fn(async () => "confirmed" as const),
   };
   const set = (next: SessionState) => {
     state = next;
@@ -241,6 +244,7 @@ async function openApp(
       "(app)/settings/plan": SettingsPlanRoute,
       "(app)/settings/security": SettingsSecurityRoute,
       "(app)/settings/change-email": SettingsChangeEmailRoute,
+      "(app)/settings/change-pin": SettingsChangePinRoute,
       "(app)/settings/delete-account": SettingsDeleteAccountRoute,
       "(app)/+not-found": NotFoundRoute,
       "(app)/check-in": CheckInRoute,
@@ -615,7 +619,7 @@ describe("the signed-in routes", () => {
         withPlus([]),
       );
       await waitFor(() => expect(router.getPathname()).toBe("/settings"));
-      expect(await screen.findByRole("link", { name: "Security" })).toBeOnTheScreen();
+      expect(await screen.findByRole("link", { name: "Data" })).toBeOnTheScreen();
       expect(screen.queryByRole("link", { name: "Plan" })).toBeNull();
       expect(api.calls.some((c) => c.path === "/me/entitlements")).toBe(false);
     });
@@ -740,6 +744,120 @@ describe("the signed-in routes", () => {
     await user.press(screen.getByTestId("change-email-submit"));
     await user.press(await screen.findByTestId("change-email-back"));
     expect(router.getPathname()).toBe("/profile");
+  });
+
+  it("Profile's Security row opens Security, where the PIN is changed, and Back returns", async () => {
+    const { lock, pin } = fakeAppLock();
+    await lock.start();
+    await lock.unlockWithPin(TEST_PIN);
+    const { router } = await openApp(
+      "/profile",
+      undefined,
+      undefined,
+      undefined,
+      {},
+      { appLock: lock },
+    );
+    const user = userEvent.setup();
+    await user.press(await screen.findByTestId("settings-row-security"));
+    expect(router.getPathname()).toBe("/settings/security");
+    await user.press(await screen.findByTestId("settings-change-pin"));
+    expect(router.getPathname()).toBe("/settings/change-pin");
+    for (const [field, digits] of [
+      ["current-pin", TEST_PIN],
+      ["new-pin", "804462"],
+      ["new-pin", "804462"],
+    ] as const) {
+      const input = await screen.findByTestId(field);
+      await act(async () => {
+        await fireEvent.changeText(input, digits);
+      });
+    }
+    await user.press(await screen.findByTestId("change-pin-back"));
+    expect(router.getPathname()).toBe("/settings/security");
+    expect(await pin.check("804462")).toEqual({ result: "right" });
+    await act(async () => appRouter.back());
+    expect(router.getPathname()).toBe("/profile");
+  });
+
+  it("a forgotten PIN replaced from Change PIN comes back on Security, not on the old PIN", async () => {
+    const { lock } = fakeAppLock({ kind: null });
+    await lock.start();
+    await lock.unlockWithPin(TEST_PIN);
+    const { router } = await openApp(
+      "/settings/security",
+      undefined,
+      undefined,
+      undefined,
+      {},
+      { appLock: lock },
+    );
+    const user = userEvent.setup();
+    await user.press(await screen.findByTestId("settings-change-pin"));
+    await user.press(await screen.findByTestId("change-pin-replace"));
+    for (const digits of ["804462", "804462"]) {
+      const input = await screen.findByTestId("new-pin");
+      await act(async () => {
+        await fireEvent.changeText(input, digits);
+      });
+    }
+    expect(await screen.findByTestId("settings-app-lock")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/settings/security");
+  });
+
+  it.each([true, false])(
+    "Change PIN offers Face ID only while Flump does not use it (used: %s)",
+    async (used) => {
+      const { lock, pin } = fakeAppLock({ biometricsOn: used });
+      await lock.start();
+      await lock.unlockWithPin(TEST_PIN);
+      const { router } = await openApp(
+        "/settings/security",
+        undefined,
+        undefined,
+        undefined,
+        {},
+        { appLock: lock },
+      );
+      const user = userEvent.setup();
+      await user.press(await screen.findByTestId("settings-change-pin"));
+      for (const [field, digits] of [
+        ["current-pin", TEST_PIN],
+        ["new-pin", "804462"],
+        ["new-pin", "804462"],
+      ] as const) {
+        const input = await screen.findByTestId(field);
+        await act(async () => {
+          await fireEvent.changeText(input, digits);
+        });
+      }
+      await screen.findByTestId("change-pin-done");
+      if (used) {
+        expect(screen.queryByTestId("change-pin-offer")).toBeNull();
+        return;
+      }
+      await user.press(screen.getByTestId("change-pin-offer"));
+      expect(await screen.findByTestId("settings-app-lock")).toBeOnTheScreen();
+      expect(router.getPathname()).toBe("/settings/security");
+      expect(await pin.read()).toMatchObject({ biometrics: true });
+    },
+  );
+
+  it("a sign-in confirmed with a page opened over Change PIN goes on to choosing a PIN at once", async () => {
+    const { lock } = fakeAppLock({ kind: null });
+    await lock.start();
+    await lock.unlockWithPin(TEST_PIN);
+    await openApp("/settings/security", undefined, undefined, undefined, {}, { appLock: lock });
+    const signIn = Promise.withResolvers<"confirmed">();
+    jest.spyOn(current.app.session, "reauthenticate").mockReturnValueOnce(signIn.promise);
+    const user = userEvent.setup();
+    await user.press(await screen.findByTestId("settings-change-pin"));
+    await user.press(await screen.findByTestId("change-pin-replace"));
+    await act(async () => appRouter.push("/settings/preferences"));
+    expect(lock.getPhase()).toBe("unlocked");
+    await act(async () => signIn.resolve("confirmed"));
+    expect(lock.getPhase()).toBe("setPin");
+    expect(await screen.findByTestId("new-pin")).toBeOnTheScreen();
   });
 
   it("flump://settings/profile lands on Profile and ?focus=net-worth lands on Preferences", async () => {
@@ -1120,7 +1238,7 @@ describe("the signed-in routes", () => {
     await openApp("/settings", { status: "signedIn" }, data, undefined, {
       "GET /features": () => ({ features }),
     });
-    expect(await screen.findByTestId("settings-row-security")).toBeOnTheScreen();
+    expect(await screen.findByTestId("settings-row-data")).toBeOnTheScreen();
     await waitFor(() =>
       expect(screen.queryAllByTestId("settings-row-connect-ai")).toHaveLength(
         features.includes("connectAi") ? 1 : 0,
@@ -3345,11 +3463,11 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
         await settingsPane("preferences").findByText("What counts in your net worth"),
       ).toBeOnTheScreen();
       expect(screen.getByRole("button", { name: "Preferences" })).toBeSelected();
-      await userEvent.setup().press(screen.getByRole("button", { name: "Security" }));
+      await userEvent.setup().press(screen.getByRole("button", { name: "This phone" }));
       expect(router.getPathname()).toBe("/settings");
       expect(appStack(router)).toEqual(["(tabs)", "settings/index"]);
-      expect(await settingsPane("security").findByTestId("settings-security")).toBeOnTheScreen();
-      expect(screen.getByRole("button", { name: "Security" })).toBeSelected();
+      expect(await settingsPane("phone").findByTestId("settings-phone")).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "This phone" })).toBeSelected();
       expect(screen.getByTestId("sidebar-row-settings")).toBeSelected();
     });
 
@@ -3357,8 +3475,8 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
       windowOf(820, 1180);
       const { router } = await openApp("/settings");
       expect(backButton()).toBeNull();
-      await userEvent.setup().press(await screen.findByRole("link", { name: "Security" }));
-      expect(router.getPathname()).toBe("/settings/security");
+      await userEvent.setup().press(await screen.findByRole("link", { name: "This phone" }));
+      expect(router.getPathname()).toBe("/settings/phone");
       await userEvent.setup().press(screen.getByRole("button", { name: "Back" }));
       expect(router.getPathname()).toBe("/settings");
     });
@@ -3391,14 +3509,14 @@ describe("the tablet sidebar (tablet plan, piece 2)", () => {
     it("turned to portrait with a page picked, that page opens on its own, with Back to the list", async () => {
       const { router } = await openApp("/settings");
       await screen.findByTestId("settings-list-detail");
-      await userEvent.setup().press(screen.getByRole("button", { name: "Security" }));
+      await userEvent.setup().press(screen.getByRole("button", { name: "This phone" }));
       await act(async () => windowOf(820, 1180));
-      await waitFor(() => expect(router.getPathname()).toBe("/settings/security"));
-      expect(appStack(router)).toEqual(["(tabs)", "settings/index", "settings/security"]);
+      await waitFor(() => expect(router.getPathname()).toBe("/settings/phone"));
+      expect(appStack(router)).toEqual(["(tabs)", "settings/index", "settings/phone"]);
       await act(async () => appRouter.back());
       expect(router.getPathname()).toBe("/settings");
       expect(screen.queryByTestId("settings-list-detail")).toBeNull();
-      expect(screen.getByRole("link", { name: "Security" })).toBeOnTheScreen();
+      expect(screen.getByRole("link", { name: "This phone" })).toBeOnTheScreen();
     });
 
     it("turned to portrait under a page pushed from a pane, that page stays on top", async () => {

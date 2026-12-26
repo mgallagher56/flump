@@ -1,5 +1,6 @@
-import { EXPORT, LOCKED } from "@flump/copy/accountData";
+import { EXPORT } from "@flump/copy/accountData";
 import { AI_SET_UP } from "@flump/copy/aiSetUp";
+import { APP_LOCK, LOCKED } from "@flump/copy/appLock";
 import { router as appRouter, Stack } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import { AppState, Dimensions, Linking } from "react-native";
@@ -13,7 +14,7 @@ import OnboardingRoute from "../../app/(app)/onboarding";
 import SettingsDataRoute from "../../app/(app)/settings/data";
 import SettingsRoute from "../../app/(app)/settings/index";
 import SettingsPhoneRoute from "../../app/(app)/settings/phone";
-import { createAppLock, LOCK_AFTER_MS } from "../auth/deviceLock";
+import { LOCK_AFTER_MS } from "../auth/deviceLock";
 import type { AppLock } from "../auth/deviceLock";
 import { SessionProvider } from "../auth/SessionProvider";
 import { closeOpenSheets, sheetGone, sheetUp } from "../components/SheetModal/openSheets";
@@ -21,6 +22,7 @@ import { Text } from "../components/Text/Text";
 import { ApiProvider } from "../data/ApiProvider";
 import { fakeApi, testQueryClient } from "../data/fakeApi";
 import { household, routes } from "../features/check-in/checkInTestData";
+import { fakeAppLock } from "../testing/fakeAppLock";
 import { fakeApp } from "../testing/fakeAppSession";
 import type { FakeApp } from "../testing/fakeAppSession";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
@@ -44,15 +46,10 @@ async function appState(next: AppStateStatus) {
 }
 
 function testLock(): AppLock {
-  return createAppLock({
-    auth: {
-      getEnrolledLevelAsync: async () => 3,
-      // The prompt that comes by itself is cancelled, so each test sees the lock and presses Unlock.
-      authenticateAsync: async () => ({ success: confirms }),
-    },
-    now: () => clock,
-    prompt: "u",
-  });
+  const { lock, biometrics } = fakeAppLock({ now: () => clock });
+  // The prompt that comes by itself is cancelled, so each test sees the lock and presses Unlock.
+  biometrics.confirm.mockImplementation(async () => confirms);
+  return lock;
 }
 
 let current: { app: FakeApp; api: ReturnType<typeof fakeApi> };
@@ -126,7 +123,11 @@ async function openLocked(
 
 async function unlock() {
   confirms = true;
-  await act(async () => fireEvent.press(screen.getByRole("button", { name: LOCKED.unlock })));
+  await act(async () => {
+    await fireEvent.press(
+      screen.getByRole("button", { name: APP_LOCK.openWithBiometrics("faceId") }),
+    );
+  });
   confirms = false;
 }
 
@@ -230,7 +231,7 @@ describe("app lock with the signed-in routes", () => {
     await appState("inactive");
     await appState("active");
     expect(router.getPathname()).toBe("/settings/phone");
-    expect(screen.getByTestId("settings-app-lock")).toBeOnTheScreen();
+    expect(screen.getByTestId("settings-phone")).toBeOnTheScreen();
   });
 
   it("unlocking after a timed lock comes back to the page the person was on", async () => {
@@ -239,10 +240,10 @@ describe("app lock with the signed-in routes", () => {
     clock += LOCK_AFTER_MS;
     await appState("active");
     expect(screen.getByText(LOCKED.heading)).toBeOnTheScreen();
-    expect(screen.queryByTestId("settings-app-lock")).toBeNull();
+    expect(screen.queryByTestId("settings-phone")).toBeNull();
     await unlock();
     expect(router.getPathname()).toBe("/settings/phone");
-    expect(screen.getByTestId("settings-app-lock")).toBeOnTheScreen();
+    expect(screen.getByTestId("settings-phone")).toBeOnTheScreen();
   });
 
   it("a page opened from More comes back on its stack: Back goes to Settings, then More with the tab bar", async () => {
@@ -253,7 +254,7 @@ describe("app lock with the signed-in routes", () => {
     expect(router.getPathname()).toBe("/settings/phone");
     await timedLockThenUnlock();
     expect(router.getPathname()).toBe("/settings/phone");
-    expect(screen.getByTestId("settings-app-lock")).toBeOnTheScreen();
+    expect(screen.getByTestId("settings-phone")).toBeOnTheScreen();
     // The device check: Profile came back alone, with no Back, and system Back left the app.
     expect(appRouter.canGoBack()).toBe(true);
     await act(async () => appRouter.back());
@@ -359,7 +360,7 @@ describe("app lock with the signed-in routes", () => {
     clock += LOCK_AFTER_MS;
     await appState("active");
     await act(async () => {
-      app.app.appLock?.clear();
+      await app.app.appLock?.clear();
       app.set({ status: "signedOut", notice: null });
     });
     await act(async () => app.set({ status: "signedIn" }));

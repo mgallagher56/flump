@@ -34,6 +34,7 @@ const props = (over: Partial<SettingsProfileProps> = {}): SettingsProfileProps =
   marketingOrigin: "https://m.test.invalid",
   onEditPayDetails: jest.fn(),
   onChangeEmail: jest.fn(),
+  onOpenSecurity: jest.fn(),
   ...over,
 });
 
@@ -563,6 +564,26 @@ describe("SettingsProfile", () => {
     await settle();
     expect(screen.getByText("Try again")).toBeOnTheScreen();
     expect(api.request).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["restored offline", { offline: true }, {}],
+    [
+      "when the profile could not be loaded",
+      {},
+      {
+        "GET /user-profile": () => {
+          throw new Error("down");
+        },
+      },
+    ],
+    ["before setting up", {}, { "GET /user-profile": () => null }],
+  ])("%s: Security still opens, as the app lock needs no profile", async (_, over, answers) => {
+    const onOpenSecurity = jest.fn();
+    const api = fakeApi(routes(household(OWNER), answers));
+    await profilePage(api, { ...over, onOpenSecurity });
+    await fireEvent.press(await screen.findByTestId("settings-row-security"));
+    expect(onOpenSecurity).toHaveBeenCalledTimes(1);
   });
 
   it("open when the connection drops: a typed name stays, nothing is sent, saved once back", async () => {

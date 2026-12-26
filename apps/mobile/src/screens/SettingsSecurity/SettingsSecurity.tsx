@@ -1,46 +1,37 @@
 import { SECURITY } from "@flump/copy/settings";
 import { Linking } from "react-native";
+import { AppLockSetting } from "../../components/AppLockSetting/AppLockSetting";
+import type { AppLockSettingProps } from "../../components/AppLockSetting/AppLockSetting";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { Screen } from "../../components/Screen/Screen";
 import { Text } from "../../components/Text/Text";
 import { OPEN_FLUMP_WEBSITE, websiteButtonName } from "../../copy/navigation";
-import { useAccountEmail, useProfile } from "../../data/profile";
 import type { WebLink } from "../../navigation/shell";
 
 export interface SettingsSecurityProps {
-  /** Restored without reaching Flump: nothing is read, and the button waits for a connection. */
   offline: boolean;
-  /** Web's settings, Security tab, where the password is changed. */
   changePassword: WebLink;
+  appLock: AppLockSettingProps | null;
 }
 
 /**
- * Settings, Security (E12 S9, plan 9.10), as web's "How you sign in": the account email, read only,
- * and Change password, which opens the website in the system browser. The app never shows or takes
- * a password (coordinator, 27 November 2026). Connect AI and Plan are their own Settings pages.
+ * Profile, Security: the app lock, which works offline, and Change password, which opens the website
+ * in the system browser. The app never shows or takes a password (coordinator, 27 November 2026).
+ * The sign-in email is on Profile itself.
  */
-export function SettingsSecurity({ offline, changePassword }: SettingsSecurityProps) {
-  const profile = useProfile({ enabled: !offline });
-  const { email, loading: emailLoading } = useAccountEmail({ enabled: !offline });
-  const showEmailRow = !offline || profile.data !== undefined;
+export function SettingsSecurity({ offline, changePassword, appLock }: SettingsSecurityProps) {
   return (
     <Screen edges={["right", "bottom", "left"]} testID="settings-security">
+      {appLock ? (
+        <Card>
+          <AppLockSetting {...appLock} />
+        </Card>
+      ) : null}
       <Card>
         <Text accessibilityRole="header" textStyle="heading.sm">
           {SECURITY.title}
         </Text>
-        {/* Online: quiet loading text until resolved, never flashing the fallback; offline: shown only if profile was cached. */}
-        {showEmailRow ? (
-          <>
-            <Text textStyle="label.md" color="secondary">
-              {SECURITY.email}
-            </Text>
-            <Text color={emailLoading ? "secondary" : "primary"} testID="settings-email">
-              {emailLoading ? SECURITY.emailLoading : email || SECURITY.emailNotSet}
-            </Text>
-          </>
-        ) : null}
         <Text textStyle="body.sm" color="secondary">
           {offline ? SECURITY.offline : SECURITY.changePasswordLine}
         </Text>
