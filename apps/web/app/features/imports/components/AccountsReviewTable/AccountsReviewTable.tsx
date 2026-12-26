@@ -5,6 +5,7 @@ import {
   balancesByAccount,
   importPlan,
   isRowSaved,
+  propertyNameOf,
   takenAccountIds,
   toggleAccount,
   toggleRows,
@@ -147,7 +148,13 @@ export const AccountsReviewTable: FC<AccountsReviewTableProps> = ({
     const taken = takenAccountIds(map, ref);
     const options = existing.filter((e) => !taken.has(e.id));
     const needsMatch = !isNew || options.some((e) => e.type === account.type);
-    const details = isNew ? newAccountDetailsLine(account.type, account.details) : null;
+    const details = isNew
+      ? newAccountDetailsLine(
+          account.type,
+          account.details,
+          propertyNameOf(account, accounts, { map, choices, existing }),
+        )
+      : null;
     const counts = accountCountsLine(importPlan({ accounts: [account], rows: own }, map, choices));
     const notes = (
       <>

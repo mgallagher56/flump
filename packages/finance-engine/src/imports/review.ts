@@ -102,11 +102,19 @@ export interface PreviewAccount {
 }
 
 export interface NewAccountDetails {
+  accountSubtype?: string;
+  childMoney?: boolean;
+  heldBefore?: boolean;
+  ownership?: "sole" | "joint";
+  sharePercent?: number;
+  studentLoanPlan?: string;
   interestRate?: number;
   monthlyContribution?: number;
   termMonths?: number;
   fixedRateEndDate?: string;
   repaymentType?: "repayment" | "interest-only";
+  ratePeriods?: ReadonlyArray<{ startDate: string; endDate: string; ratePct: number }>;
+  propertyRef?: string;
   creditLimit?: number;
   promoZeroPercentUntil?: string;
 }

@@ -56,12 +56,9 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       accounts: Accounts,
       balances: StageImportInput["balances"],
       changes: Changes,
+      key = "accounts-part",
     ) => {
-      const first = await svc.stage(
-        PERSON,
-        { idempotencyKey: "accounts-part", accounts, balances },
-        NOW,
-      );
+      const first = await svc.stage(PERSON, { idempotencyKey: key, accounts, balances }, NOW);
       if (changes.length === 0) {
         return first;
       }
@@ -217,6 +214,232 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(
         await ds.query(`SELECT "name", "held_before" FROM "accounts" ORDER BY "name"`),
       ).toMatchObject([{ held_before: false }, { held_before: true }]);
+    });
+
+    describe("adding complete accounts", () => {
+      const home = {
+        ref: "home",
+        name: "Our home",
+        type: "Property",
+        details: { accountSubtype: "home", ownership: "joint", sharePercent: 60 },
+      } as const;
+      const periods = [
+        { startDate: "2026-01-01", endDate: "2026-06-30", ratePct: 5.1 },
+        { startDate: "2024-01-01", endDate: "2025-12-31", ratePct: 2.5 },
+      ];
+      const loan = {
+        ref: "loan",
+        name: "Our mortgage",
+        type: "Mortgage",
+        details: { propertyRef: "home", ratePeriods: periods, heldBefore: false },
+      } as const;
+
+      it("saves every detail and the property a mortgage is on, and undoes them together", async () => {
+        const { batchId } = await stage(
+          [
+            loan,
+            home,
+            {
+              ref: "sam",
+              name: "For Sam",
+              type: "Saving",
+              details: { accountSubtype: "junior_isa" },
+            },
+            {
+              ref: "uni",
+              name: "Uni",
+              type: "Student Loan",
+              details: { studentLoanPlan: "PLAN_2" },
+            },
+          ],
+          [at("home", "2026-10", 300_000), at("loan", "2026-10", 200_000)],
+          [],
+        );
+        await commit(batchId);
+        const saved = new Map(
+          (await ds.getRepository(Account).find()).map((row) => [row.name, row]),
+        );
+        const property = must(saved.get("Our home"));
+        expect(property).toMatchObject({
+          accountSubtype: "home",
+          ownership: "joint",
+          sharePercent: 60,
+          linkedAccountId: null,
+        });
+        expect(saved.get("Our mortgage")).toMatchObject({
+          linkedAccountId: property.id,
+          heldBefore: false,
+          // Earliest first, as the form stores them.
+          ratePeriods: [periods[1], periods[0]],
+        });
+        expect(saved.get("For Sam")).toMatchObject({
+          accountSubtype: "junior_isa",
+          childMoney: true,
+        });
+        expect(saved.get("Uni")).toMatchObject({ studentLoanPlan: "PLAN_2" });
+
+        await svc.revert(PERSON, batchId, NOW);
+        expect(await accounts()).toEqual([]);
+      });
+
+      it("undoes a balance over one from an import cleared away since", async () => {
+        await addAccount(1, { name: "Saver", type: "Saving", balance: 0 });
+        const first = await stage([saver], [at("saver", "2026-10", 100)], []);
+        await commit(first.batchId, { accountMap: { saver: uuid(1) } });
+        const second = await stage([saver], [at("saver", "2026-10", 250)], [], "second-part");
+        await commit(second.batchId, { accountMap: { saver: uuid(1) } });
+        await ds.query(`DELETE FROM import_batches WHERE id = $1`, [first.batchId]);
+        await svc.revert(PERSON, second.batchId, NOW);
+        expect(
+          await ds.query(`SELECT value::float, import_batch_id AS batch FROM account_details`),
+        ).toEqual([{ value: 100, batch: null }]);
+      });
+
+      it("gives the profile a new student loan's plan, and undo takes it back", async () => {
+        await addProfile();
+        const plans = async () => {
+          const [row]: Array<{ plans: string | null }> = await ds.query(
+            `SELECT student_loan_plans AS plans FROM user_profiles WHERE user_id = $1`,
+            [PERSON],
+          );
+          return row?.plans;
+        };
+        const uni = {
+          ref: "uni",
+          name: "Uni",
+          type: "Student Loan" as const,
+          details: { studentLoanPlan: "PLAN_2" as const },
+        };
+        const { batchId } = await stage([uni], [], []);
+        await commit(batchId);
+        expect(await plans()).toBe("PLAN_2");
+        await svc.revert(PERSON, batchId, NOW);
+        expect(await plans()).toBeNull();
+
+        const first = await stage([uni], [], [], "first-loan");
+        await commit(first.batchId);
+        const second = await stage([{ ...uni, name: "Second degree" }], [], [], "second-loan");
+        await commit(second.batchId);
+        await svc.revert(PERSON, first.batchId, NOW);
+        // The second loan is still on it.
+        expect(await plans()).toBe("PLAN_2");
+      });
+
+      it("refuses to put a mortgage on a saved property the set closes", async () => {
+        await addAccount(1, { name: "Home", type: "Property", balance: 300_000 });
+        const [flat] = await ds.getRepository(Account).find();
+        const { batchId } = await stage(
+          [home, loan],
+          [],
+          [
+            {
+              ref: "shut",
+              kind: "account",
+              action: "edit",
+              targetId: uuid(1),
+              version: etagFor(must(flat).updatedAt),
+              fields: { closed: true },
+            },
+          ],
+        );
+        await expect(
+          commit(batchId, { accountMap: { home: uuid(1), loan: null } }),
+        ).rejects.toMatchObject({
+          response: { conflicts: [{ ref: "shut", code: "deleted_in_set" }] },
+        });
+      });
+
+      it("links a mortgage to the saved property its ref is matched to", async () => {
+        await addAccount(1, { name: "Home", type: "Property", balance: 300_000 });
+        const { batchId } = await stage([home, loan], [at("loan", "2026-10", 200_000)], []);
+        await commit(batchId, { accountMap: { home: uuid(1), loan: null } });
+        const mortgage = await ds.getRepository(Account).findOneBy({ name: "Our mortgage" });
+        expect(mortgage?.linkedAccountId).toBe(uuid(1));
+      });
+
+      it("puts a saved mortgage on a property the same import adds", async () => {
+        await addAccount(2, { name: "Loan", type: "Mortgage", balance: -200_000 });
+        const [row] = await ds.getRepository(Account).find();
+        const { batchId, changeErrors } = await stage(
+          [home],
+          [at("home", "2026-10", 300_000)],
+          [
+            {
+              ref: "link",
+              kind: "account",
+              action: "edit",
+              targetId: uuid(2),
+              version: etagFor(must(row).updatedAt),
+              fields: { linkedAccountId: "ref:home" },
+            },
+          ],
+        );
+        expect(changeErrors).toEqual([]);
+        const { changes } = await preview(batchId);
+        expect(changes[0]).toMatchObject({
+          status: "ready",
+          accountRefs: ["home"],
+          fields: [{ name: "linkedAccountId", before: null, after: "Our home" }],
+        });
+        await commit(batchId);
+        const saved = await ds.getRepository(Account).find();
+        const property = must(saved.find((a) => a.type === "Property"));
+        expect(saved.find((a) => a.id === uuid(2))?.linkedAccountId).toBe(property.id);
+        await svc.revert(PERSON, batchId, NOW);
+        const left = await ds.getRepository(Account).find();
+        expect(left.map((a) => [a.id, a.linkedAccountId])).toEqual([[uuid(2), null]]);
+      });
+
+      it("saves a mortgage unlinked when its property is left out", async () => {
+        const { batchId } = await stage([home, loan], [], []);
+        await commit(batchId, { leaveOutAccounts: ["home"] });
+        const rows = await ds.getRepository(Account).find();
+        expect(rows.map((row) => [row.name, row.linkedAccountId])).toEqual([
+          ["Our mortgage", null],
+        ]);
+      });
+
+      const refusals: Array<[string, Accounts, RegExp]> = [
+        [
+          "a property ref that names no property",
+          [{ ...loan, details: { propertyRef: "saver" } }, saver],
+          /propertyRef of loan must be the ref of a Property account/,
+        ],
+        [
+          "a property ref on a saver",
+          [home, { ...saver, details: { propertyRef: "home" } }],
+          /propertyRef applies to Mortgage accounts only/,
+        ],
+        [
+          "a kind of another type",
+          [{ ...saver, details: { accountSubtype: "home" } }],
+          /accountSubtype home does not apply to a Saving account/,
+        ],
+        [
+          "a joint ISA",
+          [{ ...isa, details: { accountSubtype: "cash_isa", ownership: "joint" } }],
+          /cannot be held jointly/,
+        ],
+        [
+          "a share with no joint ownership",
+          [{ ...saver, details: { sharePercent: 40 } }],
+          /sharePercent needs ownership joint/,
+        ],
+        [
+          "a plan on another debt",
+          [{ ref: "l", name: "Car", type: "Loan", details: { studentLoanPlan: "PLAN_1" } }],
+          /studentLoanPlan applies to Student Loan accounts only/,
+        ],
+        [
+          "a rate out of range",
+          [{ ...saver, details: { interestRate: 101 } }],
+          /account details: interestRate/,
+        ],
+      ];
+      it.each(refusals)("refuses %s before anything is staged", async (_what, refused, message) => {
+        await expect(stage(refused, [], [])).rejects.toThrow(message);
+        expect(await svc.list(PERSON, NOW)).toEqual([]);
+      });
     });
 
     describe("saving both parts", () => {

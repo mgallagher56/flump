@@ -233,6 +233,10 @@ const FIELD_LABEL = new Map([
   ["termMonths", "Term left (months)"],
   ["fixedRateEndDate", "Fixed rate ends"],
   ["repaymentType", "How it is repaid"],
+  ["ratePeriods", "Rates between dates"],
+  ["linkedAccountId", "Property it is on"],
+  ["closed", "Closed"],
+  ["budgetLineAmount", "Budget line that reads it"],
   ["balance", "Balance"],
   ["historyMonths", "Months of balance history"],
   ["goalCount", "Savings goals"],
@@ -501,7 +505,7 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
   }
   if (row.code === "bank_connected" && row.kind === "account" && row.status === "conflict") {
     // An edit of a field the bank sets: a delete is blocked, an edit is a conflict.
-    return "This account is connected to your bank, which sets its type, so this change cannot be saved.";
+    return "This account is connected to your bank, so its name and type cannot be changed here and it cannot be closed.";
   }
   if (row.code === "stale_target" && row.kind === "retirement_plan") {
     return "Your retirement plan has changed since the change was prepared, so this change cannot be saved.";
@@ -529,7 +533,7 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
     case "month_recorded":
       return "This month already has a balance. Edit that balance instead.";
     case "deleted_in_set":
-      return "Another change in this list deletes the account this change is on.";
+      return "Another change in this list deletes, closes or reopens the account this change is on.";
     case "stale_target":
       return "This entry has changed since the change was prepared, so it cannot be saved.";
     case "target_not_found":

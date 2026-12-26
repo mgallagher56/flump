@@ -6,12 +6,19 @@ const Json = z.json();
 type Json = z.infer<typeof Json>;
 
 /** The parts of the undo data read here; every other key passes through as it is. */
-const UndoEntryShape = z.looseObject({ kind: z.string(), action: z.string(), snapshot: Json });
+const UndoEntryShape = z.looseObject({
+  kind: z.string(),
+  action: z.string(),
+  snapshot: Json,
+  targetId: z.string().optional(),
+});
 type UndoEntryShape = z.infer<typeof UndoEntryShape>;
 const UndoDataShape = z.looseObject({ changes: z.array(UndoEntryShape).optional() });
 
 const StoredGoal = z.looseObject({ id: z.string(), label: z.string().nullable() });
 type StoredGoal = z.infer<typeof StoredGoal>;
+
+const AccountEditSnapshot = z.looseObject({ storedName: z.string() });
 
 const AccountDeleteSnapshot = z.looseObject({
   account: z.looseObject({ id: z.string(), name: z.string() }),
@@ -19,7 +26,7 @@ const AccountDeleteSnapshot = z.looseObject({
 });
 
 /**
- * A committed change set's undo data keeps the names an account or goal delete removed as they
+ * A committed change set's undo data keeps the names an account or goal delete removed, or a rename replaced, as they
  * were stored (ciphertext under the row's id when name encryption is on), so the undo can put
  * them back unchanged. The export shows them as the accounts and goals sections do: read through
  * `readName`, the name subscriber's own rule, so a person's file never carries the ciphertext.
@@ -38,8 +45,16 @@ const goalForExport = (goal: StoredGoal): StoredGoal => ({
   label: readName("account_goals", "label", goal.id, goal.label),
 });
 
-/** A delete's snapshot with its stored names read; any other snapshot as it is. */
 function snapshotForExport(entry: UndoEntryShape): Json {
+  if (entry.kind === "account" && entry.action === "edit" && entry.targetId) {
+    const parsed = AccountEditSnapshot.safeParse(entry.snapshot);
+    return parsed.success
+      ? Json.parse({
+          ...parsed.data,
+          storedName: readName("accounts", "name", entry.targetId, parsed.data.storedName),
+        })
+      : entry.snapshot;
+  }
   if (entry.action !== "delete") {
     return entry.snapshot;
   }

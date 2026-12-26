@@ -159,16 +159,16 @@ describe("stage_changes", () => {
     expect(h.imports.stagedChanges).toEqual([]);
   });
 
-  it("tells the agent a bank-connected account cannot be deleted or change type", async () => {
+  it("tells the agent a bank-connected account cannot be deleted, closed, renamed or change type", async () => {
     h = await connectTestClient(emptyUser);
     const { tools } = await h.client.listTools();
     const stage = tools.find((t) => t.name === "stage_changes");
     const list = tools.find((t) => t.name === "list_accounts");
     expect(stage?.description).toContain(
-      "a bank-connected account cannot be deleted or change type",
+      "a bank-connected account cannot be deleted, closed, renamed or change type",
     );
     expect(list?.description).toContain(
-      "bankConnected accounts cannot be deleted or change type by an agent",
+      "bankConnected accounts cannot be deleted, closed, renamed or change type by an agent",
     );
     // One cap for every kind (the figure is the same as in the server's refusal, "At most 5000 rows
     // per import"), and a lower one for account edits and deletes, which save one at a time (the

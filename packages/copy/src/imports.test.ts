@@ -68,6 +68,38 @@ it("says what a new account is saved with, and nothing when it brings nothing", 
     "Also saved: interest rate 0%, monthly contribution £50",
   );
   expect(newAccountDetailsLine("Loan", { termMonths: 1 })).toBe("Also saved: term left 1 month");
+  expect(
+    newAccountDetailsLine("Credit Card", {
+      creditLimit: 5000,
+      promoZeroPercentUntil: "2027-06-30",
+      heldBefore: false,
+    }),
+  ).toBe(
+    "Also saved: credit limit £5,000, 0% interest period ends 30 Jun 2027, counted as new this month",
+  );
+  expect(newAccountDetailsLine("Student Loan", { studentLoanPlan: "PLAN_4" })).toBe(
+    "Also saved: repayment plan Plan 4 (Scotland)",
+  );
+  expect(newAccountDetailsLine("Saving", { accountSubtype: "junior_isa", heldBefore: true })).toBe(
+    "Also saved: kind Junior ISA, a child's money (not in your net worth), counted in your earlier months too",
+  );
+  expect(newAccountDetailsLine("Saving", { ownership: "joint" })).toBe(
+    "Also saved: held jointly (your share 50%)",
+  );
+  expect(newAccountDetailsLine("Property", { ownership: "joint", sharePercent: 60 })).toBe(
+    "Also saved: held jointly (your share 60%)",
+  );
+  expect(newAccountDetailsLine("Property", { ownership: "sole", childMoney: false })).toBeNull();
+  expect(
+    newAccountDetailsLine(
+      "Mortgage",
+      {
+        propertyRef: "home",
+        ratePeriods: [{ startDate: "2024-01-01", endDate: "2025-12-31", ratePct: 4.5 }],
+      },
+      "Our home",
+    ),
+  ).toBe("Also saved: past rates 4.5% from 1 Jan 2024 to 31 Dec 2025, on the property Our home");
   expect(newAccountDetailsLine("Loan", {})).toBeNull();
   expect(newAccountDetailsLine("Loan", undefined)).toBeNull();
 });

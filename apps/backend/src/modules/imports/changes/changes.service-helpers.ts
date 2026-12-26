@@ -323,11 +323,14 @@ function namedLinks(
   });
 }
 
+const endsRecord = (handlers: ChangeHandlers, change: StagedChange): boolean =>
+  change.action === "delete" || handlerFor(handlers, change.kind)?.endsRecord?.(change) === true;
+
 function noteLinks(handlers: ChangeHandlers, change: StagedChange, links: Links): void {
   for (const { key } of namedLinks(handlers, change)) {
     links.claimed.add(key);
   }
-  if (change.action === "delete" && change.targetId) {
+  if (endsRecord(handlers, change) && change.targetId) {
     links.deleted.add(targetKey(change.kind, change.targetId));
   }
   const parent = parentKey(handlers, change);
@@ -362,14 +365,14 @@ function linkError(
   ) {
     return { ref: change.ref, code: "locked" };
   }
-  // A change to a record the set deletes (a balance of a deleted account), or the reverse: the
-  // commit applies one kind before the other, so it could never save both.
+  // A change to a record the set deletes, closes or reopens (a balance of a deleted account), or
+  // the reverse: the commit applies one kind before the other, so it could never save both.
   const parent = parentKey(handlers, change);
   if (parent && links.deleted.has(parent)) {
     return { ref: change.ref, code: "deleted_in_set" };
   }
   if (
-    change.action === "delete" &&
+    endsRecord(handlers, change) &&
     change.targetId &&
     links.parents.has(targetKey(change.kind, change.targetId))
   ) {

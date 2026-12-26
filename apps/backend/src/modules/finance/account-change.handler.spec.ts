@@ -22,7 +22,7 @@ const edit = (prior: JsonObject, fields: UpdateAccountChangeRequest) =>
     targetId: uuid(1),
     fields,
     expected: new Date(0),
-    prior,
+    prior: { ownership: "sole", accountSubtype: null, ...prior },
   });
 
 /** Whether the balance handler takes `id` as a target id. */
@@ -60,19 +60,13 @@ const juniorIsaReview = (childMoney: boolean) =>
     .fields.map((f) => [f.name, f.before, f.after]);
 
 describe("account change schema (UpdateAccountChangeRequest)", () => {
-  it.each([
-    "name",
-    "balance",
-    "linkedAccountId",
-    "currency",
-    "isCurrent",
-    "externalAccountId",
-    "connectionId",
-    "userId",
-  ])("refuses %s, which is not a financial field an agent may set", (key) => {
-    const parsed = accountHandler.editSchema?.safeParse({ interestRate: 1, [key]: "x" });
-    expect(parsed?.error?.issues[0]?.code).toBe("unrecognized_keys");
-  });
+  it.each(["balance", "currency", "isCurrent", "externalAccountId", "connectionId", "userId"])(
+    "refuses %s, which an agent may not set",
+    (key) => {
+      const parsed = accountHandler.editSchema?.safeParse({ interestRate: 1, [key]: "x" });
+      expect(parsed?.error?.issues[0]?.code).toBe("unrecognized_keys");
+    },
+  );
 
   it("has no add schema: accounts are added through stage_import", () => {
     expect(accountHandler.addSchema).toBeNull();

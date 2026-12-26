@@ -89,19 +89,21 @@ describe("what an agent may propose for an account", () => {
       termMonths: 288,
       fixedRateEndDate: "2028-03-31",
       repaymentType: "repayment",
+      ratePeriods: [{ startDate: "2026-01-01", endDate: "2026-12-31", ratePct: 4.19 }],
+      linkedAccountId: A,
+      heldBefore: false,
+      name: "Home loan",
+      closed: false,
     };
     expect(UpdateAccountChangeRequest.parse(details)).toEqual(details);
   });
 
-  it("refuses the name, the balance, the property link, the currency and the bank's own id", () => {
+  it("refuses the balance, the currency and the bank's own id", () => {
     const own = {
-      name: "Home loan",
       balance: -1000,
-      linkedAccountId: A,
       currency: "GBP",
       externalAccountId: "bank-1",
       isCurrent: true,
-      closed: true,
     };
     expect(refusedAlone(UpdateAccountChangeRequest, own)).toEqual(Object.keys(own));
   });

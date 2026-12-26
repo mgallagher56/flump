@@ -53,23 +53,18 @@ export async function newAccountOf(
   currency: string,
   heldBefore: boolean,
 ): Promise<Account> {
+  const { propertyRef: _ref, ...details } = staged.details ?? {};
   try {
     const fields = await newAccountFields(
       m.getRepository(Account),
       userId,
       {
+        ...details,
         name: staged.name,
         type: staged.type,
         balance,
-        heldBefore,
+        heldBefore: details.heldBefore ?? heldBefore,
         isCurrent: true,
-        interestRate: staged.details?.interestRate ?? null,
-        monthlyContribution: staged.details?.monthlyContribution ?? null,
-        termMonths: staged.details?.termMonths ?? null,
-        fixedRateEndDate: staged.details?.fixedRateEndDate ?? null,
-        repaymentType: staged.details?.repaymentType ?? null,
-        creditLimit: staged.details?.creditLimit ?? null,
-        promoZeroPercentUntil: staged.details?.promoZeroPercentUntil ?? null,
       },
       currency,
     );
@@ -79,6 +74,20 @@ export async function newAccountOf(
       throw new BadRequestException(`Imported account in row ${staged.ref}: ${error.message}`);
     }
     throw error;
+  }
+}
+
+export function linkProperties(
+  created: ReadonlyArray<{ ref: string; account: Account }>,
+  staged: ReadonlyArray<StagedAccount>,
+  properties: ReadonlyMap<string, { id: string; type: string }>,
+): void {
+  const refs = new Map(staged.map((a) => [a.ref, a.details?.propertyRef]));
+  for (const { ref, account } of created) {
+    const property = properties.get(refs.get(ref) ?? "");
+    if (property?.type === "Property") {
+      account.linkedAccountId = property.id;
+    }
   }
 }
 

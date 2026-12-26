@@ -11,8 +11,13 @@ import {
 import {
   ACCOUNT_TYPES,
   AccountDetailSource,
+  AccountOwnership,
+  AccountSubtype,
   MortgageRepaymentType,
+  RatePeriods,
+  SharePercent,
   StoredAccountType,
+  StudentLoanPlan,
   TermMonths,
 } from "./accounts.js";
 import { SnapshotMonth } from "./snapshots.js";
@@ -90,16 +95,26 @@ export const ImportRowKey = z
 const ImportAccountType = z.enum([...ACCOUNT_TYPES, "Overdraft"]);
 
 /** What a new account is saved with besides its name, type and balances. */
-const ImportAccountDetails = z.strictObject({
+export const ImportAccountDetails = z.strictObject({
+  accountSubtype: AccountSubtype.optional(),
+  childMoney: z.boolean().optional(),
+  heldBefore: z.boolean().optional(),
+  ownership: AccountOwnership.optional(),
+  sharePercent: SharePercent.optional(),
+  studentLoanPlan: StudentLoanPlan.optional(),
   interestRate: Percent.optional(),
   monthlyContribution: MoneyNonNegative.optional(),
   termMonths: TermMonths.optional(),
   fixedRateEndDate: IsoDate.optional(),
   /** Mortgages only. */
   repaymentType: MortgageRepaymentType.optional(),
+  ratePeriods: RatePeriods.optional(),
+  propertyRef: ImportRef.optional(),
   creditLimit: MoneyNonNegative.optional(),
   promoZeroPercentUntil: IsoDate.optional(),
 });
+
+export type ImportAccountDetails = z.infer<typeof ImportAccountDetails>;
 
 export const ImportAccount = z.strictObject({
   ref: ImportRef,

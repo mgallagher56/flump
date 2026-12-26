@@ -1,4 +1,6 @@
 import type { EntityManager } from "typeorm";
+import { z } from "zod";
+import { parseRows } from "../../common/parse-rows";
 import { STUDENT_LOAN_PLANS, UserProfile } from "../../entities/user-profile.entity";
 import type { StudentLoanPlan } from "../../entities/user-profile.entity";
 
@@ -58,4 +60,44 @@ export async function writeStudentLoanPlanToProfile(
     .where("user_id = :userId", { userId })
     .andWhere("(student_loan_plans IS NULL OR student_loan_plans = '')")
     .execute();
+}
+
+export const ProfilePlansMove = z.strictObject({
+  before: z.string().max(200).nullable(),
+  after: z.string().max(200).nullable(),
+});
+export type ProfilePlansMove = z.infer<typeof ProfilePlansMove>;
+
+const PlansRow = z.object({ plans: z.string().nullable(), version: z.date() });
+
+export async function storedProfilePlans(
+  em: EntityManager,
+  userId: string,
+): Promise<{ plans: string | null; version: Date } | undefined> {
+  const [row] = parseRows(
+    "finance.profile-plans",
+    PlansRow,
+    await em.query(
+      `SELECT "student_loan_plans" AS "plans", "updated_at" AS "version"
+         FROM "user_profiles" WHERE "user_id" = $1`,
+      [userId],
+    ),
+  );
+  return row;
+}
+
+export async function takeBackProfilePlans(
+  em: EntityManager,
+  userId: string,
+  { before, after }: ProfilePlansMove,
+): Promise<void> {
+  await em.query(
+    `UPDATE "user_profiles" SET "student_loan_plans" = $2, "updated_at" = now()
+      WHERE "user_id" = $1 AND "student_loan_plans" IS NOT DISTINCT FROM $3
+        AND NOT EXISTS (
+          SELECT 1 FROM "accounts" a
+           WHERE a."user_id" = $1 AND a."type" = 'Student Loan' AND a."closed_on" IS NULL
+             AND a."student_loan_plan" = $3)`,
+    [userId, before, after],
+  );
 }

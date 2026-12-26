@@ -1,5 +1,6 @@
 import { CHANGE_KINDS, CHANGE_VALIDATION_CODES } from "@flump/api-contract";
 import type {
+  ImportAccountDetails,
   SaveBusinessCostRequest,
   SaveBusinessPaymentRequest,
   StageChangesRequest,
@@ -489,15 +490,7 @@ export interface McpImportAccount {
   ref: string;
   name: string;
   type: string;
-  details?: {
-    interestRate?: number;
-    monthlyContribution?: number;
-    termMonths?: number;
-    fixedRateEndDate?: string;
-    repaymentType?: "repayment" | "interest-only";
-    creditLimit?: number;
-    promoZeroPercentUntil?: string;
-  };
+  details?: ImportAccountDetails;
 }
 
 /** One month-end value of a staged import. */

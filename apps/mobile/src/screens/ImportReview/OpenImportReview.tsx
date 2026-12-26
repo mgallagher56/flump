@@ -23,6 +23,7 @@ import {
   openReview,
   partlyReplaced,
   partsOf,
+  propertyNameOf,
   previewAsk,
   reviewArrival,
   reviewCommit,
@@ -731,6 +732,11 @@ export function OpenImportReview({
         return (
           <ImportAccountRow
             entry={item.entry}
+            propertyName={propertyNameOf(item.entry.account, accounts, {
+              map: shown.map,
+              choices,
+              existing: existingAccounts,
+            })}
             existing={existingAccounts}
             map={shown.map}
             onMatch={(id) => {
