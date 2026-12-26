@@ -1,5 +1,6 @@
 /**
- * The Business area: what a company pays for (owner, 22 December 2026), over the same `/v1` routes
+ * The Business area: what a company pays for (owner, 22 December 2026), its deadlines, money in and
+ * bank balance (25 December 2026), over the same `/v1` routes
  * the web page uses. `enabled: false` sends nothing. Not in the offline cache.
  *
  * An add carries a key that its page keeps until Flump has answered, so sending it again after a
@@ -19,7 +20,10 @@ import {
   BusinessPaymentDto,
   BusinessPaymentResponse,
   RepayBusinessPaymentsRequest,
+  SaveBusinessBalanceRequest,
   SaveBusinessCostRequest,
+  SaveBusinessDateRequest,
+  SaveBusinessMoneyInRequest,
   SaveBusinessPaymentRequest,
   SaveBusinessRequest,
 } from "@flump/api-contract";
@@ -97,7 +101,14 @@ export type BusinessChange =
       receipt: ReceiptChange;
     }
   | { intent: "delete-payment"; id: string }
-  | { intent: "repay-payments"; body: RepayBusinessPaymentsRequest };
+  | { intent: "repay-payments"; body: RepayBusinessPaymentsRequest }
+  | { intent: "save-balance"; body: SaveBusinessBalanceRequest; version: string }
+  | { intent: "add-date"; body: SaveBusinessDateRequest; key: string }
+  | { intent: "update-date"; id: string; body: SaveBusinessDateRequest; version: string }
+  | { intent: "delete-date"; id: string }
+  | { intent: "add-money-in"; body: SaveBusinessMoneyInRequest; key: string }
+  | { intent: "update-money-in"; id: string; body: SaveBusinessMoneyInRequest; version: string }
+  | { intent: "delete-money-in"; id: string };
 
 /**
  * How a change ended:
@@ -117,7 +128,8 @@ export type BusinessOutcome =
 /** Refused as it was sent. A 401 or a 429 is not one: nothing about the change is wrong. */
 const REFUSED: ReadonlySet<number> = new Set([400, 404, 409, 422]);
 
-function outcomeOf(error: unknown, intent: BusinessChange["intent"]): BusinessOutcome {
+function outcomeOf(error: unknown, change: BusinessChange): BusinessOutcome {
+  const { intent } = change;
   if (!(error instanceof BackendError)) {
     // The forms check first, so this is a value one of them let through: nothing was sent.
     return { status: "refused", line: businessRefusedLine(intent, 400), keyUsed: false };
@@ -130,7 +142,7 @@ function outcomeOf(error: unknown, intent: BusinessChange["intent"]): BusinessOu
     ? {
         status: "refused",
         line: businessRefusedLine(intent, status),
-        keyUsed: (intent === "add-cost" || intent === "add-payment") && status === 422,
+        keyUsed: "key" in change && status === 422,
       }
     : { status: "failed" };
 }
@@ -240,6 +252,65 @@ async function send(
       });
       return undefined;
     }
+    case "save-balance": {
+      await api.request("/business/balance", {
+        method: "PUT",
+        body: SaveBusinessBalanceRequest.parse(change.body),
+        schema: Answer,
+        ifMatch: ifMatchFor(change.version),
+      });
+      return undefined;
+    }
+    case "add-date": {
+      await api.request("/business/dates", {
+        method: "POST",
+        body: SaveBusinessDateRequest.parse(change.body),
+        schema: Answer,
+        idempotencyKey: change.key,
+      });
+      return undefined;
+    }
+    case "update-date": {
+      await api.request(`/business/dates/${encodeURIComponent(change.id)}`, {
+        method: "PATCH",
+        body: SaveBusinessDateRequest.parse(change.body),
+        schema: Answer,
+        ifMatch: ifMatchFor(change.version),
+      });
+      return undefined;
+    }
+    case "delete-date": {
+      await api.request(`/business/dates/${encodeURIComponent(change.id)}`, {
+        method: "DELETE",
+        schema: Answer,
+      });
+      return undefined;
+    }
+    case "add-money-in": {
+      await api.request("/business/money-in", {
+        method: "POST",
+        body: SaveBusinessMoneyInRequest.parse(change.body),
+        schema: Answer,
+        idempotencyKey: change.key,
+      });
+      return undefined;
+    }
+    case "update-money-in": {
+      await api.request(`/business/money-in/${encodeURIComponent(change.id)}`, {
+        method: "PATCH",
+        body: SaveBusinessMoneyInRequest.parse(change.body),
+        schema: Answer,
+        ifMatch: ifMatchFor(change.version),
+      });
+      return undefined;
+    }
+    case "delete-money-in": {
+      await api.request(`/business/money-in/${encodeURIComponent(change.id)}`, {
+        method: "DELETE",
+        schema: Answer,
+      });
+      return undefined;
+    }
     default:
       change satisfies never;
       return undefined;
@@ -264,7 +335,7 @@ export function useBusinessChanges(): (
         const receipt = await send(need(api), receipts, change);
         outcome = { status: "saved", ...(receipt && { receipt }) };
       } catch (error) {
-        outcome = outcomeOf(error, change.intent);
+        outcome = outcomeOf(error, change);
       }
       const reading = queryClient.invalidateQueries({ queryKey });
       if (outcome.status !== "failed") {

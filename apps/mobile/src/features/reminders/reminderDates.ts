@@ -1,5 +1,6 @@
-import type { FeatureKey } from "@flump/api-contract";
+import type { BusinessDateDto, FeatureKey } from "@flump/api-contract";
 import {
+  businessReminderDatesAhead,
   DATE_REMINDER_KINDS,
   hasReminderAccount,
   reminderDatesAhead,
@@ -16,6 +17,7 @@ export interface ReminderFacts {
   enabledPages: ReadonlyArray<string> | null | undefined;
   country: string | null | undefined;
   features: ReadonlyArray<FeatureKey>;
+  businessDates: ReadonlyArray<BusinessDateDto> | null;
   /** The UK date, "YYYY-MM-DD". */
   today: string;
 }
@@ -25,12 +27,30 @@ const KIND_PAGE = {
   fixedRate: "mortgage",
   zeroPercent: "debt",
   selfAssessment: "tax",
+  business: "business",
 } as const satisfies Record<DateReminderKind, string>;
+
+export const readsBusiness = (
+  facts: Pick<ReminderFacts, "enabledPages" | "country" | "features">,
+): boolean =>
+  facts.features.includes("dateReminders") &&
+  isPageShown(facts.enabledPages, KIND_PAGE.business, facts);
+
+function hasSource(kind: DateReminderKind, facts: ReminderFacts): boolean {
+  switch (kind) {
+    case "selfAssessment":
+      return true;
+    case "business":
+      return facts.businessDates !== null;
+    default:
+      return hasReminderAccount(kind, facts.accounts);
+  }
+}
 
 /**
  * The kinds offered to this person, each with its dates ahead: only while Date reminders is open to
  * them (`dateReminders`, off to start with) and the page the date is on shows for them. A mortgage
- * or card kind needs an account of that type. Self Assessment is closed outside the UK, so its
+ * or card kind needs an account of that type, and the business kind a business. Self Assessment is closed outside the UK, so its
  * payment dates are too.
  */
 export function reminderKinds(
@@ -40,8 +60,12 @@ export function reminderKinds(
     return [];
   }
   return DATE_REMINDER_KINDS.filter(
-    (kind) =>
-      isPageShown(facts.enabledPages, KIND_PAGE[kind], facts) &&
-      (kind === "selfAssessment" || hasReminderAccount(kind, facts.accounts)),
-  ).map((kind) => ({ kind, dates: reminderDatesAhead(kind, facts.accounts, facts.today) }));
+    (kind) => isPageShown(facts.enabledPages, KIND_PAGE[kind], facts) && hasSource(kind, facts),
+  ).map((kind) => ({
+    kind,
+    dates:
+      kind === "business"
+        ? businessReminderDatesAhead(facts.businessDates ?? [], facts.today)
+        : reminderDatesAhead(kind, facts.accounts, facts.today),
+  }));
 }

@@ -1,5 +1,7 @@
 import type {
   BusinessCostDto,
+  BusinessDateDto,
+  BusinessMoneyInDto,
   BusinessOverviewResponse,
   BusinessPaymentDto,
 } from "@flump/api-contract";
@@ -44,6 +46,35 @@ const payment = (
   ...change,
 });
 
+const date = (change: Partial<BusinessDateDto> & { id: string; name: string }) => ({
+  dueOn: "2027-01-04",
+  repeats: "yearly" as const,
+  doneOn: null,
+  notes: null,
+  createdAt: "2026-12-20T10:00:00.000Z",
+  updatedAt: VERSION,
+  ...change,
+});
+const moneyIn = (change: Partial<BusinessMoneyInDto> & { id: string; name: string }) => ({
+  amount: 200.2,
+  receivedOn: "2026-12-10",
+  kind: "sales" as const,
+  notes: null,
+  createdAt: "2026-12-20T10:00:00.000Z",
+  updatedAt: VERSION,
+  ...change,
+});
+
+export const TAX_RETURN = date({ id: id(42), name: "Company Tax Return", dueOn: "2026-12-20" });
+export const VAT_DONE = date({
+  id: id(43),
+  name: "Register for VAT",
+  dueOn: "2026-11-01",
+  repeats: "never",
+  doneOn: "2026-10-28",
+});
+export const SALES = moneyIn({ id: id(51), name: "App sales" });
+
 export const HOSTING_PAYMENT = payment({
   id: HOSTING_PAID,
   name: "December hosting",
@@ -55,17 +86,11 @@ export const HOSTING_PAYMENT = payment({
   receiptMimeType: "application/pdf",
 });
 
-/**
- * Active: hosting 4.60 a month, software 60% of 180.00 (108.00) a month, insurance 103.40 a year.
- * (4.60 + 108.00) x 12 + 103.40 = 1,454.60 a year, 121.22 a month.
- * Paid: 4.60 + 50% of 9.60 (4.80) + 103.40 + 60% of 180.00 (108.00) = 220.80, of which 4.80 and
- * 103.40 are owed back: 108.20.
- */
 export const ACME = {
   business: {
     id: id(100),
     name: "Acme Ltd",
-    balance: null,
+    balance: { amount: 1000, date: "2026-12-01" },
     createdAt: VERSION,
     updatedAt: VERSION,
   },
@@ -85,8 +110,21 @@ export const ACME = {
     }),
     cost({ id: id(6), name: "Old host", amount: 5, status: "ended", dueDate: "2026-06-01" }),
   ],
-  dates: [],
-  moneyIn: [],
+  dates: [
+    TAX_RETURN,
+    date({ id: id(41), name: "Confirmation statement", doneOn: "2026-01-02" }),
+    VAT_DONE,
+  ],
+  moneyIn: [
+    SALES,
+    moneyIn({
+      id: id(52),
+      name: "Start-up money",
+      amount: 500,
+      receivedOn: "2026-12-05",
+      kind: "owner",
+    }),
+  ],
   payments: [
     payment({
       id: DOMAIN_PAID,

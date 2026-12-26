@@ -86,11 +86,19 @@ import { BudgetRing } from "../../components/BudgetRing/BudgetRing";
 import { budgetRingStates } from "../../components/BudgetRing/BudgetRing.states";
 import { BudgetSetupWizard } from "../../components/BudgetSetupWizard/BudgetSetupWizard";
 import { budgetSetupWizardStates } from "../../components/BudgetSetupWizard/BudgetSetupWizard.states";
+import { BusinessBalanceForm } from "../../components/BusinessBalanceForm/BusinessBalanceForm";
+import { businessBalanceFormStates } from "../../components/BusinessBalanceForm/BusinessBalanceForm.states";
 import { BusinessCostForm } from "../../components/BusinessCostForm/BusinessCostForm";
 import { businessCostFormStates } from "../../components/BusinessCostForm/BusinessCostForm.states";
+import { BusinessDateForm } from "../../components/BusinessDateForm/BusinessDateForm";
+import { businessDateFormStates } from "../../components/BusinessDateForm/BusinessDateForm.states";
 import { BusinessDetailsSheet } from "../../components/BusinessDetailsSheet/BusinessDetailsSheet";
 import type { BusinessDetailsSheetProps } from "../../components/BusinessDetailsSheet/BusinessDetailsSheet";
 import { businessDetailsSheetStates } from "../../components/BusinessDetailsSheet/BusinessDetailsSheet.states";
+import { BusinessDoneForm } from "../../components/BusinessDoneForm/BusinessDoneForm";
+import { businessDoneFormStates } from "../../components/BusinessDoneForm/BusinessDoneForm.states";
+import { BusinessMoneyInForm } from "../../components/BusinessMoneyInForm/BusinessMoneyInForm";
+import { businessMoneyInFormStates } from "../../components/BusinessMoneyInForm/BusinessMoneyInForm.states";
 import { BusinessNameForm } from "../../components/BusinessNameForm/BusinessNameForm";
 import { businessNameFormStates } from "../../components/BusinessNameForm/BusinessNameForm.states";
 import { BusinessPaymentForm } from "../../components/BusinessPaymentForm/BusinessPaymentForm";
@@ -1442,6 +1450,10 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("MarkPaidForm", MarkPaidForm, markPaidFormStates),
   entry("InvoicingSettingsForm", InvoicingSettingsForm, invoicingSettingsFormStates),
   entry("CurrencyFields", CurrencyFieldsPreview, currencyFieldsStates),
+  entry("BusinessBalanceForm", BusinessBalanceForm, businessBalanceFormStates),
+  entry("BusinessDateForm", BusinessDateForm, businessDateFormStates),
+  entry("BusinessDoneForm", BusinessDoneForm, businessDoneFormStates),
+  entry("BusinessMoneyInForm", BusinessMoneyInForm, businessMoneyInFormStates),
   entry("BusinessCostForm", BusinessCostForm, businessCostFormStates),
   entry("BusinessNameForm", BusinessNameForm, businessNameFormStates),
   entry("EarlierMonthForm", EarlierMonthForm, earlierMonthFormStates),

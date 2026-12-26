@@ -46,6 +46,7 @@ import { Switch } from "../../components/Switch/Switch";
 import { Text } from "../../components/Text/Text";
 import { Toast } from "../../components/Toast/Toast";
 import { SAVE_NEEDS_CONNECTION } from "../../copy/offline";
+import { useBusiness } from "../../data/business";
 import { useAccounts } from "../../data/checkIn";
 import { useCheckInReminders, useSetCheckInReminders } from "../../data/checkInReminders";
 import { isFeatureOn, useFeatures } from "../../data/features";
@@ -57,7 +58,7 @@ import type { AppProfile } from "../../data/profile";
 import type { CheckInReminder, CheckInReminderState } from "../../device/checkInReminder";
 import type { DateReminders } from "../../device/dateReminders";
 import { useToday } from "../../device/useToday";
-import { reminderKinds } from "../../features/reminders/reminderDates";
+import { readsBusiness, reminderKinds } from "../../features/reminders/reminderDates";
 import { useDateRemindersState } from "../../features/reminders/useDateReminderSync";
 import { useProfileSaves } from "../../features/settings/useProfileSaves";
 import type { ProfileSaves } from "../../features/settings/useProfileSaves";
@@ -233,6 +234,7 @@ function PreferencesForm({
         profile={profile}
         accounts={accounts}
         features={features}
+        offline={offline}
         reminders={dateReminders}
         now={now}
       />
@@ -555,12 +557,14 @@ function DateReminderChoices({
   profile,
   accounts,
   features,
+  offline,
   reminders: givenReminders,
   now,
 }: {
   profile: AppProfile;
   accounts: ReadonlyArray<ReminderAccount> | undefined;
   features: RolloutFeatures;
+  offline: boolean;
   reminders?: DateReminders;
   now: () => Date;
 }) {
@@ -570,6 +574,10 @@ function DateReminderChoices({
   const today = useToday(now);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const facts = { enabledPages: profile.enabledPages, country: profile.country };
+  const business = useBusiness({
+    enabled: !offline && features !== null && readsBusiness({ ...facts, features }),
+  }).data;
   useEffect(() => {
     if (reminders && !state.ready) {
       void reminders.start().catch(() => undefined);
@@ -579,13 +587,18 @@ function DateReminderChoices({
   if (!reminders?.available || !state.ready || !accounts || !features) {
     return null;
   }
-  const kinds = reminderKinds({
+  const known = reminderKinds({
+    ...facts,
     accounts,
-    enabledPages: profile.enabledPages,
-    country: profile.country,
     features,
+    businessDates: business?.business ? business.dates : null,
     today: getUkCalendarDate(today),
   });
+  const unread =
+    business === undefined &&
+    state.choices.business !== undefined &&
+    readsBusiness({ ...facts, features });
+  const kinds = [...known, ...(unread ? [{ kind: "business", dates: null } as const] : [])];
   if (kinds.length === 0) {
     return null;
   }

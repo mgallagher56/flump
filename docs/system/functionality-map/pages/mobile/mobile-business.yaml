@@ -4,9 +4,9 @@ route: /business
 title: Business
 auth: required
 purpose: |-
-  The business's Home: name your company, and see what its regular costs come to in a year and a month, what it owes you and which costs are due next.
+  The business's Home: name your company, and see what its regular costs come to in a year and a month, what it owes you, which costs and dates are next, what is in its bank today and how many months of regular costs that covers.
   Until the company has a name this is one of the Income pages in More, with Back, and offers to name it.
-  After that a switch at the start of the header of each tab, and of the tablet's side menu, goes between Personal and the company, which has its own bar of Home, Costs, Payments and More. Its add button adds a cost or a payment.
+  After that a switch at the start of the header of each tab, and of the tablet's side menu, goes between Personal and the company, which has its own bar of Home, Costs, Payments and More. Its add button adds a cost, a payment, money in or a date.
   None of it counts in your budget, net worth or Self Assessment, and it says nothing about what can be claimed.
   Listed once the business rollout flag is on and the person switches Business on in Settings; its link opens it either way. Needs a connection.
 route_file: apps/mobile/app/(app)/business/index.tsx
@@ -17,6 +17,22 @@ sections:
 
   - id: overview
     component: apps/mobile/src/screens/Business/Business.tsx
+
+  - id: dates
+    component: apps/mobile/src/screens/Business/DateRows.tsx
+    facts_read:
+      - business-dates
+
+  - id: balance
+    component: apps/mobile/src/screens/Business/BankBalance.tsx
+    facts_read:
+      - business
+      - business-money-in
+
+  - id: balance-form
+    component: apps/mobile/src/components/BusinessBalanceForm/BusinessBalanceForm.tsx
+    facts_read:
+      - business
 
   - id: name
     component: apps/mobile/src/components/BusinessNameForm/BusinessNameForm.tsx

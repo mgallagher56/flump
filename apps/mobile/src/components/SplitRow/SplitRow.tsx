@@ -19,7 +19,7 @@ export interface SplitRowProps {
   figure?: string;
   /** Under the figure: "Your part £25.00". */
   figureDetail?: string;
-  /** Opens what the row is about. The whole row is then one button. */
+  /** Opens what the row is about. The words and figure are then one button. */
   onPress?: () => void;
   /** What a screen reader hears after the row, saying what a press does. */
   accessibilityHint?: string;
@@ -40,8 +40,8 @@ export interface SplitRowProps {
 
 /**
  * One line of a Split costs or Business list: a group, a cost, a person, a payment or a change. Its words and
- * figure are one thing for a screen reader. A row either opens something or has a button, never
- * both, so nothing pressable sits inside another.
+ * figure are one thing for a screen reader. The button of a row that also opens something is under
+ * it, never inside it.
  */
 export function SplitRow({
   label,
@@ -82,15 +82,32 @@ export function SplitRow({
     </>
   );
   const lineStyle = [styles.line, stacked ? styles.lineStacked : null];
+  const button = action ? (
+    <Button
+      label={action.label}
+      accessibilityLabel={action.accessibilityLabel}
+      variant={action.variant ?? "outline"}
+      size="sm"
+      pending={action.pending}
+      style={styles.action}
+      testID={testID ? `${testID}-action` : undefined}
+      onPress={action.onPress}
+    />
+  ) : null;
   if (onPress) {
-    return (
+    const row = (
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={spoken}
         accessibilityHint={accessibilityHint}
         android_ripple={{ color: theme.colors["surface.subtle"] }}
         testID={testID}
-        style={({ pressed }) => [styles.base, edge, pressedStyle(pressed, Platform.OS)]}
+        style={({ pressed }) => [
+          styles.base,
+          edge,
+          button ? styles.overAction : null,
+          pressedStyle(pressed, Platform.OS),
+        ]}
         onPress={onPress}
       >
         <View style={styles.line}>
@@ -99,24 +116,21 @@ export function SplitRow({
         </View>
       </Pressable>
     );
+    return button ? (
+      <View>
+        {row}
+        <View style={styles.underRow}>{button}</View>
+      </View>
+    ) : (
+      row
+    );
   }
   return (
     <View style={[styles.base, edge]}>
       <View accessible accessibilityLabel={spoken} style={lineStyle} testID={testID}>
         {line}
       </View>
-      {action ? (
-        <Button
-          label={action.label}
-          accessibilityLabel={action.accessibilityLabel}
-          variant={action.variant ?? "outline"}
-          size="sm"
-          pending={action.pending}
-          style={styles.action}
-          testID={testID ? `${testID}-action` : undefined}
-          onPress={action.onPress}
-        />
-      ) : null}
+      {button}
     </View>
   );
 }

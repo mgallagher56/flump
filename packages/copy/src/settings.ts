@@ -142,7 +142,7 @@ export const WHAT_YOU_USE = {
 } as const;
 
 /** The switches whose dates Flump can remind a person of (`DATE_REMINDER_KINDS`). */
-const REMINDED: ReadonlySet<FeatureSwitchKey> = new Set(["debt", "mortgage", "tax"]);
+const REMINDED: ReadonlySet<FeatureSwitchKey> = new Set(["debt", "mortgage", "tax", "business"]);
 
 /** What a switch just turned off says. `remindersOn`: where, if date reminders are open to the person. */
 export const nowOffNote = (key: FeatureSwitchKey, remindersOn: "web" | "phone" | null): string =>

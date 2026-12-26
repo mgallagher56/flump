@@ -4,7 +4,11 @@ import {
   dateReminderLine,
   SELF_ASSESSMENT_DATES_HINT,
 } from "@flump/copy/dateReminders";
-import { DATE_REMINDER_LEADS, dateReminderDay } from "@flump/finance-engine/date-reminders";
+import {
+  DATE_REMINDER_LEADS,
+  dateReminderDay,
+  MAX_DATES_PER_KIND,
+} from "@flump/finance-engine/date-reminders";
 import type {
   DateReminderKind,
   DateReminderLead,
@@ -24,8 +28,7 @@ export interface DateReminderRowProps {
   kind: DateReminderKind;
   /** How long before, or null while this kind is off. */
   lead: DateReminderLead | null;
-  /** The dates ahead, soonest first. */
-  dates: ReadonlyArray<ReminderDate>;
+  dates: ReadonlyArray<ReminderDate> | null;
   now: Date;
   /** Saving: announced as busy and presses are ignored. */
   busy?: boolean;
@@ -66,7 +69,7 @@ export function DateReminderRow({
         testID={testID}
         onValueChange={onToggle}
       />
-      {lead !== null ? (
+      {lead !== null && dates !== null ? (
         <>
           {dates.length > 0 ? (
             <FormField label={words.leadLabel}>
@@ -81,7 +84,7 @@ export function DateReminderRow({
             </FormField>
           ) : null}
           {dates.length > 0 ? (
-            dates.map((date) => (
+            dates.slice(0, MAX_DATES_PER_KIND).map((date) => (
               <Text key={date.date} textStyle="body.sm" color="secondary" tabular>
                 {dateReminderLine(
                   date,

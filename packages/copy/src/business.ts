@@ -243,6 +243,15 @@ export const BUSINESS_PHONE = {
   openPayment: "Opens the payment to change or delete",
   allPayments: "Show all payments",
   fewerPayments: "Show fewer",
+  dateGone: "That date was deleted somewhere else, so nothing was changed.",
+  openDate: "Opens the date to change or delete",
+  allDates: "See all dates",
+  moneyInGone: "That money in was deleted somewhere else, so nothing was changed.",
+  openMoneyIn: "Opens the money in to change or delete",
+  /** To the page, and the control that opens the rest of its list. */
+  seeMoneyIn: "See money in",
+  allMoneyIn: "Show all money in",
+  allMonths: "Show all months",
 } as const;
 
 /** Said once a save lands, so it is seen and read out. */

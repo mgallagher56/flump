@@ -2,7 +2,12 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { dateReminderDay, hasReminderAccount, reminderDatesAhead } from "./date-reminders.js";
+import {
+  businessReminderDatesAhead,
+  dateReminderDay,
+  hasReminderAccount,
+  reminderDatesAhead,
+} from "./date-reminders.js";
 
 const mortgage = (fixedRateEndDate: string | null) => ({ type: "Mortgage", fixedRateEndDate });
 const card = (promoZeroPercentUntil: string | null) => ({
@@ -30,6 +35,32 @@ describe("dateReminderDay", () => {
 
   it("refuses something that is not a date", () => {
     expect(() => dateReminderDay("soon", "1w")).toThrow('Not an ISO date (YYYY-MM-DD): "soon"');
+  });
+});
+
+describe("businessReminderDatesAhead", () => {
+  it("lists what still has to be done after today, soonest first", () => {
+    const one = { id: "a", name: "VAT Return", repeats: "quarterly", doneOn: null } as const;
+    const dates = [
+      { ...one, dueOn: "2027-02-07", doneOn: "2026-11-07" },
+      { ...one, id: "b", dueOn: "2027-01-04" },
+      { ...one, id: "c", dueOn: "2026-12-22" },
+      { ...one, id: "d", dueOn: "2027-03-01", repeats: "never", doneOn: "2026-12-01" } as const,
+    ];
+    expect(businessReminderDatesAhead(dates, "2026-12-22")).toEqual([
+      { kind: "business", date: "2027-01-04" },
+      { kind: "business", date: "2027-02-07" },
+    ]);
+  });
+
+  it("lists more than a kind holds, so near ones with no reminder left hide no later one", () => {
+    const dates = Array.from({ length: 9 }, (_, i) => ({
+      id: String(i),
+      name: "PAYE payment",
+      dueOn: `2027-01-1${i}`,
+      repeats: "never" as const,
+    }));
+    expect(businessReminderDatesAhead(dates, "2026-12-22")).toHaveLength(9);
   });
 });
 

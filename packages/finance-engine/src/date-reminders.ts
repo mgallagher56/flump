@@ -1,17 +1,23 @@
 /**
  * The dates a person can ask to be reminded of (feature plan F2, owner go 22 December 2026), on its
  * own entry (`@flump/finance-engine/date-reminders`) for the phone app. Pure: it reads dates already
- * saved on accounts, and the two fixed Self Assessment payment dates, and says which day a reminder
+ * saved on accounts or for a business, and the two fixed Self Assessment payment dates, and says which day a reminder
  * falls on. It works out no amount and judges nothing: the person turns each kind on, and picks how
  * long before.
  *
  * Left out on purpose: goal and paid-off-by dates, because a goal's date passing is never pointed
  * out (E35, test N3).
  */
+import { isBusinessDateDone } from "./business-money.js";
+import type { BusinessDateInput } from "./business-money.js";
 import { selfAssessmentBillDueDate } from "./self-assessment-page.js";
 import { getUkCalendarDate, getUkTaxYearForDate } from "./uk-tax-year-calendar.js";
 
-export const DATE_REMINDER_KINDS = ["fixedRate", "zeroPercent", "selfAssessment"] as const;
+/** The dates in a person's own money. A business's are kept apart from it, here as everywhere. */
+export const PERSONAL_DATE_KINDS = ["fixedRate", "zeroPercent", "selfAssessment"] as const;
+export type PersonalDateKind = (typeof PERSONAL_DATE_KINDS)[number];
+
+export const DATE_REMINDER_KINDS = [...PERSONAL_DATE_KINDS, "business"] as const;
 export type DateReminderKind = (typeof DATE_REMINDER_KINDS)[number];
 
 /** How long before the date, shortest first. */
@@ -19,8 +25,8 @@ export const DATE_REMINDER_LEADS = ["1w", "2w", "1m", "3m", "6m"] as const;
 export type DateReminderLead = (typeof DATE_REMINDER_LEADS)[number];
 
 /**
- * What every kind starts at when it is turned on; the person can change it. One value for all
- * three, so no kind of date looks like one to act on sooner (`fable-decider`, 22 December 2026).
+ * What every kind starts at when it is turned on; the person can change it. One value for them
+ * all, so no kind of date looks like one to act on sooner (`fable-decider`, 22 December 2026).
  */
 export const DATE_REMINDER_DEFAULT_LEAD: DateReminderLead = "1m";
 
@@ -46,6 +52,7 @@ export const MAX_DATES_PER_KIND = 8;
 export type ReminderDate =
   | { kind: "fixedRate"; date: string }
   | { kind: "zeroPercent"; date: string }
+  | { kind: "business"; date: string }
   | { kind: "selfAssessment"; date: string; payment: "january"; taxYear: string }
   | { kind: "selfAssessment"; date: string; payment: "july" };
 
@@ -83,7 +90,11 @@ export function dateReminderDay(date: string, lead: DateReminderLead): string {
 }
 
 /** Later than today, soonest first, each date once: two mortgages ending together are one date. */
-function datesAhead(dates: ReadonlyArray<string | null | undefined>, today: string): Array<string> {
+function datesAhead(
+  dates: ReadonlyArray<string | null | undefined>,
+  today: string,
+  most: number,
+): Array<string> {
   const ahead = new Set<string>();
   for (const value of dates) {
     const date = value ? DATE_RE.exec(value)?.[0] : undefined;
@@ -91,7 +102,7 @@ function datesAhead(dates: ReadonlyArray<string | null | undefined>, today: stri
       ahead.add(date);
     }
   }
-  return [...ahead].sort().slice(0, MAX_DATES_PER_KIND);
+  return [...ahead].sort().slice(0, most);
 }
 
 /**
@@ -120,7 +131,7 @@ function selfAssessmentDatesAhead(today: string): Array<ReminderDate> {
 
 /** The dates of one kind still ahead of `today` ("YYYY-MM-DD", the UK date), soonest first. */
 export function reminderDatesAhead(
-  kind: DateReminderKind,
+  kind: PersonalDateKind,
   accounts: ReadonlyArray<ReminderAccount>,
   today: string,
 ): Array<ReminderDate> {
@@ -135,8 +146,19 @@ export function reminderDatesAhead(
   return datesAhead(
     saved.map((date) => date || null),
     today,
+    MAX_DATES_PER_KIND,
   ).map((date) => ({ kind, date }));
 }
+
+export const businessReminderDatesAhead = (
+  dates: ReadonlyArray<BusinessDateInput>,
+  today: string,
+): Array<ReminderDate> =>
+  datesAhead(
+    dates.map((date) => (isBusinessDateDone(date) ? null : date.dueOn)),
+    today,
+    dates.length,
+  ).map((date) => ({ kind: "business", date }));
 
 const isMortgage = (account: ReminderAccount) => account.type === "Mortgage";
 const isCreditCard = (account: ReminderAccount) => account.type === "Credit Card";

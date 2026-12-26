@@ -24,6 +24,7 @@ import { areaTabsFor, buildNavManifest } from "./buildNavManifest";
 import {
   AUTH_NAV_ROUTES,
   BUSINESS_BAR_TABS,
+  BUSINESS_NAV_ROUTES,
   DEFAULT_BOTTOM_BAR_TABS,
   filterNavRoutes,
   MENU_FOOTER_ROUTES,
@@ -52,6 +53,7 @@ interface MobilePage {
 }
 interface MobileNav {
   BUSINESS_TABS: ReadonlyArray<MobileTab>;
+  BUSINESS_PAGES: ReadonlyArray<MobilePage>;
   TABS: ReadonlyArray<MobileTab>;
   MORE_FOOTER: ReadonlyArray<MobilePage>;
 }
@@ -136,6 +138,19 @@ describe("the mobile tab bar mirrors DEFAULT_BOTTOM_BAR_TABS plus More", () => {
       ...BUSINESS_BAR_TABS.map((tab) => [tab.key, EN[tab.labelKey], tab.to, tab.icon]),
       ["more", "More", undefined, Ellipsis],
     ]);
+  });
+
+  it("has the rest of web's menu for the business under its More", async () => {
+    const { BUSINESS_PAGES } = await loadMobile();
+    expect(
+      BUSINESS_PAGES.map((page) => [page.label, page.webRoute, lucideIcon(page.icon)]),
+    ).toEqual(
+      BUSINESS_NAV_ROUTES.slice(BUSINESS_BAR_TABS.length).map((page) => [
+        EN[page.key],
+        page.route,
+        page.icon,
+      ]),
+    );
   });
 });
 

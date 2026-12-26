@@ -1,0 +1,33 @@
+id: mobile-business-dates
+app: mobile
+route: /business/dates
+title: Dates
+auth: required
+purpose: |-
+  Keep the deadlines the business has to meet. The person types each date: Flump never works one out.
+  Mark one as done. One that repeats is then given a suggested next date to agree or change.
+  Start from a list of common dates for a company, each with a link to GOV.UK in its form where there is one.
+  Reached from the business's More, its Home and the tablet's side menu.
+  Closed until the business rollout flag is on. Needs a connection.
+route_file: apps/mobile/app/(app)/business/dates.tsx
+
+sections:
+  - id: dates
+    component: apps/mobile/src/screens/Business/DatesPage.tsx
+    facts_read:
+      - business-dates
+
+  - id: date-rows
+    component: apps/mobile/src/screens/Business/DateRows.tsx
+    facts_read:
+      - business-dates
+
+  - id: date-form
+    component: apps/mobile/src/components/BusinessDateForm/BusinessDateForm.tsx
+    facts_read:
+      - business-dates
+
+  - id: done-form
+    component: apps/mobile/src/components/BusinessDoneForm/BusinessDoneForm.tsx
+    facts_read:
+      - business-dates

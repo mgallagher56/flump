@@ -30,6 +30,14 @@ export const dateReminderRowStates = {
     ...calls,
   },
   noDate: { kind: "zeroPercent", lead: "1m", dates: [], now, ...calls },
+  business: {
+    kind: "business",
+    lead: "1w",
+    dates: [{ kind: "business", date: "2027-01-04" }],
+    now,
+    ...calls,
+  },
+  unread: { kind: "business", lead: "1w", dates: null, now, ...calls },
   selfAssessment: {
     kind: "selfAssessment",
     lead: "2w",

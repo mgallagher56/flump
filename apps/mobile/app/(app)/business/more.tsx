@@ -8,8 +8,21 @@ import { useSpaces } from "../../../src/navigation/spaces";
 import { Loading } from "../../../src/screens/Loading/Loading";
 import { More } from "../../../src/screens/More/More";
 
+function openPage(key: string): void {
+  switch (key) {
+    case "money-in":
+      router.navigate("/business/money-in");
+      return;
+    case "dates":
+      router.navigate("/business/dates");
+      return;
+    default:
+      router.push(key === "profile" ? "/profile" : "/settings");
+  }
+}
+
 /**
- * The business's More: the person's own Profile and Settings, the colour theme, feedback and Sign
+ * The business's More: its pages that are not on the bar, and the person's own Profile and Settings, the colour theme, feedback and Sign
  * out. The tablet sidebar lists all of these, and before the business has a name there is no tab for it.
  */
 export default function BusinessMoreRoute() {
@@ -27,7 +40,7 @@ export default function BusinessMoreRoute() {
   return (
     <More
       groups={BUSINESS_MORE}
-      onOpenPage={(key) => router.push(key === "profile" ? "/profile" : "/settings")}
+      onOpenPage={openPage}
       onSignOut={shell.signOut}
       onSendFeedback={() => router.push("/feedback?from=more")}
       profileName={profileFullName(profile.data)}
