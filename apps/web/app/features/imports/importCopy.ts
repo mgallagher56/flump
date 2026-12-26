@@ -272,6 +272,8 @@ const FIELD_LABEL = new Map([
   ["targetStoppingLines", "Budget lines that stop in retirement"],
   ["targetChangingLines", "Budget lines with their own amount in retirement"],
   ["excludedAccounts", "Accounts that do not count towards retirement"],
+  ["spendingSteps", "Spending that changes with age"],
+  ["finalSalaryPensions", "Final salary or career average pensions"],
   // Your details, as Settings and the pension details form say.
   ["birthYear", "Year of birth"],
   ["payPaidFrom", "Paid from"],
@@ -405,7 +407,16 @@ const VALUE_LABEL = new Map<string, ReadonlyMap<string, (value: string) => strin
 
 /** Rows whose empty value means an empty list, so the page says "None" rather than "Not set". */
 const EMPTY_LIST_FIELDS = new Map([
-  ["retirement_plan", new Set(["targetStoppingLines", "targetChangingLines", "excludedAccounts"])],
+  [
+    "retirement_plan",
+    new Set([
+      "targetStoppingLines",
+      "targetChangingLines",
+      "excludedAccounts",
+      "spendingSteps",
+      "finalSalaryPensions",
+    ]),
+  ],
 ]);
 
 /** The copy for an empty value in one kind's review table. */

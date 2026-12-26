@@ -57,9 +57,14 @@ describe("UpsertRetirementPlanRequest spending changes", () => {
     expect(MAX_RETIREMENT_SPENDING_STEPS).toBe(3);
   });
 
-  it("is never an agent's to set", () => {
-    const result = AgentUpdateRetirementPlanRequest.safeParse({ spendingSteps: [step(75)] });
-    expect(result.error?.issues[0]?.path).toEqual(["spendingSteps"]);
+  it("holds an agent's edit to the same rules", () => {
+    const agent = (fields: unknown) => AgentUpdateRetirementPlanRequest.safeParse(fields);
+    expect(agent({ ...ages, spendingSteps: [step(75), step(85)] }).success).toBe(true);
+    expect(agent({ spendingSteps: [] }).success).toBe(true);
+    for (const spendingSteps of [[step(67)], [step(90)], [step(85), step(75)]]) {
+      const result = agent({ ...ages, spendingSteps });
+      expect(result.error?.issues[0]?.path).toEqual(["spendingSteps"]);
+    }
   });
 
   it("reads a plan from a backend older than the changes as having none", () => {
@@ -86,9 +91,12 @@ describe("final salary pensions", () => {
     expect(takes({ ...other, name: "Scheme" })).toBe(false);
   });
 
-  it("holds as many as the engine's form offers, and is never an agent's to set", () => {
+  it("holds as many as the engine's form offers, for a person and an agent", () => {
     expect(MAX_RETIREMENT_FINAL_SALARY_PENSIONS).toBe(3);
-    const result = AgentUpdateRetirementPlanRequest.safeParse({ finalSalaryPensions: [other] });
+    const agent = (...finalSalaryPensions: Array<unknown>) =>
+      AgentUpdateRetirementPlanRequest.safeParse({ finalSalaryPensions });
+    expect(agent(other, other, other).success).toBe(true);
+    const result = agent(other, other, other, other);
     expect(result.error?.issues[0]?.path).toEqual(["finalSalaryPensions"]);
     expect(RetirementPlanDto.shape.finalSalaryPensions.parse(undefined)).toEqual([]);
   });

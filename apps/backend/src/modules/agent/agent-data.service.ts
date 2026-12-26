@@ -653,6 +653,7 @@ export class AgentDataService implements McpUserDataProvider {
           higher: Number(rates.higher),
         },
         inflationRate: Number(plan.inflationRate ?? 0.02),
+        ...(await this.planListsWhileOn(userId, plan)),
         updatedAt: planRow ? planRow.updatedAt.toISOString() : null,
       },
     };
@@ -1047,10 +1048,16 @@ export class AgentDataService implements McpUserDataProvider {
     row: RetirementPlan,
   ): Promise<RetirementSavedPlanInput> {
     const plan = savedPlanInputFromRow(row);
+    return { ...plan, ...(await this.planListsWhileOn(userId, plan)) };
+  }
+
+  private async planListsWhileOn(
+    userId: string,
+    plan: Pick<RetirementSavedPlanInput, "spendingSteps" | "finalSalaryPensions">,
+  ) {
     const whileOn = async <T>(key: FeatureKey, saved: ReadonlyArray<T> | null | undefined) =>
-      saved?.length && (await this.features.isEnabled(key, userId)) ? saved : [];
+      saved?.length && (await this.features.isEnabled(key, userId)) ? [...saved] : [];
     return {
-      ...plan,
       spendingSteps: await whileOn("retirementSpendingByAge", plan.spendingSteps),
       finalSalaryPensions: await whileOn("retirementFinalSalary", plan.finalSalaryPensions),
     };

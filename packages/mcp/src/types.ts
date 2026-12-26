@@ -364,6 +364,13 @@ export interface McpRetirementPlanDetails {
   statePensionQualifyingYears: number | null;
   growthRates: { lower: number; middle: number; higher: number };
   inflationRate: number;
+  spendingSteps?: Array<{ fromAge: number; yearlyAmount: number }>;
+  finalSalaryPensions?: Array<{
+    fromAge: number;
+    yearlyAmount: number;
+    risesWithPrices: boolean;
+    paidFromSalary: boolean;
+  }>;
   updatedAt: string | null;
 }
 

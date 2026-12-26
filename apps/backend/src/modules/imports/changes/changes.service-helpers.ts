@@ -139,7 +139,9 @@ const normalise = (value: JsonValue | undefined): JsonValue => {
     return null;
   }
   if (Array.isArray(value)) {
-    return JSON.stringify([...new Set(value.map((item) => String(normalise(item))))].sort());
+    const items = value.map((item) => String(normalise(item)));
+    const records = value.some((item) => typeof item === "object");
+    return JSON.stringify((records ? items : [...new Set(items)]).sort());
   }
   if (typeof value === "string") {
     const trimmed = value.trim();

@@ -66,6 +66,10 @@ const data: InMemoryDataSet = {
       statePensionQualifyingYears: 35,
       growthRates: { lower: 0.02, middle: 0.05, higher: 0.08 },
       inflationRate: 0.02,
+      spendingSteps: [{ fromAge: 75, yearlyAmount: 18_000.456 }],
+      finalSalaryPensions: [
+        { fromAge: 65, yearlyAmount: 9000, risesWithPrices: true, paidFromSalary: false },
+      ],
       updatedAt: PLAN_UPDATED,
     },
   },
@@ -176,6 +180,10 @@ describe("get_profile_and_plan", () => {
         statePensionQualifyingYears: 35,
         growthRates: { lower: 0.02, middle: 0.05, higher: 0.08 },
         inflationRate: 0.02,
+        spendingSteps: [{ fromAge: 75, yearlyAmountGbp: 18_000.46 }],
+        finalSalaryPensions: [
+          { fromAge: 65, yearlyAmountGbp: 9000, risesWithPrices: true, paidFromSalary: false },
+        ],
       },
     });
     expect(out.provenance).toMatchObject({

@@ -87,6 +87,15 @@ const result = z.object({
       /** Decimals: 0.05 is 5% a year. */
       growthRates: bandSchema,
       inflationRate: z.number(),
+      spendingSteps: z.array(z.object({ fromAge: z.number(), yearlyAmountGbp: z.number() })),
+      finalSalaryPensions: z.array(
+        z.object({
+          fromAge: z.number(),
+          yearlyAmountGbp: z.number(),
+          risesWithPrices: z.boolean(),
+          paidFromSalary: z.boolean(),
+        }),
+      ),
     })
     .nullable(),
 });
@@ -166,6 +175,11 @@ const OUTSIDE_UK_ASSUMPTION = {
     "The user is outside the UK, so the salary, pension, tax region and student loan answers and the retirement plan are left out. Flump works out none of these outside the UK.",
 };
 
+const yearlyGbp = <T extends { yearlyAmount: number }>({ yearlyAmount, ...rest }: T) => ({
+  ...rest,
+  yearlyAmountGbp: round2(yearlyAmount),
+});
+
 function planOut(r: McpRetirementPlanDetails, key: string) {
   return {
     version: r.updatedAt === null ? null : etagFor(r.updatedAt),
@@ -188,6 +202,8 @@ function planOut(r: McpRetirementPlanDetails, key: string) {
     statePensionQualifyingYears: r.statePensionQualifyingYears,
     growthRates: { ...r.growthRates },
     inflationRate: r.inflationRate,
+    spendingSteps: (r.spendingSteps ?? []).map(yearlyGbp),
+    finalSalaryPensions: (r.finalSalaryPensions ?? []).map(yearlyGbp),
   };
 }
 
@@ -200,7 +216,7 @@ export const getProfileAndPlan = defineFlumpTool({
   name: "get_profile_and_plan",
   title: "Profile and retirement plan details",
   description:
-    "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, other and rental income, pension contributions and method, tax region, student loan plans, where they live and what it costs, whether they have a mortgage, their share of a property, other spending) and the retirement plan details (ages, target, State Pension, growth, inflation, the accounts it leaves out), as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet; the whole retirementPlan is null when the user has not shared Retirement and pensions with AI. Rates in the plan are decimals (0.05 is 5% a year). Budget line and account ids are those list_budget_entries and list_accounts give. Names, email and other profile settings are never returned.",
+    "The financial details saved on the user's profile (year of birth, employment type, salary, take-home pay, other and rental income, pension contributions and method, tax region, student loan plans, where they live and what it costs, whether they have a mortgage, their share of a property, other spending) and the retirement plan details (ages, target, State Pension, growth, inflation, the accounts it leaves out, spending that changes from an age, final salary pensions), as stage_changes edits them. Each comes with the version a profile_finance or retirement_plan edit sends back. A retirement plan version of null means no plan is saved yet; the whole retirementPlan is null when the user has not shared Retirement and pensions with AI. Rates in the plan are decimals (0.05 is 5% a year). Budget line and account ids are those list_budget_entries and list_accounts give. Names, email and other profile settings are never returned.",
   input: {},
   result,
   // Up to 200 budget lines and 200 left-out accounts, each a short id (the plan's own caps).

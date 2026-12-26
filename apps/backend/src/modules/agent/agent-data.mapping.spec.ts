@@ -492,6 +492,8 @@ const emptyPlan = {
   statePensionQualifyingYears: null,
   growthRates: { lower: 0.02, middle: 0.05, higher: 0.08 },
   inflationRate: 0.02,
+  spendingSteps: [],
+  finalSalaryPensions: [],
   updatedAt: null,
 };
 
@@ -596,6 +598,7 @@ describe("getEditableDetails", () => {
         statePensionQualifyingYears: 31,
         growthRates: { lower: "0.01", middle: "0.04", higher: "0.07" },
         inflationRate: "0.031",
+        spendingSteps: [{ fromAge: 75, yearlyAmount: 18_000 }],
         updatedAt: WHEN,
       },
     });
@@ -614,6 +617,8 @@ describe("getEditableDetails", () => {
       statePensionQualifyingYears: 31,
       growthRates: { lower: 0.01, middle: 0.04, higher: 0.07 },
       inflationRate: 0.031,
+      spendingSteps: [{ fromAge: 75, yearlyAmount: 18_000 }],
+      finalSalaryPensions: [],
       updatedAt: "2026-03-04T05:06:07.008Z",
     });
     expect(accountFind.mock.calls).toMatchObject([
@@ -641,6 +646,27 @@ describe("getEditableDetails", () => {
       updatedAt: "2026-03-04T05:06:07.008Z",
     });
     expect(budgetFind).not.toHaveBeenCalled();
+  });
+});
+
+describe("getEditableDetails while an area is off", () => {
+  it("leaves out the spending changes and final salary pensions saved before it closed", async () => {
+    const { service, isEnabled } = await build({
+      areaOn: false,
+      planRow: {
+        spendingSteps: [{ fromAge: 75, yearlyAmount: 18_000 }],
+        finalSalaryPensions: [
+          { fromAge: 65, yearlyAmount: 9000, risesWithPrices: true, paidFromSalary: false },
+        ],
+        updatedAt: WHEN,
+      },
+    });
+    expect((await service.getEditableDetails("u1")).retirementPlan).toMatchObject({
+      spendingSteps: [],
+      finalSalaryPensions: [],
+    });
+    expect(isEnabled).toHaveBeenCalledWith("retirementSpendingByAge", "u1");
+    expect(isEnabled).toHaveBeenCalledWith("retirementFinalSalary", "u1");
   });
 });
 

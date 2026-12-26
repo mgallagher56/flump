@@ -434,6 +434,8 @@ describe("retirement plan and profile change copy", () => {
 
   it("says None for an empty list on the plan, and Not set elsewhere", () => {
     expect(emptyValueLabel("retirement_plan", "excludedAccounts")).toBe("None");
+    expect(emptyValueLabel("retirement_plan", "spendingSteps")).toBe("None");
+    expect(emptyValueLabel("retirement_plan", "finalSalaryPensions")).toBe("None");
     expect(emptyValueLabel("retirement_plan", "targetStoppingLines")).toBe("None");
     expect(emptyValueLabel("retirement_plan", "targetChangingLines")).toBe("None");
     expect(fieldLabel("targetChangingLines")).toBe(

@@ -12,7 +12,7 @@ import { allowAllPlanService } from "../../testing/billingDeps";
 import { caught } from "../../testing/caught";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { ALL_AREAS_ON } from "../../testing/feature-states";
+import { ALL_AREAS_ON, FakeFeatureStates } from "../../testing/feature-states";
 import { must } from "../../testing/must";
 import { RetirementService } from "../retirement/retirement.service";
 import { ImportsService } from "./imports.service";
@@ -855,6 +855,92 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
           excludedAccountIds: [isa],
           retirementAge: 65,
         });
+      });
+
+      it("saves spending by age and final salary pensions, each behind its area, and undoes both", async () => {
+        const now = new Date();
+        const step = (fromAge: number) => ({ fromAge, yearlyAmount: 20_000 });
+        const scheme = {
+          fromAge: 65,
+          yearlyAmount: 9000.5,
+          risesWithPrices: true,
+          paidFromSalary: true,
+        };
+        const saved = await retirement.upsertPlan(OWNER_ID, {
+          retirementAge: 65,
+          planToAge: 90,
+          spendingSteps: [step(75)],
+        });
+        const planEdit = (ref: string, fields: JsonObject) => ({
+          ref,
+          kind: "retirement_plan" as const,
+          action: "edit" as const,
+          version: etagFor(must(saved.updatedAt, "version")),
+          fields,
+        });
+        const refused = await stage(
+          "rp-ages-refused",
+          [
+            planEdit("early", { spendingSteps: [step(65)] }),
+            planEdit("moved", { planToAge: 80, spendingSteps: [step(80)] }),
+            planEdit("same", { spendingSteps: [step(75)] }),
+          ],
+          now,
+        );
+        expect(refused.changeErrors).toEqual([
+          { ref: "early", code: "invalid_fields", field: "spendingSteps" },
+          { ref: "moved", code: "invalid_fields", field: "spendingSteps" },
+          { ref: "same", code: "no_change" },
+        ]);
+
+        const change = planEdit("r", {
+          spendingSteps: [step(75), step(82)],
+          finalSalaryPensions: [scheme, { ...scheme, paidFromSalary: false }],
+        });
+        const onlySteps = new ImportsService(
+          ds,
+          CHANGE_HANDLERS_FOR_TESTS,
+          new FakeFeatureStates(new Set(["retirementSpendingByAge"])),
+          allowAllPlanService(),
+        );
+        const closed = { response: { code: "feature_disabled" } };
+        await expect(
+          onlySteps.stageChanges(OWNER_ID, { idempotencyKey: "rp-ages-off", changes: [change] }, now),
+        ).rejects.toMatchObject(closed);
+        const cleared = await onlySteps.stageChanges(
+          OWNER_ID,
+          { idempotencyKey: "rp-ages-cleared", changes: [planEdit("c", { spendingSteps: [] })] },
+          now,
+        );
+        expect(cleared.changeErrors).toEqual([]);
+
+        const staged = await stage("rp-ages-saved", [change], now);
+        expect(staged.changeErrors).toEqual([]);
+        const preview = await svc.preview(OWNER_ID, staged.batchId, {}, now);
+        expect(preview.changes[0]?.fields).toEqual([
+          {
+            name: "spendingSteps",
+            before: "£20,000.00 a year from age 75",
+            after: "£20,000.00 a year from age 75\n£20,000.00 a year from age 82",
+            format: "text",
+          },
+          {
+            name: "finalSalaryPensions",
+            before: null,
+            after:
+              "£9,000.50 a year from age 65 (goes up with prices, paid into from salary)\n£9,000.50 a year from age 65 (goes up with prices)",
+            format: "text",
+          },
+        ]);
+        const pick = { version: 1, rows: ["r"] };
+        await expect(onlySteps.commit(OWNER_ID, staged.batchId, pick, now)).rejects.toMatchObject(
+          closed,
+        );
+        await svc.commit(OWNER_ID, staged.batchId, pick, now);
+        const row = () => ds.getRepository(RetirementPlan).findOneByOrFail({ userId: OWNER_ID });
+        expect(await row()).toMatchObject(change.fields);
+        await svc.revert(OWNER_ID, staged.batchId, now);
+        expect(await row()).toMatchObject({ spendingSteps: [step(75)], finalSalaryPensions: [] });
       });
 
       it("conflicts when a plan is first saved after staging against none, writing nothing", async () => {
