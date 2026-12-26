@@ -74,7 +74,7 @@ function rulesOnMain(file: string, onMain: string, during: "" | "move" | "lost" 
     cwd: clone,
     encoding: "utf8",
     env: {
-      PATH: isolatedPath(dir, { fakes: { bun: FAKE_BUN }, tools: ["git", "rm"] }),
+      PATH: isolatedPath(dir, { fakes: { bun: FAKE_BUN }, tools: ["git"] }),
       HEAD_SHA: head,
       SEEN: seen,
       MOVE: during === "move" ? origin : "",
