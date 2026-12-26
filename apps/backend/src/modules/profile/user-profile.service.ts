@@ -188,7 +188,7 @@ export class UserProfileService implements ProfileLifecycle {
   }
 
   /**
-   * Resolves the caller's sign-in email for Profile and Settings > Security: WorkOS's
+   * Resolves the caller's sign-in email for Profile: WorkOS's
    * answer, bounded by `EMAIL_LOOKUP_TIMEOUT_MS`, else the token's `email` claim, which keeps the old
    * address for a while after a change of email. Any failure, timeout, missing client or missing user
    * falls back to the claim or `null` (never throws); failures log class/code only, never the address

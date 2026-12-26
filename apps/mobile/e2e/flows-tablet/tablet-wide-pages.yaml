@@ -34,7 +34,7 @@ appId: io.flump.app
     rightOf:
       id: "accounts-own"
 - takeScreenshot: tablet-wide-accounts-${THEME}
-# Settings: the list beside Preferences, then beside Security once that row is picked.
+# Settings: the list beside Preferences, then beside This phone once that row is picked.
 - tapOn:
     id: "sidebar-row-settings"
 - extendedWaitUntil:
@@ -46,10 +46,10 @@ appId: io.flump.app
     rightOf:
       id: "settings-pages"
 - tapOn:
-    id: "settings-row-security"
+    id: "settings-row-phone"
 - extendedWaitUntil:
     visible:
-      id: "settings-pane-security"
+      id: "settings-pane-phone"
     timeout: 10000
 - takeScreenshot: tablet-wide-settings-${THEME}
 # Calculators two across, and a calculator's inputs beside its outcome. Collapsed in Settings, the

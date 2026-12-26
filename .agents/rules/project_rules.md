@@ -70,7 +70,7 @@ Flump is a monorepo managed with Turborepo (`turbo`) and Bun.
 
 - **Radix UI & Semantic Elements**: Never attach `onClick` handlers directly to static HTML tags like `div` or `span` for core user actions. Use `@repo/ui` component wrapper primitives (which wrap Radix UI and are keyboard-accessible by default).
 - **Keyboard Fallbacks**: If custom interactive elements are absolutely necessary, you must include a corresponding key event listener (`onKeyDown`/`onKeyUp`) and appropriate `role` and `tabIndex` attributes.
-- **No `autoFocus` Attributes**: Do not use the `autoFocus` prop on `<input>` or other elements, as Oxlint enforces `jsx-a11y/no-autofocus` and will block pre-commit git hooks. Use callback refs (e.g. `ref={(el) => el?.focus()}`) or Radix Dialog focus management instead.
+- **No `autoFocus` Attributes**: Do not use the `autoFocus` prop on `<input>` or other elements, as Oxlint enforces `jsx-a11y/no-autofocus` and will block pre-commit git hooks. Use callback refs (e.g. `ref={(el) => el?.focus()}`) or Radix Dialog focus management instead. **Not on the phone**: React Native on Android runs `focus()` before a new field attaches, and the keyboard then often stays shut. Use `useKeyboardWhen` (`apps/mobile/src/device/focusOnTap.ts`) there.
 
 ### 5.1 Primary Navigation & Domain Pillars
 

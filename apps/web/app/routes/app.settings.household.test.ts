@@ -137,10 +137,8 @@ describe("settings loader: the starting tab is chosen on the server", () => {
   it.each([
     ["?tab=household", "household"],
     ["?tab=general", "general"],
-    ["?tab=security", "security"],
     ["?tab=connect-ai", "connect-ai"],
     ["?tab=data", "data"],
-    ["?tab=profile_security", "security"],
     ["?tab=ai_connections", "connect-ai"],
     ["?tab=profile", "general"],
     ["?tab=nope", "general"],
@@ -148,6 +146,18 @@ describe("settings loader: the starting tab is chosen on the server", () => {
   ])("with households on, %s opens %s", async (search, expected) => {
     answer({ "/household": NOT_IN_ONE });
     expect(await startingTab(search)).toBe(expected);
+  });
+
+  it.each([
+    ["?tab=security", "/app/profile#settings-security"],
+    ["?tab=profile_security&app=1", "/app/profile?app=1#settings-security"],
+  ])("sends %s permanently to Security on Profile, before any backend call", async (search, to) => {
+    const moved = await startingTab(search).catch((error: unknown) => error);
+    expect(moved instanceof Response && [moved.status, moved.headers.get("Location")]).toEqual([
+      301,
+      to,
+    ]);
+    expect(backendFetch).not.toHaveBeenCalled();
   });
 
   it("with households off, ?tab=household opens General like an unknown tab", async () => {

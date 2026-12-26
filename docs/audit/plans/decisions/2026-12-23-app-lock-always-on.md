@@ -1,5 +1,7 @@
 # App lock is always on (23 December 2026)
 
+Changed in part by [the app's own PIN](./2026-12-25-app-pin.md) (25 December 2026): Flump no longer opens with the phone's passcode, a phone with no screen lock can open it, and the setting is in Profile, Security.
+
 App lock on the phone was a switch, off by default (E12 S9, 27 November 2026). A list of ways to lower the household risks proposed offering it before someone joins a household. The owner said: "the proposed changes sound good. implement them and set the app lock to be always required the same as it would for a bank".
 
 - **For everyone signed in**, household or not. There is no switch and no way to turn it off in Flump. Settings, This phone says so.

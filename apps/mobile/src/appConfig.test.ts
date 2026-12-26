@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { FACE_ID_PERMISSION as COPY_FACE_ID_PERMISSION } from "@flump/copy/accountData";
+import { FACE_ID_PERMISSION as COPY_FACE_ID_PERMISSION } from "@flump/copy/appLock";
 import { dark, light } from "@flump/tokens/native";
 import type { AndroidManifest } from "expo/config-plugins";
 import config, {

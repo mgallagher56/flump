@@ -10,11 +10,11 @@ export const profileGrid = cva({
   base: {
     display: "grid",
     gridTemplateColumns: { base: "minmax(0, 1fr)", lg: "repeat(2, minmax(0, 1fr))" },
-    gridTemplateRows: { lg: "repeat(4, auto) 1fr" },
+    gridTemplateRows: { lg: "repeat(6, auto) 1fr" },
     alignItems: "start",
     gap: "page.section",
     minWidth: 0,
-    "& > #settings-age-and-pay": { gridColumn: { lg: "2" }, gridRow: { lg: "1 / span 5" } },
+    "& > #settings-age-and-pay": { gridColumn: { lg: "2" }, gridRow: { lg: "1 / span 7" } },
   },
 });
 

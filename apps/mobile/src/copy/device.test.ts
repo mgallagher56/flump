@@ -1,4 +1,5 @@
-import { EXPORT, LOCKED } from "@flump/copy/accountData";
+import { EXPORT } from "@flump/copy/accountData";
+import { APP_LOCK, APP_PIN, LOCKED } from "@flump/copy/appLock";
 import { setDeviceNoun } from "@flump/copy/device";
 import type { DeviceNoun } from "@flump/copy/device";
 import { REVIEW, SAVE_ERRORS } from "@flump/copy/onboarding";
@@ -23,7 +24,9 @@ const read = () => ({
   permissionDenied: CHECK_IN_REMINDER.permissionDenied,
   openSettings: CHECK_IN_REMINDER.openPhoneSettings,
   exportShared: EXPORT.shared,
-  lockedNoScreenLock: LOCKED.noScreenLock,
+  lockNoPin: LOCKED.noPin,
+  choosePin: APP_PIN.body,
+  biometricsOff: APP_LOCK.biometricsOff("touchId", false),
   sessionEnded: sessionEndedBody(),
   signOutIos: signOutConfirmMessage("ios"),
   signOutAndroid: signOutConfirmMessage("android"),
@@ -50,7 +53,9 @@ function expected(noun: DeviceNoun) {
     permissionDenied: `Notifications are off for Flump. Allow them in your ${noun}'s settings to turn on reminders.`,
     openSettings: `Open ${noun} settings`,
     exportShared: `Flump has removed its copy of the file from this ${noun}.`,
-    lockedNoScreenLock: `Flump only opens on a device with a screen lock, such as a face, fingerprint or passcode. Set one in the settings of this ${noun}, then try again. You can still use the Flump website.`,
+    lockNoPin: `Flump now opens with its own PIN on this ${noun}. Sign in once more, then choose it.`,
+    choosePin: `You use these 6 digits to open Flump on this ${noun}. How you sign in stays the same.`,
+    biometricsOff: `To use Touch ID here, turn it on in the settings of this ${noun}, then change your PIN.`,
     sessionEnded: `Your sign-in has ended, so we removed it from this ${noun}. Sign in again to carry on.`,
     signOutIos: `This removes your sign-in from this ${noun}. Your data stays in your Flump account.`,
     signOutAndroid: `This removes your sign-in from this ${noun}. Your data stays in your Flump account. If you sign in with Google, the Google account in this ${noun}'s browser can sign you back in without a password.`,
@@ -72,8 +77,8 @@ describe("the words that name the device", () => {
   it("on an iPad, they name the iPad", () => {
     setDeviceNoun("iPad");
     expect(read()).toEqual(expected("iPad"));
-    expect(LOCKED.noScreenLock).toBe(
-      "Flump only opens on a device with a screen lock, such as a face, fingerprint or passcode. Set one in the settings of this iPad, then try again. You can still use the Flump website.",
+    expect(LOCKED.noPin).toBe(
+      "Flump now opens with its own PIN on this iPad. Sign in once more, then choose it.",
     );
   });
 

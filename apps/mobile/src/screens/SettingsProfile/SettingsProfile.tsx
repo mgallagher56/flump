@@ -7,6 +7,7 @@ import {
   PROFILE_BASICS,
   PROFILE_PICTURE,
   SECURITY,
+  SETTINGS,
 } from "@flump/copy/settings";
 import {
   EARLIEST_BIRTH_YEAR,
@@ -23,6 +24,7 @@ import { DataList } from "../../components/DataList/DataList";
 import { ErrorState } from "../../components/ErrorState/ErrorState";
 import { FormField } from "../../components/FormField/FormField";
 import { InlineAlert } from "../../components/InlineAlert/InlineAlert";
+import { ListRow } from "../../components/ListRow/ListRow";
 import { formatWholePounds } from "../../components/Money/Money";
 import { ProfilePicture } from "../../components/ProfilePicture/ProfilePicture";
 import { SaveFailure } from "../../components/SaveFailure/SaveFailure";
@@ -68,12 +70,13 @@ export interface SettingsProfileProps {
   onEditPayDetails: () => void;
   /** Opens the page that changes the sign-in email. */
   onChangeEmail: () => void;
+  onOpenSecurity: () => void;
   focus?: "birthYear";
 }
 
 /**
  * Profile: who you are and your money basics (name, sign-in email, pay, tax region, year of birth and partner
- * mode). Name and year of birth save on leaving the field; pay and tax region open Pay's Edit pay details sheet;
+ * mode), then the way to Security. Name and year of birth save on leaving the field; pay and tax region open Pay's Edit pay details sheet;
  * a picture is chosen from the phone's photos and saves at once.
  */
 export function SettingsProfile({
@@ -83,8 +86,14 @@ export function SettingsProfile({
   marketingOrigin,
   onEditPayDetails,
   onChangeEmail,
+  onOpenSecurity,
   focus,
 }: SettingsProfileProps) {
+  const security = (
+    <Card variant="glass" padding="sm">
+      <ListRow label={SETTINGS.security} testID="settings-row-security" onPress={onOpenSecurity} />
+    </Card>
+  );
   const profile = useProfile({ enabled: !offline });
   const needsSetup = useNeedsSetup(profile.data);
   const loading = !offline && profile.data === undefined && !profile.isError;
@@ -97,7 +106,7 @@ export function SettingsProfile({
   const shownOnline = useShownOnline(offline);
   const keepsEdits = useOutboxContext() !== null;
   if (offline && !shownOnline && !(keepsEdits && profile.data)) {
-    return <Offline onRetry={onRetry} onSignOut={onSignOut} />;
+    return <Offline onRetry={onRetry} onSignOut={onSignOut} after={security} />;
   }
   if (profile.isError && profile.data === undefined) {
     const problem = classifyApiError(profile.error);
@@ -122,6 +131,7 @@ export function SettingsProfile({
           retryTestID="settings-profile-retry"
           onRetry={retry}
         />
+        {security}
       </Screen>
     );
   }
@@ -133,7 +143,7 @@ export function SettingsProfile({
     );
   }
   if (profile.data === null || needsSetup) {
-    return <NotSetUp edges={EDGES} />;
+    return <NotSetUp edges={EDGES} after={security} />;
   }
   return (
     <ProfileForm
@@ -141,6 +151,7 @@ export function SettingsProfile({
       offline={offline}
       onEditPayDetails={onEditPayDetails}
       onChangeEmail={onChangeEmail}
+      security={security}
       focus={focus}
     />
   );
@@ -151,6 +162,7 @@ function ProfileForm({
   offline,
   onEditPayDetails,
   onChangeEmail,
+  security,
   focus,
 }: {
   profile: AppProfile;
@@ -158,6 +170,7 @@ function ProfileForm({
   offline: boolean;
   onEditPayDetails: () => void;
   onChangeEmail: () => void;
+  security: ReactNode;
   focus?: "birthYear";
 }) {
   // Offline on a phone that keeps changes, a save is kept here and sent on reconnect.
@@ -210,6 +223,7 @@ function ProfileForm({
         onLayoutY={showBasics}
         onEditPayDetails={onEditPayDetails}
       />
+      {security}
     </Screen>
   );
 }

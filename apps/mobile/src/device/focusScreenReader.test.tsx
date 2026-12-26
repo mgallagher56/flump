@@ -5,7 +5,7 @@ import { AccessibilityInfo, findNodeHandle, Platform } from "react-native";
 import { Text } from "../components/Text/Text";
 import type { TextRef } from "../components/Text/Text";
 import { ThemeProvider } from "../theme/ThemeProvider/ThemeProvider";
-import { focusScreenReader } from "./focusScreenReader";
+import { focusScreenReader, readNewScreen } from "./focusScreenReader";
 
 jest.mock("expo", () => ({ requireOptionalNativeModule: jest.fn() }));
 // Where React Native's index reads `findNodeHandle` from: Jest's renderer gives a view no handle.
@@ -83,5 +83,49 @@ describe("focusScreenReader", () => {
     expect(event).toHaveBeenCalledWith(view, "focus");
     focusScreenReader(null);
     expect(event).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("readNewScreen", () => {
+  const arriveAt = jest.fn<Promise<void>, [number]>();
+
+  beforeEach(() => {
+    nativeFocus.mockReset().mockResolvedValue(undefined);
+    arriveAt.mockReset().mockResolvedValue(undefined);
+    byTag = jest.spyOn(AccessibilityInfo, "setAccessibilityFocus").mockImplementation(() => {});
+    byTag.mockClear();
+    jest
+      .mocked(requireOptionalNativeModule)
+      .mockReturnValue({ focusScreenReader: nativeFocus, arriveAt });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("tells VoiceOver of a new screen, so a heading it is on already is still read", async () => {
+    readNewScreen(await drawn(42));
+    expect(arriveAt).toHaveBeenCalledWith(42);
+    expect(byTag).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["no module", null],
+    ["a module from an older build", {}],
+  ])("moves VoiceOver as elsewhere with %s", async (_name, module) => {
+    jest.mocked(requireOptionalNativeModule).mockReturnValue(module);
+    readNewScreen(await drawn(42));
+    expect(byTag).toHaveBeenCalledWith(42);
+  });
+
+  it("moves VoiceOver as elsewhere when the module fails", async () => {
+    arriveAt.mockRejectedValue(new Error("gone"));
+    readNewScreen(await drawn(42));
+    await Promise.resolve();
+    expect(byTag).toHaveBeenCalledWith(42);
+  });
+
+  it("moves TalkBack as elsewhere", async () => {
+    jest.replaceProperty(Platform, "OS", "android");
+    readNewScreen(await drawn(42));
+    expect(nativeFocus).toHaveBeenCalledWith(42);
+    expect(arriveAt).not.toHaveBeenCalled();
   });
 });

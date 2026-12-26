@@ -44,21 +44,18 @@ describe("profile loader", () => {
   });
 
   it.each([
-    ["?tab=security", "/app/settings?tab=security"],
+    ["?tab=security", "/app/profile#settings-security"],
     ["?tab=data", "/app/settings?tab=data"],
     ["?tab=household", "/app/settings?tab=household"],
     ["?tab=ai_connections", "/app/settings?tab=connect-ai"],
-    ["?tab=profile_security", "/app/settings?tab=security"],
-    // The phone app's own link: its mark must reach the settings page.
-    ["?tab=security&app=1", "/app/settings?tab=security&app=1"],
+    ["?tab=profile_security", "/app/profile#settings-security"],
+    // The phone app's own link.
+    ["?tab=security&app=1", "/app/profile?app=1#settings-security"],
     ["?tab=data&from=email", "/app/settings?tab=data&from=email"],
-  ])(
-    "sends the old settings link %s permanently to %s, before any backend call",
-    async (search, to) => {
-      expect(await redirectOf(search)).toEqual([301, to]);
-      expect(backendFetch).not.toHaveBeenCalled();
-    },
-  );
+  ])("sends the old tab link %s permanently to %s, before any backend call", async (search, to) => {
+    expect(await redirectOf(search)).toEqual([301, to]);
+    expect(backendFetch).not.toHaveBeenCalled();
+  });
 
   it.each(["", "?tab=profile", "?tab=nope"])("renders the Profile page for %j", async (search) => {
     expect(await redirectOf(search)).toBeNull();

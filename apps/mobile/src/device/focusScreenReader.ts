@@ -6,10 +6,14 @@ import type { HostInstance } from "react-native";
 interface FlumpDeviceModule {
   /** Missing from a build older than 22 December 2026. */
   focusScreenReader?: (viewTag: number) => Promise<void>;
+  arriveAt?: (viewTag: number) => Promise<void>;
 }
 
+const deviceModule = () => requireOptionalNativeModule<FlumpDeviceModule>("FlumpDevice");
+
 /**
- * Moves a screen reader's focus to `view`: the one way the app does it.
+ * Moves a screen reader's focus to `view`: the one way the app does it, but
+ * for the heading of a new screen (`readNewScreen`).
  *
  * On Android, React Native's own "focus" is only an event saying the view took input focus. TalkBack
  * reads the view out but stays where it was, and is lost if that control has gone (a Reset button
@@ -25,13 +29,20 @@ export function focusScreenReader(view: HostInstance | null | undefined) {
     AccessibilityInfo.sendAccessibilityEvent(view, "focus");
     return;
   }
-  const native =
-    Platform.OS === "android"
-      ? requireOptionalNativeModule<FlumpDeviceModule>("FlumpDevice")
-      : null;
+  const native = Platform.OS === "android" ? deviceModule() : null;
   if (native?.focusScreenReader) {
     native.focusScreenReader(node).catch(() => AccessibilityInfo.setAccessibilityFocus(node));
   } else {
     AccessibilityInfo.setAccessibilityFocus(node);
+  }
+}
+
+export function readNewScreen(heading: HostInstance | null | undefined) {
+  const node = heading ? findNodeHandle(heading) : null;
+  const native = Platform.OS === "ios" ? deviceModule() : null;
+  if (node != null && native?.arriveAt) {
+    native.arriveAt(node).catch(() => focusScreenReader(heading));
+  } else {
+    focusScreenReader(heading);
   }
 }

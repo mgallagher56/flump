@@ -42,7 +42,7 @@ describe("exampleGateMiddleware", () => {
     signedIn(null);
   });
 
-  it.each(["/app/settings?tab=security", "/app/profile", "/app/onboarding", "/app/plus"])(
+  it.each(["/app/settings?tab=data", "/app/profile", "/app/onboarding", "/app/plus"])(
     "shows the notice in place of %s",
     async (path) => {
       expect(await sentTo(path)).toBe("/example/not-saved");

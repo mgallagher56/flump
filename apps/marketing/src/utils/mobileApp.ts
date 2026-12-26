@@ -31,7 +31,7 @@ export const MOBILE_APP = {
     },
     {
       id: "app-lock",
-      text: "App lock is always on: Flump asks for your phone's own lock, such as a fingerprint, face or passcode, when you open it.",
+      text: "App lock is always on: Flump asks for your PIN, fingerprint or face when you open it.",
     },
     {
       id: "offline",

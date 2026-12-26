@@ -143,7 +143,7 @@ export class UserProfileController {
   }
 
   /**
-   * Resolves the caller's sign-in email for Profile and Settings > Security (WorkOS, else the token's claim).
+   * Resolves the caller's sign-in email for Profile (WorkOS, else the token's claim).
    * Always answers 200 with `{ email: string | null }`.
    */
   @Get("user-profile/email")

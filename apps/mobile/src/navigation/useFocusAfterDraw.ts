@@ -6,7 +6,10 @@ import { useShowInPage } from "./showInPage";
 
 export const SCREEN_READER_SETTLE_MS = 500;
 
-export function useFocusAfterDraw<T extends HostInstance>({ alreadyShown = false } = {}) {
+export function useFocusAfterDraw<T extends HostInstance>({
+  alreadyShown = false,
+  move = focusScreenReader,
+} = {}) {
   const target = useRef<T>(null);
   const [asked, setAsked] = useState(0);
   const readerOn = useScreenReaderOn();
@@ -21,9 +24,9 @@ export function useFocusAfterDraw<T extends HostInstance>({ alreadyShown = false
       return;
     }
     show();
-    const timer = setTimeout(() => focusScreenReader(target.current), SCREEN_READER_SETTLE_MS);
+    const timer = setTimeout(() => move(target.current), SCREEN_READER_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [asked]);
+  }, [asked, move]);
   const focusTarget = useCallback(() => setAsked((times) => times + 1), []);
   const stayPut = useCallback(() => setAsked(0), []);
   return { target, focusTarget, stayPut };

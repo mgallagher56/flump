@@ -13,6 +13,7 @@ export interface NotSetUpProps {
   edges?: ReadonlyArray<Edge>;
   /** Below the button (Home's development links). */
   children?: ReactNode;
+  after?: ReactNode;
 }
 
 /**
@@ -21,10 +22,15 @@ export interface NotSetUpProps {
  * nothing went wrong. Setting up needs a connection, so offline the button waits and says so. Read
  * softly: tests render no shell.
  */
-export function NotSetUp({ edges, children }: NotSetUpProps) {
+export function NotSetUp({ edges, children, after }: NotSetUpProps) {
   const offline = useContext(ShellContext)?.offline ?? false;
   return (
-    <StatusMessage heading={CHECK_IN.notSetUpHeading} body={CHECK_IN.notSetUpBody} edges={edges}>
+    <StatusMessage
+      heading={CHECK_IN.notSetUpHeading}
+      body={CHECK_IN.notSetUpBody}
+      edges={edges}
+      after={after}
+    >
       <Button
         label={CHECK_IN.notSetUpAction}
         disabled={offline}

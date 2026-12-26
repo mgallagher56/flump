@@ -129,13 +129,13 @@ await journey(
       expect(await advertCookie()).toBeUndefined();
     });
 
-    const security = async () => {
-      await open(page, "/app/settings?tab=security");
+    const adCounts = async () => {
+      await open(page, "/app/settings");
       return page.getByRole("table", { name: "What each advert brought" });
     };
 
     await step("the owner's counts include the new account", async () => {
-      const table = await security();
+      const table = await adCounts();
       await expect(table.getByRole("row").nth(1)).toContainText(ADVERT);
       await expect(table.getByRole("row").nth(1).getByRole("cell").nth(1)).toContainText("1");
     });
@@ -154,7 +154,7 @@ await journey(
     });
 
     await step("it has gone from the account and from the counts", async () => {
-      await security();
+      await adCounts();
       await expect(
         page.getByText("Nobody has created an account from an advert yet."),
       ).toBeVisible();

@@ -95,7 +95,7 @@
     - test: apps/mobile/src/data/cacheStore.test.ts
       has: "is encrypted at rest: no figure or name is in the file"
     - test: apps/mobile/src/auth/deviceLock.test.ts
-      has: "is covered until the phone answers, then locked, always"
+      has: "is covered until the PIN is read, then locked, always"
     - test: apps/mobile/src/auth/hideAmounts.test.ts
       has: "turning it on hides at once, then stores on; off removes the flag"
     - test: apps/mobile/src/screens/hideAmountsScreens.test.tsx
@@ -103,7 +103,7 @@
   lines:
     - "On your phone, saved figures are encrypted, and you can lock the app and hide amounts."
     - "When someone can see your screen, Hide amounts covers every figure on Home and the Accounts list."
-    - "App lock is always on: Flump asks for your phone's own lock, such as a fingerprint, face or passcode, when you open it."
+    - "App lock is always on: Flump asks for your PIN, fingerprint or face when you open it."
     - "The Flump app is coming soon to Android and iOS. It has the same figures as the website, Hide amounts and App lock. Everyday changes are kept when you are offline."
 - id: home-screen-widgets
   fact: "Home screen widgets keep their figures outside the encrypted storage. They are closed, and the page about them says so."

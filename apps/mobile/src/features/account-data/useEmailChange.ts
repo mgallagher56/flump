@@ -29,6 +29,7 @@ const CODE_KEPT_MS = 10 * 60_000;
 const REAUTH_WORDS: Partial<Record<ReauthResult, string>> = {
   differentAccount: REAUTH.differentAccount,
   failed: REAUTH.failed,
+  offline: REAUTH.offline,
   unavailable: REAUTH.unavailable,
 };
 

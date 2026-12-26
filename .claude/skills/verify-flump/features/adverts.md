@@ -9,14 +9,14 @@ Somebody who arrives on the website by one of our adverts' links is asked whethe
 - `ad-change` the cookies page button takes the answer back.
 - `ad-save` agreeing to the terms for the first time saves the name and ends the cookie.
 - `ad-remove` Settings, "Privacy choices", names the advert and removes it.
-- `ad-counts` the owner's Security tab counts accounts, finished set-ups and people paying now.
+- `ad-counts` Settings, General shows the owner accounts, finished set-ups and people paying now.
 
 ## How to get to it (user POV)
 
 - Follow `<website>/?campaign=meta-budget-jan`. Only the names in `packages/product/src/adverts.ts` count.
 - Website footer, "Cookies and storage", then "If you came from an advert".
 - Settings, "Data and export", "Privacy choices".
-- As the owner: Settings, "Security", "Adverts".
+- As the owner: Settings, "General", "Adverts".
 
 ## Driving it with verify-flump
 

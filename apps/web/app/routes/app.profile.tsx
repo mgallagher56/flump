@@ -46,18 +46,19 @@ const sessionEmail = (user: unknown): string | null =>
     : undefined) || null;
 
 /**
- * The Profile page: facts about you (your details, age and pay and tax basis). The
+ * The Profile page: facts about you (your details, age and pay and tax basis) and Security. The
  * settings tabs this page used to hold moved to `/app/settings`, so an old link such as
- * `/app/profile?tab=security` (bookmarks, emails, the phone app) is sent there with the tab's new
+ * `/app/profile?tab=data` (bookmarks, emails, the phone app) is sent there with the tab's new
  * name and its other query parameters. `/app/profile#settings-age-and-pay`, the salary links' and
  * the phone app's deep link, carries no tab and stays here.
  */
 export const loader = async (args: LoaderFunctionArgs) => {
+  const session = await getAuthSession(args, { ensureSignedIn: true });
+  // Once signed in: signing in comes back to this address, and would lose the target's `#`.
   const target = settingsRedirectForProfileUrl(args.url);
   if (target) {
     throw redirect(target, 301);
   }
-  const session = await getAuthSession(args, { ensureSignedIn: true });
   const { accessToken } = session;
   if (!accessToken) {
     throwRouteError(new BackendError("unauthorised", "/user-profile"));

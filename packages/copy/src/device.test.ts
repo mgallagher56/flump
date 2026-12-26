@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { EXPORT, LOCKED, reauthConfirmed, typePhraseLabel, WEB_RESET } from "./accountData.js";
+import { EXPORT, reauthConfirmed, typePhraseLabel, WEB_RESET } from "./accountData.js";
+import { APP_LOCK, APP_PIN, LOCKED } from "./appLock.js";
 import { setDeviceNoun } from "./device.js";
 import type { DeviceNoun } from "./device.js";
 import { CHECK_IN_REMINDER, HIDE_AMOUNTS, PHONE, VISIT_COUNT } from "./settings.js";
@@ -16,7 +17,9 @@ describe("words that name the device in the person's hand", () => {
   it.each<DeviceNoun>(["iPad", "device"])("say %s and never phone", (noun) => {
     setDeviceNoun(noun);
     expect(EXPORT.shared).toBe(`Flump has removed its copy of the file from this ${noun}.`);
-    expect(LOCKED.noScreenLock).toContain(`in the settings of this ${noun}`);
+    expect(APP_LOCK.biometricsOff("touchId", false)).toContain(`in the settings of this ${noun}`);
+    expect(APP_PIN.body).toContain(`on this ${noun}`);
+    expect(LOCKED.noPin).toContain(`on this ${noun}`);
     for (const words of [PHONE, HIDE_AMOUNTS, CHECK_IN_REMINDER, VISIT_COUNT]) {
       expect(said(words)).toContain(noun);
       expect(said(words)).not.toMatch(/\b(this|your) phone\b/i);

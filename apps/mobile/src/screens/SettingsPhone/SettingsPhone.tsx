@@ -1,8 +1,6 @@
 import { MOTION, PHONE, THEME_OPTIONS } from "@flump/copy/settings";
 import { useMemo } from "react";
 import { View } from "react-native";
-import { useSession } from "../../auth/SessionProvider";
-import { AppLockSetting } from "../../components/AppLockSetting/AppLockSetting";
 import { Card } from "../../components/Card/Card";
 import { HideAmountsSetting } from "../../components/HideAmountsSetting/HideAmountsSetting";
 import { ListRow } from "../../components/ListRow/ListRow";
@@ -24,14 +22,13 @@ export interface SettingsPhoneProps {
 /**
  * Settings, This phone (E12 S9, plan 9.10; CROSS-PLATFORM X9): choices kept on this phone only.
  * The colour theme writes the same stored choice as the menu's switch (More, the sidebar); Hide
- * amounts (E12 S18) masks figures; Motion holds the lasting Reduce motion switch; App lock is always on and only
- * says so. Works offline: nothing here talks to Flump.
+ * amounts (E12 S18) masks figures; Motion holds the lasting Reduce motion switch. The app lock is on
+ * Profile, Security. Works offline: nothing here talks to Flump.
  */
 export function SettingsPhone({ onOpenWidgets }: SettingsPhoneProps) {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { preference, setPreference } = useThemeChoice();
-  const appLock = useSession()?.appLock;
   const hideAmounts = useHideAmountsChoice();
   const { system, chosen, setChosen } = useMotionPreference();
   return (
@@ -63,11 +60,6 @@ export function SettingsPhone({ onOpenWidgets }: SettingsPhoneProps) {
           onValueChange={setChosen}
         />
       </Card>
-      {appLock ? (
-        <Card>
-          <AppLockSetting />
-        </Card>
-      ) : null}
       {onOpenWidgets ? (
         <Card>
           <View style={styles.row}>

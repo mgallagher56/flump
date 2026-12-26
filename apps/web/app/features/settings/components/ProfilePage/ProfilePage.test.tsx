@@ -33,12 +33,13 @@ describe("<ProfilePage />", () => {
     expectPageRules(container);
   });
 
-  it("holds your details, age and pay (at the anchor the phone app links to) and tax", () => {
+  it("holds your details, age and pay (at the anchor the phone app links to), tax and Security", () => {
     render(<ProfilePage initialProfile={profile} />);
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "Your details",
       "Your age and pay",
       "How we work out your tax",
+      "Security",
     ]);
     expect(document.getElementById("settings-age-and-pay")).not.toBeNull();
     expect(screen.getByTestId<HTMLInputElement>("first-name-input").value).toBe("Jane");

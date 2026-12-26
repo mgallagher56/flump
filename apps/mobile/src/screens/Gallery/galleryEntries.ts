@@ -359,6 +359,8 @@ import { NetWorthSwitches } from "../../components/NetWorthSwitches/NetWorthSwit
 import { netWorthSwitchesStates } from "../../components/NetWorthSwitches/NetWorthSwitches.states";
 import { NetWorthTrendBars } from "../../components/NetWorthTrendBars/NetWorthTrendBars";
 import { netWorthTrendBarsStates } from "../../components/NetWorthTrendBars/NetWorthTrendBars.states";
+import { NewPin } from "../../components/NewPin/NewPin";
+import { newPinStates } from "../../components/NewPin/NewPin.states";
 import { NextFewYears } from "../../components/NextFewYears/NextFewYears";
 import { nextFewYearsStates } from "../../components/NextFewYears/NextFewYears.states";
 import { OnboardingHeading } from "../../components/OnboardingHeading/OnboardingHeading";
@@ -433,6 +435,8 @@ import { PhraseConfirm } from "../../components/PhraseConfirm/PhraseConfirm";
 import { phraseConfirmStates } from "../../components/PhraseConfirm/PhraseConfirm.states";
 import { PictureScene } from "../../components/PictureScene/PictureScene";
 import { pictureSceneStates } from "../../components/PictureScene/PictureScene.states";
+import { PinField } from "../../components/PinField/PinField";
+import { pinFieldStates } from "../../components/PinField/PinField.states";
 import { PlanAction } from "../../components/PlanAction/PlanAction";
 import { planActionStates } from "../../components/PlanAction/PlanAction.states";
 import { PlanChangeForm } from "../../components/PlanChangeForm/PlanChangeForm";
@@ -1258,6 +1262,8 @@ export const GALLERY: ReadonlyArray<GalleryEntry> = [
   entry("NamedTextInput", NamedTextInput, namedTextInputStates),
   entry("PhraseConfirm", PhraseConfirm, phraseConfirmStates),
   entry("AppColourSetting", AppColourSetting, appColourSettingStates),
+  entry("PinField", PinField, pinFieldStates),
+  entry("NewPin", NewPin, newPinStates),
   entry("AppLockSetting", AppLockSetting, appLockSettingStates),
   entry("HideAmountsSetting", HideAmountsSetting, hideAmountsSettingStates),
   entry("AiAnswersSetting", AiAnswersSetting, aiAnswersSettingStates),

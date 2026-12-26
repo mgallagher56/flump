@@ -1,39 +1,30 @@
-import { createAppLock, LOCK_AFTER_MS } from "./deviceLock";
-import type { AppLockDeps, Authenticator } from "./deviceLock";
+import { fakeAppLock, TEST_PIN } from "../testing/fakeAppLock";
+import type { FakeAppLockOptions } from "../testing/fakeAppLock";
+import { LOCK_AFTER_MS } from "./deviceLock";
 import { createScreenCaptureGuard } from "./screenCaptureGuard";
 
-// expo-local-authentication's SecurityLevel: NONE 0, SECRET 1 (passcode only), BIOMETRIC_STRONG 3.
-const NONE = 0;
-const SECRET = 1;
-const BIOMETRIC_STRONG = 3;
+const OTHER_PIN = "804462";
+const WRONG = "111222";
 
-function harness(over: { level?: number; succeed?: boolean; monotonic?: boolean } = {}) {
+function harness({
+  monotonic = false,
+  ...over
+}: FakeAppLockOptions & { monotonic?: boolean } = {}) {
   let clock = 1_000_000;
   // The phone's monotonic clock (FlumpDevice); null when a reading fails.
   let mono: number | null = 5000;
-  let level = over.level ?? BIOMETRIC_STRONG;
-  let succeed = over.succeed ?? true;
-  const auth: Authenticator & { authenticateAsync: jest.Mock } = {
-    getEnrolledLevelAsync: jest.fn(async () => level),
-    authenticateAsync: jest.fn(async () => ({ success: succeed })),
-  };
   const screenCapture = {
     prevent: jest.fn(async () => {}),
     allow: jest.fn(async () => {}),
   };
-  const deps: AppLockDeps = {
-    auth,
+  const fake = fakeAppLock({
     screenCapture,
     now: () => clock,
-    prompt: "Unlock Flump",
-  };
-  if (over.monotonic) {
-    deps.monotonicNow = () => mono;
-  }
-  const lock = createAppLock(deps);
+    monotonicNow: monotonic ? () => mono : undefined,
+    ...over,
+  });
   return {
-    lock,
-    auth,
+    ...fake,
     screenCapture,
     advance: (ms: number) => {
       clock += ms;
@@ -47,43 +38,79 @@ function harness(over: { level?: number; succeed?: boolean; monotonic?: boolean 
     setMono: (ms: number | null) => {
       mono = ms;
     },
-    setLevel: (next: number) => {
-      level = next;
-    },
-    setSucceed: (next: boolean) => {
-      succeed = next;
-    },
   };
 }
 
+type Harness = ReturnType<typeof harness>;
+
 /** Away for `ms` in the background, then back. */
-function awayFor(h: ReturnType<typeof harness>, ms: number) {
+function awayFor(h: Harness, ms: number) {
   h.lock.appStateChanged("background");
   h.advance(ms);
   h.lock.appStateChanged("active");
 }
 
+const settle = () =>
+  new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
+
+beforeEach(() => jest.useRealTimers());
+
 describe("a restored session (a cold start)", () => {
-  it("is covered until the phone answers, then locked, always", async () => {
+  it("is covered until the PIN is read, then locked, always", async () => {
     const h = harness();
     expect(h.lock.getPhase()).toBe("checking");
     await h.lock.start();
     expect(h.lock.getPhase()).toBe("locked");
-    // Only Unlock asks the phone; starting never does.
-    expect(h.auth.authenticateAsync).not.toHaveBeenCalled();
+    expect(h.lock.getDetails()).toEqual({
+      triesLeft: 5,
+      biometricKind: "faceId",
+      biometricHardware: "faceId",
+      biometricsOn: true,
+      prompt: "none",
+    });
+    expect(h.biometrics.confirm).not.toHaveBeenCalled();
   });
 
-  it("fails closed when the phone cannot say whether it has a screen lock", async () => {
+  it("fails closed when the PIN cannot be read", async () => {
     const h = harness();
-    jest.mocked(h.auth.getEnrolledLevelAsync).mockRejectedValueOnce(new Error("no answer"));
+    await h.pin.read();
+    h.store.getItemAsync.mockRejectedValueOnce(new Error("no answer"));
     await h.lock.start();
     expect(h.lock.getPhase()).toBe("locked");
+    expect(await h.lock.unlockWithPin(TEST_PIN)).toEqual({ result: "right" });
+    expect(h.lock.getPhase()).toBe("unlocked");
+    expect(h.lock.getDetails().biometricsOn).toBe(true);
   });
 
-  it("stays closed on a phone with no screen lock", async () => {
-    const h = harness({ level: NONE });
+  it.each([
+    [TEST_PIN, "locked", true],
+    [null, "signInNeeded", false],
+  ] as const)(
+    "a PIN that could not be read (%s) is read again on return, on to %s",
+    async (pin, phase, biometricsOn) => {
+      const h = harness({ pin });
+      await h.pin.read();
+      h.store.getItemAsync.mockRejectedValueOnce(new Error("the phone is locked"));
+      await h.lock.start();
+      expect(h.lock.getDetails().biometricsOn).toBe(false);
+      awayFor(h, 1);
+      await settle();
+      expect(h.lock.getPhase()).toBe(phase);
+      expect(h.lock.getDetails().biometricsOn).toBe(biometricsOn);
+    },
+  );
+
+  it("with no PIN on this phone, needs a new sign-in: neither a PIN nor a face opens it", async () => {
+    const h = harness({ pin: null });
     await h.lock.start();
-    expect(h.lock.getPhase()).toBe("noScreenLock");
+    expect(h.lock.getPhase()).toBe("signInNeeded");
+    await h.lock.unlock();
+    expect(await h.lock.unlockWithPin(TEST_PIN)).toEqual({ result: "unavailable" });
+    expect(await h.lock.choosePin(TEST_PIN)).toBe(false);
+    expect(h.lock.getPhase()).toBe("signInNeeded");
+    expect(h.biometrics.confirm).not.toHaveBeenCalled();
   });
 
   it("starting again changes nothing once answered", async () => {
@@ -96,30 +123,108 @@ describe("a restored session (a cold start)", () => {
 });
 
 describe("a sign-in typed just now", () => {
-  it("opens without asking again, then locks like any other", async () => {
-    const h = harness();
+  it("chooses a PIN, is offered the phone's biometrics, then opens and locks like any other", async () => {
+    const h = harness({ pin: null });
     await h.lock.signedInNow();
+    expect(h.lock.getPhase()).toBe("setPin");
+    expect(await h.lock.choosePin(TEST_PIN)).toBe(true);
+    expect(h.lock.getPhase()).toBe("offerBiometrics");
+    expect(h.biometrics.confirm).not.toHaveBeenCalled();
+    expect(await h.lock.answerOffer(true)).toBe(true);
+    expect(h.biometrics.confirm).toHaveBeenCalledTimes(1);
     expect(h.lock.getPhase()).toBe("unlocked");
-    expect(h.auth.authenticateAsync).not.toHaveBeenCalled();
+    expect(h.lock.getDetails().biometricsOn).toBe(true);
     awayFor(h, LOCK_AFTER_MS);
     expect(h.lock.getPhase()).toBe("locked");
+    expect(await h.lock.unlockWithPin(TEST_PIN)).toEqual({ result: "right" });
   });
 
-  it("does not open a phone with no screen lock, or one that cannot answer", async () => {
-    const h = harness({ level: NONE });
+  it("on a phone with no biometrics, opens once the PIN is chosen", async () => {
+    const h = harness({ pin: null, kind: null });
     await h.lock.signedInNow();
-    expect(h.lock.getPhase()).toBe("noScreenLock");
-    const h2 = harness();
-    jest.mocked(h2.auth.getEnrolledLevelAsync).mockRejectedValueOnce(new Error("no answer"));
+    await h.lock.choosePin(TEST_PIN);
+    expect(h.lock.getPhase()).toBe("unlocked");
+  });
+
+  it("Not now opens it with biometrics off, and asks the phone nothing", async () => {
+    const h = harness({ pin: null });
+    await h.lock.signedInNow();
+    await h.lock.choosePin(TEST_PIN);
+    expect(await h.lock.answerOffer(false)).toBe(true);
+    expect(h.lock.getPhase()).toBe("unlocked");
+    expect(h.biometrics.confirm).not.toHaveBeenCalled();
+    awayFor(h, LOCK_AFTER_MS);
+    await h.lock.unlock();
+    expect(h.lock.getPhase()).toBe("locked");
+    expect(h.biometrics.confirm).not.toHaveBeenCalled();
+  });
+
+  it("a face the phone does not know leaves the offer up, with biometrics off", async () => {
+    const h = harness({ pin: null });
+    h.biometrics.confirm.mockResolvedValue(false);
+    await h.lock.signedInNow();
+    await h.lock.choosePin(TEST_PIN);
+    expect(await h.lock.answerOffer(true)).toBe(false);
+    expect(h.lock.getPhase()).toBe("offerBiometrics");
+    expect(await h.pin.read()).toMatchObject({ biometrics: false });
+  });
+
+  it("a PIN that cannot be kept opens nothing", async () => {
+    const h = harness({ pin: null });
+    await h.lock.signedInNow();
+    h.store.setItemAsync.mockRejectedValueOnce(new Error("full"));
+    expect(await h.lock.choosePin(TEST_PIN)).toBe(false);
+    expect(h.lock.getPhase()).toBe("setPin");
+  });
+
+  it("forgets a PIN somebody else left on the phone", async () => {
+    const h = harness();
+    await h.lock.signedInNow();
+    expect(h.lock.getPhase()).toBe("setPin");
+    expect(await h.pin.read()).toBeNull();
+  });
+
+  it("left for a minute while choosing: a new sign-in, or the PIN once there is one", async () => {
+    const h = harness({ pin: null });
+    await h.lock.signedInNow();
+    awayFor(h, LOCK_AFTER_MS);
+    expect(h.lock.getPhase()).toBe("checking");
+    await settle();
+    expect(h.lock.getPhase()).toBe("signInNeeded");
+
+    const h2 = harness({ pin: null });
     await h2.lock.signedInNow();
+    await h2.lock.choosePin(TEST_PIN);
+    awayFor(h2, LOCK_AFTER_MS);
+    expect(await h2.lock.answerOffer(false)).toBe(false);
+    await settle();
     expect(h2.lock.getPhase()).toBe("locked");
   });
 
-  it("never opens an app that is already locked", async () => {
+  it("takes the place of whatever lock the last person left", async () => {
     const h = harness();
     await h.lock.start();
     await h.lock.signedInNow();
-    expect(h.lock.getPhase()).toBe("locked");
+    expect(h.lock.getPhase()).toBe("setPin");
+    expect(await h.pin.read()).toBeNull();
+  });
+
+  it("left while choosing, screenshots stay blocked until sign-out", async () => {
+    const h = harness({ pin: null });
+    await h.lock.signedInNow();
+    awayFor(h, LOCK_AFTER_MS);
+    await settle();
+    expect(h.screenCapture.allow).not.toHaveBeenCalled();
+    await h.lock.clear();
+    await settle();
+    expect(h.screenCapture.allow).toHaveBeenCalledTimes(1);
+  });
+
+  it("back within the minute, it carries on choosing", async () => {
+    const h = harness({ pin: null });
+    await h.lock.signedInNow();
+    awayFor(h, LOCK_AFTER_MS - 1);
+    expect(h.lock.getPhase()).toBe("setPin");
   });
 });
 
@@ -132,7 +237,7 @@ async function unlockedMono() {
 }
 
 /** Away with the wall clock moving `wall` and the monotonic clock `mono`. */
-function away(h: ReturnType<typeof harness>, wall: number, mono: number) {
+function away(h: Harness, wall: number, mono: number) {
   h.lock.appStateChanged("background");
   h.advance(wall);
   h.advanceMono(mono);
@@ -215,82 +320,175 @@ describe("the 60 second timer with the phone's monotonic clock", () => {
   });
 });
 
-describe("unlock", () => {
+describe("unlocking with Face ID or a fingerprint", () => {
   it("two presses ask once", async () => {
     const h = harness();
     await h.lock.start();
     await Promise.all([h.lock.unlock(), h.lock.unlock()]);
-    expect(h.auth.authenticateAsync).toHaveBeenCalledTimes(1);
+    expect(h.biometrics.confirm).toHaveBeenCalledTimes(1);
     expect(h.lock.getPhase()).toBe("unlocked");
   });
 
   it("an answer that arrives after a sign-out opens nothing", async () => {
     const h = harness();
     await h.lock.start();
-    h.auth.authenticateAsync.mockImplementationOnce(async () => {
-      h.lock.clear();
-      return { success: true };
+    h.biometrics.confirm.mockImplementationOnce(async () => {
+      void h.lock.clear();
+      return true;
     });
     await h.lock.unlock();
     expect(h.lock.getPhase()).toBe("checking");
   });
 
-  it("a successful prompt unlocks", async () => {
+  it("a cancelled or failed prompt stays locked, and says the prompt is over", async () => {
     const h = harness();
     await h.lock.start();
-    await h.lock.unlock();
-    expect(h.lock.getPhase()).toBe("unlocked");
-    expect(h.auth.authenticateAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ promptMessage: "Unlock Flump", disableDeviceFallback: false }),
-    );
-  });
-
-  it("a cancelled or failed prompt stays locked", async () => {
-    const h = harness({ succeed: false });
-    await h.lock.start();
+    h.biometrics.confirm.mockResolvedValueOnce(false);
+    const seen: Array<string> = [];
+    h.lock.subscribe(() => seen.push(h.lock.getDetails().prompt));
     await h.lock.unlock();
     expect(h.lock.getPhase()).toBe("locked");
-    h.auth.authenticateAsync.mockRejectedValueOnce(new Error("system cancel"));
-    await h.lock.unlock();
-    expect(h.lock.getPhase()).toBe("locked");
+    expect(seen).toEqual(["open", "closed"]);
   });
 
-  it("a passcode-only phone can still unlock", async () => {
-    const h = harness({ level: SECRET });
-    await h.lock.start();
-    await h.lock.unlock();
-    expect(h.lock.getPhase()).toBe("unlocked");
+  it("asks nothing when it is off, or the phone's face and fingers have been removed", async () => {
+    const off = harness({ biometricsOn: false });
+    await off.lock.start();
+    await off.lock.unlock();
+    const removed = harness();
+    await removed.lock.start();
+    removed.biometrics.kind.mockResolvedValue(null);
+    await removed.lock.unlock();
+    for (const h of [off, removed]) {
+      expect(h.biometrics.confirm).not.toHaveBeenCalled();
+      expect(h.lock.getPhase()).toBe("locked");
+    }
+    expect(removed.lock.getDetails().biometricKind).toBeNull();
   });
+});
 
-  it("a screen lock set since: a cancelled prompt waits for Unlock, as any other lock does", async () => {
-    const h = harness({ level: NONE, succeed: false });
-    await h.lock.start();
-    h.setLevel(SECRET);
-    await h.lock.unlock();
-    expect(h.auth.authenticateAsync).toHaveBeenCalledTimes(1);
-    expect(h.lock.getPhase()).toBe("locked");
-  });
-
-  it("a screen lock removed while locked fails closed: no prompt, until one is set again", async () => {
+describe("unlocking with the PIN", () => {
+  it("the right one opens it; a wrong one stays locked with one try fewer", async () => {
     const h = harness();
     await h.lock.start();
-    h.setLevel(NONE);
-    await h.lock.unlock();
-    expect(h.lock.getPhase()).toBe("noScreenLock");
-    expect(h.auth.authenticateAsync).not.toHaveBeenCalled();
-    h.setLevel(BIOMETRIC_STRONG);
-    await h.lock.unlock();
-    expect(h.auth.authenticateAsync).toHaveBeenCalledTimes(1);
+    expect(await h.lock.unlockWithPin(WRONG)).toEqual({ result: "wrong", triesLeft: 4 });
+    expect(h.lock.getPhase()).toBe("locked");
+    expect(h.lock.getDetails().triesLeft).toBe(4);
+    await h.lock.unlockWithPin(TEST_PIN);
     expect(h.lock.getPhase()).toBe("unlocked");
+    expect(h.lock.getDetails().triesLeft).toBe(5);
   });
 
-  it("a screen lock that cannot be checked stays locked", async () => {
+  it("after 5 wrong in a row the right one no longer opens it, even after a cold start", async () => {
     const h = harness();
     await h.lock.start();
-    jest.mocked(h.auth.getEnrolledLevelAsync).mockRejectedValueOnce(new Error("no module"));
-    await h.lock.unlock();
+    for (let i = 0; i < 5; i += 1) {
+      await h.lock.unlockWithPin(WRONG);
+    }
+    expect(await h.lock.unlockWithPin(TEST_PIN)).toEqual({ result: "tooMany" });
     expect(h.lock.getPhase()).toBe("locked");
-    expect(h.auth.authenticateAsync).not.toHaveBeenCalled();
+    const cold = harness({ pin: null, store: h.store });
+    await cold.lock.start();
+    expect(cold.lock.getDetails().triesLeft).toBe(0);
+    expect(await cold.lock.unlockWithPin(TEST_PIN)).toEqual({ result: "tooMany" });
+  });
+
+  it("Face ID still opens it then, and gives the PIN its tries back", async () => {
+    const h = harness();
+    await h.lock.start();
+    for (let i = 0; i < 5; i += 1) {
+      await h.lock.unlockWithPin(WRONG);
+    }
+    await h.lock.unlock();
+    expect(h.lock.getPhase()).toBe("unlocked");
+    awayFor(h, LOCK_AFTER_MS);
+    expect(await h.lock.unlockWithPin(TEST_PIN)).toEqual({ result: "right" });
+  });
+
+  it("a right PIN whose answer comes after a sign-out opens nothing", async () => {
+    const h = harness();
+    await h.lock.start();
+    const trying = h.lock.unlockWithPin(TEST_PIN);
+    void h.lock.clear();
+    expect(await trying).toEqual({ result: "unavailable" });
+    expect(h.lock.getPhase()).toBe("checking");
+  });
+});
+
+describe("Security: changing the PIN and turning biometrics on", () => {
+  async function unlocked(over: FakeAppLockOptions = {}) {
+    const h = harness(over);
+    await h.lock.start();
+    await h.lock.unlockWithPin(TEST_PIN);
+    return h;
+  }
+
+  it("changes the PIN given the current one, and keeps the biometrics choice", async () => {
+    const h = await unlocked();
+    expect(await h.lock.checkPin(TEST_PIN)).toEqual({ result: "right" });
+    expect(await h.lock.changePin(TEST_PIN, OTHER_PIN)).toBe(true);
+    awayFor(h, LOCK_AFTER_MS);
+    expect(await h.lock.unlockWithPin(TEST_PIN)).toMatchObject({ result: "wrong" });
+    expect(await h.lock.unlockWithPin(OTHER_PIN)).toEqual({ result: "right" });
+    expect(await h.pin.read()).toMatchObject({ biometrics: true });
+  });
+
+  it("a wrong current PIN changes nothing and counts as a try", async () => {
+    const h = await unlocked();
+    expect(await h.lock.changePin(WRONG, OTHER_PIN)).toBe(false);
+    expect(h.lock.getDetails().triesLeft).toBe(4);
+    expect(await h.lock.checkPin(TEST_PIN)).toEqual({ result: "right" });
+  });
+
+  it("turning biometrics on asks the phone once; a no leaves it off", async () => {
+    const h = await unlocked({ biometricsOn: false });
+    h.biometrics.confirm.mockResolvedValueOnce(false);
+    expect(await h.lock.turnOnBiometrics()).toBe(false);
+    expect(h.lock.getDetails().biometricsOn).toBe(false);
+    expect(await h.lock.turnOnBiometrics()).toBe(true);
+    expect(h.lock.getDetails().biometricsOn).toBe(true);
+    expect(await h.pin.read()).toMatchObject({ biometrics: true });
+  });
+});
+
+describe("a forgotten PIN", () => {
+  it.each([
+    ["locked", {}],
+    ["signInNeeded", { pin: null }],
+  ] as const)(
+    "from %s, only a sign-in that went through goes on to a new one",
+    async (from, over) => {
+      const h = harness(over);
+      await h.lock.start();
+      await h.lock.replacePin(async () => false);
+      expect(h.lock.getPhase()).toBe(from);
+      await h.lock.replacePin(async () => true);
+      expect(h.lock.getPhase()).toBe("setPin");
+      await h.lock.choosePin(OTHER_PIN);
+      await h.lock.answerOffer(false);
+      awayFor(h, LOCK_AFTER_MS);
+      expect(await h.lock.unlockWithPin(OTHER_PIN)).toEqual({ result: "right" });
+    },
+  );
+
+  it("until the new one is chosen the old one stays, so leaving comes back to the lock", async () => {
+    const h = harness();
+    await h.lock.start();
+    await h.lock.replacePin(async () => true);
+    awayFor(h, LOCK_AFTER_MS);
+    await settle();
+    expect(h.lock.getPhase()).toBe("locked");
+    expect(await h.lock.unlockWithPin(TEST_PIN)).toEqual({ result: "right" });
+  });
+
+  it("a sign-in that ends after a sign-out changes nothing", async () => {
+    const h = harness();
+    await h.lock.start();
+    await h.lock.replacePin(async () => {
+      await h.lock.clear();
+      return true;
+    });
+    expect(h.lock.getPhase()).toBe("checking");
   });
 });
 
@@ -371,7 +569,7 @@ describe("the 60 second timer", () => {
     const h = await unlocked();
     const ended = h.lock.signInAgainStarted();
     awayFor(h, LOCK_AFTER_MS);
-    h.lock.clear();
+    void h.lock.clear();
     ended(false);
     expect(h.lock.getPhase()).toBe("checking");
   });
@@ -379,9 +577,9 @@ describe("the 60 second timer", () => {
   it("time spent in the phone's own unlock prompt never locks", async () => {
     const h = harness();
     await h.lock.start();
-    h.auth.authenticateAsync.mockImplementationOnce(async () => {
+    h.biometrics.confirm.mockImplementationOnce(async () => {
       awayFor(h, LOCK_AFTER_MS * 2);
-      return { success: true };
+      return true;
     });
     await h.lock.unlock();
     expect(h.lock.getPhase()).toBe("unlocked");
@@ -428,44 +626,58 @@ describe("the 60 second timer", () => {
 });
 
 describe("clear (sign-out, session end, deletion)", () => {
-  it.each([BIOMETRIC_STRONG, NONE])("covers again with no prompt (level %d)", async (level) => {
-    const h = harness({ level });
+  it.each([
+    ["with", TEST_PIN],
+    ["without", null],
+  ])("covers again at once and asks nothing, %s a PIN", async (_, pin) => {
+    const h = harness({ pin });
     await h.lock.start();
-    h.lock.clear();
+    const clearing = h.lock.clear();
     expect(h.lock.getPhase()).toBe("checking");
-    expect(h.auth.authenticateAsync).not.toHaveBeenCalled();
+    await clearing;
+    expect(h.store.values.size).toBe(0);
+    expect(h.biometrics.confirm).not.toHaveBeenCalled();
   });
 
   it("tells subscribers about each change, and the next person starts afresh", async () => {
     const h = harness();
     const seen: Array<string> = [];
-    h.lock.subscribe((phase) => seen.push(phase));
+    h.lock.subscribe((phase) => {
+      if (seen.at(-1) !== phase) {
+        seen.push(phase);
+      }
+    });
     await h.lock.start();
     await h.lock.unlock();
-    h.lock.clear();
-    await h.lock.start();
-    expect(seen).toEqual(["locked", "unlocked", "checking", "locked"]);
+    void h.lock.clear();
+    await h.lock.signedInNow();
+    expect(seen).toEqual(["locked", "unlocked", "checking", "setPin"]);
+    expect(h.lock.getDetails()).toMatchObject({ triesLeft: 5, biometricsOn: false });
   });
 
-  it("a screen lock check still pending when it runs changes nothing afterwards", async () => {
+  it("a read of the PIN still pending when it runs changes nothing afterwards", async () => {
     const h = harness();
-    let answer: (level: number) => void = () => undefined;
-    jest.mocked(h.auth.getEnrolledLevelAsync).mockReturnValueOnce(
-      new Promise<number>((resolve) => {
-        answer = resolve;
-      }),
-    );
-    const starting = h.lock.signedInNow();
-    h.lock.clear();
-    answer(BIOMETRIC_STRONG);
+    const starting = h.lock.start();
+    void h.lock.clear();
     await starting;
     expect(h.lock.getPhase()).toBe("checking");
     expect(h.screenCapture.prevent).not.toHaveBeenCalled();
   });
+
+  it("a PIN being saved when it runs is forgotten too", async () => {
+    const h = harness({ pin: null });
+    await h.lock.signedInNow();
+    const choosing = h.lock.choosePin(TEST_PIN);
+    const clearing = h.lock.clear();
+    expect(await choosing).toBe(false);
+    await clearing;
+    expect(h.lock.getPhase()).toBe("checking");
+    expect(await h.pin.read()).toBeNull();
+  });
 });
 
 /** Which native calls were made, in order. */
-const calls = (h: ReturnType<typeof harness>) =>
+const calls = (h: Harness) =>
   [
     ...h.screenCapture.prevent.mock.invocationCallOrder.map((n) => [n, "prevent"] as const),
     ...h.screenCapture.allow.mock.invocationCallOrder.map((n) => [n, "allow"] as const),
@@ -486,8 +698,8 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
     expect(seenWhenLocked).toEqual([1]);
   });
 
-  it("a phone with no screen lock blocks them too", async () => {
-    const h = harness({ level: NONE });
+  it("a phone with no PIN yet blocks them too", async () => {
+    const h = harness({ pin: null });
     await h.lock.start();
     expect(calls(h)).toEqual(["prevent"]);
   });
@@ -495,6 +707,8 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
   it("a sign-in blocks them once; locking and unlocking again never allows", async () => {
     const h = harness();
     await h.lock.signedInNow();
+    await h.lock.choosePin(TEST_PIN);
+    await h.lock.answerOffer(true);
     expect(calls(h)).toEqual(["prevent"]);
     awayFor(h, LOCK_AFTER_MS);
     expect(h.lock.getPhase()).toBe("locked");
@@ -513,7 +727,7 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
     if (unlock) {
       await h.lock.unlock();
     }
-    h.lock.clear();
+    void h.lock.clear();
     expect(calls(h)).toEqual(["prevent", "allow"]);
   });
 
@@ -522,8 +736,8 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
     h.screenCapture.prevent.mockRejectedValueOnce(new Error("no window"));
     h.screenCapture.allow.mockRejectedValueOnce(new Error("no window"));
     await h.lock.signedInNow();
-    expect(h.lock.getPhase()).toBe("unlocked");
-    h.lock.clear();
+    expect(h.lock.getPhase()).toBe("setPin");
+    void h.lock.clear();
     expect(h.lock.getPhase()).toBe("checking");
   });
 
@@ -546,24 +760,17 @@ describe("screenshots and the recents card (Android's FLAG_SECURE) follow the lo
     const h = harness();
     h.screenCapture.prevent.mockRejectedValueOnce(new Error("no window"));
     await h.lock.start();
-    h.lock.clear();
+    void h.lock.clear();
     h.lock.appStateChanged("active");
     expect(h.screenCapture.prevent).toHaveBeenCalledTimes(1);
     expect(h.screenCapture.allow).not.toHaveBeenCalled();
   });
 
   it("without the module (iOS, or an older build), the lock works the same", async () => {
-    const lock = createAppLock({
-      auth: {
-        getEnrolledLevelAsync: async () => 3,
-        authenticateAsync: async () => ({ success: true }),
-      },
-      now: () => 0,
-      prompt: "u",
-    });
+    const { lock } = fakeAppLock();
     await lock.start();
     await lock.unlock();
-    lock.clear();
+    void lock.clear();
     expect(lock.getPhase()).toBe("checking");
   });
 });
@@ -573,22 +780,14 @@ describe("shared screenCaptureGuard integration", () => {
     const prevent = jest.fn(async () => {});
     const allow = jest.fn(async () => {});
     const guard = createScreenCaptureGuard({ prevent, allow });
-    const lock = createAppLock({
-      auth: {
-        getEnrolledLevelAsync: async () => BIOMETRIC_STRONG,
-        authenticateAsync: async () => ({ success: true }),
-      },
-      screenCapture: guard,
-      now: () => 0,
-      prompt: "u",
-    });
+    const { lock } = fakeAppLock({ screenCapture: guard });
 
     guard.hold("hideAmounts");
     await lock.start();
     expect(guard.held()).toEqual(new Set(["hideAmounts", "appLock"]));
     expect(prevent).toHaveBeenCalledTimes(1);
 
-    lock.clear();
+    void lock.clear();
     expect(guard.held()).toEqual(new Set(["hideAmounts"]));
     expect(allow).not.toHaveBeenCalled();
 
@@ -602,15 +801,7 @@ describe("shared screenCaptureGuard integration", () => {
       allow: jest.fn(async () => {}),
     });
     const forwarded = jest.spyOn(guard, "appStateChanged");
-    const lock = createAppLock({
-      auth: {
-        getEnrolledLevelAsync: async () => BIOMETRIC_STRONG,
-        authenticateAsync: async () => ({ success: true }),
-      },
-      screenCapture: guard,
-      now: () => 0,
-      prompt: "u",
-    });
+    const { lock } = fakeAppLock({ screenCapture: guard });
 
     await lock.start();
     lock.appStateChanged("background");

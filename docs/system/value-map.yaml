@@ -4007,7 +4007,7 @@ facts:
       }
     other_stores: []
     verdict: not-checked
-    note: "Held only by WorkOS; Flump stores no copy. Read for the password reset and, since PR 976, by GET /v1/user-profile/email for Profile and Settings > Security (the token claim when present, else WorkOS, 2 s timeout, 30 a minute per user). Passed to the web page (no-store) and the mobile app's in-memory query; not stored, not logged, not in the mobile offline cache. Since 20 Dec 2026 also read by LegalNoticesService to send the legal change email (Resend), never stored or logged."
+    note: "Held only by WorkOS; Flump stores no copy. Read for the password reset and, since PR 976, by GET /v1/user-profile/email for Profile (the token claim when present, else WorkOS, 2 s timeout, 30 a minute per user). Passed to the web page (no-store) and the mobile app's in-memory query; not stored, not logged, not in the mobile offline cache. Since 20 Dec 2026 also read by LegalNoticesService to send the legal change email (Resend), never stored or logged."
   - id: billing-customer
     name: Billing Stripe customer id
     area: preferences
@@ -6666,6 +6666,13 @@ browser_storage:
       user_data: false,
       path: apps/mobile/src/device/splitLink.ts,
       note: "mobile app: the Group expenses share link last opened, as web's flump_split_link cookie: a JSON object of its secret, the id of the person the reader chose and when it was opened, so the group can be opened again after signing in or closing the app; never in a route, a query key or a counted visit; removed after a week, once the link no longer works, on joining, sign-out, session end, deletion and by the reinstall wipe",
+    }
+  - {
+      key: app-pin,
+      storage: secureStore,
+      user_data: false,
+      path: apps/mobile/src/auth/appPin.ts,
+      note: "mobile app (app lock, 25 December 2026): a JSON record of the salted SHA-256 of the 6 digit PIN that opens Flump on this phone, the wrong tries in a row and whether Face ID or a fingerprint may open it too; the digits are never stored and nothing is sent to Flump; replaced at each sign-in; cleared on sign-out, session end, deletion and by the reinstall wipe",
     }
   - {
       key: flump.hide-amounts,

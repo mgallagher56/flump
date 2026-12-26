@@ -10,6 +10,8 @@ export function signInAgainProblem(result: ReauthResult): string | null {
       return REAUTH.differentAccount;
     case "failed":
       return REAUTH.failed;
+    case "offline":
+      return REAUTH.offline;
     case "unavailable":
       return REAUTH.unavailable;
     case "confirmed":

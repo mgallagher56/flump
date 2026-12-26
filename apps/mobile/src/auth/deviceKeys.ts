@@ -2,7 +2,7 @@
  * The secure store keys besides the refresh token (E12 S9) that the iOS reinstall wipe
  * (`reinstall.ts`) clears together: the theme and motion choices, since S7 the
  * offline cache's key (and since 11 December 2026 the waiting edits' key), since S18 the hide
- * amounts flag, since the collapsible sections the remembered open sections, the mark that
+ * amounts flag, the app lock's PIN, since the collapsible sections the remembered open sections, the mark that
  * RevenueCat knows the person, this phone's sign-in pass, and the Group expenses link last opened. Sign-out keeps
  * the theme, motion and open section choices, so it does not use this.
  *
@@ -12,6 +12,7 @@
  */
 import type { SplitLinkStore } from "../device/splitLink";
 import {
+  APP_PIN_KEY,
   CHECK_IN_REMINDER_ID_KEY,
   CHECK_IN_REMINDER_KEY,
   DATE_REMINDERS_KEY,
@@ -44,6 +45,7 @@ export function deviceKeys(
         OFFLINE_CACHE_KEY,
         OUTBOX_KEY,
         HIDE_AMOUNTS_KEY,
+        APP_PIN_KEY,
         CHECK_IN_REMINDER_KEY,
         CHECK_IN_REMINDER_ID_KEY,
         DATE_REMINDERS_KEY,

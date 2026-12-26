@@ -88,7 +88,7 @@ describe("logout action", () => {
     ["/app/settings?tab=connect-ai", "%2Fapp%2Fsettings%3Ftab%3Dconnect-ai"],
     ["/app/start/ai", "%2Fapp%2Fstart%2Fai"],
     ["/app/features", "%2Fapp%2Ffeatures"],
-    ["/app/settings?tab=security", "%2Fapp%2Fsettings%3Ftab%3Dsecurity"],
+    ["/app/settings?tab=general", "%2Fapp%2Fsettings%3Ftab%3Dgeneral"],
     ["/app/settings?tab=plan", "%2Fapp%2Fsettings%3Ftab%3Dplan"],
   ])("signs out of WorkOS to the bare app address, keeping %s in a cookie", async (next, kept) => {
     vi.stubEnv("WORKOS_REDIRECT_URI", "https://web.example.test/callback");

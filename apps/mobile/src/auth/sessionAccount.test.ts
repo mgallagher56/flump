@@ -5,8 +5,8 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { ServerSignOutResult } from "../data/serverSignOut";
 import type { TokenResult, WorkosClient } from "../data/workos";
+import { fakeAppLock } from "../testing/fakeAppLock";
 import { readQuery } from "./authorizeUrl";
-import { createAppLock } from "./deviceLock";
 import type { AppLockPhase } from "./deviceLock";
 import type { PkceCrypto } from "./pkce";
 import { createSession } from "./session";
@@ -72,7 +72,7 @@ function harness(
   const exchanges: Array<TokenResult> = [];
   const workos = {
     exchangeCode: jest.fn(async () => exchanges.shift() ?? ok(tokensFor("user_a"))),
-    refresh: jest.fn(async () => ok(tokensFor("user_a"))),
+    refresh: jest.fn(async (): Promise<TokenResult> => ok(tokensFor("user_a"))),
   };
   const browser = jest.fn(successBrowser);
   const serverSignOut = jest.fn(async (_token: string): Promise<ServerSignOutResult> => "ended");
@@ -105,6 +105,35 @@ function harness(
 }
 
 type H = ReturnType<typeof harness>;
+
+describe("signing in again after a launch that could not reach Flump", () => {
+  const offline = { ok: false, reason: "unavailable" } as const satisfies TokenResult;
+
+  async function restoredOffline() {
+    const h = harness();
+    await h.tokens.save("r_stored");
+    h.workos.refresh.mockResolvedValueOnce(offline);
+    const session = createSession(h.deps);
+    await session.restore();
+    expect(session.getState().status).toBe("restoredOffline");
+    return { h, session };
+  }
+
+  it("reconnects first, then opens the browser: behind the app lock nothing else reconnects", async () => {
+    const { h, session } = await restoredOffline();
+    expect(await session.reauthenticate()).toBe("confirmed");
+    expect(h.browser).toHaveBeenCalledTimes(1);
+    expect(session.getState().status).toBe("signedIn");
+  });
+
+  it("still out of reach, it says so, opens no browser, and works at a later press", async () => {
+    const { h, session } = await restoredOffline();
+    h.workos.refresh.mockResolvedValueOnce(offline);
+    expect(await session.reauthenticate()).toBe("offline");
+    expect(h.browser).not.toHaveBeenCalled();
+    expect(await session.reauthenticate()).toBe("confirmed");
+  });
+});
 
 describe("scheduled reminders", () => {
   it.each([
@@ -190,15 +219,7 @@ describe("the device wipe", () => {
 /** A real app lock, locked, whose clear is the device wipe (as `authDeps.ts`). */
 async function lockedLock(h: H) {
   const screenCapture = { prevent: jest.fn(async () => {}), allow: jest.fn(async () => {}) };
-  const lock = createAppLock({
-    auth: {
-      getEnrolledLevelAsync: async () => 3,
-      authenticateAsync: async () => ({ success: true }),
-    },
-    screenCapture,
-    now: () => 0,
-    prompt: "u",
-  });
+  const { lock } = fakeAppLock({ screenCapture });
   h.wipeDevice.mockImplementation(async () => lock.clear());
   await lock.start();
   expect(lock.getPhase()).toBe("locked");

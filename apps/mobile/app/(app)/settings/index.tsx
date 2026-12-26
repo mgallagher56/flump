@@ -10,7 +10,6 @@ import {
   PhoneSettingsPage,
   PlanSettingsPage,
   PreferencesSettingsPage,
-  SecuritySettingsPage,
   WhatYouUsePage,
   useHouseholdListed,
   usePlanArea,
@@ -35,8 +34,6 @@ function settingsPane(key: SettingsPaneKey) {
       return <WhatYouUsePage />;
     case "phone":
       return <PhoneSettingsPage />;
-    case "security":
-      return <SecuritySettingsPage />;
     case "plan":
       return <PlanSettingsPage />;
     case "household":

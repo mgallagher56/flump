@@ -6,9 +6,9 @@
  * back (S22 device re-check). That blur is not the end of typing: the field skips its tidy-up for
  * it (`reopening`), so "3" on its way to "30" is not held at a minimum.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { Keyboard, Platform } from "react-native";
+import { AppState, codegenNativeCommands, Keyboard, Platform } from "react-native";
 import type { TextInputInstance } from "react-native";
 
 export interface FocusOnTap {
@@ -68,4 +68,31 @@ export function useBlurWhenKeyboardCloses(
     const closed = Keyboard.addListener("keyboardDidHide", () => input.current?.blur());
     return () => closed.remove();
   }, [input, focused]);
+}
+
+const focusEvenIfFocused = codegenNativeCommands<{ focus: (input: TextInputInstance) => void }>({
+  supportedCommands: ["focus"],
+}).focus;
+
+export function useKeyboardWhen(input: RefObject<TextInputInstance | null>, wanted: boolean) {
+  const [wantedAtFirst] = useState(wanted);
+  const wasWanted = useRef(wanted);
+  useEffect(() => {
+    if (wanted && !wasWanted.current) {
+      input.current?.focus();
+    }
+    wasWanted.current = wanted;
+  }, [input, wanted]);
+  useEffect(() => {
+    if (Platform.OS !== "android" || !wanted) {
+      return;
+    }
+    const windowInFront = AppState.addEventListener("focus", () => {
+      if (input.current && !Keyboard.isVisible()) {
+        focusEvenIfFocused(input.current);
+      }
+    });
+    return () => windowInFront.remove();
+  }, [input, wanted]);
+  return { autoFocus: wantedAtFirst };
 }

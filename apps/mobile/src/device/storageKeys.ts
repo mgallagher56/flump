@@ -21,6 +21,8 @@ export const MOTION_KEY = "flump.motion";
  */
 export const HIDE_AMOUNTS_KEY = "flump.hide-amounts";
 
+export const APP_PIN_KEY = "app-pin";
+
 /**
  * The offline cache's AES-256 key (E12 S7), base64. "When unlocked, this device only", so a backup
  * or a copy of the sealed file on another phone cannot be read. Cleared, with the file, on

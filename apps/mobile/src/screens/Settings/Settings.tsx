@@ -14,7 +14,6 @@ import { usePageLayout } from "../../theme/pageColumn";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { createStyles } from "./Settings.styles";
 
-/** Settings pages: how Flump behaves, this phone, Connect AI, security, the plan and data. */
 const SETTINGS_PAGES = [
   { key: "preferences", label: SETTINGS.preferences, testID: "settings-row-preferences" },
   { key: "whatYouUse", label: SETTINGS.whatYouUse, testID: "settings-row-what-you-use" },
@@ -29,7 +28,6 @@ const SETTINGS_PAGES = [
   },
   // Only while its area is open to the person (`connectAiOpen`), as More's own row.
   { key: "connectAi", label: SETTINGS.connectAi, testID: "settings-row-connect-ai" },
-  { key: "security", label: SETTINGS.security, testID: "settings-row-security" },
   { key: "plan", label: SETTINGS.plan, testID: "settings-row-plan" },
   // Only for someone in a household (`household`), as web's tab.
   { key: "household", label: SETTINGS.household, testID: "settings-row-household" },
@@ -64,7 +62,7 @@ export interface SettingsProps {
 /**
  * Settings (E12 S9, plan 9.10): how Flump behaves (Preferences), which
  * features show (What you use), choices kept
- * on this phone (This phone), Connect AI, Security, Plan (while the `plus` area is open) and Data. Motion lives in This phone.
+ * on this phone (This phone), Connect AI, Plan (while the `plus` area is open) and Data. Security is on Profile. Motion lives in This phone.
  */
 export function Settings({
   onOpen,

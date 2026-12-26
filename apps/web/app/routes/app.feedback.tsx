@@ -113,8 +113,8 @@ const FeedbackRoute = (): ReactElement => {
   const { reports } = useLoaderData<typeof loader>();
   return (
     <PageBody>
-      {/* Opened from Settings > Security ("Open feedback inbox"). */}
-      <BackLink to="/app/settings?tab=security">Back to settings</BackLink>
+      {/* Opened from Settings, General ("Open feedback inbox"). */}
+      <BackLink to="/app/settings">Back to settings</BackLink>
       <PageHeader
         description="Notes people sent with Send feedback. Only you see this page."
         title="Feedback"

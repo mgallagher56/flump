@@ -3,7 +3,7 @@ import { Mail, Scale } from "@flump/icons/web";
 import { Button, Card, Icon, PageSection, SegmentedControl } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
-import { RECENT_LOGIN_MESSAGE, SECURITY_SETTINGS_PATH } from "~/features/settings/account";
+import { RECENT_LOGIN_MESSAGE, GENERAL_SETTINGS_PATH } from "~/features/settings/account";
 import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
 import type { LegalNoticesError } from "~/features/settings/legalNotices";
 import { statusText } from "~/features/settings/settings.styles";
@@ -196,7 +196,7 @@ export const LegalNoticeSection: FC<LegalNoticeSectionProps> = ({
           </p>
         ) : null}
         {error === "recent_login_required" ? (
-          <SignInAgainButton returnPath={SECURITY_SETTINGS_PATH} />
+          <SignInAgainButton returnPath={GENERAL_SETTINGS_PATH} />
         ) : null}
       </Card>
     </PageSection>
