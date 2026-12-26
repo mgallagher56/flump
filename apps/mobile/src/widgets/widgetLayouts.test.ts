@@ -17,6 +17,7 @@ import { quickAddProps } from "./quickAddContent";
  * or helper of its own file passes the type check and draws nothing on the phone; here it throws.
  */
 jest.mock("expo-widgets", () => ({ createWidget: jest.fn(() => ({})) }));
+const { calls: callsAtLoad, results: widgetsMadeAtLoad } = jest.mocked(createWidget).mock;
 
 const APPLE = [
   "HStack,Image,Link,ProgressView,Spacer,Text,VStack,ZStack,accessibilityHidden,background,clipShape",
@@ -50,8 +51,7 @@ interface Environment {
 
 /** What a widget's layout draws, as text: links, words and colours are read from it. */
 function run(platform: Platform, widget: object, props: object, environment: Environment): string {
-  const { calls, results } = jest.mocked(createWidget).mock;
-  const made = calls[results.findIndex(({ value }) => value === widget)];
+  const made = callsAtLoad[widgetsMadeAtLoad.findIndex(({ value }) => value === widget)];
   const drawn: unknown = runInNewContext(`(${String(made?.[1])})(props, environment)`, {
     ...engine(platform === "apple" ? APPLE : ANDROID),
     props,
