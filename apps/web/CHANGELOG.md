@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.8.0](https://github.com/mgallagher56/flump/compare/flump/web-v2.7.0...flump/web-v2.8.0) (2026-12-26)
+
+
+### Features ✨
+
+* **mcp:** do the monthly check-in through an AI app ([#1846](https://github.com/mgallagher56/flump/issues/1846)) ([bd9211e](https://github.com/mgallagher56/flump/commit/bd9211e99fc920498ca67bf1bd48ecf5033c677a))
+* **mobile:** search pages and help from More ([#1838](https://github.com/mgallagher56/flump/issues/1838)) ([4fa3a0f](https://github.com/mgallagher56/flump/commit/4fa3a0f1a1a25f9c2b797b5389798a5f2d5232fa))
+
 ## [2.7.0](https://github.com/mgallagher56/flump/compare/flump/web-v2.6.0...flump/web-v2.7.0) (2026-12-26)
 
 

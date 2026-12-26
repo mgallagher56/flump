@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.8.0](https://github.com/mgallagher56/flump/compare/flump/backend-v3.7.0...flump/backend-v3.8.0) (2026-12-26)
+
+
+### Features ✨
+
+* **mcp:** do the monthly check-in through an AI app ([#1846](https://github.com/mgallagher56/flump/issues/1846)) ([bd9211e](https://github.com/mgallagher56/flump/commit/bd9211e99fc920498ca67bf1bd48ecf5033c677a))
+
+
+### Documentation 📙
+
+* **legal:** say what an AI app can read of past pay and groups ([#1843](https://github.com/mgallagher56/flump/issues/1843)) ([54ee5f2](https://github.com/mgallagher56/flump/commit/54ee5f24f6d92cfa66f7bb4f9ff2c73e4d74e624))
+
+
+### Refactor 🔥
+
+* **backend:** give every product the same person's row to build on ([#1840](https://github.com/mgallagher56/flump/issues/1840)) ([6815ad7](https://github.com/mgallagher56/flump/commit/6815ad772cd5c457f8ad4c81b2e94aca464ef769))
+
 ## [3.7.0](https://github.com/mgallagher56/flump/compare/flump/backend-v3.6.0...flump/backend-v3.7.0) (2026-12-26)
 
 
