@@ -1,6 +1,6 @@
 import { HELP_ARTICLES } from "@flump/copy/help/articles";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { AccessibilityInfo } from "react-native";
 import { searchPlaces } from "../../navigation/searchPlaces";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
@@ -8,7 +8,7 @@ import { Search } from "./Search";
 
 const noop = () => {};
 
-async function show(props: Partial<ComponentProps<typeof Search>> = {}) {
+async function show(props: Partial<ComponentProps<typeof Search>> = {}, textScale = 1) {
   await render(
     <Search
       places={searchPlaces({ features: null, enabledPages: null, household: false })}
@@ -22,7 +22,11 @@ async function show(props: Partial<ComponentProps<typeof Search>> = {}) {
       onClose={noop}
       {...props}
     />,
-    { wrapper: ThemeProvider },
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <ThemeProvider textScale={textScale}>{children}</ThemeProvider>
+      ),
+    },
   );
   return (words: string) => fireEvent.changeText(screen.getByTestId("search-field"), words);
 }
@@ -38,6 +42,17 @@ describe("Search", () => {
     expect(screen.getByRole("header", { name: "Help to start with" })).toBeOnTheScreen();
     expect(screen.queryByRole("header", { name: "Recent pages" })).toBeNull();
   });
+
+  it.each([
+    [1.2, 200],
+    [3, "100%"],
+  ])(
+    "gives the box its own line only at large text (%s times the size)",
+    async (textScale, room) => {
+      await show({}, textScale);
+      expect(screen.getByTestId("search-field-room")).toHaveStyle({ flexBasis: room });
+    },
+  );
 
   it("groups what it finds, and leaves the money guides out where they do not apply", async () => {
     const type = await show();

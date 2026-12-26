@@ -17,6 +17,7 @@ import { helpRow } from "../../navigation/helpItems";
 import { LEARN_DOMAIN_TONE, LEARN_ICON } from "../../navigation/learnItems";
 import type { SearchPlace } from "../../navigation/searchPlaces";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useLargeText } from "../../theme/useTextScale";
 import { createStyles } from "./Search.styles";
 
 const MOST_IN_A_GROUP = 4;
@@ -97,7 +98,8 @@ export function Search({
   onClose,
 }: SearchProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const largeText = useLargeText();
+  const styles = useMemo(() => createStyles(theme, largeText), [theme, largeText]);
   const [text, setText] = useState("");
   const typed = hasSearchWord(text) ? text.trim() : "";
   const findPlaces = useMemo(
@@ -140,7 +142,7 @@ export function Search({
       testID="search"
       header={
         <View style={styles.bar}>
-          <View style={styles.field}>
+          <View style={styles.field} testID="search-field-room">
             <SearchField
               value={text}
               onChangeText={setText}
