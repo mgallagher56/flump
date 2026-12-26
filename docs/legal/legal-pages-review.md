@@ -459,7 +459,7 @@ The owner chose on 26 December 2026, from a card, that both pages stop saying Fl
 - **Told on:** nobody to tell. The owner is the only account known, and confirms it again at release.
 - **Not checked:** accounts in production; the law's text; whether the provider contracts are signed.
 
-Signed by an independent Fable decider on 26 December 2026, with changes, applied verbatim: the "(preview)" labels go too, and both version lines say so. The calculator lines were written after signing, in words the owner had already approved for the site. Not legal advice; Fable is not a solicitor.
+Signed by an independent Fable decider on 26 December 2026, with changes, applied verbatim: the "(preview)" labels go too, and both version lines say so. The calculator lines were written after signing, in words the owner had already approved for the site. The owner approved all of the words above on 26 December 2026 at 12:25 AM, from a card. Not legal advice; Fable is not a solicitor.
 
 ## Judgement calls the reviewer made
 
