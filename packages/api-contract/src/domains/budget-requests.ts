@@ -199,15 +199,19 @@ function refineAccountLink(
 
 /**
  * `stage_changes` add of a `budget_entry`: CreateBudgetEntryRequest with `name` required, without
- * the deprecated `title` alias and without dates (a person sets those).
+ * the deprecated `title` alias.
  */
 export const CreateBudgetEntryChangeRequest = CreateBudgetEntryFields.omit({ title: true })
   .extend({
     category: BudgetChangeCategory,
     name: z.string().trim().min(1).max(MAX_BUDGET_NAME_LENGTH),
     linkAccountId: Uuid.optional(),
+    ...BudgetDatesRequest,
+    ...BudgetBillRequest,
   })
-  .superRefine(refineAccountLink);
+  .superRefine(refineAccountLink)
+  .superRefine(refineBudgetDates)
+  .superRefine(refineBudgetBill);
 export type CreateBudgetEntryChangeRequest = z.infer<typeof CreateBudgetEntryChangeRequest>;
 
 /** The fields of UpdateBudgetEntryChangeRequest, before its rule on the account link. */
@@ -215,10 +219,12 @@ export const UpdateBudgetEntryChangeFields = UpdateBudgetEntryFields.omit({ titl
   category: BudgetChangeCategory.optional(),
   name: z.string().trim().min(1).max(MAX_BUDGET_NAME_LENGTH).optional(),
   linkAccountId: Uuid.optional(),
+  ...BudgetDatesRequest,
+  ...BudgetBillRequest,
 });
 
 export const UpdateBudgetEntryChangeRequest =
-  UpdateBudgetEntryChangeFields.superRefine(refineAccountLink);
+  UpdateBudgetEntryChangeFields.superRefine(refineAccountLink).superRefine(refineBudgetDates);
 export type UpdateBudgetEntryChangeRequest = z.infer<typeof UpdateBudgetEntryChangeRequest>;
 
 /**

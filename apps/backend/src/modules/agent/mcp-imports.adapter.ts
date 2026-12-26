@@ -16,6 +16,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
+import { z } from "zod";
 import { ABSENT_VERSION, STAGED_REF_PREFIX } from "../../changes/change-handler";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { RATE_LIMIT_POLICIES } from "../../security/rate-limit.decorator";
@@ -305,6 +306,11 @@ export class McpImportsAdapter implements McpImportProvider {
       return await fn();
     } catch (error) {
       if (error instanceof NotFoundException) {
+        if (FeatureDisabled.safeParse(error.getResponse()).success) {
+          throw new FlumpToolError("INVALID_ARGUMENT", error.message, {
+            hint: "Stage the other changes without this one, and tell the user it is not open to them.",
+          });
+        }
         throw notFound();
       }
       // The write fence: the user's reset or erasure is running (503), or the account is erased.
@@ -350,6 +356,8 @@ export class McpImportsAdapter implements McpImportProvider {
     }
   }
 }
+
+const FeatureDisabled = z.object({ code: z.literal("feature_disabled") });
 
 const notFound = () =>
   new FlumpToolError("NOT_FOUND", "Import not found.", {

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { ChangeKind, etagFor, parseEtag, StageChangesRequest } from "@flump/api-contract";
-import type { ChangeValidationCode } from "@flump/api-contract";
+import type { ChangeValidationCode, FeatureKey } from "@flump/api-contract";
 import {
   BadRequestException,
   ConflictException,
@@ -139,7 +139,7 @@ const normalise = (value: JsonValue | undefined): JsonValue => {
     return null;
   }
   if (Array.isArray(value)) {
-    return JSON.stringify([...new Set(value.map(String))].sort());
+    return JSON.stringify([...new Set(value.map((item) => String(normalise(item))))].sort());
   }
   if (typeof value === "string") {
     const trimmed = value.trim();
@@ -275,6 +275,12 @@ export async function validateChanges(
   // Back in the order sent: drafts take their numbers, and the review lists rows, in that order.
   return { accepted: inSentOrder(accepted, incoming), errors: inSentOrder(errors, incoming) };
 }
+
+export const areasSet = (
+  handlers: ChangeHandlers,
+  changes: ReadonlyArray<StagedChange>,
+): ReadonlyArray<FeatureKey> =>
+  changes.flatMap((change) => handlerFor(handlers, change.kind)?.areasSet?.(change) ?? []);
 
 const importError = (
   handlers: ChangeHandlers,

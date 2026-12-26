@@ -7,6 +7,8 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0
 
 const validAdd = { name: "Groceries", category: "living", amount: 410.25 };
 
+const takes = (fields: object) => budgetEntryHandler.addSchema?.safeParse(fields).success;
+
 describe("budget entry change schemas (the app's own request schemas)", () => {
   it.each(["title", "isDefault", "isPrimaryIncome", "userId", "id"])(
     "refuses %s on an add and an edit",
@@ -18,17 +20,15 @@ describe("budget entry change schemas (the app's own request schemas)", () => {
     },
   );
 
-  it.each([
-    ["startMonth", "2027-01"],
-    ["endMonth", "2027-01"],
-    ["amountChanges", []],
-    ["paymentDay", 14],
-    ["fromPlan", { planId: uuid(1), changeId: uuid(2) }],
-  ])("refuses %s on an add and an edit: only the person's own form sets it", (key, value) => {
-    const add = budgetEntryHandler.addSchema?.safeParse({ ...validAdd, [key]: value });
-    const edit = budgetEntryHandler.editSchema?.safeParse({ amount: 1, [key]: value });
-    expect(add?.error?.issues[0]?.code).toBe("unrecognized_keys");
-    expect(edit?.error?.issues[0]?.code).toBe("unrecognized_keys");
+  it("refuses a plan's change, dates in the wrong order and a one-off with no month it is due", () => {
+    expect(takes({ ...validAdd, startMonth: "2027-01", endMonth: "2027-06" })).toBe(true);
+    expect(takes({ ...validAdd, startMonth: "2027-06", endMonth: "2027-01" })).toBe(false);
+    expect(takes({ ...validAdd, frequency: "annual", oneOff: true })).toBe(false);
+    expect(takes({ ...validAdd, dueMonths: [3] })).toBe(false);
+    expect(takes({ ...validAdd, frequency: "annual", dueMonths: [3] })).toBe(true);
+    expect(takes({ ...validAdd, fromPlan: { planId: uuid(1), changeId: uuid(2) } })).toBe(false);
+    const edit = { startMonth: "2027-06", endMonth: "2027-01" };
+    expect(budgetEntryHandler.editSchema?.safeParse(edit).success).toBe(false);
   });
 
   it("needs a name on an add", () => {
@@ -202,6 +202,31 @@ describe("budgetEntryHandler.checkFields in memory", () => {
     expect(await checkEdit({ linkKind: null, amount: 200 }, linked)).toEqual({ field: "linkKind" });
   });
 
+  it("takes such an edit once it says what becomes of the saved dates", async () => {
+    const changing = { ...unlinked, amountChanges: [{ month: "2027-03", amount: 90 }] };
+    const amountChanges = [{ month: "2027-03", amount: 95 }];
+    expect(await checkEdit({ amount: 80, amountChanges }, changing)).toBeNull();
+
+    const yearly = { ...unlinked, frequency: "annual", dueMonths: [3], paymentDay: 14 };
+    expect(await checkEdit({ frequency: "monthly", dueMonths: [] }, yearly)).toBeNull();
+    expect(await checkEdit({ dueMonths: [] }, yearly)).toEqual({ field: "dueMonths" });
+    expect(await checkEdit({ dueMonths: [], paymentDay: null }, yearly)).toBeNull();
+    const once = { oneOff: true, startMonth: "2027-01", endMonth: "2027-06" };
+    expect(await checkEdit(once, yearly)).toEqual({ field: "oneOff" });
+    expect(await checkEdit({ ...once, dueMonths: [] }, yearly)).toBeNull();
+
+    const saved = { ...unlinked, ...once, frequency: "annual" };
+    expect(await checkEdit({ oneOff: false }, saved)).toEqual({ field: "oneOff" });
+    expect(await checkEdit({ oneOff: false, startMonth: null, endMonth: null }, saved)).toBeNull();
+  });
+
+  it("checks new dates with the saved ones", async () => {
+    const until = { ...unlinked, startMonth: "2027-01", endMonth: "2027-06" };
+    expect(await checkEdit({ startMonth: "2027-07" }, until)).toEqual({});
+    expect(await checkEdit({ startMonth: "2027-06" }, until)).toBeNull();
+    expect(await checkEdit({ paymentDay: 3 }, { ...unlinked, frequency: "weekly" })).toEqual({});
+  });
+
   it("refuses a share on a line that takes its share from its link", async () => {
     expect(await checkEdit({ ownership: "joint" }, takeHome)).toEqual({});
     expect(await checkEdit({ ownership: "joint", sharePercent: 30 }, unlinked)).toBeNull();
@@ -223,6 +248,42 @@ describe("budgetEntryHandler.checkFields in memory", () => {
       fields: budgetEntryHandler.addSchema?.parse(validAdd) ?? validAdd,
     });
     expect(fine).toBeNull();
+  });
+});
+
+const areasOfEdit = (fields: JsonObject, prior: JsonObject) =>
+  budgetEntryHandler.areasSet?.({
+    ref: "e",
+    kind: "budget_entry",
+    action: "edit",
+    targetId: uuid(1),
+    prior: { ownership: "sole", sharePercent: null, linkKind: null, ...prior },
+    fields,
+  });
+
+describe("budgetEntryHandler.areasSet", () => {
+  const amountChanges = [{ month: "2027-03", amount: 90 }];
+
+  it("asks for the area of each date an edit sets, by what the line already is", () => {
+    const plain = { frequency: "annual" };
+    expect(areasOfEdit({ startMonth: "2027-03" }, plain)).toEqual(["budgetDates"]);
+    expect(areasOfEdit({ amountChanges }, plain)).toEqual(["budgetDates"]);
+    expect(areasOfEdit({ dueMonths: [3] }, plain)).toEqual(["yearlyBills"]);
+    expect(areasOfEdit({ dueMonths: [3], endMonth: "2027-03" }, plain)).toEqual([
+      "yearlyBills",
+      "budgetDates",
+    ]);
+    const once = { ...plain, oneOff: true, startMonth: "2027-01", endMonth: "2027-06" };
+    expect(areasOfEdit(once, plain)).toEqual(["yearlyBills"]);
+    expect(areasOfEdit({ endMonth: "2027-12" }, once)).toEqual(["yearlyBills"]);
+  });
+
+  it("asks for none to clear a date, send a saved one back or set a payment day", () => {
+    expect(areasOfEdit({ startMonth: null, endMonth: null }, { startMonth: "2027-01" })).toEqual(
+      [],
+    );
+    expect(areasOfEdit({ amount: 45, amountChanges }, { amountChanges })).toEqual([]);
+    expect(areasOfEdit({ paymentDay: 14 }, {})).toEqual([]);
   });
 });
 
@@ -272,6 +333,61 @@ describe("budgetEntryHandler.project", () => {
       { name: "isEssential", before: null, after: false, format: "text" },
       { name: "ownership", before: null, after: "joint", format: "text" },
       { name: "sharePercent", before: null, after: 40, format: "number" },
+    ]);
+  });
+
+  const shown = (fields: JsonObject, current: JsonObject) =>
+    budgetEntryHandler
+      .project(
+        {
+          ref: "e",
+          kind: "budget_entry",
+          action: "edit",
+          targetId: uuid(1),
+          fields,
+        },
+        { ...live, ...current },
+        { currency: "EUR" },
+      )
+      .fields.map((f) => [f.name, f.before, f.after]);
+
+  it("shows dates in words, and a one-off's as when to set aside from and when it is due", () => {
+    expect(
+      shown(
+        {
+          startMonth: "2027-01",
+          endMonth: null,
+          amountChanges: [
+            { month: "2027-09", amount: 130 },
+            { month: "2027-03", amount: 125.5 },
+          ],
+          paymentDay: 14,
+        },
+        { endMonth: "2028-12", amountChanges: [], paymentDay: 1 },
+      ),
+    ).toEqual([
+      ["startMonth", null, "January 2027"],
+      ["endMonth", "December 2028", null],
+      ["amountChanges", null, "€125.50 from March 2027; €130.00 from September 2027"],
+      ["paymentDay", "1st", "14th"],
+    ]);
+    expect(
+      shown(
+        {
+          frequency: "annual",
+          oneOff: true,
+          dueMonths: [],
+          startMonth: "2027-01",
+          endMonth: "2027-06",
+        },
+        { frequency: "annual", dueMonths: [3, 9] },
+      ),
+    ).toEqual([
+      ["frequency", "annual", "once"],
+      ["oneOff", null, true],
+      ["dueMonths", "March, September", null],
+      ["setAsideFrom", null, "January 2027"],
+      ["dueMonth", null, "June 2027"],
     ]);
   });
 

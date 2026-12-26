@@ -2,6 +2,7 @@ import type {
   ChangeAction,
   ChangeConfirmation,
   ChangeKind,
+  FeatureKey,
   PlanLimitKind,
 } from "@flump/api-contract";
 import type { ShortIdKind } from "@flump/mcp";
@@ -429,6 +430,7 @@ export interface ChangeHandler<Add = unknown, Edit = unknown, Snap extends JsonV
    */
   locksLate?: boolean;
   apartFromImports?: true;
+  areasSet?(change: StagedChange): ReadonlyArray<FeatureKey>;
   /**
    * Optional batch form of an undo: a run of consecutive undo entries of this kind, in undo order
    * (last change first), each undone exactly as undoAdd, undoEdit or restore would undo it one

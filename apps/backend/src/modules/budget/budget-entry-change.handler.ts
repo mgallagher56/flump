@@ -14,8 +14,10 @@ import {
 import {
   accountFitsBudgetLink,
   isBudgetAccountLink,
+  sortedAmountChanges,
   takesBudgetPaymentDay,
 } from "@flump/finance-engine";
+import { formatCurrency, formatMonthYear, ordinalDay } from "@flump/format";
 import { Not } from "typeorm";
 import type { EntityManager } from "typeorm";
 import { z } from "zod";
@@ -33,11 +35,14 @@ import type {
 import { checkInMemory, dryRunRefusal } from "../../changes/dry-run";
 import { memoOverSet } from "../../changes/set-memo";
 import type { SetMemo } from "../../changes/set-memo";
+import { personCurrency } from "../../common/person-currency";
 import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import type { JsonObject, JsonValue, StagedChange } from "../../entities/import-batch.entity";
+import { UserProfile } from "../../entities/user-profile.entity";
 import {
-  budgetShareFor,
+  budgetAreasSet,
+  budgetLineRules,
   createBudgetEntriesIn,
   createBudgetEntryIn,
   deleteAddedBudgetEntriesIn,
@@ -101,10 +106,22 @@ const PriorShare = z.object({
   amountChanges: AmountChanges.default([]),
   dueMonths: DueMonths.default([]),
   oneOff: z.boolean().default(false),
+  startMonth: BudgetMonth.nullable().default(null),
+  endMonth: BudgetMonth.nullable().default(null),
   isIncome: z.boolean().default(false),
   frequency: z.enum(BUDGET_FREQUENCIES).default("monthly"),
   paymentDay: BudgetPaymentDay.nullable().default(null),
 });
+
+const DateFields = UpdateBudgetEntryChangeFields.pick({
+  startMonth: true,
+  endMonth: true,
+  amountChanges: true,
+  dueMonths: true,
+  oneOff: true,
+  frequency: true,
+  linkKind: true,
+}).strip();
 
 /** Fields whose change makes the write check a linked line's link against other rows. */
 const LINK_RULE_FIELDS = ["linkKind", "category", "isIncome"] as const;
@@ -113,6 +130,17 @@ const LINK_RULE_FIELDS = ["linkKind", "category", "isIncome"] as const;
 const LATER_AMOUNT_FIELDS = ["amount", "frequency", "linkKind"] as const;
 
 const BILL_FIELDS = ["frequency", "linkKind"] as const;
+
+const PAYMENT_DAY_FIELDS = ["isIncome", "frequency", "linkKind", "oneOff", "dueMonths"] as const;
+
+const DATE_FIELDS = [
+  "startMonth",
+  "endMonth",
+  "amountChanges",
+  "dueMonths",
+  "oneOff",
+  "paymentDay",
+] as const;
 
 type Add = z.infer<typeof CreateBudgetEntryChangeRequest>;
 type Edit = z.infer<typeof UpdateBudgetEntryChangeRequest>;
@@ -123,6 +151,12 @@ const FIELD_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
   ["category", "text"],
   ["amount", "money"],
   ["frequency", "text"],
+  ["oneOff", "text"],
+  ["dueMonths", "text"],
+  ["startMonth", "text"],
+  ["endMonth", "text"],
+  ["amountChanges", "text"],
+  ["paymentDay", "text"],
   ["isIncome", "text"],
   ["isEssential", "text"],
   ["ownership", "text"],
@@ -133,8 +167,7 @@ const FIELD_FORMATS: ReadonlyArray<[string, ReviewField["format"]]> = [
 ];
 
 /**
- * The entry's reviewable fields, plus its dates, which are never shown and which the staging check
- * reads. The account it is linked to is shown by name (reviewContext).
+ * The entry's reviewable fields. The account it is linked to is shown by name (reviewContext).
  */
 const toPrior = (row: BudgetEntry): JsonObject => ({
   category: row.category,
@@ -151,8 +184,41 @@ const toPrior = (row: BudgetEntry): JsonObject => ({
   amountChanges: row.amountChanges.map(({ month, amount }) => ({ month, amount })),
   dueMonths: row.dueMonths,
   oneOff: row.oneOff,
+  startMonth: row.startMonth,
+  endMonth: row.endMonth,
   paymentDay: row.paymentDay,
 });
+
+const monthText = (month: string) => formatMonthYear(`${month}-01`, { month: "long" });
+
+const DATE_TEXT: Readonly<Record<string, (value: JsonValue, currency?: string) => string>> = {
+  startMonth: (value) => monthText(String(value)),
+  endMonth: (value) => monthText(String(value)),
+  dueMonths: (value) =>
+    [...(DueMonths.safeParse(value).data ?? [])]
+      .sort((a, b) => a - b)
+      .map((month) => monthText(`2026-${String(month).padStart(2, "0")}`).replace(" 2026", ""))
+      .join(", "),
+  amountChanges: (value, currency) =>
+    sortedAmountChanges(AmountChanges.safeParse(value).data ?? [])
+      .map(
+        ({ month, amount }) =>
+          `${formatCurrency(amount, currency, { fractionDigits: 2 })} from ${monthText(month)}`,
+      )
+      .join("; "),
+  paymentDay: (value) => ordinalDay(Number(value)),
+};
+
+const lineValue = (line: JsonObject, name: string, currency?: string): ReviewValue => {
+  const value = line[name] ?? null;
+  const text = DATE_TEXT[name];
+  if (name === "frequency" && line.oneOff === true) {
+    return "once";
+  }
+  return value !== null && text ? text(value, currency) || null : reviewValue(value);
+};
+
+const isDateField = (name: string) => DATE_FIELDS.some((field) => field === name);
 
 const reviewValue = (value: JsonValue | undefined): ReviewValue =>
   typeof value === "string" ||
@@ -162,33 +228,45 @@ const reviewValue = (value: JsonValue | undefined): ReviewValue =>
     ? value
     : null;
 
+const ONE_OFF_FIELD_NAME: Readonly<Record<string, string>> = {
+  startMonth: "setAsideFrom",
+  endMonth: "dueMonth",
+};
+
+const fieldName = (name: string, line: JsonObject): string =>
+  (line.oneOff === true ? ONE_OFF_FIELD_NAME[name] : undefined) ?? name;
+
 function projectFields(
   change: StagedChange,
   current: JsonObject | null,
-  names: JsonObject | null | undefined,
+  context: JsonObject | null | undefined,
 ): Array<ReviewField> {
+  const names = context && "accountBefore" in context ? context : null;
+  const currency = typeof context?.currency === "string" ? context.currency : undefined;
   const { linkAccountId: _id, ...sent } = change.fields ?? {};
   const fields: JsonObject =
     "linkKind" in sent && names ? { ...sent, linkAccountId: names.accountAfter ?? null } : sent;
-  const line: JsonObject = {
+  const before: JsonObject = {
     ...(current ?? change.prior),
     linkAccountId: names?.accountBefore ?? null,
   };
-  const before = line.oneOff === true ? { ...line, frequency: "once" } : line;
   if (change.action === "delete") {
-    return FIELD_FORMATS.flatMap(([name, format]) =>
-      name === "linkAccountId" && !names
+    return FIELD_FORMATS.flatMap(([name, format]) => {
+      const saved = lineValue(before, name, currency);
+      return (name === "linkAccountId" && !names) ||
+        (isDateField(name) && (saved === null || saved === false))
         ? []
-        : [{ name, before: reviewValue(before[name] ?? null), after: null, format }],
-    );
+        : [{ name: fieldName(name, before), before: saved, after: null, format }];
+    });
   }
+  const after = { ...before, ...fields };
   return FIELD_FORMATS.flatMap(([name, format]) =>
     name in fields
       ? [
           {
-            name,
-            before: change.action === "add" ? null : reviewValue(before[name] ?? null),
-            after: reviewValue(fields[name] ?? null),
+            name: fieldName(name, after),
+            before: change.action === "add" ? null : lineValue(before, name, currency),
+            after: lineValue(after, name, currency),
             format,
           },
         ]
@@ -281,6 +359,49 @@ async function accountLinkRefusal(
   return taken ? LINK_TAKEN : null;
 }
 
+function droppedUnsaid(saved: z.infer<typeof PriorShare>, fields: Edit): string | undefined {
+  const firstSent = (keys: ReadonlyArray<keyof Edit>) =>
+    keys.find((key) => (fields[key] ?? null) !== null);
+  if (saved.amountChanges.length > 0 && fields.amountChanges === undefined) {
+    const field = firstSent(LATER_AMOUNT_FIELDS);
+    if (field !== undefined) {
+      return field;
+    }
+  }
+  const billUnsaid =
+    (saved.oneOff && fields.oneOff === undefined) ||
+    (saved.dueMonths.length > 0 && fields.dueMonths === undefined);
+  if (billUnsaid) {
+    const field = firstSent(BILL_FIELDS) ?? (fields.oneOff ? "oneOff" : undefined);
+    if (field !== undefined) {
+      return field;
+    }
+  }
+  if (
+    saved.oneOff &&
+    fields.oneOff === false &&
+    (fields.startMonth === undefined || fields.endMonth === undefined)
+  ) {
+    return "oneOff";
+  }
+  if (saved.oneOff && fields.isIncome !== undefined && fields.isIncome !== saved.isIncome) {
+    return "isIncome";
+  }
+  if (saved.paymentDay === null || fields.paymentDay !== undefined) {
+    return undefined;
+  }
+  const line = {
+    frequency: fields.frequency ?? saved.frequency,
+    isIncome: fields.isIncome ?? saved.isIncome,
+    linkKind: fields.linkKind === undefined ? saved.linkKind : fields.linkKind,
+    oneOff: fields.oneOff ?? saved.oneOff,
+    dueMonths: fields.dueMonths ?? saved.dueMonths,
+  };
+  return takesBudgetPaymentDay(line)
+    ? undefined
+    : PAYMENT_DAY_FIELDS.find((key) => fields[key] !== undefined);
+}
+
 export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> = {
   kind: "budget_entry",
   shortIdKind: "bud",
@@ -290,6 +411,14 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
   snapshotSchema: BudgetEntrySnapshot,
   refFields: { linkAccountId: "account" },
   takesStagedAdds: true,
+
+  areasSet(change) {
+    const fields = DateFields.parse(change.fields ?? {});
+    if (change.action === "add") {
+      return budgetAreasSet(null, fields);
+    }
+    return change.action === "edit" ? budgetAreasSet(PriorShare.parse(change.prior), fields) : [];
+  },
 
   parentOf(change) {
     const id = linkedAccountOf(change);
@@ -327,7 +456,7 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
         return dryRunRefusal(em, sent, (sp) => createBudgetEntryIn(sp, userId, change.fields));
       }
       return checkInMemory(sent, () => {
-        budgetShareFor(null, change.fields);
+        budgetLineRules(null, change.fields);
       });
     }
     const dryRun = () =>
@@ -345,42 +474,15 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
     if (change.fields.amount !== undefined && linkKind !== null) {
       return { field: "amount" };
     }
-    // Later amounts are the person's to change. `amount` is only the one before the first of them,
-    // `frequency` would restate every one and a link would clear them, and the review page shows
-    // none of that, so on a line that has some all three are refused.
-    if (prior.data.amountChanges.length > 0) {
-      const field = LATER_AMOUNT_FIELDS.find((key) => (change.fields[key] ?? null) !== null);
-      if (field !== undefined) {
-        return { field };
-      }
-    }
-    if (prior.data.oneOff || prior.data.dueMonths.length > 0) {
-      const field = BILL_FIELDS.find((key) => (change.fields[key] ?? null) !== null);
-      if (field !== undefined) {
-        return { field };
-      }
-    }
-    const { isIncome, frequency } = change.fields;
-    if (
-      (isIncome ?? frequency ?? change.fields.linkKind) !== undefined &&
-      prior.data.paymentDay !== null &&
-      !takesBudgetPaymentDay({
-        ...prior.data,
-        linkKind,
-        frequency: frequency ?? prior.data.frequency,
-        isIncome: isIncome ?? prior.data.isIncome,
-      })
-    ) {
-      return { field: isIncome ? "isIncome" : frequency ? "frequency" : "linkKind" };
-    }
-    if (prior.data.oneOff && isIncome !== undefined && isIncome !== prior.data.isIncome) {
-      return { field: "isIncome" };
+    const hidden = droppedUnsaid(prior.data, change.fields);
+    if (hidden !== undefined) {
+      return { field: hidden };
     }
     if (linkKind !== null && LINK_RULE_FIELDS.some((key) => change.fields[key] !== undefined)) {
       return dryRun();
     }
     return checkInMemory(sent, () => {
-      budgetShareFor(prior.data, change.fields);
+      budgetLineRules(prior.data, change.fields);
     });
   },
 
@@ -521,12 +623,20 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
       snapshot.ownership = prior.ownership ?? "sole";
       snapshot.sharePercent = prior.sharePercent ?? null;
     }
+    if (["frequency", "linkKind", ...DATE_FIELDS].some((key) => key in edited)) {
+      for (const key of DATE_FIELDS) {
+        const saved = prior[key];
+        if (saved !== undefined) {
+          snapshot[key] = saved;
+        }
+      }
+    }
     return snapshot;
   },
 
   async undoEdit(em, userId, id, raw, expected) {
     const fields = BudgetEntryEditSnapshot.parse(raw);
-    const { linkKind, linkAccountId } = fields;
+    const { linkKind, linkAccountId, paymentDay } = fields;
     if (
       !isBudgetAccountLink(linkKind) ||
       linkAccountId === undefined ||
@@ -544,12 +654,20 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
       em,
       userId,
       id,
-      { ...fields, linkKind: null, linkAccountId: undefined },
+      {
+        ...fields,
+        linkKind: null,
+        linkAccountId: undefined,
+        ...(paymentDay && { paymentDay: null }),
+      },
       expected,
       RESTORING,
     );
     const repo = em.getRepository(BudgetEntry);
-    await repo.update({ id, userId }, { linkKind, linkAccountId: null });
+    await repo.update(
+      { id, userId },
+      { linkKind, linkAccountId: null, ...(paymentDay && { paymentDay }) },
+    );
     const row = await repo.findOneOrFail({ where: { id, userId }, select: { updatedAt: true } });
     return { updatedAt: row.updatedAt };
   },
@@ -620,14 +738,20 @@ export const budgetEntryHandler: ChangeHandler<Add, Edit, BudgetEntrySnapshot> =
   },
 
   async reviewContext(em, userId, change, current): Promise<JsonObject | null> {
-    const before = (current ?? change.prior)?.linkAccountId;
+    const saved = current ?? change.prior;
+    const before = saved?.linkAccountId;
     const after = change.fields?.linkAccountId;
-    return typeof before === "string" || typeof after === "string"
-      ? {
-          accountBefore: await accountName(em, userId, before),
-          accountAfter: await accountName(em, userId, after),
-        }
-      : null;
+    const linked = typeof before === "string" || typeof after === "string";
+    const later = [saved?.amountChanges, change.fields?.amountChanges].some(
+      (changes) => Array.isArray(changes) && changes.length > 0,
+    );
+    return {
+      ...(linked && {
+        accountBefore: await accountName(em, userId, before),
+        accountAfter: await accountName(em, userId, after),
+      }),
+      ...(later && { currency: await personCurrency(em.getRepository(UserProfile), userId) }),
+    };
   },
 
   project(change, current, context) {

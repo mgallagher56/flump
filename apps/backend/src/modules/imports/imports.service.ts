@@ -42,7 +42,7 @@ import type {
   StagedChange,
 } from "../../entities/import-batch.entity";
 import { UserProfile } from "../../entities/user-profile.entity";
-import { assertChangeAreasOn } from "../../features/change-kind-areas";
+import { assertAreasOn, assertChangeAreasOn } from "../../features/change-kind-areas";
 import { FeatureStatesService } from "../../features/feature-states.service";
 import {
   storedProfilePlans,
@@ -59,6 +59,7 @@ import { storedBalance } from "../snapshots/stored-balance";
 import { assertAccountCapsBeforeChecks, assertAccountMonthsBound } from "./changes/account-months";
 import {
   applyChanges,
+  areasSet,
   importConflict,
   lockAccountsTogether,
   parseStageChanges,
@@ -459,6 +460,7 @@ export class ImportsService {
         },
         (trial) => validateChanges(this.handlers, trial, userId, existing, changes, accounts),
       );
+      await assertAreasOn(this.features, userId, areasSet(this.handlers, accepted));
       const all = [...existing, ...accepted];
       const rows = accounts.length + balances.length + all.length;
       if (rows > MAX_IMPORT_ROWS) {
@@ -1456,6 +1458,7 @@ export class ImportsService {
     await assertAccountMonthsBound(m, userId, ticked);
     // Rollout flags: checked again at commit, since an area may have been switched off since.
     await assertChangeAreasOn(this.features, userId, ticked.flatMap(kindsWritten));
+    await assertAreasOn(this.features, userId, areasSet(this.handlers, ticked));
     if (ticked.some((c) => c.action === "delete") && input?.confirmDeletes !== true) {
       throw deletesUnconfirmed();
     }

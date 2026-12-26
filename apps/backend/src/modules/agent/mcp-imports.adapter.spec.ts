@@ -10,6 +10,7 @@ import {
 } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { ABSENT_VERSION } from "../../changes/change-handler";
+import { featureDisabledException } from "../../features/feature-gate.interceptor";
 import { RateLimitStore } from "../../security/rate-limit.store";
 import { caught } from "../../testing/caught";
 import { ALL_AREAS_ON } from "../../testing/feature-states";
@@ -677,6 +678,15 @@ describe("McpImportsAdapter.stageChanges (change-set spec PR C)", () => {
     const { adapter, imports } = make();
     imports.stageChanges.mockRejectedValueOnce(thrown);
     expect(await code(adapter.stageChanges(STAGER, changes([ADD])))).toBe(expected);
+  });
+
+  it("says a part of Flump is not open yet, not that the import is missing", async () => {
+    const { adapter, imports } = make();
+    imports.stageChanges.mockRejectedValueOnce(featureDisabledException());
+    await expect(adapter.stageChanges(STAGER, changes([ADD]))).rejects.toMatchObject({
+      code: "INVALID_ARGUMENT",
+      message: "This part of Flump is not available yet.",
+    });
   });
 
   it("maps the months bound to LIMIT_EXCEEDED with its message and its own hint", async () => {

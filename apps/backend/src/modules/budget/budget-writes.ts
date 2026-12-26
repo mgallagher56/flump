@@ -7,6 +7,7 @@ import {
 import type {
   AccountOwnership,
   CreateBudgetEntryRequest,
+  FeatureKey,
   UpdateBudgetEntryRequest,
 } from "@flump/api-contract";
 import {
@@ -185,7 +186,7 @@ const NEW_LINE: SavedShare = { linkKind: null, ownership: "sole", sharePercent: 
  * check runs it in memory. Omitted ownership and share stay as saved; an explicit null share on a
  * joint line is 50; linking a joint line to take-home pay or an account clears its share.
  */
-export function budgetShareFor(
+function budgetShareFor(
   saved: SavedShare | null,
   body: Pick<UpdateBudgetEntryRequest, "linkKind" | "ownership" | "sharePercent">,
 ): StoredShare {
@@ -215,7 +216,7 @@ const canBeBill = (line: BillLine | null, body: BillUpdate): boolean =>
   (body.frequency ?? line?.frequency) === "annual" &&
   !(body.linkKind !== undefined ? body.linkKind : line?.linkKind);
 
-export const staysOneOff = (saved: BillLine | null, body: BillUpdate): boolean =>
+const staysOneOff = (saved: BillLine | null, body: BillUpdate): boolean =>
   body.oneOff ?? (canBeBill(saved, body) && saved?.oneOff === true);
 
 const datesKept = (saved: (StoredDates & BillLine) | null, body: BillUpdate): StoredDates =>
@@ -312,7 +313,16 @@ function paymentDayFor(
     : null;
 }
 
-export function setsNewBudgetBill(
+type SavedLine = SavedShare & StoredDates & BillLine & Pick<BudgetEntry, "isIncome" | "paymentDay">;
+
+export function budgetLineRules(saved: SavedLine | null, body: UpdateBudgetEntryRequest) {
+  const share = budgetShareFor(saved, body);
+  const dates = budgetDatesFor(saved, body);
+  const bill = budgetBillFor(saved, body, dates);
+  return { ...share, ...dates, ...bill, paymentDay: paymentDayFor(saved, body, bill) };
+}
+
+function setsNewBudgetBill(
   saved: StoredBill | null,
   body: Pick<UpdateBudgetEntryRequest, "dueMonths" | "oneOff">,
 ): boolean {
@@ -328,7 +338,7 @@ export function setsNewBudgetBill(
  * dates out, clearing them, sending back the saved ones, removing some of the changes or giving a
  * saved change another amount sets none.
  */
-export function setsNewBudgetDates(
+function setsNewBudgetDates(
   saved: (StoredDates & BillLine) | null,
   body: BillUpdate & Pick<UpdateBudgetEntryRequest, "startMonth" | "endMonth" | "amountChanges">,
 ): boolean {
@@ -342,6 +352,18 @@ export function setsNewBudgetDates(
   );
 }
 
+export function budgetAreasSet(
+  saved: (StoredDates & BillLine) | null,
+  body: UpdateBudgetEntryRequest,
+): Array<FeatureKey> {
+  const newDates = setsNewBudgetDates(saved, body);
+  const datesOfOneOff = newDates && staysOneOff(saved, body);
+  return [
+    ...(setsNewBudgetBill(saved, body) || datesOfOneOff ? (["yearlyBills"] as const) : []),
+    ...(newDates && !datesOfOneOff ? (["budgetDates"] as const) : []),
+  ];
+}
+
 /**
  * The row an add saves for `body`, before its link is checked against other rows: the name, the
  * stored share and every default, by the form's own rules (which read no other row).
@@ -352,9 +374,6 @@ function newBudgetEntryRow(userId: string, body: CreateBudgetEntryRequest) {
     throw new BadRequestException("Budget entry name is required");
   }
   assertNameFits(name, null);
-  const share = budgetShareFor(null, body);
-  const dates = budgetDatesFor(null, body);
-  const bill = budgetBillFor(null, body, dates);
   return {
     userId,
     category: body.category,
@@ -369,10 +388,7 @@ function newBudgetEntryRow(userId: string, body: CreateBudgetEntryRequest) {
     isDefault: false,
     linkKind: body.linkKind ?? null,
     linkAccountId: body.linkAccountId ?? null,
-    ...share,
-    ...dates,
-    ...bill,
-    paymentDay: paymentDayFor(null, body, bill),
+    ...budgetLineRules(null, body),
   };
 }
 
@@ -477,10 +493,7 @@ export async function writeBudgetEntryUpdate(
     throw new NotFoundException("Budget entry not found");
   }
   // Worked out before any field changes so a refused share or date never reaches the row.
-  const share = budgetShareFor(entry, body);
-  const dates = budgetDatesFor(entry, body);
-  const bill = budgetBillFor(entry, body, dates);
-  const paymentDay = paymentDayFor(entry, body, bill);
+  const rules = budgetLineRules(entry, body);
 
   if (body.category !== undefined) {
     entry.category = body.category;
@@ -536,7 +549,7 @@ export async function writeBudgetEntryUpdate(
     // A linked line stores no amount of its own: the stored 0 is never read.
     entry.amount = 0;
   }
-  Object.assign(entry, share, dates, bill, { paymentDay });
+  Object.assign(entry, rules);
 
   try {
     return await repository.save(entry);

@@ -20,11 +20,9 @@ import { featureDisabledException } from "../../features/feature-gate.intercepto
 import { FeatureStatesService } from "../../features/feature-states.service";
 import { takeChangeOutOfPlanIn } from "../plans/plan-writes";
 import {
+  budgetAreasSet,
   budgetReposOf,
-  setsNewBudgetBill,
   createBudgetEntryWith,
-  setsNewBudgetDates,
-  staysOneOff,
   writeBudgetEntryUpdate,
 } from "./budget-writes";
 import type { BudgetWriteRepos } from "./budget-writes";
@@ -169,18 +167,12 @@ export class BudgetService {
     id: string | null,
     body: UpdateBudgetEntryRequest,
   ): Promise<void> {
-    if (!setsNewBudgetBill(null, body) && !setsNewBudgetDates(null, body)) {
+    if (budgetAreasSet(null, body).length === 0) {
       return;
     }
     const saved =
       id === null ? null : await this.budgetEntryRepository.findOne({ where: { id, userId } });
-    const newDates = setsNewBudgetDates(saved, body);
-    const datesOfOneOff = newDates && staysOneOff(saved, body);
-    const needed: Array<FeatureKey> = [
-      ...(setsNewBudgetBill(saved, body) || datesOfOneOff ? (["yearlyBills"] as const) : []),
-      ...(newDates && !datesOfOneOff ? (["budgetDates"] as const) : []),
-    ];
-    for (const area of needed) {
+    for (const area of budgetAreasSet(saved, body)) {
       if (!(await this.features.isEnabled(area, userId))) {
         throw featureDisabledException();
       }

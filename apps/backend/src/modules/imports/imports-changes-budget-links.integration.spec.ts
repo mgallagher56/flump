@@ -9,7 +9,7 @@ import { assertSafeTestDatabase } from "../../testing/assertSafeTestDatabase";
 import { allowAllPlanService } from "../../testing/billingDeps";
 import { CHANGE_HANDLERS_FOR_TESTS } from "../../testing/change-handlers";
 import { resolveDbTestMode } from "../../testing/dbTestMode";
-import { ALL_AREAS_ON } from "../../testing/feature-states";
+import { ALL_AREAS_ON, FakeFeatureStates } from "../../testing/feature-states";
 import { must } from "../../testing/must";
 import { ImportsService } from "./imports.service";
 import type { ImportPreviewView, StageChangesInput } from "./imports.service";
@@ -183,6 +183,109 @@ describe.skipIf(resolveDbTestMode(process.env) === "skip")(
       expect(unlink.shown).toMatchObject({ before: "First saver", after: null });
       expect(unlink.after).toMatchObject({ linkKind: null, linkAccountId: null });
       expect(Number(unlink.after.amount)).toBe(75);
+    });
+
+    it("sets, moves and ends a line's dates, each undone exactly", async () => {
+      const plain = await addLine({ amount: 40, frequency: "annual" });
+      const once = {
+        frequency: "annual",
+        oneOff: true,
+        startMonth: "2027-01",
+        endMonth: "2027-06",
+      };
+      const { after: oneOff } = await appliedAndUndone(plain, { ...once, amount: 600 });
+      expect(oneOff).toMatchObject(once);
+      const { after: due } = await appliedAndUndone(plain, { dueMonths: [9, 3], paymentDay: 5 });
+      expect(due).toMatchObject({ dueMonths: [3, 9], paymentDay: 5 });
+
+      const saver = await addAccount("Saver");
+      const dated = await addLine({
+        amount: 40,
+        frequency: "monthly",
+        startMonth: "2026-01",
+        endMonth: "2028-01",
+        amountChanges: [{ month: "2027-01", amount: 50 }],
+        paymentDay: 14,
+      });
+      const { after: linked } = await appliedAndUndone(dated, {
+        linkKind: "savings",
+        linkAccountId: saver,
+        amountChanges: [],
+      });
+      expect(linked).toMatchObject({ amountChanges: [], startMonth: "2026-01", paymentDay: 14 });
+      const { after: weekly } = await appliedAndUndone(dated, {
+        frequency: "weekly",
+        amount: 10,
+        amountChanges: [],
+        paymentDay: null,
+      });
+      expect(weekly).toMatchObject({ frequency: "weekly", amountChanges: [], paymentDay: null });
+    });
+
+    it("takes an edit of later amounts alone, and says no change only when they are the same", async () => {
+      const line = await addLine({ amount: 40, amountChanges: [{ month: "2027-01", amount: 50 }] });
+      const send = (amountChanges: Array<{ month: string; amount: number }>) =>
+        stage([edit("e", "budget_entry", line, { amountChanges })]);
+      const same = await send([{ amount: 50, month: "2027-01" }]);
+      expect(same.changeErrors).toEqual([{ ref: "e", code: "no_change" }]);
+      const { after } = await appliedAndUndone(line, {
+        amountChanges: [{ month: "2027-01", amount: 60 }],
+      });
+      expect(after.amountChanges).toEqual([{ month: "2027-01", amount: 60 }]);
+    });
+
+    it("refuses a date whose area is off, when staged and when saved", async () => {
+      const datesOff = new ImportsService(
+        ds,
+        CHANGE_HANDLERS_FOR_TESTS,
+        new FakeFeatureStates(new Set(["yearlyBills"])),
+        allowAllPlanService(),
+      );
+      const line = await addLine({
+        frequency: "annual",
+        amount: 600,
+        oneOff: true,
+        startMonth: "2027-01",
+        endMonth: "2027-06",
+      });
+      const changes = [edit("e", "budget_entry", line, { endMonth: "2027-12" })];
+      const closed = { response: { code: "feature_disabled" } };
+      await expect(
+        datesOff.stageChanges(PERSON, { idempotencyKey: "dates-off", changes }, NOW),
+      ).rejects.toMatchObject(closed);
+      const { batchId } = await stage(changes);
+      const { version, parts } = await svc.preview(PERSON, batchId, {}, NOW);
+      await expect(
+        datesOff.commit(PERSON, batchId, { version, parts, rows: ["e"] }, NOW),
+      ).rejects.toMatchObject(closed);
+      expect((await saved(line)).endMonth).toBe("2027-06");
+    });
+
+    it("puts a payment date back on a line whose account closed before the undo", async () => {
+      const first = await addAccount("First saver");
+      const line = await addLine({
+        linkKind: "savings",
+        linkAccountId: first,
+        frequency: "weekly",
+        paymentDay: 14,
+      });
+      const { batchId } = await stage([
+        edit("e", "budget_entry", line, {
+          linkKind: null,
+          amount: 20,
+          frequency: "monthly",
+          paymentDay: null,
+        }),
+      ]);
+      await commit(batchId, ["e"]);
+      await close(first);
+      await svc.revert(PERSON, batchId, NOW);
+      expect(await saved(line)).toMatchObject({
+        linkKind: "savings",
+        linkAccountId: null,
+        frequency: "weekly",
+        paymentDay: 14,
+      });
     });
 
     it("refuses an account that is not theirs, closed, of the wrong type or already used", async () => {

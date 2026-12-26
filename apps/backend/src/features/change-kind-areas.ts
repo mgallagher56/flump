@@ -23,7 +23,15 @@ export async function assertChangeAreasOn(
       areas.add(area);
     }
   }
-  for (const area of areas) {
+  await assertAreasOn(features, userId, areas);
+}
+
+export async function assertAreasOn(
+  features: FeatureStatesService,
+  userId: string,
+  areas: Iterable<FeatureKey>,
+): Promise<void> {
+  for (const area of new Set(areas)) {
     if (!(await features.isEnabled(area, userId))) {
       throw featureDisabledException();
     }
