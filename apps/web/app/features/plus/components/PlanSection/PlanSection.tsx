@@ -5,7 +5,7 @@ import { Button, Card, InlineAlert, PageSection, Switch } from "@repo/ui";
 import type { FC } from "react";
 import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import type { BillingOutcome } from "~/features/plus/billing";
-import { PLUS_PAGE_PATH } from "~/features/plus/plusCopy";
+import { PLUS_PAGE_PATH, PORTAL_FAILED } from "~/features/plus/plusCopy";
 import { usePlusOn } from "~/features/plus/usePlusOn";
 import { PLAN_SETTINGS_PATH } from "~/features/sign-in/returnPaths";
 import { RECENT_LOGIN_MESSAGE } from "~/utils/recentLogin";
@@ -18,9 +18,6 @@ import {
   planStatus,
 } from "./PlanSection.styles";
 
-/** Said when the Stripe subscription page did not open. */
-export const PORTAL_FAILED =
-  "We could not open your subscription page. Nothing has changed. Try again.";
 /** Said when there is no Stripe record to open (a plan Flump has to look at). */
 export const PORTAL_NO_CUSTOMER =
   "We could not find your subscription with Stripe. Use Send feedback in the menu and we will look into it.";

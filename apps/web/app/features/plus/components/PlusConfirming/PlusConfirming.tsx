@@ -4,9 +4,9 @@ import { Button, InlineAlert } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { useRevalidator } from "react-router";
+import { PORTAL_FAILED } from "~/features/plus/plusCopy";
 import { useBillingSession } from "~/features/plus/useBillingSession";
 import { focusOnMount } from "~/utils/focusOnMount";
-import { PORTAL_FAILED } from "../PlanSection/PlanSection";
 import { actions, plusConfirming } from "./PlusConfirming.styles";
 
 export const PlusConfirming: FC = () => {
