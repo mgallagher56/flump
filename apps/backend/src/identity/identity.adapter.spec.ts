@@ -122,6 +122,67 @@ describe("WorkOSIdentityAdapter.endAppAuthorizations", () => {
   });
 });
 
+const session = (id: string, status = "active") => ({ object: "session", id, status });
+
+describe("WorkOSIdentityAdapter.endOtherSessions", () => {
+  const revoked: Array<unknown> = [];
+  let lists: Array<{ data: Array<object>; after: string | null }> = [];
+  const listed: Array<string> = [];
+  let refusedId = "";
+  const adapter = () => {
+    vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
+      const { pathname, search } = new URL(String(url));
+      if (pathname.endsWith("/sessions/revoke")) {
+        const { session_id } = JSON.parse(String(init?.body));
+        revoked.push(session_id);
+        return new Response("{}", { status: session_id === refusedId ? 400 : 200 });
+      }
+      listed.push(pathname + search);
+      const { data = [], after = null } = lists.shift() ?? {};
+      return Response.json({ object: "list", data, list_metadata: { before: null, after } });
+    });
+    return new WorkOSIdentityAdapter(new ConfigService({ WORKOS_API_KEY: placeholderKey }));
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    revoked.length = 0;
+    listed.length = 0;
+    refusedId = "";
+  });
+
+  it("ends every live session on every page but the one kept", async () => {
+    lists = [
+      { data: [session("s1"), session("mine"), session("old", "expired")], after: "old" },
+      { data: [session("s2"), session("gone", "revoked")], after: null },
+    ];
+    await adapter().endOtherSessions("user_1", "mine");
+    expect(revoked).toEqual(["s1", "s2"]);
+    expect(listed).toHaveLength(2);
+    expect(listed[0]).toMatch(/^\/user_management\/users\/user_1\/sessions/);
+    expect(listed[1]).toContain("after=old");
+  });
+
+  it("ends every live session when it is not told which to keep", async () => {
+    lists = [{ data: [session("s1"), session("s2")], after: null }];
+    await adapter().endOtherSessions("user_1", undefined);
+    expect(revoked).toEqual(["s1", "s2"]);
+  });
+
+  it("tries them all, then fails, when one cannot be ended", async () => {
+    refusedId = "s1";
+    lists = [{ data: [session("s1"), session("s2")], after: null }];
+    await expect(adapter().endOtherSessions("user_1", "mine")).rejects.toThrow();
+    expect(revoked).toEqual(["s1", "s2"]);
+  });
+
+  it("throws when no WorkOS client is configured", async () => {
+    const unset = new WorkOSIdentityAdapter(new ConfigService({}));
+    await expect(unset.endOtherSessions("user_1", "mine")).rejects.toThrow(
+      "WorkOS client not configured",
+    );
+  });
+});
+
 describe("InMemoryIdentityAdapter.revokeSession", () => {
   it("records the session, or throws the set failure", async () => {
     const fake = new InMemoryIdentityAdapter();

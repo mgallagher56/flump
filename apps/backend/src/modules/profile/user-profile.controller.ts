@@ -211,7 +211,7 @@ export class UserProfileController {
   }
 
   /**
-   * Makes the change with the code, and tells the old address. No recent sign-in check: the code
+   * Makes the change with the code, tells the old address and ends the other sessions. No recent sign-in check: the code
    * exists only because `startEmailChange` passed one, and finding it must not take a second.
    */
   @Post("user-profile/email-change/confirm")
@@ -225,7 +225,7 @@ export class UserProfileController {
     if (!parsed.success) {
       throw new BadRequestException("Enter the code from the email.");
     }
-    return this.emailChange.confirm(req.user.id, parsed.data.code);
+    return this.emailChange.confirm(req.user.id, parsed.data.code, req.user.sessionId);
   }
 
   /**

@@ -100,7 +100,11 @@ export class EmailChangeService {
     }
   }
 
-  async confirm(userId: string, code: string): Promise<ConfirmEmailChangeResponse> {
+  async confirm(
+    userId: string,
+    code: string,
+    sessionId: string | undefined,
+  ): Promise<ConfirmEmailChangeResponse> {
     const old = await this.currentEmail(userId);
     let email: string;
     const attempt = this.identity.confirmEmailChange(userId, code);
@@ -117,12 +121,12 @@ export class EmailChangeService {
       // The change may have been made all the same, and then the old address must still be told.
       const now = await this.readAgain(userId);
       if (!now || sameAddress(now, old)) {
-        void this.watchLateChange(userId, old, attempt);
+        void this.watchLateChange(userId, old, sessionId, attempt);
         throw unavailable();
       }
       email = now;
     }
-    await this.changed(userId, old);
+    await this.changed(userId, old, sessionId);
     return { email };
   }
 
@@ -145,6 +149,7 @@ export class EmailChangeService {
   private async watchLateChange(
     userId: string,
     old: string,
+    sessionId: string | undefined,
     attempt: Promise<string>,
   ): Promise<void> {
     this.watched.set(userId, attempt);
@@ -152,7 +157,7 @@ export class EmailChangeService {
     try {
       await attempt;
       if (!over()) {
-        await this.changed(userId, old);
+        await this.changed(userId, old, sessionId);
       }
       return;
     } catch (error) {
@@ -169,7 +174,7 @@ export class EmailChangeService {
         return;
       }
       if (now && !sameAddress(now, old)) {
-        await this.changed(userId, old);
+        await this.changed(userId, old, sessionId);
         return;
       }
     }
@@ -187,8 +192,8 @@ export class EmailChangeService {
     }
   }
 
-  /** The change is made: records it, and tells the old address. Never throws. */
-  private async changed(userId: string, old: string): Promise<void> {
+  /** The change is made: ends other sessions, records it, tells the old address. Never throws. */
+  private async changed(userId: string, old: string, sessionId: string | undefined): Promise<void> {
     this.watched.delete(userId);
     try {
       // In a transaction of its own, so a signed-in request's insert takes the write fence.
@@ -198,8 +203,17 @@ export class EmailChangeService {
     } catch (error) {
       this.logger.error(`Email change not recorded: ${safeErrorSummary(error)}`);
     }
-    // Not awaited: the change is made, and a slow mail provider must not make it look failed.
+    // Not awaited: the change is made, and a slow provider must not make it look failed.
+    void this.endOtherSessions(userId, sessionId);
     void this.tellOldAddress(old, new Date());
+  }
+
+  private async endOtherSessions(userId: string, sessionId: string | undefined): Promise<void> {
+    try {
+      await this.identity.endOtherSessions(userId, sessionId);
+    } catch (error) {
+      this.logger.error(`Email changed, but other sessions not ended: ${safeErrorSummary(error)}`);
+    }
   }
 
   /** The address the person signs in with now. 503 when it, or the notice to it, is out of reach. */
