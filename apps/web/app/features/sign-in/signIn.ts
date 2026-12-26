@@ -1,4 +1,5 @@
 /** What Flump's own sign-in page and its server share. */
+import type { SignInEnd } from "~/features/auto-sign-out/signInLimits";
 import { isSplitReturnPath } from "~/features/split-costs/splitCosts";
 import { isAllowedReturnPath } from "./returnPaths";
 
@@ -32,7 +33,9 @@ export function returnPathOr(value: unknown): string {
   return origin === "https://app.invalid" && known ? `${pathname}${search}` : "/app";
 }
 
-/** Flump's own page, to come back to `returnTo` once signed in. */
-export function signInPathFor(returnTo: string): string {
-  return `${SIGN_IN_PATH}?${new URLSearchParams({ returnTo: returnPathOr(returnTo) })}`;
+export function signInPathFor(returnTo: string, why?: SignInEnd | null): string {
+  return `${SIGN_IN_PATH}?${new URLSearchParams({
+    returnTo: returnPathOr(returnTo),
+    ...(why && { ended: why }),
+  })}`;
 }

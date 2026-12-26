@@ -21,6 +21,7 @@ vi.mock("~/utils/auth.server", () => ({
 }));
 vi.mock("~/utils/sessionCookie.server", () => ({ hasSealedSession: mocks.hasSealedSession }));
 
+import { writeWebSignIn } from "~/features/auto-sign-out/webSignIn.server";
 import { action, loader } from "./logout._index";
 
 // The global test setup stubs react-router; the loader needs the real `redirect`.
@@ -49,6 +50,8 @@ const responseOf = (value: unknown): Response => {
 const CLEAR_COOKIE = "flump_has_session=; Path=/; SameSite=Lax; Max-Age=0";
 const CLEAR_LINK = "flump_split_link=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
 const CLEAR_AGAIN = "flump_sign_in_again=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
+const CLEAR_SIGN_IN = "flump_web_sign_in=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
+const CLEAR_TAB = "flump_open=; Path=/; SameSite=Lax; Max-Age=0";
 // Added by the shared `sessionClearCookies` when authkit's response did not clear the session itself.
 const SESSION_CLEAR = "wos-session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax";
 
@@ -71,6 +74,32 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
 });
+
+const signOutWith = async (isKept: boolean, next?: string) => {
+  vi.stubEnv("WORKOS_COOKIE_PASSWORD", "p".repeat(32));
+  const url = "http://localhost:3000/logout";
+  const record = await writeWebSignIn(new Request(url), {
+    userId: "u1",
+    sessionId: "s1",
+    startedAt: 1,
+    usedAt: 1,
+    isKept,
+  });
+  const cookie = record.split(";")[0] ?? "";
+  const res = responseOf(
+    await action(
+      argsFor(
+        new Request(url, {
+          method: "POST",
+          headers: { Cookie: cookie },
+          body: new URLSearchParams(next ? { next } : {}),
+        }),
+      ),
+    ),
+  );
+  const written = res.headers.getSetCookie().filter((c) => c.startsWith("flump_web_sign_in="));
+  return { written, cookie };
+};
 
 describe("logout action", () => {
   it("configures the session storage before signing out (first request after boot)", async () => {
@@ -103,6 +132,22 @@ describe("logout action", () => {
     expect(again).toEqual([
       `flump_sign_in_again=${kept}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600; Secure`,
     ]);
+  });
+
+  describe("the record that keeps this browser signed in", () => {
+    it("stays for signing in again, when the person had chosen it", async () => {
+      const { written, cookie } = await signOutWith(true, "/app/profile");
+      expect(written).toHaveLength(1);
+      expect(written[0]).toContain(cookie);
+      expect(written[0]).not.toContain("Max-Age=0");
+    });
+
+    it.each([
+      ["an ordinary sign-out", true, undefined],
+      ["signing in again without that choice", false, "/app/profile"],
+    ])("goes on %s", async (_name, isKept, next) => {
+      expect((await signOutWith(isKept, next)).written).toEqual([CLEAR_SIGN_IN]);
+    });
   });
 
   it("forgets an unfinished way back on an ordinary sign-out", async () => {
@@ -181,6 +226,8 @@ describe("logout action", () => {
       CLEAR_COOKIE,
       CLEAR_LINK,
       CLEAR_AGAIN,
+      CLEAR_SIGN_IN,
+      CLEAR_TAB,
     ]);
   });
 
@@ -199,6 +246,8 @@ describe("logout action", () => {
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
       `${CLEAR_AGAIN}; Secure`,
+      `__Host-${CLEAR_SIGN_IN}; Secure`,
+      `${CLEAR_TAB}; Secure`,
       "wos-session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax",
     ]);
   });
@@ -212,6 +261,8 @@ describe("logout action", () => {
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
       `${CLEAR_AGAIN}; Secure`,
+      `__Host-${CLEAR_SIGN_IN}; Secure`,
+      `${CLEAR_TAB}; Secure`,
     ]);
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("WORKOS_COOKIE_NAME", "__Host-wos-session");
@@ -221,6 +272,8 @@ describe("logout action", () => {
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
       `${CLEAR_AGAIN}; Secure`,
+      `__Host-${CLEAR_SIGN_IN}; Secure`,
+      `${CLEAR_TAB}; Secure`,
     ]);
   });
 
@@ -231,6 +284,8 @@ describe("logout action", () => {
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
       `${CLEAR_AGAIN}; Secure`,
+      `__Host-${CLEAR_SIGN_IN}; Secure`,
+      `${CLEAR_TAB}; Secure`,
     ]);
   });
 
@@ -248,6 +303,8 @@ describe("logout action", () => {
       CLEAR_COOKIE,
       CLEAR_LINK,
       CLEAR_AGAIN,
+      CLEAR_SIGN_IN,
+      CLEAR_TAB,
     ]);
   });
 
@@ -268,6 +325,8 @@ describe("logout action", () => {
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
       `${CLEAR_AGAIN}; Secure`,
+      `__Host-${CLEAR_SIGN_IN}; Secure`,
+      `${CLEAR_TAB}; Secure`,
     ]);
   });
 
@@ -282,6 +341,8 @@ describe("logout action", () => {
       CLEAR_COOKIE,
       CLEAR_LINK,
       CLEAR_AGAIN,
+      CLEAR_SIGN_IN,
+      CLEAR_TAB,
     ]);
   });
 });
@@ -301,6 +362,8 @@ describe("logout action without a usable session", () => {
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
       `${CLEAR_AGAIN}; Secure`,
+      `__Host-${CLEAR_SIGN_IN}; Secure`,
+      `${CLEAR_TAB}; Secure`,
       LEGACY_CLEAR,
     ]);
   };
@@ -310,7 +373,7 @@ describe("logout action without a usable session", () => {
     vi.stubEnv("WORKOS_COOKIE_NAME", "__Host-wos-session");
   });
 
-  it("no session cookie: 302 to marketing, no signOut, four cookie clears", async () => {
+  it("no session cookie: 302 to marketing, no signOut, every cookie cleared", async () => {
     mocks.hasSealedSession.mockResolvedValue(false);
     const res = responseOf(await action(makeArgs("https://web.example.test/logout", "POST")));
     expectClearedRedirect(res);
@@ -345,6 +408,8 @@ describe("logout action without a usable session", () => {
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
       `${CLEAR_AGAIN}; Secure`,
+      `__Host-${CLEAR_SIGN_IN}; Secure`,
+      `${CLEAR_TAB}; Secure`,
       LEGACY_CLEAR,
     ]);
   });
@@ -361,6 +426,8 @@ describe("logout action without a usable session", () => {
       CLEAR_COOKIE,
       CLEAR_LINK,
       CLEAR_AGAIN,
+      CLEAR_SIGN_IN,
+      CLEAR_TAB,
     ]);
   });
 
@@ -380,6 +447,8 @@ describe("logout action without a usable session", () => {
       `${CLEAR_COOKIE}; Secure`,
       `${CLEAR_LINK}; Secure`,
       `${CLEAR_AGAIN}; Secure`,
+      `__Host-${CLEAR_SIGN_IN}; Secure`,
+      `${CLEAR_TAB}; Secure`,
       LEGACY_CLEAR,
     ]);
     expect(warn.mock.calls.flat().join(" ")).toContain("TypeError");

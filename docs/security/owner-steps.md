@@ -10,6 +10,10 @@ In the WorkOS dashboard, session settings:
 - Inactivity timeout: 24 hours.
 - Optionally enable TOTP as an MFA factor.
 
+The dashboard was last read on 25 December 2026 and held other values, so read it again before relying on these. The phone app uses the same WorkOS application. Never shorten these settings for the website's sake: they would sign people out of the phone app too.
+
+The website has its own, shorter limits (`apps/web/app/features/auto-sign-out/signInLimits.ts`): 15 minutes without use, about a minute after the last tab closes, and 12 hours at most, unless the person turns on "Keep me signed in on this browser". They are not settings, so there is nothing to do here.
+
 Web boot (E20-N19) enforces the cookie side of this policy:
 
 - `WORKOS_COOKIE_MAX_AGE` defaults to `1209600` (14 days). Production refuses to boot above that or with a non-https `WORKOS_REDIRECT_URI`. Do not set a larger value on the host.

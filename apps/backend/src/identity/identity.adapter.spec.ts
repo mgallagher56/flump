@@ -176,6 +176,13 @@ describe("WorkOSIdentityAdapter.endOtherSessions", () => {
     expect(revoked).toEqual(["s1"]);
   });
 
+  it("ends every other session, however new, when there is no cut-off", async () => {
+    const later = session("later", "active", "2026-12-23T14:00:30.000Z");
+    lists = [{ data: [session("s1"), session("mine"), later], after: null }];
+    await adapter().endOtherSessions("user_1", "mine");
+    expect(revoked).toEqual(["s1", "later"]);
+  });
+
   it("tries them all, then fails, when one cannot be ended", async () => {
     refusedId = "s1";
     lists = [{ data: [session("s1"), session("s2")], after: null }];

@@ -4,6 +4,7 @@
  * the backend's address and WorkOS's library.
  */
 import { redirectDocument } from "react-router";
+import type { SignInEnd } from "~/features/auto-sign-out/signInLimits";
 import { signInPathFor } from "./signIn";
 
 /** `OWN_SIGN_IN=true` on this service and the backend. Off, people sign in on WorkOS's page. */
@@ -15,6 +16,6 @@ export function isOwnSignInOn(env: Record<string, string | undefined>): boolean 
  * Off to Flump's own page, to come back to `returnTo` once signed in. A new document, because a
  * security policy belongs to the document and only this page's allows the human check.
  */
-export function toSignIn(returnTo: string) {
-  return redirectDocument(signInPathFor(returnTo));
+export function toSignIn(returnTo: string, why?: SignInEnd | null) {
+  return redirectDocument(signInPathFor(returnTo, why));
 }

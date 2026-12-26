@@ -24,6 +24,11 @@ const mockAuthkitLoader =
 
 const mockRefreshSession = vi.fn<(request: Request) => Promise<{ headers: HeadersInit }>>();
 
+vi.mock("~/features/auto-sign-out/webSignIn.server", () => ({
+  checkWebSignIn: async () => ({ ended: false, signIn: {}, cookies: [] }),
+  stateOf: () => ({ isKept: true, endsInMs: 0 }),
+}));
+
 vi.mock("@workos-inc/authkit-react-router", () => ({
   refreshSession: (request: Request) => mockRefreshSession(request),
   authkitLoader: (...args: Parameters<typeof mockAuthkitLoader>) => mockAuthkitLoader(...args),

@@ -4,6 +4,7 @@ import { Button, Card, Icon, PageSection, useOptionalToast } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import { actionRow, actionWords, statusText } from "~/components/structure/sectionLayout.styles";
+import { StaySignedIn } from "~/features/settings/components/StaySignedIn/StaySignedIn";
 import { SECURITY_SECTION_ID } from "~/features/settings/securityPath";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import { passwordCard } from "./SecuritySection.styles";
@@ -77,6 +78,7 @@ export const SecuritySection: FC = () => {
           </p>
         ) : null}
       </Card>
+      <StaySignedIn />
     </PageSection>
   );
 };

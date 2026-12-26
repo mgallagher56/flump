@@ -3,6 +3,7 @@ import { css } from "@repo/ui/styled-system/css";
 import { authLoader, configure } from "@workos-inc/authkit-react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect, useLoaderData } from "react-router";
+import { startWebSignIn } from "~/features/auto-sign-out/webSignIn.server";
 import { sessionPresenceCookie } from "~/security/session-cookies.server";
 import { legacySessionCookieClear } from "~/utils/sessionPolicy.server";
 import { APP_VERSION, feedbackMailto } from "~/utils/support";
@@ -20,10 +21,6 @@ const callbackReport = css({
   textDecoration: "underline",
   textUnderlineOffset: "2px",
   _focusVisible: { outline: "2px solid", outlineColor: "border.focusRing", outlineOffset: "2px" },
-});
-
-const workosLoader = authLoader({
-  returnPathname: "/app",
 });
 
 export const loader = async (args: LoaderFunctionArgs) => {
@@ -45,10 +42,19 @@ export const loader = async (args: LoaderFunctionArgs) => {
     });
   }
 
-  const response = await workosLoader(args);
+  let started: Array<string> = [];
+  const response = await authLoader({
+    returnPathname: "/app",
+    onSuccess: async ({ user, accessToken }) => {
+      started = await startWebSignIn(request, { userId: user.id, accessToken });
+    },
+  })(args);
   if (response instanceof Response) {
     const headers = new Headers(response.headers);
     headers.append("Set-Cookie", sessionPresenceCookie(request));
+    for (const cookie of started) {
+      headers.append("Set-Cookie", cookie);
+    }
     const legacyClear = legacySessionCookieClear(process.env);
     if (legacyClear) {
       headers.append("Set-Cookie", legacyClear);

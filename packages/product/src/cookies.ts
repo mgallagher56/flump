@@ -19,3 +19,7 @@ export const viewInvite = "flump_view_invite";
 export const example = "flump_example";
 /** Set by the website: the advert somebody came from, once they accept, or `no` (`adverts.ts`). */
 export const advert = "flump_advert";
+/** Which sign-in this browser is in, and when it was last used. The website's limits read it. */
+export const webSignIn = "flump_web_sign_in";
+/** There while a tab is open, and for a minute after the last one closes. */
+export const openTab = "flump_open";

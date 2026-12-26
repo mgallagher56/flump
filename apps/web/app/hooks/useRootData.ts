@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import { isRouteErrorResponse, useRouteLoaderData } from "react-router";
+import type { WebSignInState } from "~/features/auto-sign-out/signInLimits";
 import type { RolloutFeatures } from "~/utils/rollout";
 import type { ExampleShown } from "./useExample";
 import type { UserProfile } from "./useUserProfile";
@@ -24,6 +25,7 @@ export interface ChromeRootData {
   appColoursHref?: string | null;
   /** The example somebody with no account is looking around with. */
   example?: ExampleShown | null;
+  webSignIn?: WebSignInState;
 }
 
 /** The root data a refusal carried, provided by the root error boundary; null on every other page. */

@@ -4,6 +4,7 @@ import { EXAMPLE_IDS } from "@flump/copy/example";
 import { RouterContextProvider } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { writeWebSignIn } from "~/features/auto-sign-out/webSignIn.server";
 import { applyRefreshedCookies } from "~/security/session-cookies.server";
 import { handleApiProxy } from "~/services/api-proxy.server";
 import { backendFetch, backendFetchBytes } from "~/services/backend-client.server";
@@ -19,7 +20,7 @@ const authkit = vi.hoisted(() => ({ loader: vi.fn() }));
 vi.mock("@workos-inc/authkit-react-router", () => ({ authkitLoader: authkit.loader }));
 
 const SIGNED_OUT = { data: { user: null, accessToken: null } };
-const SIGNED_IN = { data: { user: { id: "user_1" }, accessToken: "real-token" } };
+const SIGNED_IN = { data: { user: { id: "user_1" }, accessToken: "real-token", sessionId: "s1" } };
 
 /** Every address asked over the network, with the credential sent. */
 let network: Array<{ url: string; authorization: string | null }>;
@@ -39,6 +40,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   authkit.loader.mockReset();
 });
 
@@ -122,7 +124,16 @@ describe("a session made of example figures", () => {
 
   it("never stands in front of a real account, and is forgotten once there is one", async () => {
     authkit.loader.mockResolvedValue(SIGNED_IN);
-    const args = visit("flump_example=renting");
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", "p".repeat(32));
+    const now = Date.now();
+    const who = { userId: "user_1", sessionId: "s1" };
+    const record = await writeWebSignIn(new Request("https://app.example.test"), {
+      ...who,
+      startedAt: now,
+      usedAt: now,
+      isKept: false,
+    });
+    const args = visit(`flump_example=renting; ${record.split(";")[0]}; flump_open=1`);
     const session = await getAuthSession(args);
     expect(session.accessToken).toBe("real-token");
     expect(network).toEqual([]);

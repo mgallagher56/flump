@@ -1,6 +1,8 @@
 # Lines that claim nothing, grouped by why. How to add to this file: docs/copy/COPY-GUIDE.md, section 7.4.
 - reason: "A heading, a label, a link, or part of a sentence. It names something and says nothing about it that could be untrue."
   lines:
+    - "Stay signed in, or sign out everywhere"
+    - "I used a shared computer and did not sign out. What can I do?"
     - "What you have"
     - "The day a policy ends or renews."
     - "Income by tax year"
@@ -355,6 +357,8 @@
     - "Search did not load."
 - reason: "An instruction, or a sentence that tells the reader what to do next."
   lines:
+    - "Only turn this on if nobody else uses this browser."
+    - "Select your picture or initials at the top, then **Profile**. Go to **Security**."
     - "Describe what you found and how to reproduce it."
     - "Give us time to respond before sharing it."
     - "Do not access other people's data or degrade the service."

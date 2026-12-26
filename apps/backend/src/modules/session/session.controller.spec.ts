@@ -140,6 +140,57 @@ describe("SessionController.signOut (direct)", () => {
   });
 });
 
+const setUp = () => {
+  const identity = new InMemoryIdentityAdapter();
+  const db = fakeDataSource();
+  return { identity, db, controller: new SessionController(identity, db.dataSource) };
+};
+
+describe("SessionController.signOutEverywhere (direct)", () => {
+  const own = sampleSession("own");
+  afterEach(() => vi.restoreAllMocks());
+
+  it("ends every other session of the caller, then their own, and records one audit row", async () => {
+    const { identity, db, controller } = setUp();
+    await controller.signOutEverywhere(reqWith(own));
+    expect(identity.endedOtherSessions).toEqual([
+      { userId: CALLER, keep: own, startedBefore: undefined },
+    ]);
+    expect(identity.revokedSessions).toEqual([own]);
+    expect(db.inserts).toMatchObject([
+      { userId: CALLER, action: "session.signed_out", targetId: null, metadata: {} },
+    ]);
+  });
+
+  it("leaves the caller signed in to try again when another session cannot be ended", async () => {
+    const { identity, db, controller } = setUp();
+    vi.spyOn(identity, "endOtherSessions").mockRejectedValue(new Error("Upstream failed"));
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    await expect(controller.signOutEverywhere(reqWith(own))).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+    expect(identity.revokedSessions).toEqual([]);
+    expect(db.transaction).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when the token names no session", async () => {
+    const { identity, controller } = setUp();
+    await controller.signOutEverywhere(reqWith());
+    expect(identity.endedOtherSessions).toEqual([]);
+  });
+
+  it("has a limit of its own, so that signing out once never uses it up", () => {
+    expect(
+      Reflect.getMetadata(RATE_LIMIT_CLASS, SessionController.prototype.signOutEverywhere),
+    ).toBe("sessionSignOutEverywhere");
+    expect(RATE_LIMIT_POLICIES.sessionSignOutEverywhere).toEqual([
+      { limit: 5, windowMs: 3_600_000 },
+    ]);
+    expect(SHARED_RATE_LIMIT_CLASSES.has("sessionSignOutEverywhere")).toBe(true);
+    expect(FAIL_CLOSED_RATE_LIMIT_CLASSES.has("sessionSignOutEverywhere")).toBe(false);
+  });
+});
+
 /**
  * Over HTTP with the real AuthGuard, the real WorkOS verifier on a throwaway key, the real WorkOS
  * adapter (its client call stubbed), the real exception filter, and a caller who has not agreed to the terms: the route's own exemption is what lets

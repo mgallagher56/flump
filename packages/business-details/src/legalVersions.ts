@@ -9,6 +9,6 @@ export const LEGAL_VERSIONS: Readonly<Record<LegalPageKey, { version: string; up
   {
     privacy: { version: "0.26", updated: "26 December 2026" },
     terms: { version: "0.14", updated: "26 December 2026" },
-    cookies: { version: "0.14", updated: "26 December 2026" },
+    cookies: { version: "0.15", updated: "26 December 2026" },
     accessibility: { version: "0.2", updated: "24 December 2026" },
   };

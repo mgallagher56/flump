@@ -153,8 +153,10 @@ Also needs a recent sign-in. Deletes every registry table marked `financial-clea
 
 | Key | Type | Content | Lifetime / clearing |
 | --- | --- | --- | --- |
-| `__Host-wos-session` (`wos-session` in development) | httpOnly cookie, set by the web app | Sealed WorkOS session | **14 days** at most (`MAX_SESSION_COOKIE_AGE_SECONDS`); cleared on sign-out |
-| `flump_has_session` | Cookie (host-only), set by the web app | `1` | **14 days** (same constant); cleared on sign-out |
+| `__Host-wos-session` (`wos-session` in development) | httpOnly cookie, set by the web app | Sealed WorkOS session | Goes with the browser, or **14 days** at most (`MAX_SESSION_COOKIE_AGE_SECONDS`) with "Keep me signed in on this browser" on; cleared on sign-out |
+| `flump_has_session` | Cookie (host-only), set by the web app | `1` | The same as the session cookie; cleared on sign-out |
+| `flump_web_sign_in` (`__Host-` in front over https) | httpOnly cookie, signed, Path=/, SameSite=Lax | The WorkOS user and session ids, when the sign-in started, when it was last used and whether this browser is kept signed in | Goes with the browser. Kept signed in, **14 days** from the sign-in or from turning the setting on, not renewed by use. Cleared on sign-out. The server ends a sign-in **15 minutes** after its last use and **12 hours** after it started, unless the browser is kept signed in |
+| `flump_open` | Cookie (host-only), set by the web app and its pages | `1` while a tab of the app is open | **1 minute** after the last tab closes, or **15 minutes** after a page of the app goes to another site; cleared on sign-out |
 | `flump_sign_in` (`__Host-` in front over https; own sign-in page, **switched off**) | httpOnly cookie, signed, Path=/, SameSite=Lax | The email address typed, the page to return to, and the backend's sealed ticket for the emailed code | **10 minutes**; cleared once signed in or on "Use a different email" |
 | `flump_sign_in_device` (`__Host-` in front over https; own sign-in page, **switched off**) | httpOnly cookie, Path=/, SameSite=Lax | A pass only the backend can read: the address last signed in to and a random id. Signs nobody in; gives this browser its own allowance of codes | **180 days** from the last sign-in with a code; kept through sign-out; cleared when the account is deleted |
 | `flump_sign_in_again` | httpOnly cookie, Path=/, SameSite=Lax | Which of three fixed pages to come back to after "Sign in again" | **10 minutes**; cleared on the way back to signing in |

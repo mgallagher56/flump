@@ -17,6 +17,7 @@ import type { CheckSignInCodeRequest, SignInProvider } from "@flump/api-contract
 import type { SignInProblem } from "@flump/copy/signIn";
 import { getSignInUrl, saveSession } from "@workos-inc/authkit-react-router";
 import { apiConfig } from "~/config.server";
+import { startWebSignIn } from "~/features/auto-sign-out/webSignIn.server";
 import { withRequestIdHeader } from "~/security/request-id.server";
 import { sessionPresenceCookie } from "~/security/session-cookies.server";
 import { CLIENT_IP_HEADER, signedClientIpHeaders } from "~/services/client-ip.server";
@@ -162,6 +163,10 @@ export async function checkCode(
       cookies: [
         headers["Set-Cookie"] ?? "",
         sessionPresenceCookie(request),
+        ...(await startWebSignIn(request, {
+          userId: signedIn.user.id,
+          accessToken: signedIn.accessToken,
+        })),
         await clearStep(request),
         await writeDevice(request, signedIn.device),
         ...(legacy ? [legacy] : []),

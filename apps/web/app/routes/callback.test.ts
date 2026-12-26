@@ -7,15 +7,14 @@ vi.mock("react-router", async () => await vi.importActual("react-router"));
 
 const mocks = vi.hoisted(() => {
   const workosLoader = vi.fn();
-  // Recorded at import time because the global test setup clears mock call history between tests.
-  const authLoaderArgs: Array<unknown> = [];
-  const authLoader = vi.fn((...args: Array<unknown>) => {
-    authLoaderArgs.push(...args);
-    return workosLoader;
-  });
+  interface AuthLoaderOptions {
+    returnPathname: string;
+    onSuccess: (signedIn: { user: { id: string }; accessToken: string }) => Promise<void>;
+  }
+  const authLoader = vi.fn((_options: AuthLoaderOptions) => workosLoader);
   // WorkOS reads its settings through the function the loader installs (an env value or an override).
   const configure = vi.fn<(getValue: (key: string) => string | undefined) => void>();
-  return { workosLoader, authLoader, authLoaderArgs, configure };
+  return { workosLoader, authLoader, configure };
 });
 
 vi.mock("@workos-inc/authkit-react-router", () => ({
@@ -23,6 +22,7 @@ vi.mock("@workos-inc/authkit-react-router", () => ({
   configure: mocks.configure,
 }));
 
+import { readWebSignIn } from "~/features/auto-sign-out/webSignIn.server";
 import { loader } from "./callback";
 
 const { RouterContextProvider } = await import("react-router");
@@ -62,8 +62,27 @@ afterEach(() => {
 });
 
 describe("callback loader", () => {
-  it("builds the WorkOS loader once at import with returnPathname /app", () => {
-    expect(mocks.authLoaderArgs).toEqual([{ returnPathname: "/app" }]);
+  it("starts the limits on the sign-in that WorkOS confirms, going on to the app", async () => {
+    vi.stubEnv("WORKOS_COOKIE_PASSWORD", "p".repeat(32));
+    const claims = Buffer.from(JSON.stringify({ sid: "s1" })).toString("base64url");
+    mocks.workosLoader.mockImplementation(async () => {
+      const [options] = mocks.authLoader.mock.calls[0];
+      expect(options.returnPathname).toBe("/app");
+      await options.onSuccess({ user: { id: "u1" }, accessToken: `h.${claims}.s` });
+      return new Response(null, { status: 302 });
+    });
+    const res = await callResponse("http://localhost:3000/callback?code=abc");
+    const [presence, record, tab] = res.headers.getSetCookie();
+    expect(presence).toBe(SESSION_COOKIE);
+    expect(tab).toBe("flump_open=1; Path=/; SameSite=Lax");
+    const request = new Request("http://localhost:3000/", {
+      headers: { Cookie: record.split(";")[0] },
+    });
+    expect(await readWebSignIn(request)).toMatchObject({
+      userId: "u1",
+      sessionId: "s1",
+      isKept: false,
+    });
   });
 
   it("redirects to /login when there is no code and never calls WorkOS", async () => {

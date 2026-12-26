@@ -1,3 +1,4 @@
+import { SIGNED_OUT_BECAUSE } from "@flump/copy/signOut";
 import type { Meta, StoryObj } from "@storybook/react";
 import { createRoutesStub } from "react-router";
 import { expect, within } from "storybook/test";
@@ -33,6 +34,15 @@ export const AskForCode: Story = {
   play: async ({ canvasElement }) => {
     const email = await within(canvasElement).findByRole("textbox", { name: /Email address/ });
     await expect(email).toHaveAttribute("type", "email");
+  },
+};
+
+export const SignedOutUnused: Story = {
+  args: { notice: SIGNED_OUT_BECAUSE.unused },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText(/because Flump was not used for 15 minutes/),
+    ).toBeVisible();
   },
 };
 

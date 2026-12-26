@@ -121,7 +121,7 @@ The periods above are policies in the `retention-policies.ts` file of the featur
 
 ## Security measures (summary)
 
-Signed tokens checked on every request; one user's rows are keyed by user id; bank tokens and receipt files are encrypted in the application before storage; MCP tokens are stored as hashes; sessions last 14 days at most; sensitive actions need a recent sign-in; rate limits; an append-only audit trail; error reports and logs scrubbed of personal data. Detail: `docs/audit/D-security.md` and the security plans.
+Signed tokens checked on every request; one user's rows are keyed by user id; bank tokens and receipt files are encrypted in the application before storage; MCP tokens are stored as hashes; a sign-in on the website ends after 15 minutes without use, when it is closed or after 12 hours, unless the person keeps that browser signed in, and lasts 14 days at most; sensitive actions need a recent sign-in; rate limits; an append-only audit trail; error reports and logs scrubbed of personal data. Detail: `docs/audit/D-security.md` and the security plans.
 
 ## Open for the owner
 

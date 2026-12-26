@@ -509,6 +509,17 @@ The owner chose on 26 December 2026 that AI apps may read past pay, saved plans 
 - **Checked:** an independent Fable decider read the words on 26 December 2026 and signed them with no change. Its changes to this record are in.
 - **Not checked:** no solicitor has read the new lines. Not legal advice.
 
+### Round 49: signing people out by themselves (cookies page 0.15)
+
+The owner approved on 26 December 2026 that the website signs people out after 15 minutes without use, about a minute after they close it, and after 12 hours at most, unless they keep that browser signed in (`docs/audit/plans/decisions/2026-12-26-website-automatic-sign-out.md`).
+
+- **Two new items**, both under "Items Flump needs": `flump_web_sign_in`, the signed record of the sign-in, and `flump_open`, which says that a tab is open. They exist only to protect the account of somebody who has signed in (PECR Schedule A1 paragraph 4). Nothing else reads them.
+- **Shorter lives:** the session cookie and `flump_has_session` now go with the browser. They last up to 14 days only for a person who turns on "Keep me signed in on this browser".
+- **Privacy notice and terms:** no line in either says how long a sign-in on the website lasts, so neither changes.
+- **Date:** it applies from the day it is released, so its date moves if that is later than 26 December 2026.
+
+Signed by an independent Fable decider on 26 December 2026, signed with changes, applied verbatim: the sign-in reference named in `flump_web_sign_in`, its kept life stated as up to 14 days, and the life of `flump_open` when a browser is kept signed in. Not verified: the WorkOS dashboard and production, and no solicitor has read the page. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.

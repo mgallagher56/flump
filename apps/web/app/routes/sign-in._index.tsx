@@ -1,5 +1,6 @@
 import { SIGN_IN_PROVIDER_NAMES } from "@flump/api-contract";
 import { EXAMPLE_ENTRY } from "@flump/copy/example";
+import { SIGNED_OUT_BECAUSE } from "@flump/copy/signOut";
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "react-router";
 import {
   data,
@@ -9,6 +10,7 @@ import {
   useLoaderData,
   useNavigation,
 } from "react-router";
+import { signInEndFrom } from "~/features/auto-sign-out/signInLimits";
 import { EXAMPLE_PATH } from "~/features/example/examplePaths";
 import { hasExamplesNow } from "~/features/example/exampleSession.server";
 import { FOCUSED_SHELL_HANDLE } from "~/features/onboarding/focusedShell";
@@ -52,6 +54,7 @@ export const loader = async ({ request, url, context }: LoaderFunctionArgs) => {
       sentAt: step?.expires ?? null,
       isSentAgain: step?.isSentAgain ?? false,
       returnTo,
+      ended: signInEndFrom(url.searchParams.get("ended")),
       hasExamples: await hasExamplesNow(),
       siteKey: process.env.TURNSTILE_SITE_KEY ?? "",
     },
@@ -99,13 +102,14 @@ export default function SignInRoute() {
   const { formData } = useNavigation();
   const busy = INTENTS.find((intent) => intent === formData?.get("intent")) ?? null;
   const marketingOrigin = useMarketingOrigin();
-  const { hasExamples, ...card } = page;
+  const { hasExamples, ended, ...card } = page;
   return (
     <SignInCard
       {...card}
       aside={hasExamples ? { label: EXAMPLE_ENTRY.button, href: EXAMPLE_PATH } : undefined}
       busy={busy}
       marketingOrigin={marketingOrigin}
+      notice={ended ? SIGNED_OUT_BECAUSE[ended] : null}
       reply={reply}
     />
   );
