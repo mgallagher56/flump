@@ -4,7 +4,17 @@ import { openHelpArticles } from "@flump/copy/help/articles";
 import type { IconComponent } from "@flump/icons/web";
 import { Button, IconTile } from "@repo/ui";
 import type { IconTileTone } from "@repo/ui";
-import { Banknote, CreditCard, PiggyBank, Rocket, Scale, ShieldCheck, Wallet } from "lucide-react";
+import {
+  Banknote,
+  Bot,
+  ClipboardList,
+  CreditCard,
+  PiggyBank,
+  Rocket,
+  Scale,
+  ShieldCheck,
+  Wallet,
+} from "lucide-react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { Footer } from "../../components/Footer/Footer";
@@ -42,8 +52,10 @@ const TOPIC_LOOK: Readonly<Record<HelpTopicKey, { icon: IconComponent; tone: Ico
   accounts: { icon: Scale, tone: "accent" },
   budget: { icon: Wallet, tone: "rose" },
   income: { icon: Banknote, tone: "violet" },
+  work: { icon: ClipboardList, tone: "violet" },
   savings: { icon: PiggyBank, tone: "sage" },
   debt: { icon: CreditCard, tone: "apricot" },
+  ai: { icon: Bot, tone: "accent" },
   you: { icon: ShieldCheck, tone: "teal" },
 };
 

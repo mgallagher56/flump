@@ -27,7 +27,7 @@ const filesIn = (dirs: Array<string>): Array<SourceFile> =>
       ? []
       : [{ path, source: readSource(repoRoot, path) }],
   );
-const FORM_WORDS = /^packages\/finance-engine\/src\/[\w-]+-(?:entry|form)\.ts$/;
+const FORM_WORDS = /^packages\/finance-engine\/src\/(?:[\w-]+-(?:entry|form)|invoicing\/page)\.ts$/;
 const shared = [
   ...filesIn(["packages/copy/src"]),
   ...filesIn(["packages/finance-engine/src"]).filter(({ path }) => FORM_WORDS.test(path)),

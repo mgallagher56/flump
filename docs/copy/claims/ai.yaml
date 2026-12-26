@@ -7,6 +7,7 @@
     - decision: docs/audit/plans/decisions/2026-12-24-marketing-site-worded-as-launched.md
       has: "The five areas and Connect AI always show, with no tag."
   lines:
+    - "Use an AI app with your figures"
     - "Yes. Connect AI lets Claude, ChatGPT or another AI assistant answer questions from the figures you have saved."
     - "Connect AI: ask Claude, ChatGPT or another AI assistant about the figures you have saved"
     - "answers questions from the figures you have saved."
@@ -31,6 +32,8 @@
     - test: apps/mobile/src/screens/ImportReview/ImportReview.test.tsx
       has: "asks about the invoices to issue or mark as paid, then the deletes, and sends both flags"
   lines:
+    - "It can propose changes. Nothing is saved until you review the changes and save them in Flump."
+    - "Changes from an AI app wait in Imports. Nothing is saved until you check them and save."
     - "An AI app you approve can propose changes. Nothing is saved until you check the changes and save them in Flump."
     - "Bring in the figures from the spreadsheet you already use. There is no need to type them in. Your AI assistant reads it and proposes everything, then you check and save it in Flump."
     - "Nothing is saved until you check it and save it in Flump."
@@ -67,6 +70,7 @@
     - test: apps/backend/test/authz/authz.imports.spec.ts
       has: "expires staged batches after 7 days: status expired, no commit, no append, cap freed"
   lines:
+    - "Changes you do not save are cleared after 7 days."
     - "Balances and other changes prepared for you to review, for example by an AI assistant. Nothing is saved until you review the changes and save them. Anything you do not save is cleared after 7 days."
 - id: undo-for-30-days
   fact: "Saved changes can be undone for 30 days. An invoice that has changed since is kept."
@@ -76,6 +80,7 @@
     - test: apps/backend/src/modules/imports/imports-changes-invoices.integration.spec.ts
       has: "undoes each action: the new draft goes without giving its number back, the deleted one returns with its number and free entries"
   lines:
+    - "You can undo changes for 30 days after you save them. Open the import again and select the undo button."
     - "Nothing is saved until you tick the changes you want and save them, and you can undo saved changes for 30 days."
     - "You can undo the whole change for 30 days after you save it."
     - "You can undo this for 30 days. Undo cannot recall invoices already printed or sent."
@@ -88,6 +93,9 @@
     - test: apps/mobile/src/components/AiDataAccessSection/AiDataAccessSection.test.tsx
       has: "asks before showing names and details, and keeps them hidden on Keep them hidden"
   lines:
+    - "Connect Claude, ChatGPT or another AI app to ask about your saved figures. It reads nothing until you approve it in Flump."
+    - "Under **What AI can use**, turn on **Let AI use my Flump data**. Select **Choose what AI can use** to share less."
+    - "Names and details stay hidden unless you turn on **Show names and details**, under **Choose what AI can use**."
     - "You choose what AI can use. Each area stays off until you share it."
     - "Names and details stay hidden unless you turn them on."
     - "Approve it in Flump. It reads nothing until you do."
@@ -232,3 +240,27 @@
       has: "refuses the reservation at the monthly limit, and not one before"
   lines:
     - "Up to {…} AI answers a month. On the free plan you get {…}."
+- id: discard-an-import
+  fact: "Discarding an import saves nothing from it."
+  proof:
+    - test: apps/backend/test/authz/authz.imports.spec.ts
+      has: "the owner discards an open import: nothing is saved and it can no longer be saved"
+  lines:
+    - "Select **Discard**. Nothing from the import is saved."
+- id: approve-or-disconnect-an-app
+  fact: "An app that signed in waits for the person's approval. Disconnecting it ends every sign-in of that app, approved or waiting. What an AI app has already been sent cannot be taken back."
+  proof:
+    - test: apps/backend/test/authz/authz.mcp-connections.spec.ts
+      has: "an OAuth token at /mcp makes one waiting connection, which reads nothing until approved"
+    - test: apps/backend/src/modules/agent/mcp-oauth-connection-rules.integration.spec.ts
+      has: "tells a waiting and a disconnected connection what to do next"
+    - test: apps/backend/src/modules/agent/mcp-oauth-connection.service.integration.spec.ts
+      has: "revokes every sign-in of the app, and a later sign-in waits for approval again"
+    - code: apps/backend/src/modules/agent/mcp-oauth-connection.service.ts
+      has: "where: { userId, clientId: row.clientId, revokedAt: IsNull() },"
+    - code: packages/copy/src/legalPrivacy.ts
+      has: "We cannot take it back once sent"
+  lines:
+    - "Flump asks you to approve the app, either as you sign in or on the Connect AI page. It reads nothing until you do."
+    - "Select **Disconnect** beside it under **Connected apps**. It can read nothing more, but Flump cannot take back what it has already read."
+    - "Someone may have sent you a sign-in link from their own AI app. Select **Disconnect** beside it, and approve only an app you connected yourself."

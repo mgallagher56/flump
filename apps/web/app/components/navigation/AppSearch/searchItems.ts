@@ -7,6 +7,7 @@ import { openHelpArticles } from "@flump/copy/help/articles";
 import {
   Banknote,
   Bot,
+  ClipboardList,
   CreditCard,
   Download,
   KeyRound,
@@ -80,8 +81,10 @@ const TOPIC_ICONS = {
   scale: Scale,
   wallet: Wallet,
   banknote: Banknote,
+  "clipboard-list": ClipboardList,
   "piggy-bank": PiggyBank,
   "credit-card": CreditCard,
+  bot: Bot,
   "shield-check": ShieldCheck,
 } as const satisfies Record<(typeof TOPIC_LOOK)[keyof typeof TOPIC_LOOK]["icon"], IconComponent>;
 

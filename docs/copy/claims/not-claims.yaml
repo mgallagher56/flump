@@ -1,6 +1,17 @@
 # Lines that claim nothing, grouped by why. How to add to this file: docs/copy/COPY-GUIDE.md, section 7.4.
 - reason: "A heading, a label, a link, or part of a sentence. It names something and says nothing about it that could be untrue."
   lines:
+    - "Connect an AI app"
+    - "Open Connect AI"
+    - "Under **Add Flump to your AI app**, choose your app and follow its steps."
+    - "Sign in with your Flump account when the AI app asks."
+    - "Check what an AI app wants to change"
+    - "Work log and invoices"
+    - "Hours, invoices and payments"
+    - "Log your work"
+    - "Open Work log"
+    - "Create an invoice"
+    - "Mark an invoice as paid"
     - "Stay signed in, or sign out everywhere"
     - "I used a shared computer and did not sign out. What can I do?"
     - "Update a balance"
