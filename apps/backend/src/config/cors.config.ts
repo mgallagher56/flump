@@ -29,7 +29,7 @@ function assertHttpOrigin(value: string): void {
 }
 
 /**
- * Resolve the CORS allow-list. In production or on Railway a missing list allows no cross-origin
+ * Resolve the CORS allow-list. In production a missing list allows no cross-origin
  * origins (logged loudly, never a boot failure) and has no localhost fallback; elsewhere the dev defaults apply when unset.
  */
 export function resolveCorsOrigins(env: Record<string, string | undefined>): Array<string> {

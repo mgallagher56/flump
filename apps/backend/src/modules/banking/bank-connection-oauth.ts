@@ -61,7 +61,7 @@ export async function issueOAuthState(
 /**
  * Spends a state exactly once: the row is deleted in the same statement that reads it, so a
  * replayed or concurrent callback gets null. Null too when expired, tampered, or for another
- * institution. A state issued to anyone but `userId`, the signed-in person, is null and kept.
+ * institution.
  */
 export async function consumeOAuthState(
   manager: EntityManager,

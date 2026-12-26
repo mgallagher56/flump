@@ -39,7 +39,6 @@ class ProbeController {
   }
 }
 
-/** In PlatformModule's order: the check, then the limiter. */
 describe("refused bodies", () => {
   let app: INestApplication;
   const good = { name: "Cash", type: "Current", balance: 1 };

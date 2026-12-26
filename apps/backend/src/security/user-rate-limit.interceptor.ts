@@ -100,7 +100,6 @@ export class UserRateLimitInterceptor implements NestInterceptor {
     );
   }
 
-  /** The address is counted even when the user bucket refuses; its wider network only if it passes. */
   private async sharedHits(
     userKey: string,
     addresses: ReadonlyArray<AddressLimit>,
