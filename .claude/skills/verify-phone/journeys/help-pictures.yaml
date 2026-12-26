@@ -1,4 +1,4 @@
-# Follows the phone steps of the help articles in packages/copy/src/help/, taking a picture at the steps that need one.
+# needs: closed areas. Follows the phone steps of the help articles in packages/copy/src/help/, taking a picture at the steps that need one.
 # Run it on the default iPhone, whose screen size scripts/help-pictures.ts expects, then turn both folders into pictures:
 #   V up ios
 #   V drive help-pictures
