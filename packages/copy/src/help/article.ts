@@ -62,6 +62,8 @@ export interface HelpArticle {
   readonly parts: ReadonlyArray<string>;
   /** The rollout switch of its area. The article is hidden until that is on. */
   readonly feature?: FeatureKey;
+  /** A second switch the article waits for, such as Flump Plus for what only Plus has. */
+  readonly alsoNeeds?: FeatureKey;
 }
 
 export interface HelpTextPart {

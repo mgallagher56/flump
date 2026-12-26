@@ -74,12 +74,20 @@
     - test: apps/web/app/containers/budget/BudgetContainer.test.tsx
       has: "the take-home line saved before an income entry is named, filed and counted as essential"
   lines:
-    - "They are essential spending, so they are counted for everyone."
     - "In Flump you can mark which bills are essential, so breathing room counts only those. Add that detail whenever you like."
     - "Split spending into essential and flexible"
     - "Mark which costs are essential"
     - "Tag each spending line as essential or flexible."
     - "Breathing room uses the essential lines only."
+- id: housing-and-debt-always-count
+  fact: "The housing cost from the housing details, and every debt payment, always count towards breathing room and have no switch."
+  proof:
+    - test: packages/finance-engine/src/budget-page.test.ts
+      has: "draws on current, savings and investment accounts at no less than £0, and counts essential, housing and debt rows"
+    - test: apps/web/app/features/budget/components/BreathingRoomChoicesDialog/BreathingRoomChoicesDialog.test.tsx
+      has: "changes an entry's Essential flag through the entry's own save, and a debt payment always counts"
+  lines:
+    - "They are essential spending, so they are counted for everyone."
 - id: income-stopping
   fact: "A person can model their income stopping, and it changes nothing they have saved."
   proof:

@@ -141,5 +141,6 @@ export const START_ARTICLES = [
     related: ["choose-what-you-see"],
     parts: ["web/settings.app-colour-setting", "mobile/mobile-settings-preferences.colour"],
     feature: "appColours",
+    alsoNeeds: "plus",
   },
 ] as const satisfies ReadonlyArray<HelpArticle>;

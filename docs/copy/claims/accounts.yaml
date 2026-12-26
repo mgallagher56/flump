@@ -42,6 +42,10 @@
       has: "keeps every balance in one save, says how many, and shows the summary"
     - test: apps/web/app/features/settings/components/CheckInDaySetting/CheckInDaySetting.test.tsx
       has: "offers the 1st to the 31st and shows the 1st when no day is chosen"
+    - test: apps/web/app/features/settings/components/GeneralTab/GeneralTab.test.tsx
+      has: "holds the net worth choices, the check-in day and Motion, then the two for phones, in that order"
+    - test: apps/mobile/src/screens/SettingsPreferences/SettingsPreferences.test.tsx
+      has: "the check-in day is one row with web's hint, opening the 1st to the 31st in a sheet, and saves the one chosen"
     - test: apps/web/app/features/dashboard/components/CheckInRow/CheckInRow.test.tsx
       has: "waits for the saved check-in day, and shows at once if last month was missed"
     - test: apps/web/app/features/snapshot/components/CheckInSummary/CheckInSummary.test.tsx

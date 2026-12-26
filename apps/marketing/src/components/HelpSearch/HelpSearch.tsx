@@ -1,7 +1,7 @@
 import type { HelpArticle } from "@flump/copy/help/article";
 import { LiveRegion, TextInput } from "@repo/ui";
 import { Search } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { Link } from "react-router";
 import { helpArticlePath, helpTopicPath } from "../../utils/helpLink";
@@ -39,11 +39,12 @@ export const HelpSearch: FC<HelpSearchProps> = ({
   size = "md",
   children,
 }) => {
+  const inputRef = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState("");
   const [find, setFind] = useState<FindArticles | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
 
-  const loadSearch = () => {
+  const loadSearch = useCallback(() => {
     if (find) {
       return;
     }
@@ -54,7 +55,15 @@ export const HelpSearch: FC<HelpSearchProps> = ({
       },
       () => setHasFailed(true),
     );
-  };
+  }, [articles, find]);
+
+  useEffect(() => {
+    const early = inputRef.current?.value;
+    if (early) {
+      setTyped(early);
+      loadSearch();
+    }
+  }, [loadSearch]);
 
   const words = typed.trim();
   const results = words && find ? find(words).slice(0, MOST_RESULTS) : null;
@@ -74,6 +83,7 @@ export const HelpSearch: FC<HelpSearchProps> = ({
         onFocus={loadSearch}
         placeholder={placeholder}
         prefix={<Search size={20} />}
+        ref={inputRef}
         type="search"
         value={typed}
       />

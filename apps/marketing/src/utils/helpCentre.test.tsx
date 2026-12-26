@@ -13,7 +13,7 @@ import { realPaths } from "./toolSlugs";
 
 vi.mock("../motion/useGsapMoment", () => ({ useGsapMoment: vi.fn() }));
 
-const AREAS = ["accountsList", "checkIn", "budget", "pay", "selfAssessment", "appColours"];
+const AREAS = ["accountsList", "checkIn", "budget", "pay", "selfAssessment", "appColours", "plus"];
 const SITE = "https://flump.example";
 
 afterEach(() => {
@@ -44,6 +44,9 @@ describe("the help centre's switch", () => {
     }
     for (const path of ["/contact", "/features"]) {
       const { unmount } = renderAt(path);
+      expect(helpLinks()).toBe(0);
+      fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
+      expect(screen.getByRole("dialog").querySelector('a[href="/contact"]')).not.toBeNull();
       expect(helpLinks()).toBe(0);
       unmount();
     }
