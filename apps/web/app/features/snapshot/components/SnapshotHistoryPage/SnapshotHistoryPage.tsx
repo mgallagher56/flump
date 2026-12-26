@@ -40,6 +40,10 @@ import {
 import { Suspense, lazy, useMemo, useState } from "react";
 import type { FC, MouseEvent } from "react";
 import { Link } from "react-router";
+import {
+  MIN_CHART_MONTHS,
+  NetWorthHistoryChart,
+} from "~/components/charts/NetWorthHistoryChart/NetWorthHistoryChart";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { HouseholdHistoryView } from "~/features/household/components/HouseholdHistoryView/HouseholdHistoryView";
 import { HouseholdViewSwitch } from "~/features/household/components/HouseholdViewSwitch/HouseholdViewSwitch";
@@ -57,10 +61,6 @@ import type { SaveSnapshot } from "../../useSaveSnapshot";
 import { CheckInSheet, firstShownElement } from "../CheckInSheet/CheckInSheet";
 import type { CheckInMode } from "../CheckInSheet/CheckInSheet";
 import { MonthlyChangeTable } from "../MonthlyChangeTable/MonthlyChangeTable";
-import {
-  MIN_CHART_MONTHS,
-  NetWorthHistoryChart,
-} from "../NetWorthHistoryChart/NetWorthHistoryChart";
 import {
   detailsBody,
   detailsStack,

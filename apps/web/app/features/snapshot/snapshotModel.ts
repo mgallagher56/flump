@@ -32,28 +32,15 @@ export {
   type SnapshotPayload,
 } from "@flump/finance-engine";
 
+import type { HistoryChartPoint } from "~/components/charts/historyChartPoint";
+import { londonDate, MONTH_RE } from "~/utils/londonMonth";
 import type { MonthKey } from "~/utils/londonMonth";
 
-export { londonMonth, type MonthKey } from "~/utils/londonMonth";
-
-const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
+export { formatMonth, londonDate, londonMonth, type MonthKey } from "~/utils/londonMonth";
 
 export const addMonths: (month: MonthKey, n: number) => MonthKey = addCheckInMonths;
 
 const compareMonths: (a: MonthKey, b: MonthKey) => number = compareCheckInMonths;
-
-/** "November 2026". */
-export function formatMonth(month: MonthKey): string {
-  const m = MONTH_RE.exec(month);
-  if (!m) {
-    return month;
-  }
-  return new Intl.DateTimeFormat("en-GB", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)));
-}
 
 /** "Nov 26" and "Sep 26" (never "Sept"), for chart axes (copy audit 4.3). */
 function formatMonthShort(month: MonthKey): string {
@@ -61,19 +48,6 @@ function formatMonthShort(month: MonthKey): string {
     return month;
   }
   return formatMonthTick(month, "2-digit");
-}
-
-/** Today's Europe/London calendar date, "YYYY-MM-DD" (the check-in day rules compare it). */
-export function londonDate(now: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const part = (type: string, fallback: string) =>
-    parts.find((p) => p.type === type)?.value ?? fallback;
-  return `${part("year", "1970")}-${part("month", "01")}-${part("day", "01")}`;
 }
 
 /** Today's London date when it falls in `month`, otherwise that month's 1st (a stable default). */
@@ -217,18 +191,6 @@ export function buildSnapshotHistory(
     accountChanges,
     firstMonth: series[0]?.month ?? null,
   };
-}
-
-/**
- * Chart points: `netWorth` is the plotted value (an account's balance on the account page), and
- * `recorded` is the same value in a month with a check-in, or null in a carried one, so the line can
- * mark which months were checked in.
- */
-export interface HistoryChartPoint {
-  month: MonthKey;
-  label: string;
-  netWorth: number;
-  recorded: number | null;
 }
 
 /** One month on a line chart: its value, and whether it is carried (not recorded). */

@@ -1,5 +1,22 @@
+import { getUkCalendarDate } from "@flump/format";
+
 /** "YYYY-MM". */
 export type MonthKey = string;
+
+export const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+/** "November 2026". */
+export function formatMonth(month: MonthKey): string {
+  const m = MONTH_RE.exec(month);
+  if (!m) {
+    return month;
+  }
+  return new Intl.DateTimeFormat("en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)));
+}
 
 /**
  * The Europe/London calendar month of `now`, matching the backend's month key (E30 D3). The one
@@ -25,4 +42,9 @@ export interface MonthParts {
 export function londonMonthParts(now: Date = new Date()): MonthParts {
   const key = londonMonth(now);
   return { year: Number(key.slice(0, 4)), month: Number(key.slice(5, 7)) };
+}
+
+/** Today's Europe/London calendar date, "YYYY-MM-DD" (the check-in day rules compare it). */
+export function londonDate(now: Date = new Date()): string {
+  return getUkCalendarDate(now);
 }

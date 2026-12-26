@@ -8,14 +8,14 @@ import {
 import { nextYearsFacts, PLAN_TRIES } from "@flump/finance-engine/plans";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { data } from "react-router";
-import { readEntitlements } from "~/features/plus/plus.server";
 import { isPlusRefusal } from "~/features/plus/plusPrompt";
-import { londonDate } from "~/features/snapshot/snapshotModel";
 import { backendFetch, loadWorkspaceSnapshot } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm } from "~/services/conflict";
+import { readEntitlements } from "~/services/entitlements.server";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
+import { londonDate } from "~/utils/londonMonth";
 import { londonNoon, planBasisFrom } from "./planBasis";
 import type { PlanRows } from "./planBasis";
 import { planChangesOf } from "./planDrafts";

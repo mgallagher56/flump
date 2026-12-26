@@ -3,7 +3,7 @@ import type { NetWorthTrend } from "@flump/finance-engine";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
-import { netWorthDelta } from "../../netWorthDelta";
+import { netWorthDelta } from "~/features/dashboard/netWorthDelta";
 import { NetWorthTrendBars, readoutLine, todayLine } from "./NetWorthTrendBars";
 
 const rec = (month: string, netWorth: number) => ({ month, netWorth, allCarried: false });

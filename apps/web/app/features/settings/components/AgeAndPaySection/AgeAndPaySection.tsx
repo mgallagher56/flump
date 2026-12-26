@@ -57,7 +57,7 @@ import type { FormFieldControlState } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { FC, FocusEvent, KeyboardEvent } from "react";
 import { Link, useInRouterContext } from "react-router";
-import { fieldGrid, sectionCard, statusText } from "~/features/settings/settings.styles";
+import { fieldGrid, sectionCard, statusText } from "~/components/structure/sectionLayout.styles";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
 import { useUserProfile, writtenProfileVersion } from "~/hooks/useUserProfile";
 import type { UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";

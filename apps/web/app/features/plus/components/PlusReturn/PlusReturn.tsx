@@ -1,10 +1,10 @@
 import { AI_SET_UP } from "@flump/copy/aiSetUp";
 import { Button, Card, PageBody, PageHeader } from "@repo/ui";
 import type { FC } from "react";
-import { AI_SET_UP_ROUTE } from "~/features/intro/introRoutes";
-import { PLAN_SETTINGS_PATH } from "~/features/plus/plusCopy";
 import type { PlusPollStatus } from "~/features/plus/useEntitlementPoll";
 import { usePlusOn } from "~/features/plus/usePlusOn";
+import { PLAN_SETTINGS_PATH } from "~/features/sign-in/returnPaths";
+import { AI_SET_UP_ROUTE } from "~/utils/aiSetUpRoute";
 import { returnActions, returnCard, returnText } from "./PlusReturn.styles";
 
 /** What the page says in each state. Calm in all three: a late payment is normal. */

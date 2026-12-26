@@ -15,7 +15,8 @@ vi.mock("~/utils/auth.server", () => ({
 }));
 
 import { BackendError } from "~/services/backend-error";
-import { billingAction, plusPromptResponse, readEntitlements } from "./plus.server";
+import { readEntitlements } from "~/services/entitlements.server";
+import { billingAction, plusPromptResponse } from "./plus.server";
 
 /** The status and body of a `data()` answer. */
 function settled(res: unknown) {

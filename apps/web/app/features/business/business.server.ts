@@ -23,7 +23,6 @@ import { RECEIPT } from "@flump/copy/selfAssessment";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { data } from "react-router";
 import { isPlusRefusal } from "~/features/plus/plusPrompt";
-import { londonDate } from "~/features/snapshot/snapshotModel";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, REFUSED_STATUS, versionEtag } from "~/services/conflict";
@@ -31,6 +30,7 @@ import { receiptFileFrom, receiptUpload, receiptUploadError } from "~/services/r
 import { forgetRootBusiness } from "~/services/root-business.server";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
+import { londonDate } from "~/utils/londonMonth";
 import { BUSINESS_INTENTS } from "./business";
 
 async function tokenOf(args: LoaderFunctionArgs | ActionFunctionArgs): Promise<string> {

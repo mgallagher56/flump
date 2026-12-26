@@ -4,7 +4,6 @@ import { Button, Checkbox, InlineAlert, RadioCardGroup } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
 import type { BillingOutcome } from "~/features/plus/billing";
-import { PLAN_SETTINGS_PATH } from "~/features/plus/plusCopy";
 import {
   formatPlusPrice,
   isBillingPlan,
@@ -12,6 +11,7 @@ import {
   plusPaidLine,
 } from "~/features/plus/plusPlans";
 import type { PlanPeople } from "~/features/plus/plusPlans";
+import { PLAN_SETTINGS_PATH } from "~/features/sign-in/returnPaths";
 import { PlusConfirming } from "../PlusConfirming/PlusConfirming";
 import {
   checkoutAction,

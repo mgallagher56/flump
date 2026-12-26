@@ -13,10 +13,10 @@ import {
 } from "@repo/ui";
 import type { FC, ReactNode } from "react";
 import { ChartDataRow } from "~/components/charts/ChartDataRow/ChartDataRow";
+import type { HistoryChartPoint } from "~/components/charts/historyChartPoint";
 import { MonthLinePlot } from "~/components/charts/MonthLinePlot/MonthLinePlot";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";
-import { formatMonth } from "../../snapshotModel";
-import type { HistoryChartPoint } from "../../snapshotModel";
+import { formatMonth } from "~/utils/londonMonth";
 import { chartStack } from "./NetWorthHistoryChart.styles";
 
 /** Fewest recorded months worth drawing as a line (plan P10.6). */

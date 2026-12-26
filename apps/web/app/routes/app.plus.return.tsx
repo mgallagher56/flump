@@ -3,9 +3,9 @@ import { data, useFetcher, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { useCarriesOnSetUp } from "~/features/ai-set-up/useCarriesOnSetUp";
 import { PlusReturn } from "~/features/plus/components/PlusReturn/PlusReturn";
-import { readEntitlements } from "~/features/plus/plus.server";
 import { useEntitlementPoll } from "~/features/plus/useEntitlementPoll";
 import { BackendError } from "~/services/backend-error";
+import { readEntitlements } from "~/services/entitlements.server";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
 

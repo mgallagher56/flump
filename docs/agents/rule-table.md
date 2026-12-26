@@ -42,6 +42,7 @@ The full table from section 19 of [`AGENTS.md`](../../AGENTS.md), moved here wor
 | One tax engine; signed tax vectors | `check:laws`: `check-one-tax-engine`, `check-tax-signoff` |
 | Tests fail when the code is wrong; no `.only` (17) | Oxlint `no-only-tests` and `jest/no-focused-tests` (every test file), `flump/no-bare-skip`, and `flump/no-weak-test` (a test whose only assertions pass for almost any value; ratchet); Stryker locally (`check-mutation-score`); the rest None |
 | React effects live in named hooks, not in pages or components (23) | Lint ratchet: `flump/no-effect-outside-hooks`; a hook that only hides the effect: None |
+| A feature imports another only where the map says so, never in a circle (24) | `check:laws`: `check-feature-imports` |
 | UK dates on the London clock, one London formatter | `check:laws`: `check-london-dates` (ratchet) |
 | Amounts in the person's currency; no typed currency in shared copy | `check:laws`: `check-typed-currency` (ratchet) |
 | Skills name their sync commit by title, never a hash | `check:laws`: `check-skill-sync-commits` |

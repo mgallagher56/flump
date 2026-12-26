@@ -1,6 +1,6 @@
 import { COOKIES } from "@flump/product";
-import { isAllowedReturnPath } from "./account";
-import type { AllowedReturnPath } from "./account";
+import { isAllowedReturnPath } from "~/features/sign-in/returnPaths";
+import type { AllowedReturnPath } from "~/features/sign-in/returnPaths";
 
 /**
  * Where to come back to after "Sign in again". WorkOS ends the session and then sends the browser

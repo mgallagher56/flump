@@ -2,12 +2,12 @@ import { RECENT_LOGIN } from "@flump/copy/conflict";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { expect, it, vi } from "vite-plus/test";
-import type { SignInAgainButtonProps } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import type { SignInAgainButtonProps } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import RolloutRoute from "./app.features";
 
 vi.mock("react-router", async () => await vi.importActual("react-router"));
 vi.mock("~/utils/auth.server", () => ({ getAuthSession: vi.fn() }));
-vi.mock("~/features/settings/components/SignInAgainButton/SignInAgainButton", () => ({
+vi.mock("~/components/structure/SignInAgainButton/SignInAgainButton", () => ({
   SignInAgainButton: ({ returnPath }: SignInAgainButtonProps) => (
     <button type="button">{`Sign in again to ${returnPath}`}</button>
   ),

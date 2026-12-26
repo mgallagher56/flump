@@ -19,13 +19,13 @@ import {
 } from "@flump/api-contract";
 import { data } from "react-router";
 import { apiConfig } from "~/config.server";
-import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
 import { expectedOrigin } from "~/security/csrf.server";
 import { withRequestIdHeader } from "~/security/request-id.server";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError, isRecentLoginRequired } from "~/services/backend-error";
 import { withClientIpHeaders } from "~/services/client-ip.server";
 import { actionErrorResponse } from "~/services/route-error.server";
+import { RECENT_LOGIN_MESSAGE } from "~/utils/recentLogin";
 import { ALREADY_IN_HOUSEHOLD_MESSAGE, HOUSEHOLD_INTENT } from "./household";
 import type {
   HouseholdActionData,

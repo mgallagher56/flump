@@ -46,14 +46,14 @@ import { useMemo, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
 import { ChartDataRow } from "~/components/charts/ChartDataRow/ChartDataRow";
+import {
+  MIN_CHART_MONTHS,
+  NetWorthHistoryChart,
+} from "~/components/charts/NetWorthHistoryChart/NetWorthHistoryChart";
 import { BackLink } from "~/components/navigation/BackLink/BackLink";
 import { DebtsOverTimeSection } from "~/features/snapshot/components/DebtsOverTimeSection/DebtsOverTimeSection";
 import { HoldingsOverTimeSection } from "~/features/snapshot/components/HoldingsOverTimeSection/HoldingsOverTimeSection";
 import { MonthlyChangeTable } from "~/features/snapshot/components/MonthlyChangeTable/MonthlyChangeTable";
-import {
-  MIN_CHART_MONTHS,
-  NetWorthHistoryChart,
-} from "~/features/snapshot/components/NetWorthHistoryChart/NetWorthHistoryChart";
 import { formatMonth, toChartPoints } from "~/features/snapshot/snapshotModel";
 import type { MonthKey } from "~/features/snapshot/snapshotModel";
 import { useFormatCurrency } from "~/hooks/useFormatCurrency";

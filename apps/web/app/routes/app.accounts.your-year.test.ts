@@ -1,8 +1,8 @@
 import { RouterContextProvider } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { expect, it, vi } from "vite-plus/test";
-import { londonMonth } from "~/features/snapshot/snapshotModel";
 import type { WorkspaceSnapshot } from "~/services/backend-client.server";
+import { londonMonth } from "~/utils/londonMonth";
 
 const loadWorkspaceSnapshot =
   vi.fn<

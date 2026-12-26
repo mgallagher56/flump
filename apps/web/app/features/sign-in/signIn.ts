@@ -1,6 +1,6 @@
 /** What Flump's own sign-in page and its server share. */
-import { isAllowedReturnPath } from "~/features/settings/account";
 import { isSplitReturnPath } from "~/features/split-costs/splitCosts";
+import { isAllowedReturnPath } from "./returnPaths";
 
 export const SIGN_IN_PATH = "/sign-in";
 

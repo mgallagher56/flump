@@ -3,7 +3,7 @@ import { Button, useFocusWhen } from "@repo/ui";
 import { useRef } from "react";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
-import { statusText } from "~/features/settings/settings.styles";
+import { statusText } from "~/components/structure/sectionLayout.styles";
 import { SIGN_UP_ADVERT_INTENT } from "~/features/settings/signUpAdvert";
 import type { SignUpAdvertActionData } from "~/features/settings/signUpAdvert";
 import { advertHeading, advertSetting, advertText } from "./SignUpAdvertSetting.styles";

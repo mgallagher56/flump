@@ -16,7 +16,7 @@ import { useState } from "react";
 import type { FC } from "react";
 import { phoneTabLabel } from "~/components/navigation/buildNavManifest";
 import { isPhoneTabAreaOn, isPhoneTabEnabled } from "~/components/navigation/navConfig";
-import { sectionCard, statusText } from "~/features/settings/settings.styles";
+import { sectionCard, statusText } from "~/components/structure/sectionLayout.styles";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useUkRules } from "~/hooks/useUkRules";
 import { slotGrid, slotsFooter } from "./PhoneTabsSetting.styles";

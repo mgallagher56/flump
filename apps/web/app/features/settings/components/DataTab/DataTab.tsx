@@ -3,20 +3,19 @@ import { Eraser } from "@flump/icons/web";
 import { Button, Card, ConfirmDialog, PageSection, PendingReveal, Skeleton } from "@repo/ui";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { FC } from "react";
-import { setupStartRoute } from "~/features/intro/introRoutes";
-import { RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
-import { DataExportSection } from "~/features/settings/components/DataExportSection/DataExportSection";
-import { DeleteAccountSection } from "~/features/settings/components/DeleteAccountSection/DeleteAccountSection";
-import { PrivacyChoicesSection } from "~/features/settings/components/PrivacyChoicesSection/PrivacyChoicesSection";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
-import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
 import {
   actionRow,
   actionWords,
   sectionCard,
   statusText,
   tabStack,
-} from "~/features/settings/settings.styles";
+} from "~/components/structure/sectionLayout.styles";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
+import { setupStartRoute } from "~/features/intro/introRoutes";
+import { DataExportSection } from "~/features/settings/components/DataExportSection/DataExportSection";
+import { DeleteAccountSection } from "~/features/settings/components/DeleteAccountSection/DeleteAccountSection";
+import { PrivacyChoicesSection } from "~/features/settings/components/PrivacyChoicesSection/PrivacyChoicesSection";
+import { useDeleteAccount } from "~/features/settings/hooks/useDeleteAccount";
 import type { ViewAccessState } from "~/features/view-access/viewAccess";
 import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
@@ -26,6 +25,7 @@ import {
   RecentLoginRequiredError,
   useUserProfile,
 } from "~/hooks/useUserProfile";
+import { RECENT_LOGIN_MESSAGE } from "~/utils/recentLogin";
 import { clearUserStorage } from "~/utils/userStorage";
 import { dialogBody, viewAccessPlaceholder, wipeList } from "./DataTab.styles";
 

@@ -2,7 +2,7 @@ import type { AdvertReportResponse } from "@flump/api-contract";
 import { ChartColumn } from "@flump/icons/web";
 import { Card, PageSection, Table, TBody, Td, Th, THead, Tr } from "@repo/ui";
 import type { FC } from "react";
-import { sectionCard } from "~/features/settings/settings.styles";
+import { sectionCard } from "~/components/structure/sectionLayout.styles";
 import { reportNote, reportTable } from "./AdvertReportSection.styles";
 
 export interface AdvertReportSectionProps {

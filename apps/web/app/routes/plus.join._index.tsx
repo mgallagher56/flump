@@ -6,7 +6,7 @@ import { data, redirect, useActionData, useLoaderData, useNavigation } from "rea
 import { PLUS_JOIN_MARK_FIELD, PlusJoin } from "~/features/plus/components/PlusJoin/PlusJoin";
 import type { PlusJoinOutcome } from "~/features/plus/components/PlusJoin/PlusJoin";
 import { plusInviteCookie } from "~/features/plus/plus-invite-cookie.server";
-import { PLAN_SETTINGS_PATH } from "~/features/plus/plusCopy";
+import { PLAN_SETTINGS_PATH } from "~/features/sign-in/returnPaths";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";

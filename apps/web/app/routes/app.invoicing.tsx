@@ -47,7 +47,6 @@ import { SectionIntro } from "~/features/intro/components/SectionIntro/SectionIn
 import { InvoicingWorkspace } from "~/features/invoicing/components/InvoicingWorkspace/InvoicingWorkspace";
 import { plusPromptResponse } from "~/features/plus/plus.server";
 import { isPlusRefusal, plusPromptOf } from "~/features/plus/plusPrompt";
-import { londonDate } from "~/features/snapshot/snapshotModel";
 import { MtdNotice } from "~/features/tax/components/MtdNotice/MtdNotice";
 import { mtdNoticeCopy } from "~/features/tax/mtdNotice";
 import { loadMtdNotice } from "~/features/tax/mtdNotice.server";
@@ -58,6 +57,7 @@ import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, revalidateOnConflict } from "~/services/conflict";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
+import { londonDate } from "~/utils/londonMonth";
 import { isFeatureOn } from "~/utils/rollout";
 
 export const meta: MetaFunction = () => [{ title: "Work log and invoicing | Flump" }];

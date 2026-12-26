@@ -3,7 +3,7 @@ import { NEWS_EMAILS, SAVE } from "@flump/copy/settings";
 import { Mail } from "@flump/icons/web";
 import { Card, PageSection, Switch } from "@repo/ui";
 import type { FC } from "react";
-import { statusText } from "~/features/settings/settings.styles";
+import { statusText } from "~/components/structure/sectionLayout.styles";
 import { newsCard } from "./NewsEmailSetting.styles";
 
 export interface NewsEmailSettingProps {

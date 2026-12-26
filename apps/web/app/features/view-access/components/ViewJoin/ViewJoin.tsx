@@ -3,7 +3,7 @@ import { Button, Card, DocumentIllustration, EmptyState, Heading, PageBody, Text
 import { useEffect, useRef } from "react";
 import type { FC } from "react";
 import { Form, Link } from "react-router";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import { VIEW_JOIN_MARK_FIELD, VIEW_JOIN_PATH, VIEW_LIST_PATH } from "../../viewAccess";
 import type { ViewJoinOutcome } from "../../viewAccess";
 import { focused } from "../ViewAccessPreview/ViewAccessPreview.styles";

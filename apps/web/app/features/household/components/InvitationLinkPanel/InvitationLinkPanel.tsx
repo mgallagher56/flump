@@ -2,10 +2,10 @@ import { HOUSEHOLD_JOIN } from "@flump/copy/household";
 import { Link2 } from "@flump/icons/web";
 import { Card, PageSection } from "@repo/ui";
 import type { FC } from "react";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import { InvitationLink } from "~/features/invites/components/InvitationLink/InvitationLink";
 import type { InvitationLinkProps } from "~/features/invites/components/InvitationLink/InvitationLink";
-import { HOUSEHOLD_SETTINGS_PATH } from "~/features/settings/account";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import { HOUSEHOLD_SETTINGS_PATH } from "~/features/sign-in/returnPaths";
 
 const INTRO = [
   "The other person will see your name. They see none of your figures until you choose what to share, and you see none of theirs until they do.",

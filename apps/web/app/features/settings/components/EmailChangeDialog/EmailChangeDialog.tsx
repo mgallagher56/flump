@@ -16,13 +16,13 @@ import {
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { FC, FormEvent } from "react";
 import { useFetcher } from "react-router";
-import { PROFILE_PATH } from "~/features/settings/account";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import {
   CONFIRM_EMAIL_CHANGE_INTENT,
   START_EMAIL_CHANGE_INTENT,
 } from "~/features/settings/emailChange";
 import type { EmailChangeActionData } from "~/features/settings/emailChange";
+import { PROFILE_PATH } from "~/features/sign-in/returnPaths";
 import { useFormCheck } from "~/hooks/useFormCheck";
 import { changeForm, note } from "./EmailChangeDialog.styles";
 

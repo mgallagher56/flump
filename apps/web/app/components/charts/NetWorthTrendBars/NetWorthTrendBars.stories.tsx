@@ -226,7 +226,7 @@ export const AllNegative: Story = {
 export const Phone: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const plot = canvasElement.querySelector("svg[aria-hidden='true']") as SVGElement;
+    const plot = canvasElement.querySelector("svg[aria-hidden='true']");
     const figure = canvas.getAllByText("£641,700")[0];
     await expect(plot.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       figure.getBoundingClientRect().bottom,

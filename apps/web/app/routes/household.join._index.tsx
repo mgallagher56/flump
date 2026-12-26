@@ -23,6 +23,7 @@ import {
   useLoaderData,
   useNavigation,
 } from "react-router";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import {
   ALREADY_IN_HOUSEHOLD_MESSAGE,
   INVITE_UNUSABLE_MESSAGE,
@@ -36,16 +37,12 @@ import {
   isAlreadyInHousehold,
   isBackendStatus,
 } from "~/features/household/household.server";
-import {
-  HOUSEHOLD_JOIN_PATH,
-  HOUSEHOLD_SETTINGS_PATH,
-  RECENT_LOGIN_MESSAGE,
-} from "~/features/settings/account";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import { HOUSEHOLD_JOIN_PATH, HOUSEHOLD_SETTINGS_PATH } from "~/features/sign-in/returnPaths";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError, isRecentLoginRequired } from "~/services/backend-error";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession } from "~/utils/auth.server";
+import { RECENT_LOGIN_MESSAGE } from "~/utils/recentLogin";
 
 /** "signInAgain": joining was refused because the last sign-in is too old. The link is not used up. */
 export type JoinOutcome = "ready" | "signInAgain" | "unusable" | "already" | "busy";

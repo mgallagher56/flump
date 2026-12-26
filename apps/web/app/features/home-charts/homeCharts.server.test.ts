@@ -21,7 +21,7 @@ vi.mock("~/services/backend-client.server", () => ({
   backendFetch: mocks.plan,
   backendFetchAll: mocks.work,
 }));
-vi.mock("~/features/plus/plus.server", () => ({ readEntitlements: mocks.entitlements }));
+vi.mock("~/services/entitlements.server", () => ({ readEntitlements: mocks.entitlements }));
 vi.mock("~/features/savings/goalActions.server", () => ({ readUserGoals: mocks.goals }));
 vi.mock("~/features/take-home/payHistory.server", () => ({ loadPayHistory: async () => null }));
 

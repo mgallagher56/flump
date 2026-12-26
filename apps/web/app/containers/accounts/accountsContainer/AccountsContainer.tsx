@@ -34,13 +34,13 @@ import {
   CheckInSheet,
   firstShownElement,
 } from "~/features/snapshot/components/CheckInSheet/CheckInSheet";
-import { londonMonth } from "~/features/snapshot/snapshotModel";
 import { useSaveSnapshot } from "~/features/snapshot/useSaveSnapshot";
 import { useLateComponent } from "~/hooks/useLateComponent";
 import { useRolloutFeatures } from "~/hooks/useRolloutFeatures";
 import { useSavedProfile } from "~/hooks/useUserProfile";
 import type { loader } from "~/routes/app.accounts._index";
 import { offersBuyToLet } from "~/utils/buyToLetOffers";
+import { londonMonth } from "~/utils/londonMonth";
 import { isFeatureOn } from "~/utils/rollout";
 import { emptyWrap, historyLink } from "./AccountsContainer.styles";
 

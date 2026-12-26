@@ -3,12 +3,12 @@ import type { ReactElement } from "react";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import TaxContainer from "~/containers/tax/TaxContainer";
-import { londonDate } from "~/features/snapshot/snapshotModel";
 import { driveReceiptsConfig } from "~/features/tax/driveReceipts.server";
 import { mtdNoticePosition } from "~/features/tax/mtdNotice";
 import { taxAction } from "~/features/tax/taxActions.server";
 import { loadWorkspaceSnapshot } from "~/services/backend-client.server";
 import { revalidateOnConflict } from "~/services/conflict";
+import { londonDate } from "~/utils/londonMonth";
 
 /** Shared with each income source's page (`app.self-assessment_.$source`). */
 export const action = taxAction;

@@ -23,7 +23,6 @@ import type { LoaderFunctionArgs } from "react-router";
 import { openRetirementParts } from "~/features/home-charts/retirementParts";
 import { planChangesOf } from "~/features/plans/planDrafts";
 import { readUserGoals } from "~/features/savings/goalActions.server";
-import { londonDate } from "~/features/snapshot/snapshotModel";
 import {
   backendFetch,
   backendFetchAll,
@@ -31,6 +30,7 @@ import {
 } from "~/services/backend-client.server";
 import { loadRootFeatures } from "~/services/root-features.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
+import { londonDate } from "~/utils/londonMonth";
 import type { RolloutFeatures } from "~/utils/rollout";
 import type { HomeExtraCardView, HomeExtraCardsLoad } from "./homeExtraCards";
 

@@ -9,7 +9,7 @@ import type { HomeChartFigures } from "@flump/finance-engine/home-charts";
 import { ChartFigure, Heading, StatusBadge } from "@repo/ui";
 import type { FC } from "react";
 import { ChartDataRow } from "~/components/charts/ChartDataRow/ChartDataRow";
-import { UnverifiedEstimateBadge } from "~/features/tax/components/UnverifiedEstimateBadge/UnverifiedEstimateBadge";
+import { UnverifiedEstimateBadge } from "~/components/tax/UnverifiedEstimateBadge/UnverifiedEstimateBadge";
 import { HomeChartDrawing } from "../HomeChartDrawing/HomeChartDrawing";
 import { HomeChartTable } from "../HomeChartTable/HomeChartTable";
 import {

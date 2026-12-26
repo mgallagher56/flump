@@ -4,7 +4,7 @@ import { CONNECTED_APPS } from "@flump/copy/connectAi";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, expect, it, vi } from "vite-plus/test";
-import type { SignInAgainButtonProps } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import type { SignInAgainButtonProps } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import { recentLoginRequired } from "~/testUtils/recentLoginRequired";
 import { ApproveApp } from "./ApproveApp";
 import type { ApproveAppProps } from "./ApproveApp";
@@ -17,7 +17,7 @@ vi.mock("~/features/ai-connections/useMcpConnections", () => ({
   useMcpConnections: () => ({ approve, disconnect }),
 }));
 
-vi.mock("~/features/settings/components/SignInAgainButton/SignInAgainButton", () => ({
+vi.mock("~/components/structure/SignInAgainButton/SignInAgainButton", () => ({
   SignInAgainButton: (props: SignInAgainButtonProps) => (
     <button
       type="button"

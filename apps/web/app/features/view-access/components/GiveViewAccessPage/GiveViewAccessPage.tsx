@@ -3,7 +3,7 @@ import { accessEnds, seesList, VIEW_ACCESS_CHECK, VIEW_ACCESS_FORM } from "@flum
 import { Button, Card, ConfirmDialog, Heading, InlineAlert, PageBody, PageHeader } from "@repo/ui";
 import { useRef, useState } from "react";
 import type { FC } from "react";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import type { ViewAccessWrite } from "../../useViewAccessWrite";
 import { applyTickChange, NO_TICKS, ticksChanged, VIEW_ACCESS_GIVE_PATH } from "../../viewAccess";
 import type { ViewAccessChoices, ViewAccessEnd, ViewAccessTicks } from "../../viewAccess";

@@ -9,7 +9,7 @@ import { Button, InlineAlert, PageBody, PageHeader, useFocusWhen } from "@repo/u
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import {
   applyTickChange,
   ticksChanged,

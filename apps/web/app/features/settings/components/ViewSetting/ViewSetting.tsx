@@ -5,7 +5,7 @@ import { Button, Card, PageSection, RadioCardGroup, useOptionalToast } from "@re
 import { useState } from "react";
 import type { FC } from "react";
 import { Link } from "react-router";
-import { sectionCard } from "~/features/settings/settings.styles";
+import { sectionCard } from "~/components/structure/sectionLayout.styles";
 import { openRow } from "./ViewSetting.styles";
 
 const OPTIONS = [

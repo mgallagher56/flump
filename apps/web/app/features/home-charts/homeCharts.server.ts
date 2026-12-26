@@ -13,7 +13,6 @@ import type {
 } from "@flump/finance-engine/home-charts";
 import { data } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
-import { readEntitlements } from "~/features/plus/plus.server";
 import { readUserGoals } from "~/features/savings/goalActions.server";
 import { loadPayHistory } from "~/features/take-home/payHistory.server";
 import {
@@ -21,6 +20,7 @@ import {
   backendFetchAll,
   loadWorkspacePicture,
 } from "~/services/backend-client.server";
+import { readEntitlements } from "~/services/entitlements.server";
 import { loadRootFeatures } from "~/services/root-features.server";
 import { throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";

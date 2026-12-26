@@ -5,7 +5,7 @@
   "apps/web/app/features/onboarding/components/FinishSummary/FinishSummary.tsx": 1,
   "apps/web/app/features/onboarding/components/OnboardingFlow/OnboardingFlow.styles.ts": 3,
   "apps/web/app/features/onboarding/components/OnboardingFlow/OnboardingFlow.tsx": 1,
-  "apps/web/app/features/settings/settings.styles.ts": 1,
+  "apps/web/app/components/structure/sectionLayout.styles.ts": 1,
   "packages/ui/src/foundations/DirectionCSignoff/DirectionCSignoff.tsx": 1,
   "packages/ui/src/patterns/TakeHomeDeltaPanel/TakeHomeDeltaPanel.styles.ts": 1,
   "packages/ui/src/primitives/Money/Money.styles.ts": 1,

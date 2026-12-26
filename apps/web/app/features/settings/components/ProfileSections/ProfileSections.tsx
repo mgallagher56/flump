@@ -19,9 +19,6 @@ import { cx } from "@repo/ui/styled-system/css";
 import { useRef, useState } from "react";
 import type { ChangeEvent, FC, MouseEvent } from "react";
 import UserAvatar from "~/components/navigation/UserAvatar";
-import { AgeAndPaySection } from "~/features/settings/components/AgeAndPaySection/AgeAndPaySection";
-import { EmailChangeDialog } from "~/features/settings/components/EmailChangeDialog/EmailChangeDialog";
-import { SecuritySection } from "~/features/settings/components/SecuritySection/SecuritySection";
 import {
   accountEmail,
   accountLabel,
@@ -29,7 +26,10 @@ import {
   sectionCard,
   sharedHeadingRows,
   statusText,
-} from "~/features/settings/settings.styles";
+} from "~/components/structure/sectionLayout.styles";
+import { AgeAndPaySection } from "~/features/settings/components/AgeAndPaySection/AgeAndPaySection";
+import { EmailChangeDialog } from "~/features/settings/components/EmailChangeDialog/EmailChangeDialog";
+import { SecuritySection } from "~/features/settings/components/SecuritySection/SecuritySection";
 import { useNavigateOrLoad } from "~/hooks/useNavigateOrLoad";
 import { useUserProfile } from "~/hooks/useUserProfile";
 import type { TaxRegion, UserProfile, UserProfileUpdate } from "~/hooks/useUserProfile";

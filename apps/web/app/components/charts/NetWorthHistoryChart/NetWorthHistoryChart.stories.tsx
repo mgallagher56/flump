@@ -1,8 +1,13 @@
 import { DEFAULT_NET_WORTH_BASIS } from "@flump/finance-engine";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, waitFor, within } from "storybook/test";
-import { EXAMPLE_ACCOUNTS, exampleDetails, TREND_MONTHS, TWO_MONTHS } from "../../fixtures";
-import { buildSnapshotHistory, toChartPoints } from "../../snapshotModel";
+import {
+  EXAMPLE_ACCOUNTS,
+  exampleDetails,
+  TREND_MONTHS,
+  TWO_MONTHS,
+} from "~/features/snapshot/fixtures";
+import { buildSnapshotHistory, toChartPoints } from "~/features/snapshot/snapshotModel";
 import { NetWorthHistoryChart } from "./NetWorthHistoryChart";
 
 const trend = buildSnapshotHistory(

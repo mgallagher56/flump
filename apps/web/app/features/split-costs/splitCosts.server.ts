@@ -20,12 +20,12 @@ import {
 import { splitRefusedLine } from "@flump/copy/splitCosts";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { data, redirect } from "react-router";
-import { londonDate } from "~/features/snapshot/snapshotModel";
 import { backendFetch } from "~/services/backend-client.server";
 import { BackendError } from "~/services/backend-error";
 import { ifMatchFromForm, REFUSED_STATUS } from "~/services/conflict";
 import { actionErrorResponse, throwRouteError } from "~/services/route-error.server";
 import { getAuthSession, requireAccessToken } from "~/utils/auth.server";
+import { londonDate } from "~/utils/londonMonth";
 import { SPLIT_COSTS_INTENTS, SPLIT_COSTS_ROUTE } from "./splitCosts";
 
 async function tokenOf(args: LoaderFunctionArgs | ActionFunctionArgs): Promise<string> {

@@ -3,12 +3,14 @@ import { UserX } from "@flump/icons/web";
 import { Button, Card, ConfirmDialog, PageSection } from "@repo/ui";
 import { useEffect, useRef, useState } from "react";
 import type { FC } from "react";
+import { actionRow, actionWords, sectionCard } from "~/components/structure/sectionLayout.styles";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
 import { usePlusOn } from "~/features/plus/usePlusOn";
-import { DELETE_ACCOUNT_CONFIRMATION, RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
-import type { AllowedReturnPath, DeleteAccountStatus } from "~/features/settings/account";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
-import { actionRow, actionWords, sectionCard } from "~/features/settings/settings.styles";
+import { DELETE_ACCOUNT_CONFIRMATION } from "~/features/settings/account";
+import type { DeleteAccountStatus } from "~/features/settings/account";
+import type { AllowedReturnPath } from "~/features/sign-in/returnPaths";
 import { useUkRules } from "~/hooks/useUkRules";
+import { RECENT_LOGIN_MESSAGE } from "~/utils/recentLogin";
 import { deleteDialogBody, deleteList } from "./DeleteAccountSection.styles";
 
 export const IDENTITY_PENDING_MESSAGE =

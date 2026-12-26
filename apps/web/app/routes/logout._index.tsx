@@ -1,8 +1,8 @@
 import { signOut } from "@workos-inc/authkit-react-router";
 import type { ActionFunctionArgs } from "react-router";
 import { redirect } from "react-router";
-import { isAllowedReturnPath } from "~/features/settings/account";
 import { signInAgainCookie } from "~/features/settings/sign-in-again-cookie.server";
+import { isAllowedReturnPath } from "~/features/sign-in/returnPaths";
 import { appendSessionClearCookies } from "~/security/session-cookies.server";
 import { ensureSessionStorage } from "~/utils/auth.server";
 import { isDevSessionEnabled } from "~/utils/devSession.server";

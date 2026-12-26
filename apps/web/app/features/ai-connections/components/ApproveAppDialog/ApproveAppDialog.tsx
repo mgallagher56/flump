@@ -7,9 +7,10 @@ import {
 import { ConfirmDialog } from "@repo/ui";
 import { useState } from "react";
 import type { FC } from "react";
-import { CONNECT_AI_SETTINGS_PATH, RECENT_LOGIN_MESSAGE } from "~/features/settings/account";
-import { SignInAgainButton } from "~/features/settings/components/SignInAgainButton/SignInAgainButton";
+import { SignInAgainButton } from "~/components/structure/SignInAgainButton/SignInAgainButton";
+import { CONNECT_AI_SETTINGS_PATH } from "~/features/sign-in/returnPaths";
 import { isRecentLoginRequired } from "~/services/backend-error";
+import { RECENT_LOGIN_MESSAGE } from "~/utils/recentLogin";
 import { useNotify } from "../../useNotify";
 import { appTitle } from "./ApproveAppDialog.styles";
 

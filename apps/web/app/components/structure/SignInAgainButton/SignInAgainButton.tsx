@@ -2,8 +2,8 @@ import { WEB_DELETE } from "@flump/copy/accountData";
 import { Button } from "@repo/ui";
 import type { FC } from "react";
 import { useFetcher } from "react-router";
-import { REAUTH_RETURN_PATH } from "~/features/settings/account";
-import type { AllowedReturnPath } from "~/features/settings/account";
+import { REAUTH_RETURN_PATH } from "~/features/sign-in/returnPaths";
+import type { AllowedReturnPath } from "~/features/sign-in/returnPaths";
 import { clearUserStorage } from "~/utils/userStorage";
 import { signInAgainWrap } from "./SignInAgainButton.styles";
 
