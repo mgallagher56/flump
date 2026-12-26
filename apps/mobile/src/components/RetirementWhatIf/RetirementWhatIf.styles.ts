@@ -10,5 +10,5 @@ export const createStyles = (theme: Theme) =>
     rowStacked: { gap: theme.spacing["1"] },
     section: { gap: theme.spacing["2"] },
     link: { alignSelf: "flex-start" },
-    fill: { flex: 1 },
+    fill: { flex: 1, minWidth: theme.spacing["32"] },
   });

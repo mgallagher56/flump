@@ -1,9 +1,10 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
+import { LARGE_TEXT_SCALE } from "../../theme/useTextScale";
 
 const SEGMENT = 20;
 
-export const createStyles = (theme: Theme) =>
+export const createStyles = (theme: Theme, textScale: number) =>
   StyleSheet.create({
     // Wraps at large text, the way out on its own row under the steps.
     bar: {
@@ -22,6 +23,7 @@ export const createStyles = (theme: Theme) =>
     progress: {
       flexGrow: 1,
       flexShrink: 1,
+      minWidth: theme.spacing["24"] * Math.min(textScale, LARGE_TEXT_SCALE),
       flexDirection: "row",
       flexWrap: "wrap",
       alignItems: "center",

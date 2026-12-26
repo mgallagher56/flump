@@ -1,9 +1,10 @@
 import { StyleSheet } from "react-native";
 import type { Theme } from "../../theme/ThemeProvider/ThemeProvider";
+import { LARGE_TEXT_SCALE } from "../../theme/useTextScale";
 
 const NUMBER = 30;
 
-export const createStyles = (theme: Theme) =>
+export const createStyles = (theme: Theme, textScale: number) =>
   StyleSheet.create({
     step: {
       flexDirection: "row",
@@ -34,6 +35,10 @@ export const createStyles = (theme: Theme) =>
       borderRadius: theme.radii.lg,
       backgroundColor: theme.colors["surface.sunken"],
     },
-    addressWords: { flexGrow: 1, flexShrink: 1 },
+    addressWords: {
+      flexGrow: 1,
+      flexShrink: 1,
+      minWidth: theme.spacing["32"] * Math.min(textScale, LARGE_TEXT_SCALE),
+    },
     copy: { paddingHorizontal: theme.spacing["3"] },
   });

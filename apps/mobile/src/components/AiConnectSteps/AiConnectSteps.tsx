@@ -3,6 +3,7 @@ import type { AiSetUpStep } from "@flump/copy/aiSetUp";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
+import { useTextScale } from "../../theme/useTextScale";
 import { Button } from "../Button/Button";
 import { Card } from "../Card/Card";
 import { Text } from "../Text/Text";
@@ -18,7 +19,8 @@ const isAddress = (text: string) => text.startsWith("https://");
 
 export function AiConnectSteps({ steps, onCopy, testID = "ai-steps" }: AiConnectStepsProps) {
   const theme = useTheme();
-  const styles = useMemo(() => createStyles(theme), [theme]);
+  const textScale = useTextScale();
+  const styles = useMemo(() => createStyles(theme, textScale), [theme, textScale]);
   const words = AI_SET_UP.connect;
   return (
     <Card padding="none" testID={testID}>

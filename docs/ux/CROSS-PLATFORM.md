@@ -236,7 +236,9 @@ React Native 0.88's layout engine keeps a box's starting size when only its styl
 - give it a new `key` for each arrangement, if it holds only words, figures or buttons
 - or set its share with `flexGrow` and `width` in place of `flex` or `flexBasis`, if it holds something typed or opened that must stay. The engine reads `width` afresh each time.
 
-`expectHoldsAtDoubleText` fails for a box that breaks this rule. For a change of page width, use `staleShares` from `apps/mobile/src/testing/keptShares.ts`.
+In a row that wraps, a box starts at no width when it has `flex: 1`, or when it both grows and shrinks and nothing beside it does either. The row then never wraps and the words are squeezed beside the rest. Give the box a `minWidth`, multiplied by the text scale (up to `LARGE_TEXT_SCALE`, so it never outgrows a small phone) where the row should wrap sooner at larger text, or only let it grow.
+
+`expectHoldsAtDoubleText` fails for a box that breaks either rule. For a change of page width, use `staleShares` from `apps/mobile/src/testing/keptShares.ts`.
 
 ## 6. Shared assets
 

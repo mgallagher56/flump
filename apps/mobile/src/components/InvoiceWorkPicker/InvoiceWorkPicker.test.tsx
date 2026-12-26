@@ -23,7 +23,7 @@ const selectAllLayout = () => {
   const words = screen.getByTestId("invoice-work-picker-all-words");
   return [
     viewStyle(words.parent?.props.style).flexDirection,
-    viewStyle(words.props.style).flexBasis,
+    viewStyle(words.props.style).minWidth,
   ];
 };
 
@@ -58,7 +58,7 @@ describe("InvoiceWorkPicker", () => {
   it("sets Select all shown beside the count, and above it from 150% text", async () => {
     windowSize(390, 1);
     await show(invoiceWorkPickerStates.oneTicked);
-    expect(selectAllLayout()).toEqual(["row", 176]);
+    expect(selectAllLayout()).toEqual(["row", 128]);
     await screen.unmount();
     windowSize(390, 1.5);
     await show(invoiceWorkPickerStates.oneTicked);

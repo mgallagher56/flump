@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { ComponentProps } from "react";
+import { expectHoldsAtDoubleText } from "../../testing/textScale";
 import { ThemeProvider } from "../../theme/ThemeProvider/ThemeProvider";
 import { AiConnectSteps } from "./AiConnectSteps";
 import { aiConnectStepsStates as states } from "./AiConnectSteps.states";
@@ -40,5 +41,9 @@ describe("AiConnectSteps", () => {
     for (const number of ["1", "2", "3", "4"]) {
       expect(screen.getByText(number)).toBeOnTheScreen();
     }
+  });
+
+  it.each(Object.entries(states))("%s holds at 200%% text", async (_name, props) => {
+    await expectHoldsAtDoubleText(<AiConnectSteps {...props} onCopy={jest.fn()} />);
   });
 });

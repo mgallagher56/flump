@@ -3,6 +3,7 @@ import { fireEvent, render, screen, userEvent, within } from "@testing-library/r
 import { useState } from "react";
 import { Dimensions, StyleSheet } from "react-native";
 import { asElement } from "../../testing/hostTree";
+import { rowsThatNeverWrap } from "../../testing/keptShares";
 import { AtPageWidth, styleOf } from "../../testing/pageLayout";
 import { usePageLayout } from "../../theme/pageColumn";
 import { ScenarioZone } from "../ScenarioZone/ScenarioZone";
@@ -185,6 +186,7 @@ describe("RetirementWhatIf", () => {
     await draw(retirementWhatIfStates.saved);
     // No direction is a column: the figure goes under its label.
     expect(styleOf(`${ID}-row`).flexDirection).toBe(direction);
+    expect(rowsThatNeverWrap(screen.container)).toEqual([]);
   });
 
   it("an input out of bounds shows its line and no figure, chart or drawer", async () => {
