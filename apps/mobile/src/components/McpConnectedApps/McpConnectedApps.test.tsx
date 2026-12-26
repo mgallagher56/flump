@@ -69,7 +69,7 @@ describe("McpConnectedApps", () => {
   it("says when no apps are connected", async () => {
     const { props } = setup(dataOf(mcpConnectedAppsStates.empty));
     await draw(props);
-    expect(screen.getByText(/^No apps connected yet\. Once you sign in/)).toBeOnTheScreen();
+    expect(screen.getByText(/^No apps connected yet\. An app shows here/)).toBeOnTheScreen();
   });
 
   it("says when the apps could not be read, never that there are none, and tries again", async () => {

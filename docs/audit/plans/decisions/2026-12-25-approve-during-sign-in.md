@@ -27,7 +27,8 @@
 - When an app connects again under the same client id, its earlier connection ends. Without that, each sign-in would leave a connection behind. An app that registers itself anew each time (DCR) has a new id, so its earlier connection stays until the person disconnects it. The page has no name for such an app and does not promise to replace it.
 - Approving needs a sign-in to Flump from the last 15 minutes, as approving in Connect AI does (PR 1823).
 - This closes a gap found on 25 December 2026: one approval used to cover every later sign-in of the same person and app. AI connections stay at Testers until it is on.
-- Before it is switched on: the cookies page lists `flump_app_sign_in`, the set-up steps and Connected apps say where to approve, WorkOS is seen to take an address at `ai-sign-in.flump.io` (the tests used `example.com`), and the owner accepts the change note v0.39 of `docs/legal/dpia-mcp.md`. An app that is already connected has to sign in once more.
+- The cookies page lists `flump_app_sign_in`. The set-up steps and Connected apps say that Flump asks for approval, in words that are true with the switch off and on.
+- Before it is switched on: WorkOS is seen to take an address at `ai-sign-in.flump.io` (the tests used `example.com`), and the owner accepts the change note v0.39 of `docs/legal/dpia-mcp.md`. An app that is already connected has to sign in once more.
 
 **Reasons the code relies on.** The code has no comments on these, so read them before changing it.
 

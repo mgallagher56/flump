@@ -23,8 +23,6 @@ const NOT_LISTED: Record<string, string> = {
   flump_setup_checklist_dismissed: "no longer written or read, only removed on sign-out",
   flump_runway_calculator_settings: "no longer written, only removed",
   "flump-optional-storage": "no longer written, only removed on sign-out",
-  flump_app_sign_in:
-    "never set while AI_APP_SIGN_IN is off on the web service; the page must list it before that is switched on",
 };
 
 /** The browser storage kinds the cookies page covers: the two websites write only these. */

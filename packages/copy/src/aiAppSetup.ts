@@ -197,7 +197,7 @@ export const AI_APP_SETUP = {
   /** The three parts of the page, in order, beside each section's heading. */
   stepLabel: (n: 1 | 2 | 3) => `Step ${n}`,
   /** After the app's own steps: the last part happens back in Flump. */
-  next: "Then come back to this page and approve the app in step 3. It reads nothing until you do.",
+  next: "Flump asks you to approve the app, either as you sign in or here in step 3. It reads nothing until you do.",
   copy: "Copy",
   copyAddress: "Copy the address",
   copyStep: "Copy this text",
@@ -206,7 +206,7 @@ export const AI_APP_SETUP = {
   checked: `Steps last checked on ${formatDate(AI_APPS_CHECKED_ON)}. AI apps change often, so yours may look a little different.`,
   problemsTitle: "If something goes wrong",
   problems: [
-    "The AI app stops working or asks you to sign in. Sign in to Flump again from its connector settings, then approve it here. Each new sign-in needs your approval.",
+    "The AI app stops working or asks you to sign in. Sign in to Flump again from its connector settings, then approve it. Each new sign-in needs your approval.",
     "You want to use a different Flump account. Disconnect the app here and sign out of Flump in your browser. Then sign in again from the AI app with the other account.",
     "The app does not show in step 3. Check that you are signed in to the same Flump account here, then ask your AI app something about Flump.",
   ],

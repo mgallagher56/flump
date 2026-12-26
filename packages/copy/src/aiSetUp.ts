@@ -99,7 +99,10 @@ export function aiSetUpSteps(
         hint: "Press Add and then choose Add custom connector.",
       },
       { title: "Name it Flump and paste this address", copy: address },
-      { title: "Sign in with your Flump account", hint: "Then come back here to approve it." },
+      {
+        title: "Sign in with your Flump account",
+        hint: "Then come back here. Flump asks you to approve it if you have not yet.",
+      },
     ];
   }
   const guide = aiAppGuides(address).find((app) => app.id === id);
@@ -107,7 +110,7 @@ export function aiSetUpSteps(
   return [
     ...(guide?.steps ?? []).map(({ text, copy }): AiSetUpStep => ({ title: text, copy })),
     ...(guide?.form ? [{ title: AI_APP_FORM.title, hint: named.join("\n"), copy: address }] : []),
-    { title: "Come back here to approve it" },
+    { title: "Come back here and approve it if Flump asks" },
   ];
 }
 

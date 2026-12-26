@@ -33,7 +33,7 @@ describe("AiAppSetup", () => {
     expect(screen.getByText("5.")).toBeOnTheScreen();
     expect(
       screen.getByText(
-        "Then come back to this page and approve the app in step 3. It reads nothing until you do.",
+        "Flump asks you to approve the app, either as you sign in or here in step 3. It reads nothing until you do.",
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText("Leave these empty.")).toBeOnTheScreen();

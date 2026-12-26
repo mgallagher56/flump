@@ -104,7 +104,7 @@ const notFound = () => new NotFoundException("AI connection not found.");
 const revokedConflict = () =>
   new ConflictException({
     code: "connection_revoked",
-    message: "This AI app was disconnected. Connect it again from the app, then approve it here.",
+    message: "This AI app was disconnected. Connect it again from the app, then approve it.",
   });
 
 /**
