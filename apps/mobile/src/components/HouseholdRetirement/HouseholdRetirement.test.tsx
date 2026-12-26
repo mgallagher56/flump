@@ -277,7 +277,7 @@ describe("HouseholdRetirement (E34 C7)", () => {
 
   it("puts the two members side by side only on a wide page", async () => {
     await show(householdRetirementStates.bothSharing, true);
-    expect(card("you").props.style).toEqual(expect.arrayContaining([{ flex: 1 }]));
+    expect(card("you").props.style).toEqual(expect.arrayContaining([{ flexGrow: 1, width: 0 }]));
   });
 
   it("with two currencies, says why and where to leave, with no figure, target or switch", async () => {
