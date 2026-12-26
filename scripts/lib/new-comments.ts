@@ -66,6 +66,11 @@ export function readsComments(path: string): boolean {
   return CODE_FILE.test(path) && !NOT_OURS.test(path);
 }
 
+const isTestFile = (path: string) => TEST_FILE.test(path);
+
+const isSharedSource = (path: string) =>
+  SHARED_SOURCE.test(path) && !DISPLAY_FILE.test(path) && !isTestFile(path);
+
 function scriptKind(path: string): ts.ScriptKind {
   if (/\.[jt]sx$/.test(path)) {
     return ts.ScriptKind.TSX;
@@ -101,24 +106,17 @@ function describesExport(token: ts.Node): boolean {
 }
 
 function kindOf(path: string, text: string, token: ts.Node): CommentKind {
-  const test = TEST_FILE.test(path);
   if (TOOL.test(text)) {
     return "tool";
   }
   if (TAX_SOURCE.test(text)) {
     return "tax source";
   }
-  if (test && isHandWorking(text.replaceAll(/\s*\n\s*(?:\/\/|\*)?\s*/g, " "))) {
+  if (isTestFile(path) && isHandWorking(text.replaceAll(/\s*\n\s*(?:\/\/|\*)?\s*/g, " "))) {
     return "hand working";
   }
   const oneLineDoc = text.startsWith("/**") && !text.includes("\n");
-  if (
-    oneLineDoc &&
-    !test &&
-    !DISPLAY_FILE.test(path) &&
-    SHARED_SOURCE.test(path) &&
-    describesExport(token)
-  ) {
+  if (oneLineDoc && isSharedSource(path) && describesExport(token)) {
     return "shared export";
   }
   return "refused";
