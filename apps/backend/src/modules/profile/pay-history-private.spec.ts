@@ -14,13 +14,19 @@ const sourcesNaming = (directory: string): Array<string> =>
     .filter((file) => namesPayHistory.test(readFileSync(join(ROOT, directory, file), "utf8")));
 
 describe("the pay history is the person's alone", () => {
+  it.each(["apps/backend/src/modules/ask", "apps/backend/src/modules/household"])(
+    "%s never reads it",
+    (directory) => {
+      expect(sourcesNaming(directory)).toEqual([]);
+    },
+  );
+
   it.each([
-    "packages/mcp/src",
-    "apps/backend/src/modules/agent",
-    "apps/backend/src/modules/ask",
-    "apps/backend/src/modules/household",
-  ])("%s never reads it", (directory) => {
-    expect(sourcesNaming(directory)).toEqual([]);
+    ["packages/mcp/src/tools", ["read/getPayHistory.ts", "read/index.ts"]],
+    ["apps/backend/src/modules/agent", ["agent-data.service.ts", "mcp-tool-areas.ts"]],
+  ])("only the one tool made for it reads it in %s", (directory, files) => {
+    const sources = sourcesNaming(directory).filter((file) => !/\.(test|spec)\.ts$/.test(file));
+    expect(new Set(sources)).toEqual(new Set(files));
   });
 
   it("an agent's profile edit can date a change of pay, but never call it a correction", () => {
