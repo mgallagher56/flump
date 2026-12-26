@@ -1,0 +1,52 @@
+# The website's phone pictures: Home, Budget and the third card of a check-in, as the sample
+# homeowner the site's own samples use, with only the areas the site names switched on (`areas`).
+# "Take the website's phone pictures" in the README has the commands. The runner shows a demo status bar
+# (9:41, full battery) for this set.
+appId: io.flump.app
+---
+- runScript:
+    file: ../scripts/fixture.js
+    env:
+      SCENARIO: '{"data": "sample-homeowner", "areas": "site"}'
+- runFlow: ../subflows/launch-signed-out.yaml
+- runFlow: ../subflows/sign-in-to-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: "home-hero-change"
+    timeout: 30000
+- assertVisible:
+    id: "net-worth-trend"
+- waitForAnimationToEnd
+- takeScreenshot: site-home-${THEME}
+- tapOn:
+    id: "tab-budget"
+- extendedWaitUntil:
+    visible:
+      id: "budget-figures-going-out"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: site-budget-${THEME}
+- tapOn:
+    id: "tab-home"
+- extendedWaitUntil:
+    visible:
+      id: "check-in-row-action"
+    timeout: 15000
+- tapOn:
+    id: "check-in-row-action"
+- extendedWaitUntil:
+    visible: "Account 1 of 6"
+    timeout: 60000
+- tapOn:
+    id: "check-in-no-change"
+- extendedWaitUntil:
+    visible: "Account 2 of 6"
+    timeout: 30000
+- tapOn:
+    id: "check-in-no-change"
+- extendedWaitUntil:
+    visible: "Account 3 of 6"
+    timeout: 30000
+- assertVisible: "Personal loan"
+- waitForAnimationToEnd
+- takeScreenshot: site-check-in-${THEME}

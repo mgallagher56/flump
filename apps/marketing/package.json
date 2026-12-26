@@ -17,6 +17,7 @@
     "test": "vp test run",
     "test:coverage": "vp test run --coverage",
     "check-types": "tsrs -b",
+    "phone-pictures": "bun scripts/phone-pictures.ts",
     "generate": "panda codegen",
     "prepare": "panda codegen"
   },

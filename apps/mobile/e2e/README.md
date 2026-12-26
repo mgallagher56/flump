@@ -8,7 +8,7 @@ Maestro flows on an Android emulator or the iPhone simulator against a local fix
 | `scripts/`, `subflows/`                | Maestro scripts that set the fixture scenario, and shared steps. Not flows: `maestro test flows` runs only `flows/`                                                                                                                                                                                                                                |
 | `fixture-server/`                      | A WorkOS stand-in and canned `/v1` on one port (8787 by hand; each run gives it its own), Node built-ins only. Signing key, ids and tokens are made at runtime. Listens on loopback only                                                                                                                                                           |
 | `install-maestro.sh`                   | Installs the pinned Maestro CLI and refuses a download whose SHA-256 differs from the one committed in the script                                                                                                                                                                                                                                  |
-| `run-android-flows.sh`                 | Installs the debug APK and runs the given flow set (`full`, `tablet`, `smoke` or flow names joined by commas) once per given theme (`light`, `dark` or both), targeting `ANDROID_SERIAL` or the first booted emulator from `adb devices` via `--device`                                                                                            |
+| `run-android-flows.sh`                 | Installs the debug APK and runs the given flow set (`full`, `tablet`, `site`, `smoke` or flow names joined by commas) once per given theme (`light`, `dark` or both), targeting `ANDROID_SERIAL` or the first booted emulator from `adb devices` via `--device`                                                                                    |
 | `run-ios-flows.sh`, `run-local-ios.sh` | The iOS twins: `bun run test:e2e:ios` runs the flows on a booted iPhone simulator (`IOS_UDID` or the first booted) with the development build already installed. See "Running the flows on iOS"                                                                                                                                                    |
 | `run-claims.sh`                        | Sourced by both `run-local` scripts: claims a booted device and a Metro and fixture port pair no other run holds, so runs can go side by side. See "Several runs at once"                                                                                                                                                                          |
 | `prebuild-android.sh`                  | Runs `expo prebuild --clean` only when Expo's native fingerprint changed since the last prebuild, or with `--rebuild`                                                                                                                                                                                                                              |
@@ -54,6 +54,17 @@ bun run test:e2e:android light smoke  # engine-check and sign-in only
 bun run test:e2e:android light budget,debt   # just these flows
 bun run test:e2e:android light --rebuild     # prebuild the native project even if nothing native changed
 ```
+
+### Take the website's phone pictures
+
+The phone on the marketing site shows stored screenshots, so they go out of date whenever the look of Home, Budget or the check-in changes. `flows-site/` takes all six again, as the sample homeowner, with only the areas the site names switched on (`{"areas": "site"}`). On a Pixel 8 emulator (1080 x 2400), from the repo root:
+
+```bash
+E2E_OUT=/tmp/site-pictures bun run test:e2e:android both site
+bun run --cwd apps/marketing phone-pictures /tmp/site-pictures   # needs cwebp (brew install webp)
+```
+
+Look at each picture, then change the words that describe it (`APP_PHONE_ALT` in `AppPhone.tsx`, `TOUR_SCREENS` in `AppPhoneTour.tsx`) where a figure moved.
 
 ### Tablet flows
 
