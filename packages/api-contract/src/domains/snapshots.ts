@@ -91,6 +91,9 @@ export const CreateBalanceChangeRequest = z.strictObject({
 });
 export type CreateBalanceChangeRequest = z.infer<typeof CreateBalanceChangeRequest>;
 
+export const CreateCheckInChangeRequest = z.strictObject({ month: SnapshotMonth });
+export type CreateCheckInChangeRequest = z.infer<typeof CreateCheckInChangeRequest>;
+
 /** `stage_changes` edit of a `balance`: the month's value. The month and account stay. */
 export const UpdateBalanceChangeRequest = z.strictObject({ value: Money });
 export type UpdateBalanceChangeRequest = z.infer<typeof UpdateBalanceChangeRequest>;

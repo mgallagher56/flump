@@ -750,7 +750,8 @@ export class ImportsService {
         balances: batch.payload.balances,
         currency: await personCurrency(m.getRepository(UserProfile), userId),
       },
-      (trial) => previewChanges(this.handlers, trial, userId, changes),
+      (trial) =>
+        previewChanges(this.handlers, trial, userId, changes, batch.payload.accounts.length > 0),
     );
     const isWholeSum =
       [...accountMap.values()].every((mapped) => mapped === null) &&

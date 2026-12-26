@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { CreateBalanceChangeRequest, UpdateBalanceChangeRequest } from "./snapshots.js";
+import {
+  CreateBalanceChangeRequest,
+  CreateCheckInChangeRequest,
+  UpdateBalanceChangeRequest,
+} from "./snapshots.js";
 
 describe("a month-end value an agent proposes", () => {
   const added = {
@@ -22,5 +26,14 @@ describe("a month-end value an agent proposes", () => {
     expect(UpdateBalanceChangeRequest.safeParse({ value: 900, month: "2026-10" }).success).toBe(
       false,
     );
+  });
+});
+
+describe("a check-in an agent proposes to finish", () => {
+  it("is a month and nothing else", () => {
+    expect(CreateCheckInChangeRequest.parse({ month: "2026-11" })).toEqual({ month: "2026-11" });
+    for (const refused of [{}, { month: "2026-13" }, { month: "2026-11", completedAt: "now" }]) {
+      expect(CreateCheckInChangeRequest.safeParse(refused).success).toBe(false);
+    }
   });
 });

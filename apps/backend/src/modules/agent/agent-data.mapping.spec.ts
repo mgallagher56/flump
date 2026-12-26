@@ -440,6 +440,17 @@ describe("getCheckIns", () => {
   });
 });
 
+describe("getCheckInDay", () => {
+  it.each([
+    ["the day the person chose", { checkInDay: 25 }, 25],
+    ["no day chosen", { checkInDay: null }, null],
+    ["no profile yet", null, null],
+  ])("reads %s", async (_case, profileRow, day) => {
+    const { service } = await build({ profileRow });
+    expect(await service.getCheckInDay("u1")).toBe(day);
+  });
+});
+
 const nullProfile = {
   birthYear: null,
   employmentType: null,

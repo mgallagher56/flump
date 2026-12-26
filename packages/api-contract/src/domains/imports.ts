@@ -239,6 +239,7 @@ export const CHANGE_KINDS = [
   "debt_payoff_goal",
   "business_cost",
   "business_payment",
+  "check_in",
 ] as const;
 export const ChangeKind = z.enum(CHANGE_KINDS);
 export type ChangeKind = z.infer<typeof ChangeKind>;
@@ -317,6 +318,7 @@ export const CHANGE_VALIDATION_CODES = [
    * so the other settings are not held back with them.
    */
   "separate_change",
+  "balances_missing",
 ] as const;
 export const ChangeValidationCode = z.enum(CHANGE_VALIDATION_CODES);
 export type ChangeValidationCode = z.infer<typeof ChangeValidationCode>;

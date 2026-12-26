@@ -114,6 +114,7 @@ export const CHANGE_KIND_DATA_SET: Readonly<Record<ChangeKind, AiDataSet>> = {
   debt_payoff_goal: "debt",
   business_cost: "business",
   business_payment: "business",
+  check_in: "accounts",
 };
 
 /**

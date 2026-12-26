@@ -10,6 +10,7 @@ import {
   conflictNotice,
   refusedCommitNotice,
   requiresChangeLine,
+  requiresNote,
   usedByNote,
   deleteDialogAccountsLine,
   deleteDialogLead,
@@ -495,5 +496,26 @@ describe("business change copy", () => {
     ).toContain("deletes the cost");
     expect(duplicateNote("business_cost")).toContain("same name");
     expect(duplicateNote("business_payment")).toContain("same date, amount and name");
+  });
+});
+
+describe("check-in change copy", () => {
+  it("ties the check-in to its balances and says why it cannot be saved", () => {
+    expect(kindLabel("check_in")).toBe("Check-in");
+    expect(requiresNote("check_in")).toBe(
+      "Your check-in needs the balances in this list, so it is finished only when they are saved too.",
+    );
+    expect(usedByNote(["check_in"])).toBe(
+      "Your check-in needs this balance, so unticking it also unticks the check-in.",
+    );
+    expect(changeReason({ status: "conflict", kind: "check_in", code: "no_change" })).toBe(
+      "This month's check-in is already finished.",
+    );
+    expect(
+      changeReason({ status: "conflict", kind: "check_in", code: "separate_change" }),
+    ).toContain("Save the accounts in this list first");
+    expect(changeReason({ status: "conflict", kind: "check_in", code: "balances_missing" })).toBe(
+      "One of your accounts has no balance for this month yet. Add it in Flump, or ask your AI app to add it.",
+    );
   });
 });

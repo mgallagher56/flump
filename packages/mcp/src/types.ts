@@ -478,6 +478,7 @@ export interface McpUserDataProvider {
   ): Promise<McpBusiness | null>;
   /** The user's monthly check-ins, newest month first, at most `limit` (MAX_CHECK_IN_ROWS). */
   getCheckIns(userId: string, options: { limit: number }): Promise<Array<McpCheckIn>>;
+  getCheckInDay(userId: string): Promise<number | null>;
   /**
    * The profile's financial details and the retirement plan, as stage_changes edits them, each
    * with its version. Reads only the listed columns: never a name, the email or the picture.

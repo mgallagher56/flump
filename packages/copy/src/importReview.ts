@@ -133,6 +133,7 @@ export const KIND_NOUN: ReadonlyMap<string, { one: string; other: string }> = ne
   ["debt_payoff_goal", { one: "paid-off-by month", other: "paid-off-by months" }],
   ["business_cost", { one: "business cost", other: "business costs" }],
   ["business_payment", { one: "business payment", other: "business payments" }],
+  ["check_in", { one: "check-in", other: "check-ins" }],
 ]);
 
 const RECORD_NOUN = { one: "record", other: "records" };

@@ -254,7 +254,8 @@ export async function validateChanges(
     const result =
       "code" in valid
         ? valid
-        : (linkError(handlers, valid, links) ??
+        : (importError(handlers, valid, stagedAccounts.length > 0) ??
+          linkError(handlers, valid, links) ??
           (await setError(handlers, m, userId, valid, [...existing, ...accepted], scope.call)) ??
           valid);
     if ("code" in result) {
@@ -274,6 +275,15 @@ export async function validateChanges(
   // Back in the order sent: drafts take their numbers, and the review lists rows, in that order.
   return { accepted: inSentOrder(accepted, incoming), errors: inSentOrder(errors, incoming) };
 }
+
+const importError = (
+  handlers: ChangeHandlers,
+  change: StagedChange,
+  importsAccounts: boolean,
+): ChangeError | null =>
+  importsAccounts && handlerFor(handlers, change.kind)?.apartFromImports
+    ? { ref: change.ref, code: "separate_change" }
+    : null;
 
 function inSentOrder<T extends { ref: string }>(
   rows: ReadonlyArray<T>,
@@ -749,6 +759,7 @@ export async function previewChanges(
   m: EntityManager,
   userId: string,
   changes: ReadonlyArray<StagedChange>,
+  importsAccounts = false,
 ): Promise<Array<ChangePreview>> {
   // Every row of the set, as the page shows them all (the user ticks some): a draft's totals read
   // the set's work log edits that are ready, and a second claim of an entry is flagged. Every row
@@ -758,13 +769,10 @@ export async function previewChanges(
   await preloadChanges(handlers, m, userId, changes, scope);
   const checked: Array<{ change: StagedChange; check: ChangeStatus }> = [];
   for (const change of changes) {
-    const check = await checkChange(
-      m,
-      userId,
-      requireHandler(handlers, change.kind),
-      change,
-      scope,
-    );
+    const apart = importError(handlers, change, importsAccounts);
+    const check: ChangeStatus = apart
+      ? { status: "conflict", code: apart.code, current: null }
+      : await checkChange(m, userId, requireHandler(handlers, change.kind), change, scope);
     if (check.status === "ready") {
       ready.add(change.ref);
     }
@@ -828,7 +836,7 @@ const locksRows = (handlers: ChangeHandlers, record: { kind: string }): number =
  * Both moves are safe because no write or undo of a moved kind reads what the kinds it passes
  * write, nor writes what they read (ChangeHandler.applyAdds and locksLate state the rule).
  * Balances, at commitOrder 0, pass every kind at order 0 or later (savings_goal, budget_entry,
- * tax_record, retirement_plan, profile_finance, work_log, business_cost, business_payment, invoice;
+ * tax_record, retirement_plan, profile_finance, work_log, business_cost, business_payment, check_in, invoice;
  * the guard test in
  * changes.service-helpers.spec.ts fails when one is added): a balance write reads and writes only
  * month-end values and the account's balance and version. None of those kinds writes either, and

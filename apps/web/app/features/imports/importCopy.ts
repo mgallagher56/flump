@@ -158,6 +158,7 @@ const KIND_LABEL = new Map([
   ["debt_payoff_goal", "Paid-off-by months"],
   ["business_cost", "Business costs"],
   ["business_payment", "Business payments"],
+  ["check_in", "Check-in"],
 ]);
 export const kindLabel = (kind: string) => KIND_LABEL.get(kind) ?? "Other records";
 
@@ -438,13 +439,17 @@ export const duplicateNote = (kind: string) =>
 export const requiresNote = (kind: string) =>
   kind === "invoice"
     ? "These totals use a work log change in this list, so this draft is saved only with that change."
-    : "This change uses another change in this list, so it is saved only with that change.";
+    : kind === "check_in"
+      ? "Your check-in needs the balances in this list, so it is finished only when they are saved too."
+      : "This change uses another change in this list, so it is saved only with that change.";
 
 /** The note on a change that other changes in the list use (their `requires`). */
 export const usedByNote = (kinds: ReadonlyArray<string>) =>
   kinds.includes("invoice")
     ? "A draft invoice in this list uses this change, so unticking it also unticks the draft."
-    : "Another change in this list uses this change, so unticking it also unticks that change.";
+    : kinds.includes("check_in")
+      ? "Your check-in needs this balance, so unticking it also unticks the check-in."
+      : "Another change in this list uses this change, so unticking it also unticks that change.";
 
 /**
  * After a commit refused because a ticked draft needed a change that was not ticked
@@ -507,6 +512,12 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
     // An edit of a field the bank sets: a delete is blocked, an edit is a conflict.
     return "This account is connected to your bank, so its name and type cannot be changed here and it cannot be closed.";
   }
+  if (row.code === "separate_change" && row.kind === "check_in") {
+    return "Save the accounts in this list first, then finish your check-in in Flump or ask your AI app to do it.";
+  }
+  if (row.code === "no_change" && row.kind === "check_in") {
+    return "This month's check-in is already finished.";
+  }
   if (row.code === "stale_target" && row.kind === "retirement_plan") {
     return "Your retirement plan has changed since the change was prepared, so this change cannot be saved.";
   }
@@ -530,6 +541,8 @@ export function changeReason(row: Pick<ChangeRow, "code" | "status"> & { kind?: 
       return "This change leaves out an account that never counts towards retirement, so it cannot be saved.";
     case "retyped_in_set":
       return "Another change in this list makes this account a type that takes no savings goals.";
+    case "balances_missing":
+      return "One of your accounts has no balance for this month yet. Add it in Flump, or ask your AI app to add it.";
     case "month_recorded":
       return "This month already has a balance. Edit that balance instead.";
     case "deleted_in_set":
@@ -577,6 +590,7 @@ const KIND_PLACE = new Map([
   ["debt_payoff_goal", "your debts"],
   ["business_cost", "your business"],
   ["business_payment", "your business"],
+  ["check_in", "your check-in"],
 ]);
 
 export function changesDescription(n: number, kinds: ReadonlyArray<string>): string {

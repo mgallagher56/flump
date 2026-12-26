@@ -563,6 +563,14 @@ export class AgentDataService implements McpUserDataProvider {
     }));
   }
 
+  async getCheckInDay(userId: string): Promise<number | null> {
+    const profile = await this.userProfileRepository.findOne({
+      where: { userId },
+      select: { userId: true, checkInDay: true },
+    });
+    return profile?.checkInDay ?? null;
+  }
+
   async getEditableDetails(userId: string): Promise<McpEditableDetails> {
     // Read only: no row means no profile yet (null) and no saved plan (the default plan, with no
     // version), never a created one.

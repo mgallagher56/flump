@@ -1761,7 +1761,12 @@ facts:
       - {
           surface: check-in,
           path: apps/backend/src/modules/snapshots/snapshots.service.ts,
-          note: "the check-in's first saved balance writes the row with completed_at empty (started); its last step sets completed_at; account edits, sync and agent writes never write it",
+          note: "the check-in's first saved balance writes the row with completed_at empty (started); its last step sets completed_at; account edits and sync never write it",
+        }
+      - {
+          surface: mcp-write,
+          path: apps/backend/src/modules/snapshots/check-in-change.handler.ts,
+          note: "an agent's change set (check_in), saved by the person, sets completed_at once every account they fill in has a balance; undo puts it back",
         }
       - { surface: mobile-check-in, path: apps/mobile/src/features/check-in/useSaveCheckIn.ts }
     readers:
@@ -3485,6 +3490,7 @@ facts:
         }
     readers:
       - { surface: dashboard, path: packages/finance-engine/src/check-in-day.ts }
+      - { surface: mcp-read, path: packages/mcp/src/tools/read/listCheckIns.ts }
       - { surface: history, path: apps/web/app/routes/app.accounts.history.tsx }
       - { surface: mobile-home, path: apps/mobile/src/features/check-in/useCheckInData.ts }
       - { surface: mobile-accounts, path: apps/mobile/src/features/accounts/accountsModel.ts }
