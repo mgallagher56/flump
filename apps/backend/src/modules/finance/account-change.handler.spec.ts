@@ -210,11 +210,11 @@ describe("balance and goal handlers", () => {
     });
   });
 
-  it("refuses a goal label and a balance date: names stay the user's to set", () => {
+  it("takes a goal's name, and refuses a balance's date", () => {
     expect(
       savingsGoalHandler.addSchema?.safeParse({ accountId: uuid(1), targetAmount: 1, label: "x" })
-        .error?.issues[0]?.code,
-    ).toBe("unrecognized_keys");
+        .data,
+    ).toMatchObject({ label: "x" });
     expect(
       balanceHandler.editSchema?.safeParse({ value: 1, asOfDate: "2026-01-31" }).error?.issues[0]
         ?.code,
