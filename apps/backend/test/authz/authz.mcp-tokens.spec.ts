@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { AI_DATA_SETS } from "@flump/api-contract";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { AiDataAccess } from "../../src/entities/ai-data-access.entity";
 import { McpToken } from "../../src/entities/mcp-token.entity";
@@ -280,7 +281,7 @@ describe.skipIf(dbMode === "skip")("authz: mcp-tokens controller (real Postgres)
     await access().delete({ userId: USER_B });
     const a = await h.call("get", "/ai-data-access", h.tokens.a);
     expect(a.status).toBe(200);
-    expect(a.body.dataSets).toHaveLength(8);
+    expect(a.body.dataSets).toEqual([...AI_DATA_SETS]);
     expect(a.body.showPersonalDetails).toBe(false);
     expect(a.body.version).toBe(1);
 
@@ -314,7 +315,7 @@ describe.skipIf(dbMode === "skip")("authz: mcp-tokens controller (real Postgres)
     expect(res.body).toMatchObject({ dataSets: ["budget"], showPersonalDetails: true, version: 2 });
 
     const rowA = await access().findOneByOrFail({ userId: USER_A });
-    expect(rowA.dataSets).toHaveLength(8);
+    expect(rowA.dataSets).toEqual([...AI_DATA_SETS]);
     expect(rowA.showPersonalDetails).toBe(false);
     expect(rowA.version).toBe(1);
 
