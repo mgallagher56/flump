@@ -379,7 +379,11 @@ beforeEach(() => {
     .spyOn(Dimensions, "get")
     .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+  // React Native's own mocks keep every call's arguments, and with them each app opened here.
+  jest.clearAllMocks();
+});
 
 /** A profile whose set-up has not begun. */
 const BEFORE_SETUP = {
