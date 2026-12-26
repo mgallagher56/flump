@@ -445,6 +445,22 @@ A person can let one named person, such as their accountant, look at parts of th
 
 Signed by an independent Fable decider on 25 December 2026, signed with changes to this round, the decision record and `data-map.md`, on the condition that the versions are released by 29 December 2026. After signing, the app was changed to remove the draft at 15 minutes; a second independent Fable decider checked the bullet on the draft and the `flump_view_access_draft` row of `data-map.md` against that code, by reading it. The words on the three pages were signed as written. The owner approved the notice and terms words on 25 December 2026 at 10:37 AM, and the two cookies items and the release of all three at 10:51 PM, from cards. The owner has not seen the cookies page's version line, which says only what the two items say. Not legal advice; Fable is not a solicitor.
 
+### Round 44: no more "test phase" (privacy notice 0.23 and terms 0.13)
+
+The owner chose on 26 December 2026, from a card, that both pages stop saying Flump is in a test phase as soon as possible, before Flump opens to everyone.
+
+- **Terms 0.13:** the description and the introduction no longer mention it. "Flump is in a test phase" becomes "What you can expect from Flump", with the same two lines under it. The 30 days' notice for ending an account names "closing Flump" instead of "closing the test phase". "(preview)" goes from "The AI connection" and "Group expenses".
+- **Privacy notice 0.23:** the sentence goes, and "(preview)" goes from three headings. What Flump holds and does is unchanged.
+- **The note on every legal page** is now "Written and checked with AI tools. A solicitor has not reviewed this page." The cookies page and the accessibility statement keep their versions, because their own words do not change.
+- **The calculators in both apps** say "Free to use" instead of "Free during the beta", as the marketing site has since 24 December 2026.
+- **What we are responsible for is unchanged:** that section never relied on the test phase, and "Flump may change, have faults or be unavailable at times" stays.
+- **Dates:** terms 0.13 and notice 0.23 apply from 12 January 2027, with terms 0.5 to 0.12 and notice 0.19 to 0.22, so people are asked once. Both must be released by 29 December 2026, or their dates move.
+- **Accepted "for the beta" only, so still open before Flump opens to everyone:** the four points on the solicitor list that the owner accepted on 25 November 2026, the regulatory-status wording (owner step 5) and the provider contracts (owner step 1).
+- **Told on:** nobody to tell. The owner is the only account known, and confirms it again at release.
+- **Not checked:** accounts in production; the law's text; whether the provider contracts are signed.
+
+Signed by an independent Fable decider on 26 December 2026, with changes, applied verbatim: the "(preview)" labels go too, and both version lines say so. The calculator lines were written after signing, in words the owner had already approved for the site. Not legal advice; Fable is not a solicitor.
+
 ## Judgement calls the reviewer made
 
 - **Controller and processor for client details:** the user as controller and Flump as processor is the right split.
@@ -495,7 +511,7 @@ All in `packages/business-details/src/index.ts`, and all real since the company 
 6. Decide whether to move hosting to EU West (`docs/runbooks/region-move.md`). The privacy notice and `ropa.md` change with it.
 7. Delete the `TERMS_VERSION` variable from the Railway backend service if it is set. The backend no longer reads it (terms versions come from `LEGAL_PAGES`) and logs one warning at boot while it is there.
 8. Withdrawn on 28 Nov 2026: the questions after a check-in were removed from the app, so no assessment or reading of answers is needed.
-9. Email testers when the terms change by more than a wording fix, and 30 days before ending an account or the test phase. The terms promise both, and nothing in the app sends email.
+9. Email testers when the terms change by more than a wording fix, and 30 days before ending an account or closing Flump. The terms promise both, and nothing in the app sends email.
 10. Answer privacy requests within one month and acknowledge complaints within 30 days.
 
 ## For a solicitor before public launch

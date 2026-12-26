@@ -94,11 +94,12 @@ describe("legalChangeSummary", () => {
     for (const page of ["terms", "privacy"] as const) {
       const versions = legalPage(page).history.map((v) => v.version);
       const summarised = versions.filter((v) => legalChangeSummary(page, v) !== undefined);
-      // terms 0.2 to 0.12; privacy 0.9 to 0.22 (counted by hand from the table).
+      // terms 0.2 to 0.13; privacy 0.9 to 0.23 (counted by hand from the table).
       expect(summarised).toEqual(
         page === "terms"
-          ? ["0.12", "0.11", "0.10", "0.9", "0.8", "0.7", "0.6", "0.5", "0.4", "0.3", "0.2"]
+          ? ["0.13", "0.12", "0.11", "0.10", "0.9", "0.8", "0.7", "0.6", "0.5", "0.4", "0.3", "0.2"]
           : [
+              "0.23",
               "0.22",
               "0.21",
               "0.20",

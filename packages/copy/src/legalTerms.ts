@@ -17,8 +17,8 @@ const PRICE_FOR_TWO = BUSINESS_DETAILS.priceForTwo.value;
  */
 export const TERMS_DOCUMENT: LegalDocument = {
   description:
-    "The terms for using Flump during its test phase: what Flump is, what it is not, what Flump Plus costs, and what each of us is responsible for.",
-  intro: "The agreement between you and Flump while Flump is in its test phase.",
+    "The terms for using Flump: what Flump is, what it is not, what Flump Plus costs, and what each of us is responsible for.",
+  intro: "The agreement between you and Flump.",
   sections: [
     {
       id: "about",
@@ -34,8 +34,8 @@ export const TERMS_DOCUMENT: LegalDocument = {
       ],
     },
     {
-      id: "test-phase",
-      title: "Flump is in a test phase",
+      id: "what-to-expect",
+      title: "What you can expect from Flump",
       blocks: [
         list(
           `You can use Flump without paying. Flump Plus is an optional paid plan, set out in the section "Flump Plus".`,
@@ -95,7 +95,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
     },
     {
       id: "ai",
-      title: "The AI connection (preview)",
+      title: "The AI connection",
       blocks: [
         list(
           "The AI connection lets an AI app you choose ask Flump for answers built from your saved figures.",
@@ -145,7 +145,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
     },
     {
       id: "group-expenses",
-      title: "Group expenses (preview)",
+      title: "Group expenses",
       blocks: [
         list(
           "Group expenses keeps a list of what a group has spent and works out who owes what. It is free to use on every plan.",
@@ -255,7 +255,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
           "If you have Flump Plus, deleting your account ends it. We cancel a subscription bought on the web straight away. You cancel one bought in our phone app in the store.",
           "If you pay for Flump Plus for two, deleting your account ends Flump Plus from your plan for the other person at once. It does not delete their account or anything in it.",
           `**We can end or pause your account at once** for a serious reason. That means you have broken the section "Using Flump fairly", or your account puts Flump or other people at risk. We will tell you why, unless the law stops us.`,
-          "**For any other reason,** including closing the test phase, we will email you at least 30 days before, so that you can download your data.",
+          "**For any other reason,** including closing Flump, we will email you at least 30 days before, so that you can download your data.",
           "If we end your account for any other reason, or Flump closes, while you have Flump Plus, we cancel any subscription. If you paid for a year, we refund the part of that year you have not used. A monthly plan runs to the end of the month you paid for.",
         ),
         p(
@@ -278,6 +278,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
           "We will put the new version on this page, with its date, at least 14 days before it applies. We will also email you about any change that is more than a wording fix. A change needed urgently for legal or security reasons may apply sooner. If you do not agree with a change, you can delete your account before it applies.",
         ),
         history(
+          'Version 0.13, 26 December 2026, applying from 12 January 2027: removes the lines that said Flump is in a test phase, and the word "preview" from the AI connection and Group expenses. If we close Flump, we will email you at least 30 days before.',
           "Version 0.12, 25 December 2026, applying from 12 January 2027: adds view-only access, where you can let someone such as your accountant look at parts of your finances for a set time, and stop it whenever you like.",
           "Version 0.11, 24 December 2026, applying from 12 January 2027: adds sharing a household with one other person, where each of you chooses what the other can see and either of you can leave at any time.",
           "Version 0.10, 24 December 2026, applying from 12 January 2027: adds that any AI app you approve can propose changes. There is no separate switch for it any more. Nothing is saved until you save it in Flump.",

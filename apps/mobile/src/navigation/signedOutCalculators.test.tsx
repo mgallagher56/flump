@@ -200,7 +200,7 @@ describe("signed-out calculators (S17)", () => {
     await user.press(screen.getByRole("button", { name: "Use calculators" }));
     expect(router.getPathname()).toBe("/tools");
     expect(screen.getByRole("header", { name: "Money calculators" })).toBeOnTheScreen();
-    expect(screen.getByText("Free during the beta. No account needed.")).toBeOnTheScreen();
+    expect(screen.getByText("Free to use. No account needed.")).toBeOnTheScreen();
     expect(screen.getAllByRole("link").map((l) => stringProp(l, "testID"))).toEqual(
       TOOL_GROUPS.flatMap(({ lead, rest }) => [lead, ...rest]).map((t) => `tool-list-${t.slug}`),
     );

@@ -22,8 +22,8 @@ const money = (n: number) => formatCurrency(n, undefined, { fractionDigits: 0 })
 /** The list's title and line, the phone's own (owner, 23 December 2026). */
 export const CALCULATORS = {
   title: "Money calculators",
-  description: "Free during the beta.",
-  signedOutDescription: "Free during the beta. No account needed.",
+  description: "Free to use.",
+  signedOutDescription: "Free to use. No account needed.",
   /** The row that ends the signed-out list, back to sign-in. */
   saveYourFigures: "Save your own figures",
   signInOrCreate: "Sign in or create an account",

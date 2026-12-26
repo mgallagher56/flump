@@ -28,7 +28,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           `Email: ${contactEmail(SUBJECT)}`,
           `We are registered with the ICO, the UK's data protection regulator. Our registration number is ${BUSINESS_DETAILS.icoRegistration.value}.`,
         ),
-        p("Flump is in a test phase. This notice describes how Flump works today."),
+        p("This notice describes how Flump works today."),
       ],
     },
     {
@@ -122,7 +122,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         p(
           "You can stop it at any time in Settings. Lawful basis: our contract with you, and with the other person once they have an account. For their email address before then, and for the record we keep after access ends, our legitimate interest in checking that the right person opens the link and in letting you see who could look at your figures.",
         ),
-        heading("Group expenses (preview)"),
+        heading("Group expenses"),
         p(
           "You can keep a list of what a group of people spends, such as on a trip. For each group we hold:",
         ),
@@ -143,11 +143,11 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         p(
           "Lawful basis: our contract with you. For the people in a group who have no Flump account, our legitimate interest, and that of the people who use Flump, in keeping track of what a group has spent. The section [If someone added you to an expense group](/privacy#expense-groups) is for them.",
         ),
-        heading("The AI connection (preview)"),
+        heading("The AI connection"),
         p(
           "If you create an AI connection, we hold its name, what it is allowed to read and whether it may propose changes. We also hold when it expires and when it was last used. We hold a scrambled form of its access token, never the token itself. If it proposes changes, we hold them until you save them or they are cleared. When you save changes, we keep what they replaced so that you can undo them. We also keep a log of each request your AI app makes: which tool, when, whether it worked, and the name the app gives for itself. The log holds no amounts and no free text. Lawful basis: our contract with you for the connection and its changes, and our legitimate interest in keeping accounts secure for the log.",
         ),
-        heading("Receipt reading (preview)"),
+        heading("Receipt reading"),
         p(
           "If you turn on receipt reading, you can ask Flump to fill in an expense from its receipt. You check what it filled in, and nothing is saved until you save it.",
         ),
@@ -445,6 +445,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           "When this notice changes, we put the new version and its date at the top of this page. If a change affects how we use data you have already given us, we will tell you before it takes effect.",
         ),
         history(
+          'Version 0.23, 26 December 2026: removes the line that said Flump is in a test phase, and the word "preview" from three headings. What we hold and how we use it stay the same.',
           "Version 0.22, 25 December 2026: adds view-only access: what we hold when you let someone look at your figures, what they can see, how to stop it, how long we keep it, and a section for the person given access.",
           "Version 0.21, 25 December 2026: our phone app can now also give RevenueCat your account reference from the screens for setting up with an AI app, not only from Settings. It still does so only when you choose to see the plans or restore purchases.",
           "Version 0.20, 24 December 2026: adds sharing a household with one other person: what we hold, what each of you can see, how to stop, how long we keep it and what a copy of your data leaves out.",

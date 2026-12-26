@@ -30,15 +30,15 @@ describe("TermsPage", () => {
         .map((h) => h.textContent),
     ).toEqual([
       "About these terms",
-      "Flump is in a test phase",
+      "What you can expect from Flump",
       "Guidance, not advice",
       "Your account",
       "Using Flump fairly",
       "Your figures stay yours",
-      "The AI connection (preview)",
+      "The AI connection",
       "Sharing a household",
       "View-only access",
-      "Group expenses (preview)",
+      "Group expenses",
       "Flump Plus",
       "Flump Plus for two",
       "Client details you add for invoicing",
@@ -67,7 +67,7 @@ describe("TermsPage", () => {
 
   it("says Group expenses is free, a record only, and seen by the group and its link", () => {
     renderPage();
-    const group = sectionText("Group expenses (preview)");
+    const group = sectionText("Group expenses");
     expect(group).toContain("It is free to use on every plan.");
     expect(group).toContain("Flump never holds or moves money.");
     expect(group).toContain("add, change and delete its costs, and add and delete its payments");
@@ -94,15 +94,22 @@ describe("TermsPage", () => {
     );
   });
 
-  it("drops the no-payment promise from the test phase and the invite, and keeps faults", () => {
+  it('drops the no-payment promise, the invite and "test phase", and keeps faults', () => {
     renderPage();
-    const testPhase = sectionText("Flump is in a test phase");
+    const whatToExpect = sectionText("What you can expect from Flump");
     // Terms 0.3: Flump Plus is paid, so the 0.2 promises about not charging went.
-    expect(testPhase).not.toContain("we take no payment details");
-    expect(testPhase).not.toContain("If we start charging");
-    expect(testPhase).not.toContain("invite");
-    expect(testPhase).toContain("Flump may change, have faults or be unavailable at times.");
-    expect(testPhase).toContain("Flump Plus is an optional paid plan");
+    expect(whatToExpect).not.toContain("we take no payment details");
+    expect(whatToExpect).not.toContain("If we start charging");
+    expect(whatToExpect).not.toContain("invite");
+    expect(whatToExpect).toContain("Flump may change, have faults or be unavailable at times.");
+    expect(whatToExpect).toContain("Flump Plus is an optional paid plan");
+    expect(sectionText("Ending your account")).toContain(
+      "For any other reason, including closing Flump, we will email you at least 30 days before",
+    );
+    // Terms 0.13: only the version list still says it, as a record of what was true then.
+    const main = screen.getByRole("main");
+    const changes = within(main).getByRole("region", { name: "Changes to these terms" });
+    expect(main.textContent.replace(changes.textContent, "")).not.toMatch(/test phase|preview/i);
   });
 
   it("states the Flump Plus prices, limits and terms the owner set", () => {
@@ -140,10 +147,11 @@ describe("TermsPage", () => {
     );
   });
 
-  it("dates versions 0.12, 0.11, 0.10, 0.9, 0.8, 0.7, 0.6 and 0.5 from 12 January 2027 and 0.4 from 5 January, each at least 14 days after it was written", () => {
+  it("dates versions 0.13, 0.12, 0.11, 0.10, 0.9, 0.8, 0.7, 0.6 and 0.5 from 12 January 2027 and 0.4 from 5 January, each at least 14 days after it was written", () => {
     renderPage();
     const changes = screen.getByRole("region", { name: "Changes to these terms" });
     const [
+      noTestPhase,
       viewOnly,
       household,
       approvedApps,
@@ -154,7 +162,10 @@ describe("TermsPage", () => {
       latest,
       newest,
       previous,
-    ] = within(changes).getAllByRole("listitem").slice(-12);
+    ] = within(changes).getAllByRole("listitem").slice(-13);
+    expect(noTestPhase?.textContent).toBe(
+      'Version 0.13, 26 December 2026, applying from 12 January 2027: removes the lines that said Flump is in a test phase, and the word "preview" from the AI connection and Group expenses. If we close Flump, we will email you at least 30 days before.',
+    );
     expect(viewOnly?.textContent).toBe(
       "Version 0.12, 25 December 2026, applying from 12 January 2027: adds view-only access, where you can let someone such as your accountant look at parts of your finances for a set time, and stop it whenever you like.",
     );
@@ -191,7 +202,8 @@ describe("TermsPage", () => {
     // 22 December 2026 + 14 days = 5 January 2027, the earliest for 0.5; 12 January leaves a week to release it.
     // 21 December 2026 + 14 days = 4 January 2027, the earliest; the owner chose 5 January.
     // 20 December 2026 + 14 days = 3 January 2027 for 0.3.
-    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 10)).toEqual([
+    expect(pageIn(LEGAL_PAGES, "terms").history.slice(0, 11)).toEqual([
+      { version: "0.13", updated: "26 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.12", updated: "25 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.11", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
       { version: "0.10", updated: "24 December 2026", effectiveFrom: "2027-01-12" },
@@ -259,7 +271,7 @@ describe("TermsPage", () => {
 
   it("says an AI connection only proposes changes and the user is responsible for those they save", () => {
     renderPage();
-    const ai = sectionText("The AI connection (preview)");
+    const ai = sectionText("The AI connection");
     expect(ai).not.toContain("send figures for you to import");
     expect(ai).toContain("It only proposes them and cannot save anything itself.");
     expect(ai).toContain(

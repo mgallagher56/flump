@@ -140,8 +140,7 @@ describe("Tools Routes", () => {
     expect(tags).toContainEqual({ title: "Calculators | Flump" });
     expect(tags).toContainEqual({
       name: "description",
-      content:
-        "Free during the beta for UK debt, mortgages, student loans and tax. No account needed.",
+      content: "Free to use for UK debt, mortgages, student loans and tax. No account needed.",
     });
   });
 

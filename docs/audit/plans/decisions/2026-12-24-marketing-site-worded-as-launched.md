@@ -13,4 +13,4 @@ What follows:
 - **The rule from now on:** the five areas, Connect AI and the lines already listed on `/features` always show. Anything added from now on that has its own switch is left out until the switch is on. Today that is Flump Plus, the plan for two, Group expenses, the news list, and the Work log and Invoices lines on `/features` (switch `workLog`).
 - **Connect AI is called part of Flump Plus only when both are open to everyone.** The site does not sell something the buyer could not use.
 - **Pricing before Plus opens** is one plan, Flump, with the price Free, and "Flump is free to use." It was "Free during the beta".
-- **Kept:** the legal pages, which describe the terms people agree to today, and "Coming soon to both stores", because the phone app is not in the stores yet.
+- **Kept:** the legal pages, until 26 December 2026, when the owner chose to take "test phase" out of the terms and the privacy notice too (round 44 of [the review](../../../legal/legal-pages-review.md)), and "Coming soon to both stores", because the phone app is not in the stores yet.

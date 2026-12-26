@@ -26,9 +26,9 @@ const layOut = async (width: number) =>
 const rows = () => gridLines("calculator-sections").length;
 
 describe("Calculators", () => {
-  it("signed in, says it is free during the beta, then the eleven tools in four sections", async () => {
+  it("signed in, says it is free to use, then the eleven tools in four sections", async () => {
     await show();
-    expect(screen.getByText("Free during the beta.")).toBeOnTheScreen();
+    expect(screen.getByText("Free to use.")).toBeOnTheScreen();
     expect(screen.getAllByRole("header").map((h) => stringProp(h, "children"))).toEqual([
       "Pay and student loans",
       "Family and shared costs",
@@ -61,7 +61,7 @@ describe("Calculators", () => {
         />
       </ThemeProvider>,
     );
-    expect(screen.getByText("Free during the beta. No account needed.")).toBeOnTheScreen();
+    expect(screen.getByText("Free to use. No account needed.")).toBeOnTheScreen();
     expect(screen.getByTestId("signed-out-footer")).toBeOnTheScreen();
   });
 

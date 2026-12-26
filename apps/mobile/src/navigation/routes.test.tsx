@@ -1364,7 +1364,7 @@ describe("the signed-in routes", () => {
       expect(screen.queryByRole("header", { name: "We could not reach Flump" })).toBeNull();
       expect(
         await screen.findByText(
-          url === "/page/tools" ? "Free during the beta." : "Estimated interest a year",
+          url === "/page/tools" ? "Free to use." : "Estimated interest a year",
         ),
       ).toBeOnTheScreen();
     },

@@ -9,6 +9,8 @@ import type { LegalPageKey } from "./index.js";
  */
 const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>> = {
   privacy: {
+    "0.23":
+      'Removes the line that said Flump is in a test phase, and the word "preview" from three headings. What we hold and how we use it stay the same.',
     "0.22":
       "Adds view-only access: what we hold when you let someone look at your figures, what they can see, how to stop it, how long we keep it, and a section for the person given access.",
     "0.21":
@@ -39,6 +41,8 @@ const SUMMARIES: Partial<Record<LegalPageKey, Readonly<Record<string, string>>>>
       "Adds Flump Plus payments through Stripe and our phone app, what we keep about your plan and how long we keep it. Adds Resend and RevenueCat, and the emails we send about changes to our terms or this notice.",
   },
   terms: {
+    "0.13":
+      'Removes the lines that said Flump is in a test phase, and the word "preview" from the AI connection and Group expenses. If we close Flump, we will email you at least 30 days before.',
     "0.12":
       "Adds view-only access, where you can let someone such as your accountant look at parts of your finances for a set time, and stop it whenever you like.",
     "0.11":
