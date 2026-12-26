@@ -3,8 +3,8 @@ import { HELP_TOPICS } from "@flump/copy/help/article";
 import type { HelpArticle, HelpTopicKey } from "@flump/copy/help/article";
 import { createHelpSearch, createSearch, hasSearchWord } from "@flump/copy/help/search";
 import { LEARN_GUIDES } from "@repo/ui/learn";
-import { useEffect, useMemo, useState } from "react";
-import { AccessibilityInfo, View } from "react-native";
+import { useMemo, useState } from "react";
+import { View } from "react-native";
 import { Button } from "../../components/Button/Button";
 import { Card } from "../../components/Card/Card";
 import { Screen } from "../../components/Screen/Screen";
@@ -12,6 +12,7 @@ import { SearchField } from "../../components/SearchField/SearchField";
 import { Text } from "../../components/Text/Text";
 import { ToolList } from "../../components/ToolList/ToolList";
 import type { ToolListProps } from "../../components/ToolList/ToolList";
+import { useAnnounce } from "../../device/useAnnounce";
 import { helpRow } from "../../navigation/helpItems";
 import { LEARN_DOMAIN_TONE, LEARN_ICON } from "../../navigation/learnItems";
 import type { SearchPlace } from "../../navigation/searchPlaces";
@@ -116,16 +117,7 @@ export function Search({
     guides: showGuides ? searchGuides(typed).slice(0, MOST_IN_A_GROUP) : [],
   };
   const count = found.places.length + found.articles.length + found.guides.length;
-  useEffect(() => {
-    if (typed === "") {
-      return;
-    }
-    const timer = setTimeout(
-      () => AccessibilityInfo.announceForAccessibility(APP_SEARCH.found(count)),
-      SPEAK_AFTER_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [typed, count]);
+  useAnnounce(typed && APP_SEARCH.found(count), { afterMs: SPEAK_AFTER_MS });
 
   const openPlace = (from: ReadonlyArray<SearchPlace>) => (key: string) => {
     const place = from.find((item) => item.key === key);

@@ -5,6 +5,7 @@ import { AccessibilityInfo, AppState, BackHandler, View } from "react-native";
 import { focusScreenReader } from "./focusScreenReader";
 import { useAnnounce } from "./useAnnounce";
 import { useAppStateChange } from "./useAppStateChange";
+import { useFocusWhen } from "./useFocusWhen";
 import { useHardwareBack } from "./useHardwareBack";
 import { useReduceMotion } from "./useReduceMotion";
 import { useScreenReaderFocus } from "./useScreenReaderFocus";
@@ -169,5 +170,19 @@ describe("useReduceMotion", () => {
     const { result } = await renderHook(() => useReduceMotion({ enabled: false }));
     expect(result.current).toBe(false);
     expect(heard).toEqual([]);
+  });
+});
+
+describe("useFocusWhen", () => {
+  it("moves focus once each time its signal turns on", async () => {
+    const focus = jest.fn();
+    const target = { current: { focus } };
+    const { rerender } = await renderHook(({ on }: { on: boolean }) => useFocusWhen(target, on), {
+      initialProps: { on: false },
+    });
+    expect(focus).not.toHaveBeenCalled();
+    await rerender({ on: true });
+    await rerender({ on: true });
+    expect(focus).toHaveBeenCalledTimes(1);
   });
 });

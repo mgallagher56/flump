@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import type { TextInputInstance } from "react-native";
 import { useBlurWhenKeyboardCloses } from "../../device/focusOnTap";
+import { useFocusWhen } from "../../device/useFocusWhen";
 import { useTheme } from "../../theme/ThemeProvider/ThemeProvider";
 import { Icon } from "../Icon/Icon";
 import { NamedTextInput } from "../NamedTextInput/NamedTextInput";
@@ -30,11 +31,7 @@ export function SearchField({
   const [focused, setFocused] = useState(false);
   const input = useRef<TextInputInstance>(null);
   useBlurWhenKeyboardCloses(input, focused);
-  useEffect(() => {
-    if (startsFocused) {
-      input.current?.focus();
-    }
-  }, [startsFocused]);
+  useFocusWhen(input, startsFocused);
   return (
     <View style={[styles.box, focused ? styles.focused : null]} testID={`${testID}-box`}>
       <Icon name="search" size="sm" />
