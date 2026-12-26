@@ -7,7 +7,7 @@
     - test: apps/marketing/src/pages/PricingPage/PricingPage.test.tsx
       has: "names the plan for two, its prices and its refund, only while it is on sale to everyone"
   lines:
-    - ". One person pays. Each has their own account, and neither sees the other's."
+    - "One person pays. Each has their own account, and neither sees the other's."
     - "You pay for both. You each have your own account, and neither of you sees the other's."
     - "Move to Flump Plus for two. You pay for both. You each have your own account, and neither of you sees the other's."
     - "Make a link and give it to the other person yourself. Flump sends nothing. The link works once and for {…} days, and whoever opens it first can take the place. They join with their own account, and neither of you sees the other's."

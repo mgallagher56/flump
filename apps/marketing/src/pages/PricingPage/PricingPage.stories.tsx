@@ -68,10 +68,9 @@ export const Dark: Story = {
   play: assertPricing,
 };
 
-/** Every area Flump Plus adds to is on, so its list is at its longest. */
 const withPlusAreas: NonNullable<Story["beforeEach"]> = () => {
   Object.assign(globalThis, {
-    __FLUMP_OPEN_AREAS__: ["homeCharts", "plans", "goalsInOrder", "yearPlan"],
+    __FLUMP_OPEN_AREAS__: ["plus", "homeCharts", "plans", "goalsInOrder", "yearPlan", "plusForTwo"],
   });
   return () => {
     Object.assign(globalThis, { __FLUMP_OPEN_AREAS__: null });

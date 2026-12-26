@@ -15,7 +15,7 @@ export const planBand = css({
 export const planCard = css({
   display: "grid",
   alignContent: "start",
-  gap: "5",
+  gap: "6",
   p: "clamp(24px, 3vw, 48px)",
   // Its 28px corner is SoftCard's `showcase` radius step.
 });
@@ -60,7 +60,7 @@ export const featureIcon = css({
 });
 
 /** The plan's name with its price under it ("Flump", "Free"). */
-export const planHeading = css({ display: "grid", gap: "3" });
+export const planHeading = css({ display: "grid", gap: "4" });
 
 /** A plan's price: the largest thing on its card, on both cards alike (design review, 22 Dec 2026). */
 export const planPrice = css({
@@ -70,14 +70,14 @@ export const planPrice = css({
   fontSize: "4xl",
   lineHeight: "1.15",
   fontVariantNumeric: "tabular-nums",
+  "& > span": { display: { base: "block", md: "inline" }, mt: { base: "1", md: "0" } },
 });
 
-/** Flump Plus's two prices side by side, each under its name. */
 export const priceList = css({
   margin: 0,
-  display: "flex",
-  flexWrap: "wrap",
-  columnGap: "8",
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(8rem, 100%), 1fr))",
+  columnGap: "4",
   rowGap: "3",
 });
 
@@ -90,6 +90,33 @@ export const pricePeriod = css({
   color: "text.secondary",
   whiteSpace: "nowrap",
 });
+
+export const planPart = css({
+  display: "grid",
+  gap: "3",
+  pt: "6",
+  borderTopWidth: "1px",
+  borderTopStyle: "solid",
+  borderTopColor: { base: "border.subtle", _dark: "border.strong" },
+});
+
+export const forTwoName = css({
+  margin: 0,
+  fontWeight: "semibold",
+  fontSize: "md",
+  color: "text.primary",
+});
+
+export const forTwoPrice = css({
+  margin: 0,
+  color: "text.primary",
+  fontWeight: "bold",
+  fontSize: "xl",
+  lineHeight: "1.25",
+  fontVariantNumeric: "tabular-nums",
+});
+
+export const planTerms = css({ display: "grid", gap: "3" });
 
 export const planNote = css({ margin: 0, color: "text.secondary", fontSize: "sm" });
 
