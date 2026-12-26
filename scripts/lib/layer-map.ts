@@ -93,6 +93,7 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "mcp-token.entity.ts",
       "news-subscription.entity.ts",
       "numeric.transformer.ts",
+      "person.columns.ts",
       "plus-email.entity.ts",
       "receipt-object-deletion.entity.ts",
       "resend-contact-deletion.entity.ts",
@@ -308,7 +309,6 @@ export const LAYER_PATHS: Readonly<Record<Layer, ReadonlyArray<string>>> = {
       "split-person.entity.ts",
       "tax-record.entity.ts",
       "transaction.entity.ts",
-      // Mostly money (income, tax, pension) with the person's name and country, until it is split.
       "user-profile.entity.ts",
       "work-log-entry.entity.ts",
       "work-timer.entity.ts",

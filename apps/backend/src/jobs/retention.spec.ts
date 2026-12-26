@@ -2,6 +2,7 @@ import { getMetadataArgsStorage } from "typeorm";
 import { describe, expect, it } from "vite-plus/test";
 import { ENTITIES } from "../config/typeorm.options";
 import { FLUMP_RETENTION_POLICIES } from "../product/retention-policies";
+import { columnsOf } from "../testing/entity-columns";
 import {
   describeRetentionReport,
   RetentionLockNotReleasedError,
@@ -17,10 +18,9 @@ const EXPIRES_AT_NOT_RETENTION: Record<string, string> = {
 
 describe("retention policies (BE-06, D4)", () => {
   it("every entity table with an expires_at column has a policy", () => {
-    const columns = getMetadataArgsStorage().columns;
     const tables = getMetadataArgsStorage()
       .tables.filter((t) => ENTITIES.includes(t.target as never))
-      .filter((t) => columns.some((c) => c.target === t.target && c.options.name === "expires_at"))
+      .filter((t) => columnsOf(t.target).some((c) => c.options.name === "expires_at"))
       .map((t) => t.name);
     const covered = new Set([
       ...FLUMP_RETENTION_POLICIES.map((p) => p.table),

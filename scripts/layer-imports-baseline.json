@@ -2,7 +2,6 @@
   "apps/backend/src/billing/plan-windows.ts": 1,
   "apps/backend/src/billing/plan.service.ts": 1,
   "apps/backend/src/changes/change-handler.ts": 1,
-  "apps/backend/src/common/person-currency.ts": 1,
   "apps/backend/src/config/boot-guards.ts": 1,
   "apps/backend/src/config/config.module.ts": 1,
   "apps/backend/src/config/countries.config.ts": 1,

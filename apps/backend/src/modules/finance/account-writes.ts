@@ -33,6 +33,7 @@ import { Account } from "../../entities/account.entity";
 import { BudgetEntry } from "../../entities/budget-entry.entity";
 import { HouseholdSharedAccount } from "../../entities/household-shared-account.entity";
 import { Transaction } from "../../entities/transaction.entity";
+import { UserProfile } from "../../entities/user-profile.entity";
 import { featureDisabledException } from "../../features/feature-gate.interceptor";
 import { isAreaOnIn } from "../../features/feature-reads";
 import { londonDate } from "../snapshots/london-date";
@@ -517,7 +518,7 @@ export async function accountCurrency(
   userId: string,
 ): Promise<string> {
   return typeof accounts.manager?.getRepository === "function"
-    ? lockPersonCurrency(accounts.manager, userId)
+    ? lockPersonCurrency(accounts.manager.getRepository(UserProfile), userId)
     : DEFAULT_CURRENCY;
 }
 
@@ -1190,7 +1191,7 @@ export async function restoreAccountIn(
 ): Promise<"restored" | "kept"> {
   const a = restore.account;
   // The currency the person uses now: they may have changed country since the delete.
-  const currency = await lockPersonCurrency(em, userId);
+  const currency = await lockPersonCurrency(em.getRepository(UserProfile), userId);
   if (await em.getRepository(Account).exists({ where: { id: a.id } })) {
     return "kept";
   }

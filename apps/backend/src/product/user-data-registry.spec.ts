@@ -9,6 +9,7 @@ import { Business } from "../entities/business.entity";
 import { ImportBatch } from "../entities/import-batch.entity";
 import { UserProfile } from "../entities/user-profile.entity";
 import { PLATFORM_RETENTION, PLATFORM_USER_DATA } from "../platform.data";
+import { columnsOf, withParents } from "../testing/entity-columns";
 import { rowsOfUser } from "../user-data/user-data";
 import { FLUMP_RETENTION_POLICIES } from "./retention-policies";
 import {
@@ -24,7 +25,6 @@ import {
  * new column on a registered entity, fails here until it has explicit handling.
  */
 const storage = getMetadataArgsStorage();
-const columnsOf = (entity: unknown) => storage.columns.filter((c) => c.target === entity);
 const USER_LIKE = /user|owner/i;
 const isUserIdColumn = (c: { propertyName: string; options: { name?: string } }) =>
   c.propertyName === "userId" || c.options.name === "user_id";
@@ -32,9 +32,11 @@ const isUserIdColumn = (c: { propertyName: string; options: { name?: string } })
 const notALink = (entity: { name: string }, property: string) =>
   Object.hasOwn(NOT_USER_LINK_COLUMNS, `${entity.name}.${property}`);
 
-const joinColumnsOf = (entity: unknown) => storage.joinColumns.filter((j) => j.target === entity);
+const joinColumnsOf = (entity: unknown) =>
+  storage.joinColumns.filter((j) => withParents(entity).includes(j.target));
 
-const relationsOf = (entity: unknown) => storage.relations.filter((r) => r.target === entity);
+const relationsOf = (entity: unknown) =>
+  storage.relations.filter((r) => withParents(entity).includes(r.target));
 
 /** A column whose property or database name mentions a user or owner (owner_id, created_by_user). */
 const isUserLikeColumn = (c: { propertyName: string; options: { name?: string } }) =>

@@ -67,40 +67,74 @@ const stringProp = (obj: ts.ObjectLiteralExpression, key: string): string | unde
 const propName = (name: ts.PropertyName): string | undefined =>
   ts.isIdentifier(name) || ts.isStringLiteralLike(name) ? name.text : undefined;
 
-/** Reads every `@Entity("table")` class in one entity file. */
-export function readEntities(file: string, source: string): Array<EntityInfo> {
-  const out: Array<EntityInfo> = [];
-  const visit = (node: ts.Node) => {
-    if (ts.isClassDeclaration(node) && node.name) {
-      const entity = decoratorCall(node).find((d) => d.name === "Entity");
-      if (entity) {
-        const first = entity.args[0];
-        const table = first && ts.isStringLiteralLike(first) ? first.text : node.name.text;
-        const columns: Array<EntityColumn> = [];
-        for (const member of node.members) {
-          if (!ts.isPropertyDeclaration(member)) {
-            continue;
-          }
-          const property = propName(member.name);
-          const col = decoratorCall(member).find((d) => COLUMN_DECORATOR.test(d.name));
-          if (!property || !col) {
-            continue;
-          }
-          let column = property;
-          for (const arg of col.args) {
-            if (ts.isObjectLiteralExpression(arg)) {
-              column = stringProp(arg, "name") ?? column;
-            }
-          }
-          columns.push({ property, column });
-        }
-        out.push({ className: node.name.text, table, columns });
+interface ColumnClass {
+  file: string;
+  table: string | null;
+  parent: string | undefined;
+  columns: Array<EntityColumn>;
+}
+
+function columnsOf(node: ts.ClassDeclaration): Array<EntityColumn> {
+  const columns: Array<EntityColumn> = [];
+  for (const member of node.members) {
+    if (!ts.isPropertyDeclaration(member)) {
+      continue;
+    }
+    const property = propName(member.name);
+    const col = decoratorCall(member).find((d) => COLUMN_DECORATOR.test(d.name));
+    if (!property || !col) {
+      continue;
+    }
+    let column = property;
+    for (const arg of col.args) {
+      if (ts.isObjectLiteralExpression(arg)) {
+        column = stringProp(arg, "name") ?? column;
       }
     }
-    ts.forEachChild(node, visit);
+    columns.push({ property, column });
+  }
+  return columns;
+}
+
+export function readEntities(
+  files: ReadonlyArray<{ file: string; source: string }>,
+): Array<EntityInfo> {
+  const classes = new Map<string, ColumnClass>();
+  for (const { file, source } of files) {
+    const visit = (node: ts.Node) => {
+      if (ts.isClassDeclaration(node) && node.name) {
+        const entity = decoratorCall(node).find((d) => d.name === "Entity");
+        const first = entity?.args[0];
+        const named = first && ts.isStringLiteralLike(first) ? first.text : node.name.text;
+        const parent = node.heritageClauses?.find((h) => h.token === ts.SyntaxKind.ExtendsKeyword)
+          ?.types[0]?.expression;
+        if (classes.has(node.name.text)) {
+          throw new Error(`Two entity files declare ${node.name.text}: ${file} is the second`);
+        }
+        classes.set(node.name.text, {
+          file,
+          table: entity ? named : null,
+          parent: parent?.getText(),
+          columns: columnsOf(node),
+        });
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(parse(file, source));
+  }
+  const allColumns = ({ file, parent, columns }: ColumnClass): Array<EntityColumn> => {
+    if (parent === undefined) {
+      return columns;
+    }
+    const inherited = classes.get(parent);
+    if (!inherited) {
+      throw new Error(`${file} extends ${parent}, which is in none of the entity files`);
+    }
+    return [...allColumns(inherited), ...columns];
   };
-  visit(parse(file, source));
-  return out;
+  return [...classes].flatMap(([className, found]) =>
+    found.table === null ? [] : [{ className, table: found.table, columns: allColumns(found) }],
+  );
 }
 
 // ---------------------------------------------------------------------------------------------
